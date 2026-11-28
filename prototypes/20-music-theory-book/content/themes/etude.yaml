@@ -1,4 +1,4 @@
-summary: 暖色的练习本：米色的纸、深褐的墨、紫色的光、木头的尺子；控件是深色的玻璃；舞台是暗房里一块打亮的米色画面。
+summary: 暖色的练习本：米色的纸、深褐的墨、紫色的光、浅色的木头；控件是深色的玻璃；舞台是暗房里一块打亮的米色画面。
 constants:
   light: '#ffffff'
   light-warm: '#ffeccd'
@@ -22,7 +22,6 @@ constants:
   wood-a: '#e9c98f'
   wood-b: '#cfa264'
   wood-ink: '#4a3016'
-  ribbon: '#6b5238'
   ebony: '#2a211a'
   bubble: '#2a2118'
   bubble-ink: '#fff8ec'

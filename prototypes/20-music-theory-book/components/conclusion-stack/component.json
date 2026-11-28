@@ -1,6 +1,7 @@
 {
   "needs": [
-    "sound"
+    "sound",
+    "stage-glass"
   ],
   "scripts": [
     "https://cdn.jsdelivr.net/npm/abcjs@6.7.2/dist/abcjs-basic-min.js",

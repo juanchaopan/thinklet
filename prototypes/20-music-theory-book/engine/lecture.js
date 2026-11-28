@@ -44,6 +44,9 @@ var LectureEngine = (function () {
   var U = LessonComponents.util, arr = U.arr, sleep = U.sleep;
   var P = LessonParams;
   var NAV = ['leave', 'questions', 'parts', 'back', 'forward', 'restart'];
+  // The names the engine gives a reference to start from, besides the
+  // item's parameters.
+  var CONTEXT = ['item', 'book', 'paths'];
   var REGION_KEYS = ['fit', 'width', 'zoom', 'align', 'valign', 'maxWidth', 'maxHeight', 'over', 'regions', 'flow', 'grow', 'overflow'];
   var FITS = ['none', 'fill', 'contain', 'width', 'height'];
   var FADE_OUT_MS = 300, FADE_IN_MS = 420, FADE_IN_DELAY = 180, EASE = 'cubic-bezier(.6, 0, .25, 1)';
@@ -183,7 +186,20 @@ var LectureEngine = (function () {
       });
       Object.keys(s.exit || {}).forEach(function (c) { var to = s.exit[c].to, t = to && typeof to === 'object' ? to.control : to; if (t && !controls[t]) out.push('幕 ' + sn + ' 的动作目标 ' + t + ' 不存在'); });
     });
-    (function scan(list) { arr(list).forEach(function (e) { var n = typeof e === 'string' ? e : e.scene; if (n && !(wf.scenes || {})[n]) out.push('顺序里的幕 ' + n + ' 不存在'); if (e && e.sequence) scan(e.sequence); }); })(wf.sequence);
+    // A `for` name is a new name to start references from; one that is
+    // already a parameter or a name the engine gives would hide it.
+    var taken = CONTEXT.concat(Object.keys(wf.params || {}));
+    (function scan(list) {
+      arr(list).forEach(function (e) {
+        var n = typeof e === 'string' ? e : e.scene;
+        if (n && !(wf.scenes || {})[n]) out.push('顺序里的幕 ' + n + ' 不存在');
+        if (e && e.for) {
+          var as = e.as || 'each';
+          if (taken.indexOf(as) >= 0) out.push('顺序里 for 用的名字 ' + as + ' 已经是 $' + as + '（' + (CONTEXT.indexOf(as) >= 0 ? '引擎给的' : '参数') + '），会把它遮住，换一个名字');
+        }
+        if (e && e.sequence) scan(e.sequence);
+      });
+    })(wf.sequence);
     return out;
   };
 

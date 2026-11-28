@@ -1,12 +1,17 @@
 /* ============================================================
    Conclusion stack component. Keeps the conclusions a lecture has
-   reached and shows them as a wheel: the one in focus stands in the
+   reached and shows them as a wheel on one dark glass panel, the look of
+   the lecture's controls (stage-glass): the one in focus stands in the
    middle at full size, the ones before and after shrink and fade with
    their distance from it. The wheel turns under a finger, a mouse wheel
    or a mouse drag and comes to rest on the nearest conclusion; in a
    short wide place it turns sideways. A tap on a conclusion turns the
    wheel to it and reports it; what follows (going to the scene it came
    from) is the player's.
+   A conclusion built on others carries their step numbers as rings on
+   its top edge; while it is in focus, a line runs from each of those
+   conclusions to its ring, drawn from where the wheel stands, so the
+   relation reads in a still picture as well as in motion.
    A conclusion pushed with the place on screen it was reached flies from
    there: a lifted copy of its slip crosses to its place on the wheel
    while the wheel turns to it, and the slip shows once the copy lands.
@@ -25,10 +30,14 @@ function ConclusionStack(host, options) {
   this.masked = {}; this.held = []; this.spot = null; this.flash = [];
   this.p = 0; this.anim = null; this.flight = null; this.press = null; this.raf = 0;
   this.wheelTimer = 0;
-  host.classList.add('tl-cs');
+  StageGlass.inject();
+  host.classList.add('tl-cs', 'st-ui');
   host.classList.toggle('tl-cs-practice', this.o.mode !== 'lecture');
-  host.innerHTML = '<div class="tl-cs-view" tabindex="0" role="list" aria-label="结论"></div><div class="tl-cs-over" aria-hidden="true"></div>';
+  host.innerHTML = '<div class="tl-cs-panel st-glass" aria-hidden="true"></div><div class="tl-cs-view" tabindex="0" role="list" aria-label="结论"></div><div class="tl-cs-over" aria-hidden="true"></div>';
   this.view = host.querySelector('.tl-cs-view'); this.over = host.querySelector('.tl-cs-over');
+  this.lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  this.lines.setAttribute('class', 'tl-cs-links'); this.lines.setAttribute('aria-hidden', 'true');
+  this.view.appendChild(this.lines);
   var v = this.view;
   v.addEventListener('pointerdown', function (e) { self.onDown(e); });
   v.addEventListener('pointermove', function (e) { self.onMove(e); });
@@ -42,7 +51,7 @@ function ConclusionStack(host, options) {
 // the focus (in conclusions), read between the steps.
 ConclusionStack.SCALE = [1, .8, .68, .6];
 ConclusionStack.ALPHA = [1, .82, .55, .3, 0];
-ConclusionStack.GAP = 10;
+ConclusionStack.GAP = 12;
 ConclusionStack.PAD = 10;
 ConclusionStack.MAX_W = 300;
 ConclusionStack.X_W = 230;
@@ -62,6 +71,11 @@ ConclusionStack.FLY_FADE = .14;
 ConclusionStack.ARC = .16;
 ConclusionStack.ARC_MAX = 64;
 ConclusionStack.FLASH_MS = 2000;
+// How far a line from a conclusion to a ring bows out to the side (up, on
+// a sideways wheel), more for each conclusion farther back, so lines from
+// several conclusions do not lie on one another.
+ConclusionStack.BOW = 18;
+ConclusionStack.BOW_STEP = 9;
 ConclusionStack.OPS = {
   '=': '<path d="M3 6h10M3 10h10"/>',
   '≠': '<path d="M3 6h10M3 10h10M10.5 2.5l-5 11"/>',
@@ -88,6 +102,13 @@ ConclusionStack.ease = function (t) {
   var lo = 0, hi = 1, u = t;
   for (var i = 0; i < 26; i++) { u = (lo + hi) / 2; if (bx(u) < t) lo = u; else hi = u; }
   return by(u);
+};
+// Where a descendant's middle lies inside an element, in its own
+// (unscaled) pixels.
+ConclusionStack.local = function (node, root) {
+  var x = node.offsetWidth / 2, y = node.offsetHeight / 2;
+  while (node && node !== root) { x += node.offsetLeft; y += node.offsetTop; node = node.offsetParent; }
+  return { x: x, y: y };
 };
 
 // Accidental glyphs drawn by the score library, so a flat in a conclusion
@@ -160,8 +181,8 @@ ConclusionStack.prototype.slip = function (id) {
   var el = document.createElement('div');
   el.className = 'tl-cs-slip' + (it.final ? ' tl-cs-final' : '');
   el.dataset.id = id; el.setAttribute('role', 'listitem');
-  var refs = this.known(it.from).filter(function (f) { return f !== id; }).map(function (f) { return self.order.indexOf(f) + 1; });
-  el.innerHTML = (refs.length ? '<span class="tl-cs-refs" aria-hidden="true">' + refs.map(function (r) { return '<span class="tl-cs-ref">' + r + '</span>'; }).join('') + '</span>' : '') +
+  var refs = this.known(it.from).filter(function (f) { return f !== id; });
+  el.innerHTML = (refs.length ? '<span class="tl-cs-refs" aria-hidden="true">' + refs.map(function (f) { return '<span class="tl-cs-ref" data-ref="' + ConclusionStack.esc(f) + '">' + (self.order.indexOf(f) + 1) + '</span>'; }).join('') + '</span>' : '') +
     (it.final ? '<span class="tl-cs-seal" aria-hidden="true"><span>∴</span></span>' : '<span class="tl-cs-num" aria-hidden="true">' + n + '</span>') + '<div class="tl-cs-body"></div>';
   var body = el.querySelector('.tl-cs-body');
   (it.parts || []).forEach(function (p) {
@@ -176,7 +197,8 @@ ConclusionStack.prototype.slip = function (id) {
     }
     body.appendChild(s);
   });
-  el.setAttribute('aria-label', (it.final ? '答案：' : '第 ' + n + ' 步：') + ConclusionStack.words(it));
+  var from = refs.length ? '，由第 ' + refs.map(function (f) { return self.order.indexOf(f) + 1; }).join('、') + ' 步得出' : '';
+  el.setAttribute('aria-label', (it.final ? '答案' : '第 ' + n + ' 步') + from + '：' + ConclusionStack.words(it));
   return el;
 };
 
@@ -208,7 +230,8 @@ ConclusionStack.prototype.staff = function (abc) {
 /* ---------- the wheel ---------- */
 
 // Reads the board's size: which way the wheel turns, how wide a slip is,
-// and each slip's length along the wheel at full size.
+// each slip's length along the wheel at full size, and, inside each slip,
+// where its number and the rings on its edge stand, the ends of its lines.
 ConclusionStack.prototype.measure = function () {
   var self = this, C = ConclusionStack, v = this.view, W = v.clientWidth, H = v.clientHeight;
   if (!W || !H) return;
@@ -221,8 +244,10 @@ ConclusionStack.prototype.measure = function () {
     var el = self.els[id];
     el.style.width = self.w + 'px';
     var h = el.offsetHeight;
-    var fit = self.axis === 'x' ? Math.min(1, (H - 2 * 6) / h) : Math.min(1, (H * .7) / h);
-    self.size[id] = { len: self.axis === 'y' ? h : self.w, cross: self.axis === 'y' ? self.w : h, fit: fit };
+    var fit = self.axis === 'x' ? Math.min(1, (H - 2 * 8) / h) : Math.min(1, (H * .7) / h);
+    var mark = el.querySelector('.tl-cs-num, .tl-cs-seal'), rings = {};
+    el.querySelectorAll('.tl-cs-ref').forEach(function (r) { rings[r.getAttribute('data-ref')] = C.local(r, el); });
+    self.size[id] = { len: self.axis === 'y' ? h : self.w, cross: self.axis === 'y' ? self.w : h, w: self.w, h: h, fit: fit, mark: mark ? C.local(mark, el) : { x: 20, y: h / 2 }, rings: rings };
   });
 };
 
@@ -236,7 +261,7 @@ ConclusionStack.prototype.geometry = function (p) {
     var sz = self.size[id], el = self.els[id], g = el._grow === undefined ? 1 : el._grow;
     if (!sz) { self.measure(); sz = self.size[id]; }
     var s = sz.fit * C.table(C.SCALE, i - p);
-    out.push({ id: id, el: el, sz: sz, s: s * (.85 + .15 * g), ext: sz.len * s * g, gap: C.GAP * s * g, a: C.table(C.ALPHA, i - p) * g });
+    out.push({ id: id, i: i, el: el, sz: sz, s: s * (.85 + .15 * g), ext: sz.len * s * g, gap: C.GAP * s * g, a: C.table(C.ALPHA, i - p) * g });
   });
   var D = function (i) { return (out[i].ext + out[i + 1].ext) / 2 + (out[i].gap + out[i + 1].gap) / 2; };
   var mid = (this.axis === 'y' ? this.H : this.W) / 2;
@@ -247,22 +272,60 @@ ConclusionStack.prototype.geometry = function (p) {
   for (var j = f - 1; j >= 0; j--) out[j].c = out[j + 1].c - D(j);
   return out;
 };
+// A point given in a slip's own pixels, where it stands in the view for
+// the slip's place g on the wheel.
+ConclusionStack.prototype.at = function (g, pt) {
+  var cx = this.axis === 'y' ? this.W / 2 : g.c, cy = this.axis === 'y' ? g.c : this.H / 2;
+  return { x: cx + (pt.x - g.sz.w / 2) * g.s, y: cy + (pt.y - g.sz.h / 2) * g.s };
+};
 
 // Puts every slip where it stands now; the nearest the focus paints on top.
 ConclusionStack.prototype.frame = function () {
   var self = this, G = this.geometry(this.p), fi = this.focusIndex(), lit = this.held.concat(this.flash);
   G.forEach(function (g, i) {
     var el = g.el, len = g.sz.len, cross = g.sz.cross;
-    var dim = self.spot && self.spot.indexOf(g.id) < 0 ? .35 : 1;
     var x = self.axis === 'y' ? (self.W - cross) / 2 : g.c - len / 2;
     var y = self.axis === 'y' ? g.c - len / 2 : (self.H - cross) / 2;
     el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + g.s.toFixed(4) + ')';
-    el.style.opacity = (g.a * dim).toFixed(3);
+    el.style.opacity = (g.a * self.dim(g.id)).toFixed(3);
     el.style.visibility = g.a < .02 ? 'hidden' : '';
     el.style.zIndex = String(100 - Math.round(Math.abs(i - self.p) * 10));
     el.classList.toggle('tl-cs-focus', i === fi);
     el.classList.toggle('tl-lit', lit.indexOf(g.id) >= 0);
   });
+  this.link(G);
+};
+ConclusionStack.prototype.dim = function (id) { return this.spot && this.spot.indexOf(id) < 0 ? .35 : 1; };
+
+// The lines of a conclusion built on others: from each of those
+// conclusions' number to its ring on this one's edge, bowing out to the
+// side the wheel does not turn along (left of an up-and-down wheel, above
+// a sideways one). They belong to the conclusion in focus: as the wheel
+// turns away they fade, and each is no clearer than the fainter of its
+// two ends. A conclusion still flying in has no lines yet.
+ConclusionStack.prototype.link = function (G) {
+  var self = this, C = ConclusionStack, where = {}, out = [];
+  G.forEach(function (g) { where[g.id] = g; });
+  G.forEach(function (g) {
+    var near = Math.max(0, 1 - Math.abs(g.i - self.p)), rings = g.sz.rings;
+    if (near < .02 || g.el.classList.contains('tl-cs-landing')) return;
+    Object.keys(rings).forEach(function (src) {
+      var s = where[src]; if (!s || s.el.classList.contains('tl-cs-landing')) return;
+      var a = self.at(s, s.sz.mark), b = self.at(g, rings[src]);
+      var alpha = near * Math.min(s.a * self.dim(s.id), g.a * self.dim(g.id));
+      if (alpha < .02) return;
+      var bow = (C.BOW + C.BOW_STEP * Math.max(0, Math.abs(g.i - s.i) - 1)) * g.s, d;
+      if (self.axis === 'y') {
+        var dy = b.y - a.y;
+        d = 'M' + a.x.toFixed(1) + ' ' + a.y.toFixed(1) + 'C' + (a.x - bow).toFixed(1) + ' ' + (a.y + dy * .2).toFixed(1) + ' ' + (b.x - bow * .6).toFixed(1) + ' ' + (b.y - Math.min(bow, Math.abs(dy) * .5)).toFixed(1) + ' ' + b.x.toFixed(1) + ' ' + b.y.toFixed(1);
+      } else {
+        var dx = b.x - a.x;
+        d = 'M' + a.x.toFixed(1) + ' ' + a.y.toFixed(1) + 'C' + (a.x + dx * .2).toFixed(1) + ' ' + (a.y - bow).toFixed(1) + ' ' + (b.x - Math.min(bow, Math.abs(dx) * .5)).toFixed(1) + ' ' + (b.y - bow * .6).toFixed(1) + ' ' + b.x.toFixed(1) + ' ' + b.y.toFixed(1);
+      }
+      out.push('<path data-from="' + C.esc(src) + '" data-to="' + C.esc(g.id) + '" d="' + d + '" stroke-opacity="' + alpha.toFixed(3) + '"/>');
+    });
+  });
+  this.lines.innerHTML = out.join('');
 };
 
 // The wheel's motion, one frame at a time: a glide to a conclusion, a
@@ -337,15 +400,16 @@ ConclusionStack.prototype.flyFrame = function (now) {
   f.flyer.style.opacity = String(Math.min(1, t / C.FLY_FADE));
   if (t >= 1) this.land(true);
 };
-// Ends a flight: the copy goes and the slip shows where it landed; on a
-// real landing the answer's seal stamps and the steps it is built on
-// light for a moment.
+// Ends a flight: the copy goes and the slip shows where it landed, with
+// its lines; on a real landing the answer's seal stamps and the steps it
+// is built on light for a moment.
 ConclusionStack.prototype.land = function (landed) {
   var f = this.flight; if (!f) return;
   this.flight = null;
   f.flyer.remove();
   f.el.classList.remove('tl-cs-landing');
   if (landed) this.settled(f.el.dataset.id, true);
+  else this.frame();
 };
 ConclusionStack.prototype.settled = function (id, animated) {
   var self = this, el = this.els[id]; if (!el) return;
@@ -496,6 +560,7 @@ ConclusionStack.prototype.set = function (ids) {
   this.land(false); this.anim = null;
   this.order = [].concat(ids || []).filter(function (id) { if (!self.o.items[id] || seen[id]) return false; seen[id] = true; return true; });
   this.view.innerHTML = ''; this.els = {}; this.size = {};
+  this.view.appendChild(this.lines);
   this.order.forEach(function (id) { var el = self.slip(id); self.els[id] = el; self.view.appendChild(el); });
   this.applyMasks(false);
   this.flash = [];
@@ -515,4 +580,3 @@ ConclusionStack.prototype.stop = function () {
   this.frame();
 };
 ConclusionStack.prototype.clear = function () { this.held = []; this.spot = null; this.masked = {}; this.set([]); };
-

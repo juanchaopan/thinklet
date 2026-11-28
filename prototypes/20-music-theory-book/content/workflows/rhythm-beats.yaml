@@ -90,30 +90,33 @@ layouts:
       close: close
     # Region settings every variant shares; a variant may change them.
     # Regions are painted in the order written here, each over those
-    # before it: the rule over the middle, the question list over all.
+    # before it: the rule over the middle, the question text unfolding
+    # under the title over the stage, the question list over all.
     # The middle is split into three regions scaled as one, so the ruler
     # and what is compared with it line up beat for beat; the dock and
     # the exits are split into one region per button.
+    # The question's score and the middle share the height between them:
+    # the score's region is as tall as the score, at most its maxHeight,
+    # and the middle takes the rest.
     regions:
       parts: { align: start }
-      title: { align: center }
       board: { fit: fill }
-      strip: { fit: contain, width: 320, zoom: [0.4, 1], maxHeight: 22% }
+      strip: { fit: contain, width: 320, zoom: [0.4, 2], maxHeight: 30% }
       main: { regions: [lead, match, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.4], overflow: wheel }
       pop: { over: main, fit: contain, width: 520, zoom: [0.6, 1] }
+      title: { align: center }
       dock: { regions: [prev, narrator, next, replay], flow: row, grow: narrator, maxWidth: 1100 }
       exits: { regions: [menu, close], flow: row, align: end }
     # Grid tracks are CSS track sizes; one with a comma is quoted.
     variants:
       - when: wide
-        columns: [300px, 'minmax(0, 1fr)']
-        rows: [auto, auto, auto, 'minmax(0, 1fr)', auto]
+        columns: [240px, 'minmax(0, 1fr)', auto]
+        rows: [auto, auto, 'minmax(0, 1fr)', auto]
         areas:
-          - parts exits
-          - board title
-          - board strip
-          - board main
-          - dock  dock
+          - parts title exits
+          - board strip strip
+          - board main  main
+          - dock  dock  dock
       - when: short
         columns: [230px, 'minmax(0, 1fr)', auto]
         rows: [auto, 'minmax(0, 1fr)', auto, auto]
@@ -126,27 +129,27 @@ layouts:
           strip: { maxHeight: 34% }
           main: { zoom: [0.5, 1.2] }
       - when: tall
-        columns: ['minmax(0, 1fr)', auto]
-        rows: [auto, auto, 124px, auto, 'minmax(0, 1fr)', auto]
+        columns: [auto, 'minmax(0, 1fr)', auto]
+        rows: [auto, 124px, auto, 'minmax(0, 1fr)', auto]
         areas:
-          - parts exits
-          - title title
-          - board board
-          - strip strip
-          - main  main
-          - dock  dock
+          - parts title exits
+          - board board board
+          - strip strip strip
+          - main  main  main
+          - dock  dock  dock
         regions:
-          strip: { maxHeight: 14% }
+          strip: { maxHeight: 20% }
       - columns: ['minmax(0, 1fr)', auto]
         rows: [auto, auto, 92px, auto, 'minmax(0, 1fr)', auto]
         areas:
-          - parts exits
-          - title title
+          - title exits
+          - parts parts
           - board board
           - strip strip
           - main  main
           - dock  dock
         regions:
+          title: { align: start }
           strip: { maxHeight: 15% }
           main: { width: 420, zoom: [0.6, 1.2] }
 
@@ -244,6 +247,7 @@ scenes:
     leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.cut, from: ruler, wait: true }
 
+  # One answer point of a part ($entry), checked against the ruler.
   each-item:
     title: 一项一项地对
     layout: stage
@@ -255,36 +259,36 @@ scenes:
       ruler: { kind: fly, to: board }
       compare: { kind: fly, to: board }
     steps:
-      - do: { control: $on, call: set, with: $item.rhythm, wait: true }
+      - do: { control: $on, call: set, with: $entry.rhythm, wait: true }
       - together:
-          - do: { control: narrator, call: narrate.say, with: $item.lines.item.look, wait: true }
-          - do: { control: answer, call: point.spotlight, with: $item.id }
+          - do: { control: narrator, call: narrate.say, with: $entry.lines.item.look, wait: true }
+          - do: { control: answer, call: point.spotlight, with: $entry.id }
       - together:
-          - do: { control: narrator, call: narrate.say, with: $item.lines.item.check, wait: true }
-          - do: { control: $on, call: meter.show, with: $item.meter, wait: true }
+          - do: { control: narrator, call: narrate.say, with: $entry.lines.item.check, wait: true }
+          - do: { control: $on, call: meter.show, with: $entry.meter, wait: true }
       - together:
-          - do: { control: narrator, call: narrate.say, with: $item.lines.item.verdict, wait: true }
-          - do: { control: $on, call: point.highlight, with: $item.spot }
-      - when: { $part.answering: pick, $item.fits: false }
-        do: { control: answer, call: strike, with: $item.id, wait: true }
+          - do: { control: narrator, call: narrate.say, with: $entry.lines.item.verdict, wait: true }
+          - do: { control: $on, call: point.highlight, with: $entry.spot }
+      - when: { $part.answering: pick, $entry.fits: false }
+        do: { control: answer, call: strike, with: $entry.id, wait: true }
       - when: { $part.answering: each }
         await:
           control: answer
           event: answer.given
-          item: $item.id
-          accept: $item.answer
-          show: $item.demo
+          item: $entry.id
+          accept: $entry.answer
+          show: $entry.demo
           right:
-            - do: { control: narrator, call: narrate.say, with: $item.lines.item.right, wait: true }
+            - do: { control: narrator, call: narrate.say, with: $entry.lines.item.right, wait: true }
           wrong:
             - steps:
-                - do: { control: narrator, call: narrate.say, with: $item.lines.item.hint, wait: true }
+                - do: { control: narrator, call: narrate.say, with: $entry.lines.item.hint, wait: true }
               then: retry
             - steps:
-                - do: { control: narrator, call: narrate.say, with: $item.lines.item.demo, wait: true }
+                - do: { control: narrator, call: narrate.say, with: $entry.lines.item.demo, wait: true }
               then: show
     leave:
-      - do: { control: board, call: conclude.push, with: $item.conclusions.item, from: $on, wait: true }
+      - do: { control: board, call: conclude.push, with: $entry.conclusions.item, from: $on, wait: true }
 
   choose:
     title: 选出来
@@ -313,6 +317,7 @@ scenes:
       - exit: answer
         motion: { kind: fly, to: { control: board, item: $part.conclusions.answer } }
 
+  # One blank of a part ($entry) the child fills in.
   fill:
     title: 写出来
     layout: stage
@@ -321,13 +326,13 @@ scenes:
     steps:
       - together:
           - do: { control: narrator, call: narrate.say, with: $part.lines.fill.ask, wait: true }
-          - do: { control: answer, call: answer.focus, with: $item.id }
+          - do: { control: answer, call: answer.focus, with: $entry.id }
       - await:
           control: answer
           event: answer.given
-          item: $item.id
-          accept: $item.answer
-          show: $item.demo
+          item: $entry.id
+          accept: $entry.answer
+          show: $entry.demo
           right:
             - do: { control: narrator, call: narrate.say, with: $part.lines.fill.right, wait: true }
           wrong:
@@ -341,7 +346,7 @@ scenes:
 
 # The order of the scenes. Reading the question first; then each part in
 # turn, its kind deciding which scenes it goes through, the board cleared
-# as a part begins.
+# as a part begins. A part's answer points are gone through as $entry.
 sequence:
   - scene: read
     segment: 读题
@@ -358,15 +363,15 @@ sequence:
       - { scene: rule, when: { $part.kind: notation } }
       - { scene: cut, when: { $part.kind: [notation, rewrite] } }
       - for: $part.items
-        as: item
+        as: entry
         when: { $part.kind: [meter, notation] }
         sequence: [each-item]
       - for: $part.items
-        as: item
+        as: entry
         when: { $part.kind: rewrite }
         sequence: [{ scene: each-item, with: { on: compare } }]
       - { scene: choose, when: { $part.answering: pick } }
       - for: $part.items
-        as: item
+        as: entry
         when: { $part.kind: count }
         sequence: [fill]

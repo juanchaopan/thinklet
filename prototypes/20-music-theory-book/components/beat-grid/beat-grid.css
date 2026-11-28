@@ -8,7 +8,7 @@
   --tl-line: color-mix(in srgb, var(--th-ink) 62%, transparent);
   --tl-guide: color-mix(in srgb, var(--th-ink) 16%, transparent);
   --tl-guide-major: color-mix(in srgb, var(--th-ink) 26%, transparent);
-  --tl-ribbon: var(--th-ribbon);
+  --tl-ribbon: var(--th-ink-soft);
   --tl-ribbon-hi: color-mix(in srgb, var(--th-light-warm) 55%, transparent);
   --tl-glow: var(--th-accent);
   --tl-glow-soft: color-mix(in srgb, var(--th-accent) 28%, transparent);
@@ -52,6 +52,7 @@
 .tl-barline.tl-warnline { stroke: var(--tl-warn); stroke-width: 2.4; stroke-dasharray: 5 3; animation: fade .4s ease-out both; }
 .tl-guide { stroke: var(--tl-guide); stroke-width: 1; stroke-dasharray: 2 4; }
 .tl-guide.tl-major { stroke: var(--tl-guide-major); stroke-dasharray: 3 3; }
+/* Each note's length as a ribbon under it, in soft ink. */
 .tl-ribbon { fill: var(--tl-ribbon); opacity: .78; transition: fill .2s, opacity .3s; }
 .tl-ribbon-hi { fill: var(--tl-ribbon-hi); pointer-events: none; }
 .tl-rest .tl-ribbon { fill: transparent; stroke: var(--tl-ribbon); stroke-width: 1.3; stroke-dasharray: 3 3; opacity: .8; }

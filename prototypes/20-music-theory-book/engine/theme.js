@@ -2,6 +2,8 @@
    Theme constants. A theme is a file of constants (colours) that
    components and the stage use by name and never hard-code; swapping
    the theme changes how things look, never their size or behaviour.
+   Each constant means one thing of its own, whatever component uses
+   it: a component picks the constants whose meaning fits what it draws.
    This is the contract: the names a theme must give, each set on the
    stage (or a component page) as the CSS custom property --th-<name>.
    An alpha variant of a constant is written where it is used, with
@@ -14,20 +16,24 @@
    ============================================================ */
 var ThemeConstants = (function () {
   var NAMES = [
-    // Light and shade every surface uses for highlights and shadows.
+    // Light falling on a surface, warm light, shadow, a worn edge, black.
     'light', 'light-warm', 'shade', 'edge', 'dark',
-    // Paper and ink: tiles, slips, the score's sheet, writing on them.
+    // Paper: its two tones, its back; a printed sheet's two tones; ivory.
     'paper-a', 'paper-b', 'paper-back', 'sheet-a', 'sheet-b', 'ivory',
+    // Ink on paper: writing, softer marks, the strongest marks, stave
+    // lines, captions.
     'ink', 'ink-soft', 'ink-strong', 'staff', 'caption',
-    // What the lecture lights or confirms, and what is wrong.
+    // What is lit or confirmed, its ink, and what is wrong.
     'accent', 'accent-ink', 'wrong',
-    // Materials: the wooden ruler, its ribbon, black keys.
-    'wood-a', 'wood-b', 'wood-ink', 'ribbon', 'ebony',
-    // Speech bubbles over a component.
+    // Materials: light wood in two tones and the ink burnt into it; ebony.
+    'wood-a', 'wood-b', 'wood-ink', 'ebony',
+    // A speech bubble and its writing.
     'bubble', 'bubble-ink',
-    // Controls every lecture has: dark glass, its ink and light.
+    // Dark glass: its body, its lit part, writing and light on it, a
+    // button set in it and its lit state, the ground under a picture set
+    // in it, a warning on it and its writing.
     'glass', 'glass-hi', 'glass-ink', 'glass-accent', 'button', 'button-hi', 'glass-photo', 'alert', 'alert-ink',
-    // The stage: the dark room around it, the lit frame and its glows.
+    // The room around the stage, the lit frame and its glows and shadow.
     'backdrop-a', 'backdrop-b', 'backdrop-c', 'frame', 'frame-glow-a', 'frame-glow-b', 'frame-glow-c', 'frame-shade'
   ];
 

@@ -1,22 +1,27 @@
-// Checks the conclusion stack (a wheel) the way a child and a workflow
-// would use it, on its demo page, in its tall board and in its phone
-// strip:
-// - the theme's constants reach the component: the page sets --th-* and
-//   a slip's ink is the theme's ink;
+// Checks the conclusion stack (a wheel on a glass panel) the way a child
+// and a workflow would use it, on its demo page, in its tall board, its
+// tablet strip and its phone strip:
+// - the theme's constants reach the component: the page sets --th-*, the
+//   panel is the theme's glass and a conclusion's ink is the glass's ink;
 // - a first conclusion pushed without a flight, with motion allowed,
 //   grows into view on its own within about a second (the wheel already
 //   stands where it goes, so nothing else moves the frames);
 // - pushing every conclusion with a flight: the flying copy only ever
 //   gets nearer its place, has hardly moved at 100 ms, lands on it, and
 //   the wheel ends turned to the newest, which stands in the middle at
-//   full size with every other slip no bigger the farther it is (far
-//   slips all rest at the smallest size);
+//   its full size (a slip taller than a strip allows is shrunk to fit it)
+//   with every other slip no bigger the farther it is;
+// - the lines of a conclusion built on others: with it in focus, one
+//   line from each of its sources' numbers to that source's ring on its
+//   edge, swinging out to the left of the straight way on the tall board
+//   and above it on a strip; none for a conclusion built on nothing;
+//   drawn at once with reduced motion;
 // - turning by mouse wheel, by mouse drag and by keyboard: the wheel comes
 //   to rest on a conclusion, centred, and a drag is never a tap;
 // - tapping a slip that is not in focus: one itemTap for that slip, and
 //   the wheel turns to it; tapping the empty board: blankTap;
 // - set: exactly the given slips, nothing moving;
-// - the strip turns sideways; the page never scrolls sideways; no errors.
+// - the strips turn sideways; the page never scrolls sideways; no errors.
 // Usage: node stacktest.mjs <width>
 import { openPage } from './serve.mjs';
 
@@ -25,15 +30,16 @@ const { page, errors, close } = await openPage('components/conclusion-stack/demo
 const fails = [];
 const check = (ok, what) => { if (!ok) fails.push(what); };
 const events = (type, where) => page.evaluate(([t, w]) => window.tlEvents.filter((e) => e.type === t && (!w || e.where === w)), [type, where]);
+const KEYS = ['wide', 'tablet', 'phone'];
 
-// Where each slip of a stack stands: its middle, size against the slip's
-// own width, opacity, and the view's middle.
+// Where each slip of a stack stands: its middle, its size against its own
+// full size (its width times its fit), opacity, and the view's middle.
 const shape = (key) => page.evaluate((k) => {
   const s = window.tlStacks[k], v = s.view.getBoundingClientRect();
   return {
     axis: s.axis, p: s.p, focus: s.focusIndex(), order: s.order.slice(),
     mid: s.axis === 'y' ? v.top + v.height / 2 : v.left + v.width / 2,
-    slips: s.order.map((id) => { const el = s.els[id], r = el.getBoundingClientRect(); return { id, c: s.axis === 'y' ? r.top + r.height / 2 : r.left + r.width / 2, k: r.width / el.offsetWidth, a: Number(el.style.opacity) }; })
+    slips: s.order.map((id) => { const el = s.els[id], r = el.getBoundingClientRect(); return { id, c: s.axis === 'y' ? r.top + r.height / 2 : r.left + r.width / 2, k: r.width / el.offsetWidth / s.size[id].fit, a: Number(el.style.opacity) }; })
   };
 }, key);
 const centred = (sh, what) => {
@@ -47,6 +53,37 @@ const centred = (sh, what) => {
     if (d0 !== d1) check(near >= far - .001, `${what}: slip ${d0 < d1 ? i + 1 : i} is bigger than its neighbour nearer the focus`);
   }
 };
+// The lines a stack draws: which source to which conclusion, whether each
+// starts on the source's number and ends on its ring, and how far it
+// swings off the straight way between them on its outer side (left on a
+// wheel that turns up and down, up on one that turns sideways).
+const lines = (key) => page.evaluate((k) => {
+  const s = window.tlStacks[k], box = s.lines.getBoundingClientRect();
+  const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  return [...s.lines.querySelectorAll('path')].map((p) => {
+    const L = p.getTotalLength(), a = p.getPointAtLength(0), b = p.getPointAtLength(L);
+    const from = p.dataset.from, to = p.dataset.to;
+    const mark = mid(s.els[from].querySelector('.tl-cs-num, .tl-cs-seal')), ring = mid(s.els[to].querySelector(`.tl-cs-ref[data-ref="${from}"]`));
+    const A = { x: box.left + a.x, y: box.top + a.y }, B = { x: box.left + b.x, y: box.top + b.y };
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+    let n = { x: dy / len, y: -dx / len };
+    if ((s.axis === 'y' && n.x > 0) || (s.axis === 'x' && n.y > 0)) n = { x: -n.x, y: -n.y };
+    let bow = 0;
+    for (let i = 1; i < 40; i++) { const q = p.getPointAtLength(L * i / 40); bow = Math.max(bow, (q.x - a.x) * n.x + (q.y - a.y) * n.y); }
+    return { from, to, start: Math.hypot(A.x - mark.x, A.y - mark.y), end: Math.hypot(B.x - ring.x, B.y - ring.y), bow, alpha: Number(p.getAttribute('stroke-opacity')) };
+  });
+}, key);
+const linked = async (key, want, what) => {
+  const got = await lines(key), names = got.map((l) => l.from + '>' + l.to).sort();
+  check(JSON.stringify(names) === JSON.stringify(want.slice().sort()), `${key} ${what}: lines ${JSON.stringify(names)}, want ${JSON.stringify(want)}`);
+  got.forEach((l) => {
+    check(l.start < 2.5, `${key} ${what}: the line ${l.from}>${l.to} starts ${l.start.toFixed(1)}px off the number`);
+    check(l.end < 2.5, `${key} ${what}: the line ${l.from}>${l.to} ends ${l.end.toFixed(1)}px off its ring`);
+    check(l.bow > 3, `${key} ${what}: the line ${l.from}>${l.to} does not swing out (${l.bow.toFixed(1)}px)`);
+    check(l.alpha > .3, `${key} ${what}: the line ${l.from}>${l.to} is too faint (${l.alpha})`);
+  });
+  return got;
+};
 
 await page.emulateMedia({ reducedMotion: 'no-preference' });
 await page.evaluate(() => window.scrollTo(0, 0));
@@ -56,12 +93,13 @@ await page.evaluate(() => window.tlCmd.grow());
 await page.waitForTimeout(1000);
 const grown = await page.evaluate(() => Object.keys(window.tlStacks).map((k) => {
   const s = window.tlStacks[k], el = s.els[s.order[0]];
-  return { k, n: s.order.length, a: el ? Number(el.style.opacity) : 0, seen: el ? getComputedStyle(el).visibility : 'none', ink: el ? getComputedStyle(el).color : '' };
+  return { k, n: s.order.length, a: el ? Number(el.style.opacity) : 0, seen: el ? getComputedStyle(el).visibility : 'none', ink: el ? getComputedStyle(el).color : '', glass: getComputedStyle(s.host.querySelector('.tl-cs-panel')).backgroundColor };
 }));
 grown.forEach((g) => check(g.n === 1 && g.a > .95 && g.seen === 'visible', `${g.k}: a first conclusion pushed without a flight is not shown after 1 s (opacity ${g.a}, ${g.seen})`));
-const theme = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--th-ink').trim());
-check(theme === '#241a12', `the page does not set the theme's constants (--th-ink is "${theme}")`);
-check(grown.every((g) => g.ink === 'rgb(36, 26, 18)'), `a slip's ink is not the theme's ink (${grown.map((g) => g.ink).join(', ')})`);
+const theme = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return { ink: s.getPropertyValue('--th-glass-ink').trim(), glass: s.getPropertyValue('--th-glass').trim() }; });
+check(theme.ink === '#fbf8f3', `the page does not set the theme's constants (--th-glass-ink is "${theme.ink}")`);
+check(grown.every((g) => g.ink === 'rgb(251, 248, 243)'), `a conclusion's ink is not the glass's ink (${grown.map((g) => g.ink).join(', ')})`);
+check(grown.every((g) => g.glass === 'rgba(24, 18, 44, 0.86)'), `the panel is not the theme's glass (${grown.map((g) => g.glass).join(', ')})`);
 console.log(`grow: ${grown.map((g) => `${g.k} opacity ${g.a} ${g.seen}`).join(', ')}`);
 await page.evaluate(() => window.tlCmd.clear());
 
@@ -95,9 +133,31 @@ let wide = await shape('wide');
 check(wide.axis === 'y', 'the tall board does not turn up and down');
 check(wide.order.length === 6 && wide.focus === 5, `after six pushes: ${wide.order.length} slips, focus ${wide.focus}`);
 centred(wide, 'after pushing');
-const phone = await shape('phone');
-check(phone.axis === 'x', 'the phone strip does not turn sideways');
-centred(phone, 'phone strip');
+for (const k of ['tablet', 'phone']) {
+  const sh = await shape(k);
+  check(sh.axis === 'x', `the ${k} strip does not turn sideways`);
+  centred(sh, `${k} strip`);
+}
+
+// The answer in focus is built on the fifth conclusion; the fifth on the
+// third and fourth; the first on nothing.
+for (const k of KEYS) await linked(k, ['c>a'], 'answer in focus');
+await page.evaluate(() => window.tlCmd.focus5()); await page.waitForTimeout(900);
+const fifth = {};
+for (const k of KEYS) fifth[k] = await linked(k, ['m>c', 'g>c'], 'fifth in focus');
+console.log('lines: ' + KEYS.map((k) => `${k} ${fifth[k].map((l) => `${l.from}>${l.to} out ${l.bow.toFixed(0)}px`).join(', ')}`).join('; '));
+await page.evaluate(() => window.tlCmd.focus1()); await page.waitForTimeout(900);
+for (const k of KEYS) await linked(k, [], 'first in focus');
+
+// With reduced motion the lines are there the moment the stack is set.
+await page.emulateMedia({ reducedMotion: 'reduce' });
+await page.evaluate(() => window.tlCmd.all());
+for (const k of KEYS) await linked(k, ['c>a'], 'reduced motion, set');
+await page.evaluate(() => window.tlCmd.focus5());
+for (const k of KEYS) await linked(k, ['m>c', 'g>c'], 'reduced motion, turned');
+await page.emulateMedia({ reducedMotion: 'no-preference' });
+await page.evaluate(() => window.tlCmd.all());
+await page.waitForTimeout(300);
 
 // Mouse wheel up two notches.
 const view = await page.$eval('#board-wide .tl-cs-view', (v) => { const r = v.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, top: r.top, h: r.height }; });

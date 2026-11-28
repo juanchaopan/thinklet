@@ -1,7 +1,7 @@
 <title>结论栈组件</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* Layout: a lit stage shaped like a lecture screen: the conclusion board (the component, outlined with a dashed boundary) in a tall column on the left, a stand-in for the act's component in the middle (where conclusions fly from), a mock subtitle under them. Then the same board as a short strip at phone width, a panel that sends the workflow's commands and logs the events, and the interface table. The component's own look, its fonts and the components it needs come from its component.json. */
+/* Layout: a lit stage shaped like a lecture screen: the conclusion board (the component, outlined with a dashed boundary) in a narrow tall column on the left, a stand-in for the act's component in the middle (where conclusions fly from), a mock subtitle under them. Then the same board as a short strip at tablet and at phone width, a panel that sends the workflow's commands and logs the events, and the interface table. The component's own look, its fonts and the components it needs come from its component.json. */
 :root {
   /* Page chrome (thinklet look.md). */
   --canvas: #f7f4ef;
@@ -35,10 +35,9 @@ table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--ink-muted); font-weight: 700; white-space: nowrap; }
 code { font-family: var(--mono); font-size: 12px; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* ---------- Stage (the player's, not the stack's) ---------- */
-.stage { position: relative; border-radius: 28px; background: var(--stage); padding: 20px; display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: 380px auto; gap: 18px; min-width: 0; isolation: isolate; }
+.stage { position: relative; border-radius: 28px; background: var(--stage); padding: 20px; display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: 420px auto; gap: 18px; min-width: 0; isolation: isolate; }
 .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 140px 20px rgba(80, 52, 24, .14); border-radius: inherit; }
 .stage > * { position: relative; min-width: 0; }
 /* The board: the place the player gives the stack, of a fixed size; it paints above the middle, so a conclusion flying from there passes over it. */
@@ -46,17 +45,20 @@ code { font-family: var(--mono); font-size: 12px; }
 .act { z-index: 1; display: grid; place-items: center; }
 .act-slot { display: grid; place-items: center; width: min(100%, 420px); min-height: 150px; border: 1.5px dashed rgba(90, 60, 30, .3); border-radius: 18px; color: rgba(70, 48, 26, .6); font-size: 14px; text-align: center; padding: 16px; box-sizing: border-box; }
 .subtitle { grid-column: 1 / -1; min-height: 3.2em; padding: 10px 16px; border-radius: 18px; background: rgba(24, 18, 44, .86); color: #fbf8f3; font-size: 15px; line-height: 1.5; }
-.phone { width: 100%; max-width: 360px; margin: 0 auto; border-radius: 26px; background: var(--stage); padding: 10px 8px; display: grid; grid-template-rows: 112px 220px; gap: 10px; isolation: isolate; box-sizing: border-box; }
-.phone .board { height: 112px; }
+.strip { width: 100%; margin: 0 auto; border-radius: 26px; background: var(--stage); padding: 10px; display: grid; gap: 10px; isolation: isolate; box-sizing: border-box; }
+.tablet { max-width: 820px; grid-template-rows: 124px 180px; }
+.tablet .board { height: 124px; }
+.phone { max-width: 390px; grid-template-rows: 92px 200px; }
+.phone .board { height: 92px; }
 @media (max-width: 680px) { .stage { grid-template-columns: 1fr; grid-template-rows: 300px 160px auto; } .subtitle { grid-column: auto; } }
-body[data-boundary="on"] .tl-cs { outline: 1.5px dashed var(--boundary); outline-offset: 3px; border-radius: 12px; }
+body[data-boundary="on"] .tl-cs { outline: 1.5px dashed var(--boundary); outline-offset: 3px; }
 body[data-boundary="on"] .tl-cs::before { content: "结论栈组件"; position: absolute; top: -10px; right: 8px; z-index: 30; font: 700 11px/1 var(--font); color: #fff; background: var(--boundary); padding: 3px 6px; border-radius: 6px; }
 </style>
 
 <main class="wrap">
   <span class="tagline">组件原型 · etude 主题</span>
   <h1>结论栈</h1>
-  <p class="lede">这次确认的是<b>结论栈组件</b>：讲题的结论板做成一个转盘。焦点上的那条结论在正中间、最大，前后的越远越小越淡，到边上淡出；手指滑、滚轮、按住鼠标拖都能转，松手停到最近的一条。点一条，组件发出“点了哪一条”的事件，由播放器决定回到得出它的那一幕。新结论从得出它的地方飞过来，转盘同时转到它。</p>
+  <p class="lede">这次确认的是<b>结论栈组件</b>：讲题的结论板是一个辅助的控件，和字幕一样是一块深色玻璃，玻璃的边就是它的边界。结论直接写在玻璃上，排成一个转盘：焦点上的那条在正中间、最大，前后的越远越小越淡，在玻璃里淡出。一条结论由前面哪几条得出，它的上边挂着那几步编号的圆圈，它在焦点上时，从那几条结论的编号各连一条线到它的圆圈上；不由别的结论得出的就没有线。答案是紫色的。手指滑、滚轮、按住鼠标拖都能转；点一条，组件发出“点了哪一条”的事件。新结论从得出它的地方飞过来。这一页的结论是示例，不是书里的题。</p>
   <div class="toolbar"><button type="button" class="btn" id="boundary" aria-pressed="true">显示组件边界</button></div>
 
   <section class="stage" aria-label="讲题画面（示意）">
@@ -66,21 +68,29 @@ body[data-boundary="on"] .tl-cs::before { content: "结论栈组件"; position: 
   </section>
 
   <section class="panel">
-    <h2>手机上：顶上一条，左右转</h2>
-    <p class="what">同一个组件放进又宽又矮的地方，就横着转；结论板的大小由播放器给。</p>
-    <div class="phone"><div class="board" id="board-phone"></div><div class="act"><div class="act-slot" id="source-phone">这一幕的组件（示意）</div></div></div>
+    <h2>平板竖放：顶上一条 124 像素高，左右转</h2>
+    <p class="what">同一个组件放进又宽又矮的地方，就横着转，连线从左边的结论向上弯到焦点上那条的圆圈；结论板的大小由播放器给。</p>
+    <div class="strip tablet"><div class="board" id="board-tablet"></div><div class="act"><div class="act-slot" id="source-tablet">这一幕的组件（示意）</div></div></div>
+  </section>
+
+  <section class="panel">
+    <h2>手机竖放：顶上一条 92 像素高</h2>
+    <div class="strip phone"><div class="board" id="board-phone"></div><div class="act"><div class="act-slot" id="source-phone">这一幕的组件（示意）</div></div></div>
   </section>
 
   <section class="panel">
     <h2>模拟流程：发给结论栈的指令</h2>
+    <p class="what">示例的六条结论：第 5 条由第 3、4 条得出，答案由第 5 条得出，其余几条不由别的结论得出。</p>
     <div class="toolbar">
       <button type="button" class="btn" data-cmd="fly">推一条（从中间飞过来）</button>
       <button type="button" class="btn" data-cmd="grow">推一条（原地长出来）</button>
       <button type="button" class="btn" data-cmd="set2">直接摆成前两条</button>
-      <button type="button" class="btn" data-cmd="lit">亮起第 1 条</button>
+      <button type="button" class="btn" data-cmd="all">直接摆成全部（答案在焦点上）</button>
+      <button type="button" class="btn" data-cmd="focus5">转到第 5 条（由第 3、4 条得出）</button>
+      <button type="button" class="btn" data-cmd="focus1">转到第 1 条</button>
+      <button type="button" class="btn" data-cmd="lit">亮起第 3 条</button>
       <button type="button" class="btn" data-cmd="mask">遮住答案</button>
       <button type="button" class="btn" data-cmd="reveal">揭晓答案</button>
-      <button type="button" class="btn" data-cmd="focus1">转到第 1 条</button>
       <button type="button" class="btn" data-cmd="clear">清空</button>
     </div>
     <div class="log" id="log" aria-live="polite"></div>
@@ -93,12 +103,13 @@ body[data-boundary="on"] .tl-cs::before { content: "结论栈组件"; position: 
       <tr><th>指令</th><td><code>push(id, {from})</code> 推一条，可带它在屏幕上从哪里来；<code>pushMs</code> 推一条要多久停稳；<code>set(ids)</code> 直接摆成这几条（不放动画，转到最后一条）；<code>focus(id)</code> 转到某一条；<code>highlight</code>、<code>spotlight</code>、<code>mask</code>、<code>reveal</code>、<code>stop</code>、<code>clear</code></td></tr>
       <tr><th>事件</th><td><code>itemTap</code>（点了哪一条：编号、第几步、是不是答案、文字、是否遮着）、<code>blankTap</code></td></tr>
       <tr><th>能力接口</th><td>结论（推、摆成、点了哪一条）、指点（亮起）、遮住（遮住、揭开）、摆成</td></tr>
-      <tr><th>外观</th><td>暖色纸条带纹理，衬线体的字、术语斜体，中文用主题配的黑体；步骤编号是描线的圆圈，答案是紫圈、双线和 ∴ 印章；一条结论由前面哪几条得出，它的顶边上就挂着那几步编号的紫色小圆圈；一小段谱按画出来的内容裁边，谱线停在裁边处；所有颜色都取主题常量（<code>--th-…</code>），组件里不写死颜色，这一页用 <code>etude</code> 主题</td></tr>
-      <tr><th>排法</th><td>转盘：焦点上的一条在正中间原大，前后各条按离焦点的远近缩到 0.8、0.68、0.6，越远越淡，边上淡出；又高又窄的地方上下转，又宽又矮的地方（宽是高的 1.6 倍以上）左右转；竖着转时纸条最宽 300 像素，横着转时 230 像素</td></tr>
-      <tr><th>动作</th><td>手指、滚轮、拖动一比一地转，松手按甩的快慢停到最近的一条；推一条时转盘 0.52 秒转到它，它从得出它的地方 0.8 秒飞过来，不带来处时在原地 0.52 秒长出来；缓急曲线是主题的那一种</td></tr>
-      <tr><th>操作</th><td>能点的纸条鼠标放上去是手指、微微亮起；移动超过 6 像素就是转，不算点；点一条：转到它，发出 <code>itemTap</code>；转到边上看不见的点不到；键盘上下（左右）方向键转一格，回车相当于点</td></tr>
-      <tr><th>谁决定排版</th><td>结论板的大小由播放器给；转的方向和纸条的大小由组件按给它的地方自己定</td></tr>
-      <tr><th>声音</th><td>不弹音符，所以不用钢琴组件；按下一条时的触感声由声音组件（sound）发出，写在结论栈的 <code>component.json</code> 里，打开这一页时一起加载</td></tr>
+      <tr><th>外观</th><td>讲题控件的样子（来自 <code>stage-glass</code>）：一整块深色玻璃，玻璃的边就是组件的边界；结论直接写在玻璃上，用玻璃上的浅色字，术语斜体，中文用黑体；焦点上的那条底下是一道略亮的玻璃；步骤编号是紫光描边的圆圈；答案在按钮的紫色上，带 ∴ 印章；一小段谱用浅色画在玻璃上，按画出来的内容裁边。所有颜色都按常量的意思取主题常量（<code>--th-glass</code>、<code>--th-glass-ink</code>、<code>--th-glass-accent</code>、<code>--th-button</code> 等），这一页用 <code>etude</code> 主题</td></tr>
+      <tr><th>由谁得出</th><td>一条结论写了 <code>from</code>，它的上边就挂着那几步编号的圆圈；它在焦点上时，从每一条来源结论的编号连一条紫光细线到对应的圆圈：上下转时线从左边弯过来，左右转时从上面弯过来。转盘转开时线跟着走、跟着淡；来源离得越远越淡，转出看不见就没有线，只留圆圈上的编号。不靠动画，关掉动画时看到的也是同样的线</td></tr>
+      <tr><th>排法</th><td>转盘：焦点上的一条在正中间原大，前后各条按离焦点的远近缩到 0.8、0.68、0.6，越远越淡，在玻璃的两头淡出；又高又窄的地方上下转，又宽又矮的地方（宽是高的 1.6 倍以上）左右转；竖着转时每条最宽 300 像素（讲题里结论板 240 像素宽，每条 220 像素），横着转时 230 像素</td></tr>
+      <tr><th>动作</th><td>手指、滚轮、拖动一比一地转，松手按甩的快慢停到最近的一条；推一条时转盘 0.52 秒转到它，它带着一块玻璃从得出它的地方 0.8 秒飞过来，不带来处时在原地 0.52 秒长出来；缓急曲线是主题的那一种</td></tr>
+      <tr><th>操作</th><td>能点的结论鼠标放上去是手指、底下微微亮起；移动超过 6 像素就是转，不算点；点一条：转到它，发出 <code>itemTap</code>；转到边上看不见的点不到；键盘上下（左右）方向键转一格，回车相当于点</td></tr>
+      <tr><th>谁决定排版</th><td>结论板的大小由播放器给；转的方向和每条的大小由组件按给它的地方自己定</td></tr>
+      <tr><th>要的组件</th><td>玻璃的样子来自 <code>stage-glass</code>；按下一条时的触感声由声音组件 <code>sound</code> 发出；都写在结论栈的 <code>component.json</code> 里，打开这一页时一起加载</td></tr>
     </table>
   </section>
 </main>
@@ -111,23 +122,25 @@ body[data-boundary="on"] .tl-cs::before { content: "结论栈组件"; position: 
 /* ============================================================
    Assembly: plays the player on this page. Behind the loading screen it
    loads the conclusion stack with everything its manifest names (abcjs,
-   its fonts, the sound component), reads the etude theme and sets its
-   constants on the page; on 开始 it puts one stack in the wide board and
-   one in the phone strip. The panel sends the workflow's commands and
-   the events are logged.
+   its fonts, stage-glass, sound), reads the etude theme and sets its
+   constants on the page; on 开始 it puts one stack in the wide board, one
+   in the tablet strip and one in the phone strip. The panel sends the
+   workflow's commands and the events are logged.
    ============================================================ */
 (function () {
   var ITEMS = {
+    u: { parts: [{ text: '用八分音符量' }] },
+    w: { parts: [{ abc: 'M:3/4\nx' }, { text: '分组不对' }] },
     m: { parts: [{ text: '一共 6 个八分音符' }] },
     g: { parts: [{ text: '三个一组' }, { op: '→' }, { text: '复拍子' }] },
-    i1: { parts: [{ abc: 'M:3/4\nx' }, { text: '分组不对' }] },
-    i2: { parts: [{ abc: 'M:6/8\nx' }, { text: '长度、分组都对' }] },
-    i3: { parts: [{ abc: 'M:5/8\nx' }, { text: '放不下' }] },
-    a: { parts: [{ abc: 'M:6/8\nx' }, { text: '八分之六拍' }], from: ['m', 'g'], final: true }
+    c: { parts: [{ abc: 'M:6/8\nx' }, { text: '长度、分组都对' }], from: ['m', 'g'] },
+    a: { parts: [{ abc: 'M:6/8\nx' }, { text: '八分之六拍' }], from: ['c'], final: true }
   };
-  var ORDER = ['m', 'g', 'i1', 'i2', 'i3', 'a'];
+  var ORDER = ['u', 'w', 'm', 'g', 'c', 'a'];
   var THEME = '../../content/themes/etude.yaml';
   var NAME = 'conclusion-stack';
+  var SOURCES = { wide: 'source', tablet: 'source-tablet', phone: 'source-phone' };
+  var WHERE = { wide: '电脑', tablet: '平板', phone: '手机' };
   var logEl = document.getElementById('log'), stacks = {};
   window.tlEvents = [];
   function log(where, ev) {
@@ -147,26 +160,28 @@ body[data-boundary="on"] .tl-cs::before { content: "结论栈组件"; position: 
     return Promise.all([parts, theme]);
   });
   // A stack as the lecture places it: a press on it sounds.
-  function stack(host, options) {
+  function stack(key) {
+    var host = document.getElementById('board-' + key);
     Sound.pressable(host);
-    return new ConclusionStack(host, options);
+    return new ConclusionStack(host, { items: ITEMS, onEvent: function (ev) { log(WHERE[key], ev); } });
   }
   PlayerLoading.onStart(function () {
-    stacks.wide = stack(document.getElementById('board-wide'), { items: ITEMS, onEvent: function (ev) { log('电脑', ev); } });
-    stacks.phone = stack(document.getElementById('board-phone'), { items: ITEMS, onEvent: function (ev) { log('手机', ev); } });
+    Object.keys(WHERE).forEach(function (k) { stacks[k] = stack(k); });
     window.tlStacks = stacks;
   });
 
   function next(s) { return ORDER.filter(function (id) { return s.order.indexOf(id) < 0; })[0]; }
   function each(fn) { Object.keys(stacks).forEach(function (k) { fn(stacks[k], k); }); }
   var CMD = {
-    fly: function () { each(function (s, k) { var id = next(s); if (id) s.push(id, { from: document.getElementById(k === 'wide' ? 'source' : 'source-phone').getBoundingClientRect() }); }); },
+    fly: function () { each(function (s, k) { var id = next(s); if (id) s.push(id, { from: document.getElementById(SOURCES[k]).getBoundingClientRect() }); }); },
     grow: function () { each(function (s) { var id = next(s); if (id) s.push(id); }); },
     set2: function () { each(function (s) { s.set(ORDER.slice(0, 2)); }); },
+    all: function () { each(function (s) { s.set(ORDER); }); },
+    focus5: function () { each(function (s) { s.focus('c'); }); },
+    focus1: function () { each(function (s) { s.focus('u'); }); },
     lit: function () { each(function (s) { s.highlight(['m']); }); },
     mask: function () { each(function (s) { s.mask(['a']); }); },
     reveal: function () { each(function (s) { s.reveal(['a']); }); },
-    focus1: function () { each(function (s) { s.focus('m'); }); },
     clear: function () { each(function (s) { s.clear(); }); }
   };
   document.querySelectorAll('[data-cmd]').forEach(function (b) { b.addEventListener('click', function () { CMD[b.getAttribute('data-cmd')](); }); });
