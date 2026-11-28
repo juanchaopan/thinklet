@@ -150,6 +150,11 @@ layouts:
           strip: { maxHeight: 15% }
           main: { width: 420, zoom: [0.6, 1.2] }
 
+# A scene that works something out puts its conclusion on the board as
+# the child leaves it (`leave`), not as its last line ends: the
+# conclusion is what the scene comes to. Where the conclusion is the
+# answer the child has just given (choose, fill), it goes up right after
+# the answer is settled.
 scenes:
   read:
     title: 读题
@@ -175,6 +180,7 @@ scenes:
       - together:
           - do: { control: narrator, call: narrate.say, with: $part.lines.beat.split, wait: true }
           - do: { control: ruler, call: meter.subdivide, with: $part.unit, wait: true }
+    leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.beat, from: ruler, wait: true }
 
   target-beat:
@@ -186,6 +192,7 @@ scenes:
           - do: { control: narrator, call: narrate.say, with: $part.lines.target.unit, wait: true }
           - do: { control: compare, call: meter.show, with: $part.target-meter, wait: true }
       - do: { control: narrator, call: narrate.say, with: $part.lines.target.match, wait: true }
+    leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.target, from: compare, wait: true }
 
   measure:
@@ -198,6 +205,7 @@ scenes:
           - do: { control: material, call: point.spotlight, with: $part.at }
       - do: { control: ruler, call: count.run, with: $part.unit, wait: true }
       - do: { control: narrator, call: narrate.say, with: $part.lines.measure.total, wait: true }
+    leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.measure, from: ruler, wait: true }
 
   grouping:
@@ -211,6 +219,7 @@ scenes:
       - together:
           - do: { control: narrator, call: narrate.say, with: $part.lines.grouping.kind, wait: true }
           - do: { control: ruler, call: point.label, with: $part.groups, wait: true }
+    leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.grouping, from: ruler, wait: true }
 
   rule:
@@ -222,6 +231,7 @@ scenes:
       - together:
           - do: { control: narrator, call: narrate.say, with: $part.lines.rule.open, wait: true }
           - do: { control: rule, call: point.highlight, with: $part.at }
+    leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.rule, from: rule, wait: true }
 
   cut:
@@ -231,6 +241,7 @@ scenes:
     steps:
       - do: { control: narrator, call: narrate.say, with: $part.lines.cut.lines, wait: true }
       - do: { control: ruler, call: count.run, with: $part.beat, wait: true }
+    leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.cut, from: ruler, wait: true }
 
   each-item:
@@ -272,6 +283,7 @@ scenes:
             - steps:
                 - do: { control: narrator, call: narrate.say, with: $item.lines.item.demo, wait: true }
               then: show
+    leave:
       - do: { control: board, call: conclude.push, with: $item.conclusions.item, from: $on, wait: true }
 
   choose:

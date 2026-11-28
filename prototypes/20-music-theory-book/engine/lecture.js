@@ -5,8 +5,9 @@
    placeholder (`controls`) the component the item or the workflow names
    with the inputs the placeholder takes from the parameters, lays the
    stage out by each scene's layout (StageLayout), and runs each scene's
-   steps (do, together, await, exit, enter). The theme's constants are set
-   on the stage, so every component draws in them.
+   steps (do, together, await, exit, enter), then, as the scene is left
+   for the next one, its `leave` steps. The theme's constants are set on
+   the stage, so every component draws in them.
 
    LectureEngine.componentsOf(workflow, item) names the components an
    item puts on stage; the page loads those (LessonComponents.load) and
@@ -285,7 +286,7 @@ var LectureEngine = (function () {
         if (st.together) scan(st.together);
         if (st.await) { self.waitedOn[st.await.control] = true; scan(st.await.right); arr(st.await.wrong).forEach(function (w) { scan(w.steps); }); }
       });
-    })([].concat.apply([], Object.keys(this.wf.scenes).map(function (k) { return self.wf.scenes[k].steps || []; })));
+    })([].concat.apply([], Object.keys(this.wf.scenes).map(function (k) { var s = self.wf.scenes[k]; return arr(s.steps).concat(arr(s.leave)); })));
   };
 
   // Mounts each placeholder's component for a scene: drawn again when its
@@ -410,10 +411,13 @@ var LectureEngine = (function () {
     for (var k = a; k < b; k++) if (k === a ? !this.canLeave(k) : !(this.done[k] || this.leavable(k))) return false;
     return true;
   };
+  // 下一幕 skips a running scene, glows once the scene is over, and is
+  // held while the scene's leave steps run.
   Engine.prototype.updateNav = function () {
     var self = this, c = this.cursor; if (!c) return;
-    var g = c.g, isLast = g >= this.plan.length - 1, ended = c.phase === 'end', f = this.ctl('forward'), b = this.ctl('back'), r = this.ctl('restart'), ps = this.ctl('parts');
-    if (f) f.call('forward.set', { enabled: ended ? !isLast : this.canLeave(g), ready: ended && !isLast, shown: !(ended && isLast) });
+    var g = c.g, isLast = g >= this.plan.length - 1, ended = c.phase === 'end', leaving = c.phase === 'leave';
+    var f = this.ctl('forward'), b = this.ctl('back'), r = this.ctl('restart'), ps = this.ctl('parts');
+    if (f) f.call('forward.set', { enabled: leaving ? false : ended ? !isLast : this.canLeave(g), ready: ended && !isLast, shown: !((ended || leaving) && isLast) });
     if (b) b.call('back.set', { enabled: g > 0 && this.canGo(g, g - 1) });
     if (r) r.call('restart.set', { shown: this.finished });
     if (ps) {
@@ -422,8 +426,8 @@ var LectureEngine = (function () {
     }
   };
   Engine.prototype.forward = function () {
-    var c = this.cursor; if (!c) return;
-    if (c.phase === 'end') { if (this.resolveNext) { var r = this.resolveNext; this.resolveNext = null; r(); } return; }
+    var c = this.cursor; if (!c || c.phase === 'leave') return;
+    if (c.phase === 'end') { if (this.resolveNext) { var r = this.resolveNext; this.resolveNext = null; this.trace('nav', '点了「下一幕」'); r(); } return; }
     if (!this.canLeave(c.g)) return;
     this.trace('nav', '跳过这一幕：' + this.plan[c.g].def.title);
     this.go(c.g, 'skip');
@@ -628,6 +632,10 @@ var LectureEngine = (function () {
   // straight to how that scene began; 'jump' to a scene not seen yet sets
   // it up afresh; 'skip' sets the scene back to its start and runs it in a
   // hurry, without speech and with every mark drawn at once, then goes on.
+  // A scene is left for the next one when the child presses 下一幕, at
+  // once after a hurried run or for a scene that goes on by itself
+  // (`end: go`), and the last one as the lecture ends; its leave steps
+  // run then, before the next scene comes in.
   Engine.prototype.go = function (g, how) {
     var self = this, sc = this.plan[g], prev = this.cursor ? this.plan[this.cursor.g] : null;
     if (this.token) this.token.abort();
@@ -641,28 +649,39 @@ var LectureEngine = (function () {
     this.updateNav();
     this.trace('scene', '幕：' + sc.def.title + (token.hurry ? '，跳过' : ''));
     var pause = how === 'start' && !still() ? StageLayout.MOVE_MS : 0;
+    var isLast = g >= this.plan.length - 1;
+    function onward() { if (isLast) self.finish(); else self.go(g + 1, 'next'); }
     this.guard(sleep(token.hurry ? 0 : pause), token)
       .then(function () { return self.runSteps(sc.start, sc, token); })
       .then(function () { return self.runSteps(sc.def.steps, sc, token); })
       .then(function () {
         self.done[g] = true;
         self.cursor.phase = 'end';
-        if (g >= self.plan.length - 1) { self.finish(); return; }
-        if (token.hurry) { self.go(g + 1, 'next'); return; }
+        if (isLast || token.hurry || sc.def.end === 'go') return self.depart(sc, token).then(onward);
         self.updateNav();
-        if (sc.def.end === 'go') { self.go(g + 1, 'next'); return; }
         self.trace('next', '这一幕讲完了，等孩子点「下一幕」');
-        return self.guard(new Promise(function (res) { self.resolveNext = res; }), token).then(function () { self.go(g + 1, 'next'); });
+        return self.guard(new Promise(function (res) { self.resolveNext = res; }), token)
+          .then(function () { return self.depart(sc, token); })
+          .then(onward);
       }).catch(function (e) {
         if (e === ABORT || self.destroyed) return;
         self.trace('error', String(e && e.stack || e));
       });
+  };
+  // Runs a scene's leave steps.
+  Engine.prototype.depart = function (sc, token) {
+    if (!arr(sc.def.leave).length) return Promise.resolve();
+    this.cursor.phase = 'leave';
+    this.updateNav();
+    this.trace('nav', '离开这一幕：' + sc.def.title);
+    return this.runSteps(sc.def.leave, sc, token);
   };
 
   // The end of the lecture: the subtitle says so and the replay control
   // comes in. The stage stays as it is; the close control leads back.
   Engine.prototype.finish = function () {
     this.finished = true;
+    this.cursor.phase = 'end';
     this.narrate('flag', '讲完了');
     this.updateNav();
     this.trace('done', '这道讲题讲完了');

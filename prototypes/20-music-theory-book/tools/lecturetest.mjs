@@ -11,9 +11,11 @@
 // not answered), 下一幕 and the later segments cannot be pressed but going
 // back can; the skip went on; wrong attempts gave a retry and then the
 // demonstration; conclusions flew to the board and something folded into
-// the board; the board has room and shows exactly the conclusions it
-// holds after every press; the question menu and close sit together at
-// the top right; at the end 下一幕 is gone and replay has come; no errors.
+// the board; a scene's leave steps ran only once 下一幕 was pressed, and
+// what they put on the board was not there while the scene waited; the
+// board has room and shows exactly the conclusions it holds after every
+// press; the question menu and close sit together at the top right; at
+// the end 下一幕 is gone and replay has come; no errors.
 // At every stop it checks the screen is a film frame (nothing scrolls;
 // every control on stage inside its region; in a region turned into a
 // wheel, the one in focus; the regions painted in the order the layout
@@ -30,6 +32,7 @@ const HEIGHT = Number(h) || (Number(width) < 600 ? 844 : 900);
 const NEXT = '[data-ctl="next"] button', PREV = '[data-ctl="prev"] button', REPLAY = '[data-ctl="replay"] button';
 const MENU = '[data-ctl="menu"] .st-qm-btn';
 const NEEDED = ['sound', 'piano', 'stage-glass'];
+const PUSH = 'conclude.push';
 
 // Each turn lists the answers tried in order; the last one is repeated.
 const SCRIPTS = {
@@ -70,6 +73,9 @@ const frame = (page) => page.evaluate(() => {
   return { bad, scale: L.scaleOf('main'), screen: typeof v.when === 'string' ? v.when : 'default', on, wheels };
 });
 
+// The conclusions the board holds, by path.
+const held = (page) => page.evaluate(() => { const b = window.lxEngine.inst.board; return b && b.c ? b.c.order.slice() : []; });
+
 // Opens the question menu and checks its list lies over the stage: every
 // row's centre hits that row, even where the list lies over the stage's
 // components; then Esc closes it. A book with one item leaves the menu
@@ -101,6 +107,24 @@ async function menuOnTop(page) {
   return bad;
 }
 
+// The trace between a leave and the next scene (or the end): the calls a
+// scene's leave steps made, and whether 下一幕 was pressed before it.
+function leaves(trace) {
+  const out = [];
+  trace.forEach((x, i) => {
+    if (x.kind !== 'nav' || !x.text.startsWith('离开这一幕')) return;
+    let j = i + 1;
+    while (j < trace.length && trace[j].kind !== 'scene' && trace[j].kind !== 'done') j++;
+    const calls = trace.slice(i + 1, j).filter((y) => y.kind === 'call' && y.text.includes(PUSH)).length;
+    let k = i - 1;
+    while (k >= 0 && trace[k].kind !== 'scene' && !(trace[k].kind === 'nav' && trace[k].text === '点了「下一幕」')) k--;
+    const pressed = k >= 0 && trace[k].kind === 'nav';
+    const hurried = !pressed && k >= 0 && trace[k].text.includes('跳过');
+    out.push({ text: x.text, calls, pressed, hurried, last: j < trace.length && trace[j].kind === 'done' });
+  });
+  return out;
+}
+
 async function runOne(name) {
   const { page, errors, close } = await openLecture('lecture.html', width, HEIGHT);
   const fails = [];
@@ -110,9 +134,10 @@ async function runOne(name) {
   await page.waitForTimeout(300);
   await page.evaluate(() => window.lxEngine.bar.call('narrate.rate', 1.4));
   const script = SCRIPTS[name];
-  let stops = 0, wentBack = false, tapped = false, skipped = false, triedEarly = false, waitsSeen = 0, attempt = 0, turn = 0, minScale = 9, screen = '', titleChecked = false, gateChecked = false, wheelStops = 0, menuChecked = false;
+  let stops = 0, wentBack = false, tapped = false, skipped = false, triedEarly = false, waitsSeen = 0, attempt = 0, turn = 0, minScale = 9, screen = '', titleChecked = false, gateChecked = false, wheelStops = 0, menuChecked = false, landedLate = 0;
   const stages = new Set();
   const tr = () => page.evaluate(() => window.lxTrace.map((x) => x.kind + '|' + x.text));
+  const sceneCount = () => page.evaluate(() => window.lxTrace.filter((x) => x.kind === 'scene' || x.kind === 'done').length);
   const opened = () => page.$eval('.st-qt-more', (m) => !m.hidden);
   const t0 = Date.now();
   while (Date.now() - t0 < 420000) {
@@ -204,8 +229,14 @@ async function runOne(name) {
         await page.screenshot({ path: join(out, `${name}-${width}x${HEIGHT}-tap.png`) });
         continue;
       }
+      const waited = await held(page), seen = await sceneCount();
       await page.click(NEXT);
+      try {
+        await page.waitForFunction((n) => window.lxTrace.filter((x) => x.kind === 'scene' || x.kind === 'done').length > n, seen, { timeout: 15000 });
+      } catch { fails.push(`after next ${stops}: the next scene did not come`); }
       await page.waitForTimeout(250);
+      const now2 = await held(page);
+      if (now2.some((p) => !waited.includes(p))) landedLate++;
       const g = await frame(page);
       g.bad.filter((b) => b.startsWith('board')).forEach((b) => fails.push(`after next ${stops}: ${b}`));
       continue;
@@ -232,9 +263,13 @@ async function runOne(name) {
   if (!flights.length) fails.push('no conclusion flew to the board');
   const folds = kinds('call').filter((c) => c.includes('下台：飞向'));
   if (script.fold && !folds.length) fails.push('nothing folded into the board');
+  const left = leaves(trace);
+  left.filter((l) => !l.pressed && !l.hurried && !l.last).forEach((l) => fails.push(`${l.text} ran before 下一幕 was pressed`));
+  if (!left.some((l) => l.pressed && l.calls)) fails.push('no conclusion went up as a scene was left');
+  if (!landedLate) fails.push('no conclusion came onto the board after 下一幕 was pressed');
   const end = await frame(page);
   end.bad.forEach((b) => fails.push('end: ' + b));
-  console.log(`${name} @${width}x${HEIGHT} (${screen}): ${stops} stops, ${kinds('scene').length} scenes, ${kinds('say').length} lines, ${flights.length} flights, ${folds.length} folds, ${wheelStops} stops with a wheel, smallest main scale ${Math.round(minScale * 100)}%, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+  console.log(`${name} @${width}x${HEIGHT} (${screen}): ${stops} stops, ${kinds('scene').length} scenes, ${kinds('say').length} lines, ${flights.length} flights, ${folds.length} folds, ${left.filter((l) => l.pressed).length} scenes left by 下一幕 with ${left.reduce((a, l) => a + l.calls, 0)} conclusions, ${wheelStops} stops with a wheel, smallest main scale ${Math.round(minScale * 100)}%, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   console.log('  main holds: ' + [...stages].join(' | '));
   if (errors.length) fails.push('console: ' + errors.join(' / '));
   console.log(fails.length ? '  FAIL ' + fails.join('; ') : '  PASS');
