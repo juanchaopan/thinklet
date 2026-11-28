@@ -13,6 +13,10 @@
    play it tries again. To hear a line again from its start while it is
    being said, the child drags the progress line to its left end.
 
+   The play button is its own violet disc, so pointing at it brightens
+   the disc and nothing is drawn around it; the speed button is only its
+   number, so pointing at it lights a soft square behind the number.
+
    The subtitle shows at most two rows of text. A longer line scrolls up
    one row at a time as it is said, so the row being heard stays in
    view; the row that leaves fades at the top edge. A row's height is
@@ -119,9 +123,11 @@ var NarrationBar = (function () {
     '.st-nb-seek:hover .st-nb-knob,.st-nb-seek.st-nb-drag .st-nb-knob{transform:scale(1.35)}',
     '.st-nb-ctl{grid-area:ctl;display:flex;align-items:center;gap:4px}',
     '.st-nb-ctl .st-btn{background:transparent;box-shadow:none;width:48px;height:52px;border-radius:14px}',
-    '.st-nb-ctl .st-btn:hover:not([disabled]){background:var(--st-hover)}',
+    '.st-nb-ctl .st-btn:hover:not([disabled]){background:transparent}',
+    '.st-nb-ctl .st-nb-rate:hover:not([disabled]){background:var(--st-hover)}',
     '.st-nb-ctl .st-btn .f{fill:currentColor;stroke:none}',
-    '.st-nb-disc{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--st-btn-hi),var(--st-btn));box-shadow:0 8px 18px -8px var(--st-btn),inset 0 1px 0 ' + th('light', 25) + '}',
+    '.st-nb-disc{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--st-btn-hi),var(--st-btn));box-shadow:0 8px 18px -8px var(--st-btn),inset 0 1px 0 ' + th('light', 25) + ';transition:filter .2s}',
+    '.st-nb-main:hover:not([disabled]) .st-nb-disc{filter:brightness(1.14)}',
     '.st-nb-rate b{font-size:15px;font-variant-numeric:lining-nums tabular-nums;line-height:22px}',
     '.st-nb-ratebox{position:relative}',
     '.st-nb-pop{position:absolute;right:-4px;bottom:calc(100% + 12px);z-index:5;width:76px;padding:12px 0 12px;border-radius:18px;display:grid;justify-items:center;gap:10px;animation:st-nb-rise .32s var(--st-ease) both}',
