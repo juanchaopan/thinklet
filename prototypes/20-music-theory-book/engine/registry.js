@@ -4,17 +4,23 @@
    component.json:
 
      { "needs":   names of the components it uses,
-       "scripts": its scripts in order (a full URL for an outside library),
-       "styles":  its stylesheets (a full URL for an outside font) }
+       "scripts": its scripts in order,
+       "styles":  its stylesheets }
+
+   Scripts and stylesheets are paths inside the component's own folder.
+   An outside library or font is a component of its own (abcjs,
+   font-cormorant-garamond) whose folder holds the library's files, and
+   the components that use it name it in `needs`; so nothing is loaded
+   from another site. A manifest that names a full address, a path from
+   the site's root or a path out of its folder fails the load.
 
    load(names, base) reads the manifests of those components and of every
    component they need, and puts the needed ones' styles and scripts on
    the page before their own, each file once. So a component folder
    copied into another system works there as it is, given the components
-   it names in `needs`. A manifest, script or own stylesheet that fails
-   to load fails the load and is forgotten, so loading again (the loading
-   screen's 再试一次) tries it afresh; an outside stylesheet (a font)
-   that fails only leaves its text in the system font.
+   it names in `needs`. A manifest, script or stylesheet that fails to
+   load fails the load and is forgotten, so loading again (the loading
+   screen's 再试一次) tries it afresh.
 
    Each component's script registers it here under its name:
 
@@ -29,19 +35,21 @@
      getState(), setState(state)    what it shows now, and set straight to it
      stop()                         stop sounds and anything moving
      fit(view)                      the most room it may take, {width, height}
-                                    in its own pixels, or null for its own
-                                    size; it lays itself out to stay inside
+                                    in its own pixels, or null when the room
+                                    is the size it is given; it lays itself
+                                    out to stay inside
    A fluid component follows its width by itself; another is drawn again
    when its width changes. A component that draws nothing (a sound, an
-   instrument) has no `create`; the components that need it call it
-   directly. `preload(progress)` downloads what a component needs whatever
-   it is given; preload(names, progress) runs it for those components and
-   all they need. `prepare(input, progress)` downloads what one set of
-   inputs names (an item's recordings); the lecture engine runs it for the
-   inputs its scenes will give, before the lecture starts, and the
-   component keeps what it prepared for when it is created with those
-   inputs. The engine finds components only through here, so it holds no
-   code for any particular one.
+   instrument, a library, a font) has no `create`; the components that
+   need it call it directly or use it by name. `preload(progress)`
+   downloads what a component needs whatever it is given; preload(names,
+   progress) runs it for those components and all they need.
+   `prepare(input, progress)` downloads what one set of inputs names (an
+   item's recordings); the lecture engine runs it for the inputs its
+   scenes will give, before the lecture starts, and the component keeps
+   what it prepared for when it is created with those inputs. The engine
+   finds components only through here, so it holds no code for any
+   particular one.
    ============================================================ */
 var LessonComponents = (function () {
   var defs = {}, manifests = {}, reading = {}, files = {};
@@ -55,8 +63,8 @@ var LessonComponents = (function () {
   Base.prototype.fit = function () {};
 
   function arr(x) { return x === undefined || x === null ? [] : [].concat(x); }
-  function outside(url) { return /^[a-z]+:/i.test(url); }
-  function absolute(url, folder) { return outside(url) ? url : new URL(url, folder).href; }
+  // A path a manifest may name: relative, inside the component's folder.
+  function inFolder(path) { return typeof path === 'string' && path !== '' && !/^[a-z][a-z0-9+.-]*:|^[\\/]|(^|[\\/])\.\.([\\/]|$)/i.test(path); }
   // Keeps a promise under a key while it can still succeed.
   function remember(cache, key, p) {
     cache[key] = p;
@@ -72,7 +80,9 @@ var LessonComponents = (function () {
       if (!r.ok) throw new Error('组件 ' + name + ' 没有 component.json（' + r.status + '）');
       return r.json();
     }).then(function (m) {
-      manifests[name] = { folder: folder, needs: arr(m.needs), scripts: arr(m.scripts), styles: arr(m.styles) };
+      var scripts = arr(m.scripts), styles = arr(m.styles), bad = scripts.concat(styles).filter(function (p) { return !inFolder(p); });
+      if (bad.length) throw new Error('组件 ' + name + ' 的 component.json 写了文件夹以外的地址：' + bad.join('、') + '。要用的文件都放进组件自己的文件夹；外面的库和字体做成组件，写在 needs 里');
+      manifests[name] = { folder: folder, needs: arr(m.needs), scripts: scripts, styles: styles };
       return Promise.all(manifests[name].needs.map(function (n) { return read(n, base); }));
     }));
   }
@@ -91,12 +101,12 @@ var LessonComponents = (function () {
     return out;
   }
 
-  function style(url, optional) {
+  function style(url) {
     if (files[url]) return files[url];
     return remember(files, url, new Promise(function (res, rej) {
       var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = url;
       l.onload = function () { res(); };
-      l.onerror = function () { l.remove(); if (optional) res(); else rej(new Error('没有加载出来：' + url)); };
+      l.onerror = function () { l.remove(); rej(new Error('没有加载出来：' + url)); };
       document.head.appendChild(l);
     }));
   }
@@ -118,8 +128,8 @@ var LessonComponents = (function () {
       var list = order(names), styles = [], scripts = [];
       list.forEach(function (n) {
         var m = manifests[n];
-        m.styles.forEach(function (u) { styles.push(style(absolute(u, m.folder), outside(u))); });
-        m.scripts.forEach(function (u) { scripts.push(absolute(u, m.folder)); });
+        m.styles.forEach(function (p) { styles.push(style(new URL(p, m.folder).href)); });
+        m.scripts.forEach(function (p) { scripts.push(new URL(p, m.folder).href); });
       });
       return Promise.all(styles.concat(scripts.reduce(function (p, u) { return p.then(function () { return script(u); }); }, Promise.resolve()))).then(function () { return list; });
     });

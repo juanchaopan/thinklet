@@ -9,8 +9,10 @@
    A tap on a conclusion sends go.origin with its path, so the engine can
    go back to the scene that reached it, and the press sounds (sound);
    positions.rect gives a slip's place on screen, so something can fly
-   into it. The stack lays itself out at whatever size it is given
-   (fluid). Interfaces: conclude, point, mask, set, positions.
+   into it, and nothing while the board shows no conclusion. The board
+   takes the room its region gives it (fluid); given a view, the most
+   room it may take, it is only as big as its conclusions within it.
+   Interfaces: conclude, point, mask, set, positions.
    ============================================================ */
 (function () {
   var U = LessonComponents.util;
@@ -44,12 +46,14 @@
     if (name === 'mask.hide') { this.c.mask(U.arr(v)); return; }
     if (name === 'mask.reveal') { this.c.reveal(U.arr(v)); return hurry ? null : U.sleep(500); }
     if (name === 'positions.rect') {
+      if (!this.c.order.length) return null;
       var el = this.c.els[v] || this.c.els[this.c.order[this.c.focusIndex()]] || this.c.view;
       var r = el.getBoundingClientRect();
       return { left: r.left, top: r.top, width: r.width, height: r.height };
     }
     throw new Error('conclusion-stack: ' + name);
   };
+  StackI.prototype.fit = function (view) { this.c.fit(view); };
   StackI.prototype.stop = function () { this.c.stop(); };
   StackI.prototype.getState = function () { return { order: this.c.order.slice() }; };
   StackI.prototype.setState = function (s) { this.c.set((s && s.order) || []); };

@@ -1,0 +1,40 @@
+<title>字体 Caveat</title>
+<style>
+/* One column: what the component is, a specimen line of its face, and a result line that says whether it loaded. */
+:root { --canvas: #f7f4ef; --surface: #fff; --line: #ebe6dc; --ink: #161a2b; --soft: #4b5168; --ok: #1f7a4d; --bad: #b3261e; --font: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; --mono: ui-monospace, Consolas, monospace; color-scheme: light; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 16px/1.6 var(--font); }
+.wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 14px; }
+h1 { margin: 0; font-size: 26px; }
+p { margin: 0; color: var(--soft); }
+.tagline { justify-self: start; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #e8efff; color: #2f6bff; }
+.test { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.sample { font-family: "Caveat", cursive; font-weight: 600; font-size: 34px; line-height: 1.2; overflow-wrap: anywhere; }
+.res { font: 13px/1.5 var(--mono); color: var(--soft); }
+.res.ok { color: var(--ok); }
+.res.bad { color: var(--bad); }
+code { font-family: var(--mono); font-size: 13px; }
+</style>
+
+<div class="wrap">
+  <span class="tagline">组件原型 · 不画东西的组件</span>
+  <h1>字体 Caveat</h1>
+  <p>这次确认的是：孩子写进去的字用的手写体是一个不画东西的组件，字体文件放在它自己的文件夹里（许可证 OFL），不从别的网站加载。用这个字体的组件在 <code>component.json</code> 里写 <code>"needs": ["font-caveat"]</code>，样式里直接写字体名。它在载入画面后面先把字体加载好。</p>
+  <div class="test"><div class="sample">6 quavers · 3 + 3 · 12</div><div class="res" id="state">还没加载</div></div>
+</div>
+
+<script src="../../engine/registry.js"></script>
+<script>
+/* The font component's own check page. It loads the component by its
+   manifest and runs its preload, as a lecture does, then says whether
+   the browser has the face. */
+(function () {
+  var el = document.getElementById('state');
+  LessonComponents.load(['font-caveat'], '../').then(function () {
+    return LessonComponents.preload(['font-caveat']);
+  }).then(function () {
+    var ok = document.fonts.check('600 34px "Caveat"', 'A');
+    el.textContent = ok ? 'Caveat 600 已加载' : 'Caveat 600 没有加载出来';
+    el.className = 'res ' + (ok ? 'ok' : 'bad');
+  }, function (e) { el.textContent = '组件没有加载出来：' + e.message; el.className = 'res bad'; });
+})();
+</script>

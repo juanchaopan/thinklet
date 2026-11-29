@@ -1,0 +1,5 @@
+{
+  "needs": [],
+  "scripts": ["font-caveat.js"],
+  "styles": ["font-caveat.css"]
+}

@@ -61,10 +61,11 @@ th { color: var(--ink-muted); font-weight: 700; }
 <button type="button" class="proto-open" id="proto-open" aria-controls="proto-drawer" aria-expanded="false">原型说明</button>
 <aside class="proto-drawer" id="proto-drawer" aria-label="原型说明">
   <div class="proto-head"><span class="tagline">只有原型有</span><button type="button" class="btn" id="proto-close">收起</button></div>
-  <p class="lede">这是在确认<b>声明式的流程和题目</b>，以及<b>每个组件独立成一个文件夹</b>：引擎按题目用到的组件名去读每个组件的 <code>component.json</code>，连同它依赖的组件（声音、钢琴、控件的玻璃外观）一起加载。书里的题是第 1 题 · 判断拍号。</p>
+  <p class="lede">这是在确认<b>结论板按屏幕定大小</b>和<b>不从别的网站加载东西</b>：没有结论时结论板不出现；电脑上它在左边一列里，只有结论那么高，放不下了才占满那一列；平板和手机上它是顶上一行，有了结论这一行才出现。谱库、字体和读 YAML 的库都放在本站：谱库和字体是组件，组件的 <code>component.json</code> 只能写自己文件夹里的文件。书里的题是第 1 题 · 判断拍号。</p>
   <ul class="try">
-    <li>换个窗口大小（或转手机）：排法跟着屏幕换，一个区域放一个组件，按区域的设置缩放和对齐。打开“显示区域和组件边界”能看到每个区域。</li>
-    <li>点右上角的换题按钮：换题所在的区域在排法里写在最后，所以它的下拉列表盖在谱和拍尺上面。</li>
+    <li>读题时题干是收起来的，点标题展开。</li>
+    <li>换个窗口大小（或转手机）：排法跟着屏幕换。打开“显示区域和组件边界”能看到每个区域。</li>
+    <li>每讲完一幕，结论飞进结论板；第一条来的时候结论板才出现，换到下一部分时清空并收起。</li>
     <li>一项一项地对完、轮到选的时候，拍尺缩进结论板；选对以后，选项缩进它得出的那条结论。</li>
     <li>往回总是可以；轮到你作答而还没答过时，下一幕和后面的部分都按不了。</li>
   </ul>
@@ -97,7 +98,7 @@ th { color: var(--ink-muted); font-weight: 700; }
   <div class="log" id="log" aria-live="off"></div>
 </aside>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script src="engine/vendor/js-yaml.js"></script>
 <script src="engine/registry.js"></script>
 <script src="engine/params.js"></script>
 <script src="engine/theme.js"></script>
@@ -112,7 +113,9 @@ th { color: var(--ink-muted); font-weight: 700; }
    and themes from the content folder (the stand-in for object storage),
    loads the components those items put on stage with all they need,
    lets them preload, and has each item's engine prepare what its
-   components' inputs name (the recordings). It runs the chosen item
+   components' inputs name (the recordings). Everything comes from this
+   site: the YAML reader is the engine's own copy (engine/vendor), the
+   score library and the fonts are components. It runs the chosen item
    full screen when 开始 is tapped, stands in for the book's page the
    close button leads to, and shows what the engine traces in a drawer
    only the prototype has. Example items that belong to no book live

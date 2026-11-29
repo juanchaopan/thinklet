@@ -175,17 +175,17 @@ td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; b
           <tr><td>动作</td><td>点格子：格子轻轻按下，边上亮起淡紫色，里面出现闪动的光标。按键：键往下沉一点再弹起，字从左往右一笔写出来（0.3 秒）；删掉的字 0.18 秒淡掉；格子写满后光标跳到下一个空格子；写不下了，格子边上闪一下砖红的虚线。讲题里流程按的键发紫光。核对：紫圈或砖红虚线边出现，角上的印章弹出来。弹出说明：先在句子下面让出地方（0.52 秒，起步很轻），气泡再弹出，下面的按键慢慢往下让；收起时气泡先淡掉，地方再慢慢合上。锁住：按键托盘慢慢收起来，光标消失。</td></tr>
           <tr><td>指令</td><td><code>focus(格子)</code> 让按键写进这个格子；<code>fill({格子: 字})</code> 替孩子写好；<code>type(格子, 字)</code> 一个键一个键地按出来给孩子看；<code>highlight(格子…)</code>；<code>spotlight(格子…)</code>；<code>label({格子: 字母})</code>；<code>caption(格子, 文字)</code>，格子为空时收起；<code>check({格子: 对/错})</code> 画出对错；<code>lock(是/否)</code> 交卷后锁住；<code>place(位置…)</code> 谱下一排格子摆在谱上哪几处；<code>set(状态)</code> 直接摆成某一幕结束时的样子，不放动画；<code>stop()</code> 停下正在按的键；<code>clear()</code>；<code>fitView({宽, 高})</code> 告诉它最多能占多大地方，为空时按它自己的大小。</td></tr>
           <tr><td>事件</td><td><code>fieldTap</code>（哪个格子、第几个、里面写了什么）；<code>keyPress</code>（按了哪个键、写进哪个格子、这个格子现在写了什么、全部格子写了什么、有没有写进去）；<code>blankTap</code>。</td></tr>
-          <tr><td>依赖</td><td>只用声音组件（sound），写在填空组件的 <code>component.json</code> 里，打开这一页时一起加载；不用服务。颜色来自主题常量，由播放器（这一页由页面自己）设在外层。谱下一排格子对着谱上哪几处，由流程从乐谱组件拿到位置再交给它，两个组件互不知道。哪个是答案由题目文件给，组件只画出来；写的是不是一个合法的数或和弦，也由流程按题目文件判断。</td></tr>
+          <tr><td>依赖</td><td>用到声音组件（<code>sound</code>）、乐谱库组件（<code>abcjs</code>）和两个字体组件（<code>font-cormorant-garamond</code>、<code>font-caveat</code>），都写在填空组件的 <code>component.json</code> 里，打开这一页时和它一起加载，不从别的网站加载；不用服务。颜色来自主题常量，由播放器（这一页由页面自己）设在外层。谱下一排格子对着谱上哪几处，由流程从乐谱组件拿到位置再交给它，两个组件互不知道。哪个是答案由题目文件给，组件只画出来；写的是不是一个合法的数或和弦，也由流程按题目文件判断。</td></tr>
           <tr><td>声音</td><td>不弹音符：按下格子和按键时只有一下轻轻的触感声，由声音组件发出。按键不用琴声，免得和题目里的音混在一起。</td></tr>
           <tr><td>出现在哪里</td><td>练习里是作答的组件，直接画在画面上，放在谱或题干下面。讲题里也可以用：最后一幕替孩子写出答案，或者让孩子自己写。</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="credit">打开页面时的加载页是播放器的，和其他组件的原型共用；它只准备这个组件的 <code>component.json</code> 写到的东西，这个组件不弹音符，所以不下载钢琴采样。手写体：Caveat（Google Fonts，SIL OFL）。</p>
+    <p class="credit">打开页面时的加载页是播放器的，和其他组件的原型共用；它只准备这个组件的 <code>component.json</code> 写到的东西，这个组件不弹音符，所以不下载钢琴采样。手写体：Caveat（SIL OFL），来自 <code>component.json</code> 里写到的 <code>font-caveat</code> 组件。</p>
   </section>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script src="../../engine/vendor/js-yaml.js"></script>
 <script src="../../engine/registry.js"></script>
 <script src="../../engine/theme.js"></script>
 <script src="../../engine/loading.js"></script>

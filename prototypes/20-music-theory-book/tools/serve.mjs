@@ -7,7 +7,9 @@
 // ../piano/component.json, ../../content/themes/...) by the same relative
 // paths as when it is published. When the page shows the loading screen,
 // it waits for 开始 and taps it, as a child would; `loading` reports how
-// long that took and what the screen showed.
+// long that took and what the screen showed. A request to anywhere but
+// this server (a data: or blob: address aside) is reported in `errors`,
+// so a test fails when a page loads something from another site.
 // Usage as a module: openPage(page path in the prototype folder, width,
 // height, scale, { start }).
 import { createRequire } from 'node:module';
@@ -20,7 +22,7 @@ const require = createRequire('C:/Users/juanc/AI Projects/thinklet/package.json'
 const { chromium } = require('@playwright/test');
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const TYPES = { js: 'text/javascript', json: 'application/json', html: 'text/html; charset=utf-8', css: 'text/css', yaml: 'text/yaml; charset=utf-8', mp3: 'audio/mpeg', webp: 'image/webp', png: 'image/png' };
+const TYPES = { js: 'text/javascript', json: 'application/json', html: 'text/html; charset=utf-8', css: 'text/css', yaml: 'text/yaml; charset=utf-8', mp3: 'audio/mpeg', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2' };
 
 function resolve(path) {
   const f = normalize(join(root, path));
@@ -43,13 +45,15 @@ export async function openPage(file, width, height = 900, scale = 1, { start = t
     res.setHeader('content-length', body.length);
     res.end(body);
   }).listen(0);
+  const home = `localhost:${server.address().port}`;
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage({ viewport: { width: Number(width), height }, deviceScaleFactor: scale });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('request', (r) => { const u = new URL(r.url()); if (!/^(data|blob):$/.test(u.protocol) && u.host !== home) errors.push('outside request: ' + r.url()); });
   const t0 = Date.now();
-  await page.goto(`http://localhost:${server.address().port}/${page0}`, { waitUntil: 'networkidle' });
+  await page.goto(`http://${home}/${page0}`, { waitUntil: 'networkidle' });
   let loading = null;
   if (start && await page.$('.pl-curtain')) {
     await page.waitForSelector('.pl-start', { timeout: 20000 });

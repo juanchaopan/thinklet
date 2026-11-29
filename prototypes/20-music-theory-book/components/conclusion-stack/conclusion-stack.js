@@ -1,40 +1,55 @@
 /* ============================================================
    Conclusion stack component. Keeps the conclusions a lecture has
-   reached and shows them as a wheel on one dark glass panel, the look of
-   the lecture's controls (stage-glass): the one in focus stands in the
-   middle at full size, the ones before and after shrink and fade with
-   their distance from it. The wheel turns under a finger, a mouse wheel
-   or a mouse drag and comes to rest on the nearest conclusion; in a
-   short wide place it turns sideways. A tap on a conclusion turns the
-   wheel to it and reports it; what follows (going to the scene it came
-   from) is the player's.
+   reached and shows them on one dark glass panel, the look of the
+   lecture's controls (stage-glass). With no conclusion there is no
+   panel: the component hides itself, and it appears with the first one.
+   How big the panel is depends on how it is placed:
+   - Given only a place (fill), the panel covers it and the conclusions
+     stand on it as a wheel: the one in focus in the middle at full size,
+     the ones before and after shrinking and fading with their distance
+     from it. In a short wide place it turns sideways. Where the place
+     takes its height from the board (a row sized by what it holds), the
+     board asks for the height of a sideways wheel; a place lower than
+     that gets a board as low as it is.
+   - Given a view, the most room it may take (fit(view)), the panel is
+     only as long as its conclusions laid one after another, and grows
+     with each new one; once they no longer fit in the view the panel
+     takes all of it and they stand as the wheel.
+   The wheel turns under a finger, a mouse wheel or a mouse drag and
+   comes to rest on the nearest conclusion. A tap on a conclusion turns
+   to it and reports it; what follows (going to the scene it came from)
+   is the player's.
    A conclusion built on others carries their step numbers as rings on
    its top edge; while it is in focus, a line runs from each of those
-   conclusions to its ring, drawn from where the wheel stands, so the
-   relation reads in a still picture as well as in motion.
+   conclusions to its ring, drawn from where they stand, so the relation
+   reads in a still picture as well as in motion.
    A conclusion pushed with the place on screen it was reached flies from
-   there: a lifted copy of its slip crosses to its place on the wheel
+   there: a lifted copy of its slip crosses to its place on the panel
    while the wheel turns to it, and the slip shows once the copy lands.
-   Without that place it grows in its place while the wheel turns to it.
+   Without that place it grows in its place.
    Colours come from the theme constants (--th-<name>) set around it.
    Inputs: items ({id: {parts: [{text} | {term} | {op} | {abc} | {gloss}],
    from: [ids], final}}), mode ('lecture' | 'practice').
-   Commands: push, pushMs, set, focus, highlight, spotlight, mask,
+   Commands: push, pushMs, set, fit, focus, highlight, spotlight, mask,
    reveal, stop, clear. Events (via onEvent): itemTap, blankTap.
    ============================================================ */
 function ConclusionStack(host, options) {
   var self = this;
-  this.host = host;
   this.o = Object.assign({ items: {}, mode: 'lecture', onEvent: function () {} }, options);
   this.order = []; this.els = {}; this.size = {};
   this.masked = {}; this.held = []; this.spot = null; this.flash = [];
   this.p = 0; this.anim = null; this.flight = null; this.press = null; this.raf = 0;
-  this.wheelTimer = 0;
+  this.wheelTimer = 0; this.given = null; this.lock = null; this.list = false;
   StageGlass.inject();
-  host.classList.add('tl-cs', 'st-ui');
-  host.classList.toggle('tl-cs-practice', this.o.mode !== 'lecture');
-  host.innerHTML = '<div class="tl-cs-panel st-glass" aria-hidden="true"></div><div class="tl-cs-view" tabindex="0" role="list" aria-label="结论"></div><div class="tl-cs-over" aria-hidden="true"></div>';
-  this.view = host.querySelector('.tl-cs-view'); this.over = host.querySelector('.tl-cs-over');
+  var root = this.root = document.createElement('div');
+  root.className = 'tl-cs st-ui';
+  root.classList.toggle('tl-cs-practice', this.o.mode !== 'lecture');
+  root.hidden = true;
+  root.innerHTML = '<div class="tl-cs-ask" aria-hidden="true"></div><div class="tl-cs-panel st-glass" aria-hidden="true"></div><div class="tl-cs-view" tabindex="0" role="list" aria-label="结论"></div><div class="tl-cs-over" aria-hidden="true"></div>';
+  host.innerHTML = '';
+  host.appendChild(root);
+  this.ask = root.querySelector('.tl-cs-ask');
+  this.view = root.querySelector('.tl-cs-view'); this.over = root.querySelector('.tl-cs-over');
   this.lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   this.lines.setAttribute('class', 'tl-cs-links'); this.lines.setAttribute('aria-hidden', 'true');
   this.view.appendChild(this.lines);
@@ -71,6 +86,7 @@ ConclusionStack.FLY_FADE = .14;
 ConclusionStack.ARC = .16;
 ConclusionStack.ARC_MAX = 64;
 ConclusionStack.FLASH_MS = 2000;
+ConclusionStack.EASE = 'cubic-bezier(.6, 0, .25, 1)';
 // How far a line from a conclusion to a ring bows out to the side (up, on
 // a sideways wheel), more for each conclusion farther back, so lines from
 // several conclusions do not lie on one another.
@@ -227,36 +243,110 @@ ConclusionStack.prototype.staff = function (abc) {
   return holder;
 };
 
-/* ---------- the wheel ---------- */
+/* ---------- the panel's size ---------- */
 
+// The room the board decides by: the view it was given, the place it
+// covers once it has finished opening, or the place it covers now.
+ConclusionStack.prototype.room = function () {
+  if (this.given) return { W: this.given.width, H: this.given.height };
+  if (this.lock) return this.lock;
+  return { W: this.view.clientWidth, H: this.view.clientHeight };
+};
 // Reads the board's size: which way the wheel turns, how wide a slip is,
 // each slip's length along the wheel at full size, and, inside each slip,
 // where its number and the rings on its edge stand, the ends of its lines.
+// With a view the panel is as long as its slips laid one after another
+// (a list) while they fit, and the whole view when they do not.
 ConclusionStack.prototype.measure = function () {
-  var self = this, C = ConclusionStack, v = this.view, W = v.clientWidth, H = v.clientHeight;
-  if (!W || !H) return;
-  this.W = W; this.H = H;
-  this.axis = W > H * C.SIDEWAYS ? 'x' : 'y';
-  this.host.classList.toggle('tl-cs-x', this.axis === 'x');
-  this.host.classList.toggle('tl-cs-y', this.axis === 'y');
-  this.w = this.axis === 'y' ? Math.min(C.MAX_W, W - 2 * C.PAD) : Math.min(C.X_W, Math.round(W * .62));
+  var self = this, C = ConclusionStack, R = this.room(), n = this.order.length;
+  if (!n || !R.W || !R.H) return;
+  var y = R.W <= R.H * C.SIDEWAYS;
+  this.axis = y ? 'y' : 'x';
+  this.root.classList.toggle('tl-cs-x', !y);
+  this.root.classList.toggle('tl-cs-y', y);
+  this.w = y ? Math.min(C.MAX_W, R.W - 2 * C.PAD) : Math.min(C.X_W, Math.round(R.W * .62));
+  var total = 2 * C.PAD + C.GAP * (n - 1), tallest = 0;
   this.order.forEach(function (id) {
     var el = self.els[id];
     el.style.width = self.w + 'px';
     var h = el.offsetHeight;
-    var fit = self.axis === 'x' ? Math.min(1, (H - 2 * 8) / h) : Math.min(1, (H * .7) / h);
+    total += y ? h : self.w; tallest = Math.max(tallest, h);
+    var fit = y ? Math.min(1, (R.H * .7) / h) : Math.min(1, (R.H - 2 * 8) / h);
     var mark = el.querySelector('.tl-cs-num, .tl-cs-seal'), rings = {};
     el.querySelectorAll('.tl-cs-ref').forEach(function (r) { rings[r.getAttribute('data-ref')] = C.local(r, el); });
-    self.size[id] = { len: self.axis === 'y' ? h : self.w, cross: self.axis === 'y' ? self.w : h, w: self.w, h: h, fit: fit, mark: mark ? C.local(mark, el) : { x: 20, y: h / 2 }, rings: rings };
+    self.size[id] = { len: y ? h : self.w, cross: y ? self.w : h, w: self.w, h: h, fit: fit, mark: mark ? C.local(mark, el) : { x: 20, y: h / 2 }, rings: rings };
   });
+  this.list = !!this.given && total <= (y ? R.H : R.W);
+  if (this.list) this.order.forEach(function (id) { self.size[id].fit = 1; });
+  this.root.classList.toggle('tl-cs-list', this.list);
+  if (this.given) {
+    var along = Math.round(Math.min(total, y ? R.H : R.W));
+    this.root.style.width = (y ? Math.round(R.W) : along) + 'px';
+    this.root.style.height = (y ? along : Math.round(Math.min(R.H, tallest + 2 * C.PAD))) + 'px';
+  }
+  this.W = this.view.clientWidth || R.W; this.H = this.view.clientHeight || R.H;
+};
+// The most room the board may take ({width, height}), or null to cover
+// the place it is given.
+ConclusionStack.prototype.fit = function (view) {
+  this.given = view && view.width > 0 && view.height > 0 ? { width: view.width, height: view.height } : null;
+  this.root.classList.toggle('tl-cs-own', !!this.given);
+  if (!this.given) { this.root.style.width = ''; this.root.style.height = ''; }
+  this.measure(); this.frame();
+};
+// Sets the panel's size at once, with no motion.
+ConclusionStack.prototype.settle = function () {
+  var r = this.root;
+  r.style.transition = 'none';
+  this.measure();
+  void r.offsetWidth;
+  r.style.transition = '';
+};
+// The panel shows exactly while there is a conclusion on it. It appears
+// opening along its length from nothing: with a view, from no length to
+// its own; covering a place, by growing the height it asks of that place
+// from nothing (a row that takes its height from the board opens with
+// it), deciding meanwhile by the room it will have when open.
+ConclusionStack.prototype.show = function (animated) {
+  var self = this, C = ConclusionStack, r = this.root, on = this.order.length > 0;
+  if (r.hidden === !on) return;
+  r.hidden = !on;
+  if (!on) return;
+  if (!animated || C.still()) { this.settle(); return; }
+  r.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: 'ease-out' });
+  if (this.given) {
+    this.settle();
+    var prop = this.axis === 'y' ? 'height' : 'width', to = r.style[prop];
+    r.style.transition = 'none'; r.style[prop] = '0px';
+    void r.offsetWidth;
+    r.style.transition = ''; r.style[prop] = to;
+    return;
+  }
+  this.lock = { W: this.view.clientWidth, H: this.view.clientHeight };
+  var a = this.ask.animate([{ height: '0px' }, { height: this.ask.offsetHeight + 'px' }], { duration: C.MOVE_MS, easing: C.EASE });
+  a.onfinish = a.oncancel = function () { self.lock = null; self.measure(); self.frame(); };
 };
 
+/* ---------- where the slips stand ---------- */
+
 // Where every slip stands for a wheel position p (a conclusion's index,
-// between two while it turns): the focus at the middle, each neighbour
-// packed against the next by its shrunken length.
+// between two while it turns). As a list, one after another from the
+// panel's start at full size. As a wheel, the focus at the middle, each
+// neighbour packed against the next by its shrunken length.
 ConclusionStack.prototype.geometry = function (p) {
   var self = this, C = ConclusionStack, n = this.order.length, out = [];
   if (!n || !this.W) return out;
+  if (this.list) {
+    var at = C.PAD;
+    this.order.forEach(function (id, i) {
+      var sz = self.size[id], el = self.els[id], g = el._grow === undefined ? 1 : el._grow;
+      if (!sz) { self.measure(); sz = self.size[id]; }
+      var o = { id: id, i: i, el: el, sz: sz, s: .85 + .15 * g, ext: sz.len * g, gap: C.GAP * g, a: g };
+      o.c = at + o.ext / 2; at += o.ext + o.gap;
+      out.push(o);
+    });
+    return out;
+  }
   this.order.forEach(function (id, i) {
     var sz = self.size[id], el = self.els[id], g = el._grow === undefined ? 1 : el._grow;
     if (!sz) { self.measure(); sz = self.size[id]; }
@@ -273,7 +363,7 @@ ConclusionStack.prototype.geometry = function (p) {
   return out;
 };
 // A point given in a slip's own pixels, where it stands in the view for
-// the slip's place g on the wheel.
+// the slip's place g.
 ConclusionStack.prototype.at = function (g, pt) {
   var cx = this.axis === 'y' ? this.W / 2 : g.c, cy = this.axis === 'y' ? g.c : this.H / 2;
   return { x: cx + (pt.x - g.sz.w / 2) * g.s, y: cy + (pt.y - g.sz.h / 2) * g.s };
@@ -299,8 +389,8 @@ ConclusionStack.prototype.dim = function (id) { return this.spot && this.spot.in
 
 // The lines of a conclusion built on others: from each of those
 // conclusions' number to its ring on this one's edge, bowing out to the
-// side the wheel does not turn along (left of an up-and-down wheel, above
-// a sideways one). They belong to the conclusion in focus: as the wheel
+// side the slips do not follow one another along (left of a column,
+// above a row). They belong to the conclusion in focus: as the wheel
 // turns away they fade, and each is no clearer than the fainter of its
 // two ends. A conclusion still flying in has no lines yet.
 ConclusionStack.prototype.link = function (G) {
@@ -328,7 +418,7 @@ ConclusionStack.prototype.link = function (G) {
   this.lines.innerHTML = out.join('');
 };
 
-// The wheel's motion, one frame at a time: a glide to a conclusion, a
+// The board's motion, one frame at a time: a glide to a conclusion, a
 // slip growing into its place, a slip flying in. Whatever starts one of
 // them calls kick, so it runs even when the others have nothing to do.
 ConclusionStack.prototype.kick = function () {
@@ -372,11 +462,11 @@ ConclusionStack.prototype.unit = function () {
 
 // A lifted copy of the new slip rises from the middle of the place it was
 // reached (a rect in screen pixels) and travels on a shallow bow to the
-// slip's place on the wheel, read on screen every frame while the wheel
-// turns; places are worked out in the stack's own pixels, so a scaled
-// stage does not throw the flight off.
+// slip's place on the panel, read on screen every frame while the wheel
+// turns and the panel grows; places are worked out in the board's own
+// pixels, so a scaled stage does not throw the flight off.
 ConclusionStack.prototype.fly = function (el, from) {
-  var host = this.host, k = this.k(), hr = host.getBoundingClientRect();
+  var k = this.k(), hr = this.root.getBoundingClientRect();
   el.classList.add('tl-cs-landing');
   var flyer = el.cloneNode(true);
   flyer.classList.remove('tl-cs-landing', 'tl-cs-focus'); flyer.classList.add('tl-cs-flyer');
@@ -386,10 +476,10 @@ ConclusionStack.prototype.fly = function (el, from) {
   this.flight = { el: el, flyer: flyer, t0: performance.now(), sx: (from.left + from.width / 2 - hr.left) / k, sy: (from.top + from.height / 2 - hr.top) / k, fw: flyer.offsetWidth, fh: flyer.offsetHeight };
   this.kick();
 };
-ConclusionStack.prototype.k = function () { var r = this.host.getBoundingClientRect(); return r.width / (this.host.offsetWidth || 1) || 1; };
+ConclusionStack.prototype.k = function () { var r = this.root.getBoundingClientRect(); return r.width / (this.root.offsetWidth || 1) || 1; };
 ConclusionStack.prototype.flyFrame = function (now) {
   var C = ConclusionStack, f = this.flight, t = Math.min(1, (now - f.t0) / C.FLY_MS), e = C.ease(t);
-  var k = this.k(), h = this.host.getBoundingClientRect(), r = f.el.getBoundingClientRect();
+  var k = this.k(), h = this.root.getBoundingClientRect(), r = f.el.getBoundingClientRect();
   var tx = (r.left + r.width / 2 - h.left) / k, ty = (r.top + r.height / 2 - h.top) / k, ts = (r.width / k) / f.fw;
   var dx = tx - f.sx, dy = ty - f.sy, dist = Math.sqrt(dx * dx + dy * dy) || 1;
   var nx = -dy / dist, ny = dx / dist;
@@ -423,6 +513,8 @@ ConclusionStack.prototype.settled = function (id, animated) {
 
 /* ---------- the child's hand ---------- */
 
+// A list shows every conclusion, so only a wheel turns under the hand;
+// a tap works on both.
 ConclusionStack.prototype.pos = function (e) { return this.axis === 'x' ? e.clientX : e.clientY; };
 ConclusionStack.prototype.onDown = function (e) {
   if (e.button > 0 || !this.order.length) return;
@@ -431,7 +523,7 @@ ConclusionStack.prototype.onDown = function (e) {
   try { this.view.setPointerCapture(e.pointerId); } catch (err) { /* the pointer is already gone */ }
 };
 ConclusionStack.prototype.onMove = function (e) {
-  var pr = this.press; if (!pr) return;
+  var pr = this.press; if (!pr || this.list) return;
   if (!pr.drag && (Math.abs(e.clientX - pr.x) > ConclusionStack.DRAG_PX || Math.abs(e.clientY - pr.y) > ConclusionStack.DRAG_PX)) { pr.drag = true; this.view.classList.add('tl-cs-grab'); }
   if (!pr.drag) return;
   e.preventDefault();
@@ -455,7 +547,7 @@ ConclusionStack.prototype.cancelPress = function () {
   this.glide(Math.round(this.p));
 };
 ConclusionStack.prototype.onWheel = function (e) {
-  if (!this.order.length) return;
+  if (!this.order.length || this.list) return;
   e.preventDefault();
   var self = this, C = ConclusionStack, d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
   if (e.deltaMode === 1) d *= 16;
@@ -496,7 +588,7 @@ ConclusionStack.prototype.tap = function (id, e) {
   this.emit('itemTap', { id: id, step: this.order.indexOf(id) + 1, final: !!it.final, text: hidden ? null : ConclusionStack.words(it), hidden: hidden });
 };
 ConclusionStack.prototype.ripple = function (e) {
-  var rect = this.host.getBoundingClientRect(), k = this.k(), r = document.createElement('div'); r.className = 'tl-cs-ripple';
+  var rect = this.root.getBoundingClientRect(), k = this.k(), r = document.createElement('div'); r.className = 'tl-cs-ripple';
   r.style.left = (e.clientX - rect.left) / k + 'px'; r.style.top = (e.clientY - rect.top) / k + 'px';
   this.over.appendChild(r);
   setTimeout(function () { r.remove(); }, 600);
@@ -524,21 +616,23 @@ ConclusionStack.prototype.applyMasks = function (animated) {
 
 /* ---------- commands ---------- */
 
-// The conclusion of this act joins the wheel after the others, and the
-// wheel turns to it. With opts.from (a rect on screen) it flies there
-// from that place; without, it grows in its place, and the frame loop is
-// kicked for the growth itself, since the wheel may already stand where
-// it is going (the first conclusion) and then has no glide to run.
+// The conclusion of this act joins the board after the others, and the
+// wheel turns to it; the first one brings the panel in. With opts.from
+// (a rect on screen) it flies there from that place; without, it grows
+// in its place, and the frame loop is kicked for the growth itself,
+// since the wheel may already stand where it is going (the first
+// conclusion) and then has no glide to run.
 ConclusionStack.prototype.push = function (id, opts) {
-  var self = this, from = opts && opts.from;
+  var self = this, from = opts && opts.from, still = ConclusionStack.still();
   if (!this.o.items[id] || this.order.indexOf(id) >= 0) return;
   this.land(true);
   this.order.push(id);
   var el = this.slip(id);
   this.els[id] = el; this.view.appendChild(el);
+  this.show(!still);
   this.applyMasks(false);
   this.measure();
-  if (ConclusionStack.still()) { this.anim = null; this.p = this.last(); this.frame(); this.settled(id, false); return; }
+  if (still) { this.anim = null; this.p = this.last(); this.frame(); this.settled(id, false); return; }
   if (from && from.width >= 0) this.fly(el, from);
   else {
     el._grow = 0; el._growT0 = performance.now();
@@ -554,7 +648,8 @@ ConclusionStack.prototype.pushMs = function (opts) {
 };
 // Shows exactly these conclusions, turned to the last, with no motion;
 // used when the player goes back a scene, skips one, or opens a lecture
-// again at a scene. A flight under way lands at once.
+// again at a scene. A flight under way lands at once. With none the
+// panel goes.
 ConclusionStack.prototype.set = function (ids) {
   var self = this, seen = {};
   this.land(false); this.anim = null;
@@ -564,7 +659,8 @@ ConclusionStack.prototype.set = function (ids) {
   this.order.forEach(function (id) { var el = self.slip(id); self.els[id] = el; self.view.appendChild(el); });
   this.applyMasks(false);
   this.flash = [];
-  this.measure();
+  this.show(false);
+  this.settle();
   this.p = this.last();
   this.frame();
 };

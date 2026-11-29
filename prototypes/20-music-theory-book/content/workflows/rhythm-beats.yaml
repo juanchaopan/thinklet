@@ -99,6 +99,10 @@ layouts:
     # line up beat for beat. Where a variant gives the score a cell of its
     # own, it is scaled there by its own settings. The dock and the exits
     # are containers that are not scaled: one region per button.
+    # The board shows nothing until the first conclusion. Where it covers
+    # a row sized auto (fill), that row opens with the first conclusion
+    # and closes when a part clears the board; where it stands at its own
+    # size in a column (none), it is only as tall as its conclusions.
     regions:
       parts: { align: start }
       board: { fit: fill }
@@ -110,6 +114,8 @@ layouts:
       exits: { regions: [menu, close], flow: row, align: end }
     # Grid tracks are CSS track sizes; one with a comma is quoted.
     variants:
+      # A computer: the board's column is kept, so the middle does not
+      # move when the first conclusion comes; the board grows down it.
       - when: wide
         columns: [240px, 'minmax(0, 1fr)', auto]
         rows: [auto, 'minmax(0, 1fr)', auto]
@@ -117,6 +123,8 @@ layouts:
           - parts title exits
           - board main  main
           - dock  dock  dock
+        regions:
+          board: { fit: none, valign: start }
       # A phone on its side: too low for the score above the ruler, so the
       # score has the cell under the board and the middle keeps the rest.
       - when: short
@@ -129,16 +137,20 @@ layouts:
           - dock  dock  dock
         regions:
           main: { regions: [lead, match, answer], zoom: [0.5, 1.2] }
+      # A tablet upright: the board is a row across the top, there only
+      # while it has a conclusion.
       - when: tall
         columns: [auto, 'minmax(0, 1fr)', auto]
-        rows: [auto, 124px, 'minmax(0, 1fr)', auto]
+        rows: [auto, auto, 'minmax(0, 1fr)', auto]
         areas:
           - parts title exits
           - board board board
           - main  main  main
           - dock  dock  dock
+      # A phone upright: as on a tablet, the board's row is there only
+      # while it has a conclusion, and the middle has it otherwise.
       - columns: ['minmax(0, 1fr)', auto]
-        rows: [auto, auto, 92px, 'minmax(0, 1fr)', auto]
+        rows: [auto, auto, auto, 'minmax(0, 1fr)', auto]
         areas:
           - title exits
           - parts parts
@@ -159,7 +171,6 @@ scenes:
     title: 读题
     layout: stage
     place: { strip: null, lead: material }
-    state: { title: { open: true } }
     steps:
       - do: { control: narrator, call: narrate.say, with: $lines.read.question, wait: true }
       - do: { control: narrator, call: narrate.say, with: $lines.read.ask, wait: true }

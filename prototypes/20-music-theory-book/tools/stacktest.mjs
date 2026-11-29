@@ -1,16 +1,22 @@
-// Checks the conclusion stack (a wheel on a glass panel) the way a child
-// and a workflow would use it, on its demo page, in its tall board, its
-// tablet strip and its phone strip:
+// Checks the conclusion stack (conclusions on a glass panel) the way a
+// child and a workflow would use it, on its demo page: on the computer
+// board, given its column as its view, and on the tablet and phone
+// strips, covering a row whose height it decides:
+// - with no conclusion there is no board: every board is hidden and each
+//   strip's row is closed; after clearing, the same again;
 // - the theme's constants reach the component: the page sets --th-*, the
 //   panel is the theme's glass and a conclusion's ink is the glass's ink;
 // - a first conclusion pushed without a flight, with motion allowed,
-//   grows into view on its own within about a second (the wheel already
-//   stands where it goes, so nothing else moves the frames);
+//   brings the board in and grows into view on its own within about a
+//   second; each strip's row then opens to the board's least height;
 // - pushing every conclusion with a flight: the flying copy only ever
-//   gets nearer its place, has hardly moved at 100 ms, lands on it, and
-//   the wheel ends turned to the newest, which stands in the middle at
-//   its full size (a slip taller than a strip allows is shrunk to fit it)
-//   with every other slip no bigger the farther it is;
+//   gets nearer its place, has hardly moved at 100 ms and lands on it;
+//   while they fit, the computer board is a list as tall as its
+//   conclusions, each at full size, in order, none faded, growing with
+//   each; once they do not, it takes its whole column as a wheel turned
+//   to the newest, which stands in the middle at its full size (a slip
+//   taller than a strip allows is shrunk to fit it) with every other
+//   slip no bigger the farther it is; the strips are wheels the same way;
 // - the lines of a conclusion built on others: with it in focus, one
 //   line from each of its sources' numbers to that source's ring on its
 //   edge, swinging out to the left of the straight way on the tall board
@@ -20,8 +26,10 @@
 //   to rest on a conclusion, centred, and a drag is never a tap;
 // - tapping a slip that is not in focus: one itemTap for that slip, and
 //   the wheel turns to it; tapping the empty board: blankTap;
-// - set: exactly the given slips, nothing moving;
-// - the strips turn sideways; the page never scrolls sideways; no errors.
+// - set: exactly the given slips, nothing moving; two on the computer
+//   board are a list again;
+// - the strips turn sideways; the page never scrolls sideways; nothing
+//   is loaded from another site; no errors.
 // Usage: node stacktest.mjs <width>
 import { openPage } from './serve.mjs';
 
@@ -37,12 +45,13 @@ const KEYS = ['wide', 'tablet', 'phone'];
 const shape = (key) => page.evaluate((k) => {
   const s = window.tlStacks[k], v = s.view.getBoundingClientRect();
   return {
-    axis: s.axis, p: s.p, focus: s.focusIndex(), order: s.order.slice(),
+    axis: s.axis, p: s.p, focus: s.focusIndex(), order: s.order.slice(), list: s.list,
     mid: s.axis === 'y' ? v.top + v.height / 2 : v.left + v.width / 2,
     slips: s.order.map((id) => { const el = s.els[id], r = el.getBoundingClientRect(); return { id, c: s.axis === 'y' ? r.top + r.height / 2 : r.left + r.width / 2, k: r.width / el.offsetWidth / s.size[id].fit, a: Number(el.style.opacity) }; })
   };
 }, key);
 const centred = (sh, what) => {
+  check(!sh.list, `${what}: the board is a list, not a wheel`);
   const f = sh.slips[sh.focus];
   check(Math.abs(f.c - sh.mid) < 2, `${what}: the slip in focus is ${Math.round(f.c - sh.mid)}px off the middle`);
   check(Math.abs(f.k - 1) < .02, `${what}: the slip in focus is not full size (${f.k.toFixed(2)})`);
@@ -53,10 +62,38 @@ const centred = (sh, what) => {
     if (d0 !== d1) check(near >= far - .001, `${what}: slip ${d0 < d1 ? i + 1 : i} is bigger than its neighbour nearer the focus`);
   }
 };
+// The computer board as a list: every slip whole at full size, in order
+// down the panel, none faded, and the panel as tall as they are, never
+// taller than its column.
+const listed = async (what) => {
+  const r = await page.evaluate(() => {
+    const s = window.tlStacks.wide, root = s.root.getBoundingClientRect(), col = document.getElementById('board-wide').getBoundingClientRect();
+    const slips = s.order.map((id) => { const el = s.els[id], b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, k: b.width / el.offsetWidth, a: Number(el.style.opacity) }; });
+    return { list: s.list, n: slips.length, slips, top: root.top, bottom: root.bottom, h: root.height, col: col.height };
+  });
+  check(r.list, `${what}: the computer board is not a list`);
+  r.slips.forEach((s, i) => {
+    check(Math.abs(s.k - 1) < .02 && s.a > .95, `${what}: slip ${i} is not whole at full size (${s.k.toFixed(2)}, opacity ${s.a})`);
+    if (i) check(s.top > r.slips[i - 1].bottom, `${what}: slip ${i} is not below slip ${i - 1}`);
+  });
+  const last = r.slips[r.n - 1];
+  check(last && last.bottom <= r.bottom + 1 && r.bottom - last.bottom < 16, `${what}: the panel (${Math.round(r.h)} tall) is not as tall as its conclusions`);
+  check(r.h <= r.col + 1, `${what}: the panel (${Math.round(r.h)} tall) is taller than its column (${Math.round(r.col)})`);
+  return r;
+};
+// Every board hidden, and each strip's row closed.
+const gone = async (what) => {
+  const r = await page.evaluate(() => Object.keys(window.tlStacks).map((k) => ({ k, hidden: window.tlStacks[k].root.hidden, h: document.getElementById('board-' + k).getBoundingClientRect().height })));
+  r.forEach((b) => {
+    check(b.hidden, `${what}: the ${b.k} board shows with no conclusion`);
+    if (b.k !== 'wide') check(b.h === 0, `${what}: the ${b.k} strip's row is ${b.h}px tall with no conclusion`);
+  });
+};
 // The lines a stack draws: which source to which conclusion, whether each
 // starts on the source's number and ends on its ring, and how far it
 // swings off the straight way between them on its outer side (left on a
-// wheel that turns up and down, up on one that turns sideways).
+// board whose conclusions go up and down, up on one where they go
+// sideways).
 const lines = (key) => page.evaluate((k) => {
   const s = window.tlStacks[k], box = s.lines.getBoundingClientRect();
   const mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
@@ -87,21 +124,28 @@ const linked = async (key, want, what) => {
 
 await page.emulateMedia({ reducedMotion: 'no-preference' });
 await page.evaluate(() => window.scrollTo(0, 0));
+await gone('at the start');
 
-// A first conclusion pushed without a flight grows into view by itself.
+// A first conclusion pushed without a flight brings the board in and
+// grows into view by itself.
 await page.evaluate(() => window.tlCmd.grow());
 await page.waitForTimeout(1000);
 const grown = await page.evaluate(() => Object.keys(window.tlStacks).map((k) => {
   const s = window.tlStacks[k], el = s.els[s.order[0]];
-  return { k, n: s.order.length, a: el ? Number(el.style.opacity) : 0, seen: el ? getComputedStyle(el).visibility : 'none', ink: el ? getComputedStyle(el).color : '', glass: getComputedStyle(s.host.querySelector('.tl-cs-panel')).backgroundColor };
+  return { k, n: s.order.length, hidden: s.root.hidden, row: document.getElementById('board-' + k).getBoundingClientRect().height, a: el ? Number(el.style.opacity) : 0, seen: el ? getComputedStyle(el).visibility : 'none', ink: el ? getComputedStyle(el).color : '', glass: getComputedStyle(s.root.querySelector('.tl-cs-panel')).backgroundColor };
 }));
-grown.forEach((g) => check(g.n === 1 && g.a > .95 && g.seen === 'visible', `${g.k}: a first conclusion pushed without a flight is not shown after 1 s (opacity ${g.a}, ${g.seen})`));
+grown.forEach((g) => {
+  check(!g.hidden && g.n === 1 && g.a > .95 && g.seen === 'visible', `${g.k}: a first conclusion pushed without a flight is not shown after 1 s (opacity ${g.a}, ${g.seen})`);
+  if (g.k !== 'wide') check(Math.abs(g.row - 92) < 1, `${g.k}: the strip's row is ${g.row}px tall with a conclusion, not the board's 92`);
+});
 const theme = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return { ink: s.getPropertyValue('--th-glass-ink').trim(), glass: s.getPropertyValue('--th-glass').trim() }; });
 check(theme.ink === '#fbf8f3', `the page does not set the theme's constants (--th-glass-ink is "${theme.ink}")`);
 check(grown.every((g) => g.ink === 'rgb(251, 248, 243)'), `a conclusion's ink is not the glass's ink (${grown.map((g) => g.ink).join(', ')})`);
 check(grown.every((g) => g.glass === 'rgba(24, 18, 44, 0.86)'), `the panel is not the theme's glass (${grown.map((g) => g.glass).join(', ')})`);
-console.log(`grow: ${grown.map((g) => `${g.k} opacity ${g.a} ${g.seen}`).join(', ')}`);
+console.log(`grow: ${grown.map((g) => `${g.k} opacity ${g.a} ${g.seen}${g.k === 'wide' ? '' : ` row ${g.row}px`}`).join(', ')}`);
+await listed('one grown');
 await page.evaluate(() => window.tlCmd.clear());
+await gone('after clearing');
 
 // Push every conclusion with a flight, sampling the first flight.
 await page.evaluate(() => {
@@ -127,9 +171,19 @@ if (samples.length) {
   check(samples[samples.length - 1].d < 12, `the flight ended ${samples[samples.length - 1].d.toFixed(1)}px from its place`);
   console.log(`flight: ${samples.length} frames, ${Math.round(d0)}px, ${at100 ? Math.round((d0 - at100.d) / d0 * 100) : '?'}% at 100 ms, turned back ${back}`);
 }
-for (let i = 1; i < 6; i++) { await page.evaluate(() => window.tlCmd.fly()); await page.waitForTimeout(1000); }
+const heights = [];
+for (let i = 1; i < 6; i++) {
+  const sh = await shape('wide');
+  if (sh.list) { const r = await listed(`${sh.order.length} pushed`); heights.push(Math.round(r.h)); }
+  await page.evaluate(() => window.tlCmd.fly()); await page.waitForTimeout(1000);
+}
+check(heights.length >= 2, `the computer board was a list for only ${heights.length} pushes`);
+check(heights.every((h, i) => !i || h > heights[i - 1]), `the list did not grow with each conclusion (${heights.join(', ')})`);
 check(!(await page.$('.tl-cs-flyer')), 'a flying copy was left behind');
 let wide = await shape('wide');
+const full = await page.evaluate(() => [window.tlStacks.wide.root.getBoundingClientRect().height, document.getElementById('board-wide').getBoundingClientRect().height]);
+console.log(`computer board: a list ${heights.join(' → ')}px tall, then a wheel ${Math.round(full[0])} of its ${Math.round(full[1])}px column`);
+check(Math.abs(full[0] - full[1]) < 1, `as a wheel the computer board is ${Math.round(full[0])} tall, not its whole column ${Math.round(full[1])}`);
 check(wide.axis === 'y', 'the tall board does not turn up and down');
 check(wide.order.length === 6 && wide.focus === 5, `after six pushes: ${wide.order.length} slips, focus ${wide.focus}`);
 centred(wide, 'after pushing');
@@ -200,15 +254,16 @@ check(taps.length === 1 && taps[0].id === target.id, `a tap on ${target.id} gave
 wide = await shape('wide');
 check(wide.order[wide.focus] === target.id, 'the tapped slip did not come to the middle');
 
-// Set straight to two slips: nothing moving, turned to the last.
+// Set straight to two slips: nothing moving, turned to the last, and on
+// the computer board a list again.
 await page.evaluate(() => window.tlCmd.set2());
 const set = await page.evaluate(() => { const s = window.tlStacks.wide; return { n: s.order.length, anim: !!s.anim || !!s.flight, p: s.p }; });
 check(set.n === 2 && !set.anim && set.p === 1, `set: ${JSON.stringify(set)}`);
-centred(await shape('wide'), 'after set');
+await listed('after set');
 
 // A tap on the empty board above the slips.
 const blanks0 = (await events('blankTap', '电脑')).length;
-await page.mouse.click(view.x, view.top + 8);
+await page.mouse.click(view.x, view.top + 5);
 await page.waitForTimeout(200);
 check((await events('blankTap', '电脑')).length === blanks0 + 1, 'a tap on the empty board was not blankTap');
 

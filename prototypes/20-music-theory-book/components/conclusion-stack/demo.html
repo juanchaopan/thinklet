@@ -1,7 +1,7 @@
 <title>结论栈组件</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* Layout: a lit stage shaped like a lecture screen: the conclusion board (the component, outlined with a dashed boundary) in a narrow tall column on the left, a stand-in for the act's component in the middle (where conclusions fly from), a mock subtitle under them. Then the same board as a short strip at tablet and at phone width, a panel that sends the workflow's commands and logs the events, and the interface table. The component's own look, its fonts and the components it needs come from its component.json. */
+/* Layout: a lit stage shaped like a lecture screen on a computer: the conclusion board (the component, outlined with a dashed boundary) in a narrow tall column on the left, given that column as its view, so it is only as tall as its conclusions; a stand-in for the act's component in the middle (where conclusions fly from), a mock subtitle under them. Then the same board covering a row of a tablet and of a phone, the row taking its height from the board, a panel that sends the workflow's commands and logs the events, and the interface table. The component's own look, its fonts and the components it needs come from its component.json. */
 :root {
   /* Page chrome (thinklet look.md). */
   --canvas: #f7f4ef;
@@ -40,16 +40,16 @@ code { font-family: var(--mono); font-size: 12px; }
 .stage { position: relative; border-radius: 28px; background: var(--stage); padding: 20px; display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: 420px auto; gap: 18px; min-width: 0; isolation: isolate; }
 .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 140px 20px rgba(80, 52, 24, .14); border-radius: inherit; }
 .stage > * { position: relative; min-width: 0; }
-/* The board: the place the player gives the stack, of a fixed size; it paints above the middle, so a conclusion flying from there passes over it. */
-.board { z-index: 2; height: 100%; }
+/* The board's place: on the computer a column the player gives the stack as its view; it paints above the middle, so a conclusion flying from there passes over it. */
+.board { z-index: 2; }
+.stage .board { height: 100%; }
 .act { z-index: 1; display: grid; place-items: center; }
 .act-slot { display: grid; place-items: center; width: min(100%, 420px); min-height: 150px; border: 1.5px dashed rgba(90, 60, 30, .3); border-radius: 18px; color: rgba(70, 48, 26, .6); font-size: 14px; text-align: center; padding: 16px; box-sizing: border-box; }
 .subtitle { grid-column: 1 / -1; min-height: 3.2em; padding: 10px 16px; border-radius: 18px; background: rgba(24, 18, 44, .86); color: #fbf8f3; font-size: 15px; line-height: 1.5; }
+/* On a tablet and a phone the board covers a row whose height it decides: none while it shows nothing, the height it asks for once it has a conclusion. */
 .strip { width: 100%; margin: 0 auto; border-radius: 26px; background: var(--stage); padding: 10px; display: grid; gap: 10px; isolation: isolate; box-sizing: border-box; }
-.tablet { max-width: 820px; grid-template-rows: 124px 180px; }
-.tablet .board { height: 124px; }
-.phone { max-width: 390px; grid-template-rows: 92px 200px; }
-.phone .board { height: 92px; }
+.tablet { max-width: 820px; grid-template-rows: auto 180px; }
+.phone { max-width: 390px; grid-template-rows: auto 200px; }
 @media (max-width: 680px) { .stage { grid-template-columns: 1fr; grid-template-rows: 300px 160px auto; } .subtitle { grid-column: auto; } }
 body[data-boundary="on"] .tl-cs { outline: 1.5px dashed var(--boundary); outline-offset: 3px; }
 body[data-boundary="on"] .tl-cs::before { content: "结论栈组件"; position: absolute; top: -10px; right: 8px; z-index: 30; font: 700 11px/1 var(--font); color: #fff; background: var(--boundary); padding: 3px 6px; border-radius: 6px; }
@@ -58,7 +58,7 @@ body[data-boundary="on"] .tl-cs::before { content: "结论栈组件"; position: 
 <main class="wrap">
   <span class="tagline">组件原型 · etude 主题</span>
   <h1>结论栈</h1>
-  <p class="lede">这次确认的是<b>结论栈组件</b>：讲题的结论板是一个辅助的控件，和字幕一样是一块深色玻璃，玻璃的边就是它的边界。结论直接写在玻璃上，排成一个转盘：焦点上的那条在正中间、最大，前后的越远越小越淡，在玻璃里淡出。一条结论由前面哪几条得出，它的上边挂着那几步编号的圆圈，它在焦点上时，从那几条结论的编号各连一条线到它的圆圈上；不由别的结论得出的就没有线。答案是紫色的。手指滑、滚轮、按住鼠标拖都能转；点一条，组件发出“点了哪一条”的事件。新结论从得出它的地方飞过来。这一页的结论是示例，不是书里的题。</p>
+  <p class="lede">这次确认的是<b>结论栈组件</b>的大小：没有结论时结论板不出现；第一条结论来的时候它才展开，之后每来一条长一点。电脑上播放器把左边那一列交给它，作为它最多能占的地方，它只有结论那么高，结论排成一列，都是原大；放不下了才占满那一列，变成转盘。平板和手机上它占满顶上一行，这一行的高度由它定：没有结论时这一行收起来，有了结论就是一条左右转的结论带。结论板是一块深色玻璃，和字幕一样；一条结论由前面哪几条得出，它的上边挂着那几步编号的圆圈，它在焦点上时，从那几条结论的编号各连一条线到它的圆圈上。答案是紫色的。这一页的结论是示例，不是书里的题。</p>
   <div class="toolbar"><button type="button" class="btn" id="boundary" aria-pressed="true">显示组件边界</button></div>
 
   <section class="stage" aria-label="讲题画面（示意）">
@@ -68,19 +68,19 @@ body[data-boundary="on"] .tl-cs::before { content: "结论栈组件"; position: 
   </section>
 
   <section class="panel">
-    <h2>平板竖放：顶上一条 124 像素高，左右转</h2>
-    <p class="what">同一个组件放进又宽又矮的地方，就横着转，连线从左边的结论向上弯到焦点上那条的圆圈；结论板的大小由播放器给。</p>
+    <h2>平板竖放：顶上一行，有结论才出现</h2>
+    <p class="what">结论板占满这一行，左右转，连线从左边的结论向上弯到焦点上那条的圆圈。没有结论时这一行收起来，下面的组件得到这块地方。</p>
     <div class="strip tablet"><div class="board" id="board-tablet"></div><div class="act"><div class="act-slot" id="source-tablet">这一幕的组件（示意）</div></div></div>
   </section>
 
   <section class="panel">
-    <h2>手机竖放：顶上一条 92 像素高</h2>
+    <h2>手机竖放：顶上一行，有结论才出现</h2>
     <div class="strip phone"><div class="board" id="board-phone"></div><div class="act"><div class="act-slot" id="source-phone">这一幕的组件（示意）</div></div></div>
   </section>
 
   <section class="panel">
     <h2>模拟流程：发给结论栈的指令</h2>
-    <p class="what">示例的六条结论：第 5 条由第 3、4 条得出，答案由第 5 条得出，其余几条不由别的结论得出。</p>
+    <p class="what">示例的六条结论：第 5 条由第 3、4 条得出，答案由第 5 条得出，其余几条不由别的结论得出。电脑上那一列放得下四条左右，再推就变成转盘。</p>
     <div class="toolbar">
       <button type="button" class="btn" data-cmd="fly">推一条（从中间飞过来）</button>
       <button type="button" class="btn" data-cmd="grow">推一条（原地长出来）</button>
@@ -91,7 +91,7 @@ body[data-boundary="on"] .tl-cs::before { content: "结论栈组件"; position: 
       <button type="button" class="btn" data-cmd="lit">亮起第 3 条</button>
       <button type="button" class="btn" data-cmd="mask">遮住答案</button>
       <button type="button" class="btn" data-cmd="reveal">揭晓答案</button>
-      <button type="button" class="btn" data-cmd="clear">清空</button>
+      <button type="button" class="btn" data-cmd="clear">清空（结论板收起）</button>
     </div>
     <div class="log" id="log" aria-live="polite"></div>
   </section>
@@ -100,32 +100,33 @@ body[data-boundary="on"] .tl-cs::before { content: "结论栈组件"; position: 
     <h2>它的接口</h2>
     <table>
       <tr><th>输入</th><td>这道讲题的全部结论：编号、内容片段（文字、术语、符号 <code>op</code>、ABC 谱、第二种语言的一行 <code>gloss</code>）、从哪几条得出（<code>from</code>）、是不是答案（<code>final</code>）；模式</td></tr>
-      <tr><th>指令</th><td><code>push(id, {from})</code> 推一条，可带它在屏幕上从哪里来；<code>pushMs</code> 推一条要多久停稳；<code>set(ids)</code> 直接摆成这几条（不放动画，转到最后一条）；<code>focus(id)</code> 转到某一条；<code>highlight</code>、<code>spotlight</code>、<code>mask</code>、<code>reveal</code>、<code>stop</code>、<code>clear</code></td></tr>
+      <tr><th>指令</th><td><code>push(id, {from})</code> 推一条，可带它在屏幕上从哪里来；<code>pushMs</code> 推一条要多久停稳；<code>set(ids)</code> 直接摆成这几条（不放动画，转到最后一条，空的就收起）；<code>fit(view)</code> 最多能占的地方，<code>null</code> 是占满给它的地方；<code>focus(id)</code> 转到某一条；<code>highlight</code>、<code>spotlight</code>、<code>mask</code>、<code>reveal</code>、<code>stop</code>、<code>clear</code></td></tr>
       <tr><th>事件</th><td><code>itemTap</code>（点了哪一条：编号、第几步、是不是答案、文字、是否遮着）、<code>blankTap</code></td></tr>
-      <tr><th>能力接口</th><td>结论（推、摆成、点了哪一条）、指点（亮起）、遮住（遮住、揭开）、摆成</td></tr>
+      <tr><th>能力接口</th><td>结论（推、摆成、点了哪一条）、指点（亮起）、遮住（遮住、揭开）、摆成；没有结论时问它某一条的位置，它回答没有</td></tr>
       <tr><th>外观</th><td>讲题控件的样子（来自 <code>stage-glass</code>）：一整块深色玻璃，玻璃的边就是组件的边界；结论直接写在玻璃上，用玻璃上的浅色字，术语斜体，中文用黑体；焦点上的那条底下是一道略亮的玻璃；步骤编号是紫光描边的圆圈；答案在按钮的紫色上，带 ∴ 印章；一小段谱用浅色画在玻璃上，按画出来的内容裁边。所有颜色都按常量的意思取主题常量（<code>--th-glass</code>、<code>--th-glass-ink</code>、<code>--th-glass-accent</code>、<code>--th-button</code> 等），这一页用 <code>etude</code> 主题</td></tr>
-      <tr><th>由谁得出</th><td>一条结论写了 <code>from</code>，它的上边就挂着那几步编号的圆圈；它在焦点上时，从每一条来源结论的编号连一条紫光细线到对应的圆圈：上下转时线从左边弯过来，左右转时从上面弯过来。转盘转开时线跟着走、跟着淡；来源离得越远越淡，转出看不见就没有线，只留圆圈上的编号。不靠动画，关掉动画时看到的也是同样的线</td></tr>
-      <tr><th>排法</th><td>转盘：焦点上的一条在正中间原大，前后各条按离焦点的远近缩到 0.8、0.68、0.6，越远越淡，在玻璃的两头淡出；又高又窄的地方上下转，又宽又矮的地方（宽是高的 1.6 倍以上）左右转；竖着转时每条最宽 300 像素（讲题里结论板 240 像素宽，每条 220 像素），横着转时 230 像素</td></tr>
-      <tr><th>动作</th><td>手指、滚轮、拖动一比一地转，松手按甩的快慢停到最近的一条；推一条时转盘 0.52 秒转到它，它带着一块玻璃从得出它的地方 0.8 秒飞过来，不带来处时在原地 0.52 秒长出来；缓急曲线是主题的那一种</td></tr>
-      <tr><th>操作</th><td>能点的结论鼠标放上去是手指、底下微微亮起；移动超过 6 像素就是转，不算点；点一条：转到它，发出 <code>itemTap</code>；转到边上看不见的点不到；键盘上下（左右）方向键转一格，回车相当于点</td></tr>
-      <tr><th>谁决定排版</th><td>结论板的大小由播放器给；转的方向和每条的大小由组件按给它的地方自己定</td></tr>
-      <tr><th>要的组件</th><td>玻璃的样子来自 <code>stage-glass</code>；按下一条时的触感声由声音组件 <code>sound</code> 发出；都写在结论栈的 <code>component.json</code> 里，打开这一页时一起加载</td></tr>
+      <tr><th>由谁得出</th><td>一条结论写了 <code>from</code>，它的上边就挂着那几步编号的圆圈；它在焦点上时，从每一条来源结论的编号连一条紫光细线到对应的圆圈：结论上下排时线从左边弯过来，左右排时从上面弯过来。转盘转开时线跟着走、跟着淡；来源离得越远越淡，转出看不见就没有线，只留圆圈上的编号。不靠动画，关掉动画时看到的也是同样的线</td></tr>
+      <tr><th>大小</th><td>没有结论时不出现，不占地方。只给了地方时占满它；给了最多能占的地方（<code>fit(view)</code>）时，顺着结论排的方向只有结论那么长，放不下了才占满。高度由它定的那一行，它要 92 像素高，正好是一条左右转的结论带；给它的地方本来就更矮时，它就照那么矮，不伸出去</td></tr>
+      <tr><th>排法</th><td>放得下时排成一列（或一行），都是原大，不淡出；放不下时是转盘：焦点上的一条在正中间原大，前后各条按离焦点的远近缩到 0.8、0.68、0.6，越远越淡，在玻璃的两头淡出。又高又窄的地方上下排，又宽又矮的地方（宽是高的 1.6 倍以上）左右排；上下排时每条最宽 300 像素（讲题里结论板 240 像素宽，每条 220 像素），左右排时 230 像素</td></tr>
+      <tr><th>动作</th><td>第一条结论来时结论板顺着排的方向 0.52 秒展开，之后每来一条长一点；推一条时转盘 0.52 秒转到它，它带着一块玻璃从得出它的地方 0.8 秒飞过来，不带来处时在原地 0.52 秒长出来；缓急曲线是主题的那一种。转盘上手指、滚轮、拖动一比一地转，松手按甩的快慢停到最近的一条；排成一列时全都看得见，不用转</td></tr>
+      <tr><th>操作</th><td>能点的结论鼠标放上去是手指、底下微微亮起；移动超过 6 像素就是转，不算点；点一条：转到它，发出 <code>itemTap</code>；转到边上看不见的点不到；键盘上下（左右）方向键换一条，回车相当于点</td></tr>
+      <tr><th>谁决定排版</th><td>占满还是按结论的多少定大小，由流程按屏幕写在区域上（播放器给不给它最多能占的地方）；转的方向和每条的大小由组件按给它的地方自己定</td></tr>
+      <tr><th>要的组件</th><td>玻璃的样子来自 <code>stage-glass</code>；按下一条时的触感声由声音组件 <code>sound</code> 发出；谱和变音记号用谱库组件 <code>abcjs</code> 画；拉丁文字用字体组件 <code>font-cormorant-garamond</code>；都写在结论栈的 <code>component.json</code> 里，打开这一页时一起加载，不从别的网站加载</td></tr>
     </table>
   </section>
 </main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script src="../../engine/vendor/js-yaml.js"></script>
 <script src="../../engine/registry.js"></script>
 <script src="../../engine/theme.js"></script>
 <script src="../../engine/loading.js"></script>
 <script>
 /* ============================================================
    Assembly: plays the player on this page. Behind the loading screen it
-   loads the conclusion stack with everything its manifest names (abcjs,
-   its fonts, stage-glass, sound), reads the etude theme and sets its
-   constants on the page; on 开始 it puts one stack in the wide board, one
-   in the tablet strip and one in the phone strip. The panel sends the
-   workflow's commands and the events are logged.
+   loads the conclusion stack with everything its manifest names, reads
+   the etude theme and sets its constants on the page; on 开始 it puts
+   one stack in the computer's column, given that column as its view,
+   and one covering the top row of the tablet and of the phone. The
+   panel sends the workflow's commands and the events are logged.
    ============================================================ */
 (function () {
   var ITEMS = {
@@ -159,11 +160,18 @@ body[data-boundary="on"] .tl-cs::before { content: "结论栈组件"; position: 
     });
     return Promise.all([parts, theme]);
   });
-  // A stack as the lecture places it: a press on it sounds.
+  // A stack as the lecture places it: a press on it sounds. The
+  // computer's column is its view, given again when the column changes.
   function stack(key) {
     var host = document.getElementById('board-' + key);
     Sound.pressable(host);
-    return new ConclusionStack(host, { items: ITEMS, onEvent: function (ev) { log(WHERE[key], ev); } });
+    var s = new ConclusionStack(host, { items: ITEMS, onEvent: function (ev) { log(WHERE[key], ev); } });
+    if (key === 'wide') {
+      var give = function () { s.fit({ width: host.clientWidth, height: host.clientHeight }); };
+      give();
+      if (window.ResizeObserver) new ResizeObserver(give).observe(host);
+    }
+    return s;
   }
   PlayerLoading.onStart(function () {
     Object.keys(WHERE).forEach(function (k) { stacks[k] = stack(k); });

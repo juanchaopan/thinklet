@@ -14,6 +14,10 @@
    LessonParams.ref(ref, scope)         a `$name.rest` reference: {value, path}
    LessonParams.holds(when, scope)      whether a `when` condition holds
 
+   A folder or a file is a path inside the item's own folder: never a
+   full address, a path from the site's root, or a path out of the
+   folder, so an item names nothing on another site.
+
    A path names a value from the item's params down: lines.read.question,
    parts.0.lines.measure.unit. Map keys may themselves hold dots
    (`measure.unit`); a path step takes the longest key that matches.
@@ -22,16 +26,18 @@
    the value is not one of the item's parameters.
    ============================================================ */
 var LessonParams = (function () {
+  function inFolder(v) { return typeof v === 'string' && !/^[a-z][a-z0-9+.-]*:|^[\\/]|(^|[\\/])\.\.([\\/]|$)/i.test(v); }
   var PRIMITIVE = {
     text: function (v) { return typeof v === 'string'; },
     number: function (v) { return typeof v === 'number'; },
     boolean: function (v) { return typeof v === 'boolean'; },
     list: function (v) { return Array.isArray(v); },
     map: function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); },
-    folder: function (v) { return typeof v === 'string' && !/^[\\/]|\.\./.test(v); },
-    file: function (v) { return typeof v === 'string' && !/^[\\/]|\.\./.test(v); },
+    folder: inFolder,
+    file: inFolder,
     speech: function (v) { return typeof v === 'string' || (!!v && typeof v.text === 'string'); }
   };
+  var WANTED = { folder: '这道题文件夹里的一个文件夹（相对路径，不写网址）', file: '这道题文件夹里的一个文件（相对路径，不写网址）' };
 
   function typeOf(spec) {
     if (!spec || spec.type === undefined) return 'any';
@@ -91,7 +97,7 @@ var LessonParams = (function () {
   function checkValue(spec, v, path, out) {
     var t = typeOf(spec);
     if (t === 'oneOf') { if (spec.type.oneOf.indexOf(v) < 0) out.push(path + ' 应该是 ' + spec.type.oneOf.join('、') + ' 之一'); return; }
-    if (PRIMITIVE[t] && !PRIMITIVE[t](v)) { out.push(path + ' 应该是 ' + t); return; }
+    if (PRIMITIVE[t] && !PRIMITIVE[t](v)) { out.push(path + ' 应该是' + (WANTED[t] || ' ' + t)); return; }
     if (t === 'list') v.forEach(function (el, i) { checkObject(spec.each, el, path + '.' + i, out); });
     if (t === 'map' && spec.of) Object.keys(v).forEach(function (k) { checkValue({ type: spec.of }, v[k], path + '.' + k, out); });
   }

@@ -1,7 +1,7 @@
 /* ---------- Conclusion stack component: it defines its whole look here and takes nothing from the page ---------- */
 /* Colours: every colour is a theme constant, var(--th-<name>) (engine/theme.js), set by the stage or the page; the component names them once below as its own aliases and writes an alpha variant with color-mix against transparent. The board is one of the lecture's controls, so it wears their look (stage-glass): one dark glass panel, its edge the board's boundary; conclusions written on the glass in the glass's ink, step numbers and the rings and lines that say what a conclusion is built on in the glass's violet light, the answer on the button's violet. */
-/* Layout: a wheel inside the panel. The conclusion in focus stands in the middle at full size; the ones before and after it get smaller and fainter the farther they are, and fade before the panel's edges. In a tall board it turns up and down; in a short wide strip (a phone, a tablet) it turns left and right. It never shows a scrollbar. */
-/* Motion: turned by a finger, a mouse wheel or a mouse drag, following the hand one for one; let go, it glides to the nearest conclusion. A new conclusion flies in from where it was reached while the wheel turns to make it the focus. Every glide starts very gently and settles gently. */
+/* Layout: with no conclusion there is no panel. Covering its place, the panel fills it and the conclusions stand as a wheel: the one in focus in the middle at full size, the ones before and after smaller and fainter the farther they are, fading before the panel's ends; in a tall place it turns up and down, in a short wide strip left and right. A place that takes its height from the board gets the height of a sideways wheel; a lower place gets a board as low as it is. Given a view, the panel is only as long as its conclusions one after another (a list, no fade) and takes the whole view as a wheel once they do not fit. It never shows a scrollbar. */
+/* Motion: the panel opens along its length as the first conclusion comes and grows with each one after; the wheel turns under a finger, a mouse wheel or a mouse drag, following the hand one for one, and glides to the nearest conclusion when let go. A new conclusion flies in from where it was reached. Every glide starts very gently and settles gently. */
 .tl-cs {
   --tl-ink: var(--th-glass-ink);
   --tl-ink-soft: color-mix(in srgb, var(--th-glass-ink) 66%, transparent);
@@ -17,16 +17,24 @@
   --tl-btn-hi: var(--th-button-hi);
   --tl-serif: "Cormorant Garamond", "Times New Roman", "Songti SC", serif;
   --tl-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
-  position: relative; box-sizing: border-box; width: 100%; height: 100%; min-height: 92px; color: var(--tl-ink);
+  --tl-ease: cubic-bezier(.6, 0, .25, 1);
+  position: relative; box-sizing: border-box; width: 100%; height: 100%; color: var(--tl-ink);
   -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
 }
+/* No conclusion, no board: it takes no room, so a row that takes its height from the board closes. */
+.tl-cs[hidden] { display: none; }
+/* The height the board asks of a place that takes its height from it: a sideways wheel's; never more than a place that has a height of its own. */
+.tl-cs-ask { height: 92px; max-height: 100%; pointer-events: none; }
+/* Given a view: as long as its conclusions, the size set by the component, opening and growing along its length. */
+.tl-cs.tl-cs-own { transition: height .52s var(--tl-ease), width .52s var(--tl-ease); }
+.tl-cs-own .tl-cs-ask { display: none; }
 /* The glass panel: the board's whole face and its visible edge. */
 .tl-cs-panel { position: absolute; inset: 0; border-radius: 22px; pointer-events: none; }
 .tl-cs-x .tl-cs-panel { border-radius: 20px; }
 .tl-cs-view { position: absolute; inset: 0; overflow: hidden; touch-action: none; outline: none; border-radius: 22px; }
-/* The edge fade is a mask, which reads only the alpha of its colours; it fades the wheel out before the panel's ends. */
-.tl-cs-y .tl-cs-view { -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--th-dark) 14%, var(--th-dark) 86%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, var(--th-dark) 14%, var(--th-dark) 86%, transparent 100%); }
-.tl-cs-x .tl-cs-view { -webkit-mask-image: linear-gradient(to right, transparent 0, var(--th-dark) 12%, var(--th-dark) 88%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, var(--th-dark) 12%, var(--th-dark) 88%, transparent 100%); }
+/* The edge fade is a mask, which reads only the alpha of its colours; it fades a wheel out before the panel's ends. A list shows every conclusion whole and has none. */
+.tl-cs-y:not(.tl-cs-list) .tl-cs-view { -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--th-dark) 14%, var(--th-dark) 86%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, var(--th-dark) 14%, var(--th-dark) 86%, transparent 100%); }
+.tl-cs-x:not(.tl-cs-list) .tl-cs-view { -webkit-mask-image: linear-gradient(to right, transparent 0, var(--th-dark) 12%, var(--th-dark) 88%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, var(--th-dark) 12%, var(--th-dark) 88%, transparent 100%); }
 .tl-cs-view.tl-cs-grab { cursor: grabbing; }
 .tl-cs-view:focus-visible { outline: 2px solid var(--tl-glow); outline-offset: -3px; }
 /* The lines from the conclusions an answer is built on to the rings on its edge; under the conclusions, so a line ends at a ring's rim. */
@@ -41,7 +49,7 @@
 .tl-cs-slip.tl-cs-focus { background-color: var(--tl-row); box-shadow: inset 0 0 0 1px var(--tl-edge); }
 /* The conclusion that answers the question: on the button's violet, sealed with ∴. */
 .tl-cs-slip.tl-cs-final { background: radial-gradient(circle at 26% 20%, var(--tl-btn-hi), var(--tl-btn) 70%); box-shadow: 0 12px 24px -12px var(--tl-btn), inset 0 0 0 1px color-mix(in srgb, var(--th-light) 18%, transparent); }
-/* A conclusion flying in: the slip waits unseen in its place on the wheel while a lifted copy on its own glass crosses the screen to it. */
+/* A conclusion flying in: the slip waits unseen in its place on the panel while a lifted copy on its own glass crosses the screen to it. */
 .tl-cs-slip.tl-cs-landing { visibility: hidden !important; }
 .tl-cs-slip.tl-cs-flyer { z-index: 9; transition: none; pointer-events: none; will-change: transform, opacity; background: var(--tl-face); box-shadow: 0 0 0 1.5px var(--tl-glow-soft), 0 0 28px -6px var(--tl-glow-soft), 0 18px 32px -14px var(--tl-face); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .tl-cs-slip.tl-cs-flyer.tl-cs-final { background: radial-gradient(circle at 26% 20%, var(--tl-btn-hi), var(--tl-btn) 70%); }
@@ -88,4 +96,4 @@
 .tl-cs-ripple { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid var(--tl-glow); animation: tl-cs-ripple .55s cubic-bezier(.1, .9, .2, 1) forwards; }
 @keyframes tl-cs-ink { from { opacity: 0; filter: blur(4px); transform: scale(1.12); } to { opacity: 1; filter: none; transform: none; } }
 @keyframes tl-cs-ripple { from { transform: scale(.4); opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .tl-cs *, .tl-cs *::before { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@media (prefers-reduced-motion: reduce) { .tl-cs, .tl-cs *, .tl-cs *::before { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

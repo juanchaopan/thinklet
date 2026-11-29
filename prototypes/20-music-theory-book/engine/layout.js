@@ -20,7 +20,8 @@
    column 90 tall get 50 and 40), and across it each keeps its shape.
    One factor also keeps controls that must line up (a ruler and what is
    compared with it) lined up. A region that holds nothing, or a control
-   that hides itself, takes no room in its container.
+   that hides itself, takes no room in its container, and a row or
+   column of the grid sized `auto` closes when what it holds hides.
 
    A region's settings:
      fit       none     the control at its own size (the default)
@@ -45,11 +46,15 @@
                length in a container that is not scaled), overflow
                (wheel: when its regions do not fit at the smallest zoom
                they turn as a wheel)
-   A scaled control alone in its region is given its view ({width,
-   height} in its own pixels: the most room it may take at the smallest
-   zoom the region allows) and lays itself out to stay inside it; what it
-   does when its content does not fit is its own. Several controls in a
-   container are not given a view; the wheel shows them one at a time.
+   A control is given its view ({width, height} in its own pixels, the
+   most room it may take) and lays itself out to stay inside it; what it
+   does when its content does not fit is its own. A scaled control alone
+   in its region is given the room it has at the smallest zoom the region
+   allows; a control at its own size alone in a region of the area map
+   is given the region's room, so it can be as big as its content within
+   it. A stretched control is given none: its room is its size. Several
+   controls in a container are not given a view; the wheel shows them
+   one at a time.
 
    Nothing here knows a workflow, a control or a component: controls are
    named slots the lecture engine hands over.
@@ -60,7 +65,7 @@
      arrange(layout, place, how)   place: region → control; how: { animate, enter, exit }
      leave(name, motion)           one control leaves the stage now
      focus(name)                   turns a wheel to that control
-     rectOf(target)                a target's rect on screen
+     rectOf(target)                a target's rect on screen, null when it has no size
      topOf(region)                 the region of the area map it is in
      forget(name)                  a control drawn afresh is given its view again
      fit()                         sizes every region again
@@ -114,6 +119,8 @@ var StageLayout = (function () {
 
   function still() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function rect(el) { var r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; }
+  // A rect something can fly to: one with a size.
+  function sized(r) { return r && (r.width > 0 || r.height > 0) ? r : null; }
   function inject() { if (document.getElementById('lx-layout-style')) return; var s = document.createElement('style'); s.id = 'lx-layout-style'; s.textContent = CSS; document.head.appendChild(s); }
   function arr(x) { return x === undefined || x === null ? [] : [].concat(x); }
   function merge(a, b) {
@@ -227,7 +234,9 @@ var StageLayout = (function () {
 
   // Lays the stage out by a layout and a placement (region → control)
   // and moves what changed. A control placed nowhere waits offstage,
-  // still laid out, so it can be drawn before it comes in.
+  // still laid out, so it can be drawn before it comes in. Every region
+  // of the area map is watched, so when a row that takes its height from
+  // what it holds opens or closes, the others are sized again.
   StageLayout.prototype.arrange = function (layout, place, how) {
     var self = this, o = this.o; how = how || {};
     var move = how.animate && !still();
@@ -245,6 +254,7 @@ var StageLayout = (function () {
       var spec = v.regions[n] || {}, el = self.el(n), parts = arr(spec.regions);
       if (el.parentNode !== self.frame) self.frame.insertBefore(el, self.wings);
       self.dress(el, n, spec, i + 1);
+      self.ro.observe(el);
       on[n] = true;
       var box = self.container(n, spec);
       if (!parts.length) { holder[n] = box; self.tops[n] = n; return; }
@@ -343,16 +353,17 @@ var StageLayout = (function () {
   };
 
   // A target's rect on screen: a control, a region, or one item inside a
-  // control ({control, item}), found by that control's positions.
+  // control ({control, item}), found by that control's positions; null
+  // when the target shows nothing (a control hiding itself has no size).
   StageLayout.prototype.rectOf = function (t) {
     if (!t) return null;
     if (typeof t === 'object') {
-      var r = t.item !== undefined && this.o.itemRect ? this.o.itemRect(t.control, t.item) : null;
+      var r = t.item !== undefined && this.o.itemRect ? sized(this.o.itemRect(t.control, t.item)) : null;
       return r || this.rectOf(t.control);
     }
     var s = this.where[t] && this.o.slot(t);
-    if (s) return rect(s.querySelector('.lx-mover') || s);
-    if (this.regions[t] && !this.regions[t].hidden) return rect(this.regions[t]);
+    if (s) return sized(rect(s.querySelector('.lx-mover') || s));
+    if (this.regions[t] && !this.regions[t].hidden) return sized(rect(this.regions[t]));
     return null;
   };
   StageLayout.prototype.topOf = function (region) { return this.tops[region] || null; };
@@ -377,7 +388,9 @@ var StageLayout = (function () {
   // drawing width must be right at once (they are about to come in).
   // In a container each control is drawn at its own region's width, at
   // most the container's; one factor then scales the row or column they
-  // make, so each takes room in proportion to its own length.
+  // make, so each takes room in proportion to its own length. Then each
+  // control at its own size alone in a region is given that region's
+  // room, and every other control that had a view is given none.
   StageLayout.prototype.fit = function (now) {
     var self = this; if (!this.cur) return;
     var v = this.cur.v, viewed = {};
@@ -430,6 +443,13 @@ var StageLayout = (function () {
         f.style.transform = 'translate(' + offset(availW, e.w * s, spec.align).toFixed(1) + 'px,' + offset(availH, e.h * s, spec.valign).toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
       }
       f.setAttribute('data-scale', s.toFixed(3));
+    });
+    Object.keys(this.where).forEach(function (c) {
+      var r = self.where[c], spec = v.regions[r] || {}, el = self.regions[r];
+      if (self.tops[r] !== r || (spec.fit || 'none') !== 'none' || !el || el.hidden) return;
+      if (!el.clientWidth || !el.clientHeight) return;
+      self.give(c, { width: el.clientWidth, height: el.clientHeight });
+      viewed[c] = true;
     });
     Object.keys(this.views).forEach(function (c) { if (!viewed[c]) self.give(c, null); });
   };
