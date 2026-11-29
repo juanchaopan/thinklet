@@ -92,17 +92,18 @@ layouts:
     # Regions are painted in the order written here, each over those
     # before it: the rule over the middle, the question text unfolding
     # under the title over the stage, the question list over all.
-    # The middle is split into three regions scaled as one, so the ruler
-    # and what is compared with it line up beat for beat; the dock and
-    # the exits are split into one region per button.
-    # The question's score and the middle share the height between them:
-    # the score's region is as tall as the score, at most its maxHeight,
-    # and the middle takes the rest.
+    # The middle is a container: the question's score, the ruler, what is
+    # compared with it and the answer, in a column, each drawn at its own
+    # region's width and all scaled by one factor, so each takes height
+    # in proportion to its own and the ruler and what is compared with it
+    # line up beat for beat. Where a variant gives the score a cell of its
+    # own, it is scaled there by its own settings. The dock and the exits
+    # are containers that are not scaled: one region per button.
     regions:
       parts: { align: start }
       board: { fit: fill }
-      strip: { fit: contain, width: 320, zoom: [0.4, 2], maxHeight: 30% }
-      main: { regions: [lead, match, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.4], overflow: wheel }
+      strip: { fit: contain, width: 760, zoom: [0.4, 1.6] }
+      main: { regions: [strip, lead, match, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.6], overflow: wheel }
       pop: { over: main, fit: contain, width: 520, zoom: [0.6, 1] }
       title: { align: center }
       dock: { regions: [prev, narrator, next, replay], flow: row, grow: narrator, maxWidth: 1100 }
@@ -111,46 +112,41 @@ layouts:
     variants:
       - when: wide
         columns: [240px, 'minmax(0, 1fr)', auto]
-        rows: [auto, auto, 'minmax(0, 1fr)', auto]
+        rows: [auto, 'minmax(0, 1fr)', auto]
         areas:
           - parts title exits
-          - board strip strip
           - board main  main
           - dock  dock  dock
+      # A phone on its side: too low for the score above the ruler, so the
+      # score has the cell under the board and the middle keeps the rest.
       - when: short
         columns: [230px, 'minmax(0, 1fr)', auto]
-        rows: [auto, 'minmax(0, 1fr)', auto, auto]
+        rows: [auto, 'minmax(0, 1fr)', 'minmax(0, 1fr)', auto]
         areas:
           - parts title exits
           - board main  main
           - strip main  main
           - dock  dock  dock
         regions:
-          strip: { maxHeight: 34% }
-          main: { zoom: [0.5, 1.2] }
+          main: { regions: [lead, match, answer], zoom: [0.5, 1.2] }
       - when: tall
         columns: [auto, 'minmax(0, 1fr)', auto]
-        rows: [auto, 124px, auto, 'minmax(0, 1fr)', auto]
+        rows: [auto, 124px, 'minmax(0, 1fr)', auto]
         areas:
           - parts title exits
           - board board board
-          - strip strip strip
           - main  main  main
           - dock  dock  dock
-        regions:
-          strip: { maxHeight: 20% }
       - columns: ['minmax(0, 1fr)', auto]
-        rows: [auto, auto, 92px, auto, 'minmax(0, 1fr)', auto]
+        rows: [auto, auto, 92px, 'minmax(0, 1fr)', auto]
         areas:
           - title exits
           - parts parts
           - board board
-          - strip strip
           - main  main
           - dock  dock
         regions:
           title: { align: start }
-          strip: { maxHeight: 15% }
           main: { width: 420, zoom: [0.6, 1.2] }
 
 # A scene that works something out puts its conclusion on the board as

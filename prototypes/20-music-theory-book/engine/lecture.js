@@ -47,7 +47,7 @@ var LectureEngine = (function () {
   // The names the engine gives a reference to start from, besides the
   // item's parameters.
   var CONTEXT = ['item', 'book', 'paths'];
-  var REGION_KEYS = ['fit', 'width', 'zoom', 'align', 'valign', 'maxWidth', 'maxHeight', 'over', 'regions', 'flow', 'grow', 'overflow'];
+  var REGION_KEYS = ['fit', 'width', 'zoom', 'align', 'valign', 'maxWidth', 'over', 'regions', 'flow', 'grow', 'overflow'];
   var FITS = ['none', 'fill', 'contain', 'width', 'height'];
   var FADE_OUT_MS = 300, FADE_IN_MS = 420, FADE_IN_DELAY = 180, EASE = 'cubic-bezier(.6, 0, .25, 1)';
 
@@ -66,7 +66,7 @@ var LectureEngine = (function () {
     return out;
   }
   // The regions of a layout variant a control can be placed in, and the
-  // split ones, which hold regions rather than a control.
+  // containers, which hold regions rather than a control.
   function regionsOf(L, v) {
     var regions = settings(L, v), leaves = {}, split = {};
     StageLayout.order({ regions: regions, areas: v.areas }).forEach(function (n) {
@@ -180,7 +180,7 @@ var LectureEngine = (function () {
         var R = regionsOf(L, v);
         Object.keys(place).forEach(function (r) {
           if (!arr(place[r]).length) return;
-          if (R.split[r]) out.push('幕 ' + sn + ' 往区域 ' + r + ' 放东西，排法 ' + s.layout + ' 第 ' + (vi + 1) + ' 种把它分成了几个区域，要放进其中一个');
+          if (R.split[r]) out.push('幕 ' + sn + ' 往区域 ' + r + ' 放东西，排法 ' + s.layout + ' 第 ' + (vi + 1) + ' 种里它是容器，要放进它里面的一个区域');
           else if (!R.leaves[r]) out.push('幕 ' + sn + ' 往区域 ' + r + ' 放东西，排法 ' + s.layout + ' 第 ' + (vi + 1) + ' 种没有这个区域');
         });
       });
