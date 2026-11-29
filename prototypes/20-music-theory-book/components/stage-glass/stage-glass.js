@@ -7,6 +7,11 @@
    ink, violet light, round icon buttons with no words under them. Its
    class names start with st-.
 
+   The glass is a colour laid over the stage, nearly opaque, with no
+   blur of what lies behind it: a blurred backdrop would barely show
+   through it, and a graphics card draws the backdrops of two blurred
+   controls side by side into each other, as a dark patch on one of them.
+
    Every colour comes from the theme's constants (--th-<name>), set on
    the stage or the page; the --st-* names are this look's short aliases
    for them.
@@ -36,7 +41,7 @@ var StageGlass = (function () {
     '--st-ease:cubic-bezier(.6,0,.25,1);',
     'font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;color:var(--st-text);-webkit-tap-highlight-color:transparent}',
     // Dark glass: the subtitle's band, and every control's face.
-    '.st-glass{background:var(--st-glass);box-shadow:0 14px 32px -16px color-mix(in srgb,var(--th-glass) 81%,transparent),inset 0 0 0 1px var(--st-edge);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}',
+    '.st-glass{background:var(--st-glass);box-shadow:0 14px 32px -16px color-mix(in srgb,var(--th-glass) 81%,transparent),inset 0 0 0 1px var(--st-edge)}',
     // The round icon button.
     '.st-btn{appearance:none;border:0;margin:0;padding:0;font:inherit;color:var(--st-text);cursor:pointer;position:relative;flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;',
     'transition:transform .15s,background .3s,box-shadow .3s,opacity .3s,color .3s}',

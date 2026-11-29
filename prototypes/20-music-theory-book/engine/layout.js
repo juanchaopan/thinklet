@@ -23,6 +23,16 @@
    that hides itself, takes no room in its container, and a row or
    column of the grid sized `auto` closes when what it holds hides.
 
+   The grid itself shares out its room the same way where its tracks say
+   so. A column or row written `{ share: region }` instead of a CSS size
+   takes a part of the length the other tracks leave, in proportion to
+   that region's own length along it (its `width` for a column, its
+   `height` for a row) while the region shows something, and none while
+   it shows nothing. So a region that holds nothing yet takes no room
+   and the others have all of it; when it shows something, the others
+   give up its share, and every control that moves glides to its new
+   place.
+
    A region's settings:
      fit       none     the control at its own size (the default)
                fill     stretched over the region
@@ -36,9 +46,14 @@
      width     the width a scaled control is drawn at (at most the
                region's; for fit height, at most what fits); on a region
                inside a container, the width its control is drawn at
-               there, at most the container's
+               there, at most the container's; for a region a column
+               shares by, its own width there
+     height    for a region a row shares by, its own height there
      zoom      [smallest, largest] scale (fit contain, width, height)
-     align     where it stands across: start, center (default), end
+     align     where it stands across: start, center (default), end; on
+               a region inside a container that is not scaled, where its
+               control stands from side to side in it, which without
+               align it is stretched across
      valign    where it stands up and down: start, center (default), end
      maxWidth  the region is at most this wide, centred in its cell
      over      laid over another region's cell instead of a cell of its own
@@ -52,9 +67,11 @@
    in its region is given the room it has at the smallest zoom the region
    allows; a control at its own size alone in a region of the area map
    is given the region's room, so it can be as big as its content within
-   it. A stretched control is given none: its room is its size. Several
-   controls in a container are not given a view; the wheel shows them
-   one at a time.
+   it; while that region has no room (the control hides itself and its
+   track closes), the control keeps the view it was given last, so it
+   lays itself out for when it shows again. A stretched control is given
+   none: its room is its size. Several controls in a container are not
+   given a view; the wheel shows them one at a time.
 
    Nothing here knows a workflow, a control or a component: controls are
    named slots the lecture engine hands over.
@@ -116,6 +133,9 @@ var StageLayout = (function () {
     '.lx-fx{position:absolute;inset:0;pointer-events:none;z-index:1001}',
     '.lx-ghost{position:absolute;margin:0;transform-origin:0 0;pointer-events:none}'
   ].join('');
+  // A shared track along each axis, and the region setting that is a
+  // region's own length along it.
+  var AXES = [{ key: 'columns', css: 'gridTemplateColumns', own: 'width' }, { key: 'rows', css: 'gridTemplateRows', own: 'height' }];
 
   function still() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function rect(el) { var r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; }
@@ -141,7 +161,7 @@ var StageLayout = (function () {
     inject();
     this.frame = frame; this.o = o;
     this.regions = {}; this.fits = {}; this.wheels = {}; this.focused = {}; this.views = {}; this.drawn = {};
-    this.where = {}; this.tops = {}; this.cur = null; this.timer = 0;
+    this.where = {}; this.tops = {}; this.cur = null; this.timer = 0; this.shared = '';
     this.wings = document.createElement('div'); this.wings.className = 'lx-wings'; this.wings.setAttribute('aria-hidden', 'true');
     this.fx = document.createElement('div'); this.fx.className = 'lx-fx';
     frame.appendChild(this.wings); frame.appendChild(this.fx);
@@ -221,6 +241,14 @@ var StageLayout = (function () {
     el.style.width = spec.maxWidth ? '100%' : '';
     el.style.justifySelf = spec.maxWidth ? 'center' : '';
   };
+  // A region inside a container: its layer there, whether it takes the
+  // free length, and where its control stands from side to side.
+  StageLayout.prototype.dressPart = function (pe, p, spec, k, grows, scaled) {
+    pe.className = 'lx-region lx-part' + (grows ? ' lx-grow' : '');
+    pe.removeAttribute('data-scaled'); pe.removeAttribute('data-fit'); pe.removeAttribute('data-flow');
+    pe.hidden = false; pe.style.cssText = ''; pe.style.zIndex = String(k + 1);
+    if (!scaled && FLEX[spec.align]) pe.style.alignItems = FLEX[spec.align];
+  };
 
   // Where each control on stage stands on screen now.
   StageLayout.prototype.rects = function () {
@@ -232,22 +260,61 @@ var StageLayout = (function () {
     return out;
   };
 
+  // Whether a region of the area map shows anything: a control in it, or
+  // in one of its regions, that does not hide itself.
+  StageLayout.prototype.shows = function (name) {
+    var el = this.regions[name];
+    return !!el && !el.hidden && el.parentNode === this.frame && [].some.call(el.querySelectorAll('.lx-slot'), shown);
+  };
+  // A variant's tracks along one axis as CSS: a size as written, a shared
+  // track as a fraction as large as its region's own length while the
+  // region shows something, and none while it shows nothing.
+  StageLayout.prototype.tracks = function (axis) {
+    var self = this, v = this.cur.v;
+    return arr(v[axis.key]).map(function (t) {
+      if (!t || typeof t !== 'object') return String(t);
+      var own = Number((v.regions[t.share] || {})[axis.own]) || 0;
+      return 'minmax(0, ' + (own > 0 && self.shows(t.share) ? own : 0) + 'fr)';
+    }).join(' ');
+  };
+  // Sets the grid's columns and rows by what the shared tracks' regions
+  // show now. When they change, returns where every control stood before,
+  // so the controls that move can glide; `report` says when a track is
+  // not CSS a grid takes.
+  StageLayout.prototype.share = function (report) {
+    var self = this, css = AXES.map(function (a) { return self.tracks(a); }), key = css.join('|');
+    if (key === this.shared) return null;
+    var before = this.shared && !still() ? this.rects() : null;
+    this.shared = key;
+    AXES.forEach(function (a, i) { self.frame.style[a.css] = css[i]; });
+    if (report && this.o.problem && AXES.some(function (a, i) { return css[i] && !self.frame.style[a.css]; })) this.o.problem('排法 ' + this.cur.layout + ' 的行或列不是合法的网格写法');
+    return before;
+  };
+  // Controls a change of the shared tracks moved glide from where they
+  // stood; one that showed nothing before has no place to glide from.
+  StageLayout.prototype.glide = function (before) {
+    var self = this, after = this.rects();
+    Object.keys(after).forEach(function (c) {
+      var b = before[c]; if (!b || b.r.width < 1) return;
+      self.flip(self.o.slot(c).querySelector('.lx-mover'), b.r, after[c].r);
+    });
+  };
+
   // Lays the stage out by a layout and a placement (region → control)
   // and moves what changed. A control placed nowhere waits offstage,
   // still laid out, so it can be drawn before it comes in. Every region
   // of the area map is watched, so when a row that takes its height from
-  // what it holds opens or closes, the others are sized again.
+  // what it holds opens or closes, or a shared track's region starts or
+  // stops showing something, the others are sized again.
   StageLayout.prototype.arrange = function (layout, place, how) {
     var self = this, o = this.o; how = how || {};
     var move = how.animate && !still();
     var before = move ? this.rects() : {};
     var v = this.pick(layout);
     this.cur = { layout: layout, place: place, v: v };
-    var cols = arr(v.columns).join(' '), rows = arr(v.rows).join(' ');
-    this.frame.style.gridTemplateColumns = cols;
-    this.frame.style.gridTemplateRows = rows;
+    this.shared = '';
     this.frame.style.gridTemplateAreas = arr(v.areas).map(function (r) { return '"' + String(r).trim().split(/\s+/).join(' ') + '"'; }).join(' ');
-    if (o.problem && ((cols && !this.frame.style.gridTemplateColumns) || (rows && !this.frame.style.gridTemplateRows) || (v.areas && !this.frame.style.gridTemplateAreas))) o.problem('排法 ' + layout + ' 的行、列或区域图不是合法的网格写法');
+    if (o.problem && v.areas && !this.frame.style.gridTemplateAreas) o.problem('排法 ' + layout + ' 的区域图不是合法的网格写法');
     var tops = StageLayout.order(v), holder = {}, on = {};
     this.tops = {};
     tops.forEach(function (n, i) {
@@ -260,9 +327,7 @@ var StageLayout = (function () {
       if (!parts.length) { holder[n] = box; self.tops[n] = n; return; }
       parts.forEach(function (p, k) {
         var pe = self.el(p);
-        pe.className = 'lx-region lx-part' + (spec.grow === p ? ' lx-grow' : '');
-        pe.removeAttribute('data-scaled'); pe.removeAttribute('data-fit'); pe.removeAttribute('data-flow');
-        pe.hidden = false; pe.style.cssText = ''; pe.style.zIndex = String(k + 1);
+        self.dressPart(pe, p, v.regions[p] || {}, k, spec.grow === p, !!SCALED[spec.fit]);
         box.appendChild(pe);
         on[p] = true; holder[p] = pe; self.tops[p] = n;
       });
@@ -284,6 +349,7 @@ var StageLayout = (function () {
     });
     var entering = Object.keys(placed).filter(function (c) { return !self.where[c]; });
     this.where = placed;
+    this.share(true);
     this.fit(entering);
     if (!move) return;
     var after = this.rects(), order = 0;
@@ -386,14 +452,17 @@ var StageLayout = (function () {
 
   // Sizes every scaled region by its settings; `now` lists controls whose
   // drawing width must be right at once (they are about to come in).
-  // In a container each control is drawn at its own region's width, at
-  // most the container's; one factor then scales the row or column they
-  // make, so each takes room in proportion to its own length. Then each
-  // control at its own size alone in a region is given that region's
-  // room, and every other control that had a view is given none.
+  // First the shared tracks follow what their regions show. In a
+  // container each control is drawn at its own region's width, at most
+  // the container's; one factor then scales the row or column they make,
+  // so each takes room in proportion to its own length. Then each control
+  // at its own size alone in a region is given that region's room, or
+  // keeps the view it had while the region has none; every other control
+  // that had a view is given none. Controls a change of the shared tracks
+  // moved glide to their new places.
   StageLayout.prototype.fit = function (now) {
     var self = this; if (!this.cur) return;
-    var v = this.cur.v, viewed = {};
+    var v = this.cur.v, viewed = {}, moved = this.share(false);
     Object.keys(this.fits).forEach(function (n) {
       var spec = v.regions[n] || {}, el = self.regions[n], f = self.fits[n], w = self.wheels[n], mode = spec.fit;
       if (!el || el.hidden || f.hidden || !SCALED[mode] || el.parentNode !== self.frame) return;
@@ -447,11 +516,12 @@ var StageLayout = (function () {
     Object.keys(this.where).forEach(function (c) {
       var r = self.where[c], spec = v.regions[r] || {}, el = self.regions[r];
       if (self.tops[r] !== r || (spec.fit || 'none') !== 'none' || !el || el.hidden) return;
-      if (!el.clientWidth || !el.clientHeight) return;
+      if (!el.clientWidth || !el.clientHeight) { viewed[c] = true; return; }
       self.give(c, { width: el.clientWidth, height: el.clientHeight });
       viewed[c] = true;
     });
     Object.keys(this.views).forEach(function (c) { if (!viewed[c]) self.give(c, null); });
+    if (moved) this.glide(moved);
   };
   // What a wheel turns for a control: its region inside a container, or its slot.
   StageLayout.prototype.itemOf = function (name) {

@@ -48,8 +48,11 @@ var LectureEngine = (function () {
   // The names the engine gives a reference to start from, besides the
   // item's parameters.
   var CONTEXT = ['item', 'book', 'paths'];
-  var REGION_KEYS = ['fit', 'width', 'zoom', 'align', 'valign', 'maxWidth', 'over', 'regions', 'flow', 'grow', 'overflow'];
+  var REGION_KEYS = ['fit', 'width', 'height', 'zoom', 'align', 'valign', 'maxWidth', 'over', 'regions', 'flow', 'grow', 'overflow'];
   var FITS = ['none', 'fill', 'contain', 'width', 'height'];
+  // A shared grid track along each axis, and the region setting that is
+  // a region's own length along it.
+  var SHARES = [{ key: 'columns', own: 'width', word: '列' }, { key: 'rows', own: 'height', word: '行' }];
   var FADE_OUT_MS = 300, FADE_IN_MS = 420, FADE_IN_DELAY = 180, EASE = 'cubic-bezier(.6, 0, .25, 1)';
 
   function still() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -157,11 +160,26 @@ var LectureEngine = (function () {
     Object.keys(layouts).forEach(function (ln) {
       var L = layouts[ln];
       arr(L.variants).forEach(function (v, vi) {
-        var where = '排法 ' + ln + ' 第 ' + (vi + 1) + ' 种', regions = settings(L, v), cols = -1;
-        arr(v.areas).forEach(function (r) { var cells = String(r).trim().split(/\s+/); if (cols >= 0 && cells.length !== cols) out.push(where + '的区域图每行列数不同'); cols = cells.length; });
+        var where = '排法 ' + ln + ' 第 ' + (vi + 1) + ' 种', regions = settings(L, v), cols = -1, inMap = {};
+        arr(v.areas).forEach(function (r) {
+          var cells = String(r).trim().split(/\s+/);
+          if (cols >= 0 && cells.length !== cols) out.push(where + '的区域图每行列数不同');
+          cols = cells.length;
+          cells.forEach(function (c) { inMap[c] = true; });
+        });
         Object.keys(regions).forEach(function (r) {
           Object.keys(regions[r]).forEach(function (k) { if (REGION_KEYS.indexOf(k) < 0) out.push(where + '的区域 ' + r + ' 有不认识的设置 ' + k); });
           if (regions[r].fit !== undefined && FITS.indexOf(regions[r].fit) < 0) out.push(where + '的区域 ' + r + ' 的 fit 应该是 ' + FITS.join('、') + ' 之一');
+        });
+        // A shared track names a region of the area map, and that region
+        // says its own length along the track.
+        SHARES.forEach(function (axis) {
+          arr(v[axis.key]).forEach(function (t) {
+            if (!t || typeof t !== 'object') return;
+            var n = t.share;
+            if (!n || !inMap[n]) out.push(where + '按比例分的' + axis.word + '要写区域图里的一个区域（share: 区域名）');
+            else if (!((regions[n] || {})[axis.own] > 0)) out.push(where + '的区域 ' + n + ' 在按比例分的' + axis.word + '里，要写它自己的 ' + axis.own);
+          });
         });
         if (typeof v.when === 'string' && !(wf.screens || {})[v.when]) out.push('排法 ' + ln + ' 用的屏幕 ' + v.when + ' 没有定义');
       });

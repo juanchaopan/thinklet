@@ -102,8 +102,8 @@ layouts:
     # The board shows nothing until a part starts on its first conclusion
     # and shows that conclusion's blank. Where it covers a row sized auto
     # (fill), that row opens then and closes when a part clears the
-    # board; where it stands at its own size in a column (none), it is
-    # only as tall as what it holds.
+    # board; where it shares the width with the middle, its column opens
+    # then and closes when a part clears the board.
     regions:
       parts: { align: start }
       board: { fit: fill }
@@ -113,19 +113,27 @@ layouts:
       title: { align: center }
       dock: { regions: [prev, narrator, next, replay], flow: row, grow: narrator, maxWidth: 1100 }
       exits: { regions: [menu, close], flow: row, align: end }
-    # Grid tracks are CSS track sizes; one with a comma is quoted.
+    # Grid tracks are CSS track sizes; one with a comma is quoted. A track
+    # written { share: region } shares the width (or height) with the
+    # other shared tracks in proportion to that region's own width (or
+    # height), and has none while the region shows nothing.
     variants:
-      # A computer: the board's column is kept, so the middle does not
-      # move when the board comes; the board grows down it.
+      # A computer: the board and the middle share the width by their own
+      # widths, 240 to 760. While the board shows nothing the middle has
+      # all of it; when the board's first blank comes, the middle gives up
+      # the board's share and glides there, and the board grows down its
+      # column. The top row is one container across both, so nothing above
+      # the board holds its column open.
       - when: wide
-        columns: [240px, 'minmax(0, 1fr)', auto]
+        columns: [{ share: board }, { share: main }]
         rows: [auto, 'minmax(0, 1fr)', auto]
         areas:
-          - parts title exits
-          - board main  main
-          - dock  dock  dock
+          - top   top
+          - board main
+          - dock  dock
         regions:
-          board: { fit: none, valign: start }
+          top: { regions: [parts, title, menu, close], flow: row, grow: title }
+          board: { fit: none, valign: start, width: 240 }
       # A phone on its side: too low for the score above the ruler, so the
       # score has the cell under the board and the middle keeps the rest.
       - when: short
