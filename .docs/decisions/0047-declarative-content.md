@@ -125,7 +125,7 @@ params: # 流程要求的参数，名字、类型、必填与否全由流程决�
 | 转盘   | 区域和组件共用的同一种转盘                                                                                                                                                                               |
 | 主题   | 把题目选的主题常量交给所有组件和舞台                                                                                                                                                                     |
 
-引擎只通过注册表的约定和组件打交道：`create`、`prepare`、`call`、`on`、`getState`、`setState`、`stop`、`fit`。它认识的接口只有它自己的词汇用到的几个：说话的 `narrate`（`narrate.say` 说完这一句才算完，`narrate.wait` 在孩子暂停时等着，`narrate.turn` 表示轮到孩子，`narrate.flag` 显示一个标签；跳过一幕时不说），`await` 用的作答接口 `answer`（擦掉、判对错、演示），每道题都有的控件的接口（`leave`、`questions`、`parts`、`back`、`forward`、`restart`：关闭、换题、分段切换、上一幕、下一幕、重播），找某个组件里某一项位置的 `positions`，以及任何组件都可以发的事件 `go.origin`（带一个值的路径，引擎回到用过它的那一幕，例如点结论板上的一条结论）。
+引擎只通过注册表的约定和组件打交道：`create`、`prepare`、`call`、`on`、`getState`、`setState`、`stop`、`fit`。它认识的接口只有它自己的词汇用到的几个：说话的 `narrate`（`narrate.say` 说完这一句才算完，`narrate.wait` 在孩子暂停时等着，`narrate.turn` 表示轮到孩子，`narrate.flag` 显示一个标签；跳过一幕时不说），`await` 用的作答接口 `answer`（擦掉、判对错、演示），每道题都有的控件的接口（`leave`、`questions`、`parts`、`back`、`forward`、`restart`：关闭、换题、分段切换、上一幕、下一幕、重播），找某个组件里某一项位置的 `positions`，以及任何组件都可以发的事件 `go.origin`（带一个值的路径，引擎回到第一次用到这个值的那一幕。例如点结论板上的一条结论：流程在开始推它的那一幕先用它留出位置，所以回到的是开始推它的地方，几幕才推出来的结论也是这样）。
 
 ### 检查和发布
 
