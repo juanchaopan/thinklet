@@ -7,7 +7,7 @@
 import { openPage } from './serve.mjs';
 
 const [, , width = '390', out = '.'] = process.argv;
-const { page, errors, close } = await openPage('components/note-place/demo.html', width, 1000, 2);
+const { page, errors, close } = await openPage('components/music/note-place/demo.html', width, 1000, 2);
 const hostOf = { a: 'np-a', b: 'np-b', c: 'np-c', d: 'np-d', multi: 'g-multi', sharps: 'g-sharps' };
 const shot = async (sel, name) => { const el = await page.$(sel); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(150); await el.screenshot({ path: `${out}/${name}-${width}.png` }); };
 const show = async (name) => { const el = await page.$('#' + hostOf[name] + ' .tl-np-svgbox'); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(60); };

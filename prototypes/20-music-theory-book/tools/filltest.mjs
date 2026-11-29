@@ -11,7 +11,7 @@
 import { openPage } from './serve.mjs';
 
 const width = process.argv[2] || '390';
-const { page, errors, close } = await openPage('components/fill/demo.html', width, 900, 1);
+const { page, errors, close } = await openPage('components/teach/fill/demo.html', width, 900, 1);
 const fails = [];
 const ok = (cond, what) => { if (!cond) fails.push(what); };
 const wait = (ms) => page.waitForTimeout(ms);

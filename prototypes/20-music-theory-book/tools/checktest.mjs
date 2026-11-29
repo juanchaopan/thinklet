@@ -1,7 +1,7 @@
 // Opens the check pages of the two components that draw nothing, the way
 // they are published, and runs their tests in order: the piano's
-// (components/piano/demo.html: load the samples, play C–E–G, stop a long
-// run of notes) and the sound's (components/sound/demo.html: a Web Audio
+// (components/music/piano/demo.html: load the samples, play C–E–G, stop a long
+// run of notes) and the sound's (components/base/sound/demo.html: a Web Audio
 // beep, a media beep, presses on a pad made pressable, counted by the
 // band-pass filters the click starts, two per press, and no oscillator,
 // since the click has no pitch). Prints each page's report box and fails
@@ -12,7 +12,7 @@ import { openPage } from './serve.mjs';
 let ok = true;
 
 {
-  const { page, errors, close } = await openPage('components/piano/demo.html', 700);
+  const { page, errors, close } = await openPage('components/music/piano/demo.html', 700);
   await page.click('#t1');
   await page.waitForFunction(() => window.Piano && Piano.status().phase === 'ready', null, { timeout: 20000 });
   await page.waitForTimeout(200);
@@ -26,7 +26,7 @@ let ok = true;
 }
 
 {
-  const { page, errors, close } = await openPage('components/sound/demo.html', 700);
+  const { page, errors, close } = await openPage('components/base/sound/demo.html', 700);
   await page.waitForFunction(() => !!window.Sound);
   await page.click('#t1'); await page.waitForTimeout(600);
   await page.click('#t2'); await page.waitForTimeout(600);

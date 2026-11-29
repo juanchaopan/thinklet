@@ -11,10 +11,11 @@
    The page loads the engine's loading screen (engine/loading.js,
    PlayerLoading). Behind it the kit sets the theme's constants
    (content/themes/etude.yaml) on the page and loads the control the way
-   the lecture does, LessonComponents.load([id], '../'), which brings in
-   its files and every component its manifest needs; then it runs the
-   preloads of all of them and the page's own tasks. The two copies of
-   the control are built on 开始, the tap that lets phones play sound.
+   the lecture does, LessonComponents.load([id], '../../'), from the
+   components' root and its catalog, which brings in its files and every
+   component its manifest needs; then it runs the preloads of all of them
+   and the page's own tasks. The two copies of the control are built on
+   开始, the tap that lets phones play sound.
 
    options:
      id        the control's component id
@@ -31,11 +32,11 @@
 
    window.demo exposes the two copies, the logged events and the
    commands, for tests. Paths are relative to the demo pages at
-   components/<id>/demo.html.
+   components/<category>/<id>/demo.html.
    ============================================================ */
 var ControlsDemo = (function () {
-  var THEME = '../../content/themes/etude.yaml';
-  var COMPONENTS = '../';
+  var THEME = '../../../content/themes/etude.yaml';
+  var COMPONENTS = '../../';
   var ROWS = '<div class="row top"></div><div class="row head"></div><div class="middle">这一幕的组件（示意）</div><div class="row bottom"></div>';
 
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

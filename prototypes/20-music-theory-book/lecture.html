@@ -61,12 +61,11 @@ th { color: var(--ink-muted); font-weight: 700; }
 <button type="button" class="proto-open" id="proto-open" aria-controls="proto-drawer" aria-expanded="false">原型说明</button>
 <aside class="proto-drawer" id="proto-drawer" aria-label="原型说明">
   <div class="proto-head"><span class="tagline">只有原型有</span><button type="button" class="btn" id="proto-close">收起</button></div>
-  <p class="lede">这是在确认<b>引擎按自己的大小分网格</b>和<b>控件的玻璃</b>：电脑上结论板和中间按 240 比 760 分宽度，结论板上什么都没有时那一列是 0，中间占满整个宽度；第一个虚线框出来时，中间让出结论板那一份，滑到新的位置。控件的深色玻璃不再模糊背后的东西，上一幕按钮上不该再有一块暗斑。书里的题是第 1 题 · 判断拍号。</p>
+  <p class="lede">这是在确认<b>引擎的飞行层</b>和<b>组件按类别存放</b>：静止的东西按区域写的先后叠放；在区域之间飞的东西放在所有区域上面的飞行层里飞，结论从拍尺、选项飞向结论板时从谱和选项上面飞过去。组件放在 <code>components/&lt;类别&gt;/&lt;名字&gt;/</code>，类别有 stage、teach、music、base，目录 <code>catalog.json</code> 写每一类有哪些组件；流程和题目还是只写组件名。书里的题是第 1 题 · 判断拍号。</p>
   <ul class="try">
-    <li>读题时没有结论板，谱占满中间；进入 (a) 的第一幕，结论板带着第 1 条的虚线框出来，谱往右让开。</li>
-    <li>切到 (b)、(c)：每一段开始时结论板清空又出来；点「读题」回去，结论板收起，中间又占满。</li>
-    <li>看上一幕、下一幕、关闭这些圆按钮，尤其是挨着字幕条的上一幕：整个圆一样深。</li>
-    <li>顶上一行：分段切换在左，标题在中间，换题和关闭在右。</li>
+    <li>每一段讲完点下一幕：结论从拍尺飞进结论板，一路都在谱和拍尺上面。</li>
+    <li>选对拍号以后：答案从选项飞进结论板，也在选项上面。</li>
+    <li>下面「加载的组件」按类别列出这道题用到的组件。</li>
     <li>换个窗口大小（或转手机）：排法跟着屏幕换。打开“显示区域和组件边界”能看到每个区域。</li>
   </ul>
   <div class="toolbar">
@@ -93,7 +92,7 @@ th { color: var(--ink-muted); font-weight: 700; }
   <p class="problems" id="problems" hidden></p>
   <table><thead><tr><th>占位</th><th>要的接口</th><th>组件</th></tr></thead><tbody id="binds"></tbody></table>
   <h2>加载的组件</h2>
-  <p class="lede" id="loaded">—</p>
+  <dl class="kv" id="loaded"><dt>—</dt><dd></dd></dl>
   <h2>引擎做了什么</h2>
   <div class="log" id="log" aria-live="off"></div>
 </aside>
@@ -123,6 +122,7 @@ th { color: var(--ink-muted); font-weight: 700; }
    ============================================================ */
 (function () {
   var CONTENT = 'content/', BOOK = 'abrsm-theory-grade-5', EXAMPLES = ['count-demo'];
+  var CATEGORY = { stage: '每道题都有的控件', teach: '讲题工具', music: '音乐', base: '基础' };
   var data = { book: null, items: {}, workflows: {}, themes: {}, components: [] };
   var engine = null, currentName = null, screenNote = '还没开始';
 
@@ -216,12 +216,18 @@ th { color: var(--ink-muted); font-weight: 700; }
       tb.appendChild(tr);
     });
   }
-  // Every component on the page, each with the components it needs.
+  // Every component on the page by its category, each with the
+  // components it needs.
   function renderLoaded() {
-    document.getElementById('loaded').textContent = data.components.map(function (n) {
-      var needs = LessonComponents.needsOf(n);
-      return n + (needs.length ? '（要 ' + needs.join('、') + '）' : '');
-    }).join('；');
+    var box = document.getElementById('loaded'), by = {};
+    data.components.forEach(function (n) { var c = LessonComponents.categoryOf(n) || '—'; (by[c] = by[c] || []).push(n); });
+    box.innerHTML = '';
+    Object.keys(by).forEach(function (c) {
+      var dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = c + (CATEGORY[c] ? '（' + CATEGORY[c] + '）' : '');
+      dd.textContent = by[c].map(function (n) { var needs = LessonComponents.needsOf(n); return n + (needs.length ? '（要 ' + needs.join('、') + '）' : ''); }).join('；');
+      box.appendChild(dt); box.appendChild(dd);
+    });
   }
   function renderExamples() {
     var box = document.getElementById('examples'); box.innerHTML = '';

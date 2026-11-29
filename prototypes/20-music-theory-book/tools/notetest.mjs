@@ -10,7 +10,7 @@
 import { openPage } from './serve.mjs';
 
 const [, , width = '390'] = process.argv;
-const { page, errors, close } = await openPage('components/note-place/demo.html', width, 1000, 1);
+const { page, errors, close } = await openPage('components/music/note-place/demo.html', width, 1000, 1);
 const fails = [];
 const ok = (cond, what) => { if (!cond) fails.push(what); };
 const hostOf = { a: 'np-a', b: 'np-b', c: 'np-c', d: 'np-d', multi: 'g-multi', sharps: 'g-sharps', run: 'run-np' };

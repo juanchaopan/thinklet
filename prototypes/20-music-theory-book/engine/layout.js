@@ -9,6 +9,12 @@
    was to where it is; one that comes in rises or grows out of a target;
    one that leaves fades or flies into a target.
 
+   What stands still is painted in the written order of its region; what
+   moves from one region to another moves in the flight layer, over every
+   region: the copy of a control that leaves, and whatever a control
+   lifts there (lift) while it flies, so a conclusion flying from the
+   ruler to the board passes over the score, not under it.
+
    A region holds one control. A region of the area map may instead be a
    container (`regions: [names]`): it lines its regions up in a row or a
    column (`flow`), each region holding one control. A scaled container
@@ -81,6 +87,12 @@
      trace(name, motion, hit), problem(text) })
      arrange(layout, place, how)   place: region → control; how: { animate, enter, exit }
      leave(name, motion)           one control leaves the stage now
+     lift(el, origin)              puts el in the flight layer, in a box
+                                   standing where origin stands, at its
+                                   place and scale, so el keeps origin's
+                                   own pixels; returns { align(), drop() }:
+                                   align follows origin again, drop takes
+                                   el away
      focus(name)                   turns a wheel to that control
      rectOf(target)                a target's rect on screen, null when it has no size
      topOf(region)                 the region of the area map it is in
@@ -100,7 +112,7 @@ var StageLayout = (function () {
     '.lx-frame{position:absolute;inset:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));display:grid;gap:8px 12px;padding:10px 12px 12px;box-sizing:border-box;border-radius:26px;overflow:hidden;overflow:clip;isolation:isolate;',
     'background:radial-gradient(70% 60% at 18% 8%,color-mix(in srgb,var(--th-frame-glow-a) 55%,transparent),transparent 70%),radial-gradient(60% 55% at 88% 12%,color-mix(in srgb,var(--th-frame-glow-b) 45%,transparent),transparent 70%),radial-gradient(90% 70% at 50% 110%,color-mix(in srgb,var(--th-frame-glow-c) 70%,transparent),transparent 70%),var(--th-frame);',
     'box-shadow:0 30px 80px -20px color-mix(in srgb,var(--th-dark) 70%,transparent),0 0 0 1px color-mix(in srgb,var(--th-frame-glow-c) 12%,transparent)}',
-    // The vignette and the flights lie over every region.
+    // The vignette lies over every region, the flight layer over it.
     '.lx-frame::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 140px 20px color-mix(in srgb,var(--th-frame-shade) 14%,transparent);border-radius:inherit;z-index:1000}',
     '@media (max-width:600px){.lx-frame{inset:max(6px,env(safe-area-inset-top,0px)) max(6px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));gap:6px 8px;padding:8px;border-radius:20px}}',
     // A region is only a frame for what it holds: it never takes a touch
@@ -130,8 +142,12 @@ var StageLayout = (function () {
     '.lx-host{position:relative;min-width:0}',
     '.lx-wings{position:absolute;left:0;top:0;width:' + WINGS_W + 'px;visibility:hidden;pointer-events:none}',
     '.lx-wings .lx-slot{pointer-events:none}',
+    // The flight layer: copies of controls that leave, and what a control
+    // lifts there, each lifted thing in a box standing where its control
+    // stands.
     '.lx-fx{position:absolute;inset:0;pointer-events:none;z-index:1001}',
-    '.lx-ghost{position:absolute;margin:0;transform-origin:0 0;pointer-events:none}'
+    '.lx-ghost{position:absolute;margin:0;transform-origin:0 0;pointer-events:none}',
+    '.lx-lift{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}'
   ].join('');
   // A shared track along each axis, and the region setting that is a
   // region's own length along it.
@@ -407,6 +423,22 @@ var StageLayout = (function () {
     }
     anim.onfinish = function () { g.remove(); };
     if (this.o.trace) this.o.trace(c, motion, !!t);
+  };
+  // Something a control lifts into the flight layer while it flies: a box
+  // over every region standing where the control's element stands, at its
+  // scale, so what is in it keeps that element's own pixels.
+  StageLayout.prototype.lift = function (el, origin) {
+    var frame = this.frame, box = document.createElement('div');
+    box.className = 'lx-lift'; box.setAttribute('aria-hidden', 'true');
+    box.appendChild(el);
+    this.fx.appendChild(box);
+    function align() {
+      var fr = frame.getBoundingClientRect(), r = origin.getBoundingClientRect(), w = origin.offsetWidth || 1, k = r.width / w || 1;
+      box.style.width = w + 'px'; box.style.height = (origin.offsetHeight || 0) + 'px';
+      box.style.transform = 'translate(' + (r.left - fr.left).toFixed(1) + 'px,' + (r.top - fr.top).toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
+    }
+    align();
+    return { align: align, drop: function () { box.remove(); } };
   };
 
   // One control leaves the stage now (a step's exit), the others close up.

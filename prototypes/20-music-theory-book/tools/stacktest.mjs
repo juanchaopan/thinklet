@@ -39,7 +39,7 @@
 import { openPage } from './serve.mjs';
 
 const [, , width = '1280'] = process.argv;
-const { page, errors, close } = await openPage('components/conclusion-stack/demo.html', width, 1000);
+const { page, errors, close } = await openPage('components/teach/conclusion-stack/demo.html', width, 1000);
 const fails = [];
 const check = (ok, what) => { if (!ok) fails.push(what); };
 const events = (type, where) => page.evaluate(([t, w]) => window.tlEvents.filter((e) => e.type === t && (!w || e.where === w)), [type, where]);

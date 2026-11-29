@@ -1,0 +1,62 @@
+<title>题目标题 question-title</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../../../engine/demo-kit.css">
+
+<main class="wrap">
+  <span class="tagline">组件原型 · 讲题控件 · 建在 stage-glass 上</span>
+  <h1>题目标题 <code>question-title</code></h1>
+  <p class="lede">舞台最上面那一行的标题：题号和题目的标题直接用墨色的字写在舞台上，是标题，不是按钮。标题后面有一个小小的“▾”，只有它能按，按它在标题下面展开题干：一块玻璃板挂在标题下面，盖在舞台上，不推开下面的东西；先是中文，下面是原题英文，字小一点、斜体。播放器在流程标出的那几幕（读题）展开它，之后收起；孩子也能随时自己展开、收起，点板子外面或按 Esc 也收起。放不下时：标题先变小，小到下限后末尾用省略号；展开的题干最多占屏幕高度的两成多，也不超出标题下面剩下的高度，超过时先变小，小到下限后收起英文、只留中文。玻璃板居中挂在标题下面，左右不出屏幕。</p>
+
+  <div id="demo"></div>
+
+  <section class="panel">
+    <h2>它的接口</h2>
+    <table>
+      <tr><th>输入</th><td><code>no</code>：题号；<code>title</code>：标题；<code>text</code>：中文题干；<code>gloss</code>：原题英文</td></tr>
+      <tr><th>外观</th><td>题号用浅一点的墨色，标题用墨色加粗；“▾”看起来小，能按的地方是 44px 见方；展开的题干在一块深色玻璃板上</td></tr>
+      <tr><th>能力接口</th><td>标题 <code>title</code></td></tr>
+      <tr><th>指令</th><td><code>title.set {open}</code>：展开或收起题干</td></tr>
+      <tr><th>事件</th><td>无</td></tr>
+    </table>
+    <p class="note">没有题干时没有“▾”，展开也不起作用。题干的玻璃板挂在组件自己里面；它盖住舞台上的哪些东西，由排法里区域的先后决定：标题所在的区域写在谁后面，就盖在谁上面。英文题干的衬线字体写在它自己的 <code>component.json</code> 里。玻璃板和“▾”图标来自 <code>stage-glass</code> 组件（它的 <code>component.json</code> 在 <code>needs</code> 里写着），按下的声音也是。颜色都取自主题常量，这一页用的是 <code>content/themes/etude.yaml</code>。“换成很长的题”只是这一页为了看放不下时的样子，重新放了一个标题。</p>
+  </section>
+</main>
+
+<script src="../../../engine/vendor/js-yaml.js"></script>
+<script src="../../../engine/registry.js"></script>
+<script src="../../../engine/theme.js"></script>
+<script src="../../../engine/loading.js"></script>
+<script src="../../../engine/demo-kit.js"></script>
+<script>
+(function () {
+  var SHORT = { no: '1', title: '判断拍号', text: '下面每一小节都没有写拍号。给每一小节选出正确的拍号。', gloss: 'Tick the correct time signature for each of these bars.' };
+  var LONG = {
+    no: '12-3',
+    title: '把单拍子改写成复拍子，并写出每一小节的拍号',
+    text: '下面这段旋律用的是四二拍。把它改写成八分之六拍，使它听起来完全一样：每个四分音符改成附点四分音符，每个八分音符改成附点八分音符或三连音里的音，并在每一小节前写上新的拍号，最后检查每一小节的拍数是否正确。',
+    gloss: 'Rewrite the following melody in 6/8 so that it sounds exactly the same. Remember to put in the new time signature, and check that every bar adds up to the right number of beats.'
+  };
+  // Puts a new title in place of a copy on the page, for this page only.
+  function swap(input) {
+    return function (c) {
+      var host = c.root.parentNode, controls = window.demo.controls;
+      host.innerHTML = '';
+      var fresh = LessonComponents.get('question-title').create(host, input);
+      Object.keys(controls).forEach(function (k) { if (controls[k] === c) controls[k] = fresh; });
+    };
+  }
+
+  ControlsDemo.start({
+    id: 'question-title',
+    place: 'head',
+    input: SHORT,
+    note: '按标题后面的“▾”展开题干，再按一次、点外面或按 Esc 收起。',
+    commands: [
+      { key: 'open', label: '展开题干', code: 'title.set {open: true}', run: function (c) { c.call('title.set', { open: true }); } },
+      { key: 'fold', label: '收起题干', code: 'title.set {open: false}', run: function (c) { c.call('title.set', { open: false }); } },
+      { key: 'long', label: '换成很长的题', code: '（只有这一页）', run: swap(LONG) },
+      { key: 'short', label: '换回第 1 题', code: '（只有这一页）', run: swap(SHORT) }
+    ]
+  });
+})();
+</script>

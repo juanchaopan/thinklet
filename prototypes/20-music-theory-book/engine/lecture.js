@@ -33,7 +33,11 @@
    questions, parts, back, forward, restart); `positions`, which finds
    an item inside a control; and the event `go.origin`, which any control
    may send with the path of a value to go back to the first scene that
-   used it.
+   used it. A component is created with what the stage offers it (env):
+   moveMs, how long the stage's moves take; swap(change), new content
+   crossfaded in its place; lift(el, origin), the stage's flight layer,
+   where something it flies to or from another region passes over every
+   other control.
 
    Where the child may go: back always; on only past scenes that are done
    or that may be left before they are done (`forward: done` holds a scene
@@ -337,6 +341,15 @@ var LectureEngine = (function () {
       self.mount(n, inp.absent ? null : id, inp.value);
     });
   };
+  // What the stage offers a component it creates.
+  Engine.prototype.env = function (n) {
+    var self = this;
+    return {
+      moveMs: StageLayout.MOVE_MS,
+      swap: function (fn) { return self.crossfade(n, fn); },
+      lift: function (el, origin) { return self.layout.lift(el, origin); }
+    };
+  };
   Engine.prototype.mount = function (n, id, input) {
     var self = this, slot = this.slots[n], host = slot.querySelector('.lx-host');
     if (this.inst[n]) { this.inst[n].stop(); if (this.inst[n] === this.bar) this.bar = null; this.inst[n] = null; }
@@ -344,7 +357,7 @@ var LectureEngine = (function () {
     this.layout.forget(n);
     if (!id) return;
     var def = LessonComponents.get(id);
-    var a = def.create(host, Object.assign({}, input), { moveMs: StageLayout.MOVE_MS, swap: function (fn) { return self.crossfade(n, fn); } });
+    var a = def.create(host, Object.assign({}, input), this.env(n));
     a.binding = id; a.interfaces = def.interfaces; a.inputs = input;
     a.on(function (ev) { self.onEvent(n, ev); });
     this.inst[n] = a;

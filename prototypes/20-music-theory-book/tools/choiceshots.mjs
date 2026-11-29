@@ -5,7 +5,7 @@
 import { openPage } from './serve.mjs';
 
 const [, , width = '390', out = '.'] = process.argv;
-const { page, errors, close } = await openPage('components/choice/demo.html', width, 1000, 2);
+const { page, errors, close } = await openPage('components/teach/choice/demo.html', width, 1000, 2);
 const shot = async (sel, name) => { const el = await page.$(sel); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(150); await el.screenshot({ path: `${out}/${name}-${width}.png` }); };
 const tapOpt = async (host, id) => { const el = await page.$(`${host} .tl-ch-opt[data-id="${id}"]`); await el.scrollIntoViewIfNeeded(); const b = await el.boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
 

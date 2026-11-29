@@ -1,10 +1,10 @@
 // Serves a prototype page over local HTTP the way the artifact host does
 // (the page is a fragment wrapped in a document) and opens it in
 // Chromium. The whole prototype folder is served and the page sits at its
-// own path in it (components/beat-grid/demo.html opens as
-// /components/beat-grid/demo.html), so a page reaches the engine, the
-// other components and the content (../../engine/registry.js,
-// ../piano/component.json, ../../content/themes/...) by the same relative
+// own path in it (components/music/beat-grid/demo.html opens as
+// /components/music/beat-grid/demo.html), so a page reaches the engine, the
+// other components and the content (../../../engine/registry.js,
+// ../../music/piano/component.json, ../../../content/themes/...) by the same relative
 // paths as when it is published. When the page shows the loading screen,
 // it waits for 开始 and taps it, as a child would; `loading` reports how
 // long that took and what the screen showed. A request to anywhere but

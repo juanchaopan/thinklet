@@ -1,34 +1,44 @@
 /* ============================================================
-   Component registry and loader. A component is one folder,
-   components/<name>/, that holds everything it needs and a manifest,
-   component.json:
+   Component registry and loader. A component is one folder that holds
+   everything it needs and a manifest, component.json:
 
      { "needs":   names of the components it uses,
        "scripts": its scripts in order,
        "styles":  its stylesheets }
+
+   Folders stand by category, components/<category>/<name>/: stage (the
+   controls every lecture has and their look), teach (tools for teaching
+   any subject), a subject's own (music), and base (what draws nothing:
+   sound, libraries, fonts). The catalog, components/catalog.json, lists
+   each category's components ({ category: [names] }); a name stands in
+   one category only. Workflows, items and manifests name a component by
+   its name alone, so moving it to another category changes nothing but
+   the catalog and where its folder stands.
 
    Scripts and stylesheets are paths inside the component's own folder.
    An outside library or font is a component of its own (abcjs,
    font-cormorant-garamond) whose folder holds the library's files, and
    the components that use it name it in `needs`; so nothing is loaded
    from another site. A manifest that names a full address, a path from
-   the site's root or a path out of its folder fails the load.
+   the site's root or a path out of its folder fails the load, and so
+   does a name the catalog does not list.
 
-   load(names, base) reads the manifests of those components and of every
-   component they need, and puts the needed ones' styles and scripts on
-   the page before their own, each file once. So a component folder
-   copied into another system works there as it is, given the components
-   it names in `needs`. A manifest, script or stylesheet that fails to
-   load fails the load and is forgotten, so loading again (the loading
-   screen's 再试一次) tries it afresh.
+   load(names, base) reads the catalog under base, the manifests of
+   those components and of every component they need, and puts the
+   needed ones' styles and scripts on the page before their own, each
+   file once. So a component folder copied into another system works
+   there as it is, given the components it names in `needs` and a line
+   in that system's catalog. A catalog, manifest, script or stylesheet
+   that fails to load fails the load and is forgotten, so loading again
+   (the loading screen's 再试一次) tries it afresh.
 
    Each component's script registers it here under its name:
 
      register(name, { interfaces, fluid, create(host, input, env),
                       preload(progress), prepare(input, progress) })
 
-   A component drawn on the stage has `create`, which returns an
-   instance with:
+   A component drawn on the stage has `create`; env is what the stage
+   offers it (the lecture engine says what). It returns an instance with:
      call(name, value, ctx, extra)  an interface command, e.g. 'point.spotlight';
                                     one that takes time returns a promise
      on(fn)                         interface events, { name, ... }
@@ -52,7 +62,7 @@
    particular one.
    ============================================================ */
 var LessonComponents = (function () {
-  var defs = {}, manifests = {}, reading = {}, files = {};
+  var defs = {}, manifests = {}, reading = {}, files = {}, catalogs = {}, categories = {};
 
   function Base() { this.listeners = []; }
   Base.prototype.on = function (fn) { this.listeners.push(fn); };
@@ -72,18 +82,42 @@ var LessonComponents = (function () {
     return p;
   }
 
+  // The catalog under base, as each component's category by its name.
+  function catalog(base) {
+    if (catalogs[base]) return catalogs[base];
+    var url = new URL(base + 'catalog.json', location.href).href;
+    return remember(catalogs, base, fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('组件目录 catalog.json 没有加载出来（' + r.status + '）');
+      return r.json();
+    }).then(function (c) {
+      var out = {};
+      Object.keys(c || {}).forEach(function (cat) {
+        arr(c[cat]).forEach(function (n) {
+          if (out[n]) throw new Error('组件 ' + n + ' 在目录里同时属于 ' + out[n] + ' 和 ' + cat + '，一个组件只属于一类');
+          out[n] = cat;
+        });
+      });
+      return out;
+    }));
+  }
+
   // Reads one manifest and, before it settles, every manifest it needs.
   function read(name, base) {
     if (reading[name]) return reading[name];
-    var folder = new URL(base + name + '/', location.href).href;
-    return remember(reading, name, fetch(folder + 'component.json').then(function (r) {
-      if (!r.ok) throw new Error('组件 ' + name + ' 没有 component.json（' + r.status + '）');
-      return r.json();
-    }).then(function (m) {
-      var scripts = arr(m.scripts), styles = arr(m.styles), bad = scripts.concat(styles).filter(function (p) { return !inFolder(p); });
-      if (bad.length) throw new Error('组件 ' + name + ' 的 component.json 写了文件夹以外的地址：' + bad.join('、') + '。要用的文件都放进组件自己的文件夹；外面的库和字体做成组件，写在 needs 里');
-      manifests[name] = { folder: folder, needs: arr(m.needs), scripts: scripts, styles: styles };
-      return Promise.all(manifests[name].needs.map(function (n) { return read(n, base); }));
+    return remember(reading, name, catalog(base).then(function (cats) {
+      var cat = cats[name];
+      if (!cat) throw new Error('组件 ' + name + ' 不在组件目录 catalog.json 的任何一类里');
+      var folder = new URL(base + cat + '/' + name + '/', location.href).href;
+      categories[name] = cat;
+      return fetch(folder + 'component.json').then(function (r) {
+        if (!r.ok) throw new Error('组件 ' + name + ' 没有 component.json（' + r.status + '）');
+        return r.json();
+      }).then(function (m) {
+        var scripts = arr(m.scripts), styles = arr(m.styles), bad = scripts.concat(styles).filter(function (p) { return !inFolder(p); });
+        if (bad.length) throw new Error('组件 ' + name + ' 的 component.json 写了文件夹以外的地址：' + bad.join('、') + '。要用的文件都放进组件自己的文件夹；外面的库和字体做成组件，写在 needs 里');
+        manifests[name] = { folder: folder, needs: arr(m.needs), scripts: scripts, styles: styles };
+        return Promise.all(manifests[name].needs.map(function (n) { return read(n, base); }));
+      });
     }));
   }
 
@@ -156,6 +190,7 @@ var LessonComponents = (function () {
     get: function (id) { return defs[id] || null; },
     ids: function () { return Object.keys(defs); },
     needsOf: function (id) { return (manifests[id] || {}).needs || []; },
+    categoryOf: function (id) { return categories[id] || null; },
     load: load,
     preload: preload,
     util: {
