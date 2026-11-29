@@ -6,9 +6,10 @@
    piano plays through Sound.context().
 
    Effects:
-     tap()            the touch sound: a short, soft wooden "dup" made on
-                      the spot (no sample, no pitch of the music), so a
-                      press feels like pressing a real key
+     tap()            the touch sound: a short, dry click like a real
+                      button's, made on the spot from noise (no sample,
+                      no pitch), so it never sounds like a note of the
+                      music
      pressable(el)    from now on a press on anything inside el that
                       shows the pointing hand, and is not disabled, plays
                       tap()
@@ -26,11 +27,13 @@
    stands (engine: the context's state, media: the silent clip's).
    ============================================================ */
 var Sound = (function () {
-  var ctx = null, media = null, mediaStarting = false, watchers = [];
-  // The touch sound: a pitch falling from TAP_HZ to TAP_TO_HZ over
-  // TAP_FALL s, with a hollow overtone, rising in TAP_ATTACK s and dying
-  // away by TAP_LEN s; quiet, so it never covers the narration.
-  var TAP_HZ = 760, TAP_TO_HZ = 520, TAP_FALL = .06, TAP_ATTACK = .004, TAP_LEN = .16, TAP_GAIN = .14, TAP_LOWPASS = 2600;
+  var ctx = null, media = null, mediaStarting = false, watchers = [], noise = null;
+  // The click: two bursts of noise heard as one, a bright tick (band
+  // around hz, gone in len s) over a short, lower body; quiet, so it never
+  // covers the narration.
+  var CLICK_GAIN = .3, CLICK_ATTACK = .0008;
+  var CLICK_LAYERS = [{ hz: 3800, q: .8, len: .009, gain: 1 }, { hz: 1200, q: 1.4, len: .024, gain: .5 }];
+  var NOISE_S = .06;
 
   function report() { watchers.forEach(function (f) { f(status()); }); }
 
@@ -81,28 +84,32 @@ var Sound = (function () {
     keepMediaPlaying();
   }
 
-  // The touch sound, made now: a sine and a softer triangle an octave and
-  // a fifth up, both falling a little in pitch, through a gentle low-pass.
+  // White noise the clicks are cut from, made once for the context.
+  function noiseOf(c) {
+    if (noise && noise.sampleRate === c.sampleRate) return noise;
+    var n = Math.round(c.sampleRate * NOISE_S), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    noise = b;
+    return b;
+  }
+
+  // The touch sound, made now: each layer a slice of the noise through a
+  // band-pass, rising at once and dying away within its length.
   function tap() {
     var c = context();
     if (!c || c.state !== 'running') return;
-    var t0 = c.currentTime + .005, out = c.createGain(), lp = c.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = TAP_LOWPASS;
-    out.gain.setValueAtTime(0, t0);
-    out.gain.linearRampToValueAtTime(TAP_GAIN, t0 + TAP_ATTACK);
-    out.gain.exponentialRampToValueAtTime(.0008, t0 + TAP_LEN);
-    out.connect(lp); lp.connect(c.destination);
-    [[1, 'sine', 1], [3, 'triangle', .18]].forEach(function (p) {
-      var o = c.createOscillator(), g = c.createGain();
-      o.type = p[1];
-      o.frequency.setValueAtTime(TAP_HZ * p[0], t0);
-      o.frequency.exponentialRampToValueAtTime(TAP_TO_HZ * p[0], t0 + TAP_FALL);
-      g.gain.value = p[2];
-      o.connect(g); g.connect(out);
-      o.start(t0); o.stop(t0 + TAP_LEN + .02);
-      o.onended = function () { g.disconnect(); };
+    var t0 = c.currentTime + .003, buf = noiseOf(c);
+    CLICK_LAYERS.forEach(function (l) {
+      var src = c.createBufferSource(), band = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = buf;
+      band.type = 'bandpass'; band.frequency.value = l.hz; band.Q.value = l.q;
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(CLICK_GAIN * l.gain, t0 + CLICK_ATTACK);
+      g.gain.exponentialRampToValueAtTime(.0005, t0 + l.len);
+      src.connect(band); band.connect(g); g.connect(c.destination);
+      src.onended = function () { src.disconnect(); band.disconnect(); g.disconnect(); };
+      src.start(t0, Math.random() * (NOISE_S - l.len - .01), l.len + .01);
     });
-    setTimeout(function () { out.disconnect(); lp.disconnect(); }, (TAP_LEN + .1) * 1000);
   }
 
   // The press is heard when the finger goes down, before the click.

@@ -8,18 +8,20 @@
 // another site; the question was read first with its text folded under
 // the title; the question menu's list opens over what lies under it
 // (every row can be touched) and closes again; going back and tapping a
-// conclusion replayed an earlier scene; while the child is asked (and has
-// not answered), 下一幕 and the later segments cannot be pressed but going
-// back can; the skip went on; wrong attempts gave a retry and then the
-// demonstration; conclusions flew to the board and something folded into
-// the board; a scene's leave steps ran only once 下一幕 was pressed, and
-// what they put on the board was not there while the scene waited; the
-// board takes no room while it holds nothing, and with conclusions it
-// shows exactly them: where it is given a view, as a list as long as
-// they are while they fit and the whole view as a wheel when not, and
-// covering its place otherwise; the question menu and close sit together
-// at the top right; at the end 下一幕 is gone and replay has come; no
-// errors.
+// conclusion replayed an earlier scene, and the tapped conclusion is the
+// blank again there; while the child is asked (and has not answered),
+// 下一幕 and the later segments cannot be pressed but going back can; the
+// skip went on; wrong attempts gave a retry and then the demonstration;
+// conclusions flew to the board and something folded into the board; a
+// scene's leave steps ran only once 下一幕 was pressed, and what they put
+// on the board was not there while the scene waited; a conclusion put up
+// as a scene was left had stood on the board as its blank while the
+// scene ran, and filled it; the board takes no room while it holds
+// nothing, and otherwise shows exactly what it holds: where it is given
+// a view, as a list as long as they are while they fit and the whole
+// view as a wheel when not, and covering its place otherwise; the
+// question menu and close sit together at the top right; at the end
+// 下一幕 is gone and replay has come; no errors.
 // At every stop it checks the screen is a film frame (nothing scrolls;
 // every control on stage inside its region; in a region turned into a
 // wheel, the one in focus; the regions painted in the order the layout
@@ -71,30 +73,33 @@ const frame = (page) => page.evaluate(() => {
     const reg = L.where.board ? L.regions[L.where.board].getBoundingClientRect() : null;
     if (!c.order.length) {
       board = 'none';
-      if (slot.width || slot.height) bad.push(`board takes ${Math.round(slot.width)}x${Math.round(slot.height)} with no conclusion`);
+      if (slot.width || slot.height) bad.push(`board takes ${Math.round(slot.width)}x${Math.round(slot.height)} with nothing on it`);
     } else {
       board = c.given ? (c.list ? 'list' : 'wheel in its view') : 'covering its place';
       if (slot.width < 40 || slot.height < 40) bad.push('board has no room');
       const shown = [...c.view.querySelectorAll('.tl-cs-slip')].filter((e) => e.style.visibility !== 'hidden' && parseFloat(e.style.opacity || '1') > .05 && !e.classList.contains('tl-cs-landing'));
-      if (shown.length !== c.order.length) bad.push(`board shows ${shown.length} of its ${c.order.length} conclusions`);
+      if (shown.length !== c.order.length) bad.push(`board shows ${shown.length} of its ${c.order.length} slips`);
       if (c.given && c.list) {
         const last = c.els[c.order[c.order.length - 1]].getBoundingClientRect();
-        if (last.bottom > root.bottom + 2 || last.right > root.right + 2) bad.push('board as a list does not hold its last conclusion');
-        if (root.height > last.bottom - root.top + 2 * 10 + 4) bad.push(`board as a list is ${Math.round(root.height)} tall, more than its conclusions`);
+        if (last.bottom > root.bottom + 2 || last.right > root.right + 2) bad.push('board as a list does not hold its last slip');
+        if (root.height > last.bottom - root.top + 2 * 10 + 4) bad.push(`board as a list is ${Math.round(root.height)} tall, more than its slips`);
       }
       if (c.given && !c.list && reg && Math.abs(root.height - reg.height) > 3 && Math.abs(root.width - reg.width) > 3) bad.push('board as a wheel in its view does not take all of it');
       if (!c.given && reg && (Math.abs(root.width - reg.width) > 3 || Math.abs(root.height - reg.height) > 3)) bad.push('board covering its place does not cover it');
+      if (c.pending && !c.els[c.pending].classList.contains('tl-cs-pending')) bad.push('board\'s blank is not drawn as a blank');
     }
   }
   const m = E.slots.menu.getBoundingClientRect(), x = E.slots.close.getBoundingClientRect();
   if (m.left < innerWidth / 2 || x.left < m.left) bad.push('question menu and close are not together at the top right');
   const on = Object.keys(L.where).filter((n) => L.topOf(L.where[n]) === 'main');
   const v = L.cur.v;
-  return { bad, scale: L.scaleOf('main'), screen: typeof v.when === 'string' ? v.when : 'default', on, wheels, board };
+  return { bad, scale: L.scaleOf('main'), screen: typeof v.when === 'string' ? v.when : 'default', on, wheels, board, blank: c ? c.pending : null };
 });
 
-// The conclusions the board holds, by path.
-const held = (page) => page.evaluate(() => { const b = window.lxEngine.inst.board; return b && b.c ? b.c.order.slice() : []; });
+// The conclusions the board holds, by path, without the blank; and the
+// blank's.
+const held = (page) => page.evaluate(() => { const b = window.lxEngine.inst.board; return b && b.c ? b.c.reached() : []; });
+const blankOf = (page) => page.evaluate(() => { const b = window.lxEngine.inst.board; return b && b.c ? b.c.pending : null; });
 
 // Opens the question menu and checks its list lies over the stage: every
 // row's centre hits that row, even where the list lies over the stage's
@@ -154,7 +159,7 @@ async function runOne(name) {
   await page.waitForTimeout(300);
   await page.evaluate(() => window.lxEngine.bar.call('narrate.rate', 1.4));
   const script = SCRIPTS[name];
-  let stops = 0, wentBack = false, tapped = false, skipped = false, triedEarly = false, waitsSeen = 0, attempt = 0, turn = 0, minScale = 9, screen = '', titleChecked = false, gateChecked = false, wheelStops = 0, menuChecked = false, landedLate = 0;
+  let stops = 0, wentBack = false, tapped = false, skipped = false, triedEarly = false, waitsSeen = 0, attempt = 0, turn = 0, minScale = 9, screen = '', titleChecked = false, gateChecked = false, wheelStops = 0, menuChecked = false, landedLate = 0, filled = 0, blankStops = 0;
   const stages = new Set(), boards = new Set();
   const tr = () => page.evaluate(() => window.lxTrace.map((x) => x.kind + '|' + x.text));
   const sceneCount = () => page.evaluate(() => window.lxTrace.filter((x) => x.kind === 'scene' || x.kind === 'done').length);
@@ -220,7 +225,8 @@ async function runOne(name) {
       await page.waitForTimeout(900);
       const f = await frame(page);
       minScale = Math.min(minScale, f.scale); screen = f.screen; stages.add(f.on.join('+') || '(empty)');
-      if (f.board) boards.add(f.board);
+      if (f.board) boards.add(f.board + (f.blank ? ' with a blank' : ''));
+      if (f.blank) blankStops++;
       if (f.wheels) wheelStops++;
       f.bad.forEach((b) => fails.push(`stop ${stops}: ${b}`));
       await page.screenshot({ path: join(out, `${name}-${width}x${HEIGHT}-${String(stops).padStart(2, '0')}.png`) });
@@ -247,17 +253,20 @@ async function runOne(name) {
         const t2 = await tr();
         if (!t2.some((x) => x.startsWith('nav|点了一项'))) fails.push('tapping a conclusion did not go to its scene');
         if (t2.filter((x) => x.startsWith('scene|')).length <= before) fails.push('tapping a conclusion did not replay its scene');
+        if ((await blankOf(page)) !== slip) fails.push(`the tapped conclusion is not the blank again where it began (blank: ${await blankOf(page)})`);
         await page.screenshot({ path: join(out, `${name}-${width}x${HEIGHT}-tap.png`) });
         continue;
       }
-      const waited = await held(page), seen = await sceneCount();
+      const waited = await held(page), blank = await blankOf(page), seen = await sceneCount();
       await page.click(NEXT);
       try {
         await page.waitForFunction((n) => window.lxTrace.filter((x) => x.kind === 'scene' || x.kind === 'done').length > n, seen, { timeout: 15000 });
       } catch { fails.push(`after next ${stops}: the next scene did not come`); }
       await page.waitForTimeout(250);
-      const now2 = await held(page);
-      if (now2.some((p) => !waited.includes(p))) landedLate++;
+      const now2 = await held(page), came = now2.filter((p) => !waited.includes(p));
+      if (came.length) landedLate++;
+      came.filter((p) => p !== blank).forEach((p) => fails.push(`after next ${stops}: ${p} came up without standing as its blank first`));
+      if (blank && came.includes(blank)) filled++;
       await page.waitForTimeout(600);
       const g = await frame(page);
       g.bad.filter((b) => b.startsWith('board')).forEach((b) => fails.push(`after next ${stops}: ${b}`));
@@ -289,10 +298,11 @@ async function runOne(name) {
   left.filter((l) => !l.pressed && !l.hurried && !l.last).forEach((l) => fails.push(`${l.text} ran before 下一幕 was pressed`));
   if (!left.some((l) => l.pressed && l.calls)) fails.push('no conclusion went up as a scene was left');
   if (!landedLate) fails.push('no conclusion came onto the board after 下一幕 was pressed');
+  if (!filled) fails.push('no blank was filled by its conclusion as a scene was left');
   if (!script.skip && !boards.has('none')) fails.push('the board was never seen empty and gone');
   const end = await frame(page);
   end.bad.forEach((b) => fails.push('end: ' + b));
-  console.log(`${name} @${width}x${HEIGHT} (${screen}): ${stops} stops, ${kinds('scene').length} scenes, ${kinds('say').length} lines, ${flights.length} flights, ${folds.length} folds, ${left.filter((l) => l.pressed).length} scenes left by 下一幕 with ${left.reduce((a, l) => a + l.calls, 0)} conclusions, ${wheelStops} stops with a wheel, smallest main scale ${Math.round(minScale * 100)}%, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+  console.log(`${name} @${width}x${HEIGHT} (${screen}): ${stops} stops (${blankStops} with a blank), ${kinds('scene').length} scenes, ${kinds('say').length} lines, ${flights.length} flights, ${folds.length} folds, ${left.filter((l) => l.pressed).length} scenes left by 下一幕 with ${left.reduce((a, l) => a + l.calls, 0)} conclusions, ${filled} blanks filled, ${wheelStops} stops with a wheel, smallest main scale ${Math.round(minScale * 100)}%, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   console.log('  main holds: ' + [...stages].join(' | '));
   console.log('  board: ' + [...boards].join(' | '));
   if (errors.length) fails.push('console: ' + errors.join(' / '));

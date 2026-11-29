@@ -99,10 +99,11 @@ layouts:
     # line up beat for beat. Where a variant gives the score a cell of its
     # own, it is scaled there by its own settings. The dock and the exits
     # are containers that are not scaled: one region per button.
-    # The board shows nothing until the first conclusion. Where it covers
-    # a row sized auto (fill), that row opens with the first conclusion
-    # and closes when a part clears the board; where it stands at its own
-    # size in a column (none), it is only as tall as its conclusions.
+    # The board shows nothing until a part starts on its first conclusion
+    # and shows that conclusion's blank. Where it covers a row sized auto
+    # (fill), that row opens then and closes when a part clears the
+    # board; where it stands at its own size in a column (none), it is
+    # only as tall as what it holds.
     regions:
       parts: { align: start }
       board: { fit: fill }
@@ -115,7 +116,7 @@ layouts:
     # Grid tracks are CSS track sizes; one with a comma is quoted.
     variants:
       # A computer: the board's column is kept, so the middle does not
-      # move when the first conclusion comes; the board grows down it.
+      # move when the board comes; the board grows down it.
       - when: wide
         columns: [240px, 'minmax(0, 1fr)', auto]
         rows: [auto, 'minmax(0, 1fr)', auto]
@@ -138,7 +139,7 @@ layouts:
         regions:
           main: { regions: [lead, match, answer], zoom: [0.5, 1.2] }
       # A tablet upright: the board is a row across the top, there only
-      # while it has a conclusion.
+      # while it holds something.
       - when: tall
         columns: [auto, 'minmax(0, 1fr)', auto]
         rows: [auto, auto, 'minmax(0, 1fr)', auto]
@@ -148,7 +149,7 @@ layouts:
           - main  main  main
           - dock  dock  dock
       # A phone upright: as on a tablet, the board's row is there only
-      # while it has a conclusion, and the middle has it otherwise.
+      # while it holds something, and the middle has it otherwise.
       - columns: ['minmax(0, 1fr)', auto]
         rows: [auto, auto, auto, 'minmax(0, 1fr)', auto]
         areas:
@@ -161,11 +162,14 @@ layouts:
           title: { align: start }
           main: { width: 420, zoom: [0.6, 1.2] }
 
-# A scene that works something out puts its conclusion on the board as
-# the child leaves it (`leave`), not as its last line ends: the
-# conclusion is what the scene comes to. Where the conclusion is the
-# answer the child has just given (choose, fill), it goes up right after
-# the answer is settled.
+# A scene that works something out first shows on the board the blank of
+# the conclusion it works toward (conclude.expect), so the child sees what
+# is being looked for and where it will go; a conclusion worked out over
+# several scenes is expected in the first of them. It is put up as the
+# child leaves the scene that reaches it (`leave`), not as its last line
+# ends: the conclusion is what the scene comes to, and it fills its blank.
+# Where the conclusion is the answer the child has just given (choose,
+# fill), it goes up right after the answer is settled.
 scenes:
   read:
     title: 读题
@@ -181,6 +185,7 @@ scenes:
     when: { has: $part.meter }
     place: { lead: ruler }
     steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.beat }
       - together:
           - do: { control: narrator, call: narrate.say, with: $part.lines.beat.read, wait: true }
           - do: { control: material, call: point.spotlight, with: $part.at }
@@ -198,6 +203,7 @@ scenes:
     layout: stage
     place: { lead: ruler, match: compare }
     steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.target }
       - together:
           - do: { control: narrator, call: narrate.say, with: $part.lines.target.unit, wait: true }
           - do: { control: compare, call: meter.show, with: $part.target-meter, wait: true }
@@ -210,6 +216,7 @@ scenes:
     layout: stage
     place: { lead: ruler }
     steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.measure }
       - together:
           - do: { control: narrator, call: narrate.say, with: $part.lines.measure.unit, wait: true }
           - do: { control: material, call: point.spotlight, with: $part.at }
@@ -223,6 +230,7 @@ scenes:
     layout: stage
     place: { lead: ruler }
     steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.grouping }
       - together:
           - do: { control: narrator, call: narrate.say, with: $part.lines.grouping.look, wait: true }
           - do: { control: material, call: point.highlight, with: $part.groups }
@@ -238,6 +246,7 @@ scenes:
     when: { has: $part.conclusions.rule }
     place: { lead: ruler, pop: rule }
     steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.rule }
       - together:
           - do: { control: narrator, call: narrate.say, with: $part.lines.rule.open, wait: true }
           - do: { control: rule, call: point.highlight, with: $part.at }
@@ -249,6 +258,7 @@ scenes:
     layout: stage
     place: { lead: ruler }
     steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.cut }
       - do: { control: narrator, call: narrate.say, with: $part.lines.cut.lines, wait: true }
       - do: { control: ruler, call: count.run, with: $part.beat, wait: true }
     leave:
@@ -266,6 +276,7 @@ scenes:
       ruler: { kind: fly, to: board }
       compare: { kind: fly, to: board }
     steps:
+      - do: { control: board, call: conclude.expect, with: $entry.conclusions.item }
       - do: { control: $on, call: set, with: $entry.rhythm, wait: true }
       - together:
           - do: { control: narrator, call: narrate.say, with: $entry.lines.item.look, wait: true }
@@ -303,6 +314,7 @@ scenes:
     place: { answer: answer }
     forward: done
     steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.answer }
       - together:
           - do: { control: narrator, call: narrate.say, with: $part.lines.choose.ask, wait: true }
           - do: { control: answer, call: point.spotlight, with: null }
@@ -324,13 +336,17 @@ scenes:
       - exit: answer
         motion: { kind: fly, to: { control: board, item: $part.conclusions.answer } }
 
-  # One blank of a part ($entry) the child fills in.
+  # One blank of a part ($entry) the child fills in. Every blank of the
+  # part works toward the part's one answer: the first blank's scene shows
+  # its place and puts it up once that blank is settled; the scenes after
+  # find it on the board already.
   fill:
     title: 写出来
     layout: stage
     place: { lead: ruler, answer: answer }
     forward: done
     steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.answer }
       - together:
           - do: { control: narrator, call: narrate.say, with: $part.lines.fill.ask, wait: true }
           - do: { control: answer, call: answer.focus, with: $entry.id }

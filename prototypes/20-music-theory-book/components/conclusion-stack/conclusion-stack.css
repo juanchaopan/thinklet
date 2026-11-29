@@ -1,10 +1,11 @@
 /* ---------- Conclusion stack component: it defines its whole look here and takes nothing from the page ---------- */
-/* Colours: every colour is a theme constant, var(--th-<name>) (engine/theme.js), set by the stage or the page; the component names them once below as its own aliases and writes an alpha variant with color-mix against transparent. The board is one of the lecture's controls, so it wears their look (stage-glass): one dark glass panel, its edge the board's boundary; conclusions written on the glass in the glass's ink, step numbers and the rings and lines that say what a conclusion is built on in the glass's violet light, the answer on the button's violet. */
-/* Layout: with no conclusion there is no panel. Covering its place, the panel fills it and the conclusions stand as a wheel: the one in focus in the middle at full size, the ones before and after smaller and fainter the farther they are, fading before the panel's ends; in a tall place it turns up and down, in a short wide strip left and right. A place that takes its height from the board gets the height of a sideways wheel; a lower place gets a board as low as it is. Given a view, the panel is only as long as its conclusions one after another (a list, no fade) and takes the whole view as a wheel once they do not fit. It never shows a scrollbar. */
-/* Motion: the panel opens along its length as the first conclusion comes and grows with each one after; the wheel turns under a finger, a mouse wheel or a mouse drag, following the hand one for one, and glides to the nearest conclusion when let go. A new conclusion flies in from where it was reached. Every glide starts very gently and settles gently. */
+/* Colours: every colour is a theme constant, var(--th-<name>) (engine/theme.js), set by the stage or the page; the component names them once below as its own aliases and writes an alpha variant with color-mix against transparent. The board is one of the lecture's controls, so it wears their look (stage-glass): one dark glass panel, its edge the board's boundary; conclusions written on the glass in the glass's ink, step numbers and the rings and lines that say what a conclusion is built on in the glass's violet light, the answer on the button's violet. The conclusion being worked out is a blank: a dashed outline in the glass's soft ink, its step number in a dashed ring, its words not shown. */
+/* Layout: with nothing on it there is no panel. Covering its place, the panel fills it and the conclusions stand as a wheel: the one in focus in the middle at full size, the ones before and after smaller and fainter the farther they are, fading before the panel's ends; in a tall place it turns up and down, in a short wide strip left and right. A place that takes its height from the board gets the height of a sideways wheel; a lower place gets a board as low as it is. Given a view, the panel is only as long as its conclusions one after another (a list, no fade) and takes the whole view as a wheel once they do not fit. A blank is as big as its conclusion will be, so filling it moves nothing. It never shows a scrollbar. */
+/* Motion: the panel opens along its length as the first slip comes and grows with each one after; the wheel turns under a finger, a mouse wheel or a mouse drag, following the hand one for one, and glides to the nearest conclusion when let go. A new conclusion flies in from where it was reached, onto its blank where it has one; a blank filled without a flight inks in. Every glide starts very gently and settles gently. */
 .tl-cs {
   --tl-ink: var(--th-glass-ink);
   --tl-ink-soft: color-mix(in srgb, var(--th-glass-ink) 66%, transparent);
+  --tl-ink-faint: color-mix(in srgb, var(--th-glass-ink) 42%, transparent);
   --tl-glow: var(--th-glass-accent);
   --tl-glow-soft: color-mix(in srgb, var(--th-glass-accent) 30%, transparent);
   /* Pale violet ink for step numbers: the glass's accent lifted toward light. */
@@ -21,7 +22,7 @@
   position: relative; box-sizing: border-box; width: 100%; height: 100%; color: var(--tl-ink);
   -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
 }
-/* No conclusion, no board: it takes no room, so a row that takes its height from the board closes. */
+/* Nothing on it, no board: it takes no room, so a row that takes its height from the board closes. */
 .tl-cs[hidden] { display: none; }
 /* The height the board asks of a place that takes its height from it: a sideways wheel's; never more than a place that has a height of its own. */
 .tl-cs-ask { height: 92px; max-height: 100%; pointer-events: none; }
@@ -45,10 +46,17 @@
 .tl-cs-slip { position: absolute; left: 0; top: 0; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; min-height: 56px; padding: 11px 14px 12px 10px; border-radius: 14px; transform-origin: 50% 50%; will-change: transform, opacity; cursor: pointer; color: var(--tl-ink);
   background: transparent; transition: background-color .3s, box-shadow .3s, color .3s; }
 .tl-cs-practice .tl-cs-slip { cursor: default; }
-@media (hover: hover) { .tl-cs:not(.tl-cs-practice) .tl-cs-slip:hover { background-color: var(--tl-row); } }
+@media (hover: hover) { .tl-cs:not(.tl-cs-practice) .tl-cs-slip:not(.tl-cs-pending):hover { background-color: var(--tl-row); } }
 .tl-cs-slip.tl-cs-focus { background-color: var(--tl-row); box-shadow: inset 0 0 0 1px var(--tl-edge); }
 /* The conclusion that answers the question: on the button's violet, sealed with ∴. */
 .tl-cs-slip.tl-cs-final { background: radial-gradient(circle at 26% 20%, var(--tl-btn-hi), var(--tl-btn) 70%); box-shadow: 0 12px 24px -12px var(--tl-btn), inset 0 0 0 1px color-mix(in srgb, var(--th-light) 18%, transparent); }
+/* The blank of the conclusion being worked out: no face, a dashed outline drawn inside the slip so it is the slip's size; its number in a dashed ring, the answer's seal as a dashed diamond; its words and rings kept in place but not shown. It cannot be tapped. */
+.tl-cs-slip.tl-cs-pending, .tl-cs-slip.tl-cs-pending.tl-cs-focus, .tl-cs-slip.tl-cs-pending.tl-cs-final { cursor: default; background: transparent; box-shadow: none; }
+.tl-cs-slip.tl-cs-pending::after { content: ""; position: absolute; inset: 0; border: 1.5px dashed var(--tl-ink-faint); border-radius: inherit; pointer-events: none; }
+.tl-cs-pending .tl-cs-body, .tl-cs-pending .tl-cs-refs { visibility: hidden; }
+.tl-cs-pending .tl-cs-num { background: transparent; border-style: dashed; border-color: var(--tl-ink-faint); color: var(--tl-ink-soft); }
+.tl-cs-pending .tl-cs-seal { color: var(--tl-ink-soft); }
+.tl-cs-pending .tl-cs-seal::before { background: transparent; border: 1.5px dashed var(--tl-ink-faint); box-shadow: none; }
 /* A conclusion flying in: the slip waits unseen in its place on the panel while a lifted copy on its own glass crosses the screen to it. */
 .tl-cs-slip.tl-cs-landing { visibility: hidden !important; }
 .tl-cs-slip.tl-cs-flyer { z-index: 9; transition: none; pointer-events: none; will-change: transform, opacity; background: var(--tl-face); box-shadow: 0 0 0 1.5px var(--tl-glow-soft), 0 0 28px -6px var(--tl-glow-soft), 0 18px 32px -14px var(--tl-face); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
@@ -57,7 +65,7 @@
 /* A step number in a ring of violet light; its face is the glass, so a line ends at its rim. */
 .tl-cs-num { flex: none; width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; position: relative; z-index: 2; background: var(--tl-face); border: 1.5px solid var(--tl-glow); font: 800 14px/1 var(--tl-sans); font-variant-numeric: lining-nums tabular-nums; color: var(--tl-tint); }
 .tl-cs-seal { flex: none; width: 34px; height: 34px; display: grid; place-items: center; position: relative; color: var(--tl-btn); font: 700 24px/1 var(--tl-serif); }
-.tl-cs-seal::before { content: ""; position: absolute; inset: 5px; border-radius: 5px; transform: rotate(45deg); background: var(--tl-ink); box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--th-dark) 40%, transparent); }
+.tl-cs-seal::before { content: ""; position: absolute; inset: 5px; box-sizing: border-box; border-radius: 5px; transform: rotate(45deg); background: var(--tl-ink); box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--th-dark) 40%, transparent); }
 .tl-cs-seal span { position: relative; margin-top: -3px; }
 /* The steps a conclusion is built on, as rings on its top edge, big enough to read. */
 .tl-cs-refs { position: absolute; top: -12px; left: 10px; display: flex; gap: 5px; pointer-events: none; z-index: 2; }

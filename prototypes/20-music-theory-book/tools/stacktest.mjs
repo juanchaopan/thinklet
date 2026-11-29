@@ -2,13 +2,18 @@
 // child and a workflow would use it, on its demo page: on the computer
 // board, given its column as its view, and on the tablet and phone
 // strips, covering a row whose height it decides:
-// - with no conclusion there is no board: every board is hidden and each
+// - with nothing on it there is no board: every board is hidden and each
 //   strip's row is closed; after clearing, the same again;
 // - the theme's constants reach the component: the page sets --th-*, the
 //   panel is the theme's glass and a conclusion's ink is the glass's ink;
 // - a first conclusion pushed without a flight, with motion allowed,
 //   brings the board in and grows into view on its own within about a
 //   second; each strip's row then opens to the board's least height;
+// - a blank (expect) brings the board in the same way: a dashed outline
+//   with its number in a dashed ring and its words not shown, whole on
+//   the computer list; a tap on it is no itemTap; the flight of its
+//   conclusion lands on it, and it becomes that conclusion where it
+//   stands, as big as it was;
 // - pushing every conclusion with a flight: the flying copy only ever
 //   gets nearer its place, has hardly moved at 100 ms and lands on it;
 //   while they fit, the computer board is a list as tall as its
@@ -27,7 +32,7 @@
 // - tapping a slip that is not in focus: one itemTap for that slip, and
 //   the wheel turns to it; tapping the empty board: blankTap;
 // - set: exactly the given slips, nothing moving; two on the computer
-//   board are a list again;
+//   board are a list again; with a blank, the blank after them;
 // - the strips turn sideways; the page never scrolls sideways; nothing
 //   is loaded from another site; no errors.
 // Usage: node stacktest.mjs <width>
@@ -85,10 +90,21 @@ const listed = async (what) => {
 const gone = async (what) => {
   const r = await page.evaluate(() => Object.keys(window.tlStacks).map((k) => ({ k, hidden: window.tlStacks[k].root.hidden, h: document.getElementById('board-' + k).getBoundingClientRect().height })));
   r.forEach((b) => {
-    check(b.hidden, `${what}: the ${b.k} board shows with no conclusion`);
-    if (b.k !== 'wide') check(b.h === 0, `${what}: the ${b.k} strip's row is ${b.h}px tall with no conclusion`);
+    check(b.hidden, `${what}: the ${b.k} board shows with nothing on it`);
+    if (b.k !== 'wide') check(b.h === 0, `${what}: the ${b.k} strip's row is ${b.h}px tall with nothing on the board`);
   });
 };
+// Each stack's blank: which one, how it is drawn, where it stands.
+const blanks = () => page.evaluate(() => Object.keys(window.tlStacks).map((k) => {
+  const s = window.tlStacks[k], el = s.pending ? s.els[s.pending] : null, r = el ? el.getBoundingClientRect() : null;
+  const num = el && el.querySelector('.tl-cs-num');
+  return {
+    k, pending: s.pending, n: s.order.length, hidden: s.root.hidden, row: document.getElementById('board-' + k).getBoundingClientRect().height,
+    dashed: !!el && el.classList.contains('tl-cs-pending') && getComputedStyle(el, '::after').borderTopStyle === 'dashed',
+    ring: num ? getComputedStyle(num).borderTopStyle : '', words: el ? getComputedStyle(el.querySelector('.tl-cs-body')).visibility : '',
+    a: el ? Number(el.style.opacity) : 0, top: r ? r.top : 0, left: r ? r.left : 0, h: r ? r.height : 0
+  };
+}));
 // The lines a stack draws: which source to which conclusion, whether each
 // starts on the source's number and ends on its ring, and how far it
 // swings off the straight way between them on its outer side (left on a
@@ -147,7 +163,27 @@ await listed('one grown');
 await page.evaluate(() => window.tlCmd.clear());
 await gone('after clearing');
 
-// Push every conclusion with a flight, sampling the first flight.
+// A blank brings the board in: dashed, its number in a dashed ring, its
+// words not shown; a tap on it is no itemTap.
+await page.evaluate(() => window.tlCmd.expect());
+await page.waitForTimeout(1000);
+const blank = await blanks();
+blank.forEach((b) => {
+  check(!b.hidden && b.n === 1 && b.pending === 'u', `${b.k}: a blank did not bring the board in (${JSON.stringify(b)})`);
+  check(b.dashed && b.ring === 'dashed' && b.words === 'hidden', `${b.k}: the blank is not a dashed outline with a dashed ring and no words (${b.dashed}, ${b.ring}, ${b.words})`);
+  check(b.a > .95, `${b.k}: the blank is not shown after 1 s (opacity ${b.a})`);
+  if (b.k !== 'wide') check(Math.abs(b.row - 92) < 1, `${b.k}: the strip's row is ${b.row}px tall with a blank, not the board's 92`);
+});
+await listed('one blank');
+const wideBlank = blank.find((b) => b.k === 'wide');
+const tapsBefore = (await events('itemTap')).length;
+await page.mouse.click(wideBlank.left + 60, wideBlank.top + wideBlank.h / 2);
+await page.waitForTimeout(300);
+check((await events('itemTap')).length === tapsBefore, 'a tap on the blank was taken for a tap on a conclusion');
+console.log(`blank: ${blank.map((b) => `${b.k} ${Math.round(b.h)}px${b.k === 'wide' ? '' : ` row ${b.row}px`}`).join(', ')}`);
+
+// Push every conclusion with a flight, sampling the first flight, which
+// lands on the blank.
 await page.evaluate(() => {
   window.tlSamples = [];
   const s = window.tlStacks.wide, t0 = performance.now();
@@ -155,7 +191,7 @@ await page.evaluate(() => {
   const tick = () => {
     const f = s.flight; if (!f) return;
     const a = f.flyer.getBoundingClientRect(), b = f.el.getBoundingClientRect();
-    window.tlSamples.push({ t: performance.now() - t0, d: Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2) });
+    window.tlSamples.push({ t: performance.now() - t0, d: Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2), blank: f.el.classList.contains('tl-cs-pending') && getComputedStyle(f.el).visibility === 'visible' });
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -169,8 +205,14 @@ if (samples.length) {
   check(back === 0, `the flying copy turned back ${back} times`);
   check(!at100 || (d0 - at100.d) / d0 < .06, `the flight moved ${at100 ? Math.round((d0 - at100.d) / d0 * 100) : '?'}% in its first 100 ms`);
   check(samples[samples.length - 1].d < 12, `the flight ended ${samples[samples.length - 1].d.toFixed(1)}px from its place`);
+  check(samples.every((s) => s.blank), 'the blank was not in sight while its conclusion flew to it');
   console.log(`flight: ${samples.length} frames, ${Math.round(d0)}px, ${at100 ? Math.round((d0 - at100.d) / d0 * 100) : '?'}% at 100 ms, turned back ${back}`);
 }
+const filled = await blanks();
+const filledWide = await page.evaluate(() => { const s = window.tlStacks.wide, el = s.els.u, r = el.getBoundingClientRect(); return { pending: s.pending, cls: el.classList.contains('tl-cs-pending'), words: getComputedStyle(el.querySelector('.tl-cs-body')).visibility, top: r.top, h: r.height }; });
+check(filled.every((b) => !b.pending && b.n === 1), `the blank's conclusion did not take its place (${JSON.stringify(filled.map((b) => [b.k, b.pending, b.n]))})`);
+check(!filledWide.cls && filledWide.words === 'visible', 'the filled blank does not show its conclusion');
+check(Math.abs(filledWide.top - wideBlank.top) < 1.5 && Math.abs(filledWide.h - wideBlank.h) < 1.5, `the filled blank moved or changed size (${Math.round(wideBlank.top)}/${Math.round(wideBlank.h)} → ${Math.round(filledWide.top)}/${Math.round(filledWide.h)})`);
 const heights = [];
 for (let i = 1; i < 6; i++) {
   const sh = await shape('wide');
@@ -255,11 +297,15 @@ wide = await shape('wide');
 check(wide.order[wide.focus] === target.id, 'the tapped slip did not come to the middle');
 
 // Set straight to two slips: nothing moving, turned to the last, and on
-// the computer board a list again.
+// the computer board a list again; then two and the third's blank.
 await page.evaluate(() => window.tlCmd.set2());
 const set = await page.evaluate(() => { const s = window.tlStacks.wide; return { n: s.order.length, anim: !!s.anim || !!s.flight, p: s.p }; });
 check(set.n === 2 && !set.anim && set.p === 1, `set: ${JSON.stringify(set)}`);
 await listed('after set');
+await page.evaluate(() => window.tlCmd.set2b());
+const setBlank = (await blanks()).find((b) => b.k === 'wide');
+check(setBlank.n === 3 && setBlank.pending === 'm' && setBlank.dashed, `set with a blank: ${JSON.stringify(setBlank)}`);
+await listed('after set with a blank');
 
 // A tap on the empty board above the slips.
 const blanks0 = (await events('blankTap', '电脑')).length;

@@ -32,7 +32,8 @@
    navigation interfaces it keeps up to date and listens to (leave,
    questions, parts, back, forward, restart); `positions`, which finds
    an item inside a control; and the event `go.origin`, which any control
-   may send with the path of a value to go back to the scene that used it.
+   may send with the path of a value to go back to the first scene that
+   used it.
 
    Where the child may go: back always; on only past scenes that are done
    or that may be left before they are done (`forward: done` holds a scene
@@ -461,7 +462,7 @@ var LectureEngine = (function () {
   Engine.prototype.toOrigin = function (ref) {
     var g = this.origin[ref], c = this.cursor;
     if (g === undefined || !c || !this.canGo(c.g, g)) return;
-    this.trace('nav', '点了一项，回到用它的那一幕：' + this.plan[g].def.title);
+    this.trace('nav', '点了一项，回到第一次用到它的那一幕：' + this.plan[g].def.title);
     this.go(g, 'back');
   };
   Engine.prototype.restart = function () {
@@ -534,17 +535,18 @@ var LectureEngine = (function () {
 
   // One interface command. A call to a placeholder with nothing on stage,
   // or whose argument is a reference that resolves to nothing, is not
-  // made. The value's path goes along (ctx.ref), and the scene is
-  // remembered as where that value was used. A narrate command is
-  // skipped in a hurry; one about a value says which by its path, the
-  // name the narrator knows its recording by. A region turning as a
-  // wheel turns to the placeholder a step acts on.
+  // made. The value's path goes along (ctx.ref), and the first scene to
+  // use that value is remembered as where it came up, so go.origin goes
+  // back to where a conclusion worked out over several scenes began. A
+  // narrate command is skipped in a hurry; one about a value says which
+  // by its path, the name the narrator knows its recording by. A region
+  // turning as a wheel turns to the placeholder a step acts on.
   Engine.prototype.runDo = function (d, sc, token) {
     var n = this.val(d.control, sc.scope), a = this.inst[n];
     if (!a) return Promise.resolve();
     var r = 'with' in d ? (isRef(d.with) ? this.ref(d.with, sc.scope) : { value: d.with, path: null }) : { value: undefined, path: null };
     if (isRef(d.with) && r.value === undefined) return Promise.resolve();
-    if (r.path) this.origin[r.path] = sc.g;
+    if (r.path && this.origin[r.path] === undefined) this.origin[r.path] = sc.g;
     var ctx = { hurry: token.hurry, ref: r.path };
     if (d.call.indexOf('narrate.') === 0) {
       if (token.hurry) return Promise.resolve();

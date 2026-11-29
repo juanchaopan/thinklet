@@ -30,7 +30,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 160px; font: 13px/1.
 
   <div class="test">
     <table>
-      <tr><th>音效</th><td><code>tap()</code>：按下东西时短短一声木头似的“嘟”，现场合成，不用采样<br><code>pressable(el)</code>：el 里面凡是显示小手、没有禁用的东西，手指一按下就发 <code>tap()</code></td></tr>
+      <tr><th>音效</th><td><code>tap()</code>：按下东西时短短一声干脆的“咔哒”，像按下一个真的按钮；用噪声现场合成，不用采样，没有音高，听起来不像谱里的一个音<br><code>pressable(el)</code>：el 里面凡是显示小手、没有禁用的东西，手指一按下就发 <code>tap()</code></td></tr>
       <tr><th>音频输出</th><td><code>context()</code> 整页唯一的音频引擎；<code>unlock()</code> 在每次点按、点击、按键时自动运行，恢复音频引擎，并循环播放一段无声的录音，让 iPhone 的静音键不挡住网页音频</td></tr>
       <tr><th>状态</th><td><code>watch(fn)</code>、<code>status()</code> → 音频引擎和无声录音的状态</td></tr>
     </table>
@@ -40,7 +40,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 160px; font: 13px/1.
   <div class="test"><button type="button" id="t1">1. 网页音频：嘀一声</button><div class="res" id="r1">还没测</div></div>
   <div class="test"><button type="button" id="t2">2. 媒体播放：嘀一声</button><div class="res" id="r2">还没测</div></div>
   <div class="test">
-    <p>3. 按下面的格子：能按的格子每按一下“嘟”一声，禁用的格子不出声。</p>
+    <p>3. 按下面的格子：能按的格子每按一下“咔哒”一声，禁用的格子不出声。</p>
     <div class="pad" id="pad"><button type="button">按</button><button type="button">按</button><button type="button" disabled>禁用</button></div>
     <div class="res" id="r3">还没测</div>
   </div>
@@ -92,7 +92,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 160px; font: 13px/1.
     pad.addEventListener('pointerdown', function (e) {
       var b = e.target.closest('button'); if (!b || b.disabled) return;
       taps++;
-      note('r3', '按了 ' + taps + ' 下（音频引擎 ' + Sound.status().engine + '）。每下都听到“嘟”了吗？');
+      note('r3', '按了 ' + taps + ' 下（音频引擎 ' + Sound.status().engine + '）。每下都听到“咔哒”了吗？');
     });
   }, function (e) { note('state', '组件没有加载出来：' + e.message, false); });
 

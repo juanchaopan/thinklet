@@ -1,8 +1,14 @@
 /* ============================================================
    Conclusion stack component. Keeps the conclusions a lecture has
    reached and shows them on one dark glass panel, the look of the
-   lecture's controls (stage-glass). With no conclusion there is no
-   panel: the component hides itself, and it appears with the first one.
+   lecture's controls (stage-glass). With nothing on it there is no
+   panel: the component hides itself, and it appears with the first
+   conclusion, or with the first blank.
+   A blank is the place of the conclusion still being worked out
+   (expect): a dashed outline after the others, as big as the conclusion
+   will be, with its step number and none of its words yet. Pushing that
+   conclusion fills the blank where it stands. There is at most one
+   blank, always the last; it cannot be tapped.
    How big the panel is depends on how it is placed:
    - Given only a place (fill), the panel covers it and the conclusions
      stand on it as a wheel: the one in focus in the middle at full size,
@@ -25,18 +31,19 @@
    reads in a still picture as well as in motion.
    A conclusion pushed with the place on screen it was reached flies from
    there: a lifted copy of its slip crosses to its place on the panel
-   while the wheel turns to it, and the slip shows once the copy lands.
-   Without that place it grows in its place.
+   while the wheel turns to it, and the slip (or its blank, filled) shows
+   once the copy lands. Without that place it grows in its place, or its
+   blank inks in.
    Colours come from the theme constants (--th-<name>) set around it.
    Inputs: items ({id: {parts: [{text} | {term} | {op} | {abc} | {gloss}],
    from: [ids], final}}), mode ('lecture' | 'practice').
-   Commands: push, pushMs, set, fit, focus, highlight, spotlight, mask,
-   reveal, stop, clear. Events (via onEvent): itemTap, blankTap.
+   Commands: expect, push, pushMs, set, fit, focus, highlight, spotlight,
+   mask, reveal, stop, clear. Events (via onEvent): itemTap, blankTap.
    ============================================================ */
 function ConclusionStack(host, options) {
   var self = this;
   this.o = Object.assign({ items: {}, mode: 'lecture', onEvent: function () {} }, options);
-  this.order = []; this.els = {}; this.size = {};
+  this.order = []; this.els = {}; this.size = {}; this.pending = null;
   this.masked = {}; this.held = []; this.spot = null; this.flash = [];
   this.p = 0; this.anim = null; this.flight = null; this.press = null; this.raf = 0;
   this.wheelTimer = 0; this.given = null; this.lock = null; this.list = false;
@@ -184,6 +191,11 @@ ConclusionStack.prototype.known = function (list) {
   var self = this;
   return [].concat(list || []).filter(function (id) { return self.order.indexOf(id) >= 0; });
 };
+// The conclusions reached, without the blank.
+ConclusionStack.prototype.reached = function () {
+  var b = this.pending;
+  return this.order.filter(function (id) { return id !== b; });
+};
 ConclusionStack.prototype.last = function () { return Math.max(0, this.order.length - 1); };
 ConclusionStack.prototype.focusIndex = function () { return Math.max(0, Math.min(this.last(), Math.round(this.p))); };
 
@@ -191,11 +203,13 @@ ConclusionStack.prototype.focusIndex = function () { return Math.max(0, Math.min
 
 // One conclusion as a slip: its step number (a seal for the answer), the
 // steps it is built on as rings on its top edge, then its parts in a row
-// that wraps by words, a second-language line under them.
+// that wraps by words, a second-language line under them. The blank is
+// the same slip, so it is as big as the conclusion will be, with only
+// its outline and its number showing.
 ConclusionStack.prototype.slip = function (id) {
   var self = this, it = this.item(id), n = this.order.indexOf(id) + 1;
   var el = document.createElement('div');
-  el.className = 'tl-cs-slip' + (it.final ? ' tl-cs-final' : '');
+  el.className = 'tl-cs-slip' + (it.final ? ' tl-cs-final' : '') + (id === this.pending ? ' tl-cs-pending' : '');
   el.dataset.id = id; el.setAttribute('role', 'listitem');
   var refs = this.known(it.from).filter(function (f) { return f !== id; });
   el.innerHTML = (refs.length ? '<span class="tl-cs-refs" aria-hidden="true">' + refs.map(function (f) { return '<span class="tl-cs-ref" data-ref="' + ConclusionStack.esc(f) + '">' + (self.order.indexOf(f) + 1) + '</span>'; }).join('') + '</span>' : '') +
@@ -213,9 +227,35 @@ ConclusionStack.prototype.slip = function (id) {
     }
     body.appendChild(s);
   });
-  var from = refs.length ? '，由第 ' + refs.map(function (f) { return self.order.indexOf(f) + 1; }).join('、') + ' 步得出' : '';
-  el.setAttribute('aria-label', (it.final ? '答案' : '第 ' + n + ' 步') + from + '：' + ConclusionStack.words(it));
+  el.setAttribute('aria-label', this.label(id));
   return el;
+};
+// What a screen reader says for a slip: its step and what it says, or,
+// for the blank, that it is not reached yet.
+ConclusionStack.prototype.label = function (id) {
+  var self = this, it = this.item(id), n = this.order.indexOf(id) + 1, head = it.final ? '答案' : '第 ' + n + ' 步';
+  if (id === this.pending) return head + '：还没得出';
+  var refs = this.known(it.from).filter(function (f) { return f !== id; });
+  var from = refs.length ? '，由第 ' + refs.map(function (f) { return self.order.indexOf(f) + 1; }).join('、') + ' 步得出' : '';
+  return head + from + '：' + ConclusionStack.words(it);
+};
+// A blank becomes its conclusion: the outline goes and the words show,
+// inking in when animated.
+ConclusionStack.prototype.unblank = function (el, animated) {
+  if (!el.classList.contains('tl-cs-pending')) return;
+  el.classList.remove('tl-cs-pending');
+  el.setAttribute('aria-label', this.label(el.dataset.id));
+  if (!animated || ConclusionStack.still()) return;
+  el.querySelectorAll('.tl-cs-body > *, .tl-cs-refs').forEach(function (c) { c.classList.remove('tl-cs-ink'); void c.offsetWidth; c.classList.add('tl-cs-ink'); });
+};
+// Takes the blank off the board.
+ConclusionStack.prototype.drop = function () {
+  var b = this.pending; if (!b) return;
+  this.pending = null;
+  var el = this.els[b];
+  if (el) el.remove();
+  delete this.els[b]; delete this.size[b];
+  this.order = this.order.filter(function (id) { return id !== b; });
 };
 
 // A part's ABC on a short stave cropped to what is drawn (clef, key and
@@ -302,11 +342,11 @@ ConclusionStack.prototype.settle = function () {
   void r.offsetWidth;
   r.style.transition = '';
 };
-// The panel shows exactly while there is a conclusion on it. It appears
-// opening along its length from nothing: with a view, from no length to
-// its own; covering a place, by growing the height it asks of that place
-// from nothing (a row that takes its height from the board opens with
-// it), deciding meanwhile by the room it will have when open.
+// The panel shows exactly while there is a slip on it, a blank included.
+// It appears opening along its length from nothing: with a view, from no
+// length to its own; covering a place, by growing the height it asks of
+// that place from nothing (a row that takes its height from the board
+// opens with it), deciding meanwhile by the room it will have when open.
 ConclusionStack.prototype.show = function (animated) {
   var self = this, C = ConclusionStack, r = this.root, on = this.order.length > 0;
   if (r.hidden === !on) return;
@@ -392,15 +432,17 @@ ConclusionStack.prototype.dim = function (id) { return this.spot && this.spot.in
 // side the slips do not follow one another along (left of a column,
 // above a row). They belong to the conclusion in focus: as the wheel
 // turns away they fade, and each is no clearer than the fainter of its
-// two ends. A conclusion still flying in has no lines yet.
+// two ends. A conclusion still flying in, or still a blank, has no lines
+// yet.
 ConclusionStack.prototype.link = function (G) {
   var self = this, C = ConclusionStack, where = {}, out = [];
+  var away = function (el) { return el.classList.contains('tl-cs-landing') || el.classList.contains('tl-cs-pending'); };
   G.forEach(function (g) { where[g.id] = g; });
   G.forEach(function (g) {
     var near = Math.max(0, 1 - Math.abs(g.i - self.p)), rings = g.sz.rings;
-    if (near < .02 || g.el.classList.contains('tl-cs-landing')) return;
+    if (near < .02 || away(g.el)) return;
     Object.keys(rings).forEach(function (src) {
-      var s = where[src]; if (!s || s.el.classList.contains('tl-cs-landing')) return;
+      var s = where[src]; if (!s || away(s.el)) return;
       var a = self.at(s, s.sz.mark), b = self.at(g, rings[src]);
       var alpha = near * Math.min(s.a * self.dim(s.id), g.a * self.dim(g.id));
       if (alpha < .02) return;
@@ -464,12 +506,14 @@ ConclusionStack.prototype.unit = function () {
 // reached (a rect in screen pixels) and travels on a shallow bow to the
 // slip's place on the panel, read on screen every frame while the wheel
 // turns and the panel grows; places are worked out in the board's own
-// pixels, so a scaled stage does not throw the flight off.
+// pixels, so a scaled stage does not throw the flight off. A new slip
+// waits unseen in its place; a blank stays in sight until the copy lands
+// on it.
 ConclusionStack.prototype.fly = function (el, from) {
   var k = this.k(), hr = this.root.getBoundingClientRect();
-  el.classList.add('tl-cs-landing');
+  if (!el.classList.contains('tl-cs-pending')) el.classList.add('tl-cs-landing');
   var flyer = el.cloneNode(true);
-  flyer.classList.remove('tl-cs-landing', 'tl-cs-focus'); flyer.classList.add('tl-cs-flyer');
+  flyer.classList.remove('tl-cs-landing', 'tl-cs-focus', 'tl-cs-pending'); flyer.classList.add('tl-cs-flyer');
   flyer.removeAttribute('role'); flyer.removeAttribute('data-id'); flyer.removeAttribute('aria-label');
   flyer.style.cssText = 'width:' + this.w + 'px;opacity:0;z-index:9';
   this.over.appendChild(flyer);
@@ -490,14 +534,15 @@ ConclusionStack.prototype.flyFrame = function (now) {
   f.flyer.style.opacity = String(Math.min(1, t / C.FLY_FADE));
   if (t >= 1) this.land(true);
 };
-// Ends a flight: the copy goes and the slip shows where it landed, with
-// its lines; on a real landing the answer's seal stamps and the steps it
-// is built on light for a moment.
+// Ends a flight: the copy goes and the slip shows where it landed, a
+// blank filled, with its lines; on a real landing the answer's seal
+// stamps and the steps it is built on light for a moment.
 ConclusionStack.prototype.land = function (landed) {
   var f = this.flight; if (!f) return;
   this.flight = null;
   f.flyer.remove();
   f.el.classList.remove('tl-cs-landing');
+  this.unblank(f.el, false);
   if (landed) this.settled(f.el.dataset.id, true);
   else this.frame();
 };
@@ -578,9 +623,11 @@ ConclusionStack.prototype.tapAt = function (e) {
   if (!best) { this.emit('blankTap', {}); return; }
   this.tap(best, e);
 };
+// The blank is the conclusion being worked out now, so a tap on it does
+// nothing.
 ConclusionStack.prototype.tap = function (id, e) {
   var el = this.els[id], it = this.item(id); if (!el) return;
-  if (this.o.mode !== 'lecture') return;
+  if (this.o.mode !== 'lecture' || id === this.pending) return;
   el.classList.add('tl-cs-down'); setTimeout(function () { el.classList.remove('tl-cs-down'); }, 200);
   if (e) this.ripple(e);
   this.glide(this.order.indexOf(id));
@@ -616,26 +663,55 @@ ConclusionStack.prototype.applyMasks = function (animated) {
 
 /* ---------- commands ---------- */
 
-// The conclusion of this act joins the board after the others, and the
-// wheel turns to it; the first one brings the panel in. With opts.from
-// (a rect on screen) it flies there from that place; without, it grows
-// in its place, and the frame loop is kicked for the growth itself,
-// since the wheel may already stand where it is going (the first
-// conclusion) and then has no glide to run.
-ConclusionStack.prototype.push = function (id, opts) {
-  var self = this, from = opts && opts.from, still = ConclusionStack.still();
+// The conclusion about to be worked out gets its blank after the others,
+// and the wheel turns to it; the first one brings the panel in. A blank
+// for another conclusion goes; one for a conclusion already reached is
+// not made.
+ConclusionStack.prototype.expect = function (id, animated) {
   if (!this.o.items[id] || this.order.indexOf(id) >= 0) return;
+  var moving = animated !== false && !ConclusionStack.still();
   this.land(true);
+  this.drop();
+  this.pending = id;
   this.order.push(id);
   var el = this.slip(id);
   this.els[id] = el; this.view.appendChild(el);
+  this.show(moving);
+  this.applyMasks(false);
+  this.measure();
+  if (!moving) { this.anim = null; this.p = this.last(); this.frame(); return; }
+  el._grow = 0; el._growT0 = performance.now();
+  this.kick();
+  this.glide(this.last(), ConclusionStack.MOVE_MS);
+};
+// The conclusion of this act joins the board: into its blank where it
+// has one, after the others where not, and the wheel turns to it; the
+// first one brings the panel in. With opts.from (a rect on screen) it
+// flies there from that place; without, a blank inks in, and a new slip
+// grows in its place, the frame loop kicked for the growth itself, since
+// the wheel may already stand where it is going (the first conclusion)
+// and then has no glide to run.
+ConclusionStack.prototype.push = function (id, opts) {
+  var self = this, from = opts && opts.from, still = ConclusionStack.still();
+  var blank = id === this.pending;
+  if (!this.o.items[id] || (!blank && this.order.indexOf(id) >= 0)) return;
+  this.land(true);
+  var el;
+  if (blank) { el = this.els[id]; this.pending = null; }
+  else {
+    this.drop();
+    this.order.push(id);
+    el = this.slip(id);
+    this.els[id] = el; this.view.appendChild(el);
+  }
   this.show(!still);
   this.applyMasks(false);
   this.measure();
-  if (still) { this.anim = null; this.p = this.last(); this.frame(); this.settled(id, false); return; }
+  if (still) { this.unblank(el, false); this.anim = null; this.p = this.last(); this.frame(); this.settled(id, false); return; }
   if (from && from.width >= 0) this.fly(el, from);
   else {
-    el._grow = 0; el._growT0 = performance.now();
+    if (blank) this.unblank(el, true);
+    else { el._grow = 0; el._growT0 = performance.now(); }
     this.kick();
     setTimeout(function () { self.settled(id, true); }, ConclusionStack.MOVE_MS);
   }
@@ -646,14 +722,16 @@ ConclusionStack.prototype.pushMs = function (opts) {
   if (ConclusionStack.still()) return 0;
   return opts && opts.from ? ConclusionStack.FLY_MS + 60 : ConclusionStack.MOVE_MS + 60;
 };
-// Shows exactly these conclusions, turned to the last, with no motion;
-// used when the player goes back a scene, skips one, or opens a lecture
-// again at a scene. A flight under way lands at once. With none the
-// panel goes.
-ConclusionStack.prototype.set = function (ids) {
+// Shows exactly these conclusions, and the blank of the one being worked
+// out when given, turned to the last, with no motion; used when the
+// player goes back a scene, skips one, or opens a lecture again at a
+// scene. A flight under way lands at once. With nothing the panel goes.
+ConclusionStack.prototype.set = function (ids, pending) {
   var self = this, seen = {};
   this.land(false); this.anim = null;
   this.order = [].concat(ids || []).filter(function (id) { if (!self.o.items[id] || seen[id]) return false; seen[id] = true; return true; });
+  this.pending = pending && this.o.items[pending] && !seen[pending] ? pending : null;
+  if (this.pending) this.order.push(this.pending);
   this.view.innerHTML = ''; this.els = {}; this.size = {};
   this.view.appendChild(this.lines);
   this.order.forEach(function (id) { var el = self.slip(id); self.els[id] = el; self.view.appendChild(el); });
