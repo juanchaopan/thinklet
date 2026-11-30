@@ -1,11 +1,13 @@
 {
   "needs": [
     "piano",
+    "sound",
     "abcjs",
     "font-cormorant-garamond"
   ],
   "scripts": [
-    "fact-card.js"
+    "fact-card.js",
+    "interface.js"
   ],
   "styles": [
     "fact-card.css"

@@ -61,17 +61,21 @@ th { color: var(--ink-muted); font-weight: 700; }
 <button type="button" class="proto-open" id="proto-open" aria-controls="proto-drawer" aria-expanded="false">原型说明</button>
 <aside class="proto-drawer" id="proto-drawer" aria-label="原型说明">
   <div class="proto-head"><span class="tagline">只有原型有</span><button type="button" class="btn" id="proto-close">收起</button></div>
-  <p class="lede">这是在确认<b>引擎的飞行层</b>和<b>组件按类别存放</b>：静止的东西按区域写的先后叠放；在区域之间飞的东西放在所有区域上面的飞行层里飞，结论从拍尺、选项飞向结论板时从谱和选项上面飞过去。组件放在 <code>components/&lt;类别&gt;/&lt;名字&gt;/</code>，类别有 stage、teach、music、base，目录 <code>catalog.json</code> 写每一类有哪些组件；流程和题目还是只写组件名。书里的题是第 1 题 · 判断拍号。</p>
+  <p class="lede">这是在确认<b>节奏拆拍流程里其余的四道讲题</b>：第 2 题单拍子改写成复拍子、第 3 题数拍子和时值、第 4 题音符的组合、第 5 题休止符的写法。第 1 题判断拍号上次已经确认，这次没有改它的内容。四道题都按真题的题型重新出的谱，答案已经核对。</p>
   <ul class="try">
-    <li>每一段讲完点下一幕：结论从拍尺飞进结论板，一路都在谱和拍尺上面。</li>
-    <li>选对拍号以后：答案从选项飞进结论板，也在选项上面。</li>
-    <li>下面「加载的组件」按类别列出这道题用到的组件。</li>
+    <li>第 2 题：原来的小节在上，改写后的拍尺在下，一拍对一拍；三个选项一个一个放到下面的拍尺上对。</li>
+    <li>第 3 题：两句话各填一个数，用屏幕上的数字键或键盘。</li>
+    <li>第 4 题：讲符尾怎么连时，弹出一张说明卡盖在拍尺上；三个选项一个一个放到拍尺上看哪一组跨过了拍线。</li>
+    <li>第 5 题：每一小节下面一个框，点一下打勾，再点一下打叉；停下来一会儿才算答了，所以打叉不会先被当成打勾。讲到哪一小节，谱上就亮哪一小节。</li>
+    <li>换题：右上角的列表里有这五道题。</li>
     <li>换个窗口大小（或转手机）：排法跟着屏幕换。打开“显示区域和组件边界”能看到每个区域。</li>
   </ul>
   <div class="toolbar">
     <button type="button" class="btn" id="restart">从头再讲</button>
     <button type="button" class="btn" id="boundary" aria-pressed="false">显示区域和组件边界</button>
   </div>
+  <h2>书里的题</h2>
+  <div class="toolbar" id="book-items"></div>
   <h2>示例题</h2>
   <p class="lede">不是书里的题，也不放进内容的存储，只留在原型里，用来证明同一个流程不改代码也能讲另一种部分。</p>
   <div class="toolbar" id="examples"></div>
@@ -117,8 +121,9 @@ th { color: var(--ink-muted); font-weight: 700; }
    score library and the fonts are components. It runs the chosen item
    full screen when 开始 is tapped, stands in for the book's page the
    close button leads to, and shows what the engine traces in a drawer
-   only the prototype has. Example items that belong to no book live
-   outside the content folder, in examples/. None of this is the engine.
+   only the prototype has, with a button for every item of the book and
+   for every example. Example items that belong to no book live outside
+   the content folder, in examples/. None of this is the engine.
    ============================================================ */
 (function () {
   var CONTENT = 'content/', BOOK = 'abrsm-theory-grade-5', EXAMPLES = ['count-demo'];
@@ -180,7 +185,7 @@ th { color: var(--ink-muted); font-weight: 700; }
       }));
     });
   });
-  PlayerLoading.onStart(function () { renderExamples(); renderLoaded(); run(currentName); });
+  PlayerLoading.onStart(function () { renderItems(); renderLoaded(); run(currentName); });
 
   var logEl = document.getElementById('log'), t0 = performance.now();
   var KIND = { scene: '幕', say: '说', call: '指令', event: '事件', act: '作答', next: '下一幕', nav: '切换', bar: '字幕', screen: '画面', done: '完', error: '出错' };
@@ -229,18 +234,19 @@ th { color: var(--ink-muted); font-weight: 700; }
       box.appendChild(dt); box.appendChild(dd);
     });
   }
-  function renderExamples() {
-    var box = document.getElementById('examples'); box.innerHTML = '';
-    EXAMPLES.forEach(function (n) {
+  // A button for every item of the book, numbered as the book numbers
+  // them, and for every example.
+  function renderItems() {
+    function button(box, name, text) {
       var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn';
-      btn.textContent = data.items[n].title;
-      btn.addEventListener('click', function () { openDrawer(false); run(n); });
+      btn.textContent = text;
+      btn.addEventListener('click', function () { openDrawer(false); run(name); });
       box.appendChild(btn);
-    });
-    var back = document.createElement('button'); back.type = 'button'; back.className = 'btn';
-    back.textContent = '回到书里的题';
-    back.addEventListener('click', function () { openDrawer(false); run(data.book.items[0].name); });
-    box.appendChild(back);
+    }
+    var book = document.getElementById('book-items'), ex = document.getElementById('examples');
+    book.innerHTML = ''; ex.innerHTML = '';
+    data.book.items.forEach(function (x) { button(book, x.name, x.no + ' ' + data.items[x.name].title); });
+    EXAMPLES.forEach(function (n) { button(ex, n, data.items[n].title); });
   }
 
   // An engine for an item, on a stage (or none, only to prepare it).

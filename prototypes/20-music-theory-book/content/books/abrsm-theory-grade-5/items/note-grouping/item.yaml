@@ -1,0 +1,92 @@
+workflow: rhythm-beats
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  ruler: beat-grid
+  answer: choice
+  rule: fact-card
+params:
+  title: 音符的组合
+  prompt: 三个小节里，哪一个的音符组合写对了？在它的框里打勾。
+  prompt-gloss: Tick one box to show which bar is grouped correctly.
+  narration: narration
+  material: |-
+    X:1
+    M:6/8
+    L:1/16
+    K:C
+    c2 d e f2 g2 a2 b2 |]
+  lines:
+    read.question: 这道题有三个八分之六拍的小节，节奏都是谱上这样，只是符尾连得不一样。
+    read.ask: 我们要选出符尾连对了的那一个。先弄清八分之六拍的一拍有多长，再一个一个地对。
+  parts:
+    - kind: notation
+      tag: 组合
+      at: { bar: 1 }
+      answering: pick
+      meter: 6/8
+      beat: 3/8
+      rhythm: "X:1\nL:1/16\nK:C\nc2 d e f2 g2 a2 b2|"
+      rule:
+        entry: r
+        entries:
+          r:
+            head: 八分之六拍的符尾
+            tag: 写法
+            rows:
+              - { field: beat, label: 一拍, abc: "L:1/16\nK:C\nB6" }
+              - { field: join, label: 连在一起, text: 同一拍里的音，符尾连成一组 }
+              - { field: cross, label: 不跨拍, text: 一组不跨过拍线，看得出每一拍从哪里开始 }
+              - { field: example, label: 例子, abc: "M:6/8\nL:1/16\nK:C\nc2d2e2 f2g2a2" }
+      rule-at: [join, cross]
+      options:
+        shape: list
+        prompt: [{ text: 哪一个组合对？ }]
+        options:
+          - { id: a, parts: [{ abc: "M:6/8\nL:1/16\nK:C\nc2de f2g2 a2b2|" }], name: 第一个：两个八分音符长一组，一共三组 }
+          - { id: b, parts: [{ abc: "M:6/8\nL:1/16\nK:C\nc2def2g2a2b2|" }], name: 第二个：整小节连成一组 }
+          - { id: c, parts: [{ abc: "M:6/8\nL:1/16\nK:C\nc2def2 g2a2b2|" }], name: 第三个：每一拍连成一组 }
+      items:
+        - id: a
+          rhythm: "X:1\nL:1/16\nK:C\nc2de f2g2 a2b2|"
+          meter: 6/8
+          spot: { notes: [3, 4] }
+          fits: false
+          lines:
+            item.look: 先看第一个。
+            item.check: 它是两个八分音符长一组，一共三组，这是四分之三拍的连法。
+            item.verdict: 放到八分之六拍上，中间那一组跨过了拍线，看不出第二拍从哪里开始。不对。
+        - id: b
+          rhythm: "X:1\nL:1/16\nK:C\nc2def2g2a2b2|"
+          meter: 6/8
+          spot: { notes: [3, 4] }
+          fits: false
+          lines:
+            item.look: 再看第二个。
+            item.check: 它把整小节的符尾都连在了一起。
+            item.verdict: 这一组也跨过了拍线，两拍连成一片，看不出拍子。不对。
+        - id: c
+          rhythm: "X:1\nL:1/16\nK:C\nc2def2 g2a2b2|"
+          meter: 6/8
+          spot: [{ notes: [0, 1, 2, 3] }, { notes: [4, 5, 6] }]
+          fits: true
+          lines:
+            item.look: 最后看第三个。
+            item.check: 第一拍的四个音连成一组，第二拍的三个音连成一组。
+            item.verdict: 每一组正好一拍，没有一组跨过拍线。对了。
+      answer: ['c']
+      lines:
+        beat.read: 先看谱上的节奏。
+        beat.unit: 八分之六拍是复拍子，一拍是附点四分音符，一小节两拍。
+        rule.open: 符尾怎么连，要看拍子：同一拍里的音连在一起，一组不跨过拍线，这样一眼就看得出每一拍从哪里开始。
+        cut.lines: 按附点四分音符把一小节切成两拍，每拍三个八分音符长。
+        choose.ask: 现在请你选：哪一个组合对？在它的框里打勾。
+        choose.right: 对了，是第三个。
+        choose.hint: 看哪一个的每一组都正好在一拍里，没有跨过拍线。
+        choose.demo: 我们一起来看，是第三个。
+      conclusions:
+        beat: { parts: [{ abc: "M:6/8\nK:C\nx" }, { op: '→' }, { text: 一拍 = 附点四分音符 }] }
+        rule: { parts: [{ text: 一拍连一组 }, { op: '，' }, { text: 不跨拍线 }] }
+        cut: { parts: [{ text: 两拍：3 + 3 个八分音符 }] }
+        answer: { parts: [{ abc: "M:6/8\nL:1/16\nK:C\nc2def2 g2a2b2|" }, { text: 第三个 }], from: [beat, rule, cut], final: true }

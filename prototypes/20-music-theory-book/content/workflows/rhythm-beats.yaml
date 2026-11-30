@@ -26,15 +26,17 @@ params:
       beat: { type: duration, required: { $kind: [notation, rewrite] }, note: 一拍的时值 }
       groups: { type: groups, required: { $kind: [meter] }, note: 能看出拍子怎么分组的地方 }
       rhythm: { type: abc, required: true, note: 放到拍尺上的这一段 }
-      compare: { type: abc, note: 改写后的那一段，和拍尺一拍对一拍 }
+      compare: { type: abc, required: { $kind: [rewrite] }, note: 改写成的拍子一拍一个音，和拍尺一拍对一拍 }
       options: { type: answer-input, required: true, note: 作答组件拿到的参数 }
-      rule: { type: input, note: 这种拍子怎么写的说明 }
+      rule: { type: input, required: { $kind: [notation] }, note: 这种拍子怎么写的说明 }
+      rule-at: { type: list, note: 讲写法时说明里亮起的几行 }
       items:
         type: list
         required: true
         note: 作答点
         each:
           id: { type: text, required: true }
+          at: { type: spot, note: 对这一项时谱上亮哪里（这一项是谱上的一处时） }
           rhythm: { type: abc, note: 这一项放到拍尺上的节奏 }
           meter: { type: meter, note: 这一项的拍号 }
           spot: { type: spot, note: 对这一项时拍尺上亮哪里 }
@@ -257,7 +259,7 @@ scenes:
       - do: { control: board, call: conclude.expect, with: $part.conclusions.rule }
       - together:
           - do: { control: narrator, call: narrate.say, with: $part.lines.rule.open, wait: true }
-          - do: { control: rule, call: point.highlight, with: $part.at }
+          - do: { control: rule, call: point.highlight, with: $part.rule-at }
     leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.rule, from: rule, wait: true }
 
@@ -272,7 +274,9 @@ scenes:
     leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.cut, from: ruler, wait: true }
 
-  # One answer point of a part ($entry), checked against the ruler.
+  # One answer point of a part ($entry), checked against the ruler. An
+  # answer point that is a place on the score (a bar of the melody) is
+  # spotlit there while it is looked at.
   each-item:
     title: 一项一项地对
     layout: stage
@@ -289,6 +293,7 @@ scenes:
       - together:
           - do: { control: narrator, call: narrate.say, with: $entry.lines.item.look, wait: true }
           - do: { control: answer, call: point.spotlight, with: $entry.id }
+          - do: { control: material, call: point.spotlight, with: $entry.at }
       - together:
           - do: { control: narrator, call: narrate.say, with: $entry.lines.item.check, wait: true }
           - do: { control: $on, call: meter.show, with: $entry.meter, wait: true }

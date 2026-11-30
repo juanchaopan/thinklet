@@ -1,0 +1,122 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这是一段四分之三拍的旋律，一共三小节，每一小节下面有一个框。",
+    "hash": "795cdddc5eed4641"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "我们要一小节一小节地看休止符写得对不对：对的打勾，不对的打叉。",
+    "hash": "16cf0b1b0a23d212"
+  },
+  "parts-0-items-0-lines-item-look.mp3": {
+    "path": "parts.0.items.0.lines.item.look",
+    "text": "第一小节。",
+    "hash": "c9ed2d576b1ba6a9"
+  },
+  "parts-0-items-0-lines-item-check.mp3": {
+    "path": "parts.0.items.0.lines.item.check",
+    "text": "第二拍是一个八分休止符，接着一个八分音符。",
+    "hash": "80b6616d116bd9b2"
+  },
+  "parts-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.items.0.lines.item.verdict",
+    "text": "休止符在第二拍里面，和后面的八分音符一起正好一拍，没有跨过拍线。",
+    "hash": "fd56410ef7469d74"
+  },
+  "parts-0-items-0-lines-item-right.mp3": {
+    "path": "parts.0.items.0.lines.item.right",
+    "text": "对，写对了，打勾。",
+    "hash": "5b3a214a60890a25"
+  },
+  "parts-0-items-0-lines-item-hint.mp3": {
+    "path": "parts.0.items.0.lines.item.hint",
+    "text": "看这个休止符有没有跨过拍线。",
+    "hash": "d01ef1ad2a1742bf"
+  },
+  "parts-0-items-0-lines-item-demo.mp3": {
+    "path": "parts.0.items.0.lines.item.demo",
+    "text": "这一小节写对了，打勾。",
+    "hash": "e31bbef128d2356d"
+  },
+  "parts-0-items-1-lines-item-look.mp3": {
+    "path": "parts.0.items.1.lines.item.look",
+    "text": "第二小节。",
+    "hash": "36785b19a0cef3c6"
+  },
+  "parts-0-items-1-lines-item-check.mp3": {
+    "path": "parts.0.items.1.lines.item.check",
+    "text": "第一个八分音符后面，是一个四分休止符。",
+    "hash": "0b27e208230b6496"
+  },
+  "parts-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.items.1.lines.item.verdict",
+    "text": "这个四分休止符从第一拍的后一半开始，跨过了拍线。应该写成两个八分休止符，一拍里一个。",
+    "hash": "cb9b6c82220851ae"
+  },
+  "parts-0-items-1-lines-item-right.mp3": {
+    "path": "parts.0.items.1.lines.item.right",
+    "text": "对，写错了，打叉。",
+    "hash": "d542af8582aadd4a"
+  },
+  "parts-0-items-1-lines-item-hint.mp3": {
+    "path": "parts.0.items.1.lines.item.hint",
+    "text": "这个休止符从哪一拍开始，到哪一拍结束？",
+    "hash": "2752cdfc21530c84"
+  },
+  "parts-0-items-1-lines-item-demo.mp3": {
+    "path": "parts.0.items.1.lines.item.demo",
+    "text": "这一小节写错了，打叉。",
+    "hash": "7681d78f00eb6b22"
+  },
+  "parts-0-items-2-lines-item-look.mp3": {
+    "path": "parts.0.items.2.lines.item.look",
+    "text": "第三小节。",
+    "hash": "7b2a469e36356d89"
+  },
+  "parts-0-items-2-lines-item-check.mp3": {
+    "path": "parts.0.items.2.lines.item.check",
+    "text": "第一拍是一个四分音符，后面两拍是一个二分休止符。",
+    "hash": "695cd3ae41665360"
+  },
+  "parts-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.items.2.lines.item.verdict",
+    "text": "四分之三拍里空两拍，要写两个四分休止符，不写二分休止符。",
+    "hash": "5f5ad401f64ceef3"
+  },
+  "parts-0-items-2-lines-item-right.mp3": {
+    "path": "parts.0.items.2.lines.item.right",
+    "text": "对，写错了，打叉。",
+    "hash": "d542af8582aadd4a"
+  },
+  "parts-0-items-2-lines-item-hint.mp3": {
+    "path": "parts.0.items.2.lines.item.hint",
+    "text": "四分之三拍里空两拍，该写一个休止符还是两个？",
+    "hash": "38b865e95f8bb758"
+  },
+  "parts-0-items-2-lines-item-demo.mp3": {
+    "path": "parts.0.items.2.lines.item.demo",
+    "text": "这一小节写错了，打叉。",
+    "hash": "7681d78f00eb6b22"
+  },
+  "parts-0-lines-beat-read.mp3": {
+    "path": "parts.0.lines.beat.read",
+    "text": "先看第一小节。",
+    "hash": "1fcc6f182fcd8598"
+  },
+  "parts-0-lines-beat-unit.mp3": {
+    "path": "parts.0.lines.beat.unit",
+    "text": "四分之三拍的一拍是四分音符，一小节三拍。",
+    "hash": "5de3764754162332"
+  },
+  "parts-0-lines-rule-open.mp3": {
+    "path": "parts.0.lines.rule.open",
+    "text": "休止符要按拍来写：一拍里没满的地方补满这一拍；一个休止符不跨过拍线；四分之三拍里空两拍，要写两个四分休止符。",
+    "hash": "6ae8a73bf71e412d"
+  },
+  "parts-0-lines-cut-lines.mp3": {
+    "path": "parts.0.lines.cut.lines",
+    "text": "按四分音符把一小节切成三拍。",
+    "hash": "80c6efd4c83fa9e1"
+  }
+}

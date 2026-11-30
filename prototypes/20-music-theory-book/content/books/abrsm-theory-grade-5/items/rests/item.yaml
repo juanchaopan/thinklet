@@ -1,0 +1,104 @@
+workflow: rhythm-beats
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  ruler: beat-grid
+  answer: choice
+  rule: fact-card
+params:
+  title: 休止符的写法
+  prompt: 每个框打勾或打叉：它上面那一小节的休止符写得对不对。
+  prompt-gloss: Tick or cross each box to show whether the rests are correct or incorrect.
+  narration: narration
+  material: |-
+    X:1
+    M:3/4
+    L:1/8
+    K:G
+    G2 zA B2 | c z2 d e2 | d2 z4 |]
+  lines:
+    read.question: 这是一段四分之三拍的旋律，一共三小节，每一小节下面有一个框。
+    read.ask: 我们要一小节一小节地看休止符写得对不对：对的打勾，不对的打叉。
+  parts:
+    - kind: notation
+      tag: 休止符
+      at: { bar: 1 }
+      answering: each
+      meter: 3/4
+      beat: 1/4
+      rhythm: "X:1\nL:1/8\nK:G\nG2 zA B2|"
+      rule:
+        entry: r
+        entries:
+          r:
+            head: 四分之三拍的休止符
+            tag: 写法
+            rows:
+              - { field: in, label: 拍里, text: 一拍里没满的地方，用休止符把这一拍补满 }
+              - { field: cross, label: 不跨拍, text: 一个休止符不跨过拍线 }
+              - { field: two, label: 空两拍, text: 写两个四分休止符，不写二分休止符 }
+              - { field: whole, label: 空一整小节, text: 写一个全休止符 }
+      rule-at: [in, cross, two]
+      options:
+        shape: marks
+        prompt: [{ text: 每个框打勾或打叉。 }]
+        boxes: 3
+      items:
+        - id: '0'
+          at: { bar: 1 }
+          rhythm: "X:1\nL:1/8\nK:G\nG2 zA B2|"
+          meter: 3/4
+          spot: { notes: [1] }
+          answer: ['tick']
+          demo: tick
+          lines:
+            item.look: 第一小节。
+            item.check: 第二拍是一个八分休止符，接着一个八分音符。
+            item.verdict: 休止符在第二拍里面，和后面的八分音符一起正好一拍，没有跨过拍线。
+            item.right: 对，写对了，打勾。
+            item.hint: 看这个休止符有没有跨过拍线。
+            item.demo: 这一小节写对了，打勾。
+          conclusions:
+            item: { parts: [{ text: 第 1 小节 }, { op: '→' }, { text: ✓ }] }
+        - id: '1'
+          at: { bar: 2 }
+          rhythm: "X:1\nL:1/8\nK:G\nc z2 d e2|"
+          meter: 3/4
+          spot: { notes: [1] }
+          answer: ['cross']
+          demo: cross
+          lines:
+            item.look: 第二小节。
+            item.check: 第一个八分音符后面，是一个四分休止符。
+            item.verdict: 这个四分休止符从第一拍的后一半开始，跨过了拍线。应该写成两个八分休止符，一拍里一个。
+            item.right: 对，写错了，打叉。
+            item.hint: 这个休止符从哪一拍开始，到哪一拍结束？
+            item.demo: 这一小节写错了，打叉。
+          conclusions:
+            item: { parts: [{ text: 第 2 小节 }, { op: '→' }, { text: ✗ 跨过了拍线 }] }
+        - id: '2'
+          at: { bar: 3 }
+          rhythm: "X:1\nL:1/8\nK:G\nd2 z4|"
+          meter: 3/4
+          spot: { notes: [1] }
+          answer: ['cross']
+          demo: cross
+          lines:
+            item.look: 第三小节。
+            item.check: 第一拍是一个四分音符，后面两拍是一个二分休止符。
+            item.verdict: 四分之三拍里空两拍，要写两个四分休止符，不写二分休止符。
+            item.right: 对，写错了，打叉。
+            item.hint: 四分之三拍里空两拍，该写一个休止符还是两个？
+            item.demo: 这一小节写错了，打叉。
+          conclusions:
+            item: { parts: [{ text: 第 3 小节 }, { op: '→' }, { text: ✗ 要两个四分休止符 }] }
+      lines:
+        beat.read: 先看第一小节。
+        beat.unit: 四分之三拍的一拍是四分音符，一小节三拍。
+        rule.open: 休止符要按拍来写：一拍里没满的地方补满这一拍；一个休止符不跨过拍线；四分之三拍里空两拍，要写两个四分休止符。
+        cut.lines: 按四分音符把一小节切成三拍。
+      conclusions:
+        beat: { parts: [{ abc: "M:3/4\nK:C\nx" }, { op: '→' }, { text: 一拍 = 四分音符 }] }
+        rule: { parts: [{ text: 按拍写 }, { op: '，' }, { text: 不跨拍线 }] }
+        cut: { parts: [{ text: 三拍 }] }

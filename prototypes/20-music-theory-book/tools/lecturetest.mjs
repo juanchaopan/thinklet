@@ -17,15 +17,20 @@
 // on the board was not there while the scene waited; a conclusion put up
 // as a scene was left had stood on the board as its blank while the
 // scene ran, and filled it; the board takes no room while it holds
-// nothing, and otherwise shows exactly what it holds: where it is given
-// a view, as a list as long as they are while they fit and the whole
-// view as a wheel when not, and covering its place otherwise; the
-// question menu and close sit together at the top right; at the end
-// 下一幕 is gone and replay has come; no errors.
+// nothing, and otherwise shows what it holds: where it is given a view,
+// as a list as long as they are while they fit and the whole view as a
+// wheel when not, and covering its place otherwise; every slip standing
+// inside the board is drawn, and only slips a wheel has turned past the
+// board's edges are not; the question menu and close sit together at the
+// top right; at the end 下一幕 is gone and replay has come; no errors.
 // At every stop it checks the screen is a film frame (nothing scrolls;
 // every control on stage inside its region; in a region turned into a
 // wheel, the one in focus; the regions painted in the order the layout
 // writes them) and saves a screenshot.
+// Where the answer is a row of boxes under a score (`marks`), each turn
+// is the box of that number: a tick is one tap on it, a cross two. An
+// option struck out while the options are checked cannot be ticked, so a
+// question whose wrong options are all struck first has no wrong turn.
 // Usage: node lecturetest.mjs <width> <out dir> [item name] [height]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,10 +44,15 @@ const NEXT = '[data-ctl="next"] button', PREV = '[data-ctl="prev"] button', REPL
 const MENU = '[data-ctl="menu"] .st-qm-btn';
 const NEEDED = ['sound', 'piano', 'stage-glass', 'abcjs', 'font-cormorant-garamond'];
 const PUSH = 'conclude.push';
+const ANSWERABLE = '[data-ctl="answer"] [data-id], [data-ctl="answer"] [data-index]';
 
 // Each turn lists the answers tried in order; the last one is repeated.
 const SCRIPTS = {
   'time-signatures': { turns: [['68'], ['78'], ['24']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
+  'rewrite-time': { turns: [['b']], wrong: false, back: 2, tap: null, skip: null, fold: true, menu: null },
+  'beats-and-values': { turns: [['4'], ['5', '8']], wrong: true, back: null, tap: 3, skip: null, fold: false, menu: null },
+  'note-grouping': { turns: [['c']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
+  'rests': { turns: [['tick'], ['tick', 'tick'], ['cross']], wrong: true, back: null, tap: 4, skip: null, fold: false, menu: null, marks: true },
   'count-demo': { turns: [['5', '4'], ['6']], wrong: true, back: null, tap: null, skip: '读题', fold: false, menu: null }
 };
 
@@ -77,10 +87,15 @@ const frame = (page) => page.evaluate(() => {
     } else {
       board = c.given ? (c.list ? 'list' : 'wheel in its view') : 'covering its place';
       if (slot.width < 40 || slot.height < 40) bad.push('board has no room');
-      const shown = [...c.view.querySelectorAll('.tl-cs-slip')].filter((e) => e.style.visibility !== 'hidden' && parseFloat(e.style.opacity || '1') > .05 && !e.classList.contains('tl-cs-landing'));
-      if (shown.length !== c.order.length) bad.push(`board shows ${shown.length} of its ${c.order.length} slips`);
+      const slips = c.order.map((id) => c.els[id]);
+      const drawn = (e) => e.style.visibility !== 'hidden' && parseFloat(e.style.opacity || '1') > .05 && !e.classList.contains('tl-cs-landing');
+      const inside = (e) => { const b = e.getBoundingClientRect(); return b.right > root.left + 2 && b.left < root.right - 2 && b.bottom > root.top + 2 && b.top < root.bottom - 2; };
+      const missing = slips.filter((e) => !drawn(e) && inside(e)).length;
+      if (missing) bad.push(`board leaves ${missing} of its ${c.order.length} slips undrawn inside it`);
+      if (!slips.some(drawn)) bad.push('board draws none of its slips');
       if (c.given && c.list) {
-        const last = c.els[c.order[c.order.length - 1]].getBoundingClientRect();
+        if (slips.some((e) => !drawn(e))) bad.push('board as a list does not draw every slip');
+        const last = slips[slips.length - 1].getBoundingClientRect();
         if (last.bottom > root.bottom + 2 || last.right > root.right + 2) bad.push('board as a list does not hold its last slip');
         if (root.height > last.bottom - root.top + 2 * 10 + 4) bad.push(`board as a list is ${Math.round(root.height)} tall, more than its slips`);
       }
@@ -150,6 +165,21 @@ function leaves(trace) {
   return out;
 }
 
+// Gives one answer the way a child would: taps the option, the key, or
+// the turn's box (once for a tick, twice for a cross).
+async function answer(page, script, turn, value) {
+  if (script.marks) {
+    const box = `[data-ctl="answer"] [data-index="${turn}"]`;
+    await page.click(box);
+    if (value === 'cross') { await page.waitForTimeout(250); await page.click(box); }
+    return;
+  }
+  const sel = (await page.$('[data-ctl="answer"] [data-key]'))
+    ? `[data-ctl="answer"] [data-key="k:${value}"]`
+    : `[data-ctl="answer"] [data-id="${value}"]`;
+  await page.click(sel);
+}
+
 async function runOne(name) {
   const { page, errors, close } = await openLecture('lecture.html', width, HEIGHT);
   const fails = [];
@@ -189,9 +219,9 @@ async function runOne(name) {
       if (await opened()) fails.push('the question text was unfolded after reading');
       const before = (await tr()).filter((x) => x.includes('answer.given')).length;
       const inert = await page.$eval('[data-ctl="answer"]', (s) => s.inert);
-      const at = await page.$eval('[data-ctl="answer"] [data-id]', (e) => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+      const at = await page.$eval(ANSWERABLE, (e) => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
       await page.mouse.click(at[0], at[1]);
-      await page.waitForTimeout(200);
+      await page.waitForTimeout(1100);
       const after = (await tr()).filter((x) => x.includes('answer.given')).length;
       if (!inert || after > before) fails.push('an option could be ticked before the question was asked');
       continue;
@@ -214,10 +244,7 @@ async function runOne(name) {
         if (segs.slice(0, cur).some((s) => s.off)) fails.push('an earlier segment could not be picked while the child was asked');
         if (await page.$eval(PREV, (b) => b.disabled)) fails.push('上一幕 was held while the child was asked');
       }
-      const sel = (await page.$('[data-ctl="answer"] [data-key]'))
-        ? `[data-ctl="answer"] [data-key="k:${value}"]`
-        : `[data-ctl="answer"] [data-id="${value}"]`;
-      await page.click(sel);
+      await answer(page, script, turn, value);
       continue;
     }
     if (await page.$(NEXT + '.st-ready')) {

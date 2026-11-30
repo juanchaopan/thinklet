@@ -37,7 +37,9 @@
    it shows nothing. So a region that holds nothing yet takes no room
    and the others have all of it; when it shows something, the others
    give up its share, and every control that moves glides to its new
-   place.
+   place. While no shared track along an axis shows anything, each takes
+   its share as if it did, so what spans them (a row across the top, the
+   dock) keeps its room.
 
    A region's settings:
      fit       none     the control at its own size (the default)
@@ -284,13 +286,17 @@ var StageLayout = (function () {
   };
   // A variant's tracks along one axis as CSS: a size as written, a shared
   // track as a fraction as large as its region's own length while the
-  // region shows something, and none while it shows nothing.
+  // region shows something, and none while it shows nothing; while none
+  // of the shared tracks along the axis shows anything, each as large as
+  // its region's own length.
   StageLayout.prototype.tracks = function (axis) {
-    var self = this, v = this.cur.v;
-    return arr(v[axis.key]).map(function (t) {
+    var self = this, v = this.cur.v, list = arr(v[axis.key]);
+    var own = function (t) { return Number((v.regions[t.share] || {})[axis.own]) || 0; };
+    var shared = list.filter(function (t) { return t && typeof t === 'object'; });
+    var none = !shared.some(function (t) { return own(t) > 0 && self.shows(t.share); });
+    return list.map(function (t) {
       if (!t || typeof t !== 'object') return String(t);
-      var own = Number((v.regions[t.share] || {})[axis.own]) || 0;
-      return 'minmax(0, ' + (own > 0 && self.shows(t.share) ? own : 0) + 'fr)';
+      return 'minmax(0, ' + (own(t) > 0 && (none || self.shows(t.share)) ? own(t) : 0) + 'fr)';
     }).join(' ');
   };
   // Sets the grid's columns and rows by what the shared tracks' regions
