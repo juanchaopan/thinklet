@@ -19,7 +19,9 @@
 
    The item's folder and file parameters are paths inside the item's
    folder; the engine hands them to components as full addresses, from
-   the item's own address (`base`).
+   the item's own address (`base`). The book the item belongs to comes as
+   its units in the book's order (`book`), each {no, title, items}, an
+   item being {name, kind ('lecture' or 'practice'), no, title}.
 
    Nothing in here knows a workflow, a scene, a parameter or a component.
    It reaches components only through the registry's contract (create,
@@ -42,7 +44,9 @@
    Where the child may go: back always; on only past scenes that are done
    or that may be left before they are done (`forward: done` holds a scene
    until it has been done once), so a scene that asks the child to answer
-   is never passed unanswered.
+   is never passed unanswered. The navigation controls belong to the
+   child, not to a scene: moving to another scene leaves them as the
+   child left them (a list the child opened stays open).
    ============================================================ */
 var LectureEngine = (function () {
   var ABORT = { aborted: true };
@@ -61,6 +65,7 @@ var LectureEngine = (function () {
 
   function still() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function isRef(v) { return typeof v === 'string' && v.charAt(0) === '$'; }
+  function isNav(a) { return a.interfaces.some(function (i) { return NAV.indexOf(i) >= 0; }); }
   // A placeholder's component: the item's choice, else the workflow's.
   function componentOf(wf, item, name) {
     var c = (wf.controls || {})[name] || {};
@@ -111,15 +116,18 @@ var LectureEngine = (function () {
   // The names a reference can start from: the item's parameters (with
   // their paths, folders and files as full addresses), and the context
   // the engine gives: $item (its name and number in the book), $book (the
-  // book's items) and $paths (every value of a declared type, by path,
-  // e.g. $paths.speech).
+  // book's units in order, each with its lecture and practices) and
+  // $paths (every value of a declared type, by path, e.g. $paths.speech).
   Engine.prototype.baseScope = function () {
     var self = this, s = {}, wf = this.wf;
     var params = P.locate(wf.params, this.item.params || {}, this.opts.base || location.href);
     Object.keys(params).forEach(function (k) { s[k] = { value: params[k], path: k }; });
-    var me = arr(this.opts.book).filter(function (b) { return b.name === self.opts.name; })[0] || {};
+    var units = arr(this.opts.book).map(function (u) {
+      return { no: u.no, title: u.title, items: arr(u.items).map(function (b) { return { id: b.name, kind: b.kind, no: b.no, title: b.title }; }) };
+    });
+    var me = [].concat.apply([], units.map(function (u) { return u.items; })).filter(function (b) { return b.id === self.opts.name; })[0] || {};
     s.item = { value: { name: this.opts.name, no: me.no }, path: null };
-    s.book = { value: { items: arr(this.opts.book).map(function (b) { return { id: b.name, no: b.no, title: b.title }; }) }, path: null };
+    s.book = { value: { units: units }, path: null };
     var types = {};
     (function scan(decl) { Object.keys(decl || {}).forEach(function (k) { var d = decl[k]; types[P.typeOf(d)] = true; if (typeof d.of === 'string') types[d.of] = true; scan(d.each); }); })(wf.params);
     var paths = {};
@@ -648,7 +656,7 @@ var LectureEngine = (function () {
     var self = this, s = {};
     Object.keys(this.inst).forEach(function (n) {
       var a = self.inst[n];
-      if (a && !a.interfaces.some(function (i) { return NAV.indexOf(i) >= 0; })) s[n] = a.getState();
+      if (a && !isNav(a)) s[n] = a.getState();
     });
     return s;
   };
@@ -660,10 +668,12 @@ var LectureEngine = (function () {
     Object.keys(snap).forEach(function (n) { if (self.inst[n]) self.inst[n].setState(snap[n]); });
     if (!still()) this.frame.animate([{ opacity: .55 }, { opacity: 1 }], { duration: FADE_IN_MS, easing: EASE });
   };
+  // Stops what the scene set going; the navigation controls are the
+  // child's and stay as they are.
   Engine.prototype.stopAll = function () {
     var self = this;
     this.waiting = null; this.resolveNext = null;
-    Object.keys(this.inst).forEach(function (n) { if (self.inst[n]) self.inst[n].stop(); });
+    Object.keys(this.inst).forEach(function (n) { var a = self.inst[n]; if (a && !isNav(a)) a.stop(); });
     this.narrate('turn', false);
   };
 

@@ -61,13 +61,11 @@ th { color: var(--ink-muted); font-weight: 700; }
 <button type="button" class="proto-open" id="proto-open" aria-controls="proto-drawer" aria-expanded="false">原型说明</button>
 <aside class="proto-drawer" id="proto-drawer" aria-label="原型说明">
   <div class="proto-head"><span class="tagline">只有原型有</span><button type="button" class="btn" id="proto-close">收起</button></div>
-  <p class="lede">这是在确认<b>节奏拆拍流程里其余的四道讲题</b>：第 2 题单拍子改写成复拍子、第 3 题数拍子和时值、第 4 题音符的组合、第 5 题休止符的写法。第 1 题判断拍号上次已经确认，这次没有改它的内容。四道题都按真题的题型重新出的谱，答案已经核对。</p>
+  <p class="lede">这次确认的是<b>每道题都有的换题控件</b>：右上角的列表按单元列出这本书的题，每个单元先是单元号和名称，下面是这个单元的讲题和它的练习；练习还没做的单元写着“练习还没做”。列表打开以后，只有孩子点列表外面、按 Esc 或选了一道题才收起，讲题往下走到别的幕也不收。五道讲题的内容这次没有改。</p>
   <ul class="try">
-    <li>第 2 题：原来的小节在上，改写后的拍尺在下，一拍对一拍；三个选项一个一个放到下面的拍尺上对。</li>
-    <li>第 3 题：两句话各填一个数，用屏幕上的数字键或键盘。</li>
-    <li>第 4 题：讲符尾怎么连时，弹出一张说明卡盖在拍尺上；三个选项一个一个放到拍尺上看哪一组跨过了拍线。</li>
-    <li>第 5 题：每一小节下面一个框，点一下打勾，再点一下打叉；停下来一会儿才算答了，所以打叉不会先被当成打勾。讲到哪一小节，谱上就亮哪一小节。</li>
-    <li>换题：右上角的列表里有这五道题。</li>
+    <li>换题：点右上角的列表按钮，看五个单元，每个单元下面一道讲题；当前这道题标亮。</li>
+    <li>列表开着时旁白照常往下讲，列表不会自己收起来；点列表外面或按 Esc 才收起。</li>
+    <li>选另一个单元的讲题：换到那道题。</li>
     <li>换个窗口大小（或转手机）：排法跟着屏幕换。打开“显示区域和组件边界”能看到每个区域。</li>
   </ul>
   <div class="toolbar">
@@ -119,11 +117,12 @@ th { color: var(--ink-muted); font-weight: 700; }
    components' inputs name (the recordings). Everything comes from this
    site: the YAML reader is the engine's own copy (engine/vendor), the
    score library and the fonts are components. It runs the chosen item
-   full screen when 开始 is tapped, stands in for the book's page the
-   close button leads to, and shows what the engine traces in a drawer
-   only the prototype has, with a button for every item of the book and
-   for every example. Example items that belong to no book live outside
-   the content folder, in examples/. None of this is the engine.
+   full screen when 开始 is tapped, hands the engine the book unit by
+   unit, stands in for the book's page the close button leads to, and
+   shows what the engine traces in a drawer only the prototype has, with
+   a button for every item of the book and for every example. Example
+   items that belong to no book live outside the content folder, in
+   examples/. None of this is the engine.
    ============================================================ */
 (function () {
   var CONTENT = 'content/', BOOK = 'abrsm-theory-grade-5', EXAMPLES = ['count-demo'];
@@ -134,14 +133,13 @@ th { color: var(--ink-muted); font-weight: 700; }
   function yaml(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ' ' + r.status); return r.text(); }).then(function (t) { return jsyaml.load(t); }); }
   function itemBase(it) { return it.example ? 'examples/' + it.name + '/' : CONTENT + 'books/' + BOOK + '/items/' + it.name + '/'; }
 
-  // The book's items in its order: each unit's lecture, then its
-  // practices, numbered by unit.
-  function itemsOf(doc) {
-    var out = [];
-    (doc.units || []).forEach(function (u, i) {
-      [u.lecture].concat(u.practices || []).forEach(function (n, k) { out.push({ name: n, no: String(i + 1) + (k ? '-' + k : '') }); });
+  // The book's units in its order, each its lecture then its practices,
+  // numbered by unit (the lecture 2, its practices 2-1, 2-2, …).
+  function unitsOf(doc) {
+    return (doc.units || []).map(function (u, i) {
+      var no = String(i + 1);
+      return { no: no, items: [{ name: u.lecture, kind: 'lecture', no: no }].concat((u.practices || []).map(function (n, k) { return { name: n, kind: 'practice', no: no + '-' + (k + 1) }; })) };
     });
-    return out;
   }
 
   // The loading screen's bar: the files a tenth, the components' preloads
@@ -153,10 +151,12 @@ th { color: var(--ink-muted); font-weight: 700; }
   PlayerLoading.need(function (progress) {
     progress(0, '读书本、题目、流程和主题');
     return yaml(CONTENT + 'books/' + BOOK + '/book.yaml').then(function (doc) {
-      data.book = { title: doc.title, items: itemsOf(doc) };
-      var list = data.book.items.concat(EXAMPLES.map(function (n) { return { name: n, no: '例', example: true }; }));
+      var units = unitsOf(doc);
+      data.book = { title: doc.title, units: units, items: [].concat.apply([], units.map(function (u) { return u.items; })) };
+      var list = data.book.items.concat(EXAMPLES.map(function (n) { return { name: n, kind: 'lecture', no: '例', example: true }; }));
       return Promise.all(list.map(function (it) { return yaml(itemBase(it) + 'item.yaml'); })).then(function (docs) {
         list.forEach(function (it, i) { it.doc = docs[i]; it.title = docs[i].params.title; data.items[it.name] = it; });
+        units.forEach(function (u) { u.title = data.items[u.items[0].name].title; });
         var wfs = {}, ths = {};
         list.forEach(function (it) { wfs[it.doc.workflow] = true; ths[it.doc.theme] = true; });
         return Promise.all([
@@ -249,14 +249,22 @@ th { color: var(--ink-muted); font-weight: 700; }
     EXAMPLES.forEach(function (n) { button(ex, n, data.items[n].title); });
   }
 
+  // The book as the engine is given it: its units, each with its items
+  // and their titles. An example stands alone as a unit of its own.
+  function bookFor(it) {
+    var units = it.example ? [{ no: it.no, title: it.title, items: [it] }] : data.book.units;
+    return units.map(function (u) {
+      return { no: u.no, title: u.title, items: u.items.map(function (x) { return { name: x.name, kind: x.kind, no: x.no, title: data.items[x.name] ? data.items[x.name].title : x.title }; }) };
+    });
+  }
+
   // An engine for an item, on a stage (or none, only to prepare it).
   function engineFor(name, stage) {
     var it = data.items[name], item = it.doc;
-    var book = it.example ? [it] : data.book.items.map(function (x) { return data.items[x.name]; });
     return new LectureEngine({
       workflow: data.workflows[item.workflow], item: item, name: name, theme: data.themes[item.theme],
       base: new URL(itemBase(it), location.href).href,
-      book: book.map(function (x) { return { name: x.name, no: x.no, title: x.title }; }),
+      book: bookFor(it),
       stage: stage, onTrace: trace,
       onLeave: function () { document.getElementById('book-mock').hidden = false; },
       onPick: function (id) { window.lxRun(id); }

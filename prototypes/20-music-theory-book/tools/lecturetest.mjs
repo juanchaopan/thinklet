@@ -6,23 +6,27 @@
 // the components were loaded by their manifests with what they need,
 // the score library and the fonts among them, and nothing came from
 // another site; the question was read first with its text folded under
-// the title; the question menu's list opens over what lies under it
-// (every row can be touched) and closes again; going back and tapping a
-// conclusion replayed an earlier scene, and the tapped conclusion is the
-// blank again there; while the child is asked (and has not answered),
-// 下一幕 and the later segments cannot be pressed but going back can; the
-// skip went on; wrong attempts gave a retry and then the demonstration;
-// conclusions flew to the board and something folded into the board; a
-// scene's leave steps ran only once 下一幕 was pressed, and what they put
-// on the board was not there while the scene waited; a conclusion put up
-// as a scene was left had stood on the board as its blank while the
-// scene ran, and filled it; the board takes no room while it holds
-// nothing, and otherwise shows what it holds: where it is given a view,
-// as a list as long as they are while they fit and the whole view as a
-// wheel when not, and covering its place otherwise; every slip standing
-// inside the board is drawn, and only slips a wheel has turned past the
-// board's edges are not; the question menu and close sit together at the
-// top right; at the end 下一幕 is gone and replay has come; no errors.
+// the title; the question menu lists the book unit by unit (each unit's
+// heading, its lecture and its practices, or the line that its practices
+// are not done yet), marks the current question, opens over what lies
+// under it (every row, scrolled into the list's view, can be touched),
+// stays open while the stage replays the scene, and closes on Esc; going
+// back and tapping a conclusion replayed an earlier scene, and the tapped
+// conclusion is the blank again there; while the child is asked (and has
+// not answered), 下一幕 and the later segments cannot be pressed but going
+// back can; the skip went on; wrong attempts gave a retry and then the
+// demonstration; conclusions flew to the board and something folded into
+// the board; a scene's leave steps ran only once 下一幕 was pressed, and
+// what they put on the board was not there while the scene waited; a
+// conclusion put up as a scene was left had stood on the board as its
+// blank while the scene ran, and filled it; the board takes no room while
+// it holds nothing, and otherwise shows what it holds: where it is given
+// a view, as a list as long as they are while they fit and the whole view
+// as a wheel when not, and covering its place otherwise; every slip
+// standing inside the board is drawn, and only slips a wheel has turned
+// past the board's edges are not; the question menu and close sit
+// together at the top right; at the end 下一幕 is gone and replay has
+// come; no errors.
 // At every stop it checks the screen is a film frame (nothing scrolls;
 // every control on stage inside its region; in a region turned into a
 // wheel, the one in focus; the regions painted in the order the layout
@@ -47,13 +51,15 @@ const PUSH = 'conclude.push';
 const ANSWERABLE = '[data-ctl="answer"] [data-id], [data-ctl="answer"] [data-index]';
 
 // Each turn lists the answers tried in order; the last one is repeated.
+// `menu`, `back` and `tap` are the stops where the question menu is
+// tried, 上一幕 is pressed and a conclusion is tapped.
 const SCRIPTS = {
   'time-signatures': { turns: [['68'], ['78'], ['24']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
   'rewrite-time': { turns: [['b']], wrong: false, back: 2, tap: null, skip: null, fold: true, menu: null },
-  'beats-and-values': { turns: [['4'], ['5', '8']], wrong: true, back: null, tap: 3, skip: null, fold: false, menu: null },
+  'beats-and-values': { turns: [['4'], ['5', '8']], wrong: true, back: null, tap: 3, skip: null, fold: false, menu: 1 },
   'note-grouping': { turns: [['c']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
-  'rests': { turns: [['tick'], ['tick', 'tick'], ['cross']], wrong: true, back: null, tap: 4, skip: null, fold: false, menu: null, marks: true },
-  'count-demo': { turns: [['5', '4'], ['6']], wrong: true, back: null, tap: null, skip: '读题', fold: false, menu: null }
+  'rests': { turns: [['tick'], ['tick', 'tick'], ['cross']], wrong: true, back: null, tap: 4, skip: null, fold: false, menu: 1, marks: true },
+  'count-demo': { turns: [['5', '4'], ['6']], wrong: true, back: null, tap: null, skip: '读题', fold: false, menu: 1 }
 };
 
 const frame = (page) => page.evaluate(() => {
@@ -116,32 +122,71 @@ const frame = (page) => page.evaluate(() => {
 const held = (page) => page.evaluate(() => { const b = window.lxEngine.inst.board; return b && b.c ? b.c.reached() : []; });
 const blankOf = (page) => page.evaluate(() => { const b = window.lxEngine.inst.board; return b && b.c ? b.c.pending : null; });
 
-// Opens the question menu and checks its list lies over the stage: every
-// row's centre hits that row, even where the list lies over the stage's
-// components; then Esc closes it. A book with one item leaves the menu
-// unpressable, so the menu is given a second, stand-in entry for the
-// check and its own list back after.
+// What the open question menu shows, against what its units say it
+// should: per unit its heading, its rows and whether it says its
+// practices are not done yet; the marked row; the rows whose centre,
+// once the row is scrolled into the list's view, is covered by
+// something else; the controls the list lies over.
+const menuLook = (page) => page.evaluate(() => {
+  const m = window.lxEngine.inst.menu, pop = document.querySelector('[data-ctl="menu"] .st-qm-pop');
+  if (!pop || pop.hidden) return { open: false };
+  const groups = [...pop.querySelectorAll('.st-qm-unit')].map((g) => ({
+    head: ((g.querySelector('.st-qm-head') || {}).textContent || '').trim(),
+    rows: [...g.querySelectorAll('.st-row')].map((r) => r.textContent.trim()),
+    none: !!g.querySelector('.st-qm-none')
+  }));
+  const want = m.st.units.map((u) => {
+    let k = 0;
+    const rows = u.items.map((q) => (q.kind === 'practice' ? '练习 ' + ++k : '讲题'));
+    return { head: String(u.no) + u.title, rows, none: !k };
+  });
+  const rows = [...pop.querySelectorAll('.st-row')], kept = pop.scrollTop;
+  const covered = rows.filter((row) => {
+    pop.scrollTop = Math.max(0, row.offsetTop - (pop.clientHeight - row.offsetHeight) / 2);
+    const b = row.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+    return !hit || !row.contains(hit);
+  }).map((row) => row.getAttribute('aria-label'));
+  pop.scrollTop = kept;
+  const p = pop.getBoundingClientRect();
+  const under = [...document.querySelectorAll('.lx-slot')].filter((s) => { const b = s.getBoundingClientRect(); return b.width && !(b.right < p.left || b.left > p.right || b.bottom < p.top || b.top > p.bottom) && s.getAttribute('data-ctl') !== 'menu'; }).map((s) => s.getAttribute('data-ctl'));
+  const marked = pop.querySelector('[aria-current="true"]');
+  return { open: true, groups, want, rows: rows.length, marked: marked ? marked.getAttribute('data-id') : null, current: String(m.st.current), covered, under };
+});
+
+// Opens the question menu and checks what it lists and that it lies over
+// the stage; then has the stage replay the scene while the list is open,
+// checks it is still open, closes it with Esc and waits until the
+// replayed scene is over again. A book with one item leaves the menu
+// unpressable, so its unit is given a stand-in practice for the check and
+// the menu its own units back after.
 async function menuOnTop(page) {
   const bad = [];
-  const own = await page.evaluate(() => { const m = window.lxEngine.inst.menu, s = { items: m.st.items, current: m.st.current }; if (s.items.length < 2) m.call('questions.set', { items: s.items.concat([{ id: '__stand-in', no: '2', title: '（测试用的第二道题）' }]) }); return s; });
+  const own = await page.evaluate(() => {
+    const m = window.lxEngine.inst.menu, s = { units: m.st.units, current: m.st.current };
+    const n = s.units.reduce((a, u) => a + u.items.length, 0);
+    if (n < 2) m.call('questions.set', { units: s.units.map((u, i) => (i ? u : Object.assign({}, u, { items: u.items.concat([{ id: '__stand-in', kind: 'practice', title: '（测试用的练习）' }]) }))) });
+    return s;
+  });
   await page.click(MENU);
   await page.waitForTimeout(400);
-  const r = await page.evaluate(() => {
-    const pop = document.querySelector('[data-ctl="menu"] .st-qm-pop');
-    if (!pop || pop.hidden) return { open: false };
-    const rows = [...pop.querySelectorAll('.st-row')];
-    const covered = rows.filter((row) => { const b = row.getBoundingClientRect(); const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !hit || !row.contains(hit); }).map((row) => row.textContent);
-    const p = pop.getBoundingClientRect();
-    const under = [...document.querySelectorAll('.lx-slot')].filter((s) => { const b = s.getBoundingClientRect(); return b.width && !(b.right < p.left || b.left > p.right || b.bottom < p.top || b.top > p.bottom) && s.getAttribute('data-ctl') !== 'menu'; }).map((s) => s.getAttribute('data-ctl'));
-    return { open: true, rows: rows.length, covered, under };
-  });
+  const r = await menuLook(page);
   if (!r.open) bad.push('the question menu list did not open');
   else {
+    if (JSON.stringify(r.groups) !== JSON.stringify(r.want)) bad.push(`question menu shows ${JSON.stringify(r.groups)}, its units say ${JSON.stringify(r.want)}`);
+    if (r.marked !== r.current) bad.push(`question menu marks ${r.marked}, the current question is ${r.current}`);
     if (r.covered.length) bad.push('question menu rows covered: ' + r.covered.join(', '));
+    const before = await page.evaluate(() => window.lxTrace.filter((x) => x.kind === 'scene').length);
+    await page.evaluate(() => { const E = window.lxEngine; E.go(E.cursor.g, 'back'); });
+    await page.waitForTimeout(800);
+    const replayed = await page.evaluate((n) => window.lxTrace.filter((x) => x.kind === 'scene').length > n, before);
+    if (!replayed) bad.push('the scene was not replayed for the question menu check');
+    else if (!(await menuLook(page)).open) bad.push('the question menu closed as the stage replayed the scene');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
     if (!(await page.$eval('[data-ctl="menu"] .st-qm-pop', (p) => p.hidden))) bad.push('Esc did not close the question menu');
-    console.log(`  menu: ${r.rows} rows open over ${r.under.join(', ') || 'nothing'}; ${r.covered.length} covered`);
+    try { await page.waitForSelector(NEXT + '.st-ready', { timeout: 90000 }); } catch { bad.push('the replayed scene did not end'); }
+    await page.waitForTimeout(400);
+    console.log(`  menu: ${r.groups.length} units, ${r.rows} rows, open over ${r.under.join(', ') || 'nothing'}; ${r.covered.length} covered; ${replayed ? 'open through a replay' : 'no replay'}`);
   }
   await page.evaluate((s) => window.lxEngine.inst.menu.call('questions.set', s), own);
   return bad;

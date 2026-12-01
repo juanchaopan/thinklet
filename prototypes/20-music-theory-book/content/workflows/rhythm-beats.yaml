@@ -53,7 +53,7 @@ params:
 # where every item uses the same one, and where its inputs come from.
 controls:
   close: { needs: [leave], component: close }
-  menu: { needs: [questions], component: question-menu, inputs: { items: $book.items, current: $item.name } }
+  menu: { needs: [questions], component: question-menu, inputs: { units: $book.units, current: $item.name } }
   segments: { needs: [parts], component: part-switch }
   title:
     needs: [title]
