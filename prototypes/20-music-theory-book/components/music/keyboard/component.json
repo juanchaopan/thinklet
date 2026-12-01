@@ -1,10 +1,12 @@
 {
   "needs": [
     "piano",
+    "sound",
     "font-cormorant-garamond"
   ],
   "scripts": [
-    "keyboard.js"
+    "keyboard.js",
+    "interface.js"
   ],
   "styles": [
     "keyboard.css"

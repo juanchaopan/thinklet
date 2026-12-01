@@ -1,7 +1,7 @@
 /* ============================================================
    Keyboard component. Inputs: from, to (MIDI), mode ('lecture' |
    'practice'), names ('none' | 'C' | 'all'), tune (what the play
-   button plays), compact, caption. Commands: highlight, label,
+   button plays), compact, row, caption. Commands: highlight, label,
    steps, count, spotlight, spelling, caption, play, stop, clear.
    Events (via onEvent): keyTap, blankTap, countStep, playStart,
    playEnd. Sound goes through the injected source, lectures only.
@@ -16,11 +16,14 @@
    itself so the keys in play (held, counted, played, spotlit, captioned)
    are in view. A drag slides it, settling on the nearest octave; an
    edge with more keys beyond it fades. Without a view, a narrow keyboard
-   breaks into rows at C instead.
+   breaks into rows at C instead, unless `row` is set: then it stays one
+   row as wide as it is given, its keys narrower and shorter, for a place
+   that scales what it holds to fit (a lecture's stage) and where a
+   second row would only make the keyboard taller.
    ============================================================ */
 function Keyboard(host, options) {
   this.host = host;
-  this.o = Object.assign({ from: 60, to: 83, mode: 'lecture', names: 'C', tune: null, compact: false, caption: '', sound: null, onEvent: function () {} }, options);
+  this.o = Object.assign({ from: 60, to: 83, mode: 'lecture', names: 'C', tune: null, compact: false, row: false, caption: '', sound: null, onEvent: function () {} }, options);
   this.held = {};
   this.spell = {};
   this.timers = [];
@@ -36,8 +39,18 @@ Keyboard.BLACK = { 1: ['C♯', 'D♭'], 3: ['D♯', 'E♭'], 6: ['F♯', 'G♭']
 // Black keys sit off-centre over the gap between two white keys, as on a real piano.
 Keyboard.BLACK_SHIFT = { 1: -.07, 3: .07, 6: -.09, 8: 0, 10: .09 };
 Keyboard.TAP_FADE_MS = 2000;
+Keyboard.COUNT_MS = 560;
+// A count number is sized by the keys (a share of a white key's width,
+// within these sizes in pixels); one over a black key stands higher than
+// one over a white key, so the numbers of neighbouring semitones stay
+// apart on narrow keys.
+Keyboard.COUNT_SIZE = [14, 22];
+Keyboard.COUNT_OF_KEY = .7;
 // The wooden case's padding on each side of the keys.
 Keyboard.CASE_PAD = 12;
+// A white key is this many times as tall as it is wide, within the
+// heights its size allows.
+Keyboard.KEY_ASPECT = 3.6;
 
 Keyboard.isWhite = function (m) { return Keyboard.WHITE[m % 12] !== undefined; };
 Keyboard.octave = function (m) { return Math.floor(m / 12) - 1; };
@@ -126,11 +139,14 @@ Keyboard.prototype.namesOf = function (m) {
 // row and slides. Otherwise a keyboard that fits keeps one row; one that
 // does not breaks at C so every row is whole octaves where possible. Keys
 // keep a size a finger can hit instead of shrinking; small keyboards
-// shown side by side accept narrower keys.
+// shown side by side accept narrower keys. A keyboard asked to keep one
+// row (`row`) without a view shares the width it has among its keys,
+// however narrow, and its keys grow shorter with them.
 Keyboard.prototype.layout = function (width) {
   var whites = []; for (var m = this.o.from; m <= this.o.to; m++) if (Keyboard.isWhite(m)) whites.push(m);
   var minW = this.o.compact ? 22 : 40, maxW = this.o.compact ? 44 : 62;
-  var perRow = this.view ? whites.length : Math.max(1, Math.floor(width / minW));
+  var squeeze = this.o.row && !this.view;
+  var perRow = this.view || squeeze ? whites.length : Math.max(1, Math.floor(width / minW));
   var rows = [];
   if (whites.length <= perRow) rows.push(whites);
   else {
@@ -147,7 +163,8 @@ Keyboard.prototype.layout = function (width) {
   }
   var longest = rows.reduce(function (a, r) { return Math.max(a, r.length); }, 1);
   var keyW = Math.max(this.view ? minW : 0, Math.min(maxW, Math.floor(width / longest)));
-  var whiteH = Math.round(Math.max(this.o.compact ? 92 : 132, Math.min(this.o.compact ? 132 : 210, keyW * 3.6)));
+  var lowest = squeeze ? 60 : (this.o.compact ? 92 : 132);
+  var whiteH = Math.round(Math.max(lowest, Math.min(this.o.compact ? 132 : 210, keyW * Keyboard.KEY_ASPECT)));
   return { rows: rows, keyW: keyW, whiteH: whiteH };
 };
 
@@ -383,7 +400,7 @@ Keyboard.prototype.highlight = function (ms) {
 Keyboard.prototype.label = function (m, text) {
   var k = this.keys[m]; if (!k) return;
   this.remember('label', [m, text]);
-  var b = document.createElement('span'); b.className = 'tl-badge tl-mark'; b.textContent = text;
+  var b = document.createElement('span'); b.className = 'tl-badge tl-mark' + (text.length > 1 ? ' wide' : ''); b.textContent = text;
   b.style.animationDelay = (this.marks.length % 8) * 60 + 'ms';
   k.appendChild(b);
 };
@@ -429,12 +446,26 @@ Keyboard.prototype.arc = function (x1, x2, base, lift, delay) {
   p.style.animationDelay = delay + 'ms';
 };
 
+// One count number in the lane over a key, sized by the keys; a black
+// key's number stands higher than a white key's.
+Keyboard.prototype.countMark = function (m, n, still) {
+  var p = this.where(m); if (!p) return;
+  var size = Math.round(Math.max(Keyboard.COUNT_SIZE[0], Math.min(Keyboard.COUNT_SIZE[1], this.keyW * Keyboard.COUNT_OF_KEY)));
+  var d = document.createElement('div'); d.className = 'tl-count tl-mark'; d.textContent = String(n);
+  d.style.fontSize = size + 'px';
+  d.style.left = p.x + 'px'; d.style.top = p.laneMid + (Keyboard.isWhite(m) ? 1 : -1) * size * .35 + 'px';
+  if (still) d.style.animation = 'none';
+  this.overlay.appendChild(d);
+};
 // Counts semitones from one key to another: each key on the way lights,
-// sounds and gets its number above it. The first and last keys stay lit.
-Keyboard.prototype.count = function (from, to) {
+// sounds and gets its number above it. The first and last keys stay lit
+// and the numbers stay, so a rebuild draws them again. With `instant`,
+// every number is drawn at once and nothing sounds.
+Keyboard.prototype.count = function (from, to, instant) {
   var self = this; this.stop();
   var dir = to >= from ? 1 : -1, total = Math.abs(to - from);
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (instant) { this.counted(from, to); return; }
+  var gap = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : Keyboard.COUNT_MS;
   this.highlight([from]);
   if (this.audible()) this.note(from, 0, .6, .6);
   for (var n = 1; n <= total; n++) (function (n) {
@@ -444,15 +475,18 @@ Keyboard.prototype.count = function (from, to) {
       self.lit([m]); self.press(m, 160);
       self.follow([from, m]);
       if (self.audible()) self.note(m, 0, .5, .6);
-      var p = self.where(m);
-      if (p) {
-        var d = document.createElement('div'); d.className = 'tl-count tl-mark'; d.textContent = String(n);
-        d.style.left = p.x + 'px'; d.style.top = p.laneMid + 'px'; self.overlay.appendChild(d);
-      }
+      self.countMark(m, n);
+      if (n === total) { self.highlight([from, to]); self.remember('counted', [from, to]); }
       self.emit('countStep', { n: n, midi: m, total: total });
-      if (n === total) self.highlight([from, to]);
-    }, n * (reduce ? 150 : 560)));
+    }, n * gap));
   })(n);
+};
+// A count already made: both ends lit and every number in place.
+Keyboard.prototype.counted = function (from, to) {
+  var dir = to >= from ? 1 : -1, total = Math.abs(to - from);
+  this.remember('counted', [from, to]);
+  this.highlight([from, to]);
+  for (var n = 1; n <= total; n++) this.countMark(from + dir * n, n, true);
 };
 
 Keyboard.prototype.spotlight = function (lo, hi) {

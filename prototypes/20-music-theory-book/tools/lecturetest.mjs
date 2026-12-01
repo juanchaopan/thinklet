@@ -59,6 +59,7 @@ const SCRIPTS = {
   'beats-and-values': { turns: [['4'], ['5', '8']], wrong: true, back: null, tap: 3, skip: null, fold: false, menu: 1 },
   'note-grouping': { turns: [['c']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
   'rests': { turns: [['tick'], ['tick', 'tick'], ['cross']], wrong: true, back: null, tap: 4, skip: null, fold: false, menu: 1, marks: true },
+  'interval-names': { turns: [['m6'], ['d5'], ['P12']], wrong: false, back: 3, tap: 6, skip: null, fold: true, menu: 2 },
   'count-demo': { turns: [['5', '4'], ['6']], wrong: true, back: null, tap: null, skip: '读题', fold: false, menu: 1 }
 };
 

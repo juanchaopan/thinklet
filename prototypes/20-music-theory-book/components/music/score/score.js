@@ -1,8 +1,8 @@
 /* ============================================================
    Score component. Inputs: abc, mode ('lecture' | 'practice'),
-   playable, compact, caption. Commands: spotlight, highlight,
-   label, slots, count, caption, play, stop, clear, fit. Events (via
-   onEvent): noteTap, blankTap, countStep, playStart, playEnd.
+   playable, compact, caption. Commands: spotlight, highlight, markKey,
+   label, slots, count, steps, caption, play, stop, clear, fit. Events
+   (via onEvent): noteTap, blankTap, countStep, playStart, playEnd.
    Sound goes through the injected source, and only in lectures.
    Colours are the theme constants (--th-*) set on the stage or page.
 
@@ -39,8 +39,10 @@ Score.STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 Score.SHIFT = { sharp: 1, flat: -1, natural: 0, dblsharp: 2, dblflat: -2 };
 Score.TAP_REACH = 30;
 Score.TAP_FADE_MS = 2000;
+Score.STEP_MS = 620;
 Score.uid = 0;
 
+Score.still = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
 Score.prototype.audible = function () { return this.o.mode === 'lecture' && !!this.o.sound; };
 
 // Every note the score sounds goes through here, so stop() can silence
@@ -180,18 +182,20 @@ Score.prototype.pitchInfo = function (p, key, barAcc) {
 // Every pitched note in reading order, with its elements, the heads used for
 // hit testing, the drawn shapes without text (a note's group also holds its
 // text annotation, which can be wider than its neighbours), its bar, its
-// line, pitch, ornament, grace notes and the key it is in.
+// line, pitch, ornament, grace notes and the key it is in. A key change
+// inside a line holds from where it is written.
 Score.prototype.collect = function () {
   var self = this; var out = [];
   var keyOf = function (k) { var m = {}; ((k && k.accidentals) || []).forEach(function (a) { m[a.note.toUpperCase()] = a.acc; }); return m; };
   var baseKey = {}; try { baseKey = keyOf(this.visual.getKeySignature()); } catch (e) { baseKey = {}; }
   (this.visual.lines || []).forEach(function (line) {
     (line.staff || []).forEach(function (staff) {
-      var key = staff.key && staff.key.accidentals ? keyOf(staff.key) : baseKey;
+      var lineKey = staff.key && staff.key.accidentals ? keyOf(staff.key) : baseKey;
       (staff.voices || []).forEach(function (voice) {
-        var barAcc = {};
+        var barAcc = {}, key = lineKey;
         voice.forEach(function (el) {
           if (el.el_type === 'bar') { barAcc = {}; return; }
+          if (el.el_type === 'key') { key = keyOf(el); return; }
           if (el.el_type !== 'note' || !el.pitches || !el.abselem) return;
           var elems = (el.abselem.elemset || []).filter(function (x) { return x && x.getBBox; });
           if (!elems.length) return;
@@ -430,8 +434,10 @@ Score.prototype.unlitIndices = function (indices) {
   var self = this; var held = this.held || {};
   indices.forEach(function (i) { var n = self.notes[i]; if (!n || held[i]) return; n.elems.forEach(function (e) { e.classList.remove('tl-lit'); e.removeAttribute('filter'); }); });
 };
+// Every lit note goes dark; the key signatures keep their own light
+// (markKey).
 Score.prototype.unlitAll = function () {
-  this.svg.querySelectorAll('.tl-lit').forEach(function (e) { e.classList.remove('tl-lit'); e.removeAttribute('filter'); });
+  this.svg.querySelectorAll('.tl-lit:not(.abcjs-key-signature)').forEach(function (e) { e.classList.remove('tl-lit'); e.removeAttribute('filter'); });
 };
 
 // Notes the workflow asked to keep lit stay lit after a tap fades; the
@@ -440,6 +446,16 @@ Score.prototype.highlight = function (indices) {
   var self = this; this.held = {};
   this.unlitAll(); indices.forEach(function (i) { self.held[i] = true; }); this.lit(indices);
   if (indices.length) this.follow(this.notes[indices[0]]);
+};
+
+// Lights the key signatures, so the sharps and flats that change the
+// notes can be pointed at; they stay lit until turned off.
+Score.prototype.markKey = function (on) {
+  var self = this;
+  this.svg.querySelectorAll('.abcjs-key-signature').forEach(function (e) {
+    e.classList.toggle('tl-lit', !!on);
+    if (on) e.setAttribute('filter', 'url(#' + self.id + '-glow)'); else e.removeAttribute('filter');
+  });
 };
 
 Score.prototype.notesOfBar = function (bar) { return this.notes.filter(function (n) { return n.bar === bar - 1; }); };
@@ -500,7 +516,7 @@ Score.prototype.slots = function (indices) {
 Score.prototype.count = function (indices) {
   var self = this; this.clearTimers();
   var list = indices || this.notes.map(function (n) { return n.index; });
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduce = Score.still();
   list.forEach(function (idx, k) {
     self.timers.push(setTimeout(function () {
       var n = self.notes[idx]; self.unlitAll(); self.lit([idx]); self.follow(n);
@@ -512,6 +528,50 @@ Score.prototype.count = function (indices) {
       if (k === list.length - 1) self.timers.push(setTimeout(function () { self.unlitAll(); }, 900));
     }, k * (reduce ? 150 : 650)));
   });
+};
+
+// Counts the lines and spaces from one note to another, both counted.
+// A ghost head stands on every line and space between them, on a slope
+// from the first note to the second, and each place gets its number just
+// above its head as it sounds the note of the key on that line or space.
+// The numbers stay; the last one is how many lines and spaces apart the
+// notes are. With `instant`, everything is drawn at once and nothing
+// sounds.
+Score.prototype.steps = function (a, b, instant) {
+  var self = this; this.clearTimers();
+  this.clearSteps();
+  var na = this.notes[a], nb = this.notes[b]; if (!na || !nb) return;
+  var pa = na.pitches[0].pitch, pb = nb.pitches[0].pitch, dir = pb >= pa ? 1 : -1, total = Math.abs(pb - pa) + 1;
+  var ha = this.boxOf(na.heads), hb = this.boxOf(nb.heads);
+  this.stepsShown = [a, b];
+  this.follow(na);
+  var gap = Score.still() ? 160 : Score.STEP_MS;
+  function place(k) {
+    var t = total > 1 ? k / (total - 1) : 0;
+    var x = ha.cx + (hb.cx - ha.cx) * t, y = ha.cy + (hb.cy - ha.cy) * t;
+    if (k > 0 && k < total - 1) {
+      var g = document.createElementNS(Score.SVGNS, 'ellipse');
+      g.setAttribute('class', 'tl-mark tl-ghost'); g.setAttribute('cx', x); g.setAttribute('cy', y);
+      g.setAttribute('rx', ha.w * .42); g.setAttribute('ry', ha.h * .4);
+      g.setAttribute('transform', 'rotate(-18 ' + x + ' ' + y + ')');
+      self.svg.appendChild(g);
+    } else self.lit([k ? b : a]);
+    var p = self.toSheet(x, y - ha.h * 1.15);
+    var d = document.createElement('div'); d.className = 'tl-step-no'; d.textContent = String(k + 1);
+    d.style.left = p.x + 'px'; d.style.top = p.y + 'px';
+    if (instant) d.style.animation = 'none';
+    self.overlay.appendChild(d);
+    if (!instant && self.audible()) self.note(self.pitchInfo({ pitch: pa + dir * k }, na.key, null).midi, 0, .5, .6);
+    if (!instant) self.emit('countStep', { n: k + 1, total: total });
+  }
+  this.held = {}; this.held[a] = true; this.held[b] = true;
+  if (instant) { for (var k = 0; k < total; k++) place(k); return; }
+  for (var j = 0; j < total; j++) (function (k) { self.timers.push(setTimeout(function () { place(k); }, k * gap)); })(j);
+};
+Score.prototype.clearSteps = function () {
+  this.stepsShown = null;
+  this.svg.querySelectorAll('.tl-ghost').forEach(function (m) { m.remove(); });
+  this.overlay.querySelectorAll('.tl-step-no').forEach(function (m) { m.remove(); });
 };
 
 Score.prototype.clearTimers = function () { this.timers.forEach(clearTimeout); this.timers = []; };
@@ -580,6 +640,8 @@ Score.prototype.stop = function () {
 
 Score.prototype.clear = function () {
   this.stop(); this.clearTap(); this.spotlight(null); this.held = {}; this.unlitAll();
+  this.markKey(false);
+  this.clearSteps();
   this.svg.querySelectorAll('.tl-mark').forEach(function (m) { m.remove(); });
   this.overlay.querySelectorAll('.tl-badge, .tl-count, .tl-bubble').forEach(function (m) { m.remove(); });
 };

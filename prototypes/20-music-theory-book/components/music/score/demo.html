@@ -1,7 +1,7 @@
 <title>乐谱组件</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* Layout: a lit stage holds the score paper (the component, outlined with a dashed boundary); under it a plain "workflow simulator" panel sends commands and logs the events the score emits. Then a score given less room than its music, and one exam-style grid per notation need. The score's own files, fonts and the components it needs come from its component.json; this stylesheet only lays out the demo around it. */
+/* Layout: a lit stage holds the score paper (the component, outlined with a dashed boundary); under it a plain "workflow simulator" panel sends commands and logs the events the score emits. Then a score given less room than its music, two notes whose lines and spaces are counted, and one exam-style grid per notation need. The score's own files, fonts and the components it needs come from its component.json; this stylesheet only lays out the demo around it. */
 :root {
   /* Page chrome (thinklet look.md). */
   --canvas: #f7f4ef;
@@ -116,6 +116,18 @@ pre { margin: 8px 0 0; padding: 12px; background: var(--canvas); border-radius: 
   </section>
 
   <section class="panel">
+    <h2>数两个音之间的线和间</h2>
+    <p class="what">考点 16 和 17：数度数时只看字母，从下面的音开始，线和间一格一格往上数，两头都算。每数一格，那一格上出现一个虚线的音符头，编号标在它正上方，同时弹出这一格的音（按调号：这里的 E 是降 E）。数完数字留着，最后一个就是几度。点“亮起调号”看调号改变的是哪个音。</p>
+    <div class="mini-stage"><div id="steps-score"></div></div>
+    <div class="chips">
+      <button class="chip" type="button" data-steps="count">从 A 数到 E</button>
+      <button class="chip" type="button" data-steps="key">亮起调号和 E</button>
+      <button class="chip" type="button" data-steps="instant">一下子画出数完的样子</button>
+      <button class="chip" type="button" data-steps="clear">清除</button>
+    </div>
+  </section>
+
+  <section class="panel">
     <h2>C 谱号上的加线音</h2>
     <p class="what">考点 6：和考卷 2.1 一样，一个谱号、一个音一张短谱。点音符听一听、看音名。短谱只有一个音，没有播放按钮，点音符就会发声。</p>
     <div class="mini-stage"><div class="gallery" id="g-clef"></div></div>
@@ -152,10 +164,11 @@ pre { margin: 8px 0 0; padding: 12px; background: var(--canvas); border-radius: 
       <table>
         <thead><tr><th>方向</th><th>内容</th></tr></thead>
         <tbody>
-          <tr><td>输入</td><td>谱（ABC 记谱法，题目文件里写；乐器的全称和缩写也写在谱里）；模式：讲题（能播放、点音发声）或练习（不播放、点音不发声）；大小（整页或短谱）；短谱下面的名称（原文）。</td></tr>
+          <tr><td>输入</td><td>谱（ABC 记谱法，题目文件里写；乐器的全称和缩写也写在谱里；一行中间可以换调号，后面的音按新调号算）；模式：讲题（能播放、点音发声）或练习（不播放、点音不发声）；大小（整页或短谱）；短谱下面的名称（原文）。</td></tr>
           <tr><td>外观</td><td>纸、墨色、标亮的光都由乐谱自己画，不从外面的样式继承。用到的每一种颜色都是主题常量（<code>--th-sheet-a</code>、<code>--th-ink-strong</code>、<code>--th-accent</code> 等），由舞台或这一页按主题文件设好；换主题只换颜色，大小、字体和动画不变。</td></tr>
-          <tr><td>指令</td><td><code>spotlight(小节)</code> 聚光、其余变淡；<code>highlight(音)</code> 标亮；<code>label(音, 文字)</code> 贴标签；<code>slots(音)</code> 在音下放作答框，并告诉作答组件框的位置；<code>count(音)</code> 一个一个数；<code>caption(音, 文字)</code> 在音上方弹出说明；<code>play(范围)</code> 播放；<code>stop()</code> 停下，已经排好的音也马上停；<code>clear()</code>；<code>fit(最多占多大)</code> 区域放不下时告诉它能占的宽和高，给空值时恢复整张谱。</td></tr>
-          <tr><td>事件</td><td><code>noteTap</code>（第几个音、第几小节、音名、音高、装饰音）；<code>blankTap</code>；<code>countStep</code>；<code>playStart</code>、<code>playEnd</code>。</td></tr>
+          <tr><td>指令</td><td><code>spotlight(小节)</code> 聚光、其余变淡；<code>highlight(音)</code> 标亮；<code>markKey(开或关)</code> 亮起调号；<code>label(音, 文字)</code> 贴标签；<code>slots(音)</code> 在音下放作答框，并告诉作答组件框的位置；<code>count(音)</code> 一个一个数；<code>steps(音, 音, 一下子)</code> 数两个音之间的线和间；<code>caption(音, 文字)</code> 在音上方弹出说明；<code>play(范围)</code> 播放；<code>stop()</code> 停下，已经排好的音也马上停；<code>clear()</code>；<code>fit(最多占多大)</code> 区域放不下时告诉它能占的宽和高，给空值时恢复整张谱。</td></tr>
+          <tr><td>事件</td><td><code>noteTap</code>（第几个音、第几小节、音名、音高、装饰音）；<code>blankTap</code>；<code>countStep</code>（数到第几个，数线和间时还有一共几格）；<code>playStart</code>、<code>playEnd</code>。</td></tr>
+          <tr><td>接口</td><td>讲题里通过 <code>point</code>（亮起，可连调号一起）、<code>count</code>（数两个音之间的线和间）、<code>play</code>、<code>positions</code>。</td></tr>
           <tr><td>依赖</td><td>音符在钢琴组件（piano）上弹响，按下时的触感声由声音组件（sound）发出，两个都写在乐谱的 <code>component.json</code> 里，打开这一页时一起加载。乐谱只把音高交给弹它的乐器，不知道是钢琴还是别的乐器；作答框里填什么由作答组件管；颜色来自主题。</td></tr>
           <tr><td>谁决定排版</td><td>几张短谱排成一行还是一格一格，由流程决定；乐谱组件只管自己这一张：先按宽度换行，一个小节也放不下时整张缩小到刚好放下；区域给的高度放不下所有行时，只露出放得下的几整行，聚光的那一行在中间。</td></tr>
           <tr><td>出现在哪里</td><td>直接画在讲题和练习的画面上。</td></tr>
@@ -253,6 +266,20 @@ pre { margin: 8px 0 0; padding: 12px; background: var(--canvas); border-radius: 
     });
     window.demoRoom = room;
 
+    // Two notes a diminished fifth apart in B flat major, spaced out with
+    // invisible rests, as an interval lecture writes a part's two notes.
+    var STEPS = 'X:1\nM:none\nL:1/1\nK:Bb clef=bass\nx A,, x x E, x|';
+    var steps; steps = score(document.getElementById('steps-score'), { abc: STEPS, onEvent: function (ev) { log(ev); nameBubble(steps, ev); } });
+    var stepsCommands = {
+      count: function () { steps.clear(); steps.steps(0, 1); },
+      key: function () { steps.highlight([1]); steps.markKey(true); },
+      instant: function () { steps.clear(); steps.steps(0, 1, true); },
+      clear: function () { steps.clear(); }
+    };
+    document.querySelectorAll('[data-steps]').forEach(function (b) {
+      b.addEventListener('click', function () { stepsCommands[b.getAttribute('data-steps')](); });
+    });
+
     var minis = [];
     function mini(containerId, items) {
       var holder = document.getElementById(containerId);
@@ -317,7 +344,7 @@ pre { margin: 8px 0 0; padding: 12px; background: var(--canvas); border-radius: 
     window.addEventListener('resize', function () {
       if (window.innerWidth === lastW) return; lastW = window.innerWidth;
       clearTimeout(rt);
-      rt = setTimeout(function () { [main, room, trio].concat(minis).forEach(function (s) { s.stop(); s.build(); s.render(); }); }, 180);
+      rt = setTimeout(function () { [main, room, steps, trio].concat(minis).forEach(function (s) { s.stop(); s.build(); s.render(); }); }, 180);
     });
   }
 })();

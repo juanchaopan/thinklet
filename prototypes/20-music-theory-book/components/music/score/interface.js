@@ -2,16 +2,22 @@
    Score: its capability interfaces. Turns interface calls into the
    score's own commands and its events into interface events, and keeps
    what it shows as state. Its notes play on the piano component, and a
-   press on it sounds (sound). Notes in a highlight or a label are
-   counted within a bar: the bar the value names, else the bar last put
-   in the spotlight. The score's drawing scales with the width it is
+   press on it sounds (sound). Notes in a highlight, a label or a count
+   are counted within a bar: the bar the value names, else the bar last
+   put in the spotlight. The score's drawing scales with the width it is
    given (fluid), so it is not drawn again when it moves to a wider or
    narrower place. Given less room than its music (fit), it shows whole
    lines and keeps the line in focus in the middle (see score.js).
-   Interfaces: point, play, positions.
+   Interfaces: point, count, play, positions.
+     point.highlight {notes, key}  lights those notes, and the key
+                                   signatures when `key` is true
+     count.run {notes: [a, b]}     counts the lines and spaces from note
+                                   a to note b; settles when the last
+                                   number is up
    ============================================================ */
 (function () {
   var U = LessonComponents.util;
+  var SETTLE_MS = 700;
   // The note indices a value names: {notes: [..]}, or a list of those.
   function notesOf(v) {
     if (!v) return [];
@@ -23,8 +29,11 @@
     var self = this;
     this.host = host;
     Sound.pressable(host);
-    this.c = new Score(host, Object.assign({ mode: 'lecture', sound: Piano, onEvent: function (ev) { self.emit({ name: 'point.tap', raw: ev }); } }, input));
-    this.st = { spot: null, hl: null, labels: [] };
+    this.c = new Score(host, Object.assign({ mode: 'lecture', sound: Piano, onEvent: function (ev) {
+      if (ev.type === 'countStep') { if (self.counting && ev.n === ev.total) { var done = self.counting; self.counting = null; setTimeout(done, SETTLE_MS); } return; }
+      self.emit({ name: 'point.tap', raw: ev });
+    } }, input));
+    this.st = { spot: null, hl: null, key: false, labels: [], steps: null };
   }
   ScoreI.prototype = Object.create(LessonComponents.Base.prototype);
   // Indices in the score of the notes a value names within its bar.
@@ -33,28 +42,46 @@
     var inBar = this.c.notesOfBar(bar);
     return notesOf(v).map(function (i) { return inBar[i] && inBar[i].index; }).filter(function (i) { return i !== undefined; });
   };
-  ScoreI.prototype.call = function (name, v) {
-    var self = this;
+  ScoreI.prototype.call = function (name, v, ctx) {
+    var self = this, hurry = ctx && ctx.hurry;
     if (name === 'point.spotlight') { this.c.spotlight(v && v.bar ? v.bar : null); this.st.spot = v && v.bar || null; this.st.hl = null; return; }
-    if (name === 'point.highlight') { var idx = this.indices(v); this.c.highlight(idx); this.st.hl = idx; return; }
+    if (name === 'point.highlight') {
+      var idx = this.indices(v);
+      this.c.highlight(idx); this.st.hl = idx;
+      this.st.key = !!(v && v.key); this.c.markKey(this.st.key);
+      return;
+    }
     if (name === 'point.label') {
       U.arr(v).forEach(function (g) { var i = self.indices(g)[0]; if (i !== undefined) { self.c.label(i, g.label); self.st.labels.push([i, g.label]); } });
       return;
     }
     if (name === 'point.clear') { this.setState({}); return; }
+    if (name === 'count.run') {
+      var ab = this.indices(v);
+      if (ab.length < 2) return;
+      this.st.steps = [ab[0], ab[1]];
+      if (hurry) { this.c.steps(ab[0], ab[1], true); return; }
+      return new Promise(function (res) { self.counting = res; self.c.steps(ab[0], ab[1]); setTimeout(function () { if (self.counting === res) { self.counting = null; res(); } }, 20000); });
+    }
     if (name === 'positions.rect') { var r = this.host.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; }
     throw new Error('score: ' + name);
   };
   ScoreI.prototype.fit = function (view) { this.c.fit(view); };
-  ScoreI.prototype.stop = function () { if (this.c.stop) this.c.stop(); };
+  ScoreI.prototype.stop = function () {
+    if (this.c.stop) this.c.stop();
+    if (this.counting) { var r = this.counting; this.counting = null; r(); }
+  };
   ScoreI.prototype.getState = function () { return U.clone(this.st); };
   ScoreI.prototype.setState = function (s) {
     var self = this; s = s || {};
+    this.stop();
     this.c.clear();
     if (s.spot) this.c.spotlight(s.spot);
     if (s.hl) this.c.highlight(s.hl);
+    if (s.key) this.c.markKey(true);
     (s.labels || []).forEach(function (l) { self.c.label(l[0], l[1]); });
-    this.st = { spot: s.spot || null, hl: s.hl || null, labels: (s.labels || []).slice() };
+    if (s.steps) this.c.steps(s.steps[0], s.steps[1], true);
+    this.st = { spot: s.spot || null, hl: s.hl || null, key: !!s.key, labels: (s.labels || []).slice(), steps: s.steps || null };
   };
-  LessonComponents.register('score', { fluid: true, interfaces: ['point', 'play', 'positions'], create: function (h, i) { return new ScoreI(h, i); } });
+  LessonComponents.register('score', { fluid: true, interfaces: ['point', 'count', 'play', 'positions'], create: function (h, i) { return new ScoreI(h, i); } });
 })();
