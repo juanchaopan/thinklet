@@ -1,0 +1,112 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有三句话，每句话说的是谱上的一个音。",
+    "hash": "b0c92fd8f788ba15"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "我们要判断每句话对不对：先认清音级的名字，再在这个调的音级梯上数到那一级，和谱上的音比一比。先看 (a)。",
+    "hash": "fe66e3a372871239"
+  },
+  "parts-0-points-0-lines-choose-ask.mp3": {
+    "path": "parts.0.points.0.lines.choose.ask",
+    "text": "(a) 这句话对不对？",
+    "hash": "6845f79886223a15"
+  },
+  "parts-0-points-0-lines-choose-right.mp3": {
+    "path": "parts.0.points.0.lines.choose.right",
+    "text": "对了，A 就是降 B 小调的导音。",
+    "hash": "4393ee68711ede10"
+  },
+  "parts-0-points-0-lines-choose-hint.mp3": {
+    "path": "parts.0.points.0.lines.choose.hint",
+    "text": "数到第 7 级，别忘了小调的导音要升高。",
+    "hash": "1753636a8076af70"
+  },
+  "parts-0-points-0-lines-choose-demo.mp3": {
+    "path": "parts.0.points.0.lines.choose.demo",
+    "text": "我们一起来看：导音是 A，选“对”。",
+    "hash": "a32411ba21d779b3"
+  },
+  "parts-0-lines-card-open.mp3": {
+    "path": "parts.0.lines.card.open",
+    "text": "先认一认七个音级的名字：第 1 级主音，第 2 级上主音，第 3 级中音，第 4 级下属音，第 5 级属音，第 6 级下中音，第 7 级导音。",
+    "hash": "c6d23ff4af257e10"
+  },
+  "parts-0-lines-card-verdict.mp3": {
+    "path": "parts.0.lines.card.verdict",
+    "text": "导音是第 7 级。小调的导音要升高半音，和和声小调一样。",
+    "hash": "3df7e21767d15b20"
+  },
+  "parts-0-lines-degree-look.mp3": {
+    "path": "parts.0.lines.degree.look",
+    "text": "(a) 说的是降 B 小调的导音。降 B 小调有五个降号，从主音降 B 往上数，数到第 7 级。",
+    "hash": "74316d25404f8447"
+  },
+  "parts-0-lines-degree-verdict.mp3": {
+    "path": "parts.0.lines.degree.verdict",
+    "text": "第 7 级本来是降 A，小调的导音要升高半音，就是 A。谱上的音正是 A。",
+    "hash": "576d942db84e9d13"
+  },
+  "parts-1-points-0-lines-choose-ask.mp3": {
+    "path": "parts.1.points.0.lines.choose.ask",
+    "text": "(b) 这句话对不对？",
+    "hash": "e6d1275d36d70ccf"
+  },
+  "parts-1-points-0-lines-choose-right.mp3": {
+    "path": "parts.1.points.0.lines.choose.right",
+    "text": "对了，E 大调的下中音是升 C，不是 C。",
+    "hash": "b3ab281116647d18"
+  },
+  "parts-1-points-0-lines-choose-hint.mp3": {
+    "path": "parts.1.points.0.lines.choose.hint",
+    "text": "E 大调的调号里有升 C。",
+    "hash": "8043111a536cc9f6"
+  },
+  "parts-1-points-0-lines-choose-demo.mp3": {
+    "path": "parts.1.points.0.lines.choose.demo",
+    "text": "我们一起来看：下中音是升 C，谱上是 C，选“错”。",
+    "hash": "85c272db713f61e9"
+  },
+  "parts-1-lines-degree-look.mp3": {
+    "path": "parts.1.lines.degree.look",
+    "text": "(b) 说的是 E 大调的下中音，下中音是第 6 级。E 大调有四个升号，从 E 往上数六级。",
+    "hash": "7dba39127747723f"
+  },
+  "parts-1-lines-degree-verdict.mp3": {
+    "path": "parts.1.lines.degree.verdict",
+    "text": "第 6 级是升 C。谱上的音是 C，没有升号，对不上。",
+    "hash": "cc9cf888323ab8c1"
+  },
+  "parts-2-points-0-lines-choose-ask.mp3": {
+    "path": "parts.2.points.0.lines.choose.ask",
+    "text": "(c) 这句话对不对？",
+    "hash": "23d5c96b5c7250e6"
+  },
+  "parts-2-points-0-lines-choose-right.mp3": {
+    "path": "parts.2.points.0.lines.choose.right",
+    "text": "对了，升 G 就是升 C 小调的属音。",
+    "hash": "904ee3d213a62dac"
+  },
+  "parts-2-points-0-lines-choose-hint.mp3": {
+    "path": "parts.2.points.0.lines.choose.hint",
+    "text": "属音是第几级？升 C 小调的调号里有没有升 G？",
+    "hash": "a7d4d45764b8ab3d"
+  },
+  "parts-2-points-0-lines-choose-demo.mp3": {
+    "path": "parts.2.points.0.lines.choose.demo",
+    "text": "我们一起来看：属音是升 G，选“对”。",
+    "hash": "7d897190e4292fb9"
+  },
+  "parts-2-lines-degree-look.mp3": {
+    "path": "parts.2.lines.degree.look",
+    "text": "(c) 说的是升 C 小调的属音，属音是第 5 级。升 C 小调有四个升号，从升 C 往上数五级。",
+    "hash": "b6b0a0dc98ffdcd0"
+  },
+  "parts-2-lines-degree-verdict.mp3": {
+    "path": "parts.2.lines.degree.verdict",
+    "text": "第 5 级是升 G，谱上的音正是升 G。",
+    "hash": "90407093683f27dc"
+  }
+}

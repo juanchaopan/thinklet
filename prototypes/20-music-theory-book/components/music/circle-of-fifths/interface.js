@@ -9,7 +9,7 @@
    stage shows them in the lecture's language:
      words: { major, minor, none, sharps, flats }   sharps and flats
             hold {n} for the number, e.g. '{n} 个升号'
-   Interfaces: point, count, mask.
+   Interfaces: point, count, mask, set.
      point.highlight [key] | {keys: [key], pair: key}
                                 lights those keys and shows the first
                                 one's signature; with `pair`, frames that
@@ -25,6 +25,8 @@
      mask.hide / mask.reveal what
                                 'major', 'minor', 'counts', 'signature'
                                 or a list of keys
+     set.clef name              writes the hub's signature in another
+                                clef ('treble', 'bass', 'alto', 'tenor')
    ============================================================ */
 (function () {
   var U = LessonComponents.util;
@@ -64,7 +66,7 @@
     this.c = new Dial(host, Object.assign({}, input, { mode: 'lecture', sound: Piano, onEvent: function (ev) {
       if (ev.type === 'keyTap' || ev.type === 'hubTap') self.emit({ name: 'point.tap', raw: ev });
     } }));
-    this.st = { hl: null, spot: null, labels: {}, walk: null, masked: [] };
+    this.st = { hl: null, spot: null, labels: {}, walk: null, masked: [], clef: this.c.o.clef };
   }
   DialI.prototype = Object.create(LessonComponents.Base.prototype);
   DialI.prototype.light = function (v) {
@@ -86,7 +88,7 @@
     if (name === 'point.highlight') { this.st.hl = U.clone(v); this.light(v); return; }
     if (name === 'point.spotlight') { this.st.spot = v ? U.arr(v) : null; this.c.spotlight(this.st.spot); return; }
     if (name === 'point.label') { this.st.labels = Object.assign({}, v); this.c.label(this.st.labels); return; }
-    if (name === 'point.clear') { this.setState({}); return; }
+    if (name === 'point.clear') { this.setState({ clef: this.st.clef }); return; }
     if (name === 'count.run') {
       var a = sharps(this.c, v.from), b = sharps(this.c, v.to);
       this.st.walk = { from: v.from, to: v.to }; this.st.hl = null;
@@ -102,6 +104,7 @@
       if (on) this.c.mask(what); else this.c.reveal(what);
       return hurry || on ? null : U.sleep(500);
     }
+    if (name === 'set.clef') { this.st.clef = String(v); this.c.clef(this.st.clef); return hurry ? null : U.sleep(400); }
     throw new Error('circle-of-fifths: ' + name);
   };
   DialI.prototype.fit = function (view) { this.c.fit(view); };
@@ -114,12 +117,13 @@
     s = s || {};
     this.stop();
     this.c.clear();
+    if (s.clef && s.clef !== this.c.o.clef) this.c.clef(s.clef);
     if ((s.masked || []).length) this.c.mask(s.masked);
     if (s.walk) this.walked(s.walk);
     if (s.hl) this.light(s.hl);
     if (s.spot) this.c.spotlight(s.spot);
     if (s.labels && Object.keys(s.labels).length) this.c.label(s.labels);
-    this.st = { hl: s.hl || null, spot: s.spot || null, labels: Object.assign({}, s.labels), walk: s.walk || null, masked: (s.masked || []).slice() };
+    this.st = { hl: s.hl || null, spot: s.spot || null, labels: Object.assign({}, s.labels), walk: s.walk || null, masked: (s.masked || []).slice(), clef: this.c.o.clef };
   };
-  LessonComponents.register('circle-of-fifths', { interfaces: ['point', 'count', 'mask'], create: function (h, i) { return new DialI(h, i); } });
+  LessonComponents.register('circle-of-fifths', { interfaces: ['point', 'count', 'mask', 'set'], create: function (h, i) { return new DialI(h, i); } });
 })();

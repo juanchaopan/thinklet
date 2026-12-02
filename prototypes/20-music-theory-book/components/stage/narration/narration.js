@@ -35,15 +35,18 @@
 
    Its recordings: the input `folder` is the item's narration folder,
    whose manifest.json names, for each recording, the path of the value
-   it says and its words. prepare(input) downloads every recording there
-   and measures its length and its loudness envelope (the portrait's halo
-   follows it); a bar created for that folder uses what was prepared. A
-   line is said by that path. Each line plays through one
-   HTMLAudioElement, so a slower or faster speed keeps the pitch, and a
-   phone's silent switch does not mute it. Phones let such an element
-   play only after it has played inside a touch, so every touch, click
-   and key press readies spare elements with a silent clip, and a new
-   bar takes one of those.
+   it says and its words. The manifest may instead name one bundle that
+   holds every recording, each at its own bytes:
+     { bundle: file, lines: [{ path, text, at: [offset, length] }] }
+   so a folder is two files however many lines it has. prepare(input)
+   downloads every recording there and measures its length and its
+   loudness envelope (the portrait's halo follows it); a bar created for
+   that folder uses what was prepared. A line is said by that path. Each
+   line plays through one HTMLAudioElement, so a slower or faster speed
+   keeps the pitch, and a phone's silent switch does not mute it. Phones
+   let such an element play only after it has played inside a touch, so
+   every touch, click and key press readies spare elements with a silent
+   clip, and a new bar takes one of those.
 
    The glass, the round buttons, the easing and the press sound come
    from stage-glass (StageGlass, component.json needs it). Every colour
@@ -208,17 +211,18 @@ var NarrationBar = (function () {
     return out.map(function (x) { return top < 1e-4 ? 0 : Math.min(1, x / top); });
   }
 
-  // Downloads recordings ({id, text, url}) and measures each one's length
-  // and loudness.
+  // Downloads recordings ({id, text, url}, or {id, text, bytes} already
+  // in hand) and measures each one's length and loudness.
   function measure(lines, onProgress) {
     var C = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     var ctx = new C(1, 2, 44100);
     var done = 0;
     return Promise.all(lines.map(function (l) {
-      return fetch(l.url).then(function (r) {
+      var got = l.bytes ? Promise.resolve(l.bytes) : fetch(l.url).then(function (r) {
         if (!r.ok) throw new Error('narration ' + l.url + ' ' + r.status);
         return r.arrayBuffer();
-      }).then(function (buf) {
+      });
+      return got.then(function (buf) {
         var url = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
         return new Promise(function (res, rej) { ctx.decodeAudioData(buf.slice(0), res, rej); }).then(function (ab) {
           done++; if (onProgress) onProgress(done / lines.length, '旁白 ' + done + ' / ' + lines.length);
@@ -229,7 +233,7 @@ var NarrationBar = (function () {
   }
 
   // Every recording a narration folder's manifest names, measured once
-  // per folder.
+  // per folder: one file each, or every one cut from the folder's bundle.
   function prepare(input, onProgress) {
     var folder = input && input.folder;
     if (!folder) return Promise.resolve();
@@ -238,7 +242,13 @@ var NarrationBar = (function () {
       if (!r.ok) throw new Error('narration ' + folder + 'manifest.json ' + r.status);
       return r.json();
     }).then(function (m) {
-      return measure(Object.keys(m).map(function (file) { return { id: m[file].path, text: m[file].text, url: folder + file }; }), onProgress);
+      if (!m.bundle) return measure(Object.keys(m).map(function (file) { return { id: m[file].path, text: m[file].text, url: folder + file }; }), onProgress);
+      return fetch(folder + m.bundle).then(function (r) {
+        if (!r.ok) throw new Error('narration ' + folder + m.bundle + ' ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (all) {
+        return measure(m.lines.map(function (l) { return { id: l.path, text: l.text, bytes: all.slice(l.at[0], l.at[0] + l.at[1]) }; }), onProgress);
+      });
     });
     PREPARED[folder] = p;
     p.catch(function () { if (PREPARED[folder] === p) delete PREPARED[folder]; });

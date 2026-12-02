@@ -22,8 +22,14 @@
    no view, or one the grid fits, the grid comes back. A row of boxes
    under a score spans the score and is not changed by a view.
 
+   An option's part may be a short stave (abc). With `signs`, only the
+   accidentals of its notes are drawn, each at its note's line or space,
+   with no note heads and no ledger lines, and nothing sounds: a key
+   signature written out sign by sign, so a wrongly placed one can be
+   shown as an exam paper shows it.
+
    Inputs: shape ('list' | 'marks'), tag, prompt (parts), options
-   ([{id, parts: [{text} | {term} | {abc}], name}]), pick, boxes,
+   ([{id, parts: [{text} | {term} | {abc, signs}], name}]), pick, boxes,
    mode ('lecture' | 'practice'), tempo.
    Commands: select, strike, highlight, spotlight, label, caption,
    check, lock, place, set, play, stop, clear, fitView.
@@ -91,6 +97,8 @@ Choice.WORDS = { tick: 'ticked', cross: 'crossed' };
 Choice.ENTRANCES = ['tl-ch-draw', 'tl-ch-pop'];
 // The accidentals written in text, by how far each moves the note.
 Choice.ACCIDENTALS = { '♯': 1, '♭': -1, '♮': 0, '𝄪': 2, '𝄫': -2 };
+// What a stave of signs leaves out: the notes and their ledger lines.
+Choice.NOT_SIGNS = '.abcjs-notehead, .abcjs-ledger, .abcjs-stem, .abcjs-flag';
 
 Choice.esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 Choice.still = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
@@ -253,7 +261,7 @@ Choice.prototype.tile = function (op) {
   var body = el.querySelector('.tl-ch-body');
   this.staffs[op.id] = [];
   (op.parts || []).forEach(function (p) {
-    if (p.abc) { self.drawStaff(op.id, p.abc, body); return; }
+    if (p.abc) { self.drawStaff(op.id, p.abc, body, !!p.signs); return; }
     var s = document.createElement('span');
     s.className = p.term ? 'tl-ch-term' : 'tl-ch-text';
     s.innerHTML = Choice.inline(p.term || p.text || '');
@@ -366,15 +374,16 @@ Choice.prototype.placeMarks = function () {
 
 // Draws a part's ABC on a short stave cropped to what is drawn (clef, key
 // signature, notes; not the bare stave lines). Keeps the notes for
-// playback.
-Choice.prototype.drawStaff = function (id, abc, body) {
-  var holder = document.createElement('span'); holder.className = 'tl-ch-staff';
+// playback. A stave of signs keeps only its notes' accidentals.
+Choice.prototype.drawStaff = function (id, abc, body, signs) {
+  var holder = document.createElement('span'); holder.className = 'tl-ch-staff' + (signs ? ' tl-ch-signs' : '');
   body.appendChild(holder);
   var box = document.createElement('div');
   box.style.cssText = 'position:absolute;left:-9999px;top:0;width:700px;visibility:hidden';
   document.body.appendChild(box);
   var vis = ABCJS.renderAbc(box, Choice.tune(abc), { add_classes: true, staffwidth: 560, paddingleft: 0, paddingright: 0, paddingtop: 0, paddingbottom: 0 })[0];
   var svg = box.querySelector('svg');
+  if (signs) svg.querySelectorAll(Choice.NOT_SIGNS).forEach(function (e) { e.remove(); });
   var all = svg.getBBox(), right = 0;
   svg.querySelectorAll('path, text').forEach(function (p) {
     var c = ' ' + (p.getAttribute('class') || '') + ' ' + ((p.parentNode && p.parentNode.getAttribute && p.parentNode.getAttribute('class')) || '') + ' ';
@@ -387,7 +396,7 @@ Choice.prototype.drawStaff = function (id, abc, body) {
   svg.removeAttribute('style'); svg.setAttribute('aria-hidden', 'true');
   holder.appendChild(svg);
   box.remove();
-  this.staffs[id].push({ svg: svg, w: w, y0: y0, h: h, notes: this.collect(vis) });
+  this.staffs[id].push({ svg: svg, w: w, y0: y0, h: h, notes: signs ? [] : this.collect(vis) });
 };
 
 // The notes of a snippet in order with their onsets in whole notes and
@@ -598,9 +607,11 @@ Choice.prototype.tap = function (key, ev) {
   else if (this.o.pick <= 1) this.selected = [key];
   else { this.selected.push(key); while (this.selected.length > this.o.pick) this.selected.shift(); }
   this.apply(true);
-  if (on && this.audible() && this.staffs[key].length) { this.stop(); this.sound(key); }
+  if (on && this.audible() && this.hasNotes(key)) { this.stop(); this.sound(key); }
   this.emit('optionTap', { id: key, index: index, on: on, selected: this.selected.slice(), struck: false });
 };
+// Whether an option has notes to sound.
+Choice.prototype.hasNotes = function (id) { return (this.staffs[id] || []).some(function (st) { return st.notes.length > 0; }); };
 
 Choice.prototype.ripple = function (ev) {
   var rect = this.host.getBoundingClientRect(), r = document.createElement('div'); r.className = 'tl-ch-ripple';
@@ -715,7 +726,7 @@ Choice.prototype.caption = function (key, html) {
   this.placeCaption(true);
   this.centre();
 };
-Choice.prototype.play = function (id) { if (!this.audible() || !this.staffs[id] || !this.staffs[id].length) return; this.stop(); this.sound(id); };
+Choice.prototype.play = function (id) { if (!this.audible() || !this.hasNotes(id)) return; this.stop(); this.sound(id); };
 
 // Shows exactly this state with nothing moving, the way the choice stood
 // at the end of an act; used when the player steps back or forward or a

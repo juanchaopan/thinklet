@@ -1,0 +1,98 @@
+workflow: key-degrees
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  staff: score
+  card: fact-card
+  answer: choice
+params:
+  title: 半音阶的写法
+  prompt: 判断每句话对不对，圈出“对”或“错”。
+  prompt-gloss: Circle TRUE or FALSE for each statement.
+  narration: narration
+  material: |-
+    X:1
+    M:none
+    L:1/1
+    K:C
+    "^(a)"_E =E F ^F G _A =A _B =B c ^c d _e || [K:C clef=bass]"^(b)"_B, A, ^G, =G, _G, F, E, _E, D, _D, C, B,, _B,, |]
+  lines:
+    read.question: 这道题有两条半音阶：(a) 从降 E 往上走，(b) 从降 B 往下走。
+    read.ask: 半音阶每一步都是半音，一共十二步。我们要判断每一条是不是写对了。先看写半音阶的规矩。
+  parts:
+    - kind: chromatic
+      tag: (a)
+      staff: |-
+        X:1
+        M:none
+        L:1/1
+        K:C
+        _E =E F ^F G _A =A _B =B c ^c d _e |]
+      card:
+        entry: t
+        entries:
+          t:
+            head: 半音阶的写法
+            tag: 三条规矩
+            rows:
+              - { field: steps, label: 每一步, text: 都是半音，一共十二步 }
+              - { field: letters, label: 字母, text: 同一个字母最多用两种写法 }
+              - { field: ends, label: 两头, text: 第一个音和最后一个音写法一样 }
+              - { field: cancel, label: 还原, text: 同一小节里，前面的升降号要用还原号取消 }
+      card-at: [steps, letters, ends]
+      points:
+        - options:
+            shape: list
+            tag: (a)
+            prompt: [{ text: 这是一条写对了的、从降 E 开始的半音阶。 }, { term: This is a correctly written chromatic scale beginning on E♭. }]
+            options: &truth
+              - { id: T, parts: [{ text: 对 }, { term: TRUE }], name: 对 }
+              - { id: F, parts: [{ text: 错 }, { term: FALSE }], name: 错 }
+          answer: [T]
+          lines:
+            choose.ask: (a) 这句话对不对？
+            choose.right: 对了，这条半音阶写对了。
+            choose.hint: 三条规矩一条一条地对：每一步是不是半音？有没有字母用了三种写法？开头和结尾一样吗？
+            choose.demo: 我们一起来看：三条都对上了，选“对”。
+          conclusions:
+            answer: { parts: [{ text: (a) }, { op: '→' }, { text: 对 }], from: [check], final: true }
+      lines:
+        card.open: 写半音阶有三条规矩：每一步都是半音；同一个字母最多用两种写法；第一个音和最后一个音写法一样。
+        card.verdict: 还有一条：同一小节里，前面写过升降号的音，再出现时要用还原号取消。
+        check.steps: 先看每一步：降 E、E、F、升 F、G、降 A、A……每一步都是一个半音，一共十二步。
+        check.letters: 再看字母：E 用了降 E 和 E 两种，F、A、B、C 也各用两种，没有一个字母用了三种。
+        check.ends: 第一个音是降 E，最后一个音也是降 E，写法一样。三条都对上了。
+      conclusions:
+        card: { parts: [{ text: 半音 }, { op: '+' }, { text: 字母最多两种 }, { op: '+' }, { text: 两头一样 }] }
+        check: { parts: [{ text: 三条都对上 }, { op: '→' }, { text: 写对了 }], from: [card] }
+
+    - kind: chromatic
+      tag: (b)
+      staff: |-
+        X:1
+        M:none
+        L:1/1
+        K:C clef=bass
+        _B, A, ^G, =G, _G, F, E, _E, D, _D, C, B,, _B,, |]
+      spot: [{ bar: 1, notes: [2, 3, 4] }]
+      points:
+        - options:
+            shape: list
+            tag: (b)
+            prompt: [{ text: 这是一条写对了的、从降 B 开始的下行半音阶。 }, { term: This is a correctly written descending chromatic scale beginning on B♭. }]
+            options: *truth
+          answer: [F]
+          lines:
+            choose.ask: (b) 这句话对不对？
+            choose.right: 对了，G 用了三种写法，所以写错了。
+            choose.hint: 看看哪个字母用了三种写法。
+            choose.demo: 我们一起来看：G 用了三种写法，选“错”。
+          conclusions:
+            answer: { parts: [{ text: (b) }, { op: '→' }, { text: 错 }], from: [check], final: true }
+      lines:
+        check.steps: (b) 从降 B 往下走：降 B、A、升 G、G、降 G……每一步都是半音，这一条没问题。
+        check.letters: 再看字母：G 用了升 G、G、降 G 三种写法，超过了两种。
+        check.ends: 开头和结尾都是降 B，这一条没问题。可是字母那一条没对上。
+      conclusions:
+        check: { parts: [{ text: G 写了三种 }, { op: '→' }, { text: 写错了 }] }

@@ -20,7 +20,17 @@ units:
     practices: []
   - lecture: clef-octaves
     practices: []
+  - lecture: key-signatures
+    practices: []
+  - lecture: melody-keys
+    practices: []
   - lecture: complete-scale
+    practices: []
+  - lecture: minor-clefs
+    practices: []
+  - lecture: chromatic-scales
+    practices: []
+  - lecture: degree-names
     practices: []
   - lecture: interval-names
     practices: []

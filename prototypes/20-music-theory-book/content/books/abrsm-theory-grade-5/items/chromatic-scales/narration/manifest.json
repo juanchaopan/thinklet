@@ -1,0 +1,92 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有两条半音阶：(a) 从降 E 往上走，(b) 从降 B 往下走。",
+    "hash": "9e98cef6261b587c"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "半音阶每一步都是半音，一共十二步。我们要判断每一条是不是写对了。先看写半音阶的规矩。",
+    "hash": "5b496359eff23911"
+  },
+  "parts-0-points-0-lines-choose-ask.mp3": {
+    "path": "parts.0.points.0.lines.choose.ask",
+    "text": "(a) 这句话对不对？",
+    "hash": "6845f79886223a15"
+  },
+  "parts-0-points-0-lines-choose-right.mp3": {
+    "path": "parts.0.points.0.lines.choose.right",
+    "text": "对了，这条半音阶写对了。",
+    "hash": "549f55238872575a"
+  },
+  "parts-0-points-0-lines-choose-hint.mp3": {
+    "path": "parts.0.points.0.lines.choose.hint",
+    "text": "三条规矩一条一条地对：每一步是不是半音？有没有字母用了三种写法？开头和结尾一样吗？",
+    "hash": "33abd1ca61fe1a11"
+  },
+  "parts-0-points-0-lines-choose-demo.mp3": {
+    "path": "parts.0.points.0.lines.choose.demo",
+    "text": "我们一起来看：三条都对上了，选“对”。",
+    "hash": "a1e076d1dfc247a2"
+  },
+  "parts-0-lines-card-open.mp3": {
+    "path": "parts.0.lines.card.open",
+    "text": "写半音阶有三条规矩：每一步都是半音；同一个字母最多用两种写法；第一个音和最后一个音写法一样。",
+    "hash": "9c3da4f78f9a75d7"
+  },
+  "parts-0-lines-card-verdict.mp3": {
+    "path": "parts.0.lines.card.verdict",
+    "text": "还有一条：同一小节里，前面写过升降号的音，再出现时要用还原号取消。",
+    "hash": "618c96f6462b15ad"
+  },
+  "parts-0-lines-check-steps.mp3": {
+    "path": "parts.0.lines.check.steps",
+    "text": "先看每一步：降 E、E、F、升 F、G、降 A、A……每一步都是一个半音，一共十二步。",
+    "hash": "095832ce62004b9e"
+  },
+  "parts-0-lines-check-letters.mp3": {
+    "path": "parts.0.lines.check.letters",
+    "text": "再看字母：E 用了降 E 和 E 两种，F、A、B、C 也各用两种，没有一个字母用了三种。",
+    "hash": "142d09a46ae6c936"
+  },
+  "parts-0-lines-check-ends.mp3": {
+    "path": "parts.0.lines.check.ends",
+    "text": "第一个音是降 E，最后一个音也是降 E，写法一样。三条都对上了。",
+    "hash": "9f9d1c0352f34821"
+  },
+  "parts-1-points-0-lines-choose-ask.mp3": {
+    "path": "parts.1.points.0.lines.choose.ask",
+    "text": "(b) 这句话对不对？",
+    "hash": "e6d1275d36d70ccf"
+  },
+  "parts-1-points-0-lines-choose-right.mp3": {
+    "path": "parts.1.points.0.lines.choose.right",
+    "text": "对了，G 用了三种写法，所以写错了。",
+    "hash": "d5530f8f25a4b9b4"
+  },
+  "parts-1-points-0-lines-choose-hint.mp3": {
+    "path": "parts.1.points.0.lines.choose.hint",
+    "text": "看看哪个字母用了三种写法。",
+    "hash": "f97ee1d961721133"
+  },
+  "parts-1-points-0-lines-choose-demo.mp3": {
+    "path": "parts.1.points.0.lines.choose.demo",
+    "text": "我们一起来看：G 用了三种写法，选“错”。",
+    "hash": "09605e4fdbbd6587"
+  },
+  "parts-1-lines-check-steps.mp3": {
+    "path": "parts.1.lines.check.steps",
+    "text": "(b) 从降 B 往下走：降 B、A、升 G、G、降 G……每一步都是半音，这一条没问题。",
+    "hash": "a98d77ba2c8d5720"
+  },
+  "parts-1-lines-check-letters.mp3": {
+    "path": "parts.1.lines.check.letters",
+    "text": "再看字母：G 用了升 G、G、降 G 三种写法，超过了两种。",
+    "hash": "60917fb54f6e3be8"
+  },
+  "parts-1-lines-check-ends.mp3": {
+    "path": "parts.1.lines.check.ends",
+    "text": "开头和结尾都是降 B，这一条没问题。可是字母那一条没对上。",
+    "hash": "4eaaa9434c57c0db"
+  }
+}

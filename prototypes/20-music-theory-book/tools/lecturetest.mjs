@@ -39,7 +39,9 @@
 // written ('C3', 'F#4'): a tap on its line or space, then its accidental
 // key when it has one. An option struck out while the options are
 // checked cannot be ticked, so a question whose wrong options are all
-// struck first has no wrong turn.
+// struck first has no wrong turn. A conclusion is tapped at the first
+// stop from `tap` on where the board holds one that is not a blank; a
+// turn asked again after a replay gives the script's last answers.
 // Usage: node lecturetest.mjs <width> <out dir> [item name] [height]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -69,7 +71,12 @@ const SCRIPTS = {
   'enharmonics': { turns: [['Dbb'], ['Ebb']], wrong: false, back: 2, tap: 5, skip: null, fold: true, menu: 1 },
   'transposing-instruments': { turns: [['tick'], ['tick'], ['cross', 'cross'], ['cross'], ['cross']], wrong: true, back: null, tap: 4, skip: null, fold: false, menu: 1, marks: true },
   'clef-octaves': { turns: [['T'], ['F'], ['T', 'T']], wrong: true, back: 2, tap: null, skip: null, fold: true, menu: 1 },
+  'key-signatures': { turns: [['alto'], ['bass']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
+  'melody-keys': { turns: [['Amaj'], ['Gmin']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
   'complete-scale': { turns: [['E'], ['Fx']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
+  'minor-clefs': { turns: [['alto'], ['treble']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
+  'chromatic-scales': { turns: [['F', 'T'], ['T', 'T']], wrong: true, back: 2, tap: 4, skip: null, fold: true, menu: 1 },
+  'degree-names': { turns: [['T'], ['T', 'T'], ['F', 'T']], wrong: true, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
   'interval-names': { turns: [['m6'], ['d5'], ['P12']], wrong: false, back: 3, tap: 6, skip: null, fold: true, menu: 2 },
   'write-intervals': { turns: [['E5'], ['D3', 'C3'], ['G5']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2, pad: true },
   'count-demo': { turns: [['5', '4'], ['6']], wrong: true, back: null, tap: null, skip: '读题', fold: false, menu: 1 }
@@ -308,7 +315,7 @@ async function runOne(name) {
         triedBox[box] = n + 1;
         value = tries[Math.min(n, tries.length - 1)];
       } else {
-        const tries = script.turns[turn] || [];
+        const tries = script.turns[Math.min(turn, script.turns.length - 1)] || [];
         value = tries[Math.min(attempt, tries.length - 1)];
         attempt++;
       }
@@ -348,10 +355,10 @@ async function runOne(name) {
         if ((await tr()).filter((x) => x.startsWith('scene|')).length <= before) fails.push('上一幕 did not replay a scene');
         continue;
       }
-      if (script.tap && !tapped && stops === script.tap) {
+      if (script.tap && !tapped && stops >= script.tap && (await held(page)).length) {
         tapped = true;
         const before = (await tr()).filter((x) => x.startsWith('scene|')).length;
-        const slip = await page.evaluate(() => { const s = window.lxEngine.inst.board.c, first = s.order[0]; s.focus(first); return first; });
+        const slip = await page.evaluate(() => { const s = window.lxEngine.inst.board.c, first = s.reached()[0]; s.focus(first); return first; });
         await page.waitForTimeout(900);
         const at = await page.$eval(`.tl-cs-slip[data-id="${slip}"]`, (e) => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
         await page.mouse.click(at[0], at[1]);
@@ -396,6 +403,7 @@ async function runOne(name) {
   if (script.back && !kinds('nav').some((n) => n.startsWith('回到上一幕'))) fails.push('上一幕 was not pressed');
   if (script.skip && !kinds('scene').some((n) => n.includes('跳过'))) fails.push('no scene was skipped');
   if (script.menu && !menuChecked) fails.push('the question menu was not tried');
+  if (script.tap && !tapped) fails.push('no conclusion was tapped');
   const flights = kinds('call').filter((c) => c.includes('飞过来'));
   if (!flights.length) fails.push('no conclusion flew to the board');
   const folds = kinds('call').filter((c) => c.includes('下台：飞向'));

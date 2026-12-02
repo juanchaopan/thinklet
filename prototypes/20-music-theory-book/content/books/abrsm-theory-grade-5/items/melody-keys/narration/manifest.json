@@ -1,0 +1,212 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有两段旋律，前面都没有调号，升降号写在音的前面。",
+    "hash": "0f38443186a8236b"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "我们要给每段旋律选出它的调。办法是：先找出临时记号，看它们是哪个调的调号；再看有没有小调的导音，分清是大调还是它的关系小调。先看 (a)。",
+    "hash": "0bb407c0adaf23fd"
+  },
+  "parts-0-points-0-items-0-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.0.lines.item.look",
+    "text": "第一个，A 大调。",
+    "hash": "ae62b11019378a93"
+  },
+  "parts-0-points-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.0.lines.item.verdict",
+    "text": "三个升号，没有升 E，最后落在 A 上，对上了。",
+    "hash": "54b0ef9e23d7864d"
+  },
+  "parts-0-points-0-items-1-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.1.lines.item.look",
+    "text": "第二个，升 F 小调。",
+    "hash": "80f2c0d3eebde507"
+  },
+  "parts-0-points-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.1.lines.item.verdict",
+    "text": "调号一样，可是升 F 小调要有升高的导音升 E，旋律里没有，也没有落在升 F 上。不对。",
+    "hash": "16d7f88b857b790b"
+  },
+  "parts-0-points-0-items-2-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.2.lines.item.look",
+    "text": "第三个，E 大调。",
+    "hash": "53f2b30ebe187207"
+  },
+  "parts-0-points-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.2.lines.item.verdict",
+    "text": "E 大调有四个升号，比这里多一个升 D；旋律也没有落在 E 上。不对。",
+    "hash": "5bd9ee436fa9372b"
+  },
+  "parts-0-points-0-items-3-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.3.lines.item.look",
+    "text": "第四个，D 大调。",
+    "hash": "5d2d6c8628793c83"
+  },
+  "parts-0-points-0-items-3-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.3.lines.item.verdict",
+    "text": "D 大调只有两个升号，没有升 G，可旋律里有升 G。不对。",
+    "hash": "239db5491f93b618"
+  },
+  "parts-0-points-0-lines-choose-ask.mp3": {
+    "path": "parts.0.points.0.lines.choose.ask",
+    "text": "请你选：(a) 是什么调？",
+    "hash": "628132d0d3a244da"
+  },
+  "parts-0-points-0-lines-choose-right.mp3": {
+    "path": "parts.0.points.0.lines.choose.right",
+    "text": "对了，是 A 大调。",
+    "hash": "cb12a585b0da1736"
+  },
+  "parts-0-points-0-lines-choose-hint.mp3": {
+    "path": "parts.0.points.0.lines.choose.hint",
+    "text": "三个升号是哪个调的调号？旋律里有没有小调的导音？",
+    "hash": "5a418920b7ec5ee2"
+  },
+  "parts-0-points-0-lines-choose-demo.mp3": {
+    "path": "parts.0.points.0.lines.choose.demo",
+    "text": "我们一起来看，是 A 大调。",
+    "hash": "8997d8d22999e393"
+  },
+  "parts-0-lines-marks-look.mp3": {
+    "path": "parts.0.lines.marks.look",
+    "text": "(a) 高音谱号，没有调号。先把旋律里的临时记号找出来。",
+    "hash": "274c524cb6c4c9da"
+  },
+  "parts-0-lines-marks-verdict.mp3": {
+    "path": "parts.0.lines.marks.verdict",
+    "text": "一共有三种升号：升 F、升 C、升 G。",
+    "hash": "df659cc09a1cb473"
+  },
+  "parts-0-lines-key-open.mp3": {
+    "path": "parts.0.lines.key.open",
+    "text": "三个升号按顺序正好是 F、C、G，是一个调号。哪个调有三个升号？",
+    "hash": "5751ebc3ee29572d"
+  },
+  "parts-0-lines-key-walk.mp3": {
+    "path": "parts.0.lines.key.walk",
+    "text": "从 C 大调顺时针走：G、D、A，三格，三个升号是 A 大调。",
+    "hash": "93882943c7f43e89"
+  },
+  "parts-0-lines-key-pair.mp3": {
+    "path": "parts.0.lines.key.pair",
+    "text": "它的关系小调是升 F 小调，也用三个升号。",
+    "hash": "284270cd756faeef"
+  },
+  "parts-0-lines-key-verdict.mp3": {
+    "path": "parts.0.lines.key.verdict",
+    "text": "所以是 A 大调，或者升 F 小调。",
+    "hash": "ac2ff77292fde546"
+  },
+  "parts-0-lines-leading-look.mp3": {
+    "path": "parts.0.lines.leading.look",
+    "text": "要分清大调还是小调，看小调的导音。升 F 和声小调的第 7 级要升高，是升 E。",
+    "hash": "8c9641be8ab15e04"
+  },
+  "parts-0-lines-leading-verdict.mp3": {
+    "path": "parts.0.lines.leading.verdict",
+    "text": "旋律里没有升 E，最后又落在 A 上，所以是 A 大调。",
+    "hash": "4e475b1afa40591c"
+  },
+  "parts-1-points-0-items-0-lines-item-look.mp3": {
+    "path": "parts.1.points.0.items.0.lines.item.look",
+    "text": "第一个，G 小调。",
+    "hash": "20a73ad89fef4ac6"
+  },
+  "parts-1-points-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.1.points.0.items.0.lines.item.verdict",
+    "text": "两个降号，有升高的导音升 F，最后落在 G 上，对上了。",
+    "hash": "5ecd01f33b6b0a93"
+  },
+  "parts-1-points-0-items-1-lines-item-look.mp3": {
+    "path": "parts.1.points.0.items.1.lines.item.look",
+    "text": "第二个，降 B 大调。",
+    "hash": "6c5acb9c42ec1f4f"
+  },
+  "parts-1-points-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.1.points.0.items.1.lines.item.verdict",
+    "text": "调号一样，可是降 B 大调里没有升 F；升 F 是 G 小调的导音。不对。",
+    "hash": "69b8b7c4baed0627"
+  },
+  "parts-1-points-0-items-2-lines-item-look.mp3": {
+    "path": "parts.1.points.0.items.2.lines.item.look",
+    "text": "第三个，D 小调。",
+    "hash": "a3a2dd054c63d1b9"
+  },
+  "parts-1-points-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.1.points.0.items.2.lines.item.verdict",
+    "text": "D 小调只有一个降号，没有降 E，可旋律里有降 E。不对。",
+    "hash": "af26a8b91e46a289"
+  },
+  "parts-1-points-0-items-3-lines-item-look.mp3": {
+    "path": "parts.1.points.0.items.3.lines.item.look",
+    "text": "第四个，降 E 大调。",
+    "hash": "718d591c7fa626d5"
+  },
+  "parts-1-points-0-items-3-lines-item-verdict.mp3": {
+    "path": "parts.1.points.0.items.3.lines.item.verdict",
+    "text": "降 E 大调有三个降号，要有降 A，也不会有升 F。不对。",
+    "hash": "3fd80461c252c8d2"
+  },
+  "parts-1-points-0-lines-choose-ask.mp3": {
+    "path": "parts.1.points.0.lines.choose.ask",
+    "text": "请你选：(b) 是什么调？",
+    "hash": "cd265f5eef2d0285"
+  },
+  "parts-1-points-0-lines-choose-right.mp3": {
+    "path": "parts.1.points.0.lines.choose.right",
+    "text": "对了，是 G 小调。",
+    "hash": "e88aa2e55f7766d4"
+  },
+  "parts-1-points-0-lines-choose-hint.mp3": {
+    "path": "parts.1.points.0.lines.choose.hint",
+    "text": "两个降号是哪两个调的调号？升 F 是谁的导音？",
+    "hash": "fd3f75058eb6b0be"
+  },
+  "parts-1-points-0-lines-choose-demo.mp3": {
+    "path": "parts.1.points.0.lines.choose.demo",
+    "text": "我们一起来看，是 G 小调。",
+    "hash": "13e0ad48764d1da4"
+  },
+  "parts-1-lines-marks-look.mp3": {
+    "path": "parts.1.lines.marks.look",
+    "text": "(b) 低音谱号，也没有调号。找临时记号。",
+    "hash": "3f129bb8fb1b1a64"
+  },
+  "parts-1-lines-marks-verdict.mp3": {
+    "path": "parts.1.lines.marks.verdict",
+    "text": "有降 B、降 E，还有一个升 F。",
+    "hash": "3c55203ef2021119"
+  },
+  "parts-1-lines-key-open.mp3": {
+    "path": "parts.1.lines.key.open",
+    "text": "降 B 和降 E 按顺序是两个降号，是一个调号。升 F 先放一放。",
+    "hash": "2e1de90f67ce213c"
+  },
+  "parts-1-lines-key-walk.mp3": {
+    "path": "parts.1.lines.key.walk",
+    "text": "从 C 大调逆时针走：F、降 B，两格，两个降号是降 B 大调。",
+    "hash": "907d748ba91424f9"
+  },
+  "parts-1-lines-key-pair.mp3": {
+    "path": "parts.1.lines.key.pair",
+    "text": "它的关系小调是 G 小调。",
+    "hash": "f27d919f0c7efb29"
+  },
+  "parts-1-lines-key-verdict.mp3": {
+    "path": "parts.1.lines.key.verdict",
+    "text": "所以是降 B 大调，或者 G 小调。",
+    "hash": "0b1cfddc89c01d7b"
+  },
+  "parts-1-lines-leading-look.mp3": {
+    "path": "parts.1.lines.leading.look",
+    "text": "G 和声小调的第 7 级要升高，是升 F。",
+    "hash": "27bdc9adde5e14e8"
+  },
+  "parts-1-lines-leading-verdict.mp3": {
+    "path": "parts.1.lines.leading.verdict",
+    "text": "旋律里正好有升 F，最后又落在 G 上，所以是 G 小调。",
+    "hash": "3a25a1b0bff6af06"
+  }
+}

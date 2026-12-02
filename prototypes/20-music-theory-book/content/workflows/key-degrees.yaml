@@ -1,7 +1,8 @@
 summary: >-
   定调找音级：先定调，再找音级。定调是在五度圈上看这个调有几个升降号、是哪几个，小调和它的关系大调用同一个调号；
   找音级是把音阶排成一架音级梯，每一级的高低按半音画，全音和半音一眼看得出，再在梯子上找到要的那一级，
-  小调的变化音（和声小调升高第 7 级）也在梯子上挪。一道题先读题，再一部分一部分地讲；每一部分的种类决定它走哪几幕。
+  小调的变化音（和声小调升高第 7 级，旋律小调上行升高第 6、7 级）也在梯子上挪。调号的写法、判断调性、补全音阶、
+  选谱号成小调、半音阶、音级名称都从这两步出发。一道题先读题，再一部分一部分地讲；每一部分的种类决定它走哪几幕。
 
 # Formal parameters: what an item using this workflow passes in.
 params:
@@ -9,7 +10,7 @@ params:
   prompt: { type: text, note: 题干 }
   prompt-gloss: { type: text, note: 原卷上题干的英文 }
   narration: { type: folder, required: true, note: 这道题的录音文件夹 }
-  material: { type: abc, note: 题目上印的谱，整道题都在台上 }
+  material: { type: abc, note: 题目上印的谱，读题时看，也是一些部分的主角 }
   lines: { type: map, of: speech, required: true, note: 读题时说的话，键是 read.question、read.ask }
   parts:
     type: list
@@ -17,41 +18,55 @@ params:
     note: 题目分成的几部分，一部分一部分地讲
     each:
       kind:
-        type: { oneOf: [complete] }
+        type: { oneOf: [complete, signature, melody, clef, chromatic, degree] }
         required: true
-        note: complete 补全音阶：音阶里空了几个音（X、Y），每个空各从几个音里选一个
+        note: >-
+          complete 补全音阶，每个空各选一个音；signature 调号的写法，从几个谱号里写的调号选出写对的；
+          melody 判断调性，没有调号的旋律从几个调名里选；clef 选谱号，给不带谱号的音阶选谱号成为小调；
+          chromatic 半音阶的写法，判断一句话对不对；degree 音级名称，判断一句话对不对
       tag: { type: text, note: 这一部分的标号，例如 (a)；只有一部分时不写 }
-      dial: { type: input, required: { $kind: [complete] }, note: '五度圈的参数：key 是开始时选中的调，clef 是中间那行谱的谱号' }
-      walk: { type: map, required: { $kind: [complete] }, note: '在五度圈上从哪个调走到哪个调：{ from, to }，一步一个五度' }
+      dial: { type: input, required: { $kind: [complete, signature, melody] }, note: '五度圈的参数：key 是开始时选中的调，clef 是中间那行谱的谱号' }
+      walk: { type: map, required: { $kind: [complete, signature, melody] }, note: '在五度圈上从哪个调走到哪个调：{ from, to }，一步一个五度' }
       pair: { type: map, note: '五度圈上框起来的一对关系大小调：{ pair: 调 }' }
-      ladder: { type: input, required: { $kind: [complete] }, note: '音级梯的参数：tonic 主音，scale 先排成哪一种音阶，mask 一开始遮住哪几级的音名' }
-      letters: { type: map, required: { $kind: [complete] }, note: '在音级梯上从第几级数到第几级：{ from, to }' }
+      ladder: { type: input, required: { $kind: [complete, melody, degree] }, note: '音级梯的参数：tonic 主音，scale 先排成哪一种音阶，mask 一开始遮住哪几级的音名' }
+      letters: { type: map, required: { $kind: [complete, degree] }, note: '在音级梯上从第几级数到第几级：{ from, to }' }
+      at: { type: list, note: 音级梯上要找的那一级，数完以后亮起 }
       points-at: { type: map, note: 音级梯上标出空着的那几级，键是级数，值是标的字（X、Y） }
       letters-reveal: { type: map, note: '数完字母以后揭开的音名：{ name: [级数] }' }
       form-reveal: { type: map, note: '讲小调的变化音前揭开的音名：{ name: [级数] }' }
       form-at: { type: list, note: 讲小调的变化音时亮起的几级 }
       form: { type: map, note: '小调要变成的那一种：{ scale: harmonic minor }；自然小调本身就是答案时不写' }
+      staff: { type: abc, required: { $kind: [melody, clef, chromatic, degree] }, note: 这一部分自己的谱：一段旋律、一条音阶或一个音 }
+      spot: { type: spot, required: { $kind: [melody] }, note: '谱上亮起的音，可以是几个小节里的：[{ bar, notes }]' }
+      leading-at: { type: list, note: 讲导音时音级梯上亮起的几级 }
+      leading-spot: { type: spot, note: 讲导音时谱上亮起的音 }
+      card: { type: input, required: { $kind: [signature] }, note: 这一部分弹出的说明卡，例如调号的写法、小调音阶的样子、半音阶的写法、音级的名称 }
+      card-at: { type: list, note: 说明卡里亮起的几行 }
       points:
         type: list
-        required: { $kind: [complete] }
-        note: 空着的几个音，一个一个地选
+        required: true
+        note: 这一部分要答的地方：补全音阶是每个空，别的种类只有一处
         each:
-          tag: { type: text, required: true, note: 这个空的标号，例如 X }
-          at: { type: list, required: true, note: 这个空在音级梯上是第几级 }
+          tag: { type: text, note: 这个空的标号，例如 X；只有一处时不写 }
+          at: { type: list, note: 这个空在音级梯上是第几级 }
           options: { type: answer-input, required: true, note: 作答组件拿到的参数 }
           items:
             type: list
-            required: true
-            note: 选项，一项一项地对
+            note: 选项，一项一项地对；判断对错的不写
             each:
               id: { type: text, required: true }
               fits: { type: boolean, required: true, note: 这一项对不对 }
+              clef: { type: text, note: 对这一项时五度圈中间那行谱换成的谱号 }
+              staff: { type: abc, note: 对这一项时台上的谱，例如放上这个谱号以后的音阶 }
+              ladder: { type: input, note: 对这一项时的音级梯，例如这个谱号读出来的小调 }
+              at: { type: list, note: 对这一项时音级梯上亮起的几级，例如对不上的那一级 }
+              spot: { type: spot, note: 对这一项时谱上亮起的音 }
               lines: { type: map, of: speech }
-          answer: { type: answers, required: true, note: 这个空算对的答案 }
+          answer: { type: answers, required: true, note: 这里算对的答案 }
           lines: { type: map, of: speech, required: true }
           conclusions: { type: map, of: conclusion, required: true }
-      lines: { type: map, of: speech, required: true }
-      conclusions: { type: map, of: conclusion, required: true }
+      lines: { type: map, of: speech }
+      conclusions: { type: map, of: conclusion }
 
 # Component placeholders: the interfaces each needs, a default component
 # where every item uses the same one, and where its inputs come from. The
@@ -71,14 +86,18 @@ controls:
   replay: { needs: [restart], component: replay }
   board: { needs: [conclude], uses: [positions], inputs: { items: $paths.conclusion } }
   material: { needs: [point], uses: [play, positions], inputs: { abc: $material } }
+  staff: { needs: [point], uses: [positions], inputs: { abc: $part.staff } }
+  view: { needs: [point], uses: [positions], inputs: { abc: $entry.staff } }
   dial:
     needs: [point, count]
-    uses: [mask]
+    uses: [mask, set]
     inputs:
       key: $part.dial.key
       clef: $part.dial.clef
       words: { major: 大调, minor: 关系小调, none: 没有升降号, sharps: '{n} 个升号', flats: '{n} 个降号' }
   ladder: { needs: [point, count, mask, set], uses: [play], inputs: $part.ladder }
+  scale: { needs: [point], inputs: $entry.ladder }
+  card: { needs: [point], inputs: $part.card }
   answer: { needs: [answer, point], uses: [strike, positions], inputs: $point.options }
 
 screens:
@@ -101,20 +120,21 @@ layouts:
       close: close
     # Region settings every variant shares; a variant may change them.
     # Regions are painted in the order written here, each over those
-    # before it: the question text unfolding under the title over the
-    # stage, the question list over all.
-    # The middle is a container: the question's score and the answer in
-    # a column, each drawn at its own region's width and all scaled by
-    # one factor. The dial or the ladder (side) stands tall: beside the
-    # middle where the screen is wide, in the middle's column where it is
-    # upright. The dock and the exits are containers that are not scaled:
-    # one region per button. The board shows nothing until a part starts
-    # on its first conclusion.
+    # before it: the card over the middle, the question text unfolding
+    # under the title over the stage, the question list over all.
+    # The middle is a container: the score and the answer in a column,
+    # each drawn at its own region's width and all scaled by one factor.
+    # The dial or the ladder (side) stands tall: beside the middle where
+    # the screen is wide, in the middle's column where it is upright. The
+    # dock and the exits are containers that are not scaled: one region
+    # per button. The board shows nothing until a part starts on its
+    # first conclusion.
     regions:
       parts: { align: start }
       board: { fit: fill }
       main: { regions: [lead, match, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.6], overflow: wheel }
       side: { fit: contain, width: 460, zoom: [0.5, 1.4] }
+      pop: { over: main, fit: contain, width: 520, zoom: [0.6, 1] }
       title: { align: center }
       dock: { regions: [prev, narrator, next, replay], flow: row, grow: narrator, maxWidth: 1100 }
       exits: { regions: [menu, close], flow: row, align: end }
@@ -151,7 +171,7 @@ layouts:
           main: { zoom: [0.5, 1.2] }
       # A tablet upright: the board is a row across the top, there only
       # while it holds something; the dial or ladder joins the middle's
-      # column, under the question's score.
+      # column, under the score.
       - when: tall
         columns: [auto, 'minmax(0, 1fr)', auto]
         rows: [auto, auto, 'minmax(0, 1fr)', auto]
@@ -179,7 +199,10 @@ layouts:
 # the conclusion it works toward (conclude.expect); it is put up as the
 # child leaves the scene (`leave`). Where the conclusion is the answer the
 # child has just given, it goes up right after the answer is settled. A
-# step whose value a part does not give is left out.
+# step whose value a part does not give is left out, so one scene serves
+# the kinds that use it differently; the score in the lead ($lead) and
+# the tall one beside it ($side) are the scene's parameters. Where the
+# middle has become a wheel, it turns to the control a step acts on last.
 scenes:
   read:
     title: 读题
@@ -190,12 +213,13 @@ scenes:
       - do: { control: narrator, call: narrate.say, with: $lines.read.ask, wait: true }
 
   # The key: round the circle of fifths from C, a sharp or a flat more
-  # each step, to the major key that shares the signature; the minor key
-  # inside it is the key asked about.
+  # each step, to the major key that has the signature; a minor key is
+  # framed with it, the two sharing it.
   key:
     title: 定调
     layout: stage
-    place: { lead: material, side: dial }
+    params: { lead: { default: material } }
+    place: { lead: $lead, side: dial }
     steps:
       - do: { control: board, call: conclude.expect, with: $part.conclusions.key }
       - do: { control: narrator, call: narrate.say, with: $part.lines.key.open, wait: true }
@@ -208,6 +232,24 @@ scenes:
       - do: { control: narrator, call: narrate.say, with: $part.lines.key.verdict, wait: true }
     leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.key, from: dial, wait: true }
+
+  # A rule read off the part's card: how a key signature is written, what
+  # a minor scale looks like, how a chromatic scale is written, the names
+  # of the degrees.
+  card:
+    title: 规矩
+    layout: stage
+    when: { has: $part.card }
+    params: { lead: { default: material } }
+    place: { lead: $lead, pop: card }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.card }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.card.open, wait: true }
+          - do: { control: card, call: point.highlight, with: $part.card-at }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.card.verdict, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.card, from: card, wait: true }
 
   # The scale as a ladder from the tonic, each letter once: counting the
   # rungs finds which degree each gap is, and so its letter.
@@ -255,25 +297,101 @@ scenes:
     leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.form, from: ladder, wait: true }
 
-  # One option for a gap ($entry): set against the gap's rung on the
-  # ladder; one that does not fit is ruled out.
+  # A melody with no key signature: its accidentals, lit on the score,
+  # are what the key is worked out from.
+  marks:
+    title: 找临时记号
+    layout: stage
+    place: { lead: staff }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.marks }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.marks.look, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.marks.verdict, wait: true }
+          - do: { control: staff, call: point.highlight, with: $part.spot }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.marks, from: staff, wait: true }
+
+  # Major or minor: the relative minor's leading note, raised, on the
+  # ladder; whether the melody has it, and where it ends.
+  leading:
+    title: 看导音
+    layout: stage
+    place: { lead: staff, side: ladder }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.leading }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.leading.look, wait: true }
+          - do: { control: ladder, call: point.highlight, with: $part.leading-at }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.leading.verdict, wait: true }
+          - do: { control: staff, call: point.highlight, with: $part.leading-spot }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.leading, from: ladder, wait: true }
+
+  # A chromatic scale against the rules: every step, the letters, the two
+  # ends; what breaks a rule is lit on the score.
+  check:
+    title: 一条一条地对
+    layout: stage
+    place: { lead: staff }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.check }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.check.steps, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.check.letters, wait: true }
+          - do: { control: staff, call: point.highlight, with: $part.spot }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.check.ends, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.check, from: staff, wait: true }
+
+  # A degree named in a key: up the key's ladder from the tonic to that
+  # degree, and the note on the score set against it.
+  degree:
+    title: 数到这一级
+    layout: stage
+    place: { lead: staff, side: ladder }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.degree }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.degree.look, wait: true }
+          - do: { control: staff, call: point.highlight, with: { notes: [0] } }
+      - do: { control: ladder, call: count.run, with: $part.letters, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.degree.verdict, wait: true }
+          - do: { control: ladder, call: point.highlight, with: $part.at }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.degree, from: ladder, wait: true }
+
+  # One option ($entry): set against the gap's rung on the ladder, the
+  # signature written right in the option's clef on the dial, or the
+  # scale read in the option's clef beside the minor scale it would be,
+  # the rung and the note that decide it lit. The option is lit last, so
+  # a middle turned into a wheel turns to it. One that does not fit is
+  # ruled out.
   each-item:
     title: 一项一项地对
     layout: stage
-    place: { lead: material, side: ladder, answer: answer }
+    params: { lead: { default: material }, side: { default: ladder } }
+    place: { lead: $lead, side: $side, answer: answer }
     steps:
       - together:
           - do: { control: narrator, call: narrate.say, with: $entry.lines.item.look, wait: true }
-          - do: { control: answer, call: point.spotlight, with: $entry.id }
           - do: { control: ladder, call: point.highlight, with: $point.at }
-      - do: { control: narrator, call: narrate.say, with: $entry.lines.item.verdict, wait: true }
+          - do: { control: dial, call: set.clef, with: $entry.clef }
+          - do: { control: answer, call: point.spotlight, with: $entry.id }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $entry.lines.item.verdict, wait: true }
+          - do: { control: scale, call: point.highlight, with: $entry.at }
+          - do: { control: view, call: point.highlight, with: $entry.spot }
       - when: { $entry.fits: false }
         do: { control: answer, call: strike, with: $entry.id, wait: true }
 
   choose:
     title: 选出来
     layout: stage
-    place: { lead: material, side: ladder, answer: answer }
+    params: { lead: { default: material }, side: { default: ladder } }
+    place: { lead: $lead, side: $side, answer: answer }
     forward: done
     steps:
       - do: { control: board, call: conclude.expect, with: $point.conclusions.answer }
@@ -300,8 +418,9 @@ scenes:
 
 # The order of the scenes. Reading the question first; then each part in
 # turn, its kind deciding which scenes it goes through, the board cleared
-# as a part begins. Working out the key starts a segment of its own; each
-# gap of a scale is a segment, its options gone through as $entry.
+# as a part begins. A completed scale works out its key as a segment of
+# its own and gives each gap a segment; every other kind is one segment,
+# its options gone through as $entry.
 sequence:
   - scene: read
     segment: 读题
@@ -322,3 +441,45 @@ sequence:
             as: entry
             sequence: [each-item]
           - choose
+      - for: $part.points
+        as: point
+        segment: $part.tag
+        when: { $part.kind: signature }
+        sequence:
+          - key
+          - card
+          - for: $point.items
+            as: entry
+            sequence: [{ scene: each-item, with: { side: dial } }]
+          - { scene: choose, with: { side: dial } }
+      - for: $part.points
+        as: point
+        segment: $part.tag
+        when: { $part.kind: melody }
+        sequence:
+          - marks
+          - { scene: key, with: { lead: staff } }
+          - leading
+          - for: $point.items
+            as: entry
+            sequence: [{ scene: each-item, with: { lead: staff } }]
+          - { scene: choose, with: { lead: staff } }
+      - for: $part.points
+        as: point
+        segment: $part.tag
+        when: { $part.kind: clef }
+        sequence:
+          - { scene: card, with: { lead: staff } }
+          - for: $point.items
+            as: entry
+            sequence: [{ scene: each-item, with: { lead: view, side: scale } }]
+          - { scene: choose, with: { lead: staff, side: scale } }
+      - for: $part.points
+        as: point
+        segment: $part.tag
+        when: { $part.kind: [chromatic, degree] }
+        sequence:
+          - { scene: card, with: { lead: staff } }
+          - { scene: check, when: { $part.kind: chromatic } }
+          - { scene: degree, when: { $part.kind: degree } }
+          - { scene: choose, with: { lead: staff } }

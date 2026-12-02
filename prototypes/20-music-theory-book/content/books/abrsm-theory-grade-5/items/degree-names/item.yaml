@@ -1,0 +1,136 @@
+workflow: key-degrees
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  staff: score
+  ladder: scale-ladder
+  card: fact-card
+  answer: choice
+params:
+  title: 音级名称
+  prompt: 判断每句话对不对，圈出“对”或“错”。
+  prompt-gloss: Circle TRUE or FALSE for each statement.
+  narration: narration
+  material: |-
+    X:1
+    M:none
+    L:1/1
+    K:C
+    "^(a)"x A x || [K:C clef=bass]"^(b)"x C, x || [K:C clef=alto]"^(c)"x ^G x |]
+  lines:
+    read.question: 这道题有三句话，每句话说的是谱上的一个音。
+    read.ask: 我们要判断每句话对不对：先认清音级的名字，再在这个调的音级梯上数到那一级，和谱上的音比一比。先看 (a)。
+  parts:
+    - kind: degree
+      tag: (a)
+      staff: |-
+        X:1
+        M:none
+        L:1/1
+        K:C
+        x A x |]
+      card:
+        entry: t
+        entries:
+          t:
+            head: 音级的名称
+            tag: 从主音往上
+            rows:
+              - { field: '1', label: 第一级, text: 主音 Tonic }
+              - { field: '2', label: 第二级, text: 上主音 Supertonic }
+              - { field: '3', label: 第三级, text: 中音 Mediant }
+              - { field: '4', label: 第四级, text: 下属音 Subdominant }
+              - { field: '5', label: 第五级, text: 属音 Dominant }
+              - { field: '6', label: 第六级, text: 下中音 Submediant }
+              - { field: '7', label: 第七级, text: 导音 Leading note，小调要升高半音 }
+      card-at: ['7']
+      ladder: { tonic: Bb, scale: harmonic minor }
+      letters: { from: 1, to: 7 }
+      at: [7]
+      points:
+        - options:
+            shape: list
+            tag: (a)
+            prompt: [{ text: 这是降 B 小调的导音。 }, { term: This is the leading note in B♭ minor. }]
+            options: &truth
+              - { id: T, parts: [{ text: 对 }, { term: TRUE }], name: 对 }
+              - { id: F, parts: [{ text: 错 }, { term: FALSE }], name: 错 }
+          answer: [T]
+          lines:
+            choose.ask: (a) 这句话对不对？
+            choose.right: 对了，A 就是降 B 小调的导音。
+            choose.hint: 数到第 7 级，别忘了小调的导音要升高。
+            choose.demo: 我们一起来看：导音是 A，选“对”。
+          conclusions:
+            answer: { parts: [{ text: (a) }, { op: '→' }, { text: 对 }], from: [degree], final: true }
+      lines:
+        card.open: 先认一认七个音级的名字：第 1 级主音，第 2 级上主音，第 3 级中音，第 4 级下属音，第 5 级属音，第 6 级下中音，第 7 级导音。
+        card.verdict: 导音是第 7 级。小调的导音要升高半音，和和声小调一样。
+        degree.look: (a) 说的是降 B 小调的导音。降 B 小调有五个降号，从主音降 B 往上数，数到第 7 级。
+        degree.verdict: 第 7 级本来是降 A，小调的导音要升高半音，就是 A。谱上的音正是 A。
+      conclusions:
+        card: { parts: [{ text: 导音 }, { op: '→' }, { text: 第 7 级，小调要升高 }] }
+        degree: { parts: [{ text: B♭ 小调的导音 }, { op: '→' }, { text: A }], from: [card] }
+
+    - kind: degree
+      tag: (b)
+      staff: |-
+        X:1
+        M:none
+        L:1/1
+        K:C clef=bass
+        x C, x |]
+      ladder: { tonic: E, scale: major }
+      letters: { from: 1, to: 6 }
+      at: [6]
+      points:
+        - options:
+            shape: list
+            tag: (b)
+            prompt: [{ text: 这是 E 大调的下中音。 }, { term: This is the submediant in E major. }]
+            options: *truth
+          answer: [F]
+          lines:
+            choose.ask: (b) 这句话对不对？
+            choose.right: 对了，E 大调的下中音是升 C，不是 C。
+            choose.hint: E 大调的调号里有升 C。
+            choose.demo: 我们一起来看：下中音是升 C，谱上是 C，选“错”。
+          conclusions:
+            answer: { parts: [{ text: (b) }, { op: '→' }, { text: 错 }], from: [degree], final: true }
+      lines:
+        degree.look: (b) 说的是 E 大调的下中音，下中音是第 6 级。E 大调有四个升号，从 E 往上数六级。
+        degree.verdict: 第 6 级是升 C。谱上的音是 C，没有升号，对不上。
+      conclusions:
+        degree: { parts: [{ text: E 大调的下中音 }, { op: '→' }, { text: C♯ }] }
+
+    - kind: degree
+      tag: (c)
+      staff: |-
+        X:1
+        M:none
+        L:1/1
+        K:C clef=alto
+        x ^G x |]
+      ladder: { tonic: 'C#', scale: harmonic minor }
+      letters: { from: 1, to: 5 }
+      at: [5]
+      points:
+        - options:
+            shape: list
+            tag: (c)
+            prompt: [{ text: 这是升 C 小调的属音。 }, { term: This is the dominant in C♯ minor. }]
+            options: *truth
+          answer: [T]
+          lines:
+            choose.ask: (c) 这句话对不对？
+            choose.right: 对了，升 G 就是升 C 小调的属音。
+            choose.hint: 属音是第几级？升 C 小调的调号里有没有升 G？
+            choose.demo: 我们一起来看：属音是升 G，选“对”。
+          conclusions:
+            answer: { parts: [{ text: (c) }, { op: '→' }, { text: 对 }], from: [degree], final: true }
+      lines:
+        degree.look: (c) 说的是升 C 小调的属音，属音是第 5 级。升 C 小调有四个升号，从升 C 往上数五级。
+        degree.verdict: 第 5 级是升 G，谱上的音正是升 G。
+      conclusions:
+        degree: { parts: [{ text: C♯ 小调的属音 }, { op: '→' }, { text: G♯ }] }
