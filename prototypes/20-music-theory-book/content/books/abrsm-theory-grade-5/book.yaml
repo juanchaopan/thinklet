@@ -20,6 +20,8 @@ units:
     practices: []
   - lecture: clef-octaves
     practices: []
+  - lecture: complete-scale
+    practices: []
   - lecture: interval-names
     practices: []
   - lecture: write-intervals

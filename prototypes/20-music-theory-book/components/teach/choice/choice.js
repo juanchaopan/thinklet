@@ -89,20 +89,22 @@ Choice.WORDS = { tick: 'ticked', cross: 'crossed' };
 // Marks that draw themselves when they appear; once a state is drawn
 // directly these are taken off, so nothing plays again later.
 Choice.ENTRANCES = ['tl-ch-draw', 'tl-ch-pop'];
+// The accidentals written in text, by how far each moves the note.
+Choice.ACCIDENTALS = { '♯': 1, '♭': -1, '♮': 0, '𝄪': 2, '𝄫': -2 };
 
 Choice.esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 Choice.still = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
 
-// Accidental glyphs drawn by the score library, so a flat in an option is
-// the same shape as a flat on the score.
+// Accidental glyphs drawn by the score library, so a flat or a double
+// sharp in an option is the same shape as on the score.
 Choice.glyphs = function () {
   if (Choice._glyphs) return Choice._glyphs;
   var box = document.createElement('div');
   box.style.cssText = 'position:absolute;left:-9999px;top:0;width:900px;visibility:hidden';
   document.body.appendChild(box);
-  ABCJS.renderAbc(box, 'X:1\nL:1/4\nK:C clef=none stafflines=1\nV:1 stem=up\n^B _B =B|', { add_classes: true, staffwidth: 800 });
+  ABCJS.renderAbc(box, 'X:1\nL:1/4\nK:C clef=none stafflines=1\nV:1 stem=up\n^B _B =B ^^B __B|', { add_classes: true, staffwidth: 800 });
   var lb = box.querySelector('.abcjs-top-line').getBBox();
-  var out = { lineY: lb.y + lb.height / 2 }, kinds = [1, -1, 0];
+  var out = { lineY: lb.y + lb.height / 2 }, kinds = [1, -1, 0, 2, -2];
   box.querySelectorAll('.abcjs-note').forEach(function (g, i) {
     var p = [].filter.call(g.querySelectorAll('path'), function (q) { return !q.getAttribute('class'); })[0];
     if (!p) return;
@@ -114,13 +116,13 @@ Choice.glyphs = function () {
   return out;
 };
 
-// Text as HTML in the serif, every ♯ ♭ ♮ swapped for the library glyph,
-// sized in em so it follows the text around it.
+// Text as HTML in the serif, every ♯ ♭ ♮ 𝄪 𝄫 swapped for the library
+// glyph, sized in em so it follows the text around it.
 Choice.inline = function (text) {
   var G = Choice.glyphs(), s = 0.034, band = 14;
-  return String(text).split(/([♯♭♮])/).map(function (part) {
-    var acc = part === '♯' ? 1 : part === '♭' ? -1 : part === '♮' ? 0 : null;
-    if (acc === null) return Choice.esc(part);
+  return String(text).split(/(♯|♭|♮|𝄪|𝄫)/u).map(function (part) {
+    var acc = Choice.ACCIDENTALS[part];
+    if (acc === undefined) return Choice.esc(part);
     var g = G[acc]; if (!g) return part;
     return '<svg class="tl-ch-acc" viewBox="' + (g.x - .5) + ' ' + (G.lineY - band) + ' ' + (g.w + 1) + ' ' + band * 2 + '" style="width:' + ((g.w + 1) * s).toFixed(3) + 'em;height:' + (band * 2 * s).toFixed(3) + 'em;vertical-align:' + (0.33 - band * s).toFixed(3) + 'em;margin:0 1px" aria-hidden="true"><path d="' + g.d + '"/></svg>';
   }).join('');

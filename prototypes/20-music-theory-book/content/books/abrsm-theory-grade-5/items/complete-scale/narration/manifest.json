@@ -1,0 +1,197 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这是低音谱号上的一条音阶，从升 G 开始往上走，中间空了两个音，标着 X 和 Y。",
+    "hash": "220033c244f530a6"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "题目说，这是升 G 和声小调的上行音阶。我们要给 X 和 Y 各选一个音。办法是先定调，再把音阶排成一架梯子，看 X 和 Y 在第几级。",
+    "hash": "2eb90737f6081341"
+  },
+  "parts-0-points-0-items-0-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.0.lines.item.look",
+    "text": "第一个，重升 D。",
+    "hash": "16bb76be20f997f9"
+  },
+  "parts-0-points-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.0.lines.item.verdict",
+    "text": "重升 D 和 E 弹的是同一个键，可它的字母是 D。第 6 级的字母一定是 E，所以不对。",
+    "hash": "6a0683ebc45a3d83"
+  },
+  "parts-0-points-0-items-1-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.1.lines.item.look",
+    "text": "第二个，E。",
+    "hash": "7cb0bef9684c0f0a"
+  },
+  "parts-0-points-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.1.lines.item.verdict",
+    "text": "字母是 E，调号里没有 E 的升降号，和声小调也不动第 6 级。对上了。",
+    "hash": "18b3e7402ebcf631"
+  },
+  "parts-0-points-0-items-2-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.2.lines.item.look",
+    "text": "第三个，升 E。",
+    "hash": "2dd575ffb25dd832"
+  },
+  "parts-0-points-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.2.lines.item.verdict",
+    "text": "字母对，可是把第 6 级也升高，是旋律小调上行的写法。这道题是和声小调，第 6 级不升，不对。",
+    "hash": "1f78e1a7587341ca"
+  },
+  "parts-0-points-0-items-3-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.3.lines.item.look",
+    "text": "第四个，F。",
+    "hash": "ddb16cfda65b708f"
+  },
+  "parts-0-points-0-items-3-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.3.lines.item.verdict",
+    "text": "F 是第 7 级的字母，不是第 6 级的。第 6 级的字母应该是 E，不对。",
+    "hash": "e4f1adc32aaa235b"
+  },
+  "parts-0-points-0-lines-choose-ask.mp3": {
+    "path": "parts.0.points.0.lines.choose.ask",
+    "text": "现在请你选：X 是哪个音？",
+    "hash": "d9e22cb9ca49e443"
+  },
+  "parts-0-points-0-lines-choose-right.mp3": {
+    "path": "parts.0.points.0.lines.choose.right",
+    "text": "对了，X 是 E。",
+    "hash": "c7c41429b1b82f5c"
+  },
+  "parts-0-points-0-lines-choose-hint.mp3": {
+    "path": "parts.0.points.0.lines.choose.hint",
+    "text": "再想一想：X 在第 6 级，字母是什么？和声小调升高的是第几级？",
+    "hash": "bd74f69df903492f"
+  },
+  "parts-0-points-0-lines-choose-demo.mp3": {
+    "path": "parts.0.points.0.lines.choose.demo",
+    "text": "我们一起来看，X 是 E。",
+    "hash": "fd710a240de38bfb"
+  },
+  "parts-0-points-1-items-0-lines-item-look.mp3": {
+    "path": "parts.0.points.1.items.0.lines.item.look",
+    "text": "第一个，升 F。",
+    "hash": "d2c3faf857570713"
+  },
+  "parts-0-points-1-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.points.1.items.0.lines.item.verdict",
+    "text": "升 F 是调号给的第 7 级，自然小调就停在这里。和声小调要把它再升高半音，不对。",
+    "hash": "0c33cb951804e2f5"
+  },
+  "parts-0-points-1-items-1-lines-item-look.mp3": {
+    "path": "parts.0.points.1.items.1.lines.item.look",
+    "text": "第二个，重升 F。",
+    "hash": "c6b85e6b8c04725f"
+  },
+  "parts-0-points-1-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.points.1.items.1.lines.item.verdict",
+    "text": "字母是 F，又比升 F 高了半音，离主音升 G 只差半音。对上了。",
+    "hash": "fdc63b3f395af8db"
+  },
+  "parts-0-points-1-items-2-lines-item-look.mp3": {
+    "path": "parts.0.points.1.items.2.lines.item.look",
+    "text": "第三个，G。",
+    "hash": "9fa28f48aed95312"
+  },
+  "parts-0-points-1-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.points.1.items.2.lines.item.verdict",
+    "text": "G 和重升 F 弹的是同一个键，可它的字母是 G。第 7 级的字母一定是 F，不对。",
+    "hash": "c0c5cc847e4ebd64"
+  },
+  "parts-0-points-1-items-3-lines-item-look.mp3": {
+    "path": "parts.0.points.1.items.3.lines.item.look",
+    "text": "第四个，升 G。",
+    "hash": "754261f8b41b9993"
+  },
+  "parts-0-points-1-items-3-lines-item-verdict.mp3": {
+    "path": "parts.0.points.1.items.3.lines.item.verdict",
+    "text": "升 G 是主音，在第 8 级，谱上已经有了。第 7 级不能也写成 G，不对。",
+    "hash": "305125c671b67713"
+  },
+  "parts-0-points-1-lines-choose-ask.mp3": {
+    "path": "parts.0.points.1.lines.choose.ask",
+    "text": "请你选：Y 是哪个音？",
+    "hash": "b13971728a2fb9b9"
+  },
+  "parts-0-points-1-lines-choose-right.mp3": {
+    "path": "parts.0.points.1.lines.choose.right",
+    "text": "对了，Y 是重升 F。",
+    "hash": "b295202197ae523b"
+  },
+  "parts-0-points-1-lines-choose-hint.mp3": {
+    "path": "parts.0.points.1.lines.choose.hint",
+    "text": "Y 在第 7 级，字母是 F；和声小调要把它升高。",
+    "hash": "acfc60f2298beeef"
+  },
+  "parts-0-points-1-lines-choose-demo.mp3": {
+    "path": "parts.0.points.1.lines.choose.demo",
+    "text": "我们一起来看，Y 是重升 F。",
+    "hash": "cf25c2858d32cc3c"
+  },
+  "parts-0-lines-key-open.mp3": {
+    "path": "parts.0.lines.key.open",
+    "text": "先定调。升 G 小调有几个升号？小调和它的关系大调用同一个调号，升 G 小调的关系大调是 B 大调。",
+    "hash": "bc51ab666784726e"
+  },
+  "parts-0-lines-key-walk.mp3": {
+    "path": "parts.0.lines.key.walk",
+    "text": "在五度圈上，从 C 大调出发，顺时针一格一格地走，每走一格多一个升号：G、D、A、E、B，一共走了五格。",
+    "hash": "2b4667334f537938"
+  },
+  "parts-0-lines-key-pair.mp3": {
+    "path": "parts.0.lines.key.pair",
+    "text": "B 大调的内圈就是升 G 小调，它们用同一个调号。",
+    "hash": "c8be2b97fb9e317b"
+  },
+  "parts-0-lines-key-verdict.mp3": {
+    "path": "parts.0.lines.key.verdict",
+    "text": "升号按顺序是 F、C、G、D、A，一共五个。所以升 G 小调的调号是五个升号。",
+    "hash": "fdaab480fc2cef3d"
+  },
+  "parts-0-lines-ladder-open.mp3": {
+    "path": "parts.0.lines.ladder.open",
+    "text": "现在把音阶排成一架梯子。从主音升 G 开始往上，每个字母只用一次。",
+    "hash": "5ccd79794271f332"
+  },
+  "parts-0-lines-ladder-count.mp3": {
+    "path": "parts.0.lines.ladder.count",
+    "text": "G、A、B、C、D、E、F、G，一共八级，第八级又回到 G。",
+    "hash": "481b0181ae4ae314"
+  },
+  "parts-0-lines-ladder-points.mp3": {
+    "path": "parts.0.lines.ladder.points",
+    "text": "谱上的 X 是第 6 级，Y 是第 7 级。",
+    "hash": "431cba8d7a4881b7"
+  },
+  "parts-0-lines-ladder-verdict.mp3": {
+    "path": "parts.0.lines.ladder.verdict",
+    "text": "所以 X 的字母一定是 E，Y 的字母一定是 F。要不要加升降号，下一步再看。",
+    "hash": "15ff86054f0637c1"
+  },
+  "parts-0-lines-form-natural.mp3": {
+    "path": "parts.0.lines.form.natural",
+    "text": "先按调号排：五个升号里有升 F，第 7 级就是升 F。这样排出来的是自然小调。",
+    "hash": "dd41f922b7795648"
+  },
+  "parts-0-lines-form-steps.mp3": {
+    "path": "parts.0.lines.form.steps",
+    "text": "看梯子上每两级之间是全音还是半音：第 7 级升 F 到主音升 G，是一个全音。",
+    "hash": "29d9769be8095ef1"
+  },
+  "parts-0-lines-form-raise.mp3": {
+    "path": "parts.0.lines.form.raise",
+    "text": "和声小调把第 7 级升高半音，升 F 再升高，就是重升 F。梯子上这一级往上挪，离主音只差半音了。",
+    "hash": "429448a1384bb3cb"
+  },
+  "parts-0-lines-form-listen.mp3": {
+    "path": "parts.0.lines.form.listen",
+    "text": "听一听和声小调。第 6 级到第 7 级之间，变成了一个全音加一个半音。",
+    "hash": "cc9231a1b142b68d"
+  },
+  "parts-0-lines-form-verdict.mp3": {
+    "path": "parts.0.lines.form.verdict",
+    "text": "所以第 7 级是重升 F；第 6 级还是 E，和声小调不动它。",
+    "hash": "1c8cc64a7bbfc577"
+  }
+}

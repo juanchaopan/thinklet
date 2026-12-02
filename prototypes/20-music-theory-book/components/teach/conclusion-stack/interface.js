@@ -1,8 +1,12 @@
 /* ============================================================
    Conclusion stack: its capability interfaces. Its input `items` is
    every conclusion the item has, by the path of its value
-   (parts.0.conclusions.measure); a conclusion's `from` names conclusions
-   beside it by their keys, read here as the paths of those siblings.
+   (parts.0.conclusions.measure); a conclusion's `from` names the
+   conclusions it is built on by their keys. A key is read as a
+   conclusion beside it; where there is none, as one of the conclusions
+   of a level above it, the nearest first, so the answer for one point of
+   a part (parts.0.points.1.conclusions.answer) can be built on what the
+   whole part worked out (parts.0.conclusions.form).
    conclude.expect and conclude.push name the conclusion by the path of
    the value they are given (ctx.ref): expect shows the blank of the
    conclusion about to be worked out, push puts the conclusion up, into
@@ -21,11 +25,23 @@
    ============================================================ */
 (function () {
   var U = LessonComponents.util;
-  function siblingsOf(items) {
+  // The path of the conclusion a key names, seen from the conclusion at
+  // `path`: beside it, else in the `conclusions` of a level above.
+  function resolve(items, path, key) {
+    var base = path.slice(0, path.lastIndexOf('.') + 1);
+    if (items[base + key]) return base + key;
+    var names = base.split('.').filter(Boolean);
+    for (var n = names.length - 1; n >= 0; n--) {
+      var p = names.slice(0, n).concat(['conclusions', key]).join('.');
+      if (items[p]) return p;
+    }
+    return base + key;
+  }
+  function linked(items) {
     var out = {};
     Object.keys(items || {}).forEach(function (path) {
-      var c = items[path], base = path.slice(0, path.lastIndexOf('.') + 1);
-      out[path] = Object.assign({}, c, { from: U.arr(c.from).map(function (k) { return base + k; }) });
+      var c = items[path];
+      out[path] = Object.assign({}, c, { from: U.arr(c.from).map(function (k) { return resolve(items, path, k); }) });
     });
     return out;
   }
@@ -34,7 +50,7 @@
     var self = this;
     Sound.pressable(host);
     this.c = new ConclusionStack(host, Object.assign({}, input, {
-      items: siblingsOf(input && input.items), mode: 'lecture', lift: env && env.lift,
+      items: linked(input && input.items), mode: 'lecture', lift: env && env.lift,
       onEvent: function (ev) { if (ev.type === 'itemTap') self.emit({ name: 'go.origin', ref: ev.id }); }
     }));
   }

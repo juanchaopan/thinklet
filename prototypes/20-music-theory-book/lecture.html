@@ -61,14 +61,11 @@ th { color: var(--ink-muted); font-weight: 700; }
 <button type="button" class="proto-open" id="proto-open" aria-controls="proto-drawer" aria-expanded="false">原型说明</button>
 <aside class="proto-drawer" id="proto-drawer" aria-label="原型说明">
   <div class="proto-head"><span class="tagline">只有原型有</span><button type="button" class="btn" id="proto-close">收起</button></div>
-  <p class="lede">这次确认的是<b>数音程这个流程的其余五道题</b>：第 6 到 9 单元和第 17 单元。它们和“音程的名称”用同一个流程：在谱上一格一格数线和间，在键盘上一个键一个键数半音。第 16、17 单元现在排在第 10、11 个；中间的单元补进来以后，号会变回 16、17。节奏拆拍的五道题和“音程的名称”这次没有改。</p>
+  <p class="lede">这次确认的是<b>定调找音级这个流程，和它的第一道真题“补全音阶”</b>（书里的第 12 单元）。先在五度圈上定调，再把音阶排成音级梯，看空着的 X、Y 在第几级，和声小调把第 7 级升高半音。第 10、11、13 到 15 单元还没做，所以它现在排在第 10 个，“音程的名称”和“写出音程”排在第 11、12 个。别的题这次没有改讲法。</p>
   <ul class="try">
-    <li>6 C 谱号上的加线音：从中音谱号中间那条线的中央 C 数起，(a) 往上数到 E，(b) 往下数到 B；按高音或低音谱号来读的选项被划掉。</li>
-    <li>7 等音：先在键盘上找到这个音弹哪个键，再把三个写法一个一个放到键盘上，同一个键、字母不一样的才是等音。</li>
-    <li>8 移调乐器：说明卡讲降 B 调单簧管低大二度；调号从 E 大调移到 D 大调；五个框一个一个对，每个音都在键盘上往下数两个半音。</li>
-    <li>9 换谱号比音高：每句话先在谱上亮出两小节的第一个音，再在键盘上标出 A、B、C，看隔了几个八度，然后选“对”或“错”。</li>
-    <li>11 写出音程：先在写音的谱上数到那一格，再看说明卡要几个半音，到键盘上数，最后点谱上的那一格写出来；(b) 调号里有升 C，不用再加升号。</li>
-    <li>换个窗口大小（或转手机）：排法跟着屏幕换。打开“显示区域和组件边界”能看到每个区域。</li>
+    <li>10 补全音阶：定调时五度圈从 C 一格一格走到 B，每一格多一个升号，再框出 B 大调和升 G 小调；排音级梯时从升 G 数到第 8 级，X、Y 标在第 6、7 级；讲和声小调时，第 7 级从升 F 往上挪成重升 F，听一遍。</li>
+    <li>X、Y 各是一段：每个选项对着音级梯上的那一级，不对的划掉，再请孩子选。</li>
+    <li>换个窗口大小（或转手机）：电脑和横放的手机上，五度圈和音级梯在右边单独一列；竖放的屏幕上排在谱下面。打开“显示区域和组件边界”能看到每个区域。</li>
   </ul>
   <div class="toolbar">
     <button type="button" class="btn" id="restart">从头再讲</button>
@@ -76,9 +73,11 @@ th { color: var(--ink-muted); font-weight: 700; }
   </div>
   <h2>书里的题</h2>
   <div class="toolbar" id="book-items"></div>
-  <h2>示例题</h2>
-  <p class="lede">不是书里的题，也不放进内容的存储，只留在原型里，用来证明同一个流程不改代码也能讲另一种部分。</p>
-  <div class="toolbar" id="examples"></div>
+  <div id="examples-part" hidden>
+    <h2>示例题</h2>
+    <p class="lede">不是书里的题，也不放进内容的存储，只留在原型里，用来证明同一个流程不改代码也能讲另一种部分。</p>
+    <div class="toolbar" id="examples"></div>
+  </div>
   <h2>画面</h2>
   <dl class="kv">
     <dt>全屏</dt><dd id="now-full">—</dd>
@@ -124,16 +123,19 @@ th { color: var(--ink-muted); font-weight: 700; }
    shows what the engine traces in a drawer only the prototype has, with
    a button for every item of the book and for every example. Example
    items that belong to no book live outside the content folder, in
-   examples/. None of this is the engine.
+   examples/, listed in examples/index.json; without that list the
+   prototype has no examples. None of this is the engine.
    ============================================================ */
 (function () {
-  var CONTENT = 'content/', BOOK = 'abrsm-theory-grade-5', EXAMPLES = ['count-demo'];
+  var CONTENT = 'content/', BOOK = 'abrsm-theory-grade-5';
   var CATEGORY = { stage: '每道题都有的控件', teach: '讲题工具', music: '音乐', base: '基础' };
-  var data = { book: null, items: {}, workflows: {}, themes: {}, components: [] };
+  var data = { book: null, items: {}, workflows: {}, themes: {}, components: [], examples: [] };
   var engine = null, currentName = null, screenNote = '还没开始';
 
   function yaml(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ' ' + r.status); return r.text(); }).then(function (t) { return jsyaml.load(t); }); }
   function itemBase(it) { return it.example ? 'examples/' + it.name + '/' : CONTENT + 'books/' + BOOK + '/items/' + it.name + '/'; }
+  // The examples' names, or none where the list is not there.
+  function examples() { return fetch('examples/index.json').then(function (r) { return r.ok ? r.json() : []; }, function () { return []; }); }
 
   // The book's units in its order, each its lecture then its practices,
   // numbered by unit (the lecture 2, its practices 2-1, 2-2, …).
@@ -152,10 +154,11 @@ th { color: var(--ink-muted); font-weight: 700; }
 
   PlayerLoading.need(function (progress) {
     progress(0, '读书本、题目、流程和主题');
-    return yaml(CONTENT + 'books/' + BOOK + '/book.yaml').then(function (doc) {
-      var units = unitsOf(doc);
+    return Promise.all([yaml(CONTENT + 'books/' + BOOK + '/book.yaml'), examples()]).then(function (got) {
+      var doc = got[0], units = unitsOf(doc);
+      data.examples = got[1];
       data.book = { title: doc.title, units: units, items: [].concat.apply([], units.map(function (u) { return u.items; })) };
-      var list = data.book.items.concat(EXAMPLES.map(function (n) { return { name: n, kind: 'lecture', no: '例', example: true }; }));
+      var list = data.book.items.concat(data.examples.map(function (n) { return { name: n, kind: 'lecture', no: '例', example: true }; }));
       return Promise.all(list.map(function (it) { return yaml(itemBase(it) + 'item.yaml'); })).then(function (docs) {
         list.forEach(function (it, i) { it.doc = docs[i]; it.title = docs[i].params.title; data.items[it.name] = it; });
         units.forEach(function (u) { u.title = data.items[u.items[0].name].title; });
@@ -237,7 +240,8 @@ th { color: var(--ink-muted); font-weight: 700; }
     });
   }
   // A button for every item of the book, numbered as the book numbers
-  // them, and for every example.
+  // them, and for every example; the examples' part shows only when
+  // there are some.
   function renderItems() {
     function button(box, name, text) {
       var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn';
@@ -248,7 +252,8 @@ th { color: var(--ink-muted); font-weight: 700; }
     var book = document.getElementById('book-items'), ex = document.getElementById('examples');
     book.innerHTML = ''; ex.innerHTML = '';
     data.book.items.forEach(function (x) { button(book, x.name, x.no + ' ' + data.items[x.name].title); });
-    EXAMPLES.forEach(function (n) { button(ex, n, data.items[n].title); });
+    data.examples.forEach(function (n) { button(ex, n, data.items[n].title); });
+    document.getElementById('examples-part').hidden = !data.examples.length;
   }
 
   // The book as the engine is given it: its units, each with its items

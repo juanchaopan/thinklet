@@ -69,6 +69,7 @@ const SCRIPTS = {
   'enharmonics': { turns: [['Dbb'], ['Ebb']], wrong: false, back: 2, tap: 5, skip: null, fold: true, menu: 1 },
   'transposing-instruments': { turns: [['tick'], ['tick'], ['cross', 'cross'], ['cross'], ['cross']], wrong: true, back: null, tap: 4, skip: null, fold: false, menu: 1, marks: true },
   'clef-octaves': { turns: [['T'], ['F'], ['T', 'T']], wrong: true, back: 2, tap: null, skip: null, fold: true, menu: 1 },
+  'complete-scale': { turns: [['E'], ['Fx']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
   'interval-names': { turns: [['m6'], ['d5'], ['P12']], wrong: false, back: 3, tap: 6, skip: null, fold: true, menu: 2 },
   'write-intervals': { turns: [['E5'], ['D3', 'C3'], ['G5']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2, pad: true },
   'count-demo': { turns: [['5', '4'], ['6']], wrong: true, back: null, tap: null, skip: '读题', fold: false, menu: 1 }
