@@ -12,5 +12,15 @@ units:
     practices: []
   - lecture: rests
     practices: []
+  - lecture: c-clef-notes
+    practices: []
+  - lecture: enharmonics
+    practices: []
+  - lecture: transposing-instruments
+    practices: []
+  - lecture: clef-octaves
+    practices: []
   - lecture: interval-names
+    practices: []
+  - lecture: write-intervals
     practices: []

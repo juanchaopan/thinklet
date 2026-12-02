@@ -1,0 +1,135 @@
+workflow: interval-count
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  staff: score
+  keys: keyboard
+  answer: choice
+  card: fact-card
+params:
+  title: 移调乐器
+  prompt: 第一小节是写给降 B 调单簧管的；第二小节把它往下移大二度，改成了实际音高，有几处错了。在调号和每个音下面的框里，对的打勾，错的打叉。
+  prompt-gloss: >-
+    Here is a bar written for the clarinet in B♭. This bar has been transposed down a major 2nd to be at
+    sounding pitch. There are some mistakes. Put a tick or cross underneath the key signature and each note to
+    show whether each is correct or incorrect.
+  narration: narration
+  material: |-
+    X:1
+    M:3/4
+    L:1/8
+    K:E
+    e2 dc B2 |
+    [K:D] d2 c_B G2 |]
+  lines:
+    read.question: 这道题的第一小节，是写给降 B 调单簧管的；第二小节，是把它改写成实际音高的样子。
+    read.ask: 改写里有几处错。我们要在调号和每个音下面的框里，对的打勾，错的打叉。先弄清楚这件乐器怎么移。
+  parts:
+    - kind: transpose
+      tag: 改写
+      interval: "X:1\nM:3/4\nL:1/8\nK:E\ne2 dc B2 |\n[K:D] d2 c_B G2 |]"
+      labels:
+        - { bar: 2, notes: [0], label: '1' }
+        - { bar: 2, notes: [1], label: '2' }
+        - { bar: 2, notes: [2], label: '3' }
+        - { bar: 2, notes: [3], label: '4' }
+      card:
+        entry: t
+        entries:
+          t:
+            head: 移调乐器
+            tag: 吹出来的音比谱上写的
+            rows:
+              - { field: bb, label: 降 B 调单簧管、小号, text: 低大二度 }
+              - { field: a, label: A 调单簧管, text: 低小三度 }
+              - { field: f, label: F 调圆号、英国管, text: 低纯五度 }
+              - { field: way, label: 怎么改写, text: 改成实际音高往下移，改成记谱音高往上移 }
+      card-at: [bb, way]
+      key-at: { key: true }
+      pitches: [E4]
+      keys: { from: C4, to: B5, names: C }
+      count: { from: E4, to: D4 }
+      box-labels: { '0': 调号, '1': '1', '2': '2', '3': '3', '4': '4' }
+      options:
+        shape: marks
+        prompt: [{ text: 每个框打勾或打叉。 }]
+        boxes: 5
+      items:
+        - id: '0'
+          answer: [tick]
+          demo: tick
+          spot: { key: true }
+          lines:
+            item.look: 第一个框，调号。
+            item.verdict: 第二小节写的是两个升号，升 F 和升 C，正是 D 大调的调号。写对了。
+            item.right: 对，打勾。
+            item.hint: E 大调往下移大二度，是什么调？它有几个升号？
+            item.demo: 调号写对了，打勾。
+          conclusions:
+            item: { parts: [{ text: 调号 }, { op: '→' }, { text: ✓ }] }
+        - id: '1'
+          answer: [tick]
+          demo: tick
+          spot: [{ bar: 1, notes: [0] }, { bar: 2, notes: [0] }]
+          pitches: [E5, D5]
+          count: { from: E5, to: D5 }
+          lines:
+            item.look: 第 1 个音。原来是 E。
+            item.verdict: E 往下两个半音，是 D。改写的是 D，对了。
+            item.right: 对，打勾。
+            item.hint: E 往下数两个半音，是哪个键？
+            item.demo: 这个音写对了，打勾。
+          conclusions:
+            item: { parts: [{ text: 第 1 个音 }, { op: '→' }, { text: ✓ }] }
+        - id: '2'
+          answer: [tick]
+          demo: tick
+          spot: [{ bar: 1, notes: [1] }, { bar: 2, notes: [1] }]
+          pitches: [D♯5, C♯5]
+          count: { from: D♯5, to: C♯5 }
+          lines:
+            item.look: 第 2 个音。原来是升 D，调号里有升 D。
+            item.verdict: 升 D 往下两个半音，是升 C。改写的是 C，前面没有升号，可是调号里有升 C，所以它就是升 C。对了。
+            item.right: 对，打勾。
+            item.hint: 改写的这个 C，调号里有没有升号？
+            item.demo: 这个音写对了，打勾。
+          conclusions:
+            item: { parts: [{ text: 第 2 个音 }, { op: '→' }, { text: ✓ }] }
+        - id: '3'
+          answer: [cross]
+          demo: cross
+          spot: [{ bar: 1, notes: [2] }, { bar: 2, notes: [2] }]
+          pitches: [C♯5, B♭4]
+          count: { from: C♯5, to: B4 }
+          lines:
+            item.look: 第 3 个音。原来是升 C。
+            item.verdict: 升 C 往下两个半音，是 B。改写的却是降 B，又低了一个半音。错了。
+            item.right: 对，写错了，打叉。
+            item.hint: 升 C 往下两个半音是 B。改写的是 B 吗？
+            item.demo: 这个音写错了，打叉。
+          conclusions:
+            item: { parts: [{ text: 第 3 个音 }, { op: '→' }, { text: ✗ 应该是 B }] }
+        - id: '4'
+          answer: [cross]
+          demo: cross
+          spot: [{ bar: 1, notes: [3] }, { bar: 2, notes: [3] }]
+          pitches: [B4, G4]
+          count: { from: B4, to: A4 }
+          lines:
+            item.look: 第 4 个音。原来是 B。
+            item.verdict: B 往下两个半音，是 A。改写的是 G，往下移了三度，多移了一格。错了。
+            item.right: 对，写错了，打叉。
+            item.hint: B 往下两个半音，是 A 还是 G？
+            item.demo: 这个音写错了，打叉。
+          conclusions:
+            item: { parts: [{ text: 第 4 个音 }, { op: '→' }, { text: ✗ 应该是 A }] }
+      lines:
+        instrument.open: 看说明卡：降 B 调单簧管吹出来的音，比谱上写的低一个大二度。
+        instrument.verdict: 所以改成实际音高，每个音都要往下移一个大二度，也就是往下两个半音。第二小节就是改好的，四个音标上了 1 到 4。
+        move.look: 先看调号。第一小节有四个升号，是 E 大调。
+        move.find: 调号也要跟着往下移大二度。在键盘上找到 E。
+        move.total: 往下数两个半音，是 D。所以改写以后是 D 大调，两个升号。
+      conclusions:
+        instrument: { parts: [{ text: 降 B 调单簧管 }, { op: '→' }, { text: 往下移大二度 }] }
+        move: { parts: [{ text: E 大调 }, { op: '→' }, { text: D 大调，两个升号 }] }

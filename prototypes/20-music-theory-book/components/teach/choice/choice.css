@@ -111,7 +111,10 @@
 .tl-ch-mark.tl-ch-wrong .tl-ch-box { border-color: var(--tl-wrong); outline: 1.5px dashed color-mix(in srgb, var(--tl-wrong) 60%, transparent); outline-offset: 3px; }
 .tl-ch-mark .tl-ch-seal { top: -6px; right: -6px; width: 20px; height: 20px; }
 .tl-ch-mark .tl-ch-seal svg { width: 12px; height: 12px; }
-.tl-ch-mark .tl-ch-badge { top: -6px; left: -6px; width: 18px; height: 18px; font-size: 12px; }
+/* What a box answers for (调号, 1, 2 …) is written under it in ink, as a paper would print it, in lining figures so a number stands as tall as the words; the row grows to hold the words. */
+.tl-ch-strip:has(.tl-ch-badge) { height: 78px; }
+.tl-ch-mark .tl-ch-badge { top: 44px; left: 0; right: 0; width: fit-content; height: auto; margin: 0 auto; padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--tl-ink-soft); font: 700 18px/1.2 var(--tl-serif); font-variant-numeric: lining-nums; white-space: nowrap; }
+.tl-ch-mark.tl-lit .tl-ch-badge { color: var(--tl-glow-ink); }
 /* After the answer is handed in the choice is locked: taps change nothing. */
 .tl-ch-locked .tl-ch-opt, .tl-ch-locked .tl-ch-mark { cursor: default; }
 /* Room the choice makes under a row for a bubble, so a bubble never covers another option. */

@@ -10,7 +10,9 @@
    stands beside it, so a second row would only make it taller; given a
    view of its own (fit), the row slides instead (keyboard.js).
    Interfaces: point, count.
-     point.highlight [pitches]  lights those keys, each with its name
+     point.highlight [pitch | {pitch, label}]
+                                lights those keys; each carries its
+                                written name, or the label given
      count.run {from, to}       counts the semitones from one key to the
                                 other; settles when the last number is up
    ============================================================ */
@@ -28,6 +30,12 @@
     var shift = SHIFT[m[2] || ''];
     return { midi: 12 * (Number(m[3]) + 1) + LETTER[m[1]] + shift, name: m[1] + (SIGN[shift] || '') };
   }
+  // A highlighted key: its pitch, the name it is spelt with, and the word
+  // put on it (the label given, else that name).
+  function entry(e) {
+    var p = parse(e && typeof e === 'object' ? e.pitch : e);
+    return { midi: p.midi, name: p.name, label: e && typeof e === 'object' && e.label !== undefined ? String(e.label) : p.name };
+  }
   function KeysI(host, input) {
     LessonComponents.Base.call(this);
     var self = this;
@@ -41,13 +49,13 @@
     this.st = { hl: [], count: null };
   }
   KeysI.prototype = Object.create(LessonComponents.Base.prototype);
-  // Lights these keys and puts each one's written name on it.
-  KeysI.prototype.show = function (pitches) {
-    var self = this, keys = U.arr(pitches).map(parse), spell = {};
+  // Lights these keys and puts each one's word on it.
+  KeysI.prototype.show = function (list) {
+    var self = this, keys = U.arr(list).map(entry), spell = {};
     keys.forEach(function (k) { if (k.name) spell[k.midi] = k.name; });
     this.c.spelling(spell);
     this.c.highlight(keys.map(function (k) { return k.midi; }));
-    keys.forEach(function (k) { if (k.name) self.c.label(k.midi, k.name); });
+    keys.forEach(function (k) { if (k.label) self.c.label(k.midi, k.label); });
   };
   KeysI.prototype.call = function (name, v, ctx) {
     var self = this, hurry = ctx && ctx.hurry;

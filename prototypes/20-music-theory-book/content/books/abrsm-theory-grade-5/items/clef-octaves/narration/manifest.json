@@ -1,0 +1,117 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "A、B、C 三小节用了三种谱号：A 是中音谱号，B 是高音谱号，C 是低音谱号。三小节的音，字母都一样。",
+    "hash": "173fa5817a7cab29"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "字母一样，音高不一定一样。我们要判断三句话的对错。办法是：每个谱号先找到中央 C，看第一个音是哪一个 D，再把它们放到键盘上比一比。先看 (a)。",
+    "hash": "2c633ad06d5ca469"
+  },
+  "parts-0-lines-pitch-look.mp3": {
+    "path": "parts.0.lines.pitch.look",
+    "text": "(a) 说：A 比 B 低一个八度。先看两小节的第一个音。A 是中音谱号，中间那条线是中央 C，第一个音在它上面一格，是中央 C 上面的 D。",
+    "hash": "3420c5ccb70519a0"
+  },
+  "parts-0-lines-pitch-find.mp3": {
+    "path": "parts.0.lines.pitch.find",
+    "text": "B 是高音谱号，第一个音在第四线上，也是 D，不过是高音区的 D。我们在键盘上找到这两个 D。",
+    "hash": "7d344f49dda3adf1"
+  },
+  "parts-0-lines-pitch-verdict.mp3": {
+    "path": "parts.0.lines.pitch.verdict",
+    "text": "B 的 D 比 A 的 D 高了七个白键，正好一个八度。A 比 B 低一个八度，这句话是对的。",
+    "hash": "d6fc18206c6be51b"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "请你判断：(a) 这句话对还是错？",
+    "hash": "587227719a17b3aa"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "对，这句话是对的。",
+    "hash": "a2c0b545f58af335"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "A 的 D 和 B 的 D，在键盘上隔了多远？",
+    "hash": "fb45b2c7568e65a3"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "我们一起来看：这句话是对的。",
+    "hash": "fbc2a92cc9a390bf"
+  },
+  "parts-1-lines-pitch-look.mp3": {
+    "path": "parts.1.lines.pitch.look",
+    "text": "(b) 说：A 和 C 音高相同。A 的第一个音我们刚找过，是中央 C 上面的 D。",
+    "hash": "64876e6b6cf2304b"
+  },
+  "parts-1-lines-pitch-find.mp3": {
+    "path": "parts.1.lines.pitch.find",
+    "text": "C 是低音谱号，第一个音在中间那条线上，也是 D。低音谱号的中央 C 在谱表上面的加线上，所以这个 D 在中央 C 下面。",
+    "hash": "d85378264cd94577"
+  },
+  "parts-1-lines-pitch-verdict.mp3": {
+    "path": "parts.1.lines.pitch.verdict",
+    "text": "C 的 D 比 A 的 D 低了一个八度，不是同一个音高。这句话是错的。",
+    "hash": "524b4c193ef20123"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "请你判断：(b) 这句话对还是错？",
+    "hash": "d0be490e09166006"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "对，这句话是错的。",
+    "hash": "b3bffe293a2b4b1c"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "C 的 D 在中央 C 的上面还是下面？",
+    "hash": "c4174ba4c63b1063"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "我们一起来看：这句话是错的。",
+    "hash": "075bfd78ed6b4bfc"
+  },
+  "parts-2-lines-pitch-look.mp3": {
+    "path": "parts.2.lines.pitch.look",
+    "text": "(c) 说：B 比 C 高一个八度。B 的 D 在高音区，C 的 D 在中央 C 下面。",
+    "hash": "3264c98fffb789af"
+  },
+  "parts-2-lines-pitch-find.mp3": {
+    "path": "parts.2.lines.pitch.find",
+    "text": "把这两个 D 都放到键盘上。",
+    "hash": "c74adcfe217c6dc1"
+  },
+  "parts-2-lines-pitch-verdict.mp3": {
+    "path": "parts.2.lines.pitch.verdict",
+    "text": "从 C 的 D 到 B 的 D，先过了 A 的 D，又过了一个八度，一共是两个八度，不是一个。这句话是错的。",
+    "hash": "9de03a96c7cb31b4"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "请你判断：(c) 这句话对还是错？",
+    "hash": "c5580cdba90b0611"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "对，这句话是错的。",
+    "hash": "b3bffe293a2b4b1c"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "从 C 的 D 到 B 的 D，中间隔了几个八度？",
+    "hash": "43bd9aceabc819cc"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "我们一起来看：这句话是错的。",
+    "hash": "075bfd78ed6b4bfc"
+  }
+}

@@ -4,26 +4,27 @@
    what it shows as state. Its notes play on the piano component, and a
    press on it sounds (sound). Notes in a highlight, a label or a count
    are counted within a bar: the bar the value names, else the bar last
-   put in the spotlight. The score's drawing scales with the width it is
-   given (fluid), so it is not drawn again when it moves to a wider or
-   narrower place. Given less room than its music (fit), it shows whole
-   lines and keeps the line in focus in the middle (see score.js).
+   put in the spotlight. A list of values names notes in several bars,
+   each counted within its own. The score's drawing scales with the
+   width it is given (fluid), so it is not drawn again when it moves to
+   a wider or narrower place. Given less room than its music (fit), it
+   shows whole lines and keeps the line in focus in the middle (see
+   score.js).
    Interfaces: point, count, play, positions.
-     point.highlight {notes, key}  lights those notes, and the key
+     point.highlight {bar, notes, key} | [{bar, notes}, ..]
+                                   lights those notes, and the key
                                    signatures when `key` is true
-     count.run {notes: [a, b]}     counts the lines and spaces from note
+     point.label [{bar, notes, label}]
+                                   puts a word over the first of each
+                                   group's notes
+     count.run {bar, notes: [a, b]}
+                                   counts the lines and spaces from note
                                    a to note b; settles when the last
                                    number is up
    ============================================================ */
 (function () {
   var U = LessonComponents.util;
   var SETTLE_MS = 700;
-  // The note indices a value names: {notes: [..]}, or a list of those.
-  function notesOf(v) {
-    if (!v) return [];
-    if (Array.isArray(v)) return v.reduce(function (a, g) { return a.concat(notesOf(g)); }, []);
-    return [].concat(v.notes || []);
-  }
   function ScoreI(host, input) {
     LessonComponents.Base.call(this);
     var self = this;
@@ -36,11 +37,14 @@
     this.st = { spot: null, hl: null, key: false, labels: [], steps: null };
   }
   ScoreI.prototype = Object.create(LessonComponents.Base.prototype);
-  // Indices in the score of the notes a value names within its bar.
+  // Indices in the score of the notes a value names, each group within
+  // its own bar.
   ScoreI.prototype.indices = function (v) {
-    var bar = (v && v.bar) || this.st.spot || 1;
-    var inBar = this.c.notesOfBar(bar);
-    return notesOf(v).map(function (i) { return inBar[i] && inBar[i].index; }).filter(function (i) { return i !== undefined; });
+    var self = this;
+    if (!v) return [];
+    if (Array.isArray(v)) return v.reduce(function (a, g) { return a.concat(self.indices(g)); }, []);
+    var inBar = this.c.notesOfBar(v.bar || this.st.spot || 1);
+    return [].concat(v.notes || []).map(function (i) { return inBar[i] && inBar[i].index; }).filter(function (i) { return i !== undefined; });
   };
   ScoreI.prototype.call = function (name, v, ctx) {
     var self = this, hurry = ctx && ctx.hurry;

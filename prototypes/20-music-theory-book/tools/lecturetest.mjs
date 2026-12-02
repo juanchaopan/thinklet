@@ -12,9 +12,10 @@
 // under it (every row, scrolled into the list's view, can be touched),
 // stays open while the stage replays the scene, and closes on Esc; going
 // back and tapping a conclusion replayed an earlier scene, and the tapped
-// conclusion is the blank again there; while the child is asked (and has
-// not answered), 下一幕 and the later segments cannot be pressed but going
-// back can; the skip went on; wrong attempts gave a retry and then the
+// conclusion is the blank again there; while the child is asked in a
+// scene not answered before, 下一幕 and the later segments cannot be
+// pressed but going back can (a scene answered before and replayed may
+// be left); the skip went on; wrong attempts gave a retry and then the
 // demonstration; conclusions flew to the board and something folded into
 // the board; a scene's leave steps ran only once 下一幕 was pressed, and
 // what they put on the board was not there while the scene waited; a
@@ -31,10 +32,14 @@
 // every control on stage inside its region; in a region turned into a
 // wheel, the one in focus; the regions painted in the order the layout
 // writes them) and saves a screenshot.
-// Where the answer is a row of boxes under a score (`marks`), each turn
-// is the box of that number: a tick is one tap on it, a cross two. An
-// option struck out while the options are checked cannot be ticked, so a
-// question whose wrong options are all struck first has no wrong turn.
+// Where the answer is a row of boxes under a score (`marks`), the box
+// asked about is the one the engine waits on, and its answers are the
+// turn of that number: a tick is one tap on it, a cross two. Where the
+// answer is a note written on a stave (`pad`), each answer is the note as
+// written ('C3', 'F#4'): a tap on its line or space, then its accidental
+// key when it has one. An option struck out while the options are
+// checked cannot be ticked, so a question whose wrong options are all
+// struck first has no wrong turn.
 // Usage: node lecturetest.mjs <width> <out dir> [item name] [height]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -49,6 +54,7 @@ const MENU = '[data-ctl="menu"] .st-qm-btn';
 const NEEDED = ['sound', 'piano', 'stage-glass', 'abcjs', 'font-cormorant-garamond'];
 const PUSH = 'conclude.push';
 const ANSWERABLE = '[data-ctl="answer"] [data-id], [data-ctl="answer"] [data-index]';
+const ACCIDENTAL = { '#': 'sharp', b: 'flat', n: 'natural', x: 'dblsharp', bb: 'dblflat' };
 
 // Each turn lists the answers tried in order; the last one is repeated.
 // `menu`, `back` and `tap` are the stops where the question menu is
@@ -59,7 +65,12 @@ const SCRIPTS = {
   'beats-and-values': { turns: [['4'], ['5', '8']], wrong: true, back: null, tap: 3, skip: null, fold: false, menu: 1 },
   'note-grouping': { turns: [['c']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
   'rests': { turns: [['tick'], ['tick', 'tick'], ['cross']], wrong: true, back: null, tap: 4, skip: null, fold: false, menu: 1, marks: true },
+  'c-clef-notes': { turns: [['E'], ['B']], wrong: false, back: 3, tap: 6, skip: null, fold: true, menu: 2 },
+  'enharmonics': { turns: [['Dbb'], ['Ebb']], wrong: false, back: 2, tap: 5, skip: null, fold: true, menu: 1 },
+  'transposing-instruments': { turns: [['tick'], ['tick'], ['cross', 'cross'], ['cross'], ['cross']], wrong: true, back: null, tap: 4, skip: null, fold: false, menu: 1, marks: true },
+  'clef-octaves': { turns: [['T'], ['F'], ['T', 'T']], wrong: true, back: 2, tap: null, skip: null, fold: true, menu: 1 },
   'interval-names': { turns: [['m6'], ['d5'], ['P12']], wrong: false, back: 3, tap: 6, skip: null, fold: true, menu: 2 },
+  'write-intervals': { turns: [['E5'], ['D3', 'C3'], ['G5']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2, pad: true },
   'count-demo': { turns: [['5', '4'], ['6']], wrong: true, back: null, tap: null, skip: '读题', fold: false, menu: 1 }
 };
 
@@ -211,13 +222,25 @@ function leaves(trace) {
   return out;
 }
 
-// Gives one answer the way a child would: taps the option, the key, or
-// the turn's box (once for a tick, twice for a cross).
-async function answer(page, script, turn, value) {
+// Gives one answer the way a child would: taps the option, the key, the
+// box asked about (once for a tick, twice for a cross), or the line or
+// space of the note on the stave and then its accidental key.
+async function answer(page, script, box, value) {
   if (script.marks) {
-    const box = `[data-ctl="answer"] [data-index="${turn}"]`;
-    await page.click(box);
-    if (value === 'cross') { await page.waitForTimeout(250); await page.click(box); }
+    const sel = `[data-ctl="answer"] [data-index="${box}"]`;
+    await page.click(sel);
+    if (value === 'cross') { await page.waitForTimeout(250); await page.click(sel); }
+    return;
+  }
+  if (script.pad) {
+    const m = /^([A-G])(bb|b|n|#|x)?(-?\d)$/.exec(value);
+    const at = await page.evaluate((plain) => {
+      const c = window.lxEngine.inst.pad.c, id = c.cur || c.answers[0], v = c.toValue(plain);
+      const p = c.screenAt(c.cx[id], c.yOf(v.pos));
+      return [p.x, p.y];
+    }, m[1] + m[3]);
+    await page.mouse.click(at[0], at[1]);
+    if (m[2]) { await page.waitForTimeout(300); await page.click(`[data-ctl="pad"] [data-key="acc:${ACCIDENTAL[m[2]]}"]`); }
     return;
   }
   const sel = (await page.$('[data-ctl="answer"] [data-key]'))
@@ -236,7 +259,7 @@ async function runOne(name) {
   await page.evaluate(() => window.lxEngine.bar.call('narrate.rate', 1.4));
   const script = SCRIPTS[name];
   let stops = 0, wentBack = false, tapped = false, skipped = false, triedEarly = false, waitsSeen = 0, attempt = 0, turn = 0, minScale = 9, screen = '', titleChecked = false, gateChecked = false, wheelStops = 0, menuChecked = false, landedLate = 0, filled = 0, blankStops = 0;
-  const stages = new Set(), boards = new Set();
+  const stages = new Set(), boards = new Set(), triedBox = {};
   const tr = () => page.evaluate(() => window.lxTrace.map((x) => x.kind + '|' + x.text));
   const sceneCount = () => page.evaluate(() => window.lxTrace.filter((x) => x.kind === 'scene' || x.kind === 'done').length);
   const opened = () => page.$eval('.st-qt-more', (m) => !m.hidden);
@@ -277,12 +300,21 @@ async function runOne(name) {
     const waits = t.filter((x) => x.startsWith('act|等孩子')).length;
     if (waits > waitsSeen) {
       waitsSeen = waits;
-      const tries = script.turns[turn] || [];
-      const value = tries[Math.min(attempt, tries.length - 1)];
-      attempt++;
+      let value, box = null;
+      if (script.marks) {
+        box = await page.evaluate(() => Number(window.lxEngine.waiting && window.lxEngine.waiting.item));
+        const tries = script.turns[box] || [], n = triedBox[box] || 0;
+        triedBox[box] = n + 1;
+        value = tries[Math.min(n, tries.length - 1)];
+      } else {
+        const tries = script.turns[turn] || [];
+        value = tries[Math.min(attempt, tries.length - 1)];
+        attempt++;
+      }
       await page.waitForTimeout(500);
-      if (!(await page.$eval(NEXT, (b) => b.disabled))) fails.push('下一幕 was not held while the child was asked');
-      if (!gateChecked) {
+      const answeredBefore = await page.evaluate(() => { const E = window.lxEngine; return !!E.done[E.cursor.g]; });
+      if (!answeredBefore && !(await page.$eval(NEXT, (b) => b.disabled))) fails.push('下一幕 was not held while the child was asked');
+      if (!gateChecked && !answeredBefore) {
         gateChecked = true;
         const segs = await page.$$eval('.st-ps-seg', (bs) => bs.map((b) => ({ cur: b.getAttribute('aria-current') === 'true', off: b.disabled })));
         const cur = segs.findIndex((s) => s.cur);
@@ -290,7 +322,7 @@ async function runOne(name) {
         if (segs.slice(0, cur).some((s) => s.off)) fails.push('an earlier segment could not be picked while the child was asked');
         if (await page.$eval(PREV, (b) => b.disabled)) fails.push('上一幕 was held while the child was asked');
       }
-      await answer(page, script, turn, value);
+      await answer(page, script, box, value);
       continue;
     }
     if (await page.$(NEXT + '.st-ready')) {

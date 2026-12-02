@@ -1,11 +1,13 @@
 {
   "needs": [
     "piano",
+    "sound",
     "abcjs",
     "font-cormorant-garamond"
   ],
   "scripts": [
-    "note-place.js"
+    "note-place.js",
+    "interface.js"
   ],
   "styles": [
     "note-place.css"

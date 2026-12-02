@@ -1,6 +1,7 @@
 summary: >-
-  数音程：两个音隔多远，分两层数。先在谱上一格一格数线和间，只看字母，得出几度；再到键盘上一个键一个键数半音，
-  得出大、小、纯、增、减。调号里的升降号算在音上。一道题先读题，再一部分一部分地讲；每一部分的种类决定它走哪几幕。
+  数音程：两个音隔多远，分两层数。先在谱上一格一格数线和间，只看字母，得出几度或是哪个音；再到键盘上一个键一个键数半音，
+  得出大、小、纯、增、减，或是哪一个键。调号里的升降号算在音上。认音名、等音、移调、换谱号比音高、说出音程、写出音程
+  都从这两层出发。一道题先读题，再一部分一部分地讲；每一部分的种类决定它走哪几幕。
 
 # Formal parameters: what an item using this workflow passes in.
 params:
@@ -10,30 +11,53 @@ params:
   narration: { type: folder, required: true, note: 这道题的录音文件夹 }
   material: { type: abc, note: 题目上印的谱，读题时看 }
   lines: { type: map, of: speech, required: true, note: 读题时说的话，键是 read.question、read.ask }
-  semitones: { type: input, required: true, note: 说明卡“度数和半音”：每一种度数的大、小、纯各有几个半音，增和减怎么来 }
+  semitones: { type: input, note: 说明卡“度数和半音”：每一种度数的大、小、纯各有几个半音，增和减怎么来；要定性质或写音程的题才有 }
   parts:
     type: list
     required: true
     note: 题目分成的几部分，一部分一部分地讲
     each:
-      kind: { type: { oneOf: [name] }, required: true, note: 'name 说出音程的名称（度数和性质）' }
+      kind:
+        type: { oneOf: [name, letter, enharmonic, transpose, compare, write] }
+        required: true
+        note: >-
+          name 说出音程的名称；letter 认出一个音的音名；enharmonic 找出等音；transpose 移调乐器改写，每项打勾打叉；
+          compare 换谱号比音高，判断一句话对不对；write 在给定的音上方写出音程
       tag: { type: text, note: 这一部分的标号，例如 (a) }
-      interval: { type: abc, required: true, note: 这一部分的两个音，下面的音在前；中间可以放看不见的空拍 x，把两个音拉开 }
+      interval:
+        type: abc
+        required: { $kind: [name, letter, enharmonic, transpose, compare] }
+        note: >-
+          这一部分谱上的音：说音程是两个音，下面的音在前；认音名是先放一个作参照的音，再放要认的音；可以放看不见的空拍 x，把音拉开
       key-at: { type: spot, note: 调号改变了哪个音（key 为 true 时调号也亮起）；两个音都不受调号影响时不写 }
-      pitches: { type: list, required: true, note: '这两个音带升降号和八度的写法，例如 [A2, E♭3]，在键盘上亮起' }
-      keys: { type: input, required: true, note: 键盘的参数：from、to 是最低和最高的键 }
-      count: { type: map, required: true, note: '数半音从哪个键数到哪个键：{ from, to }；复音程先把上面的音降八度' }
-      table-at: { type: list, required: true, note: 定性质时说明卡里亮起的几行 }
-      options: { type: answer-input, required: true, note: 作答组件拿到的参数 }
+      spot: { type: spot, note: 比音高时谱上亮起的音，可以是几个小节里的音 }
+      labels: { type: list, note: '谱上标在音上方的字，每项 {bar, notes, label}' }
+      pitches: { type: list, required: { $kind: [name] }, note: '键盘上亮起的音，带升降号和八度，例如 [A2, E♭3]；一项也可以写成 {pitch, label}，键上标 label' }
+      keys: { type: input, required: { $kind: [name, enharmonic, transpose, compare, write] }, note: 键盘的参数：from、to 是最低和最高的键 }
+      count: { type: map, required: { $kind: [name, enharmonic, transpose, write] }, note: '数半音从哪个键数到哪个键：{ from, to }；复音程先把上面的音降八度' }
+      table-at: { type: list, required: { $kind: [name, write] }, note: 说明卡“度数和半音”里亮起的几行 }
+      card: { type: input, required: { $kind: [transpose] }, note: 这一部分自己的说明卡，例如移调乐器怎么移 }
+      card-at: { type: list, note: 这一部分的说明卡里亮起的几行 }
+      pad: { type: input, required: { $kind: [write] }, note: 写音的谱的参数：谱号、调号、给定的音和作答的一格 }
+      reach: { type: map, required: { $kind: [write] }, note: '在写音的谱上从给定的音数到哪一格：{ id, to }' }
+      demo: { type: answer, required: { $kind: [write] }, note: 演示时替孩子写的音，照谱上的写法（调号里有的升降号不写） }
+      box-labels: { type: map, note: 作答的框上写的字，键是框的序号 }
+      options: { type: answer-input, required: { $kind: [name, letter, enharmonic, transpose, compare] }, note: 作答组件拿到的参数 }
       items:
         type: list
-        required: true
-        note: 选项，一项一项地对
+        required: { $kind: [name, letter, enharmonic, transpose] }
+        note: 选项或作答点，一项一项地对
         each:
           id: { type: text, required: true }
-          fits: { type: boolean, required: true, note: 这一项对不对 }
+          fits: { type: boolean, note: 这一项对不对（从几项里选一项时） }
+          answer: { type: answers, note: 这一项算对的答案（每项各答一次时） }
+          demo: { type: answer, note: 演示时替孩子答的 }
+          spot: { type: spot, note: 对这一项时谱上亮哪里 }
+          pitches: { type: list, note: 对这一项时键盘上亮起的音 }
+          count: { type: map, note: 对这一项时在键盘上从哪个键数到哪个键 }
           lines: { type: map, of: speech }
-      answer: { type: answers, required: true, note: 这一部分算对的答案 }
+          conclusions: { type: map, of: conclusion }
+      answer: { type: answers, required: { $kind: [name, letter, enharmonic, compare, write] }, note: 这一部分算对的答案 }
       lines: { type: map, of: speech, required: true }
       conclusions: { type: map, of: conclusion, required: true }
 
@@ -55,9 +79,11 @@ controls:
   board: { needs: [conclude], uses: [positions], inputs: { items: $paths.conclusion } }
   material: { needs: [point], uses: [play, positions], inputs: { abc: $material } }
   staff: { needs: [point, count], inputs: { abc: $part.interval } }
+  pad: { needs: [answer, point, count], uses: [positions], inputs: $part.pad }
   keys: { needs: [point, count], inputs: $part.keys }
   answer: { needs: [answer, point], uses: [strike, positions], inputs: $part.options }
   table: { needs: [point], inputs: $semitones }
+  card: { needs: [point], inputs: $part.card }
 
 screens:
   wide: { minWidth: 900, minAspect: 1.15 }
@@ -81,14 +107,13 @@ layouts:
     # Regions are painted in the order written here, each over those
     # before it: the card over the middle, the question text unfolding
     # under the title over the stage, the question list over all.
-    # The middle is a container: the part's two notes, the keyboard and
-    # the answer, in a column, each drawn at its own region's width and
-    # all scaled by one factor, so each takes height in proportion to its
+    # The middle is a container: the part's notes, the keyboard and the
+    # answer, in a column, each drawn at its own region's width and all
+    # scaled by one factor, so each takes height in proportion to its
     # own. The question's score is read first, in the lead; once a part
-    # begins, the part's own two notes take its place, so the middle
-    # keeps the room for the notes, the keys and the options. The dock
-    # and the exits are containers that are not scaled: one region per
-    # button.
+    # begins, the part's own notes take its place, so the middle keeps
+    # the room for the notes, the keys and the options. The dock and the
+    # exits are containers that are not scaled: one region per button.
     # The board shows nothing until a part starts on its first conclusion
     # and shows that conclusion's blank. Where it covers a row sized auto
     # (fill), that row opens then and closes when a part clears the
@@ -162,8 +187,10 @@ layouts:
 # the conclusion it works toward (conclude.expect), so the child sees what
 # is being looked for and where it will go. It is put up as the child
 # leaves the scene that reaches it (`leave`), not as its last line ends.
-# Where the conclusion is the answer the child has just given (choose),
-# it goes up right after the answer is settled.
+# Where the conclusion is the answer the child has just given (choose,
+# write), it goes up right after the answer is settled. A step whose
+# value a part does not give is left out, so one scene serves the kinds
+# that use it differently.
 scenes:
   read:
     title: 读题
@@ -172,6 +199,42 @@ scenes:
     steps:
       - do: { control: narrator, call: narrate.say, with: $lines.read.question, wait: true }
       - do: { control: narrator, call: narrate.say, with: $lines.read.ask, wait: true }
+
+  # A transposing instrument: how far its written notes are from the
+  # notes it sounds, read off the part's card. The notes the boxes answer
+  # for are numbered on the score.
+  instrument:
+    title: 这件乐器怎么移
+    layout: stage
+    place: { lead: staff, pop: card }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.instrument }
+      - do: { control: staff, call: point.label, with: $part.labels }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.instrument.open, wait: true }
+          - do: { control: card, call: point.highlight, with: $part.card-at }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.instrument.verdict, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.instrument, from: card, wait: true }
+
+  # The key moves as the notes do: its keynote is moved on the keyboard
+  # by the same interval.
+  move:
+    title: 调号跟着移
+    layout: stage
+    place: { lead: staff, match: keys }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.move }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.move.look, wait: true }
+          - do: { control: staff, call: point.highlight, with: $part.key-at }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.move.find, wait: true }
+          - do: { control: keys, call: point.highlight, with: $part.pitches }
+      - do: { control: keys, call: count.run, with: $part.count, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.move.total, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.move, from: keys, wait: true }
 
   # The key signature changes one of the two notes: it is lit with the
   # note it changes.
@@ -188,6 +251,37 @@ scenes:
       - do: { control: narrator, call: narrate.say, with: $part.lines.key.note, wait: true }
     leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.key, from: staff, wait: true }
+
+  # A note read by its clef: the note the clef names (its first note on
+  # the stave) is where the counting starts.
+  anchor:
+    title: 找参照的音
+    layout: stage
+    place: { lead: staff }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.anchor }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.anchor.clef, wait: true }
+          - do: { control: staff, call: point.highlight, with: { notes: [0] } }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.anchor.note, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.anchor, from: staff, wait: true }
+
+  # From the note the clef names, every line and space to the note asked
+  # about; the letters run on with them.
+  letter:
+    title: 数到这个音
+    layout: stage
+    place: { lead: staff }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.letter }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.letter.look, wait: true }
+          - do: { control: staff, call: point.highlight, with: { notes: [0, 1] } }
+      - do: { control: staff, call: count.run, with: { notes: [0, 1] }, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.letter.total, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.letter, from: staff, wait: true }
 
   # The number: every line and space from the lower note to the upper one,
   # both counted, only the letters mattering.
@@ -206,13 +300,47 @@ scenes:
     leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.degree, from: staff, wait: true }
 
-  # The quality starts from the semitones: the two notes on the keyboard,
-  # counted key by key (a compound interval with its upper note brought
-  # down an octave first).
+  # Writing an interval starts the same way: from the given note, as many
+  # lines and spaces as the number, and the last one is where the note
+  # goes.
+  reach:
+    title: 数到要写的那一格
+    layout: stage
+    place: { lead: pad }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.degree }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.reach.look, wait: true }
+      - do: { control: pad, call: count.run, with: $part.reach, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.reach.total, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.reach.compound, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.degree, from: pad, wait: true }
+
+  # How many semitones the interval asked for has, read off the card.
+  need:
+    title: 要几个半音
+    layout: stage
+    place: { lead: pad, pop: table }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.need }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.need.open, wait: true }
+          - do: { control: table, call: point.highlight, with: $part.table-at }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.need.verdict, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.need, from: table, wait: true }
+
+  # The semitones, key by key on the keyboard: between the two notes of
+  # an interval (a compound one with its upper note brought down an
+  # octave first), from a note's own letter to the key its accidental
+  # puts it on, or from the given note as many as the interval needs.
+  # The notes stand above the keyboard ($on: the score, or the stave
+  # being written on).
   semitones:
     title: 数半音
     layout: stage
-    place: { lead: staff, match: keys }
+    params: { on: { default: staff } }
+    place: { lead: $on, match: keys }
     steps:
       - do: { control: board, call: conclude.expect, with: $part.conclusions.semitones }
       - together:
@@ -237,8 +365,27 @@ scenes:
     leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.quality, from: table, wait: true }
 
-  # One option of a part ($entry): a name whose number is not the one
-  # counted, or whose semitones are not the ones counted, is ruled out.
+  # Two notes in different clefs: each found on the keyboard, then how far
+  # apart the keys are. The sentence to judge stands under them.
+  pitch:
+    title: 找到这两个音
+    layout: stage
+    place: { lead: staff, match: keys, answer: answer }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.pitch }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.pitch.look, wait: true }
+          - do: { control: staff, call: point.highlight, with: $part.spot }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.pitch.find, wait: true }
+          - do: { control: keys, call: point.highlight, with: $part.pitches }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.pitch.verdict, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.pitch, from: keys, wait: true }
+
+  # One option or one box of a part ($entry). An option that does not fit
+  # what was counted is ruled out; a box (transpose) is the child's to
+  # tick or cross, once its note has been moved on the keyboard.
   each-item:
     title: 一项一项地对
     layout: stage
@@ -249,12 +396,35 @@ scenes:
       staff: { kind: fly, to: board }
       keys: { kind: fly, to: board }
     steps:
+      - do: { control: board, call: conclude.expect, with: $entry.conclusions.item }
+      - do: { control: answer, call: point.label, with: $part.box-labels }
       - together:
           - do: { control: narrator, call: narrate.say, with: $entry.lines.item.look, wait: true }
           - do: { control: answer, call: point.spotlight, with: $entry.id }
+          - do: { control: staff, call: point.highlight, with: $entry.spot }
+          - do: { control: keys, call: point.highlight, with: $entry.pitches }
+      - do: { control: keys, call: count.run, with: $entry.count, wait: true }
       - do: { control: narrator, call: narrate.say, with: $entry.lines.item.verdict, wait: true }
-      - when: { $entry.fits: false }
+      - when: { $part.kind: [name, letter, enharmonic], $entry.fits: false }
         do: { control: answer, call: strike, with: $entry.id, wait: true }
+      - when: { $part.kind: transpose }
+        await:
+          control: answer
+          event: answer.given
+          item: $entry.id
+          accept: $entry.answer
+          show: $entry.demo
+          right:
+            - do: { control: narrator, call: narrate.say, with: $entry.lines.item.right, wait: true }
+          wrong:
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $entry.lines.item.hint, wait: true }
+              then: retry
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $entry.lines.item.demo, wait: true }
+              then: show
+    leave:
+      - do: { control: board, call: conclude.push, with: $entry.conclusions.item, from: staff, wait: true }
 
   choose:
     title: 选出来
@@ -284,9 +454,39 @@ scenes:
       - exit: answer
         motion: { kind: fly, to: { control: board, item: $part.conclusions.answer } }
 
+  # The child writes the note on the stave: the letter counted, the
+  # accidental the semitones gave (none where the key signature has it).
+  write:
+    title: 写出来
+    layout: stage
+    place: { lead: pad, match: keys }
+    forward: done
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.answer }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.write.ask, wait: true }
+          - do: { control: pad, call: answer.focus, with: null }
+      - await:
+          control: pad
+          event: answer.given
+          accept: $part.answer
+          show: $part.demo
+          right:
+            - do: { control: narrator, call: narrate.say, with: $part.lines.write.right, wait: true }
+          wrong:
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.write.hint, wait: true }
+              then: retry
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.write.demo, wait: true }
+              then: show
+      - do: { control: board, call: conclude.push, with: $part.conclusions.answer, from: pad, wait: true }
+      - exit: pad
+        motion: { kind: fly, to: { control: board, item: $part.conclusions.answer } }
+
 # The order of the scenes. Reading the question first; then each part in
 # turn, its kind deciding which scenes it goes through, the board cleared
-# as a part begins. A part's options are gone through as $entry.
+# as a part begins. A part's options or boxes are gone through as $entry.
 sequence:
   - scene: read
     segment: 读题
@@ -296,12 +496,21 @@ sequence:
     start:
       - do: { control: board, call: conclude.set, with: [] }
     sequence:
+      - { scene: instrument, when: { $part.kind: transpose } }
+      - { scene: move, when: { $part.kind: transpose } }
       - { scene: key, when: { $part.kind: name } }
+      - { scene: anchor, when: { $part.kind: letter } }
+      - { scene: letter, when: { $part.kind: letter } }
       - { scene: degree, when: { $part.kind: name } }
-      - { scene: semitones, when: { $part.kind: name } }
+      - { scene: reach, when: { $part.kind: write } }
+      - { scene: need, when: { $part.kind: write } }
+      - { scene: semitones, when: { $part.kind: [name, enharmonic] } }
+      - { scene: semitones, with: { on: pad }, when: { $part.kind: write } }
       - { scene: quality, when: { $part.kind: name } }
+      - { scene: pitch, when: { $part.kind: compare } }
       - for: $part.items
         as: entry
-        when: { $part.kind: name }
+        when: { $part.kind: [name, letter, enharmonic, transpose] }
         sequence: [each-item]
-      - { scene: choose, when: { $part.kind: name } }
+      - { scene: choose, when: { $part.kind: [name, letter, enharmonic, compare] } }
+      - { scene: write, when: { $part.kind: write } }

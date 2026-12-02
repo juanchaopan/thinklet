@@ -1,0 +1,172 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题给了三个音，每个音下面写着一个音程的名称。",
+    "hash": "b14166925259987d"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "我们要在每个给定的音上方写一个音，组成这个音程。办法和说出音程一样，只是倒过来：先数度数，找到字母；再数半音，定升降号。先看 (a)。",
+    "hash": "6acb46c006bdc2f6"
+  },
+  "parts-0-lines-reach-look.mp3": {
+    "path": "parts.0.lines.reach.look",
+    "text": "(a) 给的音是升 F，要在上方写一个小七度。先数度数：从升 F 这一格开始，线和间一格一格往上数七格。",
+    "hash": "18bb33a2469b2cb6"
+  },
+  "parts-0-lines-reach-total.mp3": {
+    "path": "parts.0.lines.reach.total",
+    "text": "F、G、A、B、C、D、E，第七格是第四间，字母是 E。",
+    "hash": "6ff436d1d6101257"
+  },
+  "parts-0-lines-need-open.mp3": {
+    "path": "parts.0.lines.need.open",
+    "text": "看说明卡：七度里，大七度十一个半音，小七度十个半音。",
+    "hash": "b0dbe22543895479"
+  },
+  "parts-0-lines-need-verdict.mp3": {
+    "path": "parts.0.lines.need.verdict",
+    "text": "我们要小七度，就要十个半音。",
+    "hash": "5d7ec187e6e63d44"
+  },
+  "parts-0-lines-semitones-find.mp3": {
+    "path": "parts.0.lines.semitones.find",
+    "text": "到键盘上找到升 F。",
+    "hash": "77304a19d46a8d06"
+  },
+  "parts-0-lines-semitones-total.mp3": {
+    "path": "parts.0.lines.semitones.total",
+    "text": "从升 F 往上数十个半音，落在白键 E 上。E 不用加升降号。",
+    "hash": "b0467a148dfc3207"
+  },
+  "parts-0-lines-write-ask.mp3": {
+    "path": "parts.0.lines.write.ask",
+    "text": "现在请你在 (a) 的空格里写出这个音：点一下谱上的那一格。",
+    "hash": "cc9d283358b454a4"
+  },
+  "parts-0-lines-write-right.mp3": {
+    "path": "parts.0.lines.write.right",
+    "text": "对了，升 F 到 E，是小七度。",
+    "hash": "5c1d7d3f8a9f9073"
+  },
+  "parts-0-lines-write-hint.mp3": {
+    "path": "parts.0.lines.write.hint",
+    "text": "从升 F 往上数到第七格，是哪一格？",
+    "hash": "7953cc622bfd1ae2"
+  },
+  "parts-0-lines-write-demo.mp3": {
+    "path": "parts.0.lines.write.demo",
+    "text": "我们一起来写：第四间上的 E。",
+    "hash": "1dd51588a4760f12"
+  },
+  "parts-1-lines-reach-look.mp3": {
+    "path": "parts.1.lines.reach.look",
+    "text": "(b) 是低音谱号，有调号：两个升号，升 F 和升 C。给的音是 G，要写增四度。先往上数四格。",
+    "hash": "5059c7ecc2450acb"
+  },
+  "parts-1-lines-reach-total.mp3": {
+    "path": "parts.1.lines.reach.total",
+    "text": "G、A、B、C，第四格是第二间，字母是 C。",
+    "hash": "04d665efbeb532f1"
+  },
+  "parts-1-lines-need-open.mp3": {
+    "path": "parts.1.lines.need.open",
+    "text": "看说明卡：纯四度五个半音；比纯多一个半音，就是增。",
+    "hash": "578b5a1f0c907bd8"
+  },
+  "parts-1-lines-need-verdict.mp3": {
+    "path": "parts.1.lines.need.verdict",
+    "text": "增四度要六个半音。",
+    "hash": "03e1f3f2ed272fc5"
+  },
+  "parts-1-lines-semitones-find.mp3": {
+    "path": "parts.1.lines.semitones.find",
+    "text": "在键盘上找到 G。",
+    "hash": "f4a0d063afb5f3af"
+  },
+  "parts-1-lines-semitones-total.mp3": {
+    "path": "parts.1.lines.semitones.total",
+    "text": "从 G 往上数六个半音，落在黑键升 C 上。",
+    "hash": "70c9ff5419c40d99"
+  },
+  "parts-1-lines-write-ask.mp3": {
+    "path": "parts.1.lines.write.ask",
+    "text": "请你在 (b) 的空格里写出这个音。想一想：要不要加升号？",
+    "hash": "fbb44afe9137af8b"
+  },
+  "parts-1-lines-write-right.mp3": {
+    "path": "parts.1.lines.write.right",
+    "text": "对了！调号里已经有升 C，写在 C 的位置上，它就是升 C，不用再加升号。",
+    "hash": "d9ce9e26abc64ff0"
+  },
+  "parts-1-lines-write-hint.mp3": {
+    "path": "parts.1.lines.write.hint",
+    "text": "数到第四格是 C。我们要的是升 C，调号里有没有？",
+    "hash": "149edaeb31e7f551"
+  },
+  "parts-1-lines-write-demo.mp3": {
+    "path": "parts.1.lines.write.demo",
+    "text": "我们一起来写：第二间上的 C。调号里有升 C，不用再加升号。",
+    "hash": "a4f6faec5a9f58ba"
+  },
+  "parts-2-lines-reach-look.mp3": {
+    "path": "parts.2.lines.reach.look",
+    "text": "(c) 给的音是降 E，要写大十度。先往上数十格。",
+    "hash": "eccefdf5fa7b1cc8"
+  },
+  "parts-2-lines-reach-total.mp3": {
+    "path": "parts.2.lines.reach.total",
+    "text": "E、F、G、A、B、C、D、E、F、G，第十格是 G，在谱表上面的那个间里。",
+    "hash": "76cf272b9a60c193"
+  },
+  "parts-2-lines-reach-compound.mp3": {
+    "path": "parts.2.lines.reach.compound",
+    "text": "十度超过了八度，是复音程。十减七等于三，大十度就是隔了一个八度的大三度。",
+    "hash": "6f1c045cc6c153b8"
+  },
+  "parts-2-lines-need-open.mp3": {
+    "path": "parts.2.lines.need.open",
+    "text": "看说明卡：三度里，大三度四个半音。",
+    "hash": "37ab2c2fe0ca8284"
+  },
+  "parts-2-lines-need-verdict.mp3": {
+    "path": "parts.2.lines.need.verdict",
+    "text": "去掉那个八度，我们要四个半音。",
+    "hash": "bd80362c24049814"
+  },
+  "parts-2-lines-semitones-find.mp3": {
+    "path": "parts.2.lines.semitones.find",
+    "text": "到键盘上找到降 E。",
+    "hash": "e5e3708e9794e507"
+  },
+  "parts-2-lines-semitones-octave.mp3": {
+    "path": "parts.2.lines.semitones.octave",
+    "text": "上面的 G 太远，我们先在低一个八度的地方数，性质不会变。",
+    "hash": "7c78095317914d3e"
+  },
+  "parts-2-lines-semitones-total.mp3": {
+    "path": "parts.2.lines.semitones.total",
+    "text": "从降 E 往上数四个半音，落在白键 G 上，不用加升降号。",
+    "hash": "ec06ab7d328ba9c3"
+  },
+  "parts-2-lines-write-ask.mp3": {
+    "path": "parts.2.lines.write.ask",
+    "text": "请你在 (c) 的空格里，写出高一个八度的那个 G。",
+    "hash": "5846ac5d7d5950a0"
+  },
+  "parts-2-lines-write-right.mp3": {
+    "path": "parts.2.lines.write.right",
+    "text": "对了，降 E 到高处的 G，是大十度。",
+    "hash": "e581ea8e9777d334"
+  },
+  "parts-2-lines-write-hint.mp3": {
+    "path": "parts.2.lines.write.hint",
+    "text": "要往上数十格，比我们在键盘上数到的那个 G 还高一个八度。",
+    "hash": "0fd00826765ab5ef"
+  },
+  "parts-2-lines-write-demo.mp3": {
+    "path": "parts.2.lines.write.demo",
+    "text": "我们一起来写：谱表上面那个间里的 G。",
+    "hash": "6929e538905abf10"
+  }
+}

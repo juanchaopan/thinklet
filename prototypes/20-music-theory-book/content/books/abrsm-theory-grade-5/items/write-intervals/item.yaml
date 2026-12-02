@@ -1,0 +1,120 @@
+workflow: interval-count
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  pad: note-place
+  keys: keyboard
+  table: fact-card
+params:
+  title: 写出音程
+  prompt: 在每个给定的音上方写一个音，组成下面写的音程。
+  prompt-gloss: Write notes to form the named intervals. Your note should be higher than the given note.
+  narration: narration
+  material: |-
+    X:1
+    M:none
+    L:1/1
+    K:C
+    "^(a)""_minor 7th"^F x | [K:D clef=bass]"^(b)""_augmented 4th"G,, x | [K:C clef=treble]"^(c)""_major 10th"_E x |]
+  lines:
+    read.question: 这道题给了三个音，每个音下面写着一个音程的名称。
+    read.ask: 我们要在每个给定的音上方写一个音，组成这个音程。办法和说出音程一样，只是倒过来：先数度数，找到字母；再数半音，定升降号。先看 (a)。
+  semitones:
+    entry: t
+    entries:
+      t:
+        head: 度数和半音
+        tag: 每种度数有几个半音
+        rows:
+          - { field: '2', label: 二度, text: 大 2，小 1 }
+          - { field: '3', label: 三度, text: 大 4，小 3 }
+          - { field: '4', label: 四度, text: 纯 5 }
+          - { field: '5', label: 五度, text: 纯 7 }
+          - { field: '6', label: 六度, text: 大 9，小 8 }
+          - { field: '7', label: 七度, text: 大 11，小 10 }
+          - { field: '8', label: 八度, text: 纯 12 }
+          - { field: more, label: 增和减, text: 比大或纯多 1 是增；比小或纯少 1 是减 }
+  parts:
+    - kind: write
+      tag: (a)
+      pad: { tag: (a), clef: treble, key: C, columns: [{ given: 'F#4' }, { id: a }], name: minor 7th, range: [C4, C6] }
+      reach: { id: a, to: E5 }
+      table-at: ['7']
+      pitches: [F♯4]
+      keys: { from: C4, to: B5, names: C }
+      count: { from: F♯4, to: E5 }
+      answer: [E5]
+      demo: E5
+      lines:
+        reach.look: (a) 给的音是升 F，要在上方写一个小七度。先数度数：从升 F 这一格开始，线和间一格一格往上数七格。
+        reach.total: F、G、A、B、C、D、E，第七格是第四间，字母是 E。
+        need.open: 看说明卡：七度里，大七度十一个半音，小七度十个半音。
+        need.verdict: 我们要小七度，就要十个半音。
+        semitones.find: 到键盘上找到升 F。
+        semitones.total: 从升 F 往上数十个半音，落在白键 E 上。E 不用加升降号。
+        write.ask: 现在请你在 (a) 的空格里写出这个音：点一下谱上的那一格。
+        write.right: 对了，升 F 到 E，是小七度。
+        write.hint: 从升 F 往上数到第七格，是哪一格？
+        write.demo: 我们一起来写：第四间上的 E。
+      conclusions:
+        degree: { parts: [{ text: F♯ 往上 7 格 }, { op: '→' }, { text: E }] }
+        need: { parts: [{ text: 小七度 }, { op: '→' }, { text: 10 个半音 }] }
+        semitones: { parts: [{ text: 10 个半音 }, { op: '→' }, { text: E，不加升降号 }] }
+        answer: { parts: [{ abc: "L:1/1\nK:C\n^F e" }, { text: 小七度 }], from: [degree, need, semitones], final: true }
+
+    - kind: write
+      tag: (b)
+      pad: { tag: (b), clef: bass, key: D, columns: [{ given: 'G2' }, { id: b }], name: augmented 4th, range: [C2, E4] }
+      reach: { id: b, to: C3 }
+      table-at: ['4', more]
+      pitches: [G2]
+      keys: { from: C2, to: B3, names: C }
+      count: { from: G2, to: C♯3 }
+      answer: [C♯3]
+      demo: C3
+      lines:
+        reach.look: (b) 是低音谱号，有调号：两个升号，升 F 和升 C。给的音是 G，要写增四度。先往上数四格。
+        reach.total: G、A、B、C，第四格是第二间，字母是 C。
+        need.open: 看说明卡：纯四度五个半音；比纯多一个半音，就是增。
+        need.verdict: 增四度要六个半音。
+        semitones.find: 在键盘上找到 G。
+        semitones.total: 从 G 往上数六个半音，落在黑键升 C 上。
+        write.ask: 请你在 (b) 的空格里写出这个音。想一想：要不要加升号？
+        write.right: 对了！调号里已经有升 C，写在 C 的位置上，它就是升 C，不用再加升号。
+        write.hint: 数到第四格是 C。我们要的是升 C，调号里有没有？
+        write.demo: 我们一起来写：第二间上的 C。调号里有升 C，不用再加升号。
+      conclusions:
+        degree: { parts: [{ text: G 往上 4 格 }, { op: '→' }, { text: C }] }
+        need: { parts: [{ text: 增四度 }, { op: '→' }, { text: 6 个半音 }] }
+        semitones: { parts: [{ text: 6 个半音 }, { op: '→' }, { text: C♯，调号里有 }] }
+        answer: { parts: [{ abc: "L:1/1\nK:D clef=bass\nG,, C," }, { text: 增四度 }], from: [degree, need, semitones], final: true }
+
+    - kind: write
+      tag: (c)
+      pad: { tag: (c), clef: treble, key: C, columns: [{ given: 'Eb4' }, { id: c }], name: major 10th, range: [C4, C6] }
+      reach: { id: c, to: G5 }
+      table-at: ['3']
+      pitches: [E♭4]
+      keys: { from: C4, to: B5, names: C }
+      count: { from: E♭4, to: G4 }
+      answer: [G5]
+      demo: G5
+      lines:
+        reach.look: (c) 给的音是降 E，要写大十度。先往上数十格。
+        reach.total: E、F、G、A、B、C、D、E、F、G，第十格是 G，在谱表上面的那个间里。
+        reach.compound: 十度超过了八度，是复音程。十减七等于三，大十度就是隔了一个八度的大三度。
+        need.open: 看说明卡：三度里，大三度四个半音。
+        need.verdict: 去掉那个八度，我们要四个半音。
+        semitones.find: 到键盘上找到降 E。
+        semitones.octave: 上面的 G 太远，我们先在低一个八度的地方数，性质不会变。
+        semitones.total: 从降 E 往上数四个半音，落在白键 G 上，不用加升降号。
+        write.ask: 请你在 (c) 的空格里，写出高一个八度的那个 G。
+        write.right: 对了，降 E 到高处的 G，是大十度。
+        write.hint: 要往上数十格，比我们在键盘上数到的那个 G 还高一个八度。
+        write.demo: 我们一起来写：谱表上面那个间里的 G。
+      conclusions:
+        degree: { parts: [{ text: 十度 }, { op: '=' }, { text: 复三度，G }] }
+        need: { parts: [{ text: 大三度 }, { op: '→' }, { text: 4 个半音 }] }
+        semitones: { parts: [{ text: 4 个半音 }, { op: '→' }, { text: G，不加升降号 }] }
+        answer: { parts: [{ abc: "L:1/1\nK:C\n_E g" }, { text: 大十度 }], from: [degree, need, semitones], final: true }

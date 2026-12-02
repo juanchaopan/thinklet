@@ -1,0 +1,162 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题的第一小节，是写给降 B 调单簧管的；第二小节，是把它改写成实际音高的样子。",
+    "hash": "2980a7fe43772511"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "改写里有几处错。我们要在调号和每个音下面的框里，对的打勾，错的打叉。先弄清楚这件乐器怎么移。",
+    "hash": "6202c6482a072331"
+  },
+  "parts-0-items-0-lines-item-look.mp3": {
+    "path": "parts.0.items.0.lines.item.look",
+    "text": "第一个框，调号。",
+    "hash": "112ef92188758cec"
+  },
+  "parts-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.items.0.lines.item.verdict",
+    "text": "第二小节写的是两个升号，升 F 和升 C，正是 D 大调的调号。写对了。",
+    "hash": "ad69156c2df96faa"
+  },
+  "parts-0-items-0-lines-item-right.mp3": {
+    "path": "parts.0.items.0.lines.item.right",
+    "text": "对，打勾。",
+    "hash": "ffde20e9f9d66fdb"
+  },
+  "parts-0-items-0-lines-item-hint.mp3": {
+    "path": "parts.0.items.0.lines.item.hint",
+    "text": "E 大调往下移大二度，是什么调？它有几个升号？",
+    "hash": "c7f7c106121e40bd"
+  },
+  "parts-0-items-0-lines-item-demo.mp3": {
+    "path": "parts.0.items.0.lines.item.demo",
+    "text": "调号写对了，打勾。",
+    "hash": "9025b84398425590"
+  },
+  "parts-0-items-1-lines-item-look.mp3": {
+    "path": "parts.0.items.1.lines.item.look",
+    "text": "第 1 个音。原来是 E。",
+    "hash": "c061285146931ead"
+  },
+  "parts-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.items.1.lines.item.verdict",
+    "text": "E 往下两个半音，是 D。改写的是 D，对了。",
+    "hash": "ad261b0d65eec04e"
+  },
+  "parts-0-items-1-lines-item-right.mp3": {
+    "path": "parts.0.items.1.lines.item.right",
+    "text": "对，打勾。",
+    "hash": "ffde20e9f9d66fdb"
+  },
+  "parts-0-items-1-lines-item-hint.mp3": {
+    "path": "parts.0.items.1.lines.item.hint",
+    "text": "E 往下数两个半音，是哪个键？",
+    "hash": "d3aff7dc328562d6"
+  },
+  "parts-0-items-1-lines-item-demo.mp3": {
+    "path": "parts.0.items.1.lines.item.demo",
+    "text": "这个音写对了，打勾。",
+    "hash": "75a3bb9492577e4c"
+  },
+  "parts-0-items-2-lines-item-look.mp3": {
+    "path": "parts.0.items.2.lines.item.look",
+    "text": "第 2 个音。原来是升 D，调号里有升 D。",
+    "hash": "ed01d1a1ecfc2f83"
+  },
+  "parts-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.items.2.lines.item.verdict",
+    "text": "升 D 往下两个半音，是升 C。改写的是 C，前面没有升号，可是调号里有升 C，所以它就是升 C。对了。",
+    "hash": "9a070a916ab2bfc6"
+  },
+  "parts-0-items-2-lines-item-right.mp3": {
+    "path": "parts.0.items.2.lines.item.right",
+    "text": "对，打勾。",
+    "hash": "ffde20e9f9d66fdb"
+  },
+  "parts-0-items-2-lines-item-hint.mp3": {
+    "path": "parts.0.items.2.lines.item.hint",
+    "text": "改写的这个 C，调号里有没有升号？",
+    "hash": "2ff3a344fc8e467f"
+  },
+  "parts-0-items-2-lines-item-demo.mp3": {
+    "path": "parts.0.items.2.lines.item.demo",
+    "text": "这个音写对了，打勾。",
+    "hash": "75a3bb9492577e4c"
+  },
+  "parts-0-items-3-lines-item-look.mp3": {
+    "path": "parts.0.items.3.lines.item.look",
+    "text": "第 3 个音。原来是升 C。",
+    "hash": "99e355121b0fd17e"
+  },
+  "parts-0-items-3-lines-item-verdict.mp3": {
+    "path": "parts.0.items.3.lines.item.verdict",
+    "text": "升 C 往下两个半音，是 B。改写的却是降 B，又低了一个半音。错了。",
+    "hash": "8b58297f0cdc8f6c"
+  },
+  "parts-0-items-3-lines-item-right.mp3": {
+    "path": "parts.0.items.3.lines.item.right",
+    "text": "对，写错了，打叉。",
+    "hash": "d542af8582aadd4a"
+  },
+  "parts-0-items-3-lines-item-hint.mp3": {
+    "path": "parts.0.items.3.lines.item.hint",
+    "text": "升 C 往下两个半音是 B。改写的是 B 吗？",
+    "hash": "c48eab0d389fbe7f"
+  },
+  "parts-0-items-3-lines-item-demo.mp3": {
+    "path": "parts.0.items.3.lines.item.demo",
+    "text": "这个音写错了，打叉。",
+    "hash": "354d6feea07d7cb8"
+  },
+  "parts-0-items-4-lines-item-look.mp3": {
+    "path": "parts.0.items.4.lines.item.look",
+    "text": "第 4 个音。原来是 B。",
+    "hash": "60c91bdfa8441bd3"
+  },
+  "parts-0-items-4-lines-item-verdict.mp3": {
+    "path": "parts.0.items.4.lines.item.verdict",
+    "text": "B 往下两个半音，是 A。改写的是 G，往下移了三度，多移了一格。错了。",
+    "hash": "887440485fe48843"
+  },
+  "parts-0-items-4-lines-item-right.mp3": {
+    "path": "parts.0.items.4.lines.item.right",
+    "text": "对，写错了，打叉。",
+    "hash": "d542af8582aadd4a"
+  },
+  "parts-0-items-4-lines-item-hint.mp3": {
+    "path": "parts.0.items.4.lines.item.hint",
+    "text": "B 往下两个半音，是 A 还是 G？",
+    "hash": "6d48d2ae34691abc"
+  },
+  "parts-0-items-4-lines-item-demo.mp3": {
+    "path": "parts.0.items.4.lines.item.demo",
+    "text": "这个音写错了，打叉。",
+    "hash": "354d6feea07d7cb8"
+  },
+  "parts-0-lines-instrument-open.mp3": {
+    "path": "parts.0.lines.instrument.open",
+    "text": "看说明卡：降 B 调单簧管吹出来的音，比谱上写的低一个大二度。",
+    "hash": "cf54e63cfa73238f"
+  },
+  "parts-0-lines-instrument-verdict.mp3": {
+    "path": "parts.0.lines.instrument.verdict",
+    "text": "所以改成实际音高，每个音都要往下移一个大二度，也就是往下两个半音。第二小节就是改好的，四个音标上了 1 到 4。",
+    "hash": "9b6cf6b7d3dfce65"
+  },
+  "parts-0-lines-move-look.mp3": {
+    "path": "parts.0.lines.move.look",
+    "text": "先看调号。第一小节有四个升号，是 E 大调。",
+    "hash": "2cfb29865e1551d0"
+  },
+  "parts-0-lines-move-find.mp3": {
+    "path": "parts.0.lines.move.find",
+    "text": "调号也要跟着往下移大二度。在键盘上找到 E。",
+    "hash": "d4a1031200471fc8"
+  },
+  "parts-0-lines-move-total.mp3": {
+    "path": "parts.0.lines.move.total",
+    "text": "往下数两个半音，是 D。所以改写以后是 D 大调，两个升号。",
+    "hash": "e840d2c1853278aa"
+  }
+}

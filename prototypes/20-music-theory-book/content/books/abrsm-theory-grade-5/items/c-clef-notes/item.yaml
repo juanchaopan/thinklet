@@ -1,0 +1,117 @@
+workflow: interval-count
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  staff: score
+  answer: choice
+params:
+  title: C 谱号上的加线音
+  prompt: 这两个音各叫什么？在它的框里打勾。
+  prompt-gloss: Tick one box to show the name of this note.
+  narration: narration
+  material: |-
+    X:1
+    M:none
+    L:1/1
+    K:C clef=alto
+    "^(a)"e | "^(b)"B,, |]
+  lines:
+    read.question: 这道题有两个音，都写在中音谱号上，又都在谱表外面，加了线。
+    read.ask: 我们要说出每个音叫什么。高音谱号、低音谱号的读法在这里用不上，要从 C 谱号认起：先找到中央 C，再一格一格数到这个音。先看 (a)。
+  parts:
+    - kind: letter
+      tag: (a)
+      interval: "X:1\nM:none\nL:1/1\nK:C clef=alto\nx C x x e x|"
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 这个音叫什么？ }]
+        options:
+          - { id: C, parts: [{ text: C }], name: C }
+          - { id: D, parts: [{ text: D }], name: D }
+          - { id: E, parts: [{ text: E }], name: E }
+          - { id: F, parts: [{ text: F }], name: F }
+      items:
+        - id: C
+          fits: false
+          lines:
+            item.look: 第一个，C。
+            item.verdict: 数到第八格是高八度的 C，我们的音还要再往上两格，不对。
+        - id: D
+          fits: false
+          lines:
+            item.look: 第二个，D。
+            item.verdict: 要是把它当成高音谱号来读，就会读成 D。可这是中音谱号，往上数是第十格，不是第九格，不对。
+        - id: E
+          fits: true
+          lines:
+            item.look: 第三个，E。
+            item.verdict: 从中央 C 数到第十格，正好是 E，对上了。
+        - id: F
+          fits: false
+          lines:
+            item.look: 第四个，F。
+            item.verdict: F 要数到第十一格，多了一格，不对。
+      answer: [E]
+      lines:
+        anchor.clef: 先看谱号。这是中音谱号，它是 C 谱号的一种：两个半圆夹住的那一条线，就是中央 C。
+        anchor.note: 中音谱号夹住的是中间那条线，所以第三线是中央 C。我们在这条线上放一个音，作参照。
+        letter.look: 从中央 C 开始，线和间一格一格往上数，字母跟着往后走：C、D、E……一直数到我们的音。
+        letter.total: C、D、E、F、G、A、B、C、D、E，数到第十格，是 E，中央 C 上面第二个 E。
+        choose.ask: 现在请你选：(a) 这个音叫什么？
+        choose.right: 对了，是 E。
+        choose.hint: 从中间那条线的中央 C 往上数，数到这个音是第几格？
+        choose.demo: 我们一起来看，是 E。
+      conclusions:
+        anchor: { parts: [{ text: 中音谱号 }, { op: '→' }, { text: 第三线是中央 C }] }
+        letter: { parts: [{ text: 往上数 10 格 }, { op: '→' }, { text: E }] }
+        answer: { parts: [{ abc: "L:1/1\nK:C clef=alto\ne" }, { text: E }], from: [anchor, letter], final: true }
+
+    - kind: letter
+      tag: (b)
+      interval: "X:1\nM:none\nL:1/1\nK:C clef=alto\nx C x x B,, x|"
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 这个音叫什么？ }]
+        options:
+          - { id: A, parts: [{ text: A }], name: A }
+          - { id: B, parts: [{ text: B }], name: B }
+          - { id: C, parts: [{ text: C }], name: C }
+          - { id: D, parts: [{ text: D }], name: D }
+      items:
+        - id: A
+          fits: false
+          lines:
+            item.look: 第一个，A。
+            item.verdict: 当成高音谱号来读，下加二线才是 A。这是中音谱号，不对。
+        - id: B
+          fits: true
+          lines:
+            item.look: 第二个，B。
+            item.verdict: 从中央 C 往下数到第九格，正好是 B，对上了。
+        - id: C
+          fits: false
+          lines:
+            item.look: 第三个，C。
+            item.verdict: 当成低音谱号来读，下加二线才是 C，不对。
+        - id: D
+          fits: false
+          lines:
+            item.look: 第四个，D。
+            item.verdict: D 在下加一线上，比我们的音高两格，不对。
+      answer: [B]
+      lines:
+        anchor.clef: 再看 (b)，还是中音谱号。这个音在谱表下面，加了两条线。
+        anchor.note: 参照还是中间这条线上的中央 C。
+        letter.look: 这次往下数，字母倒着走：C、B、A……
+        letter.total: C、B、A、G、F、E、D、C、B，往下数到第九格，是 B。
+        choose.ask: 请你选：(b) 这个音叫什么？
+        choose.right: 对了，是 B。
+        choose.hint: 从中央 C 往下数，字母倒着走，数到第九格是什么？
+        choose.demo: 我们一起来看，是 B。
+      conclusions:
+        anchor: { parts: [{ text: 中音谱号 }, { op: '→' }, { text: 第三线是中央 C }] }
+        letter: { parts: [{ text: 往下数 9 格 }, { op: '→' }, { text: B }] }
+        answer: { parts: [{ abc: "L:1/1\nK:C clef=alto\nB,," }, { text: B }], from: [anchor, letter], final: true }
