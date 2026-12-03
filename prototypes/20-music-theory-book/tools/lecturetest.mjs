@@ -39,11 +39,12 @@
 // written ('C3', 'F#4'): a tap on its line or space, then its accidental
 // key when it has one. Where the answer is written with keys, each answer
 // is a key's label ('4', 'IV'), pressed into the box the engine asked
-// about. An option struck out while the options are checked cannot be
-// ticked, so a question whose wrong options are all struck first has no
-// wrong turn. A conclusion is tapped at the first stop from `tap` on
-// where the board holds one that is not a blank; a turn asked again
-// after a replay gives the script's last answers.
+// about, on whichever answering control has keys. An option struck out
+// while the options are checked cannot be ticked, so a question whose
+// wrong options are all struck first has no wrong turn. A conclusion is
+// tapped at the first stop from `tap` on where the board holds one that
+// is not a blank; a turn asked again after a replay gives the script's
+// last answers.
 // Usage: node lecturetest.mjs <width> <out dir> [item name] [height]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -57,7 +58,8 @@ const NEXT = '[data-ctl="next"] button', PREV = '[data-ctl="prev"] button', REPL
 const MENU = '[data-ctl="menu"] .st-qm-btn';
 const NEEDED = ['sound', 'piano', 'stage-glass', 'abcjs', 'font-cormorant-garamond'];
 const PUSH = 'conclude.push';
-const ANSWERABLE = '[data-ctl="answer"] [data-id], [data-ctl="answer"] [data-index]';
+const ANSWERING = ['answer', 'boxes'];
+const ANSWERABLE = ANSWERING.map((c) => `[data-ctl="${c}"] [data-id], [data-ctl="${c}"] [data-index]`).join(', ');
 const ACCIDENTAL = { '#': 'sharp', b: 'flat', n: 'natural', x: 'dblsharp', bb: 'dblflat' };
 
 // Each turn lists the answers tried in order; the last one is repeated.
@@ -82,6 +84,8 @@ const SCRIPTS = {
   'interval-names': { turns: [['m6'], ['d5'], ['P12']], wrong: false, back: 3, tap: 6, skip: null, fold: true, menu: 2 },
   'write-intervals': { turns: [['E5'], ['D3', 'C3'], ['G5']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2, pad: true },
   'cadence-chords': { turns: [['I'], ['II', 'IV'], ['II'], ['V'], ['I']], wrong: true, back: 3, tap: 6, skip: null, fold: false, menu: 2 },
+  'cadence-names': { turns: [['perfect', 'imperfect'], ['imperfect']], wrong: true, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
+  'chord-inversions': { turns: [['IVa'], ['IIb'], ['Ic']], wrong: false, back: 3, tap: 6, skip: null, fold: true, menu: 2 },
   'count-demo': { turns: [['5', '4'], ['6']], wrong: true, back: null, tap: null, skip: '读题', fold: false, menu: 1 }
 };
 
@@ -254,9 +258,11 @@ async function answer(page, script, box, value) {
     if (m[2]) { await page.waitForTimeout(300); await page.click(`[data-ctl="pad"] [data-key="acc:${ACCIDENTAL[m[2]]}"]`); }
     return;
   }
-  const sel = (await page.$('[data-ctl="answer"] [data-key]'))
-    ? `[data-ctl="answer"] [data-key="k:${value}"]`
-    : `[data-ctl="answer"] [data-id="${value}"]`;
+  const waiting = await page.evaluate(() => window.lxEngine.waiting && window.lxEngine.waiting.control);
+  const ctl = ANSWERING.includes(waiting) ? waiting : 'answer';
+  const sel = (await page.$(`[data-ctl="${ctl}"] [data-key]`))
+    ? `[data-ctl="${ctl}"] [data-key="k:${value}"]`
+    : `[data-ctl="${ctl}"] [data-id="${value}"]`;
   await page.click(sel);
 }
 

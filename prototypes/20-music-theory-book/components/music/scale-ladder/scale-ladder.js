@@ -4,9 +4,11 @@
    Inputs: tonic ('Eb', 'F#'), scale ('major' | 'natural minor' |
    'harmonic minor' | 'melodic minor'), from, to (degrees, default
    1..8), chords (degrees whose triads stand as columns, e.g. [1, 2, 4,
-   5]), mode ('lecture' | 'practice'), playable, compact, caption.
+   5]), words (the names of a chord's notes written beside its column:
+   {root, third, fifth}), mode ('lecture' | 'practice'), playable,
+   compact, caption.
    Commands: highlight, label, steps, count, mask, reveal, chord, stand,
-   cross, playChords, key, spotlight, caption, play, stop, clear.
+   cross, voice, playChords, key, spotlight, caption, play, stop, clear.
    Events (via onEvent): rungTap, blankTap, countStep, playStart,
    playEnd, standEnd, chordsEnd. Sound goes through the injected source,
    lectures only.
@@ -21,8 +23,11 @@
    and its root, 3rd and 5th come one by one, a third apart, each
    sounding, then together. Crossing rungs lays a beam from each of
    those rungs across the columns: every column with a dot on all of
-   them lights, the others dim. Chords played in turn light their
-   columns as they sound.
+   them lights, the others dim. Voicing a chord names its dots (root,
+   third, fifth) beside its column, rings the dot of its lowest note and
+   adds the inversion to its numeral: a with the root lowest, b with the
+   third, c with the fifth. Chords played in turn light their columns as
+   they sound.
 
    When it does not fit: fit(view) gives the most room it may take,
    {width, height} in its own pixels (null: its own size again). Where
@@ -38,14 +43,16 @@
    ============================================================ */
 function ScaleLadder(host, options) {
   this.host = host;
-  this.o = Object.assign({ tonic: 'C', scale: 'major', from: 1, to: 8, chords: [], mode: 'lecture', playable: false, compact: false, caption: '', sound: null, onEvent: function () {} }, options);
+  this.o = Object.assign({ tonic: 'C', scale: 'major', from: 1, to: 8, chords: [], words: null, mode: 'lecture', playable: false, compact: false, caption: '', sound: null, onEvent: function () {} }, options);
   this.o.chords = [].concat(this.o.chords || []).map(Number);
+  this.o.words = Object.assign({ root: 'R', third: '3', fifth: '5' }, this.o.words);
   this.held = {};
   this.masked = { name: {}, numeral: {}, technical: {} };
   this.suffix = {};
   this.marks = [];
   this.stood = {};
   this.crossed = null;
+  this.voiced = null;
   this.descending = false;
   this.timers = [];
   this.tapTimers = [];
@@ -65,6 +72,10 @@ ScaleLadder.PATTERNS = {
 };
 ScaleLadder.TECHNICAL = ['Tonic', 'Supertonic', 'Mediant', 'Subdominant', 'Dominant', 'Submediant'];
 ScaleLadder.ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+// A chord's notes by their distance in degrees from its root, and the
+// letter its numeral takes when that note is the lowest.
+ScaleLadder.ROLES = { 0: 'root', 2: 'third', 4: 'fifth' };
+ScaleLadder.INVERSION = { root: 'a', third: 'b', fifth: 'c' };
 ScaleLadder.ACC_WORD = { '2': ' double sharp', '1': ' sharp', '-1': ' flat', '-2': ' double flat' };
 ScaleLadder.ACC_TEXT = { '2': '𝄪', '1': '♯', '-1': '♭', '-2': '𝄫' };
 ScaleLadder.TAP_FADE_MS = 2000;
@@ -95,6 +106,8 @@ ScaleLadder.parseTonic = function (t) {
   return { L: L, acc: acc };
 };
 ScaleLadder.still = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
+// A degree's place in the octave, 0 for the tonic.
+ScaleLadder.step = function (d) { return ((d - 1) % 7 + 7) % 7; };
 
 // A window onto a strip longer than it, moved along one axis with
 // transforms: `parts` move together, `snap` picks where a drag comes to
@@ -241,11 +254,13 @@ ScaleLadder.prototype.range = function () { var r = []; for (var d = this.o.from
 // and the same letters in every octave of the drawn range. The root's
 // rungs are listed apart.
 ScaleLadder.prototype.chordRungs = function (degree) {
-  var m = function (d) { return ((d - 1) % 7 + 7) % 7; };
+  var m = ScaleLadder.step;
   var root = m(degree), set = [root, m(degree + 2), m(degree + 4)];
   var all = this.range().filter(function (r) { return set.indexOf(m(r)) >= 0; });
   return { all: all, roots: all.filter(function (r) { return m(r) === root; }) };
 };
+// Which note of the chord on a degree a rung holds: root, third or fifth.
+ScaleLadder.prototype.role = function (degree, rung) { return ScaleLadder.ROLES[ScaleLadder.step(rung - degree + 1)] || null; };
 
 // The semitones from the lowest rung to the highest in the current key and form.
 ScaleLadder.prototype.semis = function () {
@@ -386,25 +401,31 @@ ScaleLadder.prototype.build = function () {
 };
 
 // One column per chord: a rod, a dot on each rung that holds one of its
-// notes, and its numeral under it. They stand hidden until stood.
+// notes, the names of its notes beside them (shown while it is voiced),
+// and its numeral under it. They stand hidden until stood.
 ScaleLadder.prototype.buildColumns = function () {
   var self = this, L = this.L;
   this.cols = {};
   this.o.chords.forEach(function (d, i) {
     var x = L.colX + L.colW * (i + .5), rungs = self.chordRungs(d);
     var rod = document.createElement('div'); rod.className = 'tl-sl-col'; rod.style.left = x + 'px'; rod.setAttribute('aria-hidden', 'true');
-    var head = document.createElement('div'); head.className = 'tl-sl-colhead'; head.style.left = x + 'px'; head.textContent = ScaleLadder.ROMAN[((d - 1) % 7 + 7) % 7];
+    var head = document.createElement('div'); head.className = 'tl-sl-colhead'; head.style.left = x + 'px'; head.textContent = ScaleLadder.ROMAN[ScaleLadder.step(d)];
     head.setAttribute('aria-hidden', 'true');
     self.frame.appendChild(rod); self.frame.appendChild(head);
-    var dots = {};
+    var dots = {}, roles = {};
     rungs.all.forEach(function (r) {
       var dot = document.createElement('div');
       dot.className = 'tl-sl-dot' + (rungs.roots.indexOf(r) >= 0 ? ' tl-sl-root' : '');
       dot.style.left = x + 'px'; dot.setAttribute('aria-hidden', 'true');
       self.frame.appendChild(dot);
       dots[r] = dot;
+      var tag = document.createElement('div'); tag.className = 'tl-sl-role'; tag.hidden = true;
+      tag.style.left = x + 11 + 'px'; tag.textContent = self.o.words[self.role(d, r)] || '';
+      tag.setAttribute('aria-hidden', 'true');
+      self.frame.appendChild(tag);
+      roles[r] = tag;
     });
-    self.cols[d] = { rod: rod, head: head, dots: dots, x: x };
+    self.cols[d] = { rod: rod, head: head, dots: dots, roles: roles, x: x };
   });
 };
 
@@ -418,17 +439,18 @@ ScaleLadder.prototype.placeColumns = function () {
     var c = self.cols[d];
     c.rod.style.top = top + 'px'; c.rod.style.height = bottom - top + 'px';
     c.head.style.top = bottom + L.cardH / 2 + 4 + 'px';
-    Object.keys(c.dots).forEach(function (r) { c.dots[r].style.top = self.yOf(Number(r)) + 'px'; });
+    Object.keys(c.dots).forEach(function (r) { var y = self.yOf(Number(r)) + 'px'; c.dots[r].style.top = y; c.roles[r].style.top = y; });
   });
 };
 
 // The columns as the state says, nothing moving: stood or hidden, lit or
-// dim from the rungs crossed, with their beams.
+// dim from the rungs crossed, with their beams, and the chord voiced.
 ScaleLadder.prototype.showColumns = function () {
   var self = this;
   if (!this.cols) return;
   Object.keys(this.cols).forEach(function (d) { self.columnShown(Number(d), !!self.stood[d], false); });
   this.drawCross(false);
+  this.drawVoice(false);
 };
 ScaleLadder.prototype.columnShown = function (d, on, animated) {
   var c = this.cols && this.cols[d]; if (!c) return;
@@ -452,7 +474,7 @@ ScaleLadder.prototype.stand = function (d, animated) {
   this.clearTimers(); this.silence();
   var gap = ScaleLadder.still() ? ScaleLadder.NOTE_MS_STILL : ScaleLadder.NOTE_MS;
   var rise = ScaleLadder.still() ? 0 : ScaleLadder.RISE_MS;
-  var m = function (t) { return ((t - 1) % 7 + 7) % 7; };
+  var m = ScaleLadder.step;
   [c.rod, c.head].forEach(function (e) { e.classList.remove('tl-off'); });
   var tones = [d, d + 2, d + 4], lit = [];
   tones.forEach(function (t, i) {
@@ -508,6 +530,31 @@ ScaleLadder.prototype.drawCross = function (animated) {
     b.style.left = left + 'px'; b.style.width = L.colX + L.colsW - left + 'px'; b.style.top = self.yOf(r) + 'px';
     if (!animated) b.style.animation = 'none'; else b.style.animationDelay = i * 120 + 'ms';
     self.overlay.appendChild(b);
+  });
+};
+
+// Voices the chord on a degree with the note on this rung lowest: its
+// dots get their names, the lowest one a ring, and its numeral the
+// inversion's letter. Null takes the voicing away.
+ScaleLadder.prototype.voice = function (degree, bass) {
+  this.voiced = degree ? { chord: Number(degree), bass: Number(bass) } : null;
+  this.drawVoice(true);
+};
+ScaleLadder.prototype.drawVoice = function (animated) {
+  var self = this, v = this.voiced;
+  if (!this.cols) return;
+  Object.keys(this.cols).forEach(function (d) {
+    var c = self.cols[d], on = !!v && v.chord === Number(d);
+    var bassRole = on ? self.role(v.chord, v.bass) : null;
+    c.head.textContent = ScaleLadder.ROMAN[ScaleLadder.step(Number(d))] + (bassRole ? ScaleLadder.INVERSION[bassRole] : '');
+    Object.keys(c.dots).forEach(function (r, i) {
+      var low = on && ScaleLadder.step(Number(r)) === ScaleLadder.step(v.bass);
+      c.dots[r].classList.toggle('tl-sl-low', low);
+      c.roles[r].hidden = !on;
+      c.roles[r].classList.toggle('tl-sl-low', low);
+      c.roles[r].style.animation = animated && on ? '' : 'none';
+      c.roles[r].style.animationDelay = animated && on ? i * 90 + 'ms' : '';
+    });
   });
 };
 
@@ -917,7 +964,7 @@ ScaleLadder.prototype.clear = function () {
   this.stop(); this.clearTap(); this.spotlight(null); this.clearChord(); this.clearSteps();
   this.marks = []; this.held = {}; this.interest = null;
   this.masked = { name: {}, numeral: {}, technical: {} };
-  this.stood = {}; this.crossed = null;
+  this.stood = {}; this.crossed = null; this.voiced = null;
   var self = this;
   this.range().forEach(function (d) { self.rungs[d].classList.remove('tl-lit'); });
   this.frame.querySelectorAll('.tl-sl-mark').forEach(function (e) { e.remove(); });

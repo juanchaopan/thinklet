@@ -1,8 +1,9 @@
 summary: >-
   和弦与终止：先排出这个调的和弦，再把谱上的音对到和弦上。排和弦是在音级梯上从第 1、2、4、5 级往上隔一级取一级，
   叠成 I、II、IV、V 四根和弦柱，小调用和声小调，V 里的导音是升高的；对和弦是看谱上这几个音落在哪几根柱上，
-  经过音不算，几根柱都行时用终止式来定：完全终止 V 到 I，不完全终止停在 V，变格终止 IV 到 I。
-  给旋律配和弦从这两步出发。一道题先读题，再一部分一部分地讲；每一部分的种类决定它走哪几幕。
+  经过音不算，几根柱都行时用终止式来定：完全终止 V 到 I，不完全终止停在 V，变格终止 IV 到 I；最低的音是根音、
+  三音还是五音，就是原位 a、第一转位 b、第二转位 c。给旋律配和弦、终止式的名称、和弦的级数和转位都从这两步出发。
+  一道题先读题，再一部分一部分地讲；每一部分的种类决定它走哪几幕。
 
 # Formal parameters: what an item using this workflow passes in.
 params:
@@ -10,8 +11,8 @@ params:
   prompt: { type: text, note: 题干 }
   prompt-gloss: { type: text, note: 原卷上题干的英文 }
   narration: { type: folder, required: true, note: 这道题的录音文件夹 }
-  material: { type: abc, required: true, note: 题目上印的谱，读题时看，也是每一幕的主角 }
-  brackets: { type: list, note: '谱上印的括号，标出要作答的小节：[{ bar, label }]，括号下写 label' }
+  material: { type: abc, required: true, note: 题目上印的谱，读题时看，也是一些部分的主角 }
+  brackets: { type: list, note: '题目的谱上印的括号：[{ bar, label }] 括一小节，[{ bar, chord, label, above }] 括一个和弦，[{ from, to, label, above }] 括几个和弦' }
   boxes: { type: answer-input, note: 谱下一排框和按键，读题时就在，配和弦的每个框各在这里写 }
   lines: { type: map, of: speech, required: true, note: 读题时说的话，键是 read.question、read.ask }
   parts:
@@ -20,35 +21,59 @@ params:
     note: 题目分成的几部分，一部分一部分地讲
     each:
       kind:
-        type: { oneOf: [harmonise] }
+        type: { oneOf: [harmonise, cadence, chord] }
         required: true
-        note: harmonise 给旋律的终止式配和弦，每个框写一个和弦
+        note: >-
+          harmonise 给旋律的终止式配和弦，每个框写一个和弦；cadence 四部和声里括号处是哪种终止式，从几个名称里选；
+          chord 谱上标出的和弦是几级、什么转位，每个和弦从几个写法（IVa、Vc）里选
       tag: { type: text, note: 这一部分的标号，例如 (a)；只有一部分时不写 }
-      key-spot: { type: spot, required: true, note: '定调时谱上亮起的音和调号：{ bar, notes, key: true }' }
+      key-spot: { type: spot, required: { $kind: [harmonise] }, note: '定调时谱上亮起的音和调号：{ bar, notes, key: true }' }
       ladder: { type: input, required: true, note: '音级梯的参数：tonic 主音，scale 音阶，chords 立哪几根和弦柱' }
       chords: { type: list, required: true, note: 一根一根立起来的和弦柱，按根音的级数 }
-      card: { type: input, required: true, note: 弹出的说明卡，例如三种终止式 }
-      cadences: { type: map, required: true, note: '说明卡上每种终止式弹的和弦：{ perfect: [5, 1], imperfect: [1, 5], plagal: [4, 1] }' }
+      staff: { type: abc, required: { $kind: [cadence] }, note: 这一部分自己的谱，例如一段四部和声 }
+      brackets: { type: list, note: 这一部分的谱上印的括号，写法同题目的谱 }
+      card: { type: input, required: true, note: 弹出的说明卡：三种终止式，或原位和转位 }
+      card-at: { type: list, required: { $kind: [chord] }, note: 讲说明卡时亮起的几行 }
+      cadences: { type: map, required: { $kind: [harmonise] }, note: '说明卡上每种终止式弹的和弦：{ perfect: [5, 1], imperfect: [1, 5], plagal: [4, 1] }；终止式的部分讲过一次说明卡，后面的部分不再写' }
       points:
         type: list
         required: true
-        note: 这一部分要答的地方，一个框一个
+        note: 这一部分要答的地方：配和弦是每个框，终止式只有一处，和弦的级数是每个标出的和弦
         each:
-          tag: { type: text, required: true, note: 这个框的标号，和谱上括号下的一样 }
-          box: { type: text, required: true, note: 作答组件里这个框的编号 }
-          spot: { type: spot, required: true, note: 谱上这个框对着的音 }
-          at: { type: list, required: true, note: 这些音在音级梯上是哪几级；经过音不算 }
-          cadence: { type: list, note: 这个框是终止的最后一个和弦时，前后两个和弦，按根音的级数 }
-          lands: { type: map, note: '讲终止时音级梯上亮的：{ at: 这几个音的级数, chords: [这个框的和弦] }' }
+          tag: { type: text, note: 这一处的标号，和谱上的一样（1、A）；终止式不写 }
+          box: { type: text, note: 配和弦时作答组件里这个框的编号 }
+          spot: { type: spot, note: 配和弦时谱上这个框对着的音 }
+          at: { type: list, note: 这些音在音级梯上是哪几级；经过音不算 }
+          reads:
+            type: list
+            note: 要认的和弦，一个一个认：终止式的两个和弦，或这个标出的和弦
+            each:
+              spot: { type: spot, required: true, note: '谱上这个和弦的音：{ bar, chord }' }
+              at: { type: list, required: true, note: 这个和弦的音在音级梯上是哪几级 }
+              lines: { type: map, of: speech, required: true }
+              conclusions: { type: map, of: conclusion, required: true }
+          bass-spot: { type: spot, note: '谱上这个和弦最低的音：{ bar, chord, low: true }' }
+          bass: { type: map, note: '音级梯上这个和弦和它最低的音：{ chord, at }' }
+          cadence: { type: list, note: 这一处是终止的最后一个和弦时，前后两个和弦，按根音的级数 }
+          lands: { type: map, note: '讲终止时音级梯上亮的：{ at: 这几个音的级数, chords: [落在的和弦] }' }
+          options: { type: answer-input, note: 选择时作答组件拿到的参数 }
+          items:
+            type: list
+            note: 选项，一项一项地对；终止式不写
+            each:
+              id: { type: text, required: true }
+              fits: { type: boolean, required: true, note: 这一项对不对 }
+              lines: { type: map, of: speech }
           answer: { type: answers, required: true, note: 这里算对的答案，几种配法都对时都写上 }
-          demo: { type: text, note: 演示时写的答案；不写就写第一个算对的 }
+          demo: { type: text, note: 配和弦演示时写的答案；不写就写第一个算对的 }
           lines: { type: map, of: speech, required: true }
           conclusions: { type: map, of: conclusion, required: true }
       lines: { type: map, of: speech, required: true }
       conclusions: { type: map, of: conclusion, required: true }
 
 # Component placeholders: the interfaces each needs, a default component
-# where every item uses the same one, and where its inputs come from.
+# where every item uses the same one, and where its inputs come from. The
+# ladder names a chord's notes in the lecture's language.
 controls:
   close: { needs: [leave], component: close }
   menu: { needs: [questions], component: question-menu, inputs: { units: $book.units, current: $item.name } }
@@ -64,9 +89,18 @@ controls:
   replay: { needs: [restart], component: replay }
   board: { needs: [conclude], uses: [positions], inputs: { items: $paths.conclusion } }
   material: { needs: [point], uses: [play, positions], inputs: { abc: $material, brackets: $brackets } }
-  ladder: { needs: [point, chord], uses: [play], inputs: $part.ladder }
+  staff: { needs: [point], uses: [positions], inputs: { abc: $part.staff, brackets: $part.brackets } }
+  ladder:
+    needs: [point, chord]
+    uses: [play]
+    inputs:
+      tonic: $part.ladder.tonic
+      scale: $part.ladder.scale
+      chords: $part.ladder.chords
+      words: { root: 根音, third: 三音, fifth: 五音 }
   card: { needs: [point], inputs: $part.card }
-  answer: { needs: [answer, point], uses: [positions], inputs: $boxes }
+  boxes: { needs: [answer, point], uses: [positions], inputs: $boxes }
+  answer: { needs: [answer, point], uses: [strike, positions], inputs: $point.options }
 
 screens:
   wide: { minWidth: 900, minAspect: 1.15 }
@@ -167,13 +201,15 @@ layouts:
 # the conclusion it works toward (conclude.expect); it is put up as the
 # child leaves the scene (`leave`). Where the conclusion is the answer the
 # child has just given, it goes up right after the answer is settled. A
-# step whose value a part does not give is left out. Where the middle has
-# become a wheel, it turns to the control a step acts on last.
+# step whose value a part does not give is left out. The score in the
+# lead ($lead) is a scene's parameter: the question's score, or the
+# part's own. Where the middle has become a wheel, it turns to the
+# control a step acts on last.
 scenes:
   read:
     title: 读题
     layout: stage
-    place: { lead: material, answer: answer }
+    place: { lead: material, answer: boxes }
     steps:
       - do: { control: narrator, call: narrate.say, with: $lines.read.question, wait: true }
       - do: { control: narrator, call: narrate.say, with: $lines.read.ask, wait: true }
@@ -197,7 +233,8 @@ scenes:
   chords:
     title: 排出和弦
     layout: stage
-    place: { lead: material, side: ladder }
+    params: { lead: { default: material } }
+    place: { lead: $lead, side: ladder }
     steps:
       - do: { control: board, call: conclude.expect, with: $part.conclusions.chords }
       - do: { control: narrator, call: narrate.say, with: $part.lines.chords.open, wait: true }
@@ -208,11 +245,13 @@ scenes:
     leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.chords, from: ladder, wait: true }
 
-  # The kinds of cadence on the card, each heard on the ladder's columns.
-  card:
+  # The kinds of cadence on the card, each heard on the ladder's columns
+  # where the part gives the chords to play.
+  cadences:
     title: 终止式
     layout: stage
-    place: { lead: material, side: ladder, pop: card }
+    params: { lead: { default: material } }
+    place: { lead: $lead, side: ladder, pop: card }
     steps:
       - do: { control: board, call: conclude.expect, with: $part.conclusions.card }
       - do: { control: narrator, call: narrate.say, with: $part.lines.card.open, wait: true }
@@ -234,6 +273,22 @@ scenes:
     leave:
       - do: { control: board, call: conclude.push, with: $part.conclusions.card, from: card, wait: true }
 
+  # A rule read off the part's card, its rows lit: root position and the
+  # two inversions.
+  rule:
+    title: 原位和转位
+    layout: stage
+    params: { lead: { default: material } }
+    place: { lead: $lead, side: ladder, pop: card }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.card }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.card.open, wait: true }
+          - do: { control: card, call: point.highlight, with: $part.card-at }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.card.verdict, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.card, from: card, wait: true }
+
   # One box's notes lit on the score, and beams from their rungs across
   # the columns: the chords that hold them all light.
   find:
@@ -252,12 +307,52 @@ scenes:
     leave:
       - do: { control: board, call: conclude.push, with: $point.conclusions.find, from: ladder, wait: true }
 
+  # One chord ($entry): all its notes lit on the score, from every voice,
+  # and beams from their rungs; the column with all of them is the chord,
+  # its biggest dot the root.
+  name:
+    title: 认和弦
+    layout: stage
+    params: { lead: { default: material } }
+    place: { lead: $lead, side: ladder }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $entry.conclusions.chord }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $entry.lines.name.look, wait: true }
+          - do: { control: $lead, call: point.highlight, with: $entry.spot }
+          - do: { control: ladder, call: point.highlight, with: [] }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $entry.lines.name.verdict, wait: true }
+          - do: { control: ladder, call: chord.match, with: $entry.at }
+    leave:
+      - do: { control: board, call: conclude.push, with: $entry.conclusions.chord, from: ladder, wait: true }
+
+  # The chord's lowest note: which of its notes it is names the
+  # inversion, shown on its column.
+  bass:
+    title: 看最低的音
+    layout: stage
+    params: { lead: { default: material } }
+    place: { lead: $lead, side: ladder }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $point.conclusions.bass }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $point.lines.bass.look, wait: true }
+          - do: { control: $lead, call: point.highlight, with: $point.bass-spot }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $point.lines.bass.verdict, wait: true }
+          - do: { control: ladder, call: chord.bass, with: $point.bass }
+    leave:
+      - do: { control: board, call: conclude.push, with: $point.conclusions.bass, from: ladder, wait: true }
+
   # The end of a phrase: a cadence ends on I or V, which settles a box
-  # two chords could fill; the two chords heard in turn.
+  # two chords could fill, or names the cadence the brackets mark; the two
+  # chords heard in turn.
   cadence:
     title: 终止落在哪里
     layout: stage
-    place: { lead: material, side: ladder }
+    params: { lead: { default: material } }
+    place: { lead: $lead, side: ladder }
     steps:
       - do: { control: board, call: conclude.expect, with: $point.conclusions.cadence }
       - do: { control: narrator, call: narrate.say, with: $point.lines.cadence.look, wait: true }
@@ -275,15 +370,15 @@ scenes:
   write:
     title: 写出来
     layout: stage
-    place: { lead: material, side: ladder, answer: answer }
+    place: { lead: material, side: ladder, answer: boxes }
     forward: done
     steps:
       - do: { control: board, call: conclude.expect, with: $point.conclusions.answer }
       - together:
           - do: { control: narrator, call: narrate.say, with: $point.lines.write.ask, wait: true }
-          - do: { control: answer, call: point.spotlight, with: $point.box }
+          - do: { control: boxes, call: point.spotlight, with: $point.box }
       - await:
-          control: answer
+          control: boxes
           event: answer.given
           item: $point.box
           accept: $point.answer
@@ -297,14 +392,64 @@ scenes:
             - steps:
                 - do: { control: narrator, call: narrate.say, with: $point.lines.write.demo, wait: true }
               then: show
-      - do: { control: answer, call: point.spotlight, with: [] }
+      - do: { control: boxes, call: point.spotlight, with: [] }
+      - do: { control: board, call: conclude.push, with: $point.conclusions.answer, from: boxes, wait: true }
+
+  # One option ($entry) set against the chord and its inversion worked
+  # out; one that does not fit is ruled out. The option is lit last, so a
+  # middle turned into a wheel turns to it.
+  each-item:
+    title: 一项一项地对
+    layout: stage
+    params: { lead: { default: material } }
+    place: { lead: $lead, side: ladder, answer: answer }
+    steps:
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $entry.lines.item.look, wait: true }
+          - do: { control: answer, call: point.spotlight, with: $entry.id }
+      - do: { control: narrator, call: narrate.say, with: $entry.lines.item.verdict, wait: true }
+      - when: { $entry.fits: false }
+        do: { control: answer, call: strike, with: $entry.id, wait: true }
+
+  choose:
+    title: 选出来
+    layout: stage
+    params: { lead: { default: material } }
+    place: { lead: $lead, side: ladder, answer: answer }
+    forward: done
+    steps:
+      - do: { control: board, call: conclude.expect, with: $point.conclusions.answer }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $point.lines.choose.ask, wait: true }
+          - do: { control: answer, call: point.spotlight, with: null }
+      - await:
+          control: answer
+          event: answer.given
+          accept: $point.answer
+          right:
+            - do: { control: narrator, call: narrate.say, with: $point.lines.choose.right, wait: true }
+          wrong:
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $point.lines.choose.hint, wait: true }
+              then: retry
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $point.lines.choose.demo, wait: true }
+              then: show
       - do: { control: board, call: conclude.push, with: $point.conclusions.answer, from: answer, wait: true }
+      # The answer, once on the board, folds the options away into it.
+      - exit: answer
+        motion: { kind: fly, to: { control: board, item: $point.conclusions.answer } }
 
 # The order of the scenes. Reading the question first; then each part in
 # turn, the board cleared as a part begins. A harmonised melody works out
 # its key and its chords and the kinds of cadence once, then gives each
 # box a segment: its chord found, the cadence where the box ends one, and
-# the child's answer.
+# the child's answer. A cadence is one segment: its chords, the kinds of
+# cadence (only in the first part that gives the card's conclusion), the
+# two chords in the brackets, the cadence they make, the choice. Marked
+# chords stand the chords and read the card on inversions once, then give
+# each chord a segment: the chord, its lowest note, the options one by
+# one, the choice.
 sequence:
   - scene: read
     segment: 读题
@@ -315,7 +460,7 @@ sequence:
     sequence:
       - { scene: key, segment: 定调, when: { $part.kind: harmonise } }
       - { scene: chords, when: { $part.kind: harmonise } }
-      - { scene: card, when: { $part.kind: harmonise } }
+      - { scene: cadences, when: { $part.kind: harmonise } }
       - for: $part.points
         as: point
         segment: $point.tag
@@ -324,3 +469,30 @@ sequence:
           - find
           - { scene: cadence, when: { has: $point.cadence } }
           - write
+      - for: $part.points
+        as: point
+        segment: $part.tag
+        when: { $part.kind: cadence }
+        sequence:
+          - { scene: chords, with: { lead: staff } }
+          - { scene: cadences, with: { lead: staff }, when: { has: $part.conclusions.card } }
+          - for: $point.reads
+            as: entry
+            sequence: [{ scene: name, with: { lead: staff } }]
+          - { scene: cadence, with: { lead: staff } }
+          - { scene: choose, with: { lead: staff } }
+      - { scene: chords, segment: 排和弦, when: { $part.kind: chord } }
+      - { scene: rule, when: { $part.kind: chord } }
+      - for: $part.points
+        as: point
+        segment: $point.tag
+        when: { $part.kind: chord }
+        sequence:
+          - for: $point.reads
+            as: entry
+            sequence: [name]
+          - bass
+          - for: $point.items
+            as: entry
+            sequence: [each-item]
+          - choose

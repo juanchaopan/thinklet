@@ -4,14 +4,16 @@
    what it shows as state. Its notes play on the piano component, and a
    press on it sounds (sound). Notes in a highlight, a label or a count
    are counted within a bar: the bar the value names, else the bar last
-   put in the spotlight. A list of values names notes in several bars,
-   each counted within its own. The score's drawing scales with the
-   width it is given (fluid), so it is not drawn again when it moves to
-   a wider or narrower place. Given less room than its music (fit), it
-   shows whole lines and keeps the line in focus in the middle (see
-   score.js).
+   put in the spotlight. A value may name a chord instead, the k-th of
+   its bar counted from 0 (`chord`): every note of every voice that
+   starts then, or with `low` only the lowest of them. A list of values
+   names notes in several bars, each counted within its own. The score's
+   drawing scales with the width it is given (fluid), so it is not drawn
+   again when it moves to a wider or narrower place. Given less room
+   than its music (fit), it shows whole lines and keeps the line in
+   focus in the middle (see score.js).
    Interfaces: point, count, play, positions.
-     point.highlight {bar, notes, key} | [{bar, notes}, ..]
+     point.highlight {bar, notes, key} | {bar, chord, low} | [.., ..]
                                    lights those notes, and the key
                                    signatures when `key` is true
      point.label [{bar, notes, label}]
@@ -38,12 +40,14 @@
   }
   ScoreI.prototype = Object.create(LessonComponents.Base.prototype);
   // Indices in the score of the notes a value names, each group within
-  // its own bar.
+  // its own bar: by their places in the bar, or as one chord of it.
   ScoreI.prototype.indices = function (v) {
     var self = this;
     if (!v) return [];
     if (Array.isArray(v)) return v.reduce(function (a, g) { return a.concat(self.indices(g)); }, []);
-    var inBar = this.c.notesOfBar(v.bar || this.st.spot || 1);
+    var bar = v.bar || this.st.spot || 1;
+    if (v.chord !== undefined && v.chord !== null) return this.c.chordAt(bar, Number(v.chord), !!v.low);
+    var inBar = this.c.notesOfBar(bar);
     return [].concat(v.notes || []).map(function (i) { return inBar[i] && inBar[i].index; }).filter(function (i) { return i !== undefined; });
   };
   ScoreI.prototype.call = function (name, v, ctx) {

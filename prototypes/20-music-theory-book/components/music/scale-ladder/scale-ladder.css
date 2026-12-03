@@ -111,6 +111,13 @@
 .tl-sl-dot.tl-sl-come { animation: tl-sl-pop .4s cubic-bezier(.2, 1.6, .4, 1) both; }
 .tl-sl-dot.tl-hit { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tl-glow) 60%, var(--tl-light)), var(--tl-glow)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tl-light) 85%, transparent), 0 0 12px var(--tl-glow-soft); transform: scale(1.18); }
 .tl-sl-col.tl-dim, .tl-sl-colhead.tl-dim, .tl-sl-dot.tl-dim { opacity: .28; }
+/* A voiced chord: each of its dots carries the name of its note in a small paper tag beside the column; the lowest note's dot wears a violet ring and its tag is filled violet. */
+.tl-sl-role { position: absolute; z-index: 4; transform: translateY(-50%); padding: 2px 5px 3px; border-radius: 7px; font: 600 12px/1.1 var(--tl-serif); white-space: nowrap; pointer-events: none; color: var(--tl-glow-ink);
+  background: color-mix(in srgb, var(--tl-light) 92%, var(--tl-glow)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tl-glow) 40%, var(--tl-light)), 0 3px 6px -2px var(--tl-paper-shadow);
+  transition: top .6s cubic-bezier(.3, .9, .3, 1); animation: tl-sl-tag .4s cubic-bezier(.2, 1.6, .4, 1) both; }
+.tl-sl-role[hidden] { display: none; }
+.tl-sl-role.tl-sl-low { color: var(--tl-light); background: var(--tl-glow); box-shadow: 0 0 0 1px var(--tl-glow), 0 0 10px var(--tl-glow-soft); }
+.tl-sl-dot.tl-sl-low { box-shadow: 0 0 0 2px var(--tl-light), 0 0 0 4.5px var(--tl-glow), 0 0 14px var(--tl-glow-soft); }
 /* A beam from a rung across the columns: a line of violet light drawn out from the ladder. */
 .tl-sl-beam { position: absolute; height: 3px; margin-top: -1.5px; border-radius: 2px; transform-origin: 0 50%;
   background: linear-gradient(90deg, var(--tl-glow), color-mix(in srgb, var(--tl-glow) 35%, transparent)); box-shadow: 0 0 10px var(--tl-glow-soft);

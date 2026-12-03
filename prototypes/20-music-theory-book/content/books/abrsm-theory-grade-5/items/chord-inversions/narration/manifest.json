@@ -1,0 +1,277 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这是一段 E 小调的四部和声，三个小节。上面一行是女高音和女低音，下面一行是男高音和男低音。谱上方标出了 A、B、C 三个和弦。",
+    "hash": "ddf288804077e6cd"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "题目要我们给每个和弦选出它的写法，比如 IVa、Vc：罗马数字是第几级，后面的字母是哪种转位。办法是先认出是哪个和弦，再看最低的那个音。",
+    "hash": "2798e977111bb7d6"
+  },
+  "parts-0-points-0-reads-0-lines-name-look.mp3": {
+    "path": "parts.0.points.0.reads.0.lines.name.look",
+    "text": "先看和弦 A，第 1 小节第二拍。四个声部从上到下是 A、E、C、A。",
+    "hash": "e2c1e8cd0eff70e6"
+  },
+  "parts-0-points-0-reads-0-lines-name-verdict.mp3": {
+    "path": "parts.0.points.0.reads.0.lines.name.verdict",
+    "text": "A、C、E 都在 IV 上，这是 IV。",
+    "hash": "9bbb94972528981b"
+  },
+  "parts-0-points-0-items-0-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.0.lines.item.look",
+    "text": "第一个，IVa。",
+    "hash": "e678f4cd7af33c50"
+  },
+  "parts-0-points-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.0.lines.item.verdict",
+    "text": "IV，根音在最低，对上了。",
+    "hash": "ac9c72dea5b8df2a"
+  },
+  "parts-0-points-0-items-1-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.1.lines.item.look",
+    "text": "第二个，IVb。",
+    "hash": "f833f17e2f760d6b"
+  },
+  "parts-0-points-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.1.lines.item.verdict",
+    "text": "b 要三音 C 在最低，这里最低的是 A，不对。",
+    "hash": "a85043cf5a428247"
+  },
+  "parts-0-points-0-items-2-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.2.lines.item.look",
+    "text": "第三个，IIa。",
+    "hash": "908555dd09979993"
+  },
+  "parts-0-points-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.2.lines.item.verdict",
+    "text": "II 是升 F、A、C，这个和弦里没有升 F，倒有 E，不对。",
+    "hash": "f3ec024be6c0ca7b"
+  },
+  "parts-0-points-0-items-3-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.3.lines.item.look",
+    "text": "第四个，Va。",
+    "hash": "bf498b57959e9e40"
+  },
+  "parts-0-points-0-items-3-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.3.lines.item.verdict",
+    "text": "V 是 B、升 D、升 F，这三个音一个都没有，不对。",
+    "hash": "c2c96eb94f769d0c"
+  },
+  "parts-0-points-0-lines-bass-look.mp3": {
+    "path": "parts.0.points.0.lines.bass.look",
+    "text": "再看最低的音：男低音是 A。",
+    "hash": "88629d70233ed09a"
+  },
+  "parts-0-points-0-lines-bass-verdict.mp3": {
+    "path": "parts.0.points.0.lines.bass.verdict",
+    "text": "A 是 IV 的根音，根音在最低，写 a。",
+    "hash": "9b0afb6c55635f0c"
+  },
+  "parts-0-points-0-lines-choose-ask.mp3": {
+    "path": "parts.0.points.0.lines.choose.ask",
+    "text": "请你选：和弦 A 是哪一个？",
+    "hash": "b6126ecf0a939e26"
+  },
+  "parts-0-points-0-lines-choose-right.mp3": {
+    "path": "parts.0.points.0.lines.choose.right",
+    "text": "对了，和弦 A 是 IVa。",
+    "hash": "001389ba2a2eb82a"
+  },
+  "parts-0-points-0-lines-choose-hint.mp3": {
+    "path": "parts.0.points.0.lines.choose.hint",
+    "text": "再看一看：这个和弦是几级？最低的音是它的根音、三音还是五音？",
+    "hash": "0dd6568bad397afd"
+  },
+  "parts-0-points-0-lines-choose-demo.mp3": {
+    "path": "parts.0.points.0.lines.choose.demo",
+    "text": "我们一起来看，和弦 A 是 IVa。",
+    "hash": "4913b25e3aed6e60"
+  },
+  "parts-0-points-1-reads-0-lines-name-look.mp3": {
+    "path": "parts.0.points.1.reads.0.lines.name.look",
+    "text": "和弦 B，第 2 小节第一拍。从上到下是 A、升 F、C、A。",
+    "hash": "5d844b3018c60897"
+  },
+  "parts-0-points-1-reads-0-lines-name-verdict.mp3": {
+    "path": "parts.0.points.1.reads.0.lines.name.verdict",
+    "text": "升 F、A、C 都在 II 上，这是 II。有升 F，就不会是 IV。",
+    "hash": "c4aaa8dc07d4f048"
+  },
+  "parts-0-points-1-items-0-lines-item-look.mp3": {
+    "path": "parts.0.points.1.items.0.lines.item.look",
+    "text": "第一个，IIa。",
+    "hash": "33c28cf5d2cbad73"
+  },
+  "parts-0-points-1-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.points.1.items.0.lines.item.verdict",
+    "text": "a 要根音升 F 在最低，这里最低的是 A，不对。",
+    "hash": "90d5afdadeab8156"
+  },
+  "parts-0-points-1-items-1-lines-item-look.mp3": {
+    "path": "parts.0.points.1.items.1.lines.item.look",
+    "text": "第二个，IIb。",
+    "hash": "c9bc33e5fea859f6"
+  },
+  "parts-0-points-1-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.points.1.items.1.lines.item.verdict",
+    "text": "II，三音 A 在最低，对上了。",
+    "hash": "76cc6ca168de2fca"
+  },
+  "parts-0-points-1-items-2-lines-item-look.mp3": {
+    "path": "parts.0.points.1.items.2.lines.item.look",
+    "text": "第三个，IVa。",
+    "hash": "89ce6942342a43b3"
+  },
+  "parts-0-points-1-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.points.1.items.2.lines.item.verdict",
+    "text": "IV 是 A、C、E，这里没有 E，有升 F，不是 IV，不对。",
+    "hash": "4a13665a3bc7583f"
+  },
+  "parts-0-points-1-items-3-lines-item-look.mp3": {
+    "path": "parts.0.points.1.items.3.lines.item.look",
+    "text": "第四个，IVb。",
+    "hash": "2620e070f2f6b939"
+  },
+  "parts-0-points-1-items-3-lines-item-verdict.mp3": {
+    "path": "parts.0.points.1.items.3.lines.item.verdict",
+    "text": "一样，不是 IV，不对。",
+    "hash": "8d28a18ef640a771"
+  },
+  "parts-0-points-1-lines-bass-look.mp3": {
+    "path": "parts.0.points.1.lines.bass.look",
+    "text": "最低的音：男低音是 A。",
+    "hash": "32c270c201f63275"
+  },
+  "parts-0-points-1-lines-bass-verdict.mp3": {
+    "path": "parts.0.points.1.lines.bass.verdict",
+    "text": "A 是 II 的三音，三音在最低，写 b。",
+    "hash": "383743e23a8a9542"
+  },
+  "parts-0-points-1-lines-choose-ask.mp3": {
+    "path": "parts.0.points.1.lines.choose.ask",
+    "text": "请你选：和弦 B 是哪一个？",
+    "hash": "bbefcae217c272ad"
+  },
+  "parts-0-points-1-lines-choose-right.mp3": {
+    "path": "parts.0.points.1.lines.choose.right",
+    "text": "对了，和弦 B 是 IIb。",
+    "hash": "d68d57a09cf8dbbc"
+  },
+  "parts-0-points-1-lines-choose-hint.mp3": {
+    "path": "parts.0.points.1.lines.choose.hint",
+    "text": "再看一看：有升 F 的是哪个和弦？最低的 A 是它的第几个音？",
+    "hash": "547072b1c831ff98"
+  },
+  "parts-0-points-1-lines-choose-demo.mp3": {
+    "path": "parts.0.points.1.lines.choose.demo",
+    "text": "我们一起来看，和弦 B 是 IIb。",
+    "hash": "a6d1557493449478"
+  },
+  "parts-0-points-2-reads-0-lines-name-look.mp3": {
+    "path": "parts.0.points.2.reads.0.lines.name.look",
+    "text": "和弦 C，第 2 小节第二拍。从上到下是 G、E、B、B。",
+    "hash": "572779885ddf15d8"
+  },
+  "parts-0-points-2-reads-0-lines-name-verdict.mp3": {
+    "path": "parts.0.points.2.reads.0.lines.name.verdict",
+    "text": "E、G、B 都在 I 上，这是 I。",
+    "hash": "edf18b98f5ab6e1d"
+  },
+  "parts-0-points-2-items-0-lines-item-look.mp3": {
+    "path": "parts.0.points.2.items.0.lines.item.look",
+    "text": "第一个，Ia。",
+    "hash": "7f828b755e22c336"
+  },
+  "parts-0-points-2-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.points.2.items.0.lines.item.verdict",
+    "text": "a 要根音 E 在最低，这里最低的是 B，不对。",
+    "hash": "46f693c8f2528027"
+  },
+  "parts-0-points-2-items-1-lines-item-look.mp3": {
+    "path": "parts.0.points.2.items.1.lines.item.look",
+    "text": "第二个，Ib。",
+    "hash": "42f53cd67e078c32"
+  },
+  "parts-0-points-2-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.points.2.items.1.lines.item.verdict",
+    "text": "b 要三音 G 在最低，也不对。",
+    "hash": "520139f9c57d126b"
+  },
+  "parts-0-points-2-items-2-lines-item-look.mp3": {
+    "path": "parts.0.points.2.items.2.lines.item.look",
+    "text": "第三个，Ic。",
+    "hash": "68244beaa003bf25"
+  },
+  "parts-0-points-2-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.points.2.items.2.lines.item.verdict",
+    "text": "I，五音 B 在最低，对上了。",
+    "hash": "736539c59fd411d7"
+  },
+  "parts-0-points-2-items-3-lines-item-look.mp3": {
+    "path": "parts.0.points.2.items.3.lines.item.look",
+    "text": "第四个，Vb。",
+    "hash": "7d591f027659677d"
+  },
+  "parts-0-points-2-items-3-lines-item-verdict.mp3": {
+    "path": "parts.0.points.2.items.3.lines.item.verdict",
+    "text": "最低的 B 是 V 的根音，可 V 是 B、升 D、升 F，这里有 E 和 G，没有升 D，不对。",
+    "hash": "ecf2f376ebca098c"
+  },
+  "parts-0-points-2-lines-bass-look.mp3": {
+    "path": "parts.0.points.2.lines.bass.look",
+    "text": "最低的音：男低音是 B。",
+    "hash": "5dc42e352d005897"
+  },
+  "parts-0-points-2-lines-bass-verdict.mp3": {
+    "path": "parts.0.points.2.lines.bass.verdict",
+    "text": "B 是 I 的五音，五音在最低，写 c。",
+    "hash": "a22b727250515da9"
+  },
+  "parts-0-points-2-lines-choose-ask.mp3": {
+    "path": "parts.0.points.2.lines.choose.ask",
+    "text": "请你选：和弦 C 是哪一个？",
+    "hash": "a1716486d4af668d"
+  },
+  "parts-0-points-2-lines-choose-right.mp3": {
+    "path": "parts.0.points.2.lines.choose.right",
+    "text": "对了，和弦 C 是 Ic。",
+    "hash": "0f36d7a20a398dce"
+  },
+  "parts-0-points-2-lines-choose-hint.mp3": {
+    "path": "parts.0.points.2.lines.choose.hint",
+    "text": "再看一看：最低的 B 是 E、G、B 里的第几个音？",
+    "hash": "7f98a30698cdc8f3"
+  },
+  "parts-0-points-2-lines-choose-demo.mp3": {
+    "path": "parts.0.points.2.lines.choose.demo",
+    "text": "我们一起来看，和弦 C 是 Ic。",
+    "hash": "365854c8c9b1f760"
+  },
+  "parts-0-lines-chords-open.mp3": {
+    "path": "parts.0.lines.chords.open",
+    "text": "题目说是 E 小调。小调的和弦按和声小调排，第 7 级升高，D 变成升 D。",
+    "hash": "8c5f823dafedc7b1"
+  },
+  "parts-0-lines-chords-stand.mp3": {
+    "path": "parts.0.lines.chords.stand",
+    "text": "I 是 E、G、B，II 是升 F、A、C，IV 是 A、C、E，V 是 B、升 D、升 F。",
+    "hash": "ee31f15511d34ace"
+  },
+  "parts-0-lines-chords-verdict.mp3": {
+    "path": "parts.0.lines.chords.verdict",
+    "text": "四根和弦柱立好了。V 里的升 D 就是升高的导音，所以谱上写着升号。",
+    "hash": "c4961c0ff356c7a7"
+  },
+  "parts-0-lines-card-open.mp3": {
+    "path": "parts.0.lines.card.open",
+    "text": "和弦的写法后面跟一个字母，看最低的那个音：最低的是根音写 a，是三音写 b，是五音写 c。",
+    "hash": "06c8332bbd0bceec"
+  },
+  "parts-0-lines-card-verdict.mp3": {
+    "path": "parts.0.lines.card.verdict",
+    "text": "所以每个和弦先认出是几级，再看男低音是它的哪个音。",
+    "hash": "dc8c7d18bfb056ec"
+  }
+}

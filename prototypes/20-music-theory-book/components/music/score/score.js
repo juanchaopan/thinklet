@@ -1,16 +1,23 @@
 /* ============================================================
    Score component. Inputs: abc, mode ('lecture' | 'practice'),
    playable, compact, caption, brackets. Commands: spotlight, highlight,
-   markKey, label, slots, count, steps, caption, play, stop, clear, fit.
-   Events (via onEvent): noteTap, blankTap, countStep, playStart,
-   playEnd. Sound goes through the injected source, and only in
-   lectures. Colours are the theme constants (--th-*) set on the stage
-   or page.
+   markKey, label, slots, count, steps, caption, play, stop, clear, fit;
+   chordAt finds the notes of one chord. Events (via onEvent): noteTap,
+   blankTap, countStep, playStart, playEnd. Sound goes through the
+   injected source, and only in lectures. Colours are the theme
+   constants (--th-*) set on the stage or page.
+
+   A chord is every note, in every voice and on every staff, that starts
+   at the same moment of a bar; chords are counted within their bar from
+   0. Rests count in the time, so the voices line up.
 
    Brackets are printed with the music, as an exam paper marks where an
-   answer box goes: [{bar, label}] draws a bracket under all of a bar's
-   notes and its label under the bracket. A bracket lights while a note
-   of its bar is held lit.
+   answer goes: { bar, label } brackets all of a bar's notes from below,
+   with its label under the bracket; { bar, chord, label, above } one
+   chord, and { from: {bar, chord}, to: {bar, chord}, label, above } the
+   chords from one to the other. With `above` the bracket hangs over the
+   top staff, its ends turned down and its label over it. A bracket
+   lights while one of its notes is held lit.
 
    The paper holds a window and, inside it, the sheet: the drawn music
    with its overlays (marks, counts, bubbles, the playhead). Lines wrap
@@ -43,15 +50,20 @@ Score.ACC = { sharp: '♯', flat: '♭', natural: '♮', dblsharp: '𝄪', dblfl
 Score.ACC_EN = { sharp: 'sharp', flat: 'flat', natural: 'natural', dblsharp: 'double sharp', dblflat: 'double flat' };
 Score.STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 Score.SHIFT = { sharp: 1, flat: -1, natural: 0, dblsharp: 2, dblflat: -2 };
+// The element types the score library gives a key change written inside
+// a line.
+Score.KEY_CHANGE = ['key', 'keySignature'];
 Score.TAP_REACH = 30;
 Score.TAP_FADE_MS = 2000;
 Score.STEP_MS = 620;
-// A bracket: how far under the staff (or the lowest note) it hangs, how
-// tall its end ticks are, and how far under it its label's baseline sits,
-// all in drawing units.
+// A bracket: how far from the staves (or the farthest note) it hangs,
+// how long its end ticks are, how far from it its label's baseline sits,
+// and the room the score keeps above its music for brackets over it, all
+// in drawing units.
 Score.BRACKET_GAP = 10;
 Score.BRACKET_TICK = 6;
 Score.BRACKET_LABEL = 17;
+Score.BRACKET_ROOM = 30;
 Score.uid = 0;
 
 Score.still = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
@@ -136,11 +148,12 @@ Score.prototype.render = function () {
 
 // The play button sits in the top right corner, so a playable score keeps
 // its first line (tempo marking included) below the button and its staves
-// clear of the button's column.
+// clear of the button's column. Brackets over the music get room above it.
 Score.prototype.draw = function (width, scale) {
   var reserved = this.playBtn ? 52 : 0;
   var layoutWidth = width / scale;
-  var top = this.o.compact ? 6 : (this.playBtn ? 62 / scale : 34);
+  var over = [].concat(this.o.brackets || []).some(function (b) { return b && b.above; }) ? Score.BRACKET_ROOM : 0;
+  var top = (this.o.compact ? 6 : (this.playBtn ? 62 / scale : 34)) + over;
   var opts = {
     add_classes: true, responsive: 'resize', staffwidth: layoutWidth - 8 - reserved / scale,
     paddingtop: top, paddingbottom: this.o.compact ? 4 : 52, paddingleft: 2, paddingright: 2 + reserved / scale,
@@ -195,21 +208,26 @@ Score.prototype.pitchInfo = function (p, key, barAcc) {
 // Every pitched note in reading order, with its elements, the heads used for
 // hit testing, the drawn shapes without text (a note's group also holds its
 // text annotation, which can be wider than its neighbours), its bar, its
-// line, pitch, ornament, grace notes and the key it is in. A key change
-// inside a line holds from where it is written.
+// line, the moment in its bar it starts (rests count in the time), pitch,
+// ornament, grace notes and the key it is in. A key change inside a line
+// holds from where it is written; the naturals it prints to cancel the
+// old key are not part of the new one.
 Score.prototype.collect = function () {
   var self = this; var out = [];
-  var keyOf = function (k) { var m = {}; ((k && k.accidentals) || []).forEach(function (a) { m[a.note.toUpperCase()] = a.acc; }); return m; };
+  var keyOf = function (k) { var m = {}; ((k && k.accidentals) || []).forEach(function (a) { if (a.acc !== 'natural') m[a.note.toUpperCase()] = a.acc; }); return m; };
   var baseKey = {}; try { baseKey = keyOf(this.visual.getKeySignature()); } catch (e) { baseKey = {}; }
   (this.visual.lines || []).forEach(function (line) {
     (line.staff || []).forEach(function (staff) {
       var lineKey = staff.key && staff.key.accidentals ? keyOf(staff.key) : baseKey;
       (staff.voices || []).forEach(function (voice) {
-        var barAcc = {}, key = lineKey;
+        var barAcc = {}, key = lineKey, t = 0;
         voice.forEach(function (el) {
-          if (el.el_type === 'bar') { barAcc = {}; return; }
-          if (el.el_type === 'key') { key = keyOf(el); return; }
-          if (el.el_type !== 'note' || !el.pitches || !el.abselem) return;
+          if (el.el_type === 'bar') { barAcc = {}; t = 0; return; }
+          if (Score.KEY_CHANGE.indexOf(el.el_type) >= 0) { key = keyOf(el); return; }
+          if (el.el_type !== 'note') return;
+          var at = t;
+          t += el.duration || 0;
+          if (!el.pitches || !el.abselem) return;
           var elems = (el.abselem.elemset || []).filter(function (x) { return x && x.getBBox; });
           if (!elems.length) return;
           var heads = [], shapes = [];
@@ -222,7 +240,7 @@ Score.prototype.collect = function () {
           var graces = (el.gracenotes || []).map(function (g) { var info = self.pitchInfo(g, key, null); info.crushed = !!g.acciaccatura; return info; });
           out.push({
             index: out.length, bar: m ? Number(m[1]) : 0, voice: v ? v[1] : '0', line: l ? Number(l[1]) : 0, elems: elems,
-            heads: heads.length ? heads : elems, shapes: shapes.length ? shapes : elems,
+            heads: heads.length ? heads : elems, shapes: shapes.length ? shapes : elems, at: Math.round(at * 10000),
             pitches: el.pitches.map(function (p) { return self.pitchInfo(p, key, barAcc); }),
             ornament: (el.decoration || []).filter(function (d) { return /trill|turn|mordent|pralltriller/.test(d); })[0] || null,
             graces: graces, key: key, beats: el.duration || .25
@@ -234,25 +252,59 @@ Score.prototype.collect = function () {
   this.notes = out;
 };
 
-// The brackets printed with the music: under each named bar, from its
-// first note head to its last, below the staff and the lowest stem, with
-// its label centred under it.
+// The notes of the k-th chord of a bar (from 0): every note in every voice
+// that starts at its moment; with `lowest`, only the note sounding lowest.
+Score.prototype.chordAt = function (bar, k, lowest) {
+  var inBar = this.notesOfBar(bar), moments = [];
+  inBar.forEach(function (n) { if (moments.indexOf(n.at) < 0) moments.push(n.at); });
+  moments.sort(function (a, b) { return a - b; });
+  var at = moments[k]; if (at === undefined) return [];
+  var chord = inBar.filter(function (n) { return n.at === at; });
+  if (lowest && chord.length) {
+    var low = chord.reduce(function (a, n) { return Math.min.apply(null, n.pitches.map(function (p) { return p.midi; })) < Math.min.apply(null, a.pitches.map(function (p) { return p.midi; })) ? n : a; });
+    chord = [low];
+  }
+  return chord.map(function (n) { return n.index; });
+};
+
+// The notes a bracket holds: a whole bar, one chord, or the chords from
+// one to another.
+Score.prototype.bracketNotes = function (br) {
+  if (br.from && br.to) {
+    var key = function (bar, at) { return bar * 1e9 + at; };
+    var first = this.notes[this.chordAt(br.from.bar, br.from.chord)[0]], last = this.notes[this.chordAt(br.to.bar, br.to.chord)[0]];
+    if (!first || !last) return [];
+    var lo = key(first.bar, first.at), hi = key(last.bar, last.at);
+    return this.notes.filter(function (n) { var k = key(n.bar, n.at); return k >= lo && k <= hi; }).map(function (n) { return n.index; });
+  }
+  if (br.chord !== undefined && br.chord !== null) return this.chordAt(br.bar, br.chord);
+  return this.notesOfBar(br.bar).map(function (n) { return n.index; });
+};
+
+// The brackets printed with the music: from the first note head they
+// hold to the last, under the staves and the lowest stem with the label
+// under it, or over the top staff and the highest stem with the label
+// over it.
 Score.prototype.drawBrackets = function () {
   var self = this;
   [].concat(this.o.brackets || []).forEach(function (br) {
-    var inBar = self.notesOfBar(br.bar); if (!inBar.length) return;
-    var heads = self.boxOf(inBar.reduce(function (a, n) { return a.concat(n.heads); }, []));
-    var body = self.boxOf(inBar.reduce(function (a, n) { return a.concat(n.shapes); }, []));
-    var st = self.staffAround(heads);
-    var y = Math.max(st.bottom, body.y + body.h) + Score.BRACKET_GAP, x1 = heads.x - 3, x2 = heads.x + heads.w + 3;
+    if (!br) return;
+    var idx = self.bracketNotes(br); if (!idx.length) return;
+    var ns = idx.map(function (i) { return self.notes[i]; });
+    var heads = self.boxOf(ns.reduce(function (a, n) { return a.concat(n.heads); }, []));
+    var body = self.boxOf(ns.reduce(function (a, n) { return a.concat(n.shapes); }, []));
+    var sys = self.systemAround(heads), up = !!br.above, x1 = heads.x - 3, x2 = heads.x + heads.w + 3;
+    var y = up ? Math.min(sys.top, body.y) - Score.BRACKET_GAP : Math.max(sys.bottom, body.y + body.h) + Score.BRACKET_GAP;
+    var tip = up ? y + Score.BRACKET_TICK : y - Score.BRACKET_TICK;
     var g = document.createElementNS(Score.SVGNS, 'g');
-    g.setAttribute('class', 'tl-bracket'); g.setAttribute('data-bar', String(br.bar));
+    g.setAttribute('class', 'tl-bracket'); g.setAttribute('data-notes', idx.join(','));
     var p = document.createElementNS(Score.SVGNS, 'path');
-    p.setAttribute('d', 'M' + x1 + ' ' + (y - Score.BRACKET_TICK) + ' V ' + y + ' H ' + x2 + ' V ' + (y - Score.BRACKET_TICK));
+    p.setAttribute('d', 'M' + x1 + ' ' + tip + ' V ' + y + ' H ' + x2 + ' V ' + tip);
     g.appendChild(p);
     if (br.label !== undefined && br.label !== null && br.label !== '') {
       var t = document.createElementNS(Score.SVGNS, 'text');
-      t.setAttribute('class', 'tl-bracket-no'); t.setAttribute('x', (x1 + x2) / 2); t.setAttribute('y', y + Score.BRACKET_LABEL);
+      t.setAttribute('class', 'tl-bracket-no'); t.setAttribute('x', (x1 + x2) / 2);
+      t.setAttribute('y', up ? y - 6 : y + Score.BRACKET_LABEL);
       t.textContent = String(br.label);
       g.appendChild(t);
     }
@@ -480,13 +532,15 @@ Score.prototype.unlitAll = function () {
 };
 
 // Notes the workflow asked to keep lit stay lit after a tap fades; the
-// first of them brings its line into view. The bracket of a bar with a
-// held note lights with it.
+// first of them brings its line into view. A bracket holding a held note
+// lights with it.
 Score.prototype.highlight = function (indices) {
   var self = this; this.held = {};
   this.unlitAll(); indices.forEach(function (i) { self.held[i] = true; }); this.lit(indices);
-  var bars = {}; indices.forEach(function (i) { var n = self.notes[i]; if (n) bars[n.bar + 1] = true; });
-  this.svg.querySelectorAll('.tl-bracket').forEach(function (g) { g.classList.toggle('tl-lit', !!bars[g.getAttribute('data-bar')]); });
+  this.svg.querySelectorAll('.tl-bracket').forEach(function (g) {
+    var on = (g.getAttribute('data-notes') || '').split(',').some(function (i) { return i !== '' && self.held[Number(i)]; });
+    g.classList.toggle('tl-lit', on);
+  });
   if (indices.length) this.follow(this.notes[indices[0]]);
 };
 

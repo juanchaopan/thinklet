@@ -121,7 +121,7 @@ td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; b
 
   <section class="panel sim">
     <h2>和弦柱：模拟流程发的指令</h2>
-    <p class="what">给旋律配和弦、认和弦级数时用。这架梯子的输入多了一项“立哪几根和弦柱”（这里是 1、2、4、5 级上的 I、II、IV、V），右边原来写音级名称的地方换成柱子，开始时柱子都收着。“立起四根柱”一根一根地立：柱子从下往上升起来，根音、三音、五音隔一级出来一个，每出来一个，那一级横档亮一下、发一个音，三个音出齐后一起弹一遍。“找 D 和降 B”从这两级横档各拉一道紫光横过柱子：两个音都有的柱子亮起来，没有的变淡；拉到的点放大。“找 C”只有一个音，II 和 V 都亮。“听 V→I”“听 IV→I”“听 I→V”按顺序弹两个和弦，弹到哪个，哪根柱子和它的三级横档就亮。“换成 G 小调”时横档滑到新位置，柱上的点跟着走，V 里的升 F 是和声小调升高的导音。</p>
+    <p class="what">给旋律配和弦、认和弦级数时用。这架梯子的输入多了一项“立哪几根和弦柱”（这里是 1、2、4、5 级上的 I、II、IV、V），右边原来写音级名称的地方换成柱子，开始时柱子都收着。“立起四根柱”一根一根地立：柱子从下往上升起来，根音、三音、五音隔一级出来一个，每出来一个，那一级横档亮一下、发一个音，三个音出齐后一起弹一遍。“找 D 和降 B”从这两级横档各拉一道紫光横过柱子：两个音都有的柱子亮起来，没有的变淡；拉到的点放大。“找 C”只有一个音，II 和 V 都亮。“IV 的三音在最低”给 IV 标上音名：每个点旁边贴一个小签（根音、三音、五音，字由输入给），最低的那个音的点套上紫圈、小签填满紫色，柱下的 IV 变成 IVb；“I 的五音在最低”变成 Ic。“听 V→I”“听 IV→I”“听 I→V”按顺序弹两个和弦，弹到哪个，哪根柱子和它的三级横档就亮。“换成 G 小调”时横档滑到新位置，柱上的点跟着走，V 里的升 F 是和声小调升高的导音。</p>
     <div class="chips">
       <button class="chip" type="button" data-chord="stand">立起四根柱</button>
       <button class="chip" type="button" data-chord="standNow">一下子都立好</button>
@@ -129,6 +129,9 @@ td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; b
       <button class="chip" type="button" data-chord="crossC">找 C</button>
       <button class="chip" type="button" data-chord="crossGE">找 G 和降 E</button>
       <button class="chip" type="button" data-chord="pickV">只亮 V</button>
+      <button class="chip" type="button" data-chord="voiceIVb">IV 的三音在最低</button>
+      <button class="chip" type="button" data-chord="voiceIc">I 的五音在最低</button>
+      <button class="chip" type="button" data-chord="unvoice">收起音名</button>
       <button class="chip" type="button" data-chord="uncross">收起横光</button>
       <button class="chip" type="button" data-chord="perfect">听 V→I</button>
       <button class="chip" type="button" data-chord="plagal">听 IV→I</button>
@@ -155,13 +158,13 @@ td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; b
       <table>
         <thead><tr><th>方向</th><th>内容</th></tr></thead>
         <tbody>
-          <tr><td>输入</td><td>主音（比如 E♭）；音阶：major、natural minor、harmonic minor、melodic minor；画哪几级（默认 1–8）；立哪几根和弦柱（按根音的级数，比如 1、2、4、5；不写就没有柱子，右边写音级名称）；模式：讲题（点了发声、弹出说明）或练习（只显示流程标好的东西，点了没有反应，不给提示）；是否有播放按钮；小梯子（只挂音名牌，不写罗马数字和音级名称）；下面的名称（原文）；音符在哪件乐器上响（<code>sound</code>）。</td></tr>
+          <tr><td>输入</td><td>主音（比如 E♭）；音阶：major、natural minor、harmonic minor、melodic minor；画哪几级（默认 1–8）；立哪几根和弦柱（按根音的级数，比如 1、2、4、5；不写就没有柱子，右边写音级名称）；和弦里三个音的名字（<code>words</code>：根音、三音、五音，讲题的语言由流程给）；模式：讲题（点了发声、弹出说明）或练习（只显示流程标好的东西，点了没有反应，不给提示）；是否有播放按钮；小梯子（只挂音名牌，不写罗马数字和音级名称）；下面的名称（原文）；音符在哪件乐器上响（<code>sound</code>）。</td></tr>
           <tr><td>外观</td><td>纸、木梯、象牙色的音名牌、细木条做的和弦柱、墨色的点、标亮的紫光、深色的说明气泡，都由音级梯自己画，不从外面的样式继承；画风和其他组件一样。用到的每一种颜色都是主题常量（<code>--th-paper-a</code>、<code>--th-wood-b</code>、<code>--th-ivory</code>、<code>--th-accent</code> 等），由舞台或这一页按主题文件设好；换主题只换颜色，大小、字体和动画不变。升降号用乐谱库画出来的字形，和乐谱组件里的一模一样。</td></tr>
-          <tr><td>指令</td><td><code>highlight(级)</code> 一直亮着；<code>label({级: 文字})</code> 在音名牌左边贴 A、B、C；<code>steps()</code> 在相邻两级之间标 T、S，和声小调的 6–7 级标 T+S，标法和键盘一样；<code>count(从, 到)</code> 一级一级地数，每级发声，数字写在梯子右边；<code>mask(部分, 级)</code> 遮住音名、罗马数字或音级名称；<code>reveal(部分, 级)</code> 写出来；<code>chord(级, {inversion})</code> 标出这一级上的三和弦（root、3rd、5th），先分解再一起弹，转位时罗马数字加 b 或 c、低音那个音的标记填满颜色、下面多一道线；<code>stand(级)</code> 立起这根和弦柱，三个音一个一个出来再一起弹；<code>cross(几级, 哪几根柱)</code> 从这几级横档拉紫光横过柱子，几个音都有的柱子亮、别的变淡，也可以直接说亮哪几根；<code>playChords(几根柱)</code> 按顺序弹这几个和弦；<code>key({主音, 音阶})</code> 换调或换形式，横档滑到新位置，柱上的点跟着走；<code>spotlight(级)</code>；<code>caption(级, 文字)</code> 在横档旁边弹出说明；<code>play({direction})</code> 上行、下行或上行再下行；<code>stop()</code> 停下，已经排好的音也马上停；<code>clear()</code> 清掉标记，柱子收起来。左边一栏一次只放一种标记：标 T、S 会换掉和弦的标记，标和弦也会换掉 T、S。</td></tr>
+          <tr><td>指令</td><td><code>highlight(级)</code> 一直亮着；<code>label({级: 文字})</code> 在音名牌左边贴 A、B、C；<code>steps()</code> 在相邻两级之间标 T、S，和声小调的 6–7 级标 T+S，标法和键盘一样；<code>count(从, 到)</code> 一级一级地数，每级发声，数字写在梯子右边；<code>mask(部分, 级)</code> 遮住音名、罗马数字或音级名称；<code>reveal(部分, 级)</code> 写出来；<code>chord(级, {inversion})</code> 标出这一级上的三和弦（root、3rd、5th），先分解再一起弹，转位时罗马数字加 b 或 c、低音那个音的标记填满颜色、下面多一道线；<code>stand(级)</code> 立起这根和弦柱，三个音一个一个出来再一起弹；<code>cross(几级, 哪几根柱)</code> 从这几级横档拉紫光横过柱子，几个音都有的柱子亮、别的变淡，也可以直接说亮哪几根；<code>voice(柱, 最低音的级)</code> 给这根柱的点贴上根音、三音、五音，最低的那个套紫圈，柱下的罗马数字加 a、b 或 c；<code>playChords(几根柱)</code> 按顺序弹这几个和弦；<code>key({主音, 音阶})</code> 换调或换形式，横档滑到新位置，柱上的点跟着走；<code>spotlight(级)</code>；<code>caption(级, 文字)</code> 在横档旁边弹出说明；<code>play({direction})</code> 上行、下行或上行再下行；<code>stop()</code> 停下，已经排好的音也马上停；<code>clear()</code> 清掉标记，柱子收起来。左边一栏一次只放一种标记：标 T、S 会换掉和弦的标记，标和弦也会换掉 T、S。</td></tr>
           <tr><td>事件</td><td><code>rungTap</code>（第几级、音名、音级名称、罗马数字、音高、音名是否遮着）；<code>blankTap</code>；<code>countStep</code>（数到第几、一共几级）；<code>playStart</code>、<code>playEnd</code>；<code>standEnd</code>（一根柱立好、三个音弹完）；<code>chordsEnd</code>（几个和弦弹完）。</td></tr>
           <tr><td>依赖</td><td>音符在 <code>piano</code> 组件上响：音级梯的 <code>component.json</code> 写明需要它（还有乐谱库 abcjs），加载音级梯时先加载它，开始前下载好钢琴采样，再由播放器作为 <code>sound</code> 交给音级梯。乐谱、键盘用的也是它；音级梯不知道乐谱、键盘和作答组件的存在。</td></tr>
           <tr><td>谁决定排版</td><td>一架大梯子放在谱的旁边还是下面，几架小梯子怎么并排，由流程决定；音级梯只管自己这一架，在给它的宽度里居中，高度按半音的个数定，有和弦柱时下面多一条写罗马数字的地方。和弦的音超出画出的几级时，标在低八度的同一个音上；要往上叠着看，流程就多画几级。和弦柱上，同一个字母在每个八度都有点，所以第 1 级和第 8 级的降 B 都在 I 和 IV 上。</td></tr>
-          <tr><td>放不下时</td><td>排法用 <code>fit({width, height})</code> 告诉它最多能占多大（<code>fit(null)</code> 还给它自己的大小）。梯子比给的高时，先把横档间距、音名牌和字一起缩小，最小到原来的四分之三；还放不下就在框里上下滑，正在讲的那一级（标亮、数到、弹到、聚光、说明的那一级）停在中间；手指或鼠标也能拖，松手停到最近的一级在中间；还有横档的一边淡出。和弦柱跟着梯子一起缩小、一起滑。</td></tr>
+          <tr><td>放不下时</td><td>排法用 <code>fit({width, height})</code> 告诉它最多能占多大（<code>fit(null)</code> 还给它自己的大小）。梯子比给的高时，先把横档间距、音名牌和字一起缩小，最小到原来的四分之三；还放不下就在框里上下滑，正在讲的那一级（标亮、数到、弹到、聚光、说明的那一级）停在中间；手指或鼠标也能拖，松手停到最近的一级在中间；还有横档的一边淡出。和弦柱跟着梯子一起缩小、一起滑；横着放不下时，柱子先变窄，再去掉左边的罗马数字，再收窄左边一栏，最后梯子变窄。</td></tr>
           <tr><td>出现在哪里</td><td>讲题里直接画在画面上。它把音名和名称都写出来了，本身就是提示，练习里一般不出现。</td></tr>
         </tbody>
       </table>
@@ -277,7 +280,7 @@ td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; b
     // each one's standEnd before the next, as a workflow does.
     var chords;
     var queue = [];
-    chords = new ScaleLadder(document.getElementById('chord-ladder'), { tonic: 'Bb', scale: 'major', chords: [1, 2, 4, 5], sound: Piano, onEvent: function (ev) {
+    chords = new ScaleLadder(document.getElementById('chord-ladder'), { tonic: 'Bb', scale: 'major', chords: [1, 2, 4, 5], words: { root: '根音', third: '三音', fifth: '五音' }, sound: Piano, onEvent: function (ev) {
       chordLog(ev); nameBubble(chords, ev);
       if (ev.type === 'standEnd' && queue.length) chords.stand(queue.shift(), true);
     } });
@@ -289,6 +292,9 @@ td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; b
       crossC: function () { chords.cross([2]); },
       crossGE: function () { chords.cross([6, 4]); },
       pickV: function () { chords.cross([2], [5]); },
+      voiceIVb: function () { chords.cross([4, 6, 8]); chords.voice(4, 6); },
+      voiceIc: function () { chords.cross([1, 3, 5]); chords.voice(1, 5); },
+      unvoice: function () { chords.voice(null); },
       uncross: function () { chords.cross(null); },
       perfect: function () { chords.playChords([5, 1]); },
       plagal: function () { chords.playChords([4, 1]); },

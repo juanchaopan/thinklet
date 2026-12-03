@@ -1,0 +1,226 @@
+workflow: chord-cadence
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  staff: score
+  ladder: scale-ladder
+  card: fact-card
+  answer: choice
+params:
+  title: 终止式的名称
+  prompt: 括号里是哪种终止式？每段选一个。
+  prompt-gloss: Tick one box to name each cadence.
+  narration: narration
+  material: |-
+    X:1
+    M:3/4
+    L:1/4
+    %%score {(S A) | (T B)}
+    V:S clef=treble stem=up
+    V:A clef=treble stem=down
+    V:T clef=bass stem=up
+    V:B clef=bass stem=down
+    K:F
+    [V:S] "^(a)"A G c | B A2 || [K:D][M:4/4] "^(b)"F G E F | G2 E2 |]
+    [V:A] F E A | F F2 || [K:D][M:4/4] D D C D | E2 C2 |]
+    [V:T] C C C | D C2 || [K:D][M:4/4] A, B, A, A, | B,2 A,2 |]
+    [V:B] F, C, F, | B,, F,2 || [K:D][M:4/4] D, G,, A,, D, | E,2 A,,2 |]
+  brackets:
+    - { from: { bar: 2, chord: 0 }, to: { bar: 2, chord: 1 }, above: true }
+    - { from: { bar: 4, chord: 0 }, to: { bar: 4, chord: 1 }, above: true }
+  lines:
+    read.question: 这道题有两段四部和声，上面一行是女高音和女低音，下面一行是男高音和男低音。(a) 是 F 大调，(b) 是 D 大调，每段最后两个和弦上面有一个括号。
+    read.ask: 题目要我们说出括号里是哪种终止式：完全终止、不完全终止，还是变格终止。办法是先认出这两个和弦是第几级，再看它们怎么接。
+  parts:
+    - kind: cadence
+      tag: (a)
+      ladder: { tonic: F, scale: major, chords: [1, 2, 4, 5] }
+      chords: [1, 2, 4, 5]
+      staff: |-
+        X:1
+        M:3/4
+        L:1/4
+        %%score {(S A) | (T B)}
+        V:S clef=treble stem=up
+        V:A clef=treble stem=down
+        V:T clef=bass stem=up
+        V:B clef=bass stem=down
+        K:F
+        [V:S] A G c | B A2 |]
+        [V:A] F E A | F F2 |]
+        [V:T] C C C | D C2 |]
+        [V:B] F, C, F, | B,, F,2 |]
+      brackets:
+        - { from: { bar: 2, chord: 0 }, to: { bar: 2, chord: 1 }, above: true }
+      card:
+        entry: c
+        entries:
+          c:
+            head: 三种终止式
+            tag: 看一句结尾的两个和弦
+            rows:
+              - { field: perfect, label: 完全终止, text: V → I，像句号 }
+              - { field: imperfect, label: 不完全终止, text: 停在 V 上，像逗号 }
+              - { field: plagal, label: 变格终止, text: IV → I }
+      cadences: { perfect: [5, 1], imperfect: [1, 5], plagal: [4, 1] }
+      points:
+        - reads:
+            - spot: { bar: 2, chord: 0 }
+              at: [4, 6, 8]
+              lines:
+                name.look: 括号里第一个和弦，四个声部从上到下是降 B、F、D、降 B。
+                name.verdict:
+                  text: 降 B、D、F 都在 IV 上，最大的那个点是降 B，是根音。这是 IV。
+                  say: 降 B、D、F 都在四级和弦上，最大的那个点是降 B，是根音。这是四级和弦。
+              conclusions:
+                chord: { parts: [{ text: B♭、D、F }, { op: '→' }, { text: IV }] }
+            - spot: { bar: 2, chord: 1 }
+              at: [3, 5, 8]
+              lines:
+                name.look: 第二个和弦，从上到下是 A、F、C、F。
+                name.verdict:
+                  text: F、A、C 都在 I 上，这是 I。
+                  say: F、A、C 都在一级和弦上，这是一级和弦。
+              conclusions:
+                chord: { parts: [{ text: F、A、C }, { op: '→' }, { text: I }] }
+          cadence: [4, 1]
+          lands: { at: [3, 5, 8], chords: [1] }
+          options:
+            shape: list
+            tag: (a)
+            prompt: [{ text: 括号里是哪种终止式？ }]
+            options:
+              - { id: imperfect, parts: [{ text: 不完全终止 }, { term: imperfect }], name: 不完全终止 }
+              - { id: perfect, parts: [{ text: 完全终止 }, { term: perfect }], name: 完全终止 }
+              - { id: plagal, parts: [{ text: 变格终止 }, { term: plagal }], name: 变格终止 }
+          answer: [plagal]
+          lines:
+            cadence.look:
+              text: 括号里是 IV 接 I。
+              say: 括号里是四级接一级。
+            cadence.listen: 听一听这两个和弦。
+            cadence.verdict:
+              text: IV 到 I，落在 I 上，柔和地结束了，是变格终止。
+              say: 四级到一级，落在一级上，柔和地结束了，是变格终止。
+            choose.ask: 请你选：(a) 是哪种终止式？
+            choose.right: 对了，(a) 是变格终止。
+            choose.hint:
+              text: 再想一想：括号里两个和弦是几级？IV 到 I 叫什么？
+              say: 再想一想：括号里两个和弦是几级？四级到一级叫什么？
+            choose.demo:
+              text: 我们一起来看，IV 到 I 是变格终止。
+              say: 我们一起来看，四级到一级是变格终止。
+          conclusions:
+            cadence: { parts: [{ text: IV 到 I }, { op: '→' }, { text: 变格终止 }], from: [card] }
+            answer: { parts: [{ text: (a) }, { op: '→' }, { text: 变格终止 }], from: [cadence], final: true }
+      lines:
+        chords.open:
+          text: 先看 (a)。题目说是 F 大调，我们在音级梯上排出 F 大调的 I、II、IV、V。
+          say: 先看 (a)。题目说是 F 大调，我们在音级梯上排出 F 大调的一级、二级、四级、五级和弦。
+        chords.stand:
+          text: 从第 1、2、4、5 级往上各叠两个三度：I 是 F、A、C，II 是 G、降 B、D，IV 是降 B、D、F，V 是 C、E、G。
+          say: 从第 1、2、4、5 级往上各叠两个三度：一级是 F、A、C，二级是 G、降 B、D，四级是降 B、D、F，五级是 C、E、G。
+        chords.verdict: 四根和弦柱立好了。
+        card.open: 再看终止式。一句话结尾的两个和弦叫终止式，常见的有三种。
+        card.perfect:
+          text: 完全终止：V 到 I，听起来像句号，结束了。
+          say: 完全终止：五级到一级，听起来像句号，结束了。
+        card.imperfect:
+          text: 不完全终止：停在 V 上，像逗号，话还没说完。前面可以是 I、II 或 IV。
+          say: 不完全终止：停在五级上，像逗号，话还没说完。前面可以是一级、二级或四级。
+        card.plagal:
+          text: 变格终止：IV 到 I，也结束了，但更柔和。
+          say: 变格终止：四级到一级，也结束了，但更柔和。
+        card.verdict: 所以只要认出括号里的两个和弦，就知道是哪种终止式。
+      conclusions:
+        chords: { parts: [{ text: F 大调 }, { op: '→' }, { text: I、II、IV、V }] }
+        card: { parts: [{ text: 认出两个和弦 }, { op: '→' }, { text: 终止式 }] }
+    - kind: cadence
+      tag: (b)
+      ladder: { tonic: D, scale: major, chords: [1, 2, 4, 5] }
+      chords: [1, 2, 4, 5]
+      staff: |-
+        X:1
+        M:4/4
+        L:1/4
+        %%score {(S A) | (T B)}
+        V:S clef=treble stem=up
+        V:A clef=treble stem=down
+        V:T clef=bass stem=up
+        V:B clef=bass stem=down
+        K:D
+        [V:S] F G E F | G2 E2 |]
+        [V:A] D D C D | E2 C2 |]
+        [V:T] A, B, A, A, | B,2 A,2 |]
+        [V:B] D, G,, A,, D, | E,2 A,,2 |]
+      brackets:
+        - { from: { bar: 2, chord: 0 }, to: { bar: 2, chord: 1 }, above: true }
+      card:
+        entry: c
+        entries:
+          c:
+            head: 三种终止式
+            tag: 看一句结尾的两个和弦
+            rows:
+              - { field: perfect, label: 完全终止, text: V → I，像句号 }
+              - { field: imperfect, label: 不完全终止, text: 停在 V 上，像逗号 }
+              - { field: plagal, label: 变格终止, text: IV → I }
+      points:
+        - reads:
+            - spot: { bar: 2, chord: 0 }
+              at: [2, 4, 6]
+              lines:
+                name.look: 括号里第一个和弦，从上到下是 G、E、B、E。
+                name.verdict:
+                  text: E、G、B 都在 II 上，根音是 E。这是 II。
+                  say: E、G、B 都在二级和弦上，根音是 E。这是二级和弦。
+              conclusions:
+                chord: { parts: [{ text: E、G、B }, { op: '→' }, { text: II }] }
+            - spot: { bar: 2, chord: 1 }
+              at: [5, 7, 2]
+              lines:
+                name.look: 第二个和弦，从上到下是 E、升 C、A、A。
+                name.verdict:
+                  text: A、升 C、E 都在 V 上，这是 V。
+                  say: A、升 C、E 都在五级和弦上，这是五级和弦。
+              conclusions:
+                chord: { parts: [{ text: A、C♯、E }, { op: '→' }, { text: V }] }
+          cadence: [2, 5]
+          lands: { at: [5, 7, 2], chords: [5] }
+          options:
+            shape: list
+            tag: (b)
+            prompt: [{ text: 括号里是哪种终止式？ }]
+            options:
+              - { id: imperfect, parts: [{ text: 不完全终止 }, { term: imperfect }], name: 不完全终止 }
+              - { id: perfect, parts: [{ text: 完全终止 }, { term: perfect }], name: 完全终止 }
+              - { id: plagal, parts: [{ text: 变格终止 }, { term: plagal }], name: 变格终止 }
+          answer: [imperfect]
+          lines:
+            cadence.look:
+              text: 括号里是 II 接 V。
+              say: 括号里是二级接五级。
+            cadence.listen: 听一听这两个和弦。
+            cadence.verdict:
+              text: II 到 V，停在 V 上，话还没说完，是不完全终止。
+              say: 二级到五级，停在五级上，话还没说完，是不完全终止。
+            choose.ask: 请你选：(b) 是哪种终止式？
+            choose.right: 对了，(b) 是不完全终止。
+            choose.hint:
+              text: 再想一想：最后一个和弦是 I 还是 V？停在 V 上叫什么？
+              say: 再想一想：最后一个和弦是一级还是五级？停在五级上叫什么？
+            choose.demo:
+              text: 我们一起来看，停在 V 上是不完全终止。
+              say: 我们一起来看，停在五级上是不完全终止。
+          conclusions:
+            cadence: { parts: [{ text: II 到 V }, { op: '→' }, { text: 不完全终止 }] }
+            answer: { parts: [{ text: (b) }, { op: '→' }, { text: 不完全终止 }], from: [cadence], final: true }
+      lines:
+        chords.open: 再看 (b)，D 大调。先排出 D 大调的和弦。
+        chords.stand:
+          text: I 是 D、升 F、A，II 是 E、G、B，IV 是 G、B、D，V 是 A、升 C、E。
+          say: 一级是 D、升 F、A，二级是 E、G、B，四级是 G、B、D，五级是 A、升 C、E。
+        chords.verdict: 四根和弦柱立好了。
+      conclusions:
+        chords: { parts: [{ text: D 大调 }, { op: '→' }, { text: I、II、IV、V }] }

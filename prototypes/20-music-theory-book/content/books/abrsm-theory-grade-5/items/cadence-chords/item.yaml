@@ -5,7 +5,7 @@ components:
   material: score
   ladder: scale-ladder
   card: fact-card
-  answer: fill
+  boxes: fill
 params:
   title: 给终止式配和弦
   prompt: 为这段旋律的两处终止式配和弦：在 5 个框里各写一个 I、II、IV 或 V。

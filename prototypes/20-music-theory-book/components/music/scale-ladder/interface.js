@@ -6,9 +6,11 @@
    the tonic; chords by the degree of their root. The input `mask` hides
    names from the start:
      mask: { name: [degrees] | 'all', numeral: .., technical: .. }
-   and the input `chords` lists the chords whose columns it may stand.
+   the input `chords` lists the chords whose columns it may stand, and
+   `words` names a chord's notes ({root, third, fifth}).
    Interfaces: point, count, mask, set, play, chord.
-     point.highlight [degree]   lights those rungs
+     point.highlight [degree]   lights those rungs; the beams and the
+                                voicing go
      point.spotlight [degree]   dims every other rung (null: none)
      point.label {degree: text} puts a word on those rungs' cards
      point.steps true | false   marks each step between neighbouring
@@ -30,6 +32,10 @@
                                 columns; the columns with all those notes
                                 light (or exactly `chords`), the others
                                 dim (null or []: none)
+     chord.bass {chord, at}     voices that chord with the note on rung
+                                `at` lowest: names its notes, rings the
+                                lowest, adds a, b or c to its numeral
+                                (null: none)
      chord.play [degree]        plays those chords in turn, each lighting
                                 its column; settles as the last ends
    ============================================================ */
@@ -59,7 +65,7 @@
       if (ev.type === 'chordsEnd') { self.settle('sounding'); return; }
       if (ev.type === 'rungTap') self.emit({ name: 'point.tap', raw: ev });
     } }));
-    this.st = { key: { tonic: this.c.o.tonic, scale: this.c.o.scale }, masked: {}, hl: [], spot: null, labels: {}, steps: false, count: null, stood: [], match: null };
+    this.st = { key: { tonic: this.c.o.tonic, scale: this.c.o.scale }, masked: {}, hl: [], spot: null, labels: {}, steps: false, count: null, stood: [], match: null, bass: null };
     if (input.mask) this.hide(input.mask);
   }
   LadderI.prototype = Object.create(LessonComponents.Base.prototype);
@@ -117,7 +123,11 @@
   };
   LadderI.prototype.call = function (name, v, ctx) {
     var self = this, hurry = ctx && ctx.hurry;
-    if (name === 'point.highlight') { this.st.hl = U.arr(v).map(Number); this.st.match = null; this.c.crossed = null; this.c.drawCross(false); this.c.highlight(this.st.hl); return; }
+    if (name === 'point.highlight') {
+      this.st.hl = U.arr(v).map(Number); this.st.match = null; this.st.bass = null;
+      this.c.crossed = null; this.c.voiced = null; this.c.drawCross(false); this.c.drawVoice(false); this.c.highlight(this.st.hl);
+      return;
+    }
     if (name === 'point.spotlight') { this.st.spot = v ? U.arr(v).map(Number) : null; this.c.spotlight(this.st.spot); return; }
     if (name === 'point.label') { this.st.labels = Object.assign({}, this.st.labels, v); this.c.label(v || {}); return hurry ? null : U.sleep(400); }
     if (name === 'point.steps') { this.st.steps = !!v; if (v) this.c.steps(); else this.c.clearSteps(); return hurry ? null : U.sleep(900); }
@@ -147,6 +157,11 @@
       this.c.cross(this.st.hl, this.st.match && this.st.match.chords);
       return hurry ? null : U.sleep(500);
     }
+    if (name === 'chord.bass') {
+      this.st.bass = v && v.chord ? { chord: Number(v.chord), at: Number(v.at) } : null;
+      this.c.voice(this.st.bass && this.st.bass.chord, this.st.bass && this.st.bass.at);
+      return hurry ? null : U.sleep(600);
+    }
     if (name === 'chord.play') {
       if (hurry) return;
       var ds = U.arr(v).map(Number);
@@ -174,6 +189,7 @@
     PARTS.forEach(function (p) { (s.masked && s.masked[p] || []).forEach(function (d) { c.masked[p][d] = true; }); });
     c.place(false);
     (s.stood || []).forEach(function (d) { c.stood[d] = true; });
+    if (s.bass) c.voiced = { chord: s.bass.chord, bass: s.bass.at };
     c.showColumns();
     if (s.steps) c.steps();
     if (s.labels && Object.keys(s.labels).length) c.label(s.labels);
@@ -181,7 +197,7 @@
     else if (s.match) { c.crossed = { at: s.match.at.slice(), chords: s.match.chords ? s.match.chords.slice() : null }; c.highlight(s.match.at); c.drawCross(false); }
     else if ((s.hl || []).length) c.highlight(s.hl);
     if (s.spot) c.spotlight(s.spot);
-    this.st = { key: { tonic: key.tonic, scale: key.scale }, masked: U.clone(s.masked || {}), hl: (s.hl || []).slice(), spot: s.spot || null, labels: Object.assign({}, s.labels), steps: !!s.steps, count: s.count || null, stood: (s.stood || []).slice(), match: s.match ? U.clone(s.match) : null };
+    this.st = { key: { tonic: key.tonic, scale: key.scale }, masked: U.clone(s.masked || {}), hl: (s.hl || []).slice(), spot: s.spot || null, labels: Object.assign({}, s.labels), steps: !!s.steps, count: s.count || null, stood: (s.stood || []).slice(), match: s.match ? U.clone(s.match) : null, bass: s.bass ? U.clone(s.bass) : null };
     PARTS.forEach(function (p) { if (!self.st.masked[p]) self.st.masked[p] = []; });
   };
   LessonComponents.register('scale-ladder', { interfaces: ['point', 'count', 'mask', 'set', 'play', 'chord'], create: function (h, i) { return new LadderI(h, i); } });
