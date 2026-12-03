@@ -19,10 +19,14 @@
    shows at its own size.
 
    Inputs: shape ('line' | 'row'), tag, prompt (parts: {text} | {term} |
-   {field: {id, size, name}} | {stack: [field, field]}), fields (row
-   shape: [{id, size, name}]), keys (labels, e.g. '0'-'9' or 'IV').
+   {field: {id, size, name, whole}} | {stack: [field, field]}), fields
+   (row shape: [{id, size, name, whole}]), keys (labels, e.g. '0'-'9' or
+   'IV'). A box holds up to `size` characters; a `whole` box holds one
+   key's label whatever its length (a chord's numeral, I or IV), and is
+   full once one key has written in it.
    Commands: focus, fill, type, highlight, spotlight, label, caption,
-   check, lock, place, set, stop, clear, fitView.
+   check, lock, place, set, stop, clear, fitView; filled tells whether a
+   box is full.
    Events (via onEvent): fieldTap, keyPress, blankTap.
    ============================================================ */
 function Fill(host, options) {
@@ -135,7 +139,7 @@ Fill.prototype.isLine = function () { return this.o.shape === 'line'; };
 
 // Every box in order, from the sentence or the row.
 Fill.prototype.collect = function () {
-  var out = [], add = function (f) { if (f && f.id) out.push({ id: String(f.id), size: Math.max(1, f.size || 2), name: f.name || '' }); };
+  var out = [], add = function (f) { if (f && f.id) out.push({ id: String(f.id), size: Math.max(1, f.size || 2), name: f.name || '', whole: !!f.whole }); };
   if (this.o.shape === 'line') [].concat(this.o.prompt || []).forEach(function (p) { if (p.field) add(p.field); else if (p.stack) p.stack.forEach(add); });
   else [].concat(this.o.fields || []).forEach(add);
   return out;
@@ -148,6 +152,17 @@ Fill.prototype.known = function (list) {
 };
 Fill.prototype.text = function (id) { return (this.values[id] || []).join(''); };
 Fill.prototype.all = function () { var self = this, out = {}; this.list.forEach(function (f) { out[f.id] = self.text(f.id); }); return out; };
+// A box is full when nothing more may be written in it: one key's label
+// in a whole box, its size in characters in any other.
+Fill.prototype.filled = function (id) {
+  var f = this.field(id); if (!f) return false;
+  return f.whole ? this.values[id].length > 0 : this.text(id).length >= f.size;
+};
+// How wide a box is drawn: a whole box as wide as the longest key label.
+Fill.prototype.boxWidth = function (f) {
+  if (!f.whole) return Fill.width(f.size);
+  return Fill.width(Math.max.apply(null, this.o.keys.map(function (k) { return String(k).length; }).concat([1])));
+};
 
 // The keys: the question's own, then delete, then next when there are
 // several boxes.
@@ -173,10 +188,12 @@ Fill.prototype.tokens = function (s) {
   return out;
 };
 
-// What is written in a box, cut to what fits in it.
+// What is written in a box, cut to what fits in it: one piece in a whole
+// box, as many characters as its size in any other.
 Fill.prototype.fit = function (id, s) {
-  var size = this.field(id).size, out = [];
-  this.tokens(s).forEach(function (t) { if (out.join('').length + t.length <= size) out.push(t); });
+  var f = this.field(id), toks = this.tokens(s), out = [];
+  if (f.whole) return toks.slice(0, 1);
+  toks.forEach(function (t) { if (out.join('').length + t.length <= f.size) out.push(t); });
   return out;
 };
 
@@ -214,7 +231,7 @@ Fill.prototype.build = function () {
     if (this.o.prompt) { line.innerHTML = this.partsHtml(this.o.prompt); this.host.appendChild(stem); this.stem = stem; }
     this.strip = document.createElement('div'); this.strip.className = 'tl-fi-strip'; this.strip.setAttribute('role', 'group');
     if (this.o.prompt) this.strip.setAttribute('aria-label', line.textContent);
-    this.list.forEach(function (f) { self.strip.appendChild(self.box(f, Fill.width(f.size))); });
+    this.list.forEach(function (f) { self.strip.appendChild(self.box(f, self.boxWidth(f))); });
     this.host.appendChild(this.strip);
     this.anchor = this.strip;
   }
@@ -298,10 +315,10 @@ Fill.prototype.sentence = function (line) {
 // width.
 Fill.prototype.boxes = function (p) {
   var self = this;
-  if (p.field) { var one = this.field(String(p.field.id)); return this.box(one, Fill.width(one.size)); }
+  if (p.field) { var one = this.field(String(p.field.id)); return this.box(one, this.boxWidth(one)); }
   var st = document.createElement('span'); st.className = 'tl-fi-stack';
   var fs = p.stack.map(function (f) { return self.field(String(f.id)); });
-  var w = Math.max.apply(null, fs.map(function (f) { return Fill.width(f.size); }));
+  var w = Math.max.apply(null, fs.map(function (f) { return self.boxWidth(f); }));
   fs.forEach(function (f) { st.appendChild(self.box(f, w)); });
   return st;
 };
@@ -387,7 +404,7 @@ Fill.prototype.foldSentences = function () {
 Fill.prototype.placeBoxes = function () {
   if (this.isLine()) return;
   var self = this, W = this.strip.clientWidth, n = this.list.length, xs = this.xs, G = Fill.BOX_GAP;
-  var ws = this.list.map(function (f) { return Fill.width(f.size); });
+  var ws = this.list.map(function (f) { return self.boxWidth(f); });
   var at = this.list.map(function (f, i) { var x = xs && xs[i] !== undefined ? xs[i] : W * (i + .5) / n; return x - ws[i] / 2; });
   var i;
   for (i = 0; i < n; i++) at[i] = Math.max(at[i], i ? at[i - 1] + ws[i - 1] + G : 0);
@@ -582,7 +599,7 @@ Fill.prototype.pressKey = function (kid, ev) {
   if (el) { el.classList.add('tl-fi-down'); setTimeout(function () { el.classList.remove('tl-fi-down'); }, 140); }
   if (ev) this.ripple(ev.clientX, ev.clientY);
   var r = this.input(kid);
-  this.emit('keyPress', { key: r.key, id: r.id, value: this.text(r.id), values: this.all(), accepted: r.accepted });
+  this.emit('keyPress', { key: r.key, id: r.id, value: this.text(r.id), values: this.all(), accepted: r.accepted, full: this.filled(r.id) });
 };
 
 // What a key does to the current box: writes its label when it still
@@ -602,9 +619,10 @@ Fill.prototype.input = function (kid) {
     this.cur = ids[(ids.indexOf(id) + 1) % ids.length];
   } else {
     key = kid.slice(2);
-    if (this.text(id).length + key.length <= f.size) {
+    var room = f.whole ? !toks.length : this.text(id).length + key.length <= f.size;
+    if (room) {
       toks.push(key);
-      if (this.text(id).length >= f.size) { var n = this.nextEmpty(id); if (n) this.cur = n; }
+      if (this.filled(id)) { var n = this.nextEmpty(id); if (n) this.cur = n; }
     } else { accepted = false; this.full(id); }
   }
   this.apply(true);
@@ -695,7 +713,7 @@ Fill.prototype.type = function (id, text, gapMs) {
   id = k[0];
   this.cur = id; this.apply(true);
   var gap = gapMs || Fill.TYPE_GAP_MS;
-  this.tokens(text).forEach(function (t, i) {
+  this.fit(id, text).forEach(function (t, i) {
     self.timers.push(setTimeout(function () {
       var kid = self.keyById('k:' + t) ? 'k:' + t : 'c:' + t;
       self.flash(kid);

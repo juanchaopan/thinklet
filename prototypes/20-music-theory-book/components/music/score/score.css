@@ -51,6 +51,11 @@
 .tl-svgbox .tl-slot { fill: color-mix(in srgb, var(--tl-light) 85%, transparent); stroke: var(--tl-notes); stroke-opacity: .55; stroke-width: 1.4; transform-box: fill-box; transform-origin: center; animation: pop .4s cubic-bezier(.1, .9, .2, 1) both; }
 /* A line or space being counted between two notes: a soft head in the accent, drawn in dashes so it reads as a place, not a note. */
 .tl-svgbox .tl-ghost { fill: var(--tl-glow-soft); stroke: var(--tl-glow); stroke-width: 1.3; stroke-dasharray: 2.2 1.8; transform-box: fill-box; transform-origin: center; animation: pop .4s cubic-bezier(.2, 1.6, .4, 1) both; }
+/* A bracket printed under a bar where an answer box goes: a thin ink line with its number in the serif under it; it takes the accent while its bar's notes are lit, the line staying a line. */
+.tl-svgbox .tl-bracket path { fill: none; stroke: var(--tl-notes); stroke-width: 1.2; stroke-linejoin: round; transition: stroke .3s; }
+.tl-svgbox .tl-bracket .tl-bracket-no { font: 600 16px var(--tl-serif); font-variant-numeric: lining-nums; text-anchor: middle; fill: var(--tl-notes); stroke: none; transition: fill .3s; }
+.tl-svgbox .tl-bracket.tl-lit path { fill: none; stroke: var(--tl-glow); stroke-width: 1.8; }
+.tl-svgbox .tl-bracket.tl-lit .tl-bracket-no { fill: var(--tl-glow); stroke: none; }
 /* HTML overlays positioned over the sheet, so they move with the music. */
 .tl-overlay { position: absolute; inset: 0; pointer-events: none; }
 /* A word over a note: written in the accent with a halo of the paper's light, as the numbers of a count are, with no disc round it, so notes standing close keep their words apart. It is centred on its point with `translate`, which the rising entrance (a transform) leaves alone. The rule is held inside the score, and resets what other components on the page give the same class name. */

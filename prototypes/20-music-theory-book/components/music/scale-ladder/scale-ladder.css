@@ -91,6 +91,30 @@
 .tl-sl-tag { position: absolute; top: 50%; transform: translateY(-50%); font: italic 600 15px/1 var(--tl-serif); color: var(--tl-glow-ink); padding: 3px 7px 4px; border-radius: 9px; background: color-mix(in srgb, var(--tl-glow) 12%, var(--tl-light)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tl-glow) 45%, var(--tl-light)), 0 0 10px var(--tl-glow-soft); white-space: nowrap; pointer-events: none; animation: tl-sl-tag .45s cubic-bezier(.2, 1.6, .4, 1) both; }
 .tl-sl-tag.tl-sl-bass { color: var(--tl-light); background: var(--tl-glow); }
 .tl-sl-tag.tl-sl-bass::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: -5px; height: 2px; border-radius: 1px; background: var(--tl-glow); }
+/* Chord columns: a thin wooden rod per chord beside the ladder, ink dots on the rungs that hold its notes (the root's the largest), its numeral under it. A column standing rises from the bottom and its dots pop in; lit or sounding, the rod glows violet; the dots a beam crosses take the accent; dim, a column fades back. */
+.tl-sl-col { position: absolute; width: 6px; margin-left: -3px; border-radius: 3px; pointer-events: none; transform-origin: 50% 100%;
+  background: linear-gradient(90deg, var(--tl-wood-dark) 0%, var(--tl-wood-hi) 50%, var(--tl-wood-low) 100%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--th-wood-ink) 22%, transparent), 2px 4px 6px color-mix(in srgb, var(--th-shade) 25%, transparent);
+  transition: transform .45s cubic-bezier(.2, .9, .3, 1), opacity .4s, background .3s, box-shadow .3s, top .6s cubic-bezier(.3, .9, .3, 1), height .6s cubic-bezier(.3, .9, .3, 1); }
+.tl-sl-col.tl-off { opacity: 0; transform: scaleY(0); }
+.tl-sl-col.tl-lit, .tl-sl-col.tl-sound { background: linear-gradient(90deg, var(--tl-glow-deep) 0%, var(--tl-glow-mid) 50%, var(--tl-glow-deep) 100%); box-shadow: 0 0 14px 3px var(--tl-glow-soft); }
+.tl-sl-colhead { position: absolute; transform: translateX(-50%); font: 600 17px/1 var(--tl-serif); letter-spacing: .02em; color: var(--tl-ink); white-space: nowrap; pointer-events: none; transition: color .3s, text-shadow .3s, opacity .4s, top .6s cubic-bezier(.3, .9, .3, 1); }
+.tl-sl-narrow .tl-sl-colhead, .tl-sl-compact .tl-sl-colhead { font-size: 15px; }
+.tl-sl-colhead.tl-off { opacity: 0; }
+.tl-sl-colhead.tl-lit, .tl-sl-colhead.tl-sound { color: var(--tl-glow-ink); text-shadow: 0 0 12px var(--tl-glow-soft); }
+.tl-sl-dot { position: absolute; z-index: 2; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tl-ink-soft) 70%, var(--tl-light)), var(--tl-ink)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tl-light) 85%, transparent);
+  transition: transform .25s, opacity .4s, background .3s, box-shadow .3s, top .6s cubic-bezier(.3, .9, .3, 1); }
+.tl-sl-dot.tl-sl-root { width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; }
+.tl-sl-narrow .tl-sl-dot.tl-sl-root, .tl-sl-compact .tl-sl-dot.tl-sl-root { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; }
+.tl-sl-dot.tl-off { opacity: 0; transform: scale(.3); }
+.tl-sl-dot.tl-sl-come { animation: tl-sl-pop .4s cubic-bezier(.2, 1.6, .4, 1) both; }
+.tl-sl-dot.tl-hit { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tl-glow) 60%, var(--tl-light)), var(--tl-glow)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tl-light) 85%, transparent), 0 0 12px var(--tl-glow-soft); transform: scale(1.18); }
+.tl-sl-col.tl-dim, .tl-sl-colhead.tl-dim, .tl-sl-dot.tl-dim { opacity: .28; }
+/* A beam from a rung across the columns: a line of violet light drawn out from the ladder. */
+.tl-sl-beam { position: absolute; height: 3px; margin-top: -1.5px; border-radius: 2px; transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--tl-glow), color-mix(in srgb, var(--tl-glow) 35%, transparent)); box-shadow: 0 0 10px var(--tl-glow-soft);
+  animation: tl-sl-beam .45s cubic-bezier(.3, .8, .3, 1) both; }
 .tl-sl-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .tl-sl-overlay svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .tl-sl-brace { fill: none; stroke: color-mix(in srgb, var(--tl-glow) 70%, var(--tl-light)); stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--tl-glow-soft)); stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: tl-sl-draw .5s cubic-bezier(.3, .8, .3, 1) forwards; }
@@ -125,4 +149,5 @@
 @keyframes tl-sl-bubble { from { transform: translate(-8px, -50%) scale(.85); opacity: 0; } to { transform: translate(0, -50%) scale(1); opacity: 1; } }
 @keyframes tl-sl-ripple { from { transform: scale(.4); opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
 @keyframes tl-sl-draw { to { stroke-dashoffset: 0; } }
+@keyframes tl-sl-beam { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tl-sl-frame { transition: none; } }

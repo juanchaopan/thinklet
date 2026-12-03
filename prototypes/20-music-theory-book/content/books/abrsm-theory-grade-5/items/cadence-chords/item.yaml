@@ -1,0 +1,201 @@
+workflow: chord-cadence
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  ladder: scale-ladder
+  card: fact-card
+  answer: fill
+params:
+  title: 给终止式配和弦
+  prompt: 为这段旋律的两处终止式配和弦：在 5 个框里各写一个 I、II、IV 或 V。
+  prompt-gloss: Indicate suitable chords in the two cadences in the following melody by writing either I, II, IV or V in each of the five boxes underneath the staves.
+  narration: narration
+  material: |-
+    X:1
+    M:3/4
+    L:1/4
+    K:Bb
+    F B d | f d e | d c B | c3 | B d f | g2 e | f c A | B3 |]
+  brackets:
+    - { bar: 3, label: '1' }
+    - { bar: 4, label: '2' }
+    - { bar: 6, label: '3' }
+    - { bar: 7, label: '4' }
+    - { bar: 8, label: '5' }
+  boxes:
+    shape: row
+    prompt: [{ text: 在每个框里写 I、II、IV 或 V。 }]
+    fields:
+      - { id: '1', whole: true, name: 第 1 个框 }
+      - { id: '2', whole: true, name: 第 2 个框 }
+      - { id: '3', whole: true, name: 第 3 个框 }
+      - { id: '4', whole: true, name: 第 4 个框 }
+      - { id: '5', whole: true, name: 第 5 个框 }
+    keys: [I, II, IV, V]
+    labels: { '1': '1', '2': '2', '3': '3', '4': '4', '5': '5' }
+  lines:
+    read.question: 这是一段八个小节的旋律，四三拍，高音谱号。谱下面有五个框，谱上的括号标着 1 到 5，就是要配和弦的地方。
+    read.ask:
+      text: 题目要我们在每个框里写一个和弦，只能用 I、II、IV、V 这四个。第 3、4 小节是第一处终止，第 6、7、8 小节是第二处终止。
+      say: 题目要我们在每个框里写一个和弦，只能用一级、二级、四级、五级这四个。第 3、4 小节是第一处终止，第 6、7、8 小节是第二处终止。
+  parts:
+    - kind: harmonise
+      key-spot: { bar: 8, notes: [0], key: true }
+      ladder: { tonic: Bb, scale: major, chords: [1, 2, 4, 5] }
+      chords: [1, 2, 4, 5]
+      card:
+        entry: c
+        entries:
+          c:
+            head: 三种终止式
+            tag: 看一句结尾的两个和弦
+            rows:
+              - { field: perfect, label: 完全终止, text: V → I，像句号 }
+              - { field: imperfect, label: 不完全终止, text: 停在 V 上，像逗号 }
+              - { field: plagal, label: 变格终止, text: IV → I }
+      cadences: { perfect: [5, 1], imperfect: [1, 5], plagal: [4, 1] }
+      points:
+        - tag: '1'
+          box: '1'
+          spot: { bar: 3, notes: [0, 1, 2] }
+          at: [3, 1]
+          answer: [I]
+          lines:
+            find.look: 先看第 1 个框，第 3 小节：D、C、降 B。
+            find.verdict:
+              text: D 和降 B 都在 I 里。C 夹在它们中间，从 D 一步走到降 B，是经过音，不用管它。同时有 D 和降 B 的，只有 I。
+              say: D 和降 B 都在一级和弦里。C 夹在它们中间，从 D 一步走到降 B，是经过音，不用管它。同时有 D 和降 B 的，只有一级和弦。
+            write.ask: 请你在第 1 个框里写和弦。
+            write.right: { text: 对了，第 1 个框是 I。, say: 对了，第 1 个框是一级和弦。 }
+            write.hint: 再看一看：哪根柱子上同时有 D 和降 B？
+            write.demo: { text: 我们一起来看，第 1 个框是 I。, say: 我们一起来看，第 1 个框是一级和弦。 }
+          conclusions:
+            find: { parts: [{ text: D、B♭ }, { op: '→' }, { text: I }] }
+            answer: { parts: [{ text: 框 1 }, { op: '→' }, { text: I }], from: [find], final: true }
+        - tag: '2'
+          box: '2'
+          spot: { bar: 4, notes: [0] }
+          at: [2]
+          cadence: [1, 5]
+          lands: { at: [2], chords: [5] }
+          answer: [V]
+          lines:
+            find.look: 第 2 个框，第 4 小节只有一个音：C，响满三拍。
+            find.verdict:
+              text: C 在 II 里，也在 V 里。只看这一个音，两个都行。
+              say: C 在二级和弦里，也在五级和弦里。只看这一个音，两个都行。
+            cadence.look:
+              text: 这里是第一句的结尾，要用终止式来定。终止的最后一个和弦只能是 I 或 V，II 不行。
+              say: 这里是第一句的结尾，要用终止式来定。终止的最后一个和弦只能是一级或五级，二级不行。
+            cadence.listen:
+              text: 听一听：前一个框是 I，接到 V。
+              say: 听一听：前一个框是一级，接到五级。
+            cadence.verdict:
+              text: I 到 V，停在 V 上，话还没说完，是不完全终止。所以第 2 个框是 V。
+              say: 一级到五级，停在五级上，话还没说完，是不完全终止。所以第 2 个框是五级和弦。
+            write.ask: 请你在第 2 个框里写和弦。
+            write.right: { text: 对了，第 2 个框是 V。, say: 对了，第 2 个框是五级和弦。 }
+            write.hint: 想一想：终止的最后一个和弦只能是哪两个？其中哪个有 C？
+            write.demo: { text: 我们一起来看，第 2 个框是 V。, say: 我们一起来看，第 2 个框是五级和弦。 }
+          conclusions:
+            find: { parts: [{ text: C }, { op: '→' }, { text: II 或 V }] }
+            cadence: { parts: [{ text: I 到 V }, { op: '→' }, { text: 不完全终止 }], from: [card] }
+            answer: { parts: [{ text: 框 2 }, { op: '→' }, { text: V }], from: [find, cadence], final: true }
+        - tag: '3'
+          box: '3'
+          spot: { bar: 6, notes: [0, 1] }
+          at: [6, 4]
+          answer: [II, IV]
+          demo: IV
+          lines:
+            find.look: 第 3 个框，第 6 小节：G 和降 E。
+            find.verdict:
+              text: G 和降 E 都在 II 里，也都在 IV 里。后面接的是 V，II 到 V、IV 到 V 都好听，所以两个都对。
+              say: G 和降 E 都在二级和弦里，也都在四级和弦里。后面接的是五级，二级到五级、四级到五级都好听，所以两个都对。
+            write.ask:
+              text: 请你在第 3 个框里写和弦，II 和 IV 选一个。
+              say: 请你在第 3 个框里写和弦，二级和四级选一个。
+            write.right:
+              text: 对了。这里写 II 或 IV 都可以，考试时两个都算对。
+              say: 对了。这里写二级或四级都可以，考试时两个都算对。
+            write.hint: 再看一看：哪两根柱子上同时有 G 和降 E？
+            write.demo:
+              text: 我们一起来看，这里写 II 或 IV 都对，我们写 IV。
+              say: 我们一起来看，这里写二级或四级都对，我们写四级。
+          conclusions:
+            find: { parts: [{ text: G、E♭ }, { op: '→' }, { text: II 或 IV }] }
+            answer: { parts: [{ text: 框 3 }, { op: '→' }, { text: II 或 IV }], from: [find], final: true }
+        - tag: '4'
+          box: '4'
+          spot: { bar: 7, notes: [0, 1, 2] }
+          at: [5, 2, 7]
+          answer: [V]
+          lines:
+            find.look: 第 4 个框，第 7 小节：F、C、A。
+            find.verdict:
+              text: 三个音都在 V 里，F、A、C 正好是 V 的三个音。别的柱子上都没有 A。
+              say: 三个音都在五级和弦里，F、A、C 正好是五级和弦的三个音。别的柱子上都没有 A。
+            write.ask: 请你在第 4 个框里写和弦。
+            write.right: { text: 对了，第 4 个框是 V。, say: 对了，第 4 个框是五级和弦。 }
+            write.hint: 再看一看：哪根柱子上有 F、C、A 三个音？
+            write.demo: { text: 我们一起来看，第 4 个框是 V。, say: 我们一起来看，第 4 个框是五级和弦。 }
+          conclusions:
+            find: { parts: [{ text: F、C、A }, { op: '→' }, { text: V }] }
+            answer: { parts: [{ text: 框 4 }, { op: '→' }, { text: V }], from: [find], final: true }
+        - tag: '5'
+          box: '5'
+          spot: { bar: 8, notes: [0] }
+          at: [8]
+          cadence: [5, 1]
+          lands: { at: [8], chords: [1] }
+          answer: [I]
+          lines:
+            find.look: 最后一个框，第 8 小节：降 B，响满三拍。
+            find.verdict:
+              text: 降 B 在 I 里，也在 IV 里。
+              say: 降 B 在一级和弦里，也在四级和弦里。
+            cadence.look:
+              text: 这里是整首的结尾，最后一个和弦要落在 I 上，才算结束。
+              say: 这里是整首的结尾，最后一个和弦要落在一级上，才算结束。
+            cadence.listen:
+              text: 听一听：前一个框是 V，接到 I。
+              say: 听一听：前一个框是五级，接到一级。
+            cadence.verdict:
+              text: V 到 I，是完全终止，像句号一样结束了。所以最后一个框是 I。
+              say: 五级到一级，是完全终止，像句号一样结束了。所以最后一个框是一级和弦。
+            write.ask: 请你在最后一个框里写和弦。
+            write.right: { text: 对了，最后一个框是 I。, say: 对了，最后一个框是一级和弦。 }
+            write.hint: 想一想：整首结束时落在哪个和弦上？它有没有降 B？
+            write.demo: { text: 我们一起来看，最后一个框是 I。, say: 我们一起来看，最后一个框是一级和弦。 }
+          conclusions:
+            find: { parts: [{ text: B♭ }, { op: '→' }, { text: I 或 IV }] }
+            cadence: { parts: [{ text: V 到 I }, { op: '→' }, { text: 完全终止 }], from: [card] }
+            answer: { parts: [{ text: 框 5 }, { op: '→' }, { text: I }], from: [find, cadence], final: true }
+      lines:
+        key.look: 先定调。调号是两个降号：降 B 和降 E。
+        key.verdict: 两个降号是降 B 大调，或者它的关系小调 G 小调。旋律最后落在降 B 上，也没有 G 小调要升高的升 F，所以是降 B 大调。
+        chords.open:
+          text: 题目只许用四个和弦：I、II、IV、V。我们在音级梯上把它们搭出来。
+          say: 题目只许用四个和弦：一级、二级、四级、五级。我们在音级梯上把它们搭出来。
+        chords.stand:
+          text: 从第 1 级开始，隔一级取一级，往上叠两个三度，就是 I：降 B、D、F。第 2 级上是 II：C、降 E、G。第 4 级上是 IV：降 E、G、降 B。第 5 级上是 V：F、A、C。
+          say: 从第 1 级开始，隔一级取一级，往上叠两个三度，就是一级和弦：降 B、D、F。第 2 级上是二级和弦：C、降 E、G。第 4 级上是四级和弦：降 E、G、降 B。第 5 级上是五级和弦：F、A、C。
+        chords.verdict: 四根和弦柱立好了。每根柱上的点，就是这个和弦的三个音，同一个字母高八度也算。
+        card.open: 再看终止式。一句话结尾的两个和弦叫终止式，常见的有三种。
+        card.perfect:
+          text: 完全终止：V 到 I，听起来像句号，结束了。
+          say: 完全终止：五级到一级，听起来像句号，结束了。
+        card.imperfect:
+          text: 不完全终止：停在 V 上，像逗号，话还没说完。前面可以是 I、II 或 IV。
+          say: 不完全终止：停在五级上，像逗号，话还没说完。前面可以是一级、二级或四级。
+        card.plagal:
+          text: 变格终止：IV 到 I，也结束了，但更柔和。
+          say: 变格终止：四级到一级，也结束了，但更柔和。
+        card.verdict:
+          text: 所以终止的最后一个和弦，不是 I 就是 V。
+          say: 所以终止的最后一个和弦，不是一级就是五级。
+      conclusions:
+        key: { parts: [{ text: 两个降号 }, { op: '→' }, { text: B♭ 大调 }] }
+        chords: { parts: [{ text: I、II、IV、V }, { op: '→' }, { text: 四根和弦柱 }], from: [key] }
+        card: { parts: [{ text: 终止的最后一个和弦 }, { op: '→' }, { text: I 或 V }] }

@@ -36,7 +36,8 @@
     '.st-ps-seg[aria-current="true"]{color:var(--th-light);cursor:default}',
     '.st-ps-seg[disabled]{opacity:.38;cursor:default}',
     '.st-ps-seg:focus{outline:none}.st-ps-seg:focus-visible{outline:2px solid var(--st-glow);outline-offset:-2px}',
-    '.st-ps-seg .st-tag{font-family:"Cormorant Garamond","Times New Roman",serif;font-style:italic;font-size:19px;font-weight:600}',
+    // Numbers stand on the line at full height, so a 1 never reads as an I.
+    '.st-ps-seg .st-tag{font-family:"Cormorant Garamond","Times New Roman",serif;font-style:italic;font-size:19px;font-weight:600;font-variant-numeric:lining-nums}',
     '@media (max-width:600px){.st-ps{height:46px}.st-ps-row{padding:0 3px}.st-ps-dot{top:3px;height:40px}.st-ps-seg{min-width:44px;height:40px;padding:0 8px;font-size:14px}}'
   ].join('');
 

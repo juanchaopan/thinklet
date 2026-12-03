@@ -3,30 +3,49 @@
    follow semitones, so tones and semitones are visible as distance.
    Inputs: tonic ('Eb', 'F#'), scale ('major' | 'natural minor' |
    'harmonic minor' | 'melodic minor'), from, to (degrees, default
-   1..8), mode ('lecture' | 'practice'), playable, compact, caption.
-   Commands: highlight, label, steps, count, mask, reveal, chord, key,
-   spotlight, caption, play, stop, clear. Events (via onEvent):
-   rungTap, blankTap, countStep, playStart, playEnd. Sound goes through
-   the injected source, lectures only.
+   1..8), chords (degrees whose triads stand as columns, e.g. [1, 2, 4,
+   5]), mode ('lecture' | 'practice'), playable, compact, caption.
+   Commands: highlight, label, steps, count, mask, reveal, chord, stand,
+   cross, playChords, key, spotlight, caption, play, stop, clear.
+   Events (via onEvent): rungTap, blankTap, countStep, playStart,
+   playEnd, standEnd, chordsEnd. Sound goes through the injected source,
+   lectures only.
    Its look is scale-ladder.css; colours come from the theme constants
    (--th-<name>) set on the page or stage around the ladder.
 
+   Chord columns stand to the right of the ladder, in place of the
+   degrees' technical names, one per chord, its numeral under it. A
+   column has a dot on every rung that holds one of its three notes
+   (the same letter an octave up or down included); the root's dot is
+   the largest. A column is hidden until it is stood: the column rises
+   and its root, 3rd and 5th come one by one, a third apart, each
+   sounding, then together. Crossing rungs lays a beam from each of
+   those rungs across the columns: every column with a dot on all of
+   them lights, the others dim. Chords played in turn light their
+   columns as they sound.
+
    When it does not fit: fit(view) gives the most room it may take,
-   {width, height} in its own pixels (null: its own size again). A ladder
-   taller than the view first gets smaller, its rungs closer and its
-   cards and names smaller, down to MIN_SHRINK of its size. Still too
-   tall, it slides up and down inside the view, keeping the step in play
-   (held, counted, played, spotlit, captioned) in the middle; a drag
-   slides it and it comes to rest with a rung in the middle; an edge with
-   more rungs beyond it fades.
+   {width, height} in its own pixels (null: its own size again). Where
+   the columns are wider than the room beside the ladder, they get
+   narrower, then the degree numerals on the left go, then the left
+   column gets thinner, then the ladder itself. A ladder taller than
+   the view first gets smaller, its rungs closer and its cards and names
+   smaller, down to MIN_SHRINK of its size. Still too tall, it slides up
+   and down inside the view, keeping the step in play (held, counted,
+   played, spotlit, captioned) in the middle; a drag slides it and it
+   comes to rest with a rung in the middle; an edge with more rungs
+   beyond it fades.
    ============================================================ */
 function ScaleLadder(host, options) {
   this.host = host;
-  this.o = Object.assign({ tonic: 'C', scale: 'major', from: 1, to: 8, mode: 'lecture', playable: false, compact: false, caption: '', sound: null, onEvent: function () {} }, options);
+  this.o = Object.assign({ tonic: 'C', scale: 'major', from: 1, to: 8, chords: [], mode: 'lecture', playable: false, compact: false, caption: '', sound: null, onEvent: function () {} }, options);
+  this.o.chords = [].concat(this.o.chords || []).map(Number);
   this.held = {};
   this.masked = { name: {}, numeral: {}, technical: {} };
   this.suffix = {};
   this.marks = [];
+  this.stood = {};
+  this.crossed = null;
   this.descending = false;
   this.timers = [];
   this.tapTimers = [];
@@ -52,6 +71,22 @@ ScaleLadder.TAP_FADE_MS = 2000;
 ScaleLadder.MOVE_MS = 600;
 // Within a view the ladder shrinks to no less than this share of its size.
 ScaleLadder.MIN_SHRINK = .75;
+// A column standing: it rises, then each note of the chord comes this
+// far apart and sounds, then the three sound together for this long.
+ScaleLadder.RISE_MS = 450;
+ScaleLadder.NOTE_MS = 420;
+ScaleLadder.NOTE_MS_STILL = 150;
+ScaleLadder.TOGETHER_S = 1.3;
+// Chords played in turn: each sounds this long, lighting its column.
+ScaleLadder.CHORD_S = 1.15;
+// The strip under the columns that holds their numerals.
+ScaleLadder.FOOT = 30;
+// The narrowest a column gets while the numerals on the left stay, the
+// narrowest it gets at all, and the narrowest the ladder gets to leave
+// the columns room (its cards still hold a name with its accidental).
+ScaleLadder.COL_MIN = 26;
+ScaleLadder.COL_LEAST = 20;
+ScaleLadder.LAD_LEAST = 72;
 
 ScaleLadder.parseTonic = function (t) {
   var L = ScaleLadder.LETTERS.indexOf(t.charAt(0).toUpperCase());
@@ -59,6 +94,7 @@ ScaleLadder.parseTonic = function (t) {
   for (var i = 0; i < rest.length; i++) { var c = rest.charAt(i); if (c === '#' || c === '♯') acc++; else if (c === 'b' || c === '♭') acc--; }
   return { L: L, acc: acc };
 };
+ScaleLadder.still = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
 
 // A window onto a strip longer than it, moved along one axis with
 // transforms: `parts` move together, `snap` picks where a drag comes to
@@ -77,7 +113,7 @@ ScaleLadder.Slide.prototype.max = function () { return Math.max(0, this.len - th
 ScaleLadder.Slide.prototype.clamp = function (o) { return Math.max(0, Math.min(this.max(), o)); };
 ScaleLadder.Slide.prototype.set = function (on, len) { this.on = !!on; this.len = len || 0; this.place(this.on ? this.clamp(this.at) : 0, false); };
 ScaleLadder.Slide.prototype.place = function (o, animated) {
-  var still = !animated || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var still = !animated || ScaleLadder.still();
   var t = o ? (this.y ? 'translateY(' : 'translateX(') + (-o).toFixed(1) + 'px)' : '';
   this.at = o;
   this.parts.forEach(function (p) { p.style.transition = still ? 'none' : ''; p.style.transform = t; });
@@ -201,6 +237,16 @@ ScaleLadder.prototype.degree = function (d, descending) {
 
 ScaleLadder.prototype.range = function () { var r = []; for (var d = this.o.from; d <= this.o.to; d++) r.push(d); return r; };
 
+// The rungs that hold a note of the triad on a degree: root, 3rd and 5th
+// and the same letters in every octave of the drawn range. The root's
+// rungs are listed apart.
+ScaleLadder.prototype.chordRungs = function (degree) {
+  var m = function (d) { return ((d - 1) % 7 + 7) % 7; };
+  var root = m(degree), set = [root, m(degree + 2), m(degree + 4)];
+  var all = this.range().filter(function (r) { return set.indexOf(m(r)) >= 0; });
+  return { all: all, roots: all.filter(function (r) { return m(r) === root; }) };
+};
+
 // The semitones from the lowest rung to the highest in the current key and form.
 ScaleLadder.prototype.semis = function () {
   var self = this, lo = Infinity, hi = -Infinity;
@@ -211,25 +257,43 @@ ScaleLadder.prototype.semis = function () {
 // Columns and spacing. Rung spacing is a fixed number of pixels per
 // semitone, the same for every ladder of one size, so ladders shown side
 // by side line up rung for rung. A small ladder hangs its name cards over
-// the rails, so it fits a third of a phone screen.
+// the rails, so it fits a third of a phone screen. Chord columns take the
+// place of the technical names, with a strip under them for numerals,
+// and share what width is left beside the ladder.
 ScaleLadder.prototype.layout = function (width) {
-  var c = this.o.compact, narrow = !c && width < 440;
+  var C = ScaleLadder, c = this.o.compact, narrow = !c && width < 440, n = this.o.chords.length;
   var L = { unit: c ? 20 : (narrow ? 24 : 28), cardH: c ? 17 : (narrow ? 20 : 24), nameSize: c ? 15 : (narrow ? 18 : 20), margin: 12, railW: 9, narrow: narrow };
+  var full = c ? 28 : (narrow ? 34 : 42);
+  L.colW = full;
   if (c) {
     L.stepsW = 30; L.numW = 0; L.techW = 0;
-    L.ladW = Math.max(40, Math.min(90, width - L.stepsW));
+    L.ladW = Math.max(40, Math.min(90, width - L.stepsW - (n ? 14 + n * L.colW : 0)));
+  } else {
+    L.stepsW = 44; L.numW = narrow ? 36 : 44; L.ladW = narrow ? 96 : 128;
+    if (n) {
+      var left = function () { return width - (L.stepsW + L.numW + L.ladW + 14); };
+      var share = function (least) { return Math.max(least, Math.min(full, Math.floor(left() / n))); };
+      L.colW = share(C.COL_MIN);
+      if (left() < n * L.colW) { L.numW = 0; L.colW = share(C.COL_MIN); }
+      if (left() < n * L.colW) { L.stepsW = 12; L.colW = share(C.COL_LEAST); }
+      if (left() < n * L.colW) { L.ladW = Math.max(C.LAD_LEAST, width - L.stepsW - L.numW - 14 - n * C.COL_LEAST); L.colW = share(C.COL_LEAST); }
+    }
+    L.techW = n ? 0 : Math.max(80, Math.min(170, width - L.stepsW - L.numW - L.ladW - 8));
+  }
+  L.ladX = L.stepsW + L.numW;
+  if (c) {
     L.cardW = Math.min(50, L.ladW - 8);
     L.railL = L.stepsW + Math.round(L.ladW * .14);
     L.railR = L.stepsW + L.ladW - Math.round(L.ladW * .14) - L.railW;
   } else {
-    L.stepsW = 44; L.numW = narrow ? 36 : 44; L.ladW = narrow ? 96 : 128;
-    L.techW = Math.max(80, Math.min(170, width - L.stepsW - L.numW - L.ladW - 8));
-    L.railL = L.stepsW + L.numW + 12;
-    L.railR = L.stepsW + L.numW + L.ladW - 12 - L.railW;
+    L.railL = L.ladX + 12;
+    L.railR = L.ladX + L.ladW - 12 - L.railW;
     L.cardW = L.railR - L.railL - 12;
   }
-  L.ladX = L.stepsW + L.numW;
-  L.total = L.ladX + L.ladW + (L.techW ? L.techW + 8 : 0);
+  L.colX = L.ladX + L.ladW + (n ? 10 : 0);
+  L.colsW = n * L.colW;
+  L.foot = n ? C.FOOT : 0;
+  L.total = L.ladX + L.ladW + (L.techW ? L.techW + 8 : 0) + (n ? 10 + L.colsW + 4 : 0);
   L.cardX = L.ladX + L.ladW / 2;
   L.techX = L.ladX + L.ladW + 8;
   return L;
@@ -241,9 +305,9 @@ ScaleLadder.prototype.layout = function (width) {
 ScaleLadder.prototype.shrink = function (L) {
   var cs = getComputedStyle(this.case), cap = this.host.querySelector('.tl-sl-caption');
   var room = this.view.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (cap ? cap.offsetHeight + 10 : 0);
-  var span = this.semis(), need = 2 * L.margin + L.cardH + span * L.unit;
+  var span = this.semis(), need = 2 * L.margin + L.cardH + span * L.unit + L.foot;
   if (need > room) {
-    var k = Math.max(ScaleLadder.MIN_SHRINK, (room - 2 * L.margin) / (need - 2 * L.margin));
+    var k = Math.max(ScaleLadder.MIN_SHRINK, (room - 2 * L.margin - L.foot) / (need - 2 * L.margin - L.foot));
     L.unit *= k; L.cardH = Math.round(L.cardH * k); L.nameSize = Math.round(L.nameSize * k);
   }
   L.room = Math.max(L.cardH * 3, Math.floor(room));
@@ -290,6 +354,7 @@ ScaleLadder.prototype.build = function () {
     self.frame.appendChild(r);
     self.rungs[d] = r;
   });
+  this.buildColumns();
   this.overlay = document.createElement('div'); this.overlay.className = 'tl-sl-overlay';
   this.overlay.innerHTML = '<svg aria-hidden="true"></svg>';
   this.braces = this.overlay.querySelector('svg');
@@ -316,7 +381,157 @@ ScaleLadder.prototype.build = function () {
   this.case.addEventListener('keydown', function (ev) { self.onKey(ev); });
   this.case.addEventListener('keyup', function (ev) { if (ev.key === 'Tab') self.host.classList.add('kbd'); });
   this.restore();
+  this.showColumns();
   if (this.interest) this.follow(this.interest, false);
+};
+
+// One column per chord: a rod, a dot on each rung that holds one of its
+// notes, and its numeral under it. They stand hidden until stood.
+ScaleLadder.prototype.buildColumns = function () {
+  var self = this, L = this.L;
+  this.cols = {};
+  this.o.chords.forEach(function (d, i) {
+    var x = L.colX + L.colW * (i + .5), rungs = self.chordRungs(d);
+    var rod = document.createElement('div'); rod.className = 'tl-sl-col'; rod.style.left = x + 'px'; rod.setAttribute('aria-hidden', 'true');
+    var head = document.createElement('div'); head.className = 'tl-sl-colhead'; head.style.left = x + 'px'; head.textContent = ScaleLadder.ROMAN[((d - 1) % 7 + 7) % 7];
+    head.setAttribute('aria-hidden', 'true');
+    self.frame.appendChild(rod); self.frame.appendChild(head);
+    var dots = {};
+    rungs.all.forEach(function (r) {
+      var dot = document.createElement('div');
+      dot.className = 'tl-sl-dot' + (rungs.roots.indexOf(r) >= 0 ? ' tl-sl-root' : '');
+      dot.style.left = x + 'px'; dot.setAttribute('aria-hidden', 'true');
+      self.frame.appendChild(dot);
+      dots[r] = dot;
+    });
+    self.cols[d] = { rod: rod, head: head, dots: dots, x: x };
+  });
+};
+
+// Puts the columns at the heights of their rungs, under the ladder's
+// top rung and down to its bottom one, the numerals in the strip under.
+ScaleLadder.prototype.placeColumns = function () {
+  var self = this, L = this.L;
+  if (!this.cols) return;
+  var top = L.margin + L.cardH / 2 - 8, bottom = L.margin + L.cardH / 2 + (this.span.hi - this.span.lo) * L.unit + 8;
+  Object.keys(this.cols).forEach(function (d) {
+    var c = self.cols[d];
+    c.rod.style.top = top + 'px'; c.rod.style.height = bottom - top + 'px';
+    c.head.style.top = bottom + L.cardH / 2 + 4 + 'px';
+    Object.keys(c.dots).forEach(function (r) { c.dots[r].style.top = self.yOf(Number(r)) + 'px'; });
+  });
+};
+
+// The columns as the state says, nothing moving: stood or hidden, lit or
+// dim from the rungs crossed, with their beams.
+ScaleLadder.prototype.showColumns = function () {
+  var self = this;
+  if (!this.cols) return;
+  Object.keys(this.cols).forEach(function (d) { self.columnShown(Number(d), !!self.stood[d], false); });
+  this.drawCross(false);
+};
+ScaleLadder.prototype.columnShown = function (d, on, animated) {
+  var c = this.cols && this.cols[d]; if (!c) return;
+  var parts = [c.rod, c.head].concat(Object.keys(c.dots).map(function (r) { return c.dots[r]; }));
+  parts.forEach(function (e) {
+    if (!animated) e.style.transition = 'none';
+    e.classList.toggle('tl-off', !on);
+    e.classList.remove('tl-sl-come');
+  });
+  if (!animated) requestAnimationFrame(function () { parts.forEach(function (e) { e.style.transition = ''; }); });
+};
+
+// Stands a chord's column: it rises, then its root, 3rd and 5th come in
+// turn, each lighting its rung and sounding, then all three sound
+// together. Ends with the standEnd event.
+ScaleLadder.prototype.stand = function (d, animated) {
+  var self = this, c = this.cols && this.cols[d];
+  if (!c) { this.emit('standEnd', { degree: d }); return; }
+  this.stood[d] = true;
+  if (animated === false) { this.columnShown(d, true, false); this.emit('standEnd', { degree: d }); return; }
+  this.clearTimers(); this.silence();
+  var gap = ScaleLadder.still() ? ScaleLadder.NOTE_MS_STILL : ScaleLadder.NOTE_MS;
+  var rise = ScaleLadder.still() ? 0 : ScaleLadder.RISE_MS;
+  var m = function (t) { return ((t - 1) % 7 + 7) % 7; };
+  [c.rod, c.head].forEach(function (e) { e.classList.remove('tl-off'); });
+  var tones = [d, d + 2, d + 4], lit = [];
+  tones.forEach(function (t, i) {
+    self.timers.push(setTimeout(function () {
+      var rs = Object.keys(c.dots).map(Number).filter(function (r) { return m(r) === m(t); });
+      rs.forEach(function (r) { c.dots[r].classList.remove('tl-off'); c.dots[r].classList.add('tl-sl-come'); });
+      if (rs.length) { lit = lit.concat(rs); self.lit(rs); self.press(rs[0], 200); self.follow(rs); }
+      if (self.audible()) self.note(self.degree(t, false).midi, 0, .6, .7);
+    }, rise + i * gap));
+  });
+  this.timers.push(setTimeout(function () {
+    if (self.audible()) tones.forEach(function (t) { self.note(self.degree(t, false).midi, 0, ScaleLadder.TOGETHER_S, .55); });
+    c.rod.classList.add('tl-sound');
+    self.timers.push(setTimeout(function () {
+      c.rod.classList.remove('tl-sound');
+      self.unlit(lit.filter(function (r) { return !self.held[r]; }));
+      self.emit('standEnd', { degree: d });
+    }, ScaleLadder.TOGETHER_S * 1000));
+  }, rise + 3 * gap));
+};
+
+// Lays beams from these rungs across the columns: the rungs light, the
+// columns with a dot on every one of them light (or exactly `chords`
+// when given), the rest dim. Null takes the beams away.
+ScaleLadder.prototype.cross = function (at, chords) {
+  this.crossed = at && at.length ? { at: at.map(Number), chords: chords ? chords.map(Number) : null } : null;
+  this.highlight(this.crossed ? this.crossed.at : []);
+  this.drawCross(true);
+};
+// The columns a crossing lights.
+ScaleLadder.prototype.matching = function () {
+  var self = this, x = this.crossed;
+  if (!x) return [];
+  if (x.chords) return x.chords;
+  return this.o.chords.filter(function (d) { var c = self.cols[d]; return c && x.at.every(function (r) { return !!c.dots[r]; }); });
+};
+ScaleLadder.prototype.drawCross = function (animated) {
+  var self = this, L = this.L, x = this.crossed;
+  if (!this.cols) return;
+  this.overlay.querySelectorAll('.tl-sl-beam').forEach(function (b) { b.remove(); });
+  var on = this.matching();
+  Object.keys(this.cols).forEach(function (d) {
+    var c = self.cols[d], lit = !!x && on.indexOf(Number(d)) >= 0;
+    c.rod.classList.toggle('tl-lit', lit); c.head.classList.toggle('tl-lit', lit);
+    [c.rod, c.head].concat(Object.keys(c.dots).map(function (r) { return c.dots[r]; })).forEach(function (e) { e.classList.toggle('tl-dim', !!x && !lit); });
+    Object.keys(c.dots).forEach(function (r) { c.dots[r].classList.toggle('tl-hit', !!x && x.at.indexOf(Number(r)) >= 0); });
+  });
+  if (!x) return;
+  x.at.forEach(function (r, i) {
+    if (!self.rungs[r]) return;
+    var b = document.createElement('div'); b.className = 'tl-sl-beam';
+    var left = L.cardX + L.cardW / 2 + 2;
+    b.style.left = left + 'px'; b.style.width = L.colX + L.colsW - left + 'px'; b.style.top = self.yOf(r) + 'px';
+    if (!animated) b.style.animation = 'none'; else b.style.animationDelay = i * 120 + 'ms';
+    self.overlay.appendChild(b);
+  });
+};
+
+// Plays chords one after another, each lighting its column and rungs as
+// it sounds. Ends with the chordsEnd event.
+ScaleLadder.prototype.playChords = function (ds) {
+  var self = this; this.clearTimers(); this.silence();
+  var step = ScaleLadder.CHORD_S * 1000;
+  var lights = function (d, on) {
+    var c = self.cols && self.cols[d]; if (c) { c.rod.classList.toggle('tl-sound', on); c.head.classList.toggle('tl-sound', on); }
+    var rs = self.chordRungs(d).all;
+    if (on) self.lit(rs); else self.unlit(rs.filter(function (r) { return !self.held[r]; }));
+  };
+  ds.forEach(function (d, i) {
+    self.timers.push(setTimeout(function () {
+      if (i) lights(ds[i - 1], false);
+      lights(d, true);
+      if (self.audible()) [d, d + 2, d + 4].forEach(function (t) { self.note(self.degree(t, false).midi, 0, ScaleLadder.CHORD_S * .95, .6); });
+    }, i * step));
+  });
+  this.timers.push(setTimeout(function () {
+    if (ds.length) lights(ds[ds.length - 1], false);
+    self.emit('chordsEnd', {});
+  }, ds.length * step + 100));
 };
 
 // The most room the ladder may take, or null for its own size; it is
@@ -338,9 +553,9 @@ ScaleLadder.prototype.place = function (animated) {
   this.range().forEach(function (d) { var g = self.degree(d, self.descending); info[d] = g; lo = Math.min(lo, g.semis); hi = Math.max(hi, g.semis); });
   this.info = info;
   this.span = { lo: lo, hi: hi };
-  var height = 2 * L.margin + L.cardH + (hi - lo) * L.unit;
+  var body = 2 * L.margin + L.cardH + (hi - lo) * L.unit, height = body + L.foot;
   this.frame.style.height = height + 'px';
-  this.rails.forEach(function (r) { r.style.top = L.margin - 4 + 'px'; r.style.height = height - 2 * L.margin + 8 + 'px'; });
+  this.rails.forEach(function (r) { r.style.top = L.margin - 4 + 'px'; r.style.height = body - 2 * L.margin + 8 + 'px'; });
   this.range().forEach(function (d) {
     var g = info[d], r = self.rungs[d];
     r.style.top = self.yOf(d) - L.cardH / 2 + 'px';
@@ -350,6 +565,7 @@ ScaleLadder.prototype.place = function (animated) {
     var tech = r.querySelector('.tl-sl-tech'); if (tech) self.write(tech, self.masked.technical[d] ? null : g.technical, animated, false);
     r.setAttribute('aria-label', '第 ' + d + ' 级 ' + (self.masked.name[d] ? '音名未知' : g.spoken) + (self.masked.technical[d] ? '' : '，' + g.technical) + (self.masked.numeral[d] ? '' : '，' + g.numeral + (self.suffix[d] || '')));
   });
+  this.placeColumns();
   var sliding = !!this.view && height > L.room + 1;
   this.case.classList.toggle('tl-sl-sliding', sliding);
   this.win.style.height = sliding ? L.room + 'px' : '';
@@ -526,7 +742,7 @@ ScaleLadder.prototype.count = function (from, to) {
   var self = this, L = this.L; this.stop();
   this.frame.querySelectorAll('.tl-sl-count').forEach(function (e) { e.remove(); });
   var dir = to >= from ? 1 : -1, total = Math.abs(to - from) + 1;
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduce = ScaleLadder.still();
   this.highlight([]);
   for (var n = 1; n <= total; n++) (function (n) {
     self.timers.push(setTimeout(function () {
@@ -589,8 +805,8 @@ ScaleLadder.prototype.clearChord = function () {
 };
 
 // Changes the key or the form. Rungs slide to their new heights and the
-// names that changed are written again; marks drawn in the left column
-// and the spotlight follow once the rungs have settled.
+// names that changed are written again; marks drawn in the left column,
+// the beams and the spotlight follow once the rungs have settled.
 ScaleLadder.prototype.key = function (k) {
   if (k.tonic) this.o.tonic = k.tonic;
   if (k.scale) this.o.scale = k.scale;
@@ -605,12 +821,13 @@ ScaleLadder.prototype.move = function () {
   var self = this;
   this.clearTap();
   var redraw = this.marks.filter(function (mk) { return mk[0] === 'steps' || mk[0] === 'spotlight'; });
-  this.overlay.querySelectorAll('.tl-sl-step, .tl-sl-spot').forEach(function (e) { e.remove(); });
+  this.overlay.querySelectorAll('.tl-sl-step, .tl-sl-spot, .tl-sl-beam').forEach(function (e) { e.remove(); });
   this.braces.innerHTML = '';
   this.place(true);
   clearTimeout(this.moveTimer);
   this.moveTimer = setTimeout(function () {
     redraw.forEach(function (mk) { self.forget(mk[0]); self[mk[0]].apply(self, mk[1]); });
+    self.drawCross(false);
   }, ScaleLadder.MOVE_MS);
 };
 
@@ -686,21 +903,24 @@ ScaleLadder.prototype.playIcon = function (playing) {
 
 ScaleLadder.prototype.clearTimers = function () { (this.timers || []).forEach(clearTimeout); this.timers = []; };
 
-// Stops a playback, a count or a chord: timers are cleared and every
-// note still queued or sounding is silenced.
+// Stops a playback, a count, a column standing or chords playing: timers
+// are cleared and every note still queued or sounding is silenced.
 ScaleLadder.prototype.stop = function () {
   this.clearTimers(); this.silence(); this.playing = false; this.playIcon(false);
   if (!this.rungs) return;
   var self = this;
   this.range().forEach(function (d) { self.rungs[d].classList.remove('tl-down'); if (!self.held[d] && d !== self.tapLit) self.rungs[d].classList.remove('tl-lit'); });
+  if (this.cols) Object.keys(this.cols).forEach(function (d) { var c = self.cols[d]; c.rod.classList.remove('tl-sound'); c.head.classList.remove('tl-sound'); });
 };
 
 ScaleLadder.prototype.clear = function () {
   this.stop(); this.clearTap(); this.spotlight(null); this.clearChord(); this.clearSteps();
   this.marks = []; this.held = {}; this.interest = null;
   this.masked = { name: {}, numeral: {}, technical: {} };
+  this.stood = {}; this.crossed = null;
   var self = this;
   this.range().forEach(function (d) { self.rungs[d].classList.remove('tl-lit'); });
   this.frame.querySelectorAll('.tl-sl-mark').forEach(function (e) { e.remove(); });
   this.place(true);
+  this.showColumns();
 };

@@ -1,10 +1,16 @@
 /* ============================================================
    Score component. Inputs: abc, mode ('lecture' | 'practice'),
-   playable, compact, caption. Commands: spotlight, highlight, markKey,
-   label, slots, count, steps, caption, play, stop, clear, fit. Events
-   (via onEvent): noteTap, blankTap, countStep, playStart, playEnd.
-   Sound goes through the injected source, and only in lectures.
-   Colours are the theme constants (--th-*) set on the stage or page.
+   playable, compact, caption, brackets. Commands: spotlight, highlight,
+   markKey, label, slots, count, steps, caption, play, stop, clear, fit.
+   Events (via onEvent): noteTap, blankTap, countStep, playStart,
+   playEnd. Sound goes through the injected source, and only in
+   lectures. Colours are the theme constants (--th-*) set on the stage
+   or page.
+
+   Brackets are printed with the music, as an exam paper marks where an
+   answer box goes: [{bar, label}] draws a bracket under all of a bar's
+   notes and its label under the bracket. A bracket lights while a note
+   of its bar is held lit.
 
    The paper holds a window and, inside it, the sheet: the drawn music
    with its overlays (marks, counts, bubbles, the playhead). Lines wrap
@@ -20,7 +26,7 @@
    ============================================================ */
 function Score(host, options) {
   this.host = host;
-  this.o = Object.assign({ mode: 'lecture', playable: false, compact: false, sound: null, onEvent: function () {} }, options);
+  this.o = Object.assign({ mode: 'lecture', playable: false, compact: false, brackets: [], sound: null, onEvent: function () {} }, options);
   this.notes = [];
   this.timers = [];
   this.tapTimers = [];
@@ -40,6 +46,12 @@ Score.SHIFT = { sharp: 1, flat: -1, natural: 0, dblsharp: 2, dblflat: -2 };
 Score.TAP_REACH = 30;
 Score.TAP_FADE_MS = 2000;
 Score.STEP_MS = 620;
+// A bracket: how far under the staff (or the lowest note) it hangs, how
+// tall its end ticks are, and how far under it its label's baseline sits,
+// all in drawing units.
+Score.BRACKET_GAP = 10;
+Score.BRACKET_TICK = 6;
+Score.BRACKET_LABEL = 17;
 Score.uid = 0;
 
 Score.still = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
@@ -110,6 +122,7 @@ Score.prototype.render = function () {
   this.shortenNames();
   this.addDefs();
   this.collect();
+  this.drawBrackets();
   this.svg.setAttribute('tabindex', '0');
   this.svg.setAttribute('role', 'group');
   this.svg.setAttribute('aria-label', '乐谱：方向键换音符，回车听这个音');
@@ -219,6 +232,32 @@ Score.prototype.collect = function () {
     });
   });
   this.notes = out;
+};
+
+// The brackets printed with the music: under each named bar, from its
+// first note head to its last, below the staff and the lowest stem, with
+// its label centred under it.
+Score.prototype.drawBrackets = function () {
+  var self = this;
+  [].concat(this.o.brackets || []).forEach(function (br) {
+    var inBar = self.notesOfBar(br.bar); if (!inBar.length) return;
+    var heads = self.boxOf(inBar.reduce(function (a, n) { return a.concat(n.heads); }, []));
+    var body = self.boxOf(inBar.reduce(function (a, n) { return a.concat(n.shapes); }, []));
+    var st = self.staffAround(heads);
+    var y = Math.max(st.bottom, body.y + body.h) + Score.BRACKET_GAP, x1 = heads.x - 3, x2 = heads.x + heads.w + 3;
+    var g = document.createElementNS(Score.SVGNS, 'g');
+    g.setAttribute('class', 'tl-bracket'); g.setAttribute('data-bar', String(br.bar));
+    var p = document.createElementNS(Score.SVGNS, 'path');
+    p.setAttribute('d', 'M' + x1 + ' ' + (y - Score.BRACKET_TICK) + ' V ' + y + ' H ' + x2 + ' V ' + (y - Score.BRACKET_TICK));
+    g.appendChild(p);
+    if (br.label !== undefined && br.label !== null && br.label !== '') {
+      var t = document.createElementNS(Score.SVGNS, 'text');
+      t.setAttribute('class', 'tl-bracket-no'); t.setAttribute('x', (x1 + x2) / 2); t.setAttribute('y', y + Score.BRACKET_LABEL);
+      t.textContent = String(br.label);
+      g.appendChild(t);
+    }
+    self.svg.appendChild(g);
+  });
 };
 
 /* ---------- room: whole lines in a window ---------- */
@@ -441,10 +480,13 @@ Score.prototype.unlitAll = function () {
 };
 
 // Notes the workflow asked to keep lit stay lit after a tap fades; the
-// first of them brings its line into view.
+// first of them brings its line into view. The bracket of a bar with a
+// held note lights with it.
 Score.prototype.highlight = function (indices) {
   var self = this; this.held = {};
   this.unlitAll(); indices.forEach(function (i) { self.held[i] = true; }); this.lit(indices);
+  var bars = {}; indices.forEach(function (i) { var n = self.notes[i]; if (n) bars[n.bar + 1] = true; });
+  this.svg.querySelectorAll('.tl-bracket').forEach(function (g) { g.classList.toggle('tl-lit', !!bars[g.getAttribute('data-bar')]); });
   if (indices.length) this.follow(this.notes[indices[0]]);
 };
 

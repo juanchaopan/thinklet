@@ -1,0 +1,326 @@
+summary: >-
+  和弦与终止：先排出这个调的和弦，再把谱上的音对到和弦上。排和弦是在音级梯上从第 1、2、4、5 级往上隔一级取一级，
+  叠成 I、II、IV、V 四根和弦柱，小调用和声小调，V 里的导音是升高的；对和弦是看谱上这几个音落在哪几根柱上，
+  经过音不算，几根柱都行时用终止式来定：完全终止 V 到 I，不完全终止停在 V，变格终止 IV 到 I。
+  给旋律配和弦从这两步出发。一道题先读题，再一部分一部分地讲；每一部分的种类决定它走哪几幕。
+
+# Formal parameters: what an item using this workflow passes in.
+params:
+  title: { type: text, required: true, note: 题目的标题，几个字 }
+  prompt: { type: text, note: 题干 }
+  prompt-gloss: { type: text, note: 原卷上题干的英文 }
+  narration: { type: folder, required: true, note: 这道题的录音文件夹 }
+  material: { type: abc, required: true, note: 题目上印的谱，读题时看，也是每一幕的主角 }
+  brackets: { type: list, note: '谱上印的括号，标出要作答的小节：[{ bar, label }]，括号下写 label' }
+  boxes: { type: answer-input, note: 谱下一排框和按键，读题时就在，配和弦的每个框各在这里写 }
+  lines: { type: map, of: speech, required: true, note: 读题时说的话，键是 read.question、read.ask }
+  parts:
+    type: list
+    required: true
+    note: 题目分成的几部分，一部分一部分地讲
+    each:
+      kind:
+        type: { oneOf: [harmonise] }
+        required: true
+        note: harmonise 给旋律的终止式配和弦，每个框写一个和弦
+      tag: { type: text, note: 这一部分的标号，例如 (a)；只有一部分时不写 }
+      key-spot: { type: spot, required: true, note: '定调时谱上亮起的音和调号：{ bar, notes, key: true }' }
+      ladder: { type: input, required: true, note: '音级梯的参数：tonic 主音，scale 音阶，chords 立哪几根和弦柱' }
+      chords: { type: list, required: true, note: 一根一根立起来的和弦柱，按根音的级数 }
+      card: { type: input, required: true, note: 弹出的说明卡，例如三种终止式 }
+      cadences: { type: map, required: true, note: '说明卡上每种终止式弹的和弦：{ perfect: [5, 1], imperfect: [1, 5], plagal: [4, 1] }' }
+      points:
+        type: list
+        required: true
+        note: 这一部分要答的地方，一个框一个
+        each:
+          tag: { type: text, required: true, note: 这个框的标号，和谱上括号下的一样 }
+          box: { type: text, required: true, note: 作答组件里这个框的编号 }
+          spot: { type: spot, required: true, note: 谱上这个框对着的音 }
+          at: { type: list, required: true, note: 这些音在音级梯上是哪几级；经过音不算 }
+          cadence: { type: list, note: 这个框是终止的最后一个和弦时，前后两个和弦，按根音的级数 }
+          lands: { type: map, note: '讲终止时音级梯上亮的：{ at: 这几个音的级数, chords: [这个框的和弦] }' }
+          answer: { type: answers, required: true, note: 这里算对的答案，几种配法都对时都写上 }
+          demo: { type: text, note: 演示时写的答案；不写就写第一个算对的 }
+          lines: { type: map, of: speech, required: true }
+          conclusions: { type: map, of: conclusion, required: true }
+      lines: { type: map, of: speech, required: true }
+      conclusions: { type: map, of: conclusion, required: true }
+
+# Component placeholders: the interfaces each needs, a default component
+# where every item uses the same one, and where its inputs come from.
+controls:
+  close: { needs: [leave], component: close }
+  menu: { needs: [questions], component: question-menu, inputs: { units: $book.units, current: $item.name } }
+  segments: { needs: [parts], component: part-switch }
+  title:
+    needs: [title]
+    component: question-title
+    inputs: { no: $item.no, title: $title, text: $prompt, gloss: $prompt-gloss }
+    state: { open: false }
+  prev: { needs: [back], component: scene-prev }
+  narrator: { needs: [narrate], component: narration, inputs: { folder: $narration, buttons: [pause, rate] } }
+  next: { needs: [forward], component: scene-next }
+  replay: { needs: [restart], component: replay }
+  board: { needs: [conclude], uses: [positions], inputs: { items: $paths.conclusion } }
+  material: { needs: [point], uses: [play, positions], inputs: { abc: $material, brackets: $brackets } }
+  ladder: { needs: [point, chord], uses: [play], inputs: $part.ladder }
+  card: { needs: [point], inputs: $part.card }
+  answer: { needs: [answer, point], uses: [positions], inputs: $boxes }
+
+screens:
+  wide: { minWidth: 900, minAspect: 1.15 }
+  short: { maxHeight: 520, minAspect: 1.3 }
+  tall: { minWidth: 600 }
+
+layouts:
+  stage:
+    # The one control each region holds unless a scene says otherwise.
+    place:
+      parts: segments
+      title: title
+      board: board
+      prev: prev
+      narrator: narrator
+      next: next
+      replay: replay
+      menu: menu
+      close: close
+    # Region settings every variant shares; a variant may change them.
+    # Regions are painted in the order written here, each over those
+    # before it: the card over the middle, the question text unfolding
+    # under the title over the stage, the question list over all.
+    # The middle is a container: the score and the answer in a column,
+    # each drawn at its own region's width and all scaled by one factor.
+    # The ladder (side) stands tall: beside the middle where the screen
+    # is wide, in the middle's column where it is upright. The dock and
+    # the exits are containers that are not scaled: one region per
+    # button. The board shows nothing until a part starts on its first
+    # conclusion.
+    regions:
+      parts: { align: start }
+      board: { fit: fill }
+      main: { regions: [lead, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.6], overflow: wheel }
+      side: { fit: contain, width: 460, zoom: [0.5, 1.4] }
+      pop: { over: main, fit: contain, width: 520, zoom: [0.6, 1] }
+      title: { align: center }
+      dock: { regions: [prev, narrator, next, replay], flow: row, grow: narrator, maxWidth: 1100 }
+      exits: { regions: [menu, close], flow: row, align: end }
+    # Grid tracks are CSS track sizes; one with a comma is quoted. A track
+    # written { share: region } shares the width (or height) with the
+    # other shared tracks in proportion to that region's own width (or
+    # height), and has none while the region shows nothing.
+    variants:
+      # A computer: the board, the middle and the ladder share the width
+      # by their own widths, 240 to 760 to 460; a column that shows
+      # nothing has none of it. The top row is one container across all
+      # three, so nothing above them holds a column open.
+      - when: wide
+        columns: [{ share: board }, { share: main }, { share: side }]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - top   top  top
+          - board main side
+          - dock  dock dock
+        regions:
+          top: { regions: [parts, title, menu, close], flow: row, grow: title }
+          board: { fit: none, valign: start, width: 240 }
+      # A phone on its side: the board down the left, then the middle and
+      # the ladder sharing what is left by their own widths.
+      - when: short
+        columns: [230px, { share: main }, { share: side }]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - top   top  top
+          - board main side
+          - dock  dock dock
+        regions:
+          top: { regions: [parts, title, menu, close], flow: row, grow: title }
+          main: { zoom: [0.5, 1.2] }
+      # A tablet upright: the board is a row across the top, there only
+      # while it holds something; the ladder joins the middle's column,
+      # under the score.
+      - when: tall
+        columns: [auto, 'minmax(0, 1fr)', auto]
+        rows: [auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - board board board
+          - main  main  main
+          - dock  dock  dock
+        regions:
+          main: { regions: [lead, side, answer] }
+      # A phone upright: as on a tablet.
+      - columns: ['minmax(0, 1fr)', auto]
+        rows: [auto, auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - title exits
+          - parts parts
+          - board board
+          - main  main
+          - dock  dock
+        regions:
+          title: { align: start }
+          main: { regions: [lead, side, answer], width: 420, zoom: [0.6, 1.2] }
+
+# A scene that works something out first shows on the board the blank of
+# the conclusion it works toward (conclude.expect); it is put up as the
+# child leaves the scene (`leave`). Where the conclusion is the answer the
+# child has just given, it goes up right after the answer is settled. A
+# step whose value a part does not give is left out. Where the middle has
+# become a wheel, it turns to the control a step acts on last.
+scenes:
+  read:
+    title: 读题
+    layout: stage
+    place: { lead: material, answer: answer }
+    steps:
+      - do: { control: narrator, call: narrate.say, with: $lines.read.question, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $lines.read.ask, wait: true }
+
+  # The key from the key signature and how the music ends.
+  key:
+    title: 定调
+    layout: stage
+    place: { lead: material }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.key }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.key.look, wait: true }
+          - do: { control: material, call: point.highlight, with: $part.key-spot }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.key.verdict, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.key, from: material, wait: true }
+
+  # The chords the question allows, built on the ladder: from each root,
+  # a third and a third again, a column standing for each.
+  chords:
+    title: 排出和弦
+    layout: stage
+    place: { lead: material, side: ladder }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.chords }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.chords.open, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.chords.stand, wait: true }
+          - do: { control: ladder, call: chord.stand, with: $part.chords, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.chords.verdict, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.chords, from: ladder, wait: true }
+
+  # The kinds of cadence on the card, each heard on the ladder's columns.
+  card:
+    title: 终止式
+    layout: stage
+    place: { lead: material, side: ladder, pop: card }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.card }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.card.open, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.card.perfect, wait: true }
+          - do: { control: card, call: point.highlight, with: [perfect] }
+          - do: { control: ladder, call: chord.play, with: $part.cadences.perfect, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.card.imperfect, wait: true }
+          - do: { control: card, call: point.highlight, with: [imperfect] }
+          - do: { control: ladder, call: chord.play, with: $part.cadences.imperfect, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.card.plagal, wait: true }
+          - do: { control: card, call: point.highlight, with: [plagal] }
+          - do: { control: ladder, call: chord.play, with: $part.cadences.plagal, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.card.verdict, wait: true }
+          - do: { control: card, call: point.highlight, with: [perfect, imperfect, plagal] }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.card, from: card, wait: true }
+
+  # One box's notes lit on the score, and beams from their rungs across
+  # the columns: the chords that hold them all light.
+  find:
+    title: 找和弦
+    layout: stage
+    place: { lead: material, side: ladder }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $point.conclusions.find }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $point.lines.find.look, wait: true }
+          - do: { control: material, call: point.highlight, with: $point.spot }
+          - do: { control: ladder, call: point.highlight, with: [] }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $point.lines.find.verdict, wait: true }
+          - do: { control: ladder, call: chord.match, with: $point.at }
+    leave:
+      - do: { control: board, call: conclude.push, with: $point.conclusions.find, from: ladder, wait: true }
+
+  # The end of a phrase: a cadence ends on I or V, which settles a box
+  # two chords could fill; the two chords heard in turn.
+  cadence:
+    title: 终止落在哪里
+    layout: stage
+    place: { lead: material, side: ladder }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $point.conclusions.cadence }
+      - do: { control: narrator, call: narrate.say, with: $point.lines.cadence.look, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $point.lines.cadence.listen, wait: true }
+          - do: { control: ladder, call: chord.play, with: $point.cadence, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $point.lines.cadence.verdict, wait: true }
+          - do: { control: ladder, call: chord.match, with: $point.lands }
+    leave:
+      - do: { control: board, call: conclude.push, with: $point.conclusions.cadence, from: ladder, wait: true }
+
+  # The child writes the chord in the box; every chord the part accepts
+  # there is right.
+  write:
+    title: 写出来
+    layout: stage
+    place: { lead: material, side: ladder, answer: answer }
+    forward: done
+    steps:
+      - do: { control: board, call: conclude.expect, with: $point.conclusions.answer }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $point.lines.write.ask, wait: true }
+          - do: { control: answer, call: point.spotlight, with: $point.box }
+      - await:
+          control: answer
+          event: answer.given
+          item: $point.box
+          accept: $point.answer
+          show: $point.demo
+          right:
+            - do: { control: narrator, call: narrate.say, with: $point.lines.write.right, wait: true }
+          wrong:
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $point.lines.write.hint, wait: true }
+              then: retry
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $point.lines.write.demo, wait: true }
+              then: show
+      - do: { control: answer, call: point.spotlight, with: [] }
+      - do: { control: board, call: conclude.push, with: $point.conclusions.answer, from: answer, wait: true }
+
+# The order of the scenes. Reading the question first; then each part in
+# turn, the board cleared as a part begins. A harmonised melody works out
+# its key and its chords and the kinds of cadence once, then gives each
+# box a segment: its chord found, the cadence where the box ends one, and
+# the child's answer.
+sequence:
+  - scene: read
+    segment: 读题
+  - for: $parts
+    as: part
+    start:
+      - do: { control: board, call: conclude.set, with: [] }
+    sequence:
+      - { scene: key, segment: 定调, when: { $part.kind: harmonise } }
+      - { scene: chords, when: { $part.kind: harmonise } }
+      - { scene: card, when: { $part.kind: harmonise } }
+      - for: $part.points
+        as: point
+        segment: $point.tag
+        when: { $part.kind: harmonise }
+        sequence:
+          - find
+          - { scene: cadence, when: { has: $point.cadence } }
+          - write

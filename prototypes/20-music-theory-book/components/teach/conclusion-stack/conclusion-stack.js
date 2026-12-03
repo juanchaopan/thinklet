@@ -13,10 +13,11 @@
    - Given only a place (fill), the panel covers it and the conclusions
      stand on it as a wheel: the one in focus in the middle at full size,
      the ones before and after shrinking and fading with their distance
-     from it. In a short wide place it turns sideways. Where the place
-     takes its height from the board (a row sized by what it holds), the
-     board asks for the height of a sideways wheel; a place lower than
-     that gets a board as low as it is.
+     from it, down to a faint slip; only a slip the wheel has turned past
+     the panel's edge goes out of sight. In a short wide place it turns
+     sideways. Where the place takes its height from the board (a row
+     sized by what it holds), the board asks for the height of a sideways
+     wheel; a place lower than that gets a board as low as it is.
    - Given a view, the most room it may take (fit(view)), the panel is
      only as long as its conclusions laid one after another, and grows
      with each new one; once they no longer fit in the view the panel
@@ -78,6 +79,9 @@ function ConclusionStack(host, options) {
 // the focus (in conclusions), read between the steps.
 ConclusionStack.SCALE = [1, .8, .68, .6];
 ConclusionStack.ALPHA = [1, .82, .55, .3, 0];
+// A slip farther from the focus that still stands inside the panel stays
+// this clear, so the wheel hides only what it has turned past an edge.
+ConclusionStack.FAR_ALPHA = .3;
 ConclusionStack.GAP = 12;
 ConclusionStack.PAD = 10;
 ConclusionStack.MAX_W = 300;
@@ -379,7 +383,9 @@ ConclusionStack.prototype.show = function (animated) {
 // Where every slip stands for a wheel position p (a conclusion's index,
 // between two while it turns). As a list, one after another from the
 // panel's start at full size. As a wheel, the focus at the middle, each
-// neighbour packed against the next by its shrunken length.
+// neighbour packed against the next by its shrunken length; one far from
+// the focus keeps a faint presence while any of it stands inside the
+// panel.
 ConclusionStack.prototype.geometry = function (p) {
   var self = this, C = ConclusionStack, n = this.order.length, out = [];
   if (!n || !this.W) return out;
@@ -398,15 +404,18 @@ ConclusionStack.prototype.geometry = function (p) {
     var sz = self.size[id], el = self.els[id], g = el._grow === undefined ? 1 : el._grow;
     if (!sz) { self.measure(); sz = self.size[id]; }
     var s = sz.fit * C.table(C.SCALE, i - p);
-    out.push({ id: id, i: i, el: el, sz: sz, s: s * (.85 + .15 * g), ext: sz.len * s * g, gap: C.GAP * s * g, a: C.table(C.ALPHA, i - p) * g });
+    out.push({ id: id, i: i, el: el, sz: sz, g: g, s: s * (.85 + .15 * g), ext: sz.len * s * g, gap: C.GAP * s * g, a: C.table(C.ALPHA, i - p) * g });
   });
   var D = function (i) { return (out[i].ext + out[i + 1].ext) / 2 + (out[i].gap + out[i + 1].gap) / 2; };
-  var mid = (this.axis === 'y' ? this.H : this.W) / 2;
+  var room = this.axis === 'y' ? this.H : this.W, mid = room / 2;
   var f = Math.max(0, Math.min(n - 1, Math.floor(p))), t = p - f;
   var step = t >= 0 && f < n - 1 ? D(f) : out[f].ext + out[f].gap;
   out[f].c = mid - t * step;
   for (var i = f + 1; i < n; i++) out[i].c = out[i - 1].c + D(i - 1);
   for (var j = f - 1; j >= 0; j--) out[j].c = out[j + 1].c - D(j);
+  out.forEach(function (o) {
+    if (o.c + o.ext / 2 > 0 && o.c - o.ext / 2 < room) o.a = Math.max(o.a, C.FAR_ALPHA * o.g);
+  });
   return out;
 };
 // A point given in a slip's own pixels, where it stands in the view for

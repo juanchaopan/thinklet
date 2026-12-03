@@ -37,11 +37,13 @@
 // turn of that number: a tick is one tap on it, a cross two. Where the
 // answer is a note written on a stave (`pad`), each answer is the note as
 // written ('C3', 'F#4'): a tap on its line or space, then its accidental
-// key when it has one. An option struck out while the options are
-// checked cannot be ticked, so a question whose wrong options are all
-// struck first has no wrong turn. A conclusion is tapped at the first
-// stop from `tap` on where the board holds one that is not a blank; a
-// turn asked again after a replay gives the script's last answers.
+// key when it has one. Where the answer is written with keys, each answer
+// is a key's label ('4', 'IV'), pressed into the box the engine asked
+// about. An option struck out while the options are checked cannot be
+// ticked, so a question whose wrong options are all struck first has no
+// wrong turn. A conclusion is tapped at the first stop from `tap` on
+// where the board holds one that is not a blank; a turn asked again
+// after a replay gives the script's last answers.
 // Usage: node lecturetest.mjs <width> <out dir> [item name] [height]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -79,6 +81,7 @@ const SCRIPTS = {
   'degree-names': { turns: [['T'], ['T', 'T'], ['F', 'T']], wrong: true, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
   'interval-names': { turns: [['m6'], ['d5'], ['P12']], wrong: false, back: 3, tap: 6, skip: null, fold: true, menu: 2 },
   'write-intervals': { turns: [['E5'], ['D3', 'C3'], ['G5']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2, pad: true },
+  'cadence-chords': { turns: [['I'], ['II', 'IV'], ['II'], ['V'], ['I']], wrong: true, back: 3, tap: 6, skip: null, fold: false, menu: 2 },
   'count-demo': { turns: [['5', '4'], ['6']], wrong: true, back: null, tap: null, skip: '读题', fold: false, menu: 1 }
 };
 
