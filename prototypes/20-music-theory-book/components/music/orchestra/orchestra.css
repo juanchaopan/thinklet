@@ -1,0 +1,92 @@
+/* ---------- Orchestra map component: it defines its whole look here; every colour is a theme constant (--th-*) and nothing else comes from the page ---------- */
+/* The look follows the other lesson components: a sheet of warm paper with grain seen from above, each row a soft band along its arc with a faint dashed rule, empty seats as dashed outlines with their names faint, taken seats as little cards of paper in ink, violet light on what is being looked at, and a wooden podium at the front. Every length is a number of units, a thousandth of the plan's width (--tl-om-u), so the plan scales as one piece with its width. */
+.tl-om, .tl-om-air {
+  --tl-paper-a: var(--th-paper-a);
+  --tl-paper-b: var(--th-paper-b);
+  --tl-paper-shadow: color-mix(in srgb, var(--th-shade) 45%, transparent);
+  --tl-sheet-a: var(--th-sheet-a);
+  --tl-sheet-b: var(--th-sheet-b);
+  --tl-light: var(--th-light);
+  --tl-shade: var(--th-shade);
+  --tl-edge: var(--th-edge);
+  --tl-ink: var(--th-ink);
+  --tl-ink-strong: var(--th-ink-strong);
+  --tl-ink-soft: color-mix(in srgb, var(--th-ink-soft) 85%, var(--th-wood-b));
+  --tl-band: color-mix(in srgb, var(--th-paper-back) 42%, transparent);
+  --tl-rule: color-mix(in srgb, var(--th-edge) 26%, transparent);
+  --tl-glow: var(--th-accent);
+  --tl-glow-soft: color-mix(in srgb, var(--th-accent) 28%, transparent);
+  --tl-glow-ink: var(--th-accent-ink);
+  --tl-wood-a: var(--th-wood-a);
+  --tl-wood-b: var(--th-wood-b);
+  --tl-wood-ink: var(--th-wood-ink);
+  --tl-grain: var(--th-edge);
+  --tl-grain-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --tl-text: "Cormorant Garamond", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+  --tl-ease: cubic-bezier(.6, 0, .25, 1);
+  --tl-spring: cubic-bezier(.3, 1.45, .5, 1);
+  --tl-om-u: .1cqi;
+  container-type: inline-size;
+}
+.tl-om {
+  position: relative; width: 100%; min-width: 0; margin: 0 auto; box-sizing: border-box; border-radius: 8px; color: var(--tl-ink); user-select: none; -webkit-user-select: none;
+  background: radial-gradient(70% 80% at 50% 100%, color-mix(in srgb, var(--th-light-warm) 55%, transparent), transparent 70%), radial-gradient(90% 70% at 25% 0%, color-mix(in srgb, var(--tl-light) 80%, transparent), transparent 70%), linear-gradient(180deg, var(--tl-paper-a), var(--tl-paper-b));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tl-light) 90%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--tl-edge) 12%, transparent), 0 2px 4px color-mix(in srgb, var(--tl-shade) 10%, transparent), 0 22px 40px -14px var(--tl-paper-shadow);
+}
+.tl-om::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .6; mix-blend-mode: multiply; border-radius: inherit; background: var(--tl-grain); -webkit-mask-image: var(--tl-grain-mask); mask-image: var(--tl-grain-mask); }
+.tl-om-still, .tl-om-still * { transition: none !important; animation: none !important; }
+
+/* ---------- The frame and the camera ---------- */
+/* The plot frames the plan and cuts off what the camera leaves outside it; the view holds everything on the floor and is what the camera moves, closing in and standing back in one slow glide. */
+.tl-om-plot { position: relative; width: 100%; overflow: hidden; border-radius: inherit; }
+.tl-om-view { position: absolute; inset: 0; transform-origin: 0 0; transition: transform .9s var(--tl-ease); }
+
+/* ---------- The floor: bands, rules and the podium ---------- */
+.tl-om-floor, .tl-om-arrow { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.tl-om-band { fill: none; stroke: var(--tl-band); stroke-width: 52; stroke-linecap: round; transition: stroke .45s, opacity .35s; }
+.tl-om-band.tl-om-named { stroke: color-mix(in srgb, var(--tl-glow) 15%, transparent); }
+.tl-om-band.tl-dim { opacity: .4; }
+.tl-om-rule { fill: none; stroke: var(--tl-rule); stroke-width: 1.4; stroke-dasharray: 5 7; }
+.tl-om-podium { fill: color-mix(in srgb, var(--tl-wood-a) 70%, var(--tl-wood-b)); stroke: color-mix(in srgb, var(--tl-wood-ink) 45%, transparent); stroke-width: 1.5; }
+.tl-om-podium-name { position: absolute; transform: translate(-50%, -50%); font: 600 calc(15 * var(--tl-om-u))/1 var(--tl-text); letter-spacing: .12em; color: var(--tl-wood-ink); white-space: nowrap; }
+
+/* ---------- Names of rows and groups ---------- */
+.tl-om-row-name { position: absolute; transform: translate(-50%, -50%); font: 600 calc(17 * var(--tl-om-u))/1.1 var(--tl-text); letter-spacing: .04em; color: var(--tl-ink-soft); white-space: nowrap; transition: color .35s, opacity .35s; }
+.tl-om-row-name.tl-om-named { color: var(--tl-glow-ink); }
+.tl-om-group-name { position: absolute; transform: translate(-50%, calc(-100% - 26 * var(--tl-om-u))); font: 600 calc(14 * var(--tl-om-u))/1 var(--tl-text); letter-spacing: .06em; color: var(--tl-ink-soft); white-space: nowrap; transition: opacity .35s; }
+.tl-om-row-name.tl-dim, .tl-om-group-name.tl-dim { opacity: .4; }
+
+/* ---------- Seats ---------- */
+.tl-om-seat { position: absolute; z-index: 2; transform: translate(-50%, -50%); box-sizing: border-box; margin: 0; padding: calc(7 * var(--tl-om-u)) calc(12 * var(--tl-om-u)); border: calc(1.6 * var(--tl-om-u)) dashed color-mix(in srgb, var(--tl-ink-soft) 55%, transparent); border-radius: calc(10 * var(--tl-om-u)); background: color-mix(in srgb, var(--tl-paper-a) 55%, transparent); color: color-mix(in srgb, var(--tl-ink-soft) 80%, transparent); font: 600 calc(19 * var(--tl-om-u))/1.15 var(--tl-text); white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: background .35s, color .35s, border-color .35s, box-shadow .35s, opacity .35s; }
+.tl-om-seat:focus { outline: none; }
+.tl-om-seat:focus-visible { outline: calc(2.5 * var(--tl-om-u)) solid var(--tl-glow); outline-offset: calc(3 * var(--tl-om-u)); }
+.tl-om-seat-name { display: block; }
+.tl-om-seat.tl-om-taken, .tl-om-seat.tl-om-dropping, .tl-om-flyer { border: calc(1.4 * var(--tl-om-u)) solid color-mix(in srgb, var(--tl-edge) 35%, transparent); color: var(--tl-ink-strong); background: radial-gradient(90% 70% at 30% 0%, color-mix(in srgb, var(--tl-light) 85%, transparent), transparent 70%), linear-gradient(180deg, var(--tl-sheet-a), var(--tl-sheet-b)); box-shadow: 0 calc(2 * var(--tl-om-u)) calc(5 * var(--tl-om-u)) color-mix(in srgb, var(--tl-shade) 22%, transparent), 0 calc(8 * var(--tl-om-u)) calc(16 * var(--tl-om-u)) calc(-6 * var(--tl-om-u)) var(--tl-paper-shadow); }
+.tl-om-seat.tl-lit { border-color: var(--tl-glow); color: var(--tl-glow-ink); box-shadow: 0 0 0 calc(3 * var(--tl-om-u)) var(--tl-glow-soft), 0 0 calc(20 * var(--tl-om-u)) var(--tl-glow-soft); }
+/* The seats at an arrow's two ends carry its words, so they stay clear when the rest fades. */
+.tl-om-seat.tl-dim:not(.tl-om-ended) { opacity: .32; }
+.tl-om-seat.tl-om-landing { animation: tl-om-land .5s var(--tl-spring); }
+.tl-om-seat.tl-om-dropping { animation: tl-om-drop .52s var(--tl-spring) both; }
+@keyframes tl-om-land { 0% { transform: translate(-50%, -50%) scale(1.14); } 100% { transform: translate(-50%, -50%) scale(1); } }
+@keyframes tl-om-drop { 0% { opacity: 0; transform: translate(-50%, calc(-50% - 30 * var(--tl-om-u))) scale(1.25); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+
+/* A word pinned on a seat, at its top right corner; the words at the two ends of an arrow, over the seat's middle. */
+.tl-om-pin, .tl-om-end { position: absolute; font: 700 calc(14 * var(--tl-om-u))/1 var(--tl-text); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .3s, transform .35s var(--tl-spring); }
+.tl-om-pin { top: 0; right: 0; transform: translate(45%, -60%) scale(.4); padding: calc(4 * var(--tl-om-u)) calc(7 * var(--tl-om-u)); border-radius: 999px; color: var(--tl-light); background: var(--tl-glow); box-shadow: 0 calc(2 * var(--tl-om-u)) calc(6 * var(--tl-om-u)) var(--tl-glow-soft); }
+.tl-om-pinned .tl-om-pin { opacity: 1; transform: translate(45%, -60%) scale(1); }
+.tl-om-end { left: 50%; top: 0; transform: translate(-50%, -80%) scale(.4); padding: calc(4 * var(--tl-om-u)) calc(9 * var(--tl-om-u)); border-radius: 999px; color: var(--tl-glow-ink); background: color-mix(in srgb, var(--tl-glow) 10%, var(--tl-light)); box-shadow: 0 0 0 calc(1.5 * var(--tl-om-u)) var(--tl-glow); }
+.tl-om-ended .tl-om-end { opacity: 1; transform: translate(-50%, -115%) scale(1); }
+
+/* ---------- The arrow along a row ---------- */
+/* Drawn in by uncovering it from its start toward its end; the window reaches past every edge once shown, so the stroke's round ends show whole, and while hidden it stops short of the start, so not even an end shows. */
+.tl-om-arrow { z-index: 1; clip-path: var(--tl-om-hidden, inset(0 100% 0 0)); transition: clip-path .82s var(--tl-ease); }
+.tl-om-arrow.tl-om-shown { clip-path: inset(-4%); }
+.tl-om-arrow path { fill: none; stroke: var(--tl-glow); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px var(--tl-glow-soft)); }
+
+/* ---------- A name in flight, lifted over the stage ---------- */
+.tl-om-air { position: absolute; left: 0; top: 0; width: 100%; height: 0; overflow: visible; pointer-events: none; z-index: 10; }
+.tl-om-flyer { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
+.tl-om-flyer .tl-om-pin, .tl-om-flyer .tl-om-end { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .tl-om, .tl-om * { transition: none !important; animation: none !important; } }

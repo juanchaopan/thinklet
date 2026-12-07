@@ -1,5 +1,9 @@
 title: 英皇乐理五级精讲
 grades: { from: 4, to: 8, teaching: 6 }
+# Files several items of the book speak of, each by a name; an item takes
+# a value from one by writing { shared: '<name>.<path>' }.
+shared:
+  orchestra: shared/orchestra.yaml
 # Units in the book's order: each is one lecture and its practices.
 units:
   - lecture: time-signatures
@@ -45,4 +49,6 @@ units:
   - lecture: term-meanings
     practices: []
   - lecture: written-ornaments
+    practices: []
+  - lecture: orchestra-instruments
     practices: []

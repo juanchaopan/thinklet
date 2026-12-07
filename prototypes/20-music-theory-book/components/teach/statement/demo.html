@@ -1,0 +1,219 @@
+<title>句子条组件</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a lit stage holds the statement strip with all its sentences (outlined with a dashed boundary); under it a plain "workflow simulator" panel sends the strip the commands a workflow would and logs the events it emits, and a chip flies from a marked word to show what positions.rect is for; then the same strip given only one sentence, inside 360 pixels, and the interface table. The component's own look and fonts come with it (its component.json); this page sets the theme's constants it draws with. */
+:root {
+  --canvas: #f7f4ef;
+  --surface: #ffffff;
+  --line: #ebe6dc;
+  --line-strong: #d9d3c7;
+  --ink: #161a2b;
+  --ink-soft: #4b5168;
+  --ink-muted: #6a6e7e;
+  --violet: #6d3cf0;
+  --boundary: #2f6bff;
+  --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --stage: radial-gradient(70% 60% at 18% 8%, rgba(255, 196, 150, .55), transparent 70%), radial-gradient(60% 55% at 88% 12%, rgba(196, 176, 255, .45), transparent 70%), radial-gradient(90% 70% at 50% 110%, rgba(255, 226, 190, .7), transparent 70%), #f6efe4;
+  --stage-ink: #2a2118;
+  --vignette: rgba(80, 52, 24, .14);
+  color-scheme: light;
+}
+body { background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.6; margin: 0; }
+.wrap { max-width: 960px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+h1 { font-size: 30px; font-weight: 800; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; font-weight: 800; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--ink-soft); max-width: 68ch; }
+.tagline { justify-self: start; font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 3px 10px; border-radius: 999px; background: #efe8ff; color: #4b23c9; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.panel .what { color: var(--ink-soft); font-size: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---------- Stage (owned by the player, not by the strip) ---------- */
+.stage { position: relative; overflow: hidden; border-radius: 28px; background: var(--stage); padding: clamp(16px, 4vw, 40px) clamp(10px, 3vw, 32px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; isolation: isolate; }
+.stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 140px 20px var(--vignette); border-radius: inherit; z-index: 0; }
+.stage > * { position: relative; z-index: 1; }
+.stage-head { color: var(--stage-ink); font-size: clamp(17px, 2.4vw, 22px); font-weight: 800; }
+.main-box { width: 100%; max-width: 760px; margin: 0 auto; }
+.narrow-box { width: 360px; max-width: 100%; margin: 0 auto; outline: 1px dotted #b9a98f; outline-offset: 4px; }
+.target { justify-self: center; min-width: 140px; min-height: 48px; display: grid; place-items: center; border: 1.5px dashed #b9a98f; border-radius: 14px; color: var(--stage-ink); font-weight: 700; padding: 0 14px; }
+.flyer { position: fixed; z-index: 30; left: 0; top: 0; pointer-events: none; background: #fff; border: 1px solid var(--line-strong); border-radius: 10px; padding: 4px 10px; font-weight: 700; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .4); }
+
+/* Dashed outline that marks exactly what the component is on this demo page. */
+body[data-boundary="on"] .tl-st { outline: 1.5px dashed var(--boundary); outline-offset: 6px; position: relative; }
+body[data-boundary="on"] .tl-st::before { content: "句子条组件"; position: absolute; top: -18px; left: 10px; z-index: 8; font: 700 11px/1 var(--font); color: #fff; background: var(--boundary); padding: 3px 6px; border-radius: 6px; white-space: nowrap; }
+
+/* ---------- Workflow simulator (not part of the component) ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+button.chip { font: inherit; font-size: 14px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; transition: background-color .1s, transform .1s; }
+button.chip:hover { background: #f4f0fb; }
+button.chip:active { transform: scale(.97); }
+button.chip:focus { outline: none; }
+button.chip:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+.chip-group { display: grid; gap: 6px; }
+.chip-group > span { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.log { font: 13px/1.6 var(--mono); background: #f4f0fb; color: #2b2452; border: 1px solid #e2d9fb; border-radius: 14px; padding: 12px 14px; min-height: 72px; max-height: 160px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.log .t { color: #8a80b8; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-muted); font-weight: 700; white-space: nowrap; }
+td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; border-radius: 6px; }
+.tablebox { overflow-x: auto; }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:10px">
+    <span class="tagline">讲题工具 · teach 类 · 一句一句判断</span>
+    <h1>句子条</h1>
+    <p class="lede">题目给出几句话、一句一句判断对错时用。蓝色虚线框住的是一个句子条组件：一张纸条，一行一句，前面是题号，下面一行小字是试卷上的原话。句子里的词可以标出来，题目给每个标出来的词选一种亮法：紫色亮起（<code>glow</code>），或者从左往右画上一道线（<code>line</code>），讲到它时才亮。只给一个题号时，纸条只显示那一句，字大一些。别的组件可以问它一个词在屏幕上的位置，从那里飞出去。颜色全部取自主题常量，这一页用的是 etude 主题。框外面的暖光背景、问句、按钮都不属于它。</p>
+    <div class="toolbar"><button class="chip" type="button" id="toggle-boundary" aria-pressed="true">显示组件边界</button></div>
+  </header>
+
+  <section class="stage" aria-label="题目画面">
+    <p class="stage-head">下面每句话是对还是错？</p>
+    <div class="main-box" id="main"></div>
+    <div class="target" id="target">飞到这里</div>
+  </section>
+
+  <section class="panel">
+    <h2>模拟流程：发给句子条的指令</h2>
+    <p class="what">这些按钮不属于组件，是在模拟流程一步一步发给句子条的指令；记录框列出它发出的事件（点一个标出来的词报告这个词，点一句报告题号）。“从词上飞出去”先问句子条这个词在哪里（<code>positions.rect</code>），再让一张小纸片从那里飞到下面的框里，就像讲题里乐器名飞到乐队图上：飞的是别的组件，句子条只报位置。</p>
+    <div class="chip-group"><span>亮起</span><div class="chips">
+      <button class="chip" type="button" data-cmd="a">(a) 圆号、木管乐器</button>
+      <button class="chip" type="button" data-cmd="d">(d) 大提琴、中提琴、低</button>
+      <button class="chip" type="button" data-cmd="clear">熄灭</button>
+    </div></div>
+    <div class="chip-group"><span>报位置</span><div class="chips">
+      <button class="chip" type="button" data-cmd="fly-horn">从“圆号”飞出去</button>
+      <button class="chip" type="button" data-cmd="fly-two">从“大提琴”“中提琴”飞出去</button>
+    </div></div>
+    <div class="chip-group"><span>其他</span><div class="chips">
+      <button class="chip" type="button" data-cmd="restore">直接摆成讲完的样子</button>
+    </div></div>
+    <div class="log" id="log" aria-live="polite" aria-label="句子条发出的事件"></div>
+  </section>
+
+  <section class="panel">
+    <h2>只讲一句时</h2>
+    <p class="what">同一份句子，只给题号 (d)（<code>only</code>），放进 360 像素宽（点线框）：纸条只显示这一句，字大一些，宽度跟着给它的地方走，句子在里面换行。给它的高度不够时，字和间距一起缩小，最小到七成。上面的按钮也会发给这一份（这一份没有的词不动）。</p>
+    <div class="stage"><div class="narrow-box" id="narrow"></div></div>
+  </section>
+
+  <section class="panel">
+    <h2>它的接口（低耦合）</h2>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>方向</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>输入</td><td><code>lines</code>：几句话，每句有题号 <code>tag</code>、几段文字 <code>parts: [{text, mark, as}]</code>（<code>mark</code> 给这段文字起个名字，<code>as</code> 是 <code>glow</code> 或 <code>line</code>）、试卷上的原话 <code>gloss</code>；<code>only</code>：只显示哪一句的题号。</td></tr>
+          <tr><td>外观</td><td>纸条、斜体衬线的题号、宋体的句子、斜体的原话、紫色的亮光和琥珀色的线，都由句子条自己画；颜色全部是主题常量。</td></tr>
+          <tr><td>接口</td><td><code>point.highlight [词]</code> 亮起这几个标出来的词，各按题目给的亮法；<code>point.clear</code>；<code>positions.rect 词</code> 报出这个词在屏幕上的位置，别的组件可以从那里飞出去。跳过一幕时一下子亮好。</td></tr>
+          <tr><td>事件</td><td><code>point.tap {item}</code>：点到标出来的词时是词的名字，点到一句时是题号。</td></tr>
+          <tr><td>状态</td><td>亮着哪些词；回到一幕时一下子摆回去。</td></tr>
+          <tr><td>依赖</td><td><code>sound</code>（按下的点击声）、<code>font-cormorant-garamond</code>。不知道句子说的是什么，也不知道乐队图、说明卡和选项。</td></tr>
+          <tr><td>放不下时</td><td>宽度跟着给它的地方走，句子换行；<code>fit({width, height})</code> 给的高度不够时字和间距一起缩小，最小到七成；<code>fit(null)</code> 还原。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<script src="../../../engine/vendor/js-yaml.js"></script>
+<script src="../../../engine/registry.js"></script>
+<script src="../../../engine/theme.js"></script>
+<script src="../../../engine/loading.js"></script>
+<script>
+/* ============================================================
+   Assembly: this page plays the role of the player and the question
+   file. Behind the loading screen it loads the statement strip with
+   what its component.json needs and sets the theme's constants on the
+   page; on 开始 it builds a strip with every sentence and one with a
+   single sentence, wires their events to a log and sends both the
+   commands of the buttons. The fly buttons ask the main strip where a
+   word is and fly a chip from there, the job another component does in
+   a lecture.
+   ============================================================ */
+(function () {
+  var THEME = '../../../content/themes/etude.yaml';
+  var COMPONENT = 'statement';
+  PlayerLoading.need(function (progress) {
+    var theme = ThemeConstants.load(THEME).then(function (t) { ThemeConstants.apply(document.documentElement, t); });
+    var parts = LessonComponents.load([COMPONENT], '../../').then(function () { return LessonComponents.preload([COMPONENT], progress); });
+    return Promise.all([theme, parts]);
+  });
+  PlayerLoading.onStart(start);
+
+  var LINES = [
+    { tag: '(a)', parts: [{ text: '圆号', mark: 'horn', as: 'glow' }, { text: '是' }, { text: '木管乐器', mark: 'a-claim', as: 'line' }, { text: '。' }], gloss: 'The horn is a woodwind instrument.' },
+    { tag: '(b)', parts: [{ text: '巴松', mark: 'bassoon', as: 'glow' }, { text: '用' }, { text: '单簧片', mark: 'b-claim', as: 'line' }, { text: '吹。' }], gloss: 'The bassoon is played with a single reed.' },
+    { tag: '(c)', parts: [{ text: '中提琴', mark: 'c-viola', as: 'glow' }, { text: '的谱通常用' }, { text: '中音谱号', mark: 'c-claim', as: 'line' }, { text: '。' }], gloss: 'Music for the viola is usually written in the alto clef.' },
+    { tag: '(d)', parts: [{ text: '大提琴', mark: 'cello', as: 'glow' }, { text: '比' }, { text: '中提琴', mark: 'viola', as: 'glow' }, { text: '低', mark: 'd-claim', as: 'line' }, { text: '。' }], gloss: 'The cello is lower in pitch than the viola.' },
+    { tag: '(e)', parts: [{ text: '小提琴', mark: 'violin', as: 'glow' }, { text: '谱上的 pizz. 是' }, { text: '用手指拨弦', mark: 'e-claim', as: 'line' }, { text: '。' }], gloss: 'pizz. in violin music means pluck the strings.' }
+  ];
+  var COMMANDS = {
+    a: ['point.highlight', ['horn', 'a-claim']],
+    d: ['point.highlight', ['cello', 'viola', 'd-claim']],
+    clear: ['point.clear']
+  };
+  var FLIGHTS = { 'fly-horn': ['horn'], 'fly-two': ['cello', 'viola'] };
+  var DONE = { lit: ['cello', 'viola', 'd-claim'] };
+
+  document.body.setAttribute('data-boundary', 'on');
+  window.tlEvents = [];
+  var logEl = document.getElementById('log');
+  var t0 = performance.now();
+  function log(text) {
+    var line = document.createElement('div');
+    line.innerHTML = '<span class="t">' + ((performance.now() - t0) / 1000).toFixed(1) + 's</span> ' + text.replace(/</g, '&lt;');
+    logEl.appendChild(line); logEl.scrollTop = logEl.scrollHeight;
+  }
+  var boundaryBtn = document.getElementById('toggle-boundary');
+  boundaryBtn.addEventListener('click', function () {
+    var on = document.body.getAttribute('data-boundary') !== 'on';
+    document.body.setAttribute('data-boundary', on ? 'on' : 'off');
+    boundaryBtn.setAttribute('aria-pressed', String(on));
+  });
+
+  // A chip with the word's text flies from the word's place to the box.
+  function fly(strip, mark, delay) {
+    var from = strip.call('positions.rect', mark);
+    if (!from) { log('positions.rect ' + mark + ' → 没有这个词'); return; }
+    log('positions.rect ' + mark + ' → ' + JSON.stringify({ left: Math.round(from.left), top: Math.round(from.top), width: Math.round(from.width) }));
+    var to = document.getElementById('target').getBoundingClientRect();
+    var word = LINES.map(function (l) { return l.parts.filter(function (p) { return p.mark === mark; })[0]; }).filter(Boolean)[0];
+    var chip = document.createElement('div');
+    chip.className = 'flyer'; chip.textContent = word.text;
+    document.body.appendChild(chip);
+    var w = chip.offsetWidth, h = chip.offsetHeight;
+    var sx = from.left + from.width / 2 - w / 2, sy = from.top + from.height / 2 - h / 2;
+    var ex = to.left + to.width / 2 - w / 2, ey = to.top + to.height / 2 - h / 2;
+    chip.animate([
+      { transform: 'translate(' + sx + 'px,' + sy + 'px) scale(1.15)', opacity: 0 },
+      { transform: 'translate(' + sx + 'px,' + (sy - 8) + 'px) scale(1.2)', opacity: 1, offset: .15 },
+      { transform: 'translate(' + ex + 'px,' + ey + 'px) scale(1)', opacity: 1 }
+    ], { duration: 760, delay: delay, easing: 'cubic-bezier(.45, 0, .3, 1)', fill: 'both' }).onfinish = function () { setTimeout(function () { chip.remove(); }, 500); };
+  }
+
+  function start() {
+    var def = LessonComponents.get(COMPONENT);
+    var strips = [
+      def.create(document.getElementById('main'), { lines: LINES }, {}),
+      def.create(document.getElementById('narrow'), { lines: LINES, only: '(d)' }, {})
+    ];
+    strips.forEach(function (c, i) {
+      c.on(function (ev) { window.tlEvents.push(ev); log((i ? '[一句] ' : '') + ev.name + ' ' + JSON.stringify({ item: ev.item })); });
+    });
+    window.demo = { strips: strips, lines: LINES, done: DONE };
+    document.querySelectorAll('[data-cmd]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var key = b.dataset.cmd;
+        if (FLIGHTS[key]) { FLIGHTS[key].forEach(function (m, k) { fly(strips[0], m, k * 160); }); return; }
+        if (key === 'restore') { strips.forEach(function (c) { c.setState(DONE); }); log('→ 摆成讲完的样子'); return; }
+        var cmd = COMMANDS[key];
+        strips.forEach(function (c) { c.call(cmd[0], cmd[1], {}); });
+        log('→ ' + cmd[0] + (cmd[1] ? ' ' + JSON.stringify(cmd[1]) : ''));
+      });
+    });
+  }
+})();
+</script>

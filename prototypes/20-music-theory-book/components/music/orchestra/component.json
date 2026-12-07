@@ -1,0 +1,13 @@
+{
+  "needs": [
+    "sound",
+    "font-cormorant-garamond"
+  ],
+  "scripts": [
+    "orchestra.js",
+    "interface.js"
+  ],
+  "styles": [
+    "orchestra.css"
+  ]
+}

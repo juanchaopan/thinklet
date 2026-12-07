@@ -61,14 +61,12 @@ th { color: var(--ink-muted); font-weight: 700; }
 <button type="button" class="proto-open" id="proto-open" aria-controls="proto-drawer" aria-expanded="false">原型说明</button>
 <aside class="proto-drawer" id="proto-drawer" aria-label="原型说明">
   <div class="proto-head"><span class="tagline">只有原型有</span><button type="button" class="btn" id="proto-close">收起</button></div>
-  <p class="lede">这次确认的是<b>定调找音级这个流程的其余五道题</b>：第 10、11、13、14、15 单元。它们和“补全音阶”用同一个流程：先在五度圈上定调，再在音级梯上找音级。第 1 到 17 单元现在都做好了，换题列表里的单元号就是书里的号。别的题这次没有改讲法。</p>
+  <p class="lede">这次确认的是<b>“放上乐队图”这个流程和它的第一道题</b>：第 23 单元“乐器和人声”。五句话各判断对错：先把句子说到的乐器飞到乐队图上它的座位，再看它的说明卡，或者看它在一排里的位置比高低。乐队图上的座位和每件乐器的说明卡写在书里的一份共用资料里（<code>shared/orchestra.yaml</code>），题目只写自己的句子和台词。</p>
   <ul class="try">
-    <li>10 调号的写法：五度圈走到这个调，弹出“调号的写法”说明卡；每个选项对着看时，五度圈中间那行谱换成选项的谱号，写出正确的调号。</li>
-    <li>11 判断调性：先在旋律上亮出临时记号，五度圈找到用这个调号的大调和关系小调，再在音级梯上看小调的导音有没有出现。</li>
-    <li>13 选谱号成小调：先弹出“小调音阶的样子”；每个谱号放上去，读出主音，旁边是这个小调的音级梯，对不上的那一级和那个音一起亮。</li>
-    <li>14 半音阶的写法：三条规矩在说明卡上；(b) 里 G 用了三种写法，三个音一起亮。</li>
-    <li>15 音级名称：先认七个音级的名字；每句话在那个调的音级梯上数到那一级，和谱上的音比。</li>
-    <li>换个窗口大小（或转手机）：电脑和横放的手机上，五度圈和音级梯在右边单独一列；竖放的屏幕上排在谱下面。打开“显示区域和组件边界”能看到每个区域。</li>
+    <li>读题：句子条上五句话一起出现，乐队图亮出全部空座位，每一排从左到右是从高到低。</li>
+    <li>(a)(b)(c)(e) 看说明卡：句子里的乐器名亮成紫色、说法画上线；乐器名从句子上飞到座位；说明卡弹出来，句子的说法贴到卡上那一行，对的打勾，错的划掉。</li>
+    <li>(d) 比高低：两件乐器都飞到弦乐那一排，一道箭头从高的一头画到低的一头。</li>
+    <li>换个窗口大小（或转手机）：句子条、乐队图、说明卡、选项排在中间一列，一起缩放。打开“显示区域和组件边界”能看到每个区域。</li>
   </ul>
   <div class="toolbar">
     <button type="button" class="btn" id="restart">从头再讲</button>
@@ -114,31 +112,63 @@ th { color: var(--ink-muted); font-weight: 700; }
 <script>
 /* ============================================================
    Prototype shell: plays the part of the app around the engine. During
-   the loading screen it reads the book, its items, the items' workflows
-   and themes from the content folder (the stand-in for object storage),
-   loads the components those items put on stage with all they need,
-   lets them preload, and has each item's engine prepare what its
-   components' inputs name (the recordings). Everything comes from this
-   site: the YAML reader is the engine's own copy (engine/vendor), the
-   score library and the fonts are components. It runs the chosen item
-   full screen when 开始 is tapped, hands the engine the book unit by
-   unit, stands in for the book's page the close button leads to, and
-   shows what the engine traces in a drawer only the prototype has, with
-   a button for every item of the book and for every example. Example
-   items that belong to no book live outside the content folder, in
-   examples/, listed in examples/index.json; without that list the
-   prototype has no examples. None of this is the engine.
+   the loading screen it reads the book, the book's shared files, its
+   items, the items' workflows and themes from the content folder (the
+   stand-in for object storage), loads the components those items put on
+   stage with all they need, lets them preload, and has each item's
+   engine prepare what its components' inputs name (the recordings). An
+   item may take a value from one of the book's shared files: a value
+   written { shared: '<file>.<path>' } is replaced, as the item is read,
+   by the value at that path in the shared file the book names (book.yaml
+   `shared`), so what several items speak of (the orchestra) is written
+   once. Everything comes from this site: the YAML reader is the engine's
+   own copy (engine/vendor), the score library and the fonts are
+   components. It runs the chosen item full screen when 开始 is tapped,
+   hands the engine the book unit by unit, stands in for the book's page
+   the close button leads to, and shows what the engine traces in a
+   drawer only the prototype has, with a button for every item of the
+   book and for every example. Example items that belong to no book live
+   outside the content folder, in examples/, listed in
+   examples/index.json; without that list the prototype has no examples.
+   None of this is the engine.
    ============================================================ */
 (function () {
   var CONTENT = 'content/', BOOK = 'abrsm-theory-grade-5';
   var CATEGORY = { stage: '每道题都有的控件', teach: '讲题工具', music: '音乐', base: '基础' };
-  var data = { book: null, items: {}, workflows: {}, themes: {}, components: [], examples: [] };
+  var data = { book: null, shared: {}, items: {}, workflows: {}, themes: {}, components: [], examples: [] };
   var engine = null, currentName = null, screenNote = '还没开始';
 
   function yaml(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ' ' + r.status); return r.text(); }).then(function (t) { return jsyaml.load(t); }); }
-  function itemBase(it) { return it.example ? 'examples/' + it.name + '/' : CONTENT + 'books/' + BOOK + '/items/' + it.name + '/'; }
+  function bookBase() { return CONTENT + 'books/' + BOOK + '/'; }
+  function itemBase(it) { return it.example ? 'examples/' + it.name + '/' : bookBase() + 'items/' + it.name + '/'; }
   // The examples' names, or none where the list is not there.
   function examples() { return fetch('examples/index.json').then(function (r) { return r.ok ? r.json() : []; }, function () { return []; }); }
+
+  // The book's shared files, each by the name the book gives it.
+  function sharedOf(doc) {
+    var names = Object.keys(doc.shared || {});
+    return Promise.all(names.map(function (n) { return yaml(bookBase() + doc.shared[n]); })).then(function (docs) {
+      var out = {};
+      names.forEach(function (n, i) { out[n] = docs[i]; });
+      return out;
+    });
+  }
+  // A value with every { shared: '<file>.<path>' } in it replaced by a
+  // copy of what that path holds in the shared file.
+  function withShared(v, where) {
+    if (Array.isArray(v)) return v.map(function (x) { return withShared(x, where); });
+    if (!v || typeof v !== 'object') return v;
+    var keys = Object.keys(v);
+    if (keys.length === 1 && keys[0] === 'shared' && typeof v.shared === 'string') {
+      var names = v.shared.split('.'), doc = data.shared[names.shift()];
+      var got = doc === undefined ? undefined : names.length ? LessonParams.get(doc, names.join('.')) : doc;
+      if (got === undefined) throw new Error(where + ' 引用的共用资料 ' + v.shared + ' 不存在');
+      return JSON.parse(JSON.stringify(got));
+    }
+    var out = {};
+    keys.forEach(function (k) { out[k] = withShared(v[k], where); });
+    return out;
+  }
 
   // The book's units in its order, each its lecture then its practices,
   // numbered by unit (the lecture 2, its practices 2-1, 2-2, …).
@@ -157,13 +187,16 @@ th { color: var(--ink-muted); font-weight: 700; }
 
   PlayerLoading.need(function (progress) {
     progress(0, '读书本、题目、流程和主题');
-    return Promise.all([yaml(CONTENT + 'books/' + BOOK + '/book.yaml'), examples()]).then(function (got) {
+    return Promise.all([yaml(bookBase() + 'book.yaml'), examples()]).then(function (got) {
       var doc = got[0], units = unitsOf(doc);
       data.examples = got[1];
       data.book = { title: doc.title, units: units, items: [].concat.apply([], units.map(function (u) { return u.items; })) };
       var list = data.book.items.concat(data.examples.map(function (n) { return { name: n, kind: 'lecture', no: '例', example: true }; }));
-      return Promise.all(list.map(function (it) { return yaml(itemBase(it) + 'item.yaml'); })).then(function (docs) {
-        list.forEach(function (it, i) { it.doc = docs[i]; it.title = docs[i].params.title; data.items[it.name] = it; });
+      return sharedOf(doc).then(function (shared) {
+        data.shared = shared;
+        return Promise.all(list.map(function (it) { return yaml(itemBase(it) + 'item.yaml'); }));
+      }).then(function (docs) {
+        list.forEach(function (it, i) { it.doc = withShared(docs[i], it.name); it.title = it.doc.params.title; data.items[it.name] = it; });
         units.forEach(function (u) { u.title = data.items[u.items[0].name].title; });
         var wfs = {}, ths = {};
         list.forEach(function (it) { wfs[it.doc.workflow] = true; ths[it.doc.theme] = true; });

@@ -1,0 +1,208 @@
+<title>乐队图组件</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a lit stage holds the orchestra map (outlined with a dashed boundary); under it a plain "workflow simulator" panel sends the map the commands a workflow would and logs the events it emits; then a second map given only 360 pixels with other rows, and the interface table. The component's own look and fonts come with it (its component.json); this page sets the theme's constants it draws with. */
+:root {
+  --canvas: #f7f4ef;
+  --surface: #ffffff;
+  --line: #ebe6dc;
+  --line-strong: #d9d3c7;
+  --ink: #161a2b;
+  --ink-soft: #4b5168;
+  --ink-muted: #6a6e7e;
+  --violet: #6d3cf0;
+  --boundary: #2f6bff;
+  --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --stage: radial-gradient(70% 60% at 18% 8%, rgba(255, 196, 150, .55), transparent 70%), radial-gradient(60% 55% at 88% 12%, rgba(196, 176, 255, .45), transparent 70%), radial-gradient(90% 70% at 50% 110%, rgba(255, 226, 190, .7), transparent 70%), #f6efe4;
+  --stage-ink: #2a2118;
+  --vignette: rgba(80, 52, 24, .14);
+  color-scheme: light;
+}
+body { background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.6; margin: 0; }
+.wrap { max-width: 960px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+h1 { font-size: 30px; font-weight: 800; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; font-weight: 800; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--ink-soft); max-width: 68ch; }
+.tagline { justify-self: start; font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 3px 10px; border-radius: 999px; background: #efe8ff; color: #4b23c9; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.panel .what { color: var(--ink-soft); font-size: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---------- Stage (owned by the player, not by the map) ---------- */
+/* Its one column is as wide as the stage, never as wide as what it holds, so the map is given the stage's width. */
+.stage { position: relative; overflow: hidden; border-radius: 28px; background: var(--stage); padding: clamp(16px, 4vw, 40px) clamp(10px, 3vw, 32px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; isolation: isolate; }
+.stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 140px 20px var(--vignette); border-radius: inherit; z-index: 0; }
+.stage > * { position: relative; z-index: 1; }
+.stage-head { color: var(--stage-ink); font-size: clamp(17px, 2.4vw, 22px); font-weight: 800; }
+.main-box { width: 100%; max-width: 760px; margin: 0 auto; }
+.narrow-box { width: 360px; max-width: 100%; margin: 0 auto; outline: 1px dotted #b9a98f; outline-offset: 4px; }
+
+/* Dashed outline that marks exactly what the component is on this demo page. */
+body[data-boundary="on"] .tl-om { outline: 1.5px dashed var(--boundary); outline-offset: 6px; }
+body[data-boundary="on"] .tl-om::before { content: "乐队图组件"; position: absolute; top: -18px; left: 10px; z-index: 8; font: 700 11px/1 var(--font); color: #fff; background: var(--boundary); padding: 3px 6px; border-radius: 6px; white-space: nowrap; }
+
+/* ---------- Workflow simulator (not part of the component) ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+button.chip { font: inherit; font-size: 14px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; transition: background-color .1s, transform .1s; }
+button.chip:hover { background: #f4f0fb; }
+button.chip:active { transform: scale(.97); }
+button.chip:focus { outline: none; }
+button.chip:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+.chip-group { display: grid; gap: 6px; }
+.chip-group > span { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.log { font: 13px/1.6 var(--mono); background: #f4f0fb; color: #2b2452; border: 1px solid #e2d9fb; border-radius: 14px; padding: 12px 14px; min-height: 72px; max-height: 160px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.log .t { color: #8a80b8; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-muted); font-weight: 700; white-space: nowrap; }
+td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; border-radius: 6px; }
+.tablebox { overflow-x: auto; }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:10px">
+    <span class="tagline">讲题工具 · music 类 · 乐器坐在哪里</span>
+    <h1>乐队图</h1>
+    <p class="lede">要说一件乐器属于哪一族、和别的乐器比谁高谁低时用，比如乐器和人声的判断题。蓝色虚线框住的是一个乐队图组件：从上往下看的舞台，下面是指挥台，几排弧形的座位从前往后排开；每一排的名字写在它的左头，从左到右由高到低坐着，一排里分成几组时中间空开一点，组名写在上面。座位开始是空的，虚线框里淡淡地写着名字；放上一件乐器时，名字从别处飞过来坐下，这一排和它的名字亮起。还能沿着一排画一道从高到低的箭头，两头写字。点一个座位会报告是哪一个。颜色全部取自主题常量，这一页用的是 etude 主题。框外面的暖光背景、问句、下面的按钮都不属于它。</p>
+    <div class="toolbar"><button class="chip" type="button" id="toggle-boundary" aria-pressed="true">显示组件边界</button></div>
+  </header>
+
+  <section class="stage" aria-label="题目画面">
+    <p class="stage-head">圆号坐在哪一排？大提琴比中提琴低吗？</p>
+    <div class="main-box" id="main"></div>
+  </section>
+
+  <section class="panel">
+    <h2>模拟流程：发给乐队图的指令</h2>
+    <p class="what">这些按钮不属于组件，是在模拟流程一步一步发给乐队图的指令；记录框列出它发出的事件（点一个座位，报告是哪一个）。“放上”的名字从你点的那个按钮飞过去，就像讲题里从句子上的乐器名飞过去：流程把出发的地方交给组件。“掉进座位”不给出发的地方。“直接摆成讲完的样子”模拟回到一幕时引擎把状态一下子摆回去，不播动画。几排座位和每个座位的名字都由题目给（这一页读书里的共用资料），组件不知道它们是乐器。</p>
+    <div class="chip-group"><span>放上座位</span><div class="chips">
+      <button class="chip" type="button" data-cmd="take-horn">放上圆号</button>
+      <button class="chip" type="button" data-cmd="take-two">放上中提琴和大提琴</button>
+      <button class="chip" type="button" data-cmd="drop">掉进座位：巴松</button>
+    </div></div>
+    <div class="chip-group"><span>比高低、亮起、贴字</span><div class="chips">
+      <button class="chip" type="button" data-cmd="order">画箭头：小提琴到低音提琴</button>
+      <button class="chip" type="button" data-cmd="order-none">撤掉箭头</button>
+      <button class="chip" type="button" data-cmd="lit">亮起中提琴、大提琴</button>
+      <button class="chip" type="button" data-cmd="spot">聚光铜管</button>
+      <button class="chip" type="button" data-cmd="spot-none">取消聚光</button>
+      <button class="chip" type="button" data-cmd="pins">贴字：高、低</button>
+    </div></div>
+    <div class="chip-group"><span>其他</span><div class="chips">
+      <button class="chip" type="button" data-cmd="empty">清空座位</button>
+      <button class="chip" type="button" data-cmd="restore">直接摆成讲完的样子</button>
+    </div></div>
+    <div class="log" id="log" aria-live="polite" aria-label="乐队图发出的事件"></div>
+  </section>
+
+  <section class="panel">
+    <h2>放不下时，换几排</h2>
+    <p class="what">这一份只给 360 像素宽（点线框，屏幕更窄时就是屏幕的宽），放的是木管、铜管和人声三排。乐队图保持形状，位置都按宽度的比例算，字和座位的大小按宽度的千分之几算，整张图跟着宽度一起缩放，不重画；只给它更矮的高度时，它整张变窄到放得下。上面的按钮也会发给这一份（这一份没有的座位不动）。</p>
+    <div class="stage"><div class="narrow-box" id="narrow"></div></div>
+  </section>
+
+  <section class="panel">
+    <h2>它的接口（低耦合）</h2>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>方向</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>输入</td><td><code>rows</code>：几排座位，最前面的一排先写；每排有 <code>id</code>、名字 <code>name</code> 和几组 <code>groups</code>，每组有组名（可以不写）和几个座位 <code>seats: [{id, name}]</code>，座位从左到右写；<code>words</code>：箭头两头的字和指挥台下面的字 <code>{from, to, podium}</code>，讲题里由流程给“高”“低”“指挥”。</td></tr>
+          <tr><td>外观</td><td>纸、每排一条淡淡的带子和虚线、虚线框的空座位、纸片似的坐了人的座位、紫色的亮光和箭头、木头的指挥台，都由乐队图自己画；颜色全部是主题常量（<code>--th-paper-a</code>、<code>--th-sheet-a</code>、<code>--th-accent</code>、<code>--th-wood-a</code> 等）。字用 Cormorant Garamond 和宋体。</td></tr>
+          <tr><td>接口</td><td><code>seat.take 座位 | [座位…]</code> 一个接一个放上这几个座位：流程给了出发的地方（<code>ctx.from</code>，一个位置或每个座位一个）就从那里飞过来，在所有控件上面飞；没给就从上面掉进座位；落下时这一排亮起；都落好才算完。<code>seat.order {from, to}</code> 沿着一排从一个座位到另一个座位画箭头，两头写字，画完才算完（<code>null</code> 撤掉）；<code>seat.clear</code> 清空座位、撤掉箭头、熄灭亮光和字；<code>point.highlight [座位]</code>；<code>point.spotlight [座位]</code> 这几个座位和它们那一排突出，别的变淡；<code>point.label {座位: 文字}</code> 在座位右上角贴字；<code>point.clear</code>；<code>positions.rect 座位</code> 报出座位在屏幕上的位置。跳过一幕时一下子摆好。</td></tr>
+          <tr><td>事件</td><td><code>point.tap {item}</code>：点到哪个座位。</td></tr>
+          <tr><td>状态</td><td>哪些座位坐了、亮着哪些、聚光哪些、贴了什么字、有没有箭头；回到一幕时一下子摆回去。</td></tr>
+          <tr><td>依赖</td><td><code>sound</code>（按下的点击声）、<code>font-cormorant-garamond</code>。不知道句子、说明卡、选项和别的组件，也不知道什么是乐器：几排座位和每个字都由题目和流程给。</td></tr>
+          <tr><td>放不下时</td><td>形状固定，宽度跟着给它的地方走，里面的位置和大小都按宽度算；<code>fit({width, height})</code> 给的高度不够时整张变窄到放得下，最窄 240 像素；<code>fit(null)</code> 还原。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<script src="../../../engine/vendor/js-yaml.js"></script>
+<script src="../../../engine/registry.js"></script>
+<script src="../../../engine/theme.js"></script>
+<script src="../../../engine/loading.js"></script>
+<script>
+/* ============================================================
+   Assembly: this page plays the role of the player and the question
+   file. Behind the loading screen it loads the orchestra map with what
+   its component.json needs, reads the book's shared orchestra (the rows
+   the item would pass) and sets the theme's constants on the page; on
+   开始 it builds two maps with different rows, wires their events to a
+   log and sends both the commands of the buttons. A name taken from a
+   button flies from that button, as in a lecture it flies from where the
+   sentence names it.
+   ============================================================ */
+(function () {
+  var THEME = '../../../content/themes/etude.yaml';
+  var SHARED = '../../../content/books/abrsm-theory-grade-5/shared/orchestra.yaml';
+  var COMPONENT = 'orchestra';
+  var rows = null;
+  PlayerLoading.need(function (progress) {
+    var theme = ThemeConstants.load(THEME).then(function (t) { ThemeConstants.apply(document.documentElement, t); });
+    var shared = fetch(SHARED).then(function (r) { if (!r.ok) throw new Error(SHARED + ' ' + r.status); return r.text(); }).then(function (t) { rows = jsyaml.load(t).rows; });
+    var parts = LessonComponents.load([COMPONENT], '../../').then(function () { return LessonComponents.preload([COMPONENT], progress); });
+    return Promise.all([theme, shared, parts]);
+  });
+  PlayerLoading.onStart(start);
+
+  var WORDS = { from: '高', to: '低', podium: '指挥' };
+  function command(key) {
+    if (key === 'take-horn') return ['seat.take', 'horn', true];
+    if (key === 'take-two') return ['seat.take', ['viola', 'cello'], true];
+    if (key === 'drop') return ['seat.take', 'bassoon'];
+    if (key === 'order') return ['seat.order', { from: 'violin', to: 'double-bass' }];
+    if (key === 'order-none') return ['seat.order', null];
+    if (key === 'lit') return ['point.highlight', ['viola', 'cello']];
+    if (key === 'spot') return ['point.spotlight', ['trumpet', 'horn', 'trombone', 'tuba']];
+    if (key === 'spot-none') return ['point.spotlight', null];
+    if (key === 'pins') return ['point.label', { viola: '高', cello: '低' }];
+    if (key === 'empty') return ['seat.clear', true];
+    return [key];
+  }
+  var DONE = { taken: ['horn', 'viola', 'cello', 'bassoon'], lit: ['viola', 'cello'], spot: [], labels: { viola: '高', cello: '低' }, order: { from: 'violin', to: 'double-bass' } };
+
+  document.body.setAttribute('data-boundary', 'on');
+  window.tlEvents = [];
+  var logEl = document.getElementById('log');
+  var t0 = performance.now();
+  function log(text) {
+    var line = document.createElement('div');
+    line.innerHTML = '<span class="t">' + ((performance.now() - t0) / 1000).toFixed(1) + 's</span> ' + text.replace(/</g, '&lt;');
+    logEl.appendChild(line); logEl.scrollTop = logEl.scrollHeight;
+  }
+  var boundaryBtn = document.getElementById('toggle-boundary');
+  boundaryBtn.addEventListener('click', function () {
+    var on = document.body.getAttribute('data-boundary') !== 'on';
+    document.body.setAttribute('data-boundary', on ? 'on' : 'off');
+    boundaryBtn.setAttribute('aria-pressed', String(on));
+  });
+
+  function start() {
+    var def = LessonComponents.get(COMPONENT);
+    var maps = [
+      def.create(document.getElementById('main'), { rows: [rows.strings, rows.woodwind, rows.brass, rows.percussion], words: WORDS }, {}),
+      def.create(document.getElementById('narrow'), { rows: [rows.woodwind, rows.brass, rows.voices], words: WORDS }, {})
+    ];
+    maps.forEach(function (c, i) {
+      c.on(function (ev) { window.tlEvents.push(ev); log((i ? '[窄] ' : '') + ev.name + ' ' + JSON.stringify({ item: ev.item })); });
+    });
+    window.demo = { maps: maps, command: command, done: DONE };
+    document.querySelectorAll('[data-cmd]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var cmd = command(b.dataset.cmd), r = b.getBoundingClientRect();
+        var from = { left: r.left, top: r.top, width: r.width, height: r.height };
+        maps.forEach(function (c) {
+          if (cmd[0] === 'restore') { c.setState(DONE); return; }
+          var froms = cmd[2] ? [].concat(cmd[1]).map(function () { return from; }) : null;
+          c.call(cmd[0], cmd[1], { from: froms });
+        });
+        log('→ ' + cmd[0] + (cmd.length > 1 ? ' ' + JSON.stringify(cmd[1]) : ''));
+      });
+    });
+  }
+})();
+</script>

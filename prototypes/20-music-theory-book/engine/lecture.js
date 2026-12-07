@@ -39,7 +39,11 @@
    moveMs, how long the stage's moves take; swap(change), new content
    crossfaded in its place; lift(el, origin), the stage's flight layer,
    where something it flies to or from another region passes over every
-   other control.
+   other control. A `do` step may say where its call is reached from
+   (`from`): a control or region by name, or items inside a control
+   ({ control, item }); the component is handed that place on screen
+   (ctx.from), one place for each item when the item is a list, so each
+   thing it brings in can fly from where it was named.
 
    Where the child may go: back always; on only past scenes that are done
    or that may be left before they are done (`forward: done` holds a scene
@@ -579,7 +583,9 @@ var LectureEngine = (function () {
   // back to where a conclusion worked out over several scenes began. A
   // narrate command is skipped in a hurry; one about a value says which
   // by its path, the name the narrator knows its recording by. A region
-  // turning as a wheel turns to the placeholder a step acts on.
+  // turning as a wheel turns to the placeholder a step acts on. Where the
+  // step says it is reached from, that place on screen goes along too
+  // (ctx.from), except in a hurry.
   Engine.prototype.runDo = function (d, sc, token) {
     var n = this.val(d.control, sc.scope), a = this.inst[n];
     if (!a) return Promise.resolve();
@@ -593,12 +599,31 @@ var LectureEngine = (function () {
       var said = a.call(d.call, r.path || r.value, ctx);
       return d.wait ? this.guard(said, token) : Promise.resolve();
     }
-    var fromName = d.from ? this.val(d.from, sc.scope) : null, from = fromName ? this.layout.rectOf(fromName) : null;
+    var from = d.from && !token.hurry ? this.origins(d.from, sc.scope) : null;
     this.layout.focus(n);
-    this.trace('call', n + '（' + a.binding + '）. ' + d.call + (r.value !== undefined ? ' ' + JSON.stringify(r.value).slice(0, 120) : '') + (from && !token.hurry ? '，从 ' + fromName + ' 飞过来' : ''));
-    ctx.from = from && !token.hurry ? from : null;
+    this.trace('call', n + '（' + a.binding + '）. ' + d.call + (r.value !== undefined ? ' ' + JSON.stringify(r.value).slice(0, 120) : '') + (from ? '，从 ' + from.name + ' 飞过来' : ''));
+    ctx.from = from ? from.rect : null;
     var p = a.call(d.call, r.value, ctx);
     return d.wait ? this.guard(p, token) : Promise.resolve();
+  };
+  // Where a step's call is reached from: a control or a region by name,
+  // or items inside a control ({ control, item }, either a reference),
+  // found by that control's positions. An item that is a list gives one
+  // place for each of its items, in order. Null when nothing there shows.
+  Engine.prototype.origins = function (f, scope) {
+    var self = this;
+    if (f && typeof f === 'object') {
+      var control = this.val(f.control, scope), item = this.val(f.item, scope);
+      if (!control || item === undefined) return null;
+      if (Array.isArray(item)) {
+        var rects = item.map(function (it) { return self.layout.rectOf({ control: control, item: it }); });
+        return rects.some(Boolean) ? { name: control, rect: rects } : null;
+      }
+      var one = this.layout.rectOf({ control: control, item: item });
+      return one ? { name: control, rect: one } : null;
+    }
+    var name = this.val(f, scope), rect = name ? this.layout.rectOf(name) : null;
+    return rect ? { name: name, rect: rect } : null;
   };
 
   // The child's turn on a control that implements `answer`. It can be

@@ -1,0 +1,179 @@
+workflow: orchestra-map
+theme: etude
+components:
+  board: conclusion-stack
+  question: statement
+  sentence: statement
+  map: orchestra
+  card: fact-card
+  answer: choice
+params:
+  title: 乐器和人声
+  prompt: 下面每句话说的是乐队里的乐器，判断它对还是错。
+  prompt-gloss: Tick one box for each statement to show whether it is true or false.
+  narration: narration
+  statements:
+    - tag: (a)
+      parts: [{ text: 圆号, mark: horn, as: glow }, { text: 是 }, { text: 木管乐器, mark: claim, as: line }, { text: 。 }]
+      gloss: The horn is a woodwind instrument.
+    - tag: (b)
+      parts: [{ text: 巴松, mark: bassoon, as: glow }, { text: 用 }, { text: 单簧片, mark: claim, as: line }, { text: 吹。 }]
+      gloss: The bassoon is played with a single reed.
+    - tag: (c)
+      parts: [{ text: 中提琴, mark: viola, as: glow }, { text: 的谱通常用 }, { text: 中音谱号, mark: claim, as: line }, { text: 。 }]
+      gloss: Music for the viola is usually written in the alto clef.
+    - tag: (d)
+      parts: [{ text: 大提琴, mark: cello, as: glow }, { text: 比 }, { text: 中提琴, mark: viola, as: glow }, { text: 低, mark: claim, as: line }, { text: 。 }]
+      gloss: The cello is lower in pitch than the viola.
+    - tag: (e)
+      parts: [{ text: 小提琴, mark: violin, as: glow }, { text: 谱上的 pizz. 是 }, { text: 用手指拨弦, mark: claim, as: line }, { text: 。 }]
+      gloss: pizz. in violin music means pluck the strings.
+  seats:
+    - { shared: orchestra.rows.strings }
+    - { shared: orchestra.rows.woodwind }
+    - { shared: orchestra.rows.brass }
+    - { shared: orchestra.rows.percussion }
+  cards: { shared: orchestra.cards }
+  lines:
+    read.question: 这道题有五句话，说的都是乐队里的乐器。每一句都要判断，是对还是错。
+    read.ask: 下面是乐队图，从上往下看舞台：指挥在最前面，最近的一排是弦乐组，往后是木管组、铜管组和打击乐器。每一排从左到右，由高到低。我们把句子说到的乐器放上去，再一句一句地对。
+  parts:
+    - kind: fact
+      tag: (a)
+      marks: [horn, claim]
+      take: [horn]
+      card: horn
+      claim: { field: family, text: 木管乐器, holds: false }
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 这句话 }]
+        options: &truth
+          - { id: T, parts: [{ text: 对 }, { term: TRUE }], name: 对 }
+          - { id: F, parts: [{ text: 错 }, { term: FALSE }], name: 错 }
+      answer: [F]
+      lines:
+        place.look: 先看 (a)：圆号是木管乐器。
+        place.seat: 把圆号放上乐队图。它坐在铜管组这一排，不在木管组。
+        check.card: 看圆号的说明卡，第一行写着它属于哪一族。
+        check.verdict: 卡上写的是铜管组。句子说它是木管乐器，对不上。
+        choose.ask: (a) 这句话对不对？
+        choose.right: 对了，圆号是铜管乐器，这句话是错的。
+        choose.hint: 看看圆号坐在哪一排。
+        choose.demo: 我们一起来看：圆号坐在铜管组，选“错”。
+      conclusions:
+        place: { parts: [{ text: 圆号 }, { op: '→' }, { text: 铜管组 }] }
+        check: { parts: [{ text: 木管乐器 }, { op: '≠' }, { text: 铜管组 }], from: [place] }
+        answer: { parts: [{ text: (a) }, { op: '→' }, { text: 错 }], from: [check], final: true }
+    - kind: fact
+      tag: (b)
+      marks: [bassoon, claim]
+      take: [bassoon]
+      card: bassoon
+      claim: { field: sound, text: 单簧片, holds: false }
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 这句话 }]
+        options: *truth
+      answer: [F]
+      lines:
+        place.look: (b)：巴松用单簧片吹。
+        place.seat: 巴松坐在木管组这一排的最右边，是木管乐器里最低的。
+        check.card: 木管乐器有的用簧片吹。看巴松的说明卡，“怎么发声”这一行。
+        check.verdict: 卡上写的是双簧片。巴松和双簧管一样，用两片簧片吹；单簧片是单簧管用的。句子说单簧片，不对。
+        choose.ask: (b) 这句话对不对？
+        choose.right: 对了，巴松用双簧片吹，这句话是错的。
+        choose.hint: 说明卡上“怎么发声”写的是几片簧片？
+        choose.demo: 我们一起来看：巴松用双簧片，选“错”。
+      conclusions:
+        place: { parts: [{ text: 巴松 }, { op: '→' }, { text: 木管组 }] }
+        check: { parts: [{ text: 单簧片 }, { op: '≠' }, { text: 双簧片 }], from: [place] }
+        answer: { parts: [{ text: (b) }, { op: '→' }, { text: 错 }], from: [check], final: true }
+    - kind: fact
+      tag: (c)
+      marks: [viola, claim]
+      take: [viola]
+      card: viola
+      claim: { field: clef, text: 中音谱号, holds: true }
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 这句话 }]
+        options: *truth
+      answer: [T]
+      lines:
+        place.look: (c)：中提琴的谱通常用中音谱号。
+        place.seat: 中提琴坐在弦乐组，在小提琴旁边，比小提琴低一些。
+        check.card: 看中提琴的说明卡，“谱号”这一行。
+        check.verdict: 卡上写着中音谱号，音很高的时候才换成高音谱号。和句子说的一样。
+        choose.ask: (c) 这句话对不对？
+        choose.right: 对了，中提琴的谱通常用中音谱号。
+        choose.hint: 说明卡上“谱号”这一行写的是什么？
+        choose.demo: 我们一起来看：中提琴通常用中音谱号，选“对”。
+      conclusions:
+        place: { parts: [{ text: 中提琴 }, { op: '→' }, { text: 弦乐组 }] }
+        check: { parts: [{ text: 中提琴的谱 }, { op: '→' }, { text: 中音谱号 }], from: [place] }
+        answer: { parts: [{ text: (c) }, { op: '→' }, { text: 对 }], from: [check], final: true }
+    - kind: pitch
+      tag: (d)
+      marks: [cello, viola, claim]
+      take: [cello, viola]
+      order: { from: violin, to: double-bass }
+      compare: [viola, cello]
+      options:
+        shape: list
+        tag: (d)
+        prompt: [{ text: 这句话 }]
+        options: *truth
+      answer: [T]
+      lines:
+        place.look: (d)：大提琴比中提琴低。
+        place.seat: 把两件乐器都放上去，它们都坐在弦乐组这一排。
+        compare.order: 弦乐组从左到右是小提琴、中提琴、大提琴、低音提琴，越往右越低。
+        compare.verdict: 大提琴坐在中提琴的右边，比中提琴低。句子说得对。
+        choose.ask: (d) 这句话对不对？
+        choose.right: 对了，大提琴比中提琴低。
+        choose.hint: 弦乐组这一排越往右越低。大提琴在中提琴的哪一边？
+        choose.demo: 我们一起来看：大提琴在中提琴的右边，更低，选“对”。
+      conclusions:
+        place: { parts: [{ text: 中提琴、大提琴 }, { op: '→' }, { text: 弦乐组 }] }
+        compare: { parts: [{ text: 左高右低 }, { op: '→' }, { text: 大提琴更低 }], from: [place] }
+        answer: { parts: [{ text: (d) }, { op: '→' }, { text: 对 }], from: [compare], final: true }
+    - kind: fact
+      tag: (e)
+      marks: [violin, claim]
+      take: [violin]
+      card: violin
+      claim: { field: pizz, text: 用手指拨弦, holds: true }
+      options:
+        shape: list
+        tag: (e)
+        prompt: [{ text: 这句话 }]
+        options: *truth
+      answer: [T]
+      lines:
+        place.look:
+          text: (e)：小提琴谱上的 pizz. 是用手指拨弦。
+          say: (e)：小提琴谱上写的 pizzicato，是用手指拨弦。
+        place.seat: 小提琴坐在弦乐组最左边，是这一排最高的。
+        check.card:
+          text: 看小提琴的说明卡，pizz. 这一行。
+          say: 看小提琴的说明卡，pizzicato 这一行。
+        check.verdict:
+          text: pizz. 是 pizzicato 的缩写，意思是用手指拨弦；回到用弓拉，写 arco。和句子说的一样。
+          say: pizzicato 的意思是用手指拨弦；回到用弓拉，写 arco。和句子说的一样。
+        choose.ask: (e) 这句话对不对？
+        choose.right:
+          text: 对了，pizz. 就是用手指拨弦。
+          say: 对了，pizzicato 就是用手指拨弦。
+        choose.hint:
+          text: 说明卡上 pizz. 这一行写的是什么？
+          say: 说明卡上 pizzicato 这一行写的是什么？
+        choose.demo:
+          text: 我们一起来看：pizz. 是用手指拨弦，选“对”。
+          say: 我们一起来看：pizzicato 是用手指拨弦，选“对”。
+      conclusions:
+        place: { parts: [{ text: 小提琴 }, { op: '→' }, { text: 弦乐组 }] }
+        check: { parts: [{ text: pizz. }, { op: '=' }, { text: 用手指拨弦 }], from: [place] }
+        answer: { parts: [{ text: (e) }, { op: '→' }, { text: 对 }], from: [check], final: true }

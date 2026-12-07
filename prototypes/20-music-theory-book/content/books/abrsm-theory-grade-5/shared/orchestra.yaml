@@ -1,0 +1,316 @@
+# The orchestra and the voices as this book teaches them, shared by every
+# item that speaks of instruments. `rows` are the rows of the orchestra
+# map, each by its id: an item lists the rows it shows, the front row
+# first. In a row the seats stand from the highest instrument at the left
+# to the lowest at the right; a group of its own (the harp, the
+# percussion without a fixed pitch) stands after a gap. `cards` are the
+# instruments' fact cards, by the seat's id; a row the instrument does not
+# have is left out. Every line on a card fits on one line of the card.
+rows:
+  strings:
+    id: strings
+    name: 弦乐组
+    groups:
+      - seats:
+          - { id: violin, name: 小提琴 }
+          - { id: viola, name: 中提琴 }
+          - { id: cello, name: 大提琴 }
+          - { id: double-bass, name: 低音提琴 }
+      - seats:
+          - { id: harp, name: 竖琴 }
+  woodwind:
+    id: woodwind
+    name: 木管组
+    groups:
+      - seats:
+          - { id: piccolo, name: 短笛 }
+          - { id: flute, name: 长笛 }
+          - { id: oboe, name: 双簧管 }
+          - { id: cor-anglais, name: 英国管 }
+          - { id: clarinet, name: 单簧管 }
+          - { id: bassoon, name: 巴松 }
+  brass:
+    id: brass
+    name: 铜管组
+    groups:
+      - seats:
+          - { id: trumpet, name: 小号 }
+          - { id: horn, name: 圆号 }
+          - { id: trombone, name: 长号 }
+          - { id: tuba, name: 大号 }
+  percussion:
+    id: percussion
+    name: 打击乐器
+    groups:
+      - name: 有固定音高
+        seats:
+          - { id: glockenspiel, name: 钟琴 }
+          - { id: xylophone, name: 木琴 }
+          - { id: marimba, name: 马林巴 }
+          - { id: timpani, name: 定音鼓 }
+      - name: 没有固定音高
+        seats:
+          - { id: triangle, name: 三角铁 }
+          - { id: tambourine, name: 铃鼓 }
+          - { id: snare-drum, name: 小军鼓 }
+          - { id: cymbals, name: 钹 }
+          - { id: bass-drum, name: 大鼓 }
+  voices:
+    id: voices
+    name: 人声
+    groups:
+      - name: 女声
+        seats:
+          - { id: soprano, name: 女高音 }
+          - { id: mezzo-soprano, name: 女中音 }
+          - { id: alto, name: 女低音 }
+      - name: 男声
+        seats:
+          - { id: tenor, name: 男高音 }
+          - { id: baritone, name: 男中音 }
+          - { id: bass, name: 男低音 }
+
+cards:
+  violin:
+    head: 小提琴
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 弦乐组 }
+      - { field: sound, label: 怎么发声, text: 用弓拉弦，也能拨 }
+      - { field: clef, label: 谱号, text: 高音谱号 }
+      - { field: transpose, label: 移调, text: 不移调 }
+      - { field: arco, label: arco, text: 用弓拉 }
+      - { field: pizz, label: pizz., text: 用手指拨弦 }
+      - { field: sord, label: con sord., text: 加上弱音器 }
+      - { field: double, label: 双音, text: 能同时拉两个音 }
+  viola:
+    head: 中提琴
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 弦乐组 }
+      - { field: sound, label: 怎么发声, text: 用弓拉弦，也能拨 }
+      - { field: clef, label: 谱号, text: 中音谱号，很高时用高音 }
+      - { field: transpose, label: 移调, text: 不移调 }
+      - { field: arco, label: arco, text: 用弓拉 }
+      - { field: pizz, label: pizz., text: 用手指拨弦 }
+      - { field: sord, label: con sord., text: 加上弱音器 }
+      - { field: double, label: 双音, text: 能同时拉两个音 }
+  cello:
+    head: 大提琴
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 弦乐组 }
+      - { field: sound, label: 怎么发声, text: 用弓拉弦，也能拨 }
+      - { field: clef, label: 谱号, text: 低音谱号，高处用次中音 }
+      - { field: transpose, label: 移调, text: 不移调 }
+      - { field: arco, label: arco, text: 用弓拉 }
+      - { field: pizz, label: pizz., text: 用手指拨弦 }
+      - { field: sord, label: con sord., text: 加上弱音器 }
+      - { field: double, label: 双音, text: 能同时拉两个音 }
+  double-bass:
+    head: 低音提琴
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 弦乐组 }
+      - { field: sound, label: 怎么发声, text: 用弓拉弦，也能拨 }
+      - { field: clef, label: 谱号, text: 低音谱号 }
+      - { field: transpose, label: 移调, text: 比谱上的音低八度 }
+      - { field: arco, label: arco, text: 用弓拉 }
+      - { field: pizz, label: pizz., text: 用手指拨弦 }
+      - { field: sord, label: con sord., text: 加上弱音器 }
+      - { field: double, label: 双音, text: 能同时拉两个音 }
+  harp:
+    head: 竖琴
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 弦乐组 }
+      - { field: sound, label: 怎么发声, text: 用手指拨弦 }
+      - { field: clef, label: 谱号, text: 高音和低音两行谱 }
+      - { field: transpose, label: 移调, text: 不移调 }
+  piccolo:
+    head: 短笛
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 木管组 }
+      - { field: sound, label: 怎么发声, text: 对着吹孔吹，没有簧片 }
+      - { field: clef, label: 谱号, text: 高音谱号 }
+      - { field: transpose, label: 移调, text: 比谱上的音高八度 }
+  flute:
+    head: 长笛
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 木管组 }
+      - { field: sound, label: 怎么发声, text: 对着吹孔吹，没有簧片 }
+      - { field: clef, label: 谱号, text: 高音谱号 }
+      - { field: transpose, label: 移调, text: 不移调 }
+  oboe:
+    head: 双簧管
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 木管组 }
+      - { field: sound, label: 怎么发声, text: 双簧片 }
+      - { field: clef, label: 谱号, text: 高音谱号 }
+      - { field: transpose, label: 移调, text: 不移调 }
+  cor-anglais:
+    head: 英国管
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 木管组 }
+      - { field: sound, label: 怎么发声, text: 双簧片 }
+      - { field: clef, label: 谱号, text: 高音谱号 }
+      - { field: transpose, label: 移调, text: F 调，比谱低纯五度 }
+  clarinet:
+    head: 单簧管
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 木管组 }
+      - { field: sound, label: 怎么发声, text: 单簧片 }
+      - { field: clef, label: 谱号, text: 高音谱号 }
+      - { field: transpose, label: 移调, text: 降 B 调，比谱低大二度 }
+  bassoon:
+    head: 巴松
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 木管组 }
+      - { field: sound, label: 怎么发声, text: 双簧片 }
+      - { field: clef, label: 谱号, text: 低音谱号，高处用次中音 }
+      - { field: transpose, label: 移调, text: 不移调 }
+  trumpet:
+    head: 小号
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 铜管组 }
+      - { field: sound, label: 怎么发声, text: 嘴唇在号嘴上振动 }
+      - { field: clef, label: 谱号, text: 高音谱号 }
+      - { field: transpose, label: 移调, text: 降 B 调，比谱低大二度 }
+      - { field: sord, label: con sord., text: 加上弱音器 }
+  horn:
+    head: 圆号
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 铜管组 }
+      - { field: sound, label: 怎么发声, text: 嘴唇在号嘴上振动 }
+      - { field: clef, label: 谱号, text: 高音谱号，低处用低音 }
+      - { field: transpose, label: 移调, text: F 调，比谱低纯五度 }
+      - { field: sord, label: con sord., text: 加上弱音器 }
+  trombone:
+    head: 长号
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 铜管组 }
+      - { field: sound, label: 怎么发声, text: 嘴唇在号嘴上振动 }
+      - { field: clef, label: 谱号, text: 低音谱号，也用次中音 }
+      - { field: transpose, label: 移调, text: 不移调 }
+      - { field: sord, label: con sord., text: 加上弱音器 }
+  tuba:
+    head: 大号
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 铜管组 }
+      - { field: sound, label: 怎么发声, text: 嘴唇在号嘴上振动 }
+      - { field: clef, label: 谱号, text: 低音谱号 }
+      - { field: transpose, label: 移调, text: 不移调 }
+      - { field: sord, label: con sord., text: 加上弱音器 }
+  glockenspiel:
+    head: 钟琴
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 打击乐器 }
+      - { field: pitch, label: 音高, text: 有固定音高 }
+      - { field: sound, label: 怎么发声, text: 用槌敲金属片 }
+      - { field: transpose, label: 移调, text: 比谱上的音高两个八度 }
+  xylophone:
+    head: 木琴
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 打击乐器 }
+      - { field: pitch, label: 音高, text: 有固定音高 }
+      - { field: sound, label: 怎么发声, text: 用槌敲木条 }
+      - { field: transpose, label: 移调, text: 比谱上的音高八度 }
+  marimba:
+    head: 马林巴
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 打击乐器 }
+      - { field: pitch, label: 音高, text: 有固定音高 }
+      - { field: sound, label: 怎么发声, text: 用槌敲木条 }
+      - { field: clef, label: 谱号, text: 高音和低音两行谱 }
+  timpani:
+    head: 定音鼓
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 打击乐器 }
+      - { field: pitch, label: 音高, text: 有固定音高 }
+      - { field: sound, label: 怎么发声, text: 用槌敲鼓面 }
+      - { field: clef, label: 谱号, text: 低音谱号 }
+  triangle:
+    head: 三角铁
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 打击乐器 }
+      - { field: pitch, label: 音高, text: 没有固定音高 }
+      - { field: sound, label: 怎么发声, text: 用金属棒敲 }
+  tambourine:
+    head: 铃鼓
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 打击乐器 }
+      - { field: pitch, label: 音高, text: 没有固定音高 }
+      - { field: sound, label: 怎么发声, text: 拍或者摇 }
+  snare-drum:
+    head: 小军鼓
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 打击乐器 }
+      - { field: pitch, label: 音高, text: 没有固定音高 }
+      - { field: sound, label: 怎么发声, text: 用鼓槌敲鼓面 }
+  cymbals:
+    head: 钹
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 打击乐器 }
+      - { field: pitch, label: 音高, text: 没有固定音高 }
+      - { field: sound, label: 怎么发声, text: 两片对击，或用槌敲 }
+  bass-drum:
+    head: 大鼓
+    tag: 乐器
+    rows:
+      - { field: family, label: 哪一族, text: 打击乐器 }
+      - { field: pitch, label: 音高, text: 没有固定音高 }
+      - { field: sound, label: 怎么发声, text: 用槌敲鼓面 }
+  soprano:
+    head: 女高音
+    tag: 人声
+    rows:
+      - { field: family, label: 哪一种, text: 女声里最高的 }
+      - { field: clef, label: 谱号, text: 高音谱号 }
+  mezzo-soprano:
+    head: 女中音
+    tag: 人声
+    rows:
+      - { field: family, label: 哪一种, text: 女声，在高音和低音之间 }
+      - { field: clef, label: 谱号, text: 高音谱号 }
+  alto:
+    head: 女低音
+    tag: 人声
+    rows:
+      - { field: family, label: 哪一种, text: 女声里最低的 }
+      - { field: clef, label: 谱号, text: 高音谱号 }
+  tenor:
+    head: 男高音
+    tag: 人声
+    rows:
+      - { field: family, label: 哪一种, text: 男声里最高的 }
+      - { field: clef, label: 谱号, text: 高音谱号，比谱低八度 }
+  baritone:
+    head: 男中音
+    tag: 人声
+    rows:
+      - { field: family, label: 哪一种, text: 男声，在高音和低音之间 }
+      - { field: clef, label: 谱号, text: 低音谱号 }
+  bass:
+    head: 男低音
+    tag: 人声
+    rows:
+      - { field: family, label: 哪一种, text: 男声里最低的 }
+      - { field: clef, label: 谱号, text: 低音谱号 }

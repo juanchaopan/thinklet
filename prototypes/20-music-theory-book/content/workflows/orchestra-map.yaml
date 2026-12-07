@@ -1,0 +1,269 @@
+summary: >-
+  放上乐队图：题目给出几句关于乐器和人声的话，一句一句判断对错。先把句子说到的乐器从句子上飞到乐队图上它的座位，
+  看清它坐在哪一排、属于哪一族；再看它的说明卡，把句子的说法贴到卡上那一行对一对；或者看它在一排里的位置，
+  一排从左到右是从高到低，比出谁高谁低。最后选对还是错。
+  一道题先读题，再一句一句地讲；每一句的种类决定它走哪几幕。
+
+# Formal parameters: what an item using this workflow passes in.
+params:
+  title: { type: text, required: true, note: 题目的标题，几个字 }
+  prompt: { type: text, note: 题干 }
+  prompt-gloss: { type: text, note: 原卷上题干的英文 }
+  narration: { type: folder, required: true, note: 这道题的录音文件夹 }
+  statements: { type: list, required: true, note: '题目上的几句话，句子条拿到的：[{ tag, parts: [{ text, mark, as }], gloss }]；标出来的乐器名用座位的编号作 mark' }
+  seats: { type: list, required: true, note: 乐队图上的几排座位，最前面的一排先写；通常取自书里的共用资料 }
+  cards: { type: map, required: true, note: 每个座位的说明卡，键是座位的编号；通常取自书里的共用资料 }
+  lines: { type: map, of: speech, required: true, note: 读题时说的话，键是 read.question、read.ask }
+  parts:
+    type: list
+    required: true
+    note: 一句话一部分，一部分一部分地讲
+    each:
+      kind:
+        type: { oneOf: [fact, pitch] }
+        required: true
+        note: fact 拿说明卡上的一行对句子的说法；pitch 在一排座位里比高低
+      tag: { type: text, required: true, note: 这句话的题号，例如 (a)，和句子条上的一样 }
+      marks: { type: list, required: true, note: 讲这句话时在句子上亮起的词（mark） }
+      take: { type: list, required: true, note: 放上乐队图的座位，各从句子上同名的词飞过去 }
+      card: { type: text, note: 弹出哪个座位的说明卡（fact） }
+      claim: { type: input, note: '贴到说明卡上的说法：{ field, text, holds }（fact）' }
+      order: { type: input, note: '乐队图上从高到低的箭头：{ from, to }（pitch）' }
+      compare: { type: list, note: 比高低时亮起的座位（pitch） }
+      options: { type: answer-input, required: true, note: 选项组件拿到的参数 }
+      answer: { type: answers, required: true, note: 算对的答案 }
+      lines: { type: map, of: speech, required: true }
+      conclusions: { type: map, of: conclusion, required: true }
+
+# Component placeholders: the interfaces each needs, a default component
+# where every item uses the same one, and where its inputs come from.
+# The question shows every sentence; the sentence shows the one a part
+# is about, larger. The map's words are the workflow's: a row runs from
+# high to low, the podium is the conductor's.
+controls:
+  close: { needs: [leave], component: close }
+  menu: { needs: [questions], component: question-menu, inputs: { units: $book.units, current: $item.name } }
+  segments: { needs: [parts], component: part-switch }
+  title:
+    needs: [title]
+    component: question-title
+    inputs: { no: $item.no, title: $title, text: $prompt, gloss: $prompt-gloss }
+    state: { open: false }
+  prev: { needs: [back], component: scene-prev }
+  narrator: { needs: [narrate], component: narration, inputs: { folder: $narration, buttons: [pause, rate] } }
+  next: { needs: [forward], component: scene-next }
+  replay: { needs: [restart], component: replay }
+  board: { needs: [conclude], uses: [positions], inputs: { items: $paths.conclusion } }
+  question: { needs: [point], inputs: { lines: $statements } }
+  sentence: { needs: [point, positions], inputs: { lines: $statements, only: $part.tag } }
+  map: { needs: [point, seat, positions], inputs: { rows: $seats, words: { from: 高, to: 低, podium: 指挥 } } }
+  card: { needs: [point, claim], inputs: { entries: $cards, entry: $part.card } }
+  answer: { needs: [answer, point], uses: [positions], inputs: $part.options }
+
+screens:
+  wide: { minWidth: 900, minAspect: 1.15 }
+  short: { maxHeight: 520, minAspect: 1.3 }
+  tall: { minWidth: 600 }
+
+layouts:
+  stage:
+    # The one control each region holds unless a scene says otherwise.
+    place:
+      parts: segments
+      title: title
+      board: board
+      prev: prev
+      narrator: narrator
+      next: next
+      replay: replay
+      menu: menu
+      close: close
+    # Region settings every variant shares; a variant may change them.
+    # Regions are painted in the order written here, each over those
+    # before it: the question text unfolding under the title over the
+    # stage, the question list over all.
+    # The middle is a container: the sentence, then the map or the card,
+    # then the answer in a column, each drawn at its own region's width
+    # and all scaled by one factor. The map stands under the sentence so
+    # a name flies down from where the sentence says it to its seat. The
+    # card takes the map's place rather than standing under it: a map and
+    # a card together leave both too small to read, and the seat has been
+    # put on the board as the card comes. The dock and the exits are
+    # containers that are not scaled: one region per button. The board
+    # shows nothing until a part starts on its first conclusion.
+    regions:
+      parts: { align: start }
+      board: { fit: fill }
+      main: { regions: [lead, aid, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.6], overflow: wheel }
+      title: { align: center }
+      dock: { regions: [prev, narrator, next, replay], flow: row, grow: narrator, maxWidth: 1100 }
+      exits: { regions: [menu, close], flow: row, align: end }
+    # Grid tracks are CSS track sizes; one with a comma is quoted. A track
+    # written { share: region } shares the width (or height) with the
+    # other shared tracks in proportion to that region's own width (or
+    # height), and has none while the region shows nothing.
+    variants:
+      # A computer: the board and the middle share the width by their own
+      # widths, 240 to 760; while the board shows nothing the middle has
+      # all of it. The top row is one container across both.
+      - when: wide
+        columns: [{ share: board }, { share: main }]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - top   top
+          - board main
+          - dock  dock
+        regions:
+          top: { regions: [parts, title, menu, close], flow: row, grow: title }
+          board: { fit: none, valign: start, width: 240 }
+      # A phone on its side: the board down the left, the middle beside it.
+      - when: short
+        columns: [230px, 'minmax(0, 1fr)', auto]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - board main  main
+          - dock  dock  dock
+        regions:
+          main: { zoom: [0.5, 1.2] }
+      # A tablet upright: the board is a row across the top, there only
+      # while it holds something.
+      - when: tall
+        columns: [auto, 'minmax(0, 1fr)', auto]
+        rows: [auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - board board board
+          - main  main  main
+          - dock  dock  dock
+      # A phone upright: as on a tablet.
+      - columns: ['minmax(0, 1fr)', auto]
+        rows: [auto, auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - title exits
+          - parts parts
+          - board board
+          - main  main
+          - dock  dock
+        regions:
+          title: { align: start }
+          main: { width: 420, zoom: [0.6, 1.2] }
+
+# A scene that works something out first shows on the board the blank of
+# the conclusion it works toward (conclude.expect); it is put up as the
+# child leaves the scene (`leave`). Where the conclusion is the answer the
+# child has just given, it goes up right after the answer is settled. A
+# step whose value a part does not give is left out, and a control whose
+# inputs a part does not give is not on the stage. Where the middle has
+# become a wheel, it turns to the control a step acts on last.
+scenes:
+  read:
+    title: 读题
+    layout: stage
+    place: { lead: question, aid: map }
+    steps:
+      - do: { control: narrator, call: narrate.say, with: $lines.read.question, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $lines.read.ask, wait: true }
+
+  # Where the instrument sits: the sentence's words light, then each
+  # instrument it names flies from its name in the sentence to its seat,
+  # and the seat's row lights with its name.
+  place:
+    title: 放上乐队图
+    layout: stage
+    place: { lead: sentence, aid: map }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.place }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.place.look, wait: true }
+          - do: { control: sentence, call: point.highlight, with: $part.marks }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.place.seat, wait: true }
+          - do: { control: map, call: seat.take, with: $part.take, from: { control: sentence, item: $part.take }, wait: true }
+      - do: { control: map, call: point.highlight, with: $part.take }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.place, from: map, wait: true }
+
+  # What the card says: the instrument's card comes up in the map's
+  # place, the row the sentence is about lights, and what the sentence
+  # says is pinned beside it, ticked when it holds and struck out when
+  # not.
+  check:
+    title: 看说明卡
+    layout: stage
+    place: { lead: sentence, aid: card }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.check }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.check.card, wait: true }
+          - do: { control: card, call: point.highlight, with: $part.claim.field }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.check.verdict, wait: true }
+          - do: { control: card, call: claim.check, with: $part.claim, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.check, from: card, wait: true }
+
+  # Which is higher: an arrow runs along the row from its high end to its
+  # low end, then the seats compared stand out.
+  compare:
+    title: 比高低
+    layout: stage
+    place: { lead: sentence, aid: map }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.compare }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.compare.order, wait: true }
+          - do: { control: map, call: seat.order, with: $part.order, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.compare.verdict, wait: true }
+          - do: { control: map, call: point.spotlight, with: $part.compare }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.compare, from: map, wait: true }
+
+  # The choice, with the map back under the sentence: the seat is what a
+  # hint points to.
+  choose:
+    title: 选出来
+    layout: stage
+    place: { lead: sentence, aid: map, answer: answer }
+    forward: done
+    steps:
+      - do: { control: map, call: point.spotlight, with: null }
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.answer }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.choose.ask, wait: true }
+      - await:
+          control: answer
+          event: answer.given
+          accept: $part.answer
+          right:
+            - do: { control: narrator, call: narrate.say, with: $part.lines.choose.right, wait: true }
+          wrong:
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.choose.hint, wait: true }
+              then: retry
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.choose.demo, wait: true }
+              then: show
+      - do: { control: board, call: conclude.push, with: $part.conclusions.answer, from: answer, wait: true }
+      # The answer, once on the board, folds the options away into it.
+      - exit: answer
+        motion: { kind: fly, to: { control: board, item: $part.conclusions.answer } }
+
+# The order of the scenes. Reading the question first; then each
+# sentence in turn, one segment each, the board cleared and every seat
+# emptied as its part begins: the instruments placed, then the card or
+# the row's order, then the choice.
+sequence:
+  - scene: read
+    segment: 读题
+  - for: $parts
+    as: part
+    segment: $part.tag
+    start:
+      - do: { control: board, call: conclude.set, with: [] }
+      - do: { control: map, call: seat.clear }
+    sequence:
+      - place
+      - { scene: check, when: { $part.kind: fact } }
+      - { scene: compare, when: { $part.kind: pitch } }
+      - choose

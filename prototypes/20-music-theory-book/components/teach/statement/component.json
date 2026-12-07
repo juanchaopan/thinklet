@@ -1,0 +1,13 @@
+{
+  "needs": [
+    "sound",
+    "font-cormorant-garamond"
+  ],
+  "scripts": [
+    "statement.js",
+    "interface.js"
+  ],
+  "styles": [
+    "statement.css"
+  ]
+}

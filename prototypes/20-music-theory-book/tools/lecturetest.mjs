@@ -90,6 +90,7 @@ const SCRIPTS = {
   'chord-inversions': { turns: [['IVa'], ['IIb'], ['Ic']], wrong: false, back: 3, tap: 6, skip: null, fold: true, menu: 2 },
   'term-meanings': { turns: [['dying'], ['lively'], ['held']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2, needs: ['sound', 'stage-glass', 'font-cormorant-garamond'] },
   'written-ornaments': { turns: [['turn'], ['lower']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
+  'orchestra-instruments': { turns: [['F'], ['T', 'T', 'F'], ['T'], ['T'], ['T']], wrong: true, back: 3, tap: 5, skip: null, fold: true, menu: 2, needs: ['sound', 'stage-glass', 'font-cormorant-garamond'] },
   'count-demo': { turns: [['5', '4'], ['6']], wrong: true, back: null, tap: null, skip: '读题', fold: false, menu: 1 }
 };
 
