@@ -1,0 +1,13 @@
+{
+  "needs": [
+    "sound",
+    "font-cormorant-garamond"
+  ],
+  "scripts": [
+    "word-card.js",
+    "interface.js"
+  ],
+  "styles": [
+    "word-card.css"
+  ]
+}

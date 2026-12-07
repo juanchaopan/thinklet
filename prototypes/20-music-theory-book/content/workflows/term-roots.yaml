@@ -1,0 +1,281 @@
+summary: >-
+  拆词认义：谱上的术语是意大利语、德语或法语的词。先看拼写认出是哪种语言，特别是词尾；再把词拆成词根和词尾，
+  一段一段说出意思，合起来就是术语的意思；拆不开的，找它在另一种语言里的亲戚（法语的 retenu 和意大利语的
+  ritenuto），亲戚的意思就是它的意思。然后一项一项地对选项，不对的划掉，最后选出来。
+  一道题先读题，再一个术语一个术语地讲；每一部分的种类决定它走哪几幕。
+
+# Formal parameters: what an item using this workflow passes in.
+params:
+  title: { type: text, required: true, note: 题目的标题，几个字 }
+  prompt: { type: text, note: 题干 }
+  prompt-gloss: { type: text, note: 原卷上题干的英文 }
+  narration: { type: folder, required: true, note: 这道题的录音文件夹 }
+  words:
+    type: list
+    required: true
+    note: 题目里的几个术语，读题时并排在台上，讲到哪一部分就把那一个移到前面
+    each:
+      id: { type: text, required: true, note: 部分用这个编号指它 }
+      tag: { type: text, note: 标号，例如 (a) }
+      text: { type: text, required: true, note: 术语的原文 }
+      parts: { type: list, note: '拆开的几段：[{ text, from, gloss }]，连起来就是原文；对亲戚词时按亲戚词的几段拆' }
+      kin: { type: map, note: '它的亲戚词：{ parts: [和上面一一对应的几段], note: 一句说明 }' }
+  lines: { type: map, of: speech, required: true, note: 读题时说的话，键是 read.question、read.ask }
+  parts:
+    type: list
+    required: true
+    note: 一个术语一部分，一部分一部分地讲
+    each:
+      kind:
+        type: { oneOf: [term] }
+        required: true
+        note: term 从几个释义里选出一个术语的意思
+      tag: { type: text, required: true, note: 这一部分的标号，和术语的一样 }
+      word: { type: text, required: true, note: 讲的是哪个术语（words 里的编号） }
+      card: { type: input, note: 认语言时在术语下面出现的说明卡：几种语言怎么认 }
+      card-at: { type: list, note: 说明卡上亮起的那一行 }
+      spell: { type: list, required: true, note: '认语言时术语上亮起的字母：[{ id, at }]，at 不写就亮整个词' }
+      stamp: { type: map, required: true, note: '认出语言后盖的章：{ 编号: 语言 }' }
+      split: { type: text, note: 拆开的术语的编号；拆词的部分写它 }
+      kin: { type: text, note: 对亲戚词的术语的编号；找亲戚的部分写它 }
+      options: { type: answer-input, required: true, note: 选项组件拿到的参数 }
+      items:
+        type: list
+        required: true
+        note: 选项，一项一项地对
+        each:
+          id: { type: text, required: true }
+          fits: { type: boolean, required: true, note: 这一项对不对 }
+          lines: { type: map, of: speech, required: true }
+      answer: { type: answers, required: true, note: 算对的答案 }
+      lines: { type: map, of: speech, required: true }
+      conclusions: { type: map, of: conclusion, required: true }
+
+# Component placeholders: the interfaces each needs, a default component
+# where every item uses the same one, and where its inputs come from.
+controls:
+  close: { needs: [leave], component: close }
+  menu: { needs: [questions], component: question-menu, inputs: { units: $book.units, current: $item.name } }
+  segments: { needs: [parts], component: part-switch }
+  title:
+    needs: [title]
+    component: question-title
+    inputs: { no: $item.no, title: $title, text: $prompt, gloss: $prompt-gloss }
+    state: { open: false }
+  prev: { needs: [back], component: scene-prev }
+  narrator: { needs: [narrate], component: narration, inputs: { folder: $narration, buttons: [pause, rate] } }
+  next: { needs: [forward], component: scene-next }
+  replay: { needs: [restart], component: replay }
+  board: { needs: [conclude], uses: [positions], inputs: { items: $paths.conclusion } }
+  words: { needs: [point, word], inputs: { words: $words } }
+  card: { needs: [point], inputs: $part.card }
+  answer: { needs: [answer, point], uses: [strike, positions], inputs: $part.options }
+
+screens:
+  wide: { minWidth: 900, minAspect: 1.15 }
+  short: { maxHeight: 520, minAspect: 1.3 }
+  tall: { minWidth: 600 }
+
+layouts:
+  stage:
+    # The one control each region holds unless a scene says otherwise.
+    place:
+      parts: segments
+      title: title
+      board: board
+      prev: prev
+      narrator: narrator
+      next: next
+      replay: replay
+      menu: menu
+      close: close
+    # Region settings every variant shares; a variant may change them.
+    # Regions are painted in the order written here, each over those
+    # before it: the question text unfolding under the title over the
+    # stage, the question list over all.
+    # The middle is a container: the words, the card on how to tell the
+    # languages apart and the answer in a column, each drawn at its own
+    # region's width and all scaled by one factor. The card stands under
+    # the word rather than over it, because the child reads the word's
+    # spelling against the card. The dock and the exits are containers
+    # that are not scaled: one region per button. The board shows nothing
+    # until a part starts on its first conclusion.
+    regions:
+      parts: { align: start }
+      board: { fit: fill }
+      main: { regions: [lead, aid, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.6], overflow: wheel }
+      title: { align: center }
+      dock: { regions: [prev, narrator, next, replay], flow: row, grow: narrator, maxWidth: 1100 }
+      exits: { regions: [menu, close], flow: row, align: end }
+    # Grid tracks are CSS track sizes; one with a comma is quoted. A track
+    # written { share: region } shares the width (or height) with the
+    # other shared tracks in proportion to that region's own width (or
+    # height), and has none while the region shows nothing.
+    variants:
+      # A computer: the board and the middle share the width by their own
+      # widths, 240 to 760; while the board shows nothing the middle has
+      # all of it. The top row is one container across both.
+      - when: wide
+        columns: [{ share: board }, { share: main }]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - top   top
+          - board main
+          - dock  dock
+        regions:
+          top: { regions: [parts, title, menu, close], flow: row, grow: title }
+          board: { fit: none, valign: start, width: 240 }
+      # A phone on its side: the board down the left, the middle beside it.
+      - when: short
+        columns: [230px, 'minmax(0, 1fr)', auto]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - board main  main
+          - dock  dock  dock
+        regions:
+          main: { zoom: [0.5, 1.2] }
+      # A tablet upright: the board is a row across the top, there only
+      # while it holds something.
+      - when: tall
+        columns: [auto, 'minmax(0, 1fr)', auto]
+        rows: [auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - board board board
+          - main  main  main
+          - dock  dock  dock
+      # A phone upright: as on a tablet.
+      - columns: ['minmax(0, 1fr)', auto]
+        rows: [auto, auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - title exits
+          - parts parts
+          - board board
+          - main  main
+          - dock  dock
+        regions:
+          title: { align: start }
+          main: { width: 420, zoom: [0.6, 1.2] }
+
+# A scene that works something out first shows on the board the blank of
+# the conclusion it works toward (conclude.expect); it is put up as the
+# child leaves the scene (`leave`). Where the conclusion is the answer the
+# child has just given, it goes up right after the answer is settled. A
+# step whose value a part does not give is left out. Where the middle has
+# become a wheel, it turns to the control a step acts on last.
+scenes:
+  read:
+    title: 读题
+    layout: stage
+    place: { lead: words }
+    steps:
+      - do: { control: words, call: point.spotlight, with: null }
+      - do: { control: narrator, call: narrate.say, with: $lines.read.question, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $lines.read.ask, wait: true }
+
+  # Which language: the word comes forward, its ending lit; the card
+  # under it says how each language is spelt, the row that fits lit; the
+  # language is stamped on the word.
+  lang:
+    title: 认语言
+    layout: stage
+    place: { lead: words, aid: card }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.lang }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.lang.look, wait: true }
+          - do: { control: words, call: point.spotlight, with: $part.word }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.lang.card, wait: true }
+          - do: { control: card, call: point.highlight, with: $part.card-at }
+          - do: { control: words, call: point.highlight, with: $part.spell }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.lang.verdict, wait: true }
+          - do: { control: words, call: point.label, with: $part.stamp }
+    leave:
+      - do: { control: words, call: point.highlight, with: [] }
+      - do: { control: board, call: conclude.push, with: $part.conclusions.lang, from: words, wait: true }
+
+  # What the word means: cut into its parts, each part's source and
+  # meaning written in; or set against its kin word, part under part.
+  roots:
+    title: 拆词
+    layout: stage
+    place: { lead: words }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.roots }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.roots.look, wait: true }
+          - do: { control: words, call: point.spotlight, with: $part.word }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.roots.split, wait: true }
+          - do: { control: words, call: word.split, with: $part.split, wait: true }
+          - do: { control: words, call: word.kin, with: $part.kin, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.roots.verdict, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.roots, from: words, wait: true }
+
+  # One option ($entry) set against the meaning worked out; one that does
+  # not fit is ruled out. The option is lit last, so a middle turned into
+  # a wheel turns to it.
+  each-item:
+    title: 一项一项地对
+    layout: stage
+    place: { lead: words, answer: answer }
+    steps:
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $entry.lines.item.look, wait: true }
+          - do: { control: answer, call: point.spotlight, with: $entry.id }
+      - do: { control: narrator, call: narrate.say, with: $entry.lines.item.verdict, wait: true }
+      - when: { $entry.fits: false }
+        do: { control: answer, call: strike, with: $entry.id, wait: true }
+
+  choose:
+    title: 选出来
+    layout: stage
+    place: { lead: words, answer: answer }
+    forward: done
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.answer }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.choose.ask, wait: true }
+          - do: { control: answer, call: point.spotlight, with: null }
+      - await:
+          control: answer
+          event: answer.given
+          accept: $part.answer
+          right:
+            - do: { control: narrator, call: narrate.say, with: $part.lines.choose.right, wait: true }
+          wrong:
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.choose.hint, wait: true }
+              then: retry
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.choose.demo, wait: true }
+              then: show
+      - do: { control: board, call: conclude.push, with: $part.conclusions.answer, from: answer, wait: true }
+      # The answer, once on the board, folds the options away into it.
+      - exit: answer
+        motion: { kind: fly, to: { control: board, item: $part.conclusions.answer } }
+
+# The order of the scenes. Reading the question first; then each word in
+# turn, one segment each, the board cleared as its part begins: which
+# language, what its parts (or its kin) mean, the options one by one, the
+# choice.
+sequence:
+  - scene: read
+    segment: 读题
+  - for: $parts
+    as: part
+    segment: $part.tag
+    start:
+      - do: { control: board, call: conclude.set, with: [] }
+    sequence:
+      - { scene: lang, when: { $part.kind: term } }
+      - { scene: roots, when: { $part.kind: term } }
+      - for: $part.items
+        as: entry
+        when: { $part.kind: term }
+        sequence: [each-item]
+      - { scene: choose, when: { $part.kind: term } }

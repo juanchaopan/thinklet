@@ -3,31 +3,31 @@
 // (wrong answers first where the script says so), goes back a scene once,
 // taps a conclusion on the board once, skips one scene before it ends,
 // and tries to tick an option before being asked. Checks:
-// the components were loaded by their manifests with what they need,
-// the score library and the fonts among them, and nothing came from
-// another site; the question was read first with its text folded under
-// the title; the question menu lists the book unit by unit (each unit's
-// heading, its lecture and its practices, or the line that its practices
-// are not done yet), marks the current question, opens over what lies
-// under it (every row, scrolled into the list's view, can be touched),
-// stays open while the stage replays the scene, and closes on Esc; going
-// back and tapping a conclusion replayed an earlier scene, and the tapped
-// conclusion is the blank again there; while the child is asked in a
-// scene not answered before, 下一幕 and the later segments cannot be
-// pressed but going back can (a scene answered before and replayed may
-// be left); the skip went on; wrong attempts gave a retry and then the
-// demonstration; conclusions flew to the board and something folded into
-// the board; a scene's leave steps ran only once 下一幕 was pressed, and
-// what they put on the board was not there while the scene waited; a
-// conclusion put up as a scene was left had stood on the board as its
-// blank while the scene ran, and filled it; the board takes no room while
-// it holds nothing, and otherwise shows what it holds: where it is given
-// a view, as a list as long as they are while they fit and the whole view
-// as a wheel when not, and covering its place otherwise; every slip
-// standing inside the board is drawn, and only slips a wheel has turned
-// past the board's edges are not; the question menu and close sit
-// together at the top right; at the end 下一幕 is gone and replay has
-// come; no errors.
+// the components were loaded by their manifests with what they need
+// (the score library and the fonts among them, or the list the item's
+// script gives), and nothing came from another site; the question was
+// read first with its text folded under the title; the question menu
+// lists the book unit by unit (each unit's heading, its lecture and its
+// practices, or the line that its practices are not done yet), marks the
+// current question, opens over what lies under it (every row, scrolled
+// into the list's view, can be touched), stays open while the stage
+// replays the scene, and closes on Esc; going back and tapping a
+// conclusion replayed an earlier scene, and the tapped conclusion is the
+// blank again there; while the child is asked in a scene not answered
+// before, 下一幕 and the later segments cannot be pressed but going back
+// can (a scene answered before and replayed may be left); the skip went
+// on; wrong attempts gave a retry and then the demonstration; conclusions
+// flew to the board and something folded into the board; a scene's leave
+// steps ran only once 下一幕 was pressed, and what they put on the board
+// was not there while the scene waited; a conclusion put up as a scene
+// was left had stood on the board as its blank while the scene ran, and
+// filled it; the board takes no room while it holds nothing, and
+// otherwise shows what it holds: where it is given a view, as a list as
+// long as they are while they fit and the whole view as a wheel when
+// not, and covering its place otherwise; every slip standing inside the
+// board is drawn, and only slips a wheel has turned past the board's
+// edges are not; the question menu and close sit together at the top
+// right; at the end 下一幕 is gone and replay has come; no errors.
 // At every stop it checks the screen is a film frame (nothing scrolls;
 // every control on stage inside its region; in a region turned into a
 // wheel, the one in focus; the regions painted in the order the layout
@@ -56,6 +56,8 @@ const HEIGHT = Number(h) || (Number(width) < 600 ? 844 : 900);
 
 const NEXT = '[data-ctl="next"] button', PREV = '[data-ctl="prev"] button', REPLAY = '[data-ctl="replay"] button';
 const MENU = '[data-ctl="menu"] .st-qm-btn';
+// What every lecture with a score loads; a script whose question has no
+// score gives its own list (`needs`).
 const NEEDED = ['sound', 'piano', 'stage-glass', 'abcjs', 'font-cormorant-garamond'];
 const PUSH = 'conclude.push';
 const ANSWERING = ['answer', 'boxes'];
@@ -86,6 +88,7 @@ const SCRIPTS = {
   'cadence-chords': { turns: [['I'], ['II', 'IV'], ['II'], ['V'], ['I']], wrong: true, back: 3, tap: 6, skip: null, fold: false, menu: 2 },
   'cadence-names': { turns: [['perfect', 'imperfect'], ['imperfect']], wrong: true, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
   'chord-inversions': { turns: [['IVa'], ['IIb'], ['Ic']], wrong: false, back: 3, tap: 6, skip: null, fold: true, menu: 2 },
+  'term-meanings': { turns: [['dying'], ['lively'], ['held']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2, needs: ['sound', 'stage-glass', 'font-cormorant-garamond'] },
   'count-demo': { turns: [['5', '4'], ['6']], wrong: true, back: null, tap: null, skip: '读题', fold: false, menu: 1 }
 };
 
@@ -269,12 +272,12 @@ async function answer(page, script, box, value) {
 async function runOne(name) {
   const { page, errors, close } = await openLecture('lecture.html', width, HEIGHT);
   const fails = [];
-  const loaded = await page.evaluate(() => LessonComponents.ids());
-  NEEDED.forEach((n) => { if (!loaded.includes(n)) fails.push(`component ${n} was not loaded with the components that need it`); });
+  const script = SCRIPTS[name];
   await page.evaluate((n) => window.lxRun(n), name);
   await page.waitForTimeout(300);
+  const loaded = await page.evaluate(() => LessonComponents.ids());
+  (script.needs || NEEDED).forEach((n) => { if (!loaded.includes(n)) fails.push(`component ${n} was not loaded with the components that need it`); });
   await page.evaluate(() => window.lxEngine.bar.call('narrate.rate', 1.4));
-  const script = SCRIPTS[name];
   let stops = 0, wentBack = false, tapped = false, skipped = false, triedEarly = false, waitsSeen = 0, attempt = 0, turn = 0, minScale = 9, screen = '', titleChecked = false, gateChecked = false, wheelStops = 0, menuChecked = false, landedLate = 0, filled = 0, blankStops = 0;
   const stages = new Set(), boards = new Set(), triedBox = {};
   const tr = () => page.evaluate(() => window.lxTrace.map((x) => x.kind + '|' + x.text));

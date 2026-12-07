@@ -1,0 +1,208 @@
+<title>词卡组件</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a lit stage holds the word card component (outlined with a dashed boundary); under it a plain "workflow simulator" panel sends the card the commands a workflow would and logs the events the card emits; then the card given less room than it needs, and the interface table. The component's own look and fonts come with it (its component.json); this page sets the theme's constants it draws with. */
+:root {
+  --canvas: #f7f4ef;
+  --surface: #ffffff;
+  --line: #ebe6dc;
+  --line-strong: #d9d3c7;
+  --ink: #161a2b;
+  --ink-soft: #4b5168;
+  --ink-muted: #6a6e7e;
+  --violet: #6d3cf0;
+  --boundary: #2f6bff;
+  --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --stage: radial-gradient(70% 60% at 18% 8%, rgba(255, 196, 150, .55), transparent 70%), radial-gradient(60% 55% at 88% 12%, rgba(196, 176, 255, .45), transparent 70%), radial-gradient(90% 70% at 50% 110%, rgba(255, 226, 190, .7), transparent 70%), #f6efe4;
+  --stage-ink: #2a2118;
+  --vignette: rgba(80, 52, 24, .14);
+  color-scheme: light;
+}
+body { background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.6; margin: 0; }
+.wrap { max-width: 960px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+h1 { font-size: 30px; font-weight: 800; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; font-weight: 800; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--ink-soft); max-width: 68ch; }
+.tagline { justify-self: start; font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 3px 10px; border-radius: 999px; background: #efe8ff; color: #4b23c9; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.panel .what { color: var(--ink-soft); font-size: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---------- Stage (owned by the player, not by the card) ---------- */
+/* Its one column is as wide as the stage, never as wide as what it holds, so the card is given the stage's width and fits itself into it. */
+.stage { position: relative; overflow: hidden; border-radius: 28px; background: var(--stage); padding: clamp(16px, 4vw, 40px) clamp(10px, 3vw, 32px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; isolation: isolate; }
+.stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 140px 20px var(--vignette); border-radius: inherit; z-index: 0; }
+.stage > * { position: relative; z-index: 1; }
+.stage-head { color: var(--stage-ink); font-size: clamp(17px, 2.4vw, 22px); font-weight: 800; }
+.narrow-box { width: 360px; max-width: 100%; margin: 0 auto; outline: 1px dotted #b9a98f; outline-offset: 4px; }
+
+/* Dashed outline that marks exactly what the component is on this demo page. */
+body[data-boundary="on"] .tl-wc { outline: 1.5px dashed var(--boundary); outline-offset: 6px; border-radius: 10px; }
+body[data-boundary="on"] .tl-wc::before { content: "词卡组件"; position: absolute; top: -18px; left: 10px; z-index: 8; font: 700 11px/1 var(--font); color: #fff; background: var(--boundary); padding: 3px 6px; border-radius: 6px; white-space: nowrap; }
+
+/* ---------- Workflow simulator (not part of the component) ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+button.chip { font: inherit; font-size: 14px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; transition: background-color .1s, transform .1s; }
+button.chip:hover { background: #f4f0fb; }
+button.chip:active { transform: scale(.97); }
+button.chip[aria-pressed="true"] { background: #f4f0fb; border-color: var(--violet); color: var(--violet); font-weight: 700; }
+button.chip:focus { outline: none; }
+button.chip:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+.chip-group { display: grid; gap: 6px; }
+.chip-group > span { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.log { font: 13px/1.6 var(--mono); background: #f4f0fb; color: #2b2452; border: 1px solid #e2d9fb; border-radius: 14px; padding: 12px 14px; min-height: 72px; max-height: 160px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.log .t { color: #8a80b8; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-muted); font-weight: 700; white-space: nowrap; }
+td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; border-radius: 6px; }
+.tablebox { overflow-x: auto; }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:10px">
+    <span class="tagline">讲题工具 · teach 类 · 任何学科都用得上</span>
+    <h1>词卡</h1>
+    <p class="lede">讲一个外语词是怎么来的时用：认出是哪种语言，拆成词根和词尾，或者对上它在另一种语言里的“亲戚”。蓝色虚线框住的是一个词卡组件：一排带纹理和折角的卡片，一个词一张，左上角是标号，中间是斜体的大字。拆开时字母在切口处滑开，中间出现一道虚线，每一段上面写出它从哪个词来，下面画一个括号写它的意思；对亲戚词时，亲戚词一段一段写在下面，和这个词的每一段对齐，不一样的那几段是紫色的，最下面一行写说明。认出语言后，标号旁边盖一个紫色的章。卡片的高度从一开始就留够了，拆开前后不变。颜色全部取自主题常量，这一页用的是 etude 主题。框外面的暖光背景、问句、下面的按钮都不属于它。</p>
+    <div class="toolbar"><button class="chip" type="button" id="toggle-boundary" aria-pressed="true">显示组件边界</button></div>
+  </header>
+
+  <section class="stage" aria-label="题目画面">
+    <p class="stage-head">这三个术语是什么意思？</p>
+    <div id="main"></div>
+  </section>
+
+  <section class="panel">
+    <h2>模拟流程：发给词卡的指令</h2>
+    <p class="what">这些按钮不属于组件，是在模拟流程一步一步发给词卡的指令；记录框列出词卡发出的事件（点一张卡，报告点到哪个词的哪一段）。“只看”把一张卡移到前面，别的卡折起来；“三张都显示”再展开。“直接摆成讲完的样子”模拟回到一幕时引擎把状态一下子摆回去，不播动画。</p>
+    <div class="chip-group"><span>看哪一张</span><div class="chips">
+      <button class="chip" type="button" data-cmd="all">三张都显示</button>
+      <button class="chip" type="button" data-cmd="spotA">只看 (a)</button>
+      <button class="chip" type="button" data-cmd="spotB">只看 (b)</button>
+      <button class="chip" type="button" data-cmd="spotC">只看 (c)</button>
+    </div></div>
+    <div class="chip-group"><span>认语言</span><div class="chips">
+      <button class="chip" type="button" data-cmd="litA">亮起 -endo</button>
+      <button class="chip" type="button" data-cmd="litB">亮起 -haft</button>
+      <button class="chip" type="button" data-cmd="litC">亮起 retenu</button>
+      <button class="chip" type="button" data-cmd="stampA">盖章：意大利语</button>
+      <button class="chip" type="button" data-cmd="stampB">盖章：德语</button>
+      <button class="chip" type="button" data-cmd="stampC">盖章：法语</button>
+    </div></div>
+    <div class="chip-group"><span>拆词</span><div class="chips">
+      <button class="chip" type="button" data-cmd="splitA">拆开 morendo</button>
+      <button class="chip" type="button" data-cmd="splitB">拆开 lebhaft</button>
+      <button class="chip" type="button" data-cmd="kinC">retenu 对亲戚词</button>
+    </div></div>
+    <div class="chip-group"><span>其他</span><div class="chips">
+      <button class="chip" type="button" data-cmd="unlit">熄灭</button>
+      <button class="chip" type="button" data-cmd="clear">清除</button>
+      <button class="chip" type="button" data-cmd="restore">直接摆成讲完的样子</button>
+    </div></div>
+    <div class="log" id="log" aria-live="polite" aria-label="词卡发出的事件"></div>
+  </section>
+
+  <section class="panel">
+    <h2>放不下时</h2>
+    <p class="what">排法只给它 360 像素宽（点线框，屏幕更窄时就是屏幕的宽）：词卡按一个比例整体缩小，字、括号、切口和卡片的内边距一起变小。比例按显示着的词都拆开时的宽度算，所以拆开时不会撑出框；只看一张时，其余两张折起来，这一张按它自己的宽度放大，大小平滑地变过去。比例最小到一半，再小字就看不清了；到了一半还排不下，卡片折到下一行。上面的按钮也会发给这一份。</p>
+    <div class="stage"><div class="narrow-box" id="narrow"></div></div>
+  </section>
+
+  <section class="panel">
+    <h2>它的接口（低耦合）</h2>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>方向</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>输入</td><td><code>words</code>：一组词，每个词有编号、标号（(a)）、原文，和它的几段：每段是字母、从哪个词来（<code>from</code>）、意思（<code>gloss</code>）；可以带一个亲戚词（<code>kin</code>）：它的几段，和这个词的几段一一对应，加一句说明。几段连起来就是原文；只是空格的一段没有括号。</td></tr>
+          <tr><td>外观</td><td>卡纸的纹理、折角、斜体大字、字母下面紫色的亮线、紫色的章、切口的虚线、墨色的括号和意思，都由词卡自己画；颜色全部是主题常量（<code>--th-paper-a</code>、<code>--th-ink</code>、<code>--th-accent</code> 等）。拉丁字母用 Cormorant Garamond，汉字用宋体。</td></tr>
+          <tr><td>接口</td><td><code>point.spotlight 编号</code> 一张卡移到前面，别的折起来（<code>null</code> 全显示）；<code>point.highlight [{id, at}]</code> 亮起一个词里的几个字母（词尾按最后一次出现算）；<code>point.label {编号: 文字}</code> 盖章；<code>point.clear</code>；<code>word.split 编号</code> 拆开：字母滑开，再一段一段写出来源和意思，写完才算完；<code>word.kin 编号</code> 按亲戚词的几段拆开，把亲戚词一段一段写在下面，再写说明。跳过一幕时一下子画成写完的样子。</td></tr>
+          <tr><td>事件</td><td><code>point.tap {item, part}</code>：点到哪个词、哪一段。</td></tr>
+          <tr><td>状态</td><td>哪张在前面、亮着哪些字母、盖了哪些章、哪些词拆开了、哪些词对了亲戚词；回到一幕或重画时一下子摆回去。</td></tr>
+          <tr><td>依赖</td><td><code>sound</code>（按下的点击声）、<code>font-cormorant-garamond</code>。不知道选项、结论板和别的组件；词怎么拆、意思是什么由题目给。</td></tr>
+          <tr><td>放不下时</td><td>所有尺寸都是原样乘一个比例：取能让显示着的卡片在全部拆开后仍然排进宽度的最大比例（不超过 1），比例变化时平滑过渡；最小到一半，还排不下的卡片折到下一行。<code>fit({width, height})</code> 给的地方更小时再缩小；<code>fit(null)</code> 还原。台子把它整体放大或缩小时，宽度按它自己的像素量，不受影响。卡片矮，不需要滑动。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<script src="../../../engine/vendor/js-yaml.js"></script>
+<script src="../../../engine/registry.js"></script>
+<script src="../../../engine/theme.js"></script>
+<script src="../../../engine/loading.js"></script>
+<script>
+/* ============================================================
+   Assembly: this page plays the role of the player and the question
+   file. Behind the loading screen it loads the word card with what its
+   component.json needs and sets the theme's constants on the page; on
+   开始 it builds two copies (full room and 360 pixels wide), wires their
+   events to a log and sends both the commands of the buttons.
+   ============================================================ */
+(function () {
+  var THEME = '../../../content/themes/etude.yaml';
+  var COMPONENT = 'word-card';
+  PlayerLoading.need(function (progress) {
+    var theme = ThemeConstants.load(THEME).then(function (t) { ThemeConstants.apply(document.documentElement, t); });
+    var parts = LessonComponents.load([COMPONENT], '../../').then(function () { return LessonComponents.preload([COMPONENT], progress); });
+    return Promise.all([theme, parts]);
+  });
+  PlayerLoading.onStart(start);
+
+  var input = { words: [
+    { id: 'a', tag: '(a)', text: 'morendo', parts: [{ text: 'mor', from: 'morire', gloss: '消逝' }, { text: 'endo', gloss: '渐渐' }] },
+    { id: 'b', tag: '(b)', text: 'lebhaft', parts: [{ text: 'leb', from: 'leben', gloss: '活着' }, { text: 'haft', gloss: '……的样子' }] },
+    { id: 'c', tag: '(c)', text: 'retenu', parts: [{ text: 're' }, { text: 'ten' }, { text: 'u' }], kin: { parts: ['ri', 'ten', 'uto'], note: '意大利语 ritenuto：收住，放慢' } }
+  ] };
+  var COMMANDS = {
+    all: ['point.spotlight', null], spotA: ['point.spotlight', 'a'], spotB: ['point.spotlight', 'b'], spotC: ['point.spotlight', 'c'],
+    litA: ['point.highlight', [{ id: 'a', at: 'endo' }]], litB: ['point.highlight', [{ id: 'b', at: 'haft' }]], litC: ['point.highlight', [{ id: 'c' }]],
+    stampA: ['point.label', { a: '意大利语' }], stampB: ['point.label', { b: '德语' }], stampC: ['point.label', { c: '法语' }],
+    splitA: ['word.split', 'a'], splitB: ['word.split', 'b'], kinC: ['word.kin', 'c'],
+    unlit: ['point.highlight', []], clear: ['clear'], restore: ['restore']
+  };
+  var DONE = { spot: null, lit: [], labels: { a: '意大利语', b: '德语', c: '法语' }, cut: ['a', 'b'], kins: ['c'] };
+
+  document.body.setAttribute('data-boundary', 'on');
+  window.tlEvents = [];
+  var logEl = document.getElementById('log');
+  var t0 = performance.now();
+  function log(text) {
+    var line = document.createElement('div');
+    line.innerHTML = '<span class="t">' + ((performance.now() - t0) / 1000).toFixed(1) + 's</span> ' + text.replace(/</g, '&lt;');
+    logEl.appendChild(line); logEl.scrollTop = logEl.scrollHeight;
+  }
+  var boundaryBtn = document.getElementById('toggle-boundary');
+  boundaryBtn.addEventListener('click', function () {
+    var on = document.body.getAttribute('data-boundary') !== 'on';
+    document.body.setAttribute('data-boundary', on ? 'on' : 'off');
+    boundaryBtn.setAttribute('aria-pressed', String(on));
+  });
+
+  function start() {
+    var def = LessonComponents.get(COMPONENT);
+    var cards = [
+      def.create(document.getElementById('main'), input),
+      def.create(document.getElementById('narrow'), input)
+    ];
+    var narrow = document.getElementById('narrow');
+    cards[1].fit({ width: narrow.clientWidth, height: 400 });
+    cards.forEach(function (c, i) {
+      c.on(function (ev) { window.tlEvents.push(ev); log((i ? '[窄] ' : '') + ev.name + ' ' + JSON.stringify({ item: ev.item, part: ev.part })); });
+    });
+    window.demo = { cards: cards, commands: COMMANDS };
+    document.querySelectorAll('[data-cmd]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var cmd = COMMANDS[b.dataset.cmd];
+        cards.forEach(function (c) {
+          if (cmd[0] === 'clear') c.setState({});
+          else if (cmd[0] === 'restore') c.setState(DONE);
+          else c.call(cmd[0], cmd[1], {});
+        });
+        log('→ ' + cmd[0] + (cmd.length > 1 ? ' ' + JSON.stringify(cmd[1]) : ''));
+      });
+    });
+  }
+})();
+</script>
