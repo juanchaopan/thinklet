@@ -1,0 +1,80 @@
+/* ---------- Contour component: it defines its whole look here; every colour is a theme constant (--th-*) and nothing else comes from the page ---------- */
+/* The look follows the other lesson components: a strip of warm paper with grain, faint ruled rows with their letters in the serif, the reference row dashed and named in a key at the top left, notes as small ink bars that drop in, a violet line drawn through them, and a shape laid under them as a broad amber ribbon like a highlighter, wider than the notes so it shows around them where they follow it. */
+.tl-ct {
+  --tl-paper-a: var(--th-paper-a);
+  --tl-paper-b: var(--th-paper-b);
+  --tl-paper-shadow: color-mix(in srgb, var(--th-shade) 45%, transparent);
+  --tl-light: var(--th-light);
+  --tl-shade: var(--th-shade);
+  --tl-edge: var(--th-edge);
+  --tl-ink: var(--th-ink);
+  --tl-ink-strong: var(--th-ink-strong);
+  --tl-ink-soft: color-mix(in srgb, var(--th-ink-soft) 85%, var(--th-wood-b));
+  --tl-rule: color-mix(in srgb, var(--th-edge) 18%, transparent);
+  --tl-rule-main: color-mix(in srgb, var(--th-ink-soft) 70%, transparent);
+  --tl-glow: var(--th-accent);
+  --tl-glow-soft: color-mix(in srgb, var(--th-accent) 30%, transparent);
+  --tl-glow-ink: var(--th-accent-ink);
+  --tl-ribbon: color-mix(in srgb, var(--th-wood-a) 75%, var(--th-wood-b));
+  --tl-ribbon-ink: var(--th-wood-ink);
+  --tl-grain: var(--th-edge);
+  --tl-grain-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --tl-serif: "Cormorant Garamond", "Times New Roman", "Songti SC", serif;
+  --tl-text: "Cormorant Garamond", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+  --tl-ease: cubic-bezier(.6, 0, .25, 1);
+  --tl-spring: cubic-bezier(.3, 1.45, .5, 1);
+  --tl-ct-row: 30px;
+  --tl-ct-bleed: 30px;
+  position: relative; width: 100%; min-width: 0; box-sizing: border-box; padding: 10px 22px 18px 12px; border-radius: 7px; color: var(--tl-ink); user-select: none; -webkit-user-select: none;
+  background: radial-gradient(90% 70% at 25% 0%, color-mix(in srgb, var(--tl-light) 80%, transparent), transparent 70%), linear-gradient(180deg, var(--tl-paper-a), var(--tl-paper-b));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tl-light) 90%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--tl-edge) 12%, transparent), 0 2px 4px color-mix(in srgb, var(--tl-shade) 10%, transparent), 0 22px 40px -14px var(--tl-paper-shadow);
+}
+.tl-ct::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .6; mix-blend-mode: multiply; border-radius: inherit; background: var(--tl-grain); -webkit-mask-image: var(--tl-grain-mask); mask-image: var(--tl-grain-mask); }
+.tl-ct-still, .tl-ct-still * { transition: none !important; animation: none !important; }
+
+/* ---------- The key (the reference row's name) and the shape's name ---------- */
+.tl-ct-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; margin: 0 0 6px 34px; }
+.tl-ct-key { display: inline-flex; align-items: center; gap: 8px; opacity: 0; transform: translateX(-6px); transition: opacity .35s, transform .35s var(--tl-ease); }
+.tl-ct-has-line .tl-ct-key { opacity: 1; transform: none; }
+.tl-ct-key-line { width: 26px; height: 0; border-top: 2px dashed var(--tl-glow); }
+.tl-ct-key-text { font: 600 14px/1 var(--tl-text); letter-spacing: .08em; color: var(--tl-glow-ink); white-space: nowrap; }
+.tl-ct-shape-name { font: 600 14px/1 var(--tl-text); letter-spacing: .06em; color: var(--tl-ribbon-ink); padding: .35em .7em; border-radius: 999px; background: color-mix(in srgb, var(--tl-ribbon) 45%, transparent); box-shadow: inset 0 0 0 1px var(--tl-ribbon); opacity: 0; transform: translateY(-4px); transition: opacity .35s, transform .35s var(--tl-ease); white-space: nowrap; }
+.tl-ct-ghosted .tl-ct-shape-name { opacity: 1; transform: none; }
+.tl-ct-shape-name:empty { padding: 0; box-shadow: none; }
+
+/* ---------- Rows and their letters ---------- */
+.tl-ct-body { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 8px; }
+.tl-ct-letters { position: relative; }
+.tl-ct-letter { position: absolute; right: 0; display: flex; align-items: center; font: italic 600 calc(var(--tl-ct-row) * .62)/1 var(--tl-serif); color: color-mix(in srgb, var(--tl-ink-soft) 75%, transparent); transition: color .3s; }
+.tl-ct-letter.tl-ct-main { color: var(--tl-ink); }
+.tl-ct-has-line .tl-ct-letter.tl-ct-main { color: var(--tl-glow-ink); }
+.tl-ct-plot { position: relative; min-width: 0; }
+.tl-ct-rowline { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--tl-rule); }
+.tl-ct-rowline.tl-ct-main { border-top: 1.6px dashed var(--tl-rule-main); transition: border-color .3s; }
+.tl-ct-has-line .tl-ct-rowline.tl-ct-main { border-top: 2px dashed var(--tl-glow); }
+.tl-ct-tick { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dotted var(--tl-rule); }
+
+/* ---------- Notes ---------- */
+.tl-ct-note { position: absolute; z-index: 2; box-sizing: border-box; margin: 0; padding: 0 1.5px; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; font: inherit; color: inherit; }
+.tl-ct-note:focus { outline: none; }
+.tl-ct-note:focus-visible .tl-ct-bar { outline: 2px solid var(--tl-glow); outline-offset: 2px; }
+.tl-ct-bar { display: block; width: 100%; min-width: 4px; height: 100%; border-radius: 999px; background: linear-gradient(180deg, color-mix(in srgb, var(--tl-ink-strong) 78%, var(--tl-light)), var(--tl-ink-strong)); box-shadow: 0 2px 4px color-mix(in srgb, var(--tl-shade) 30%, transparent), inset 0 1px 0 color-mix(in srgb, var(--tl-light) 30%, transparent);
+  opacity: 0; transform: translateY(calc(var(--tl-ct-row) * -1.1)) scaleY(1.3); transition: opacity .25s, transform .45s var(--tl-spring), background .3s, box-shadow .3s; }
+.tl-ct-in .tl-ct-bar { opacity: 1; transform: none; }
+.tl-ct-note.tl-lit .tl-ct-bar { background: linear-gradient(180deg, color-mix(in srgb, var(--tl-glow) 75%, var(--tl-light)), var(--tl-glow-ink)); box-shadow: 0 0 0 3px var(--tl-glow-soft), 0 0 18px var(--tl-glow-soft); }
+.tl-ct-note.tl-ct-sounding .tl-ct-bar { transform: scaleY(1.35); box-shadow: 0 0 0 3px var(--tl-glow-soft), 0 0 22px var(--tl-glow); transition-duration: .08s; }
+.tl-ct-word { position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translate(-50%, 4px); font: 600 13px/1 var(--tl-text); color: var(--tl-glow-ink); white-space: nowrap; opacity: 0; transition: opacity .3s, transform .3s var(--tl-ease); }
+.tl-ct-worded .tl-ct-word { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- The shape under the notes, and the line through them ---------- */
+/* Both are drawn in from left to right by uncovering them, which holds at any scale a stage draws the component at. The uncovered window reaches a bleed past every edge, so strokes and their round ends show whole once drawn; while hidden, its right edge stands a bleed left of the drawing, so not even an end shows. Their strokes keep their width when the drawing stretches to the strip; the ribbon is most of a row wide. */
+.tl-ct-draw { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
+  clip-path: inset(calc(var(--tl-ct-bleed) * -1) calc(100% + var(--tl-ct-bleed)) calc(var(--tl-ct-bleed) * -1) calc(var(--tl-ct-bleed) * -1)); transition: clip-path .72s var(--tl-ease); }
+.tl-ct-draw.tl-ct-shown { clip-path: inset(calc(var(--tl-ct-bleed) * -1)); }
+.tl-ct-draw path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.tl-ct-trace { z-index: 3; }
+.tl-ct-trace path { stroke: var(--tl-glow); stroke-width: 2.4; filter: drop-shadow(0 0 4px var(--tl-glow-soft)); }
+.tl-ct-ghost { z-index: 1; transition-duration: .76s; }
+.tl-ct-ghost path { stroke: var(--tl-ribbon); stroke-width: calc(var(--tl-ct-row) * .92); stroke-linejoin: miter; stroke-linecap: butt; opacity: .62; }
+
+@media (prefers-reduced-motion: reduce) { .tl-ct, .tl-ct * { transition: none !important; animation: none !important; } }

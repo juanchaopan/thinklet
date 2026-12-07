@@ -1,0 +1,190 @@
+workflow: ornament-shape
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  staff: score
+  contour: contour
+  card: fact-card
+  answer: choice
+params:
+  title: 写出来的装饰音
+  prompt: 括号里用音符写出了装饰音，给每一个选出它的名称。
+  prompt-gloss: Tick one box to name each of the two written-out ornaments, which are marked with brackets.
+  narration: narration
+  material: |-
+    X:1
+    M:3/4
+    L:1/16
+    K:C
+    c4 dcBc e4 || [K:C clef=bass][M:2/4] D,/2C,/2D,3 B,,4 |]
+  brackets:
+    - { from: { bar: 1, chord: 1 }, to: { bar: 1, chord: 4 }, label: (a), above: true }
+    - { from: { bar: 2, chord: 0 }, to: { bar: 2, chord: 2 }, label: (b), above: true }
+  lines:
+    read.question: 这道题有两小段谱，括号里是用音符写出来的装饰音：(a) 在高音谱号、四分之三拍里，(b) 在低音谱号、四分之二拍里。
+    read.ask: 题目要我们说出括号里各是哪种装饰音。办法是先找到这组音绕着哪个音转，再画出它们怎么走，拿每种装饰音的样子去对。
+  parts:
+    - kind: ornament
+      tag: (a)
+      staff: |-
+        X:1
+        M:3/4
+        L:1/16
+        K:C
+        c4 dcBc e4 |]
+      brackets:
+        - { from: { bar: 1, chord: 1 }, to: { bar: 1, chord: 4 }, above: true }
+      group: { bar: 1, notes: [1, 2, 3, 4] }
+      main: { bar: 1, notes: [2, 4] }
+      main-label: [{ bar: 1, notes: [2], label: 本音 }]
+      contour:
+        main: C5
+        grid: .25
+        notes:
+          - { pitch: D5, len: .25 }
+          - { pitch: C5, len: .25 }
+          - { pitch: B4, len: .25 }
+          - { pitch: C5, len: .25 }
+        shapes: &shapes
+          upper: { name: 上波音的样子, steps: [[0, 1], [1, 1], [0, 6]] }
+          lower: { name: 下波音的样子, steps: [[0, 1], [-1, 1], [0, 6]] }
+          turn: { name: 回音的样子, steps: [[1, 1], [0, 1], [-1, 1], [0, 1]] }
+          trill: { name: 颤音的样子, steps: [[1, 1], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1]] }
+          appoggiatura: { name: 倚音的样子, steps: [[1, 1], [0, 1]] }
+          acciaccatura: { name: 短倚音的样子, steps: [[-1, 1], [0, 11]] }
+      line: { line: 本音 C }
+      card:
+        entry: c
+        entries:
+          c:
+            head: 看三件事
+            tag: 写出来的装饰音
+            rows:
+              - { field: dir, label: 往哪边走, text: 往上、往下，或上下都走 }
+              - { field: times, label: 走几次, text: 一次，还是来回很多次 }
+              - { field: len, label: 多出来的音, text: 一闪而过，还是占一半 }
+      card-at: [dir, times, len]
+      words: { 0: 上, 2: 下 }
+      away: [0, 2]
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 括号里的装饰音是 }]
+        options:
+          - { id: trill, parts: [{ text: 颤音 }, { term: trill }], name: 颤音 }
+          - { id: turn, parts: [{ text: 回音 }, { term: turn }], name: 回音 }
+          - { id: upper, parts: [{ text: 上波音 }, { term: upper mordent }], name: 上波音 }
+          - { id: appoggiatura, parts: [{ text: 倚音 }, { term: appoggiatura }], name: 倚音 }
+      items:
+        - id: trill
+          fits: false
+          shape: trill
+          lines:
+            item.look: 第一个，颤音。
+            item.verdict: 颤音是本音和上面一个音来回很多次，从不往下走。这里往下走到了 B。不对。
+        - id: turn
+          fits: true
+          shape: turn
+          lines:
+            item.look: 第二个，回音。
+            item.verdict: 回音先到上面一个音，回到本音，再到下面一个音，又回到本音，和走向线一模一样。
+        - id: upper
+          fits: false
+          shape: upper
+          lines:
+            item.look: 第三个，上波音。
+            item.verdict: 上波音也往上走，可它从本音出发，上去一次就回来，不往下走。不对。
+        - id: appoggiatura
+          fits: false
+          shape: appoggiatura
+          lines:
+            item.look: 第四个，倚音。
+            item.verdict: 倚音先在旁边的音上停一半，再落到本音。这里四个音一样长。不对。
+      answer: [turn]
+      lines:
+        find.look: 先看 (a)。括号里有四个十六分音符：D、C、B、C。
+        find.main: 这组音从 C 离开，又回到 C，是绕着 C 转的。被装饰的这个音叫本音，(a) 的本音是 C。
+        trace.look: 把这四个音一个一个放到走向图上：一个字母一行，音越长，条越长。
+        trace.card: 看写出来的装饰音，要看三件事：往哪边走，走几次，多出来的音占多长。
+        trace.verdict: (a) 先往上一级到 D，回到本音，再往下一级到 B，又回到本音：上下都走，走一次，四个音一样长。
+        choose.ask: 请你选：(a) 是哪种装饰音？
+        choose.right: 对了，(a) 是回音。
+        choose.hint: 再想一想：哪种装饰音先往上、再往下，绕着本音走一圈？
+        choose.demo: 我们一起来看，(a) 是回音。
+      conclusions:
+        find: { parts: [{ text: D C B C }, { op: '→' }, { text: 本音 C }] }
+        trace: { parts: [{ text: 上下都走 }, { op: '+' }, { text: 走一次 }], from: [find] }
+        answer: { parts: [{ text: (a) }, { op: '→' }, { text: 回音 }], from: [trace], final: true }
+    - kind: ornament
+      tag: (b)
+      staff: |-
+        X:1
+        M:2/4
+        L:1/16
+        K:C clef=bass
+        D,/2C,/2D,3 B,,4 |]
+      brackets:
+        - { from: { bar: 1, chord: 0 }, to: { bar: 1, chord: 2 }, above: true }
+      group: { bar: 1, notes: [0, 1, 2] }
+      main: { bar: 1, notes: [0, 2] }
+      main-label: [{ bar: 1, notes: [0], label: 本音 }]
+      contour:
+        main: D3
+        grid: .125
+        notes:
+          - { pitch: D3, len: .125 }
+          - { pitch: C3, len: .125 }
+          - { pitch: D3, len: .75 }
+        shapes: *shapes
+      line: { line: 本音 D }
+      words: { 1: 下 }
+      away: [1]
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 括号里的装饰音是 }]
+        options:
+          - { id: upper, parts: [{ text: 上波音 }, { term: upper mordent }], name: 上波音 }
+          - { id: lower, parts: [{ text: 下波音 }, { term: lower mordent }], name: 下波音 }
+          - { id: acciaccatura, parts: [{ text: 短倚音 }, { term: acciaccatura }], name: 短倚音 }
+          - { id: trill, parts: [{ text: 颤音 }, { term: trill }], name: 颤音 }
+      items:
+        - id: upper
+          fits: false
+          shape: upper
+          lines:
+            item.look: 第一个，上波音。
+            item.verdict: 上波音的走法一样，可它是往上走。这里是往下走。不对。
+        - id: lower
+          fits: true
+          shape: lower
+          lines:
+            item.look: 第二个，下波音。
+            item.verdict: 下波音从本音往下一级，马上回来，正好对上。
+        - id: acciaccatura
+          fits: false
+          shape: acciaccatura
+          lines:
+            item.look: 第三个，短倚音。
+            item.verdict: 短倚音也一闪而过，可它从旁边的音开始，直接落到本音。这里是从本音出发的。不对。
+        - id: trill
+          fits: false
+          shape: trill
+          lines:
+            item.look: 第四个，颤音。
+            item.verdict: 颤音往上走，还来回很多次。这里只往下走了一次。不对。
+      answer: [lower]
+      lines:
+        find.look: 再看 (b)。括号里先是两个三十二分音符 D、C，再是一个附点八分音符 D。
+        find.main: 开头是 D，结尾也是 D，所以 (b) 的本音是 D。
+        trace.look: 把这三个音放到走向图上。
+        trace.verdict: 从本音往下一级到 C，马上回到本音：只往下，走一次。前两个音一闪而过，D 占了几乎全部的时值。
+        choose.ask: 请你选：(b) 是哪种装饰音？
+        choose.right: 对了，(b) 是下波音。
+        choose.hint: 再想一想：从本音往下走一次、很快回来，是哪种装饰音？
+        choose.demo: 我们一起来看，(b) 是下波音。
+      conclusions:
+        find: { parts: [{ text: D C D }, { op: '→' }, { text: 本音 D }] }
+        trace: { parts: [{ text: 只往下 }, { op: '+' }, { text: 一次，很快 }], from: [find] }
+        answer: { parts: [{ text: (b) }, { op: '→' }, { text: 下波音 }], from: [trace], final: true }

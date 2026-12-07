@@ -1,6 +1,6 @@
 {
   "stage": ["stage-glass", "close", "question-menu", "question-title", "part-switch", "scene-prev", "scene-next", "replay", "narration"],
   "teach": ["conclusion-stack", "choice", "fill", "fact-card", "word-card"],
-  "music": ["score", "beat-grid", "keyboard", "note-place", "scale-ladder", "circle-of-fifths", "piano"],
+  "music": ["score", "beat-grid", "keyboard", "note-place", "scale-ladder", "circle-of-fifths", "contour", "piano"],
   "base": ["sound", "abcjs", "font-cormorant-garamond", "font-caveat"]
 }

@@ -1,0 +1,286 @@
+summary: >-
+  看装饰音的走向：谱上用音符写出来的装饰音，是一小组音绕着一个音转。先找到它绕着转的那个音（本音），
+  再把这组音一个一个放到走向图上，一个字母一行，音多长条就多长，连成一条走向线，看三件事：往哪边走，
+  走几次，多出来的音占多长。然后把每个选项的样子线叠上去，对不上的划掉，最后选出来。
+  一道题先读题，再一组音一组音地讲；每一部分的种类决定它走哪几幕。
+
+# Formal parameters: what an item using this workflow passes in.
+params:
+  title: { type: text, required: true, note: 题目的标题，几个字 }
+  prompt: { type: text, note: 题干 }
+  prompt-gloss: { type: text, note: 原卷上题干的英文 }
+  narration: { type: folder, required: true, note: 这道题的录音文件夹 }
+  material: { type: abc, required: true, note: 题目上印的谱，几段接成一段，读题时看 }
+  brackets: { type: list, note: 题目的谱上的括号，括住每一组写出来的装饰音 }
+  lines: { type: map, of: speech, required: true, note: 读题时说的话，键是 read.question、read.ask }
+  parts:
+    type: list
+    required: true
+    note: 一组写出来的装饰音一部分，一部分一部分地讲
+    each:
+      kind:
+        type: { oneOf: [ornament] }
+        required: true
+        note: ornament 从几个名称里选出一组写出来的装饰音叫什么
+      tag: { type: text, required: true, note: 这一部分的标号，例如 (a) }
+      staff: { type: abc, required: true, note: 这一部分自己的谱，就是题目上的那一小段 }
+      brackets: { type: list, note: 这一部分的谱上的括号 }
+      group: { type: notes, required: true, note: 括号里的音，找本音时在谱上亮起 }
+      main: { type: notes, required: true, note: 谱上的本音（每一次出现），找本音时亮起 }
+      main-label: { type: list, required: true, note: '在谱上本音那里写的字：[{ bar, notes, label }]' }
+      contour: { type: input, required: true, note: 走向图拿到的参数：括号里的音、本音和几条样子线 }
+      line: { type: map, required: true, note: '走向图上本音那一行的名字：{ line: 文字 }' }
+      card: { type: input, note: 画走向时弹出的说明卡：看三件事；第一部分写它就行 }
+      card-at: { type: list, note: 说明卡上亮起的几行 }
+      words: { type: map, required: true, note: '走向图上写在音上的字：{ 第几个音: 文字 }' }
+      away: { type: list, required: true, note: 走向图上离开本音的那几个音，看完走向时亮起 }
+      options: { type: answer-input, required: true, note: 选项组件拿到的参数 }
+      items:
+        type: list
+        required: true
+        note: 选项，一项一项地对
+        each:
+          id: { type: text, required: true }
+          fits: { type: boolean, required: true, note: 这一项对不对 }
+          shape: { type: text, required: true, note: 这一项的样子线（走向图的 shapes 里的编号） }
+          lines: { type: map, of: speech, required: true }
+      answer: { type: answers, required: true, note: 算对的答案 }
+      lines: { type: map, of: speech, required: true }
+      conclusions: { type: map, of: conclusion, required: true }
+
+# Component placeholders: the interfaces each needs, a default component
+# where every item uses the same one, and where its inputs come from.
+controls:
+  close: { needs: [leave], component: close }
+  menu: { needs: [questions], component: question-menu, inputs: { units: $book.units, current: $item.name } }
+  segments: { needs: [parts], component: part-switch }
+  title:
+    needs: [title]
+    component: question-title
+    inputs: { no: $item.no, title: $title, text: $prompt, gloss: $prompt-gloss }
+    state: { open: false }
+  prev: { needs: [back], component: scene-prev }
+  narrator: { needs: [narrate], component: narration, inputs: { folder: $narration, buttons: [pause, rate] } }
+  next: { needs: [forward], component: scene-next }
+  replay: { needs: [restart], component: replay }
+  board: { needs: [conclude], uses: [positions], inputs: { items: $paths.conclusion } }
+  material: { needs: [point], uses: [play, positions], inputs: { abc: $material, brackets: $brackets } }
+  staff: { needs: [point], uses: [positions], inputs: { abc: $part.staff, brackets: $part.brackets } }
+  contour: { needs: [point, trace], uses: [play], inputs: $part.contour }
+  card: { needs: [point], inputs: $part.card }
+  answer: { needs: [answer, point], uses: [strike, positions], inputs: $part.options }
+
+screens:
+  wide: { minWidth: 900, minAspect: 1.15 }
+  short: { maxHeight: 520, minAspect: 1.3 }
+  tall: { minWidth: 600 }
+
+layouts:
+  stage:
+    # The one control each region holds unless a scene says otherwise.
+    place:
+      parts: segments
+      title: title
+      board: board
+      prev: prev
+      narrator: narrator
+      next: next
+      replay: replay
+      menu: menu
+      close: close
+    # Region settings every variant shares; a variant may change them.
+    # Regions are painted in the order written here, each over those
+    # before it: the question text unfolding under the title over the
+    # stage, the question list over all.
+    # The middle is a container: the music, the contour under it, the
+    # card on what to look at and the answer in a column, each drawn at
+    # its own region's width and all scaled by one factor. The contour
+    # stands under the music so the notes are read from one to the other;
+    # the card stands under the contour rather than over it, because the
+    # child reads the line against the card. The dock and the exits are
+    # containers that are not scaled: one region per button. The board
+    # shows nothing until a part starts on its first conclusion.
+    regions:
+      parts: { align: start }
+      board: { fit: fill }
+      main: { regions: [lead, aid, help, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.6], overflow: wheel }
+      title: { align: center }
+      dock: { regions: [prev, narrator, next, replay], flow: row, grow: narrator, maxWidth: 1100 }
+      exits: { regions: [menu, close], flow: row, align: end }
+    # Grid tracks are CSS track sizes; one with a comma is quoted. A track
+    # written { share: region } shares the width (or height) with the
+    # other shared tracks in proportion to that region's own width (or
+    # height), and has none while the region shows nothing.
+    variants:
+      # A computer: the board and the middle share the width by their own
+      # widths, 240 to 760; while the board shows nothing the middle has
+      # all of it. The top row is one container across both.
+      - when: wide
+        columns: [{ share: board }, { share: main }]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - top   top
+          - board main
+          - dock  dock
+        regions:
+          top: { regions: [parts, title, menu, close], flow: row, grow: title }
+          board: { fit: none, valign: start, width: 240 }
+      # A phone on its side: the board down the left, the middle beside it.
+      - when: short
+        columns: [230px, 'minmax(0, 1fr)', auto]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - board main  main
+          - dock  dock  dock
+        regions:
+          main: { zoom: [0.5, 1.2] }
+      # A tablet upright: the board is a row across the top, there only
+      # while it holds something.
+      - when: tall
+        columns: [auto, 'minmax(0, 1fr)', auto]
+        rows: [auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - board board board
+          - main  main  main
+          - dock  dock  dock
+      # A phone upright: as on a tablet.
+      - columns: ['minmax(0, 1fr)', auto]
+        rows: [auto, auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - title exits
+          - parts parts
+          - board board
+          - main  main
+          - dock  dock
+        regions:
+          title: { align: start }
+          main: { width: 420, zoom: [0.6, 1.2] }
+
+# A scene that works something out first shows on the board the blank of
+# the conclusion it works toward (conclude.expect); it is put up as the
+# child leaves the scene (`leave`). Where the conclusion is the answer the
+# child has just given, it goes up right after the answer is settled. A
+# step whose value a part does not give is left out, and a control whose
+# inputs a part does not give is not on the stage. Where the middle has
+# become a wheel, it turns to the control a step acts on last.
+scenes:
+  read:
+    title: 读题
+    layout: stage
+    place: { lead: material }
+    steps:
+      - do: { control: material, call: point.spotlight, with: null }
+      - do: { control: narrator, call: narrate.say, with: $lines.read.question, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $lines.read.ask, wait: true }
+
+  # The note the group turns around: the bracketed notes light, then the
+  # note they leave and come back to, named on the music; the contour
+  # comes on with that note's row dashed and named.
+  find:
+    title: 找本音
+    layout: stage
+    place: { lead: staff, aid: contour }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.find }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.find.look, wait: true }
+          - do: { control: staff, call: point.highlight, with: $part.group }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.find.main, wait: true }
+          - do: { control: staff, call: point.highlight, with: $part.main }
+          - do: { control: staff, call: point.label, with: $part.main-label }
+          - do: { control: contour, call: point.label, with: $part.line }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.find, from: staff, wait: true }
+
+  # How the group goes: the notes drop on to the contour one by one and
+  # are joined by a line, then heard; where a part has the card, it comes
+  # up under the contour with the three things to look at; the notes
+  # that leave the main note are lit and named.
+  trace:
+    title: 画走向
+    layout: stage
+    place: { lead: staff, aid: contour, help: card }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.trace }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.trace.look, wait: true }
+          - do: { control: staff, call: point.highlight, with: $part.group }
+          - do: { control: contour, call: trace.draw, with: true, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.trace.card, wait: true }
+          - do: { control: card, call: point.highlight, with: $part.card-at }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.trace.verdict, wait: true }
+          - do: { control: contour, call: point.label, with: $part.words }
+          - do: { control: contour, call: point.highlight, with: $part.away }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.trace, from: contour, wait: true }
+
+  # One option ($entry) set against the line: its shape laid under the
+  # notes; one that does not fit is ruled out. The option is lit last, so
+  # a middle turned into a wheel turns to it.
+  each-item:
+    title: 一项一项地对
+    layout: stage
+    place: { lead: staff, aid: contour, answer: answer }
+    steps:
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $entry.lines.item.look, wait: true }
+          - do: { control: contour, call: trace.ghost, with: $entry.shape, wait: true }
+          - do: { control: answer, call: point.spotlight, with: $entry.id }
+      - do: { control: narrator, call: narrate.say, with: $entry.lines.item.verdict, wait: true }
+      - when: { $entry.fits: false }
+        do: { control: answer, call: strike, with: $entry.id, wait: true }
+
+  choose:
+    title: 选出来
+    layout: stage
+    place: { lead: staff, aid: contour, answer: answer }
+    forward: done
+    steps:
+      - do: { control: contour, call: trace.ghost, with: null }
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.answer }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.choose.ask, wait: true }
+          - do: { control: answer, call: point.spotlight, with: null }
+      - await:
+          control: answer
+          event: answer.given
+          accept: $part.answer
+          right:
+            - do: { control: narrator, call: narrate.say, with: $part.lines.choose.right, wait: true }
+          wrong:
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.choose.hint, wait: true }
+              then: retry
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.choose.demo, wait: true }
+              then: show
+      - do: { control: board, call: conclude.push, with: $part.conclusions.answer, from: answer, wait: true }
+      # The answer, once on the board, folds the options away into it.
+      - exit: answer
+        motion: { kind: fly, to: { control: board, item: $part.conclusions.answer } }
+
+# The order of the scenes. Reading the question first; then each group
+# of notes in turn, one segment each, the board cleared as its part
+# begins: the main note, the line the group draws, the options one by
+# one, the choice.
+sequence:
+  - scene: read
+    segment: 读题
+  - for: $parts
+    as: part
+    segment: $part.tag
+    start:
+      - do: { control: board, call: conclude.set, with: [] }
+    sequence:
+      - { scene: find, when: { $part.kind: ornament } }
+      - { scene: trace, when: { $part.kind: ornament } }
+      - for: $part.items
+        as: entry
+        when: { $part.kind: ornament }
+        sequence: [each-item]
+      - { scene: choose, when: { $part.kind: ornament } }

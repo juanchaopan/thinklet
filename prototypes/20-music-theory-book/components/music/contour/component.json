@@ -1,0 +1,14 @@
+{
+  "needs": [
+    "piano",
+    "sound",
+    "font-cormorant-garamond"
+  ],
+  "scripts": [
+    "contour.js",
+    "interface.js"
+  ],
+  "styles": [
+    "contour.css"
+  ]
+}

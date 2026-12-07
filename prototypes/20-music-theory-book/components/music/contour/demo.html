@@ -1,0 +1,220 @@
+<title>走向图组件</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a lit stage holds the contour component (outlined with a dashed boundary); under it a plain "workflow simulator" panel sends the strip the commands a workflow would and logs the events it emits; then a second strip given only 360 pixels, and the interface table. The component's own look and fonts come with it (its component.json); this page sets the theme's constants it draws with. */
+:root {
+  --canvas: #f7f4ef;
+  --surface: #ffffff;
+  --line: #ebe6dc;
+  --line-strong: #d9d3c7;
+  --ink: #161a2b;
+  --ink-soft: #4b5168;
+  --ink-muted: #6a6e7e;
+  --violet: #6d3cf0;
+  --boundary: #2f6bff;
+  --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --stage: radial-gradient(70% 60% at 18% 8%, rgba(255, 196, 150, .55), transparent 70%), radial-gradient(60% 55% at 88% 12%, rgba(196, 176, 255, .45), transparent 70%), radial-gradient(90% 70% at 50% 110%, rgba(255, 226, 190, .7), transparent 70%), #f6efe4;
+  --stage-ink: #2a2118;
+  --vignette: rgba(80, 52, 24, .14);
+  color-scheme: light;
+}
+body { background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.6; margin: 0; }
+.wrap { max-width: 960px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+h1 { font-size: 30px; font-weight: 800; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; font-weight: 800; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--ink-soft); max-width: 68ch; }
+.tagline { justify-self: start; font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 3px 10px; border-radius: 999px; background: #efe8ff; color: #4b23c9; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.panel .what { color: var(--ink-soft); font-size: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---------- Stage (owned by the player, not by the strip) ---------- */
+/* Its one column is as wide as the stage, never as wide as what it holds, so the strip is given the stage's width. */
+.stage { position: relative; overflow: hidden; border-radius: 28px; background: var(--stage); padding: clamp(16px, 4vw, 40px) clamp(10px, 3vw, 32px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; isolation: isolate; }
+.stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 140px 20px var(--vignette); border-radius: inherit; z-index: 0; }
+.stage > * { position: relative; z-index: 1; }
+.stage-head { color: var(--stage-ink); font-size: clamp(17px, 2.4vw, 22px); font-weight: 800; }
+.main-box { width: 100%; max-width: 640px; margin: 0 auto; }
+.narrow-box { width: 360px; max-width: 100%; margin: 0 auto; outline: 1px dotted #b9a98f; outline-offset: 4px; }
+
+/* Dashed outline that marks exactly what the component is on this demo page. */
+body[data-boundary="on"] .tl-ct { outline: 1.5px dashed var(--boundary); outline-offset: 6px; }
+body[data-boundary="on"] .tl-ct::before { content: "走向图组件"; position: absolute; top: -18px; left: 10px; z-index: 8; font: 700 11px/1 var(--font); color: #fff; background: var(--boundary); padding: 3px 6px; border-radius: 6px; white-space: nowrap; }
+
+/* ---------- Workflow simulator (not part of the component) ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+button.chip { font: inherit; font-size: 14px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; transition: background-color .1s, transform .1s; }
+button.chip:hover { background: #f4f0fb; }
+button.chip:active { transform: scale(.97); }
+button.chip:focus { outline: none; }
+button.chip:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+.chip-group { display: grid; gap: 6px; }
+.chip-group > span { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.log { font: 13px/1.6 var(--mono); background: #f4f0fb; color: #2b2452; border: 1px solid #e2d9fb; border-radius: 14px; padding: 12px 14px; min-height: 72px; max-height: 160px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.log .t { color: #8a80b8; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-muted); font-weight: 700; white-space: nowrap; }
+td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; border-radius: 6px; }
+.tablebox { overflow-x: auto; }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:10px">
+    <span class="tagline">讲题工具 · music 类 · 画几个音怎么走</span>
+    <h1>走向图</h1>
+    <p class="lede">要看几个音往哪边走、走几次、各占多长时用，比如写出来的装饰音。蓝色虚线框住的是一个走向图组件：一条带纹理的纸条，横着是时间，每个音按时值占长短；竖着一个字母一行，左边写着字母，高一个字母就高一行，升降号不影响行。中间那一行是虚线，标出参照的音。音一个一个落下来，落一个响一个；落完以后一条紫线从左到右把它们连起来，再按原来的速度弹一遍，弹到哪个音哪个音亮。还能叠上一条宽的琥珀色“样子线”，拉成一样长，线沿着它走的地方和离开它的地方一眼看得出。点一个音会响这个音。颜色全部取自主题常量，这一页用的是 etude 主题。框外面的暖光背景、问句、下面的按钮都不属于它。</p>
+    <div class="toolbar"><button class="chip" type="button" id="toggle-boundary" aria-pressed="true">显示组件边界</button></div>
+  </header>
+
+  <section class="stage" aria-label="题目画面">
+    <p class="stage-head">(a) 括号里的 D、C、B、C 怎么走？</p>
+    <div class="main-box" id="main"></div>
+  </section>
+
+  <section class="panel">
+    <h2>模拟流程：发给走向图的指令</h2>
+    <p class="what">这些按钮不属于组件，是在模拟流程一步一步发给走向图的指令；记录框列出它发出的事件（点一个音，报告是第几个音）。“直接摆成讲完的样子”模拟回到一幕时引擎把状态一下子摆回去，不播动画、不出声。“样子线”的几种形状由题目给，组件不知道它们是装饰音。</p>
+    <div class="chip-group"><span>找本音、画走向</span><div class="chips">
+      <button class="chip" type="button" data-cmd="line">标出本音</button>
+      <button class="chip" type="button" data-cmd="draw">画走向</button>
+      <button class="chip" type="button" data-cmd="play">再弹一遍</button>
+      <button class="chip" type="button" data-cmd="words">写上“上”“下”</button>
+      <button class="chip" type="button" data-cmd="lit">亮起绕出去的音</button>
+    </div></div>
+    <div class="chip-group"><span>叠上样子线</span><div class="chips">
+      <button class="chip" type="button" data-cmd="g-upper">上波音</button>
+      <button class="chip" type="button" data-cmd="g-lower">下波音</button>
+      <button class="chip" type="button" data-cmd="g-turn">回音</button>
+      <button class="chip" type="button" data-cmd="g-trill">颤音</button>
+      <button class="chip" type="button" data-cmd="g-appo">倚音</button>
+      <button class="chip" type="button" data-cmd="g-acci">短倚音</button>
+      <button class="chip" type="button" data-cmd="g-none">撤掉</button>
+    </div></div>
+    <div class="chip-group"><span>其他</span><div class="chips">
+      <button class="chip" type="button" data-cmd="clear">清除</button>
+      <button class="chip" type="button" data-cmd="restore">直接摆成讲完的样子</button>
+    </div></div>
+    <div class="log" id="log" aria-live="polite" aria-label="走向图发出的事件"></div>
+  </section>
+
+  <section class="panel">
+    <h2>放不下时，换一组音</h2>
+    <p class="what">这一份只给 360 像素宽（点线框，屏幕更窄时就是屏幕的宽），画的是 (b)：低音谱号的 D、C 两个三十二分音符，接 D 附点八分音符。横向的位置都按宽度的比例算，纸条跟着宽度伸缩，不重画；只给它更矮的高度时，每一行变矮，最矮到 18 像素。两个三十二分音符只占一小截，“一闪而过”看得出来。上面的按钮也会发给这一份。</p>
+    <div class="stage"><div class="narrow-box" id="narrow"></div></div>
+  </section>
+
+  <section class="panel">
+    <h2>它的接口（低耦合）</h2>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>方向</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>输入</td><td><code>notes</code>：几个音，每个是音名（<code>D5</code>、<code>F#4</code>、<code>Bb3</code>）和时值（四分音符算 1）；<code>main</code>：参照的音，它那一行是虚线；<code>shapes</code>：几条样子线，每条有名字和一串 <code>[离参照行几行, 长短]</code>，长短的单位随意，画的时候拉成和这几个音一样长；<code>grid</code>：每隔多长画一条竖的细线；<code>tempo</code>：弹的时候一个四分音符几秒。</td></tr>
+          <tr><td>外观</td><td>纸条、横线、左边的字母、虚线的参照行和它的紫色小章、深色的音条、紫色的走向线、琥珀色的样子线，都由走向图自己画；颜色全部是主题常量（<code>--th-paper-a</code>、<code>--th-ink-strong</code>、<code>--th-accent</code>、<code>--th-wood-b</code> 等）。字母用 Cormorant Garamond。</td></tr>
+          <tr><td>接口</td><td><code>point.highlight [第几个音]</code> 亮起这几个音；<code>point.label {第几个音 | line: 文字}</code> 在音上面写字，或者给参照行盖章；<code>point.clear</code>；<code>trace.draw</code> 音一个一个落下并发声，连线，再按原速弹一遍，弹完才算完；<code>trace.ghost 编号</code> 叠上这条样子线（<code>null</code> 撤掉），画完才算完；<code>play.run</code> 按原速弹一遍，弹到哪个亮哪个。跳过一幕时一下子画好，不出声。</td></tr>
+          <tr><td>事件</td><td><code>point.tap {item}</code>：点到第几个音。</td></tr>
+          <tr><td>状态</td><td>画没画走向、叠着哪条样子线、亮着哪些音、写了哪些字；回到一幕或重画时一下子摆回去。</td></tr>
+          <tr><td>依赖</td><td><code>piano</code>（音的声音）、<code>sound</code>（按下的点击声）、<code>font-cormorant-garamond</code>。不知道谱、选项、结论板和别的组件，也不知道什么是装饰音：音和样子线都由题目给。</td></tr>
+          <tr><td>放不下时</td><td>宽度跟着给它的地方走，横向位置都是比例；<code>fit({width, height})</code> 给的高度不够时，每一行变矮，最矮 18 像素；<code>fit(null)</code> 还原。台子把它整体放大或缩小时，比例不受影响。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<script src="../../../engine/vendor/js-yaml.js"></script>
+<script src="../../../engine/registry.js"></script>
+<script src="../../../engine/theme.js"></script>
+<script src="../../../engine/loading.js"></script>
+<script>
+/* ============================================================
+   Assembly: this page plays the role of the player and the question
+   file. Behind the loading screen it loads the contour with what its
+   component.json needs (the piano's samples among them) and sets the
+   theme's constants on the page; on 开始 it builds two strips, one for
+   each of two groups of notes, wires their events to a log and sends
+   both the commands of the buttons, each with its own values.
+   ============================================================ */
+(function () {
+  var THEME = '../../../content/themes/etude.yaml';
+  var COMPONENT = 'contour';
+  PlayerLoading.need(function (progress) {
+    var theme = ThemeConstants.load(THEME).then(function (t) { ThemeConstants.apply(document.documentElement, t); });
+    var parts = LessonComponents.load([COMPONENT], '../../').then(function () { return LessonComponents.preload([COMPONENT], progress); });
+    return Promise.all([theme, parts]);
+  });
+  PlayerLoading.onStart(start);
+
+  var SHAPES = {
+    upper: { name: '上波音的样子', steps: [[0, 1], [1, 1], [0, 6]] },
+    lower: { name: '下波音的样子', steps: [[0, 1], [-1, 1], [0, 6]] },
+    turn: { name: '回音的样子', steps: [[1, 1], [0, 1], [-1, 1], [0, 1]] },
+    trill: { name: '颤音的样子', steps: [[1, 1], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1], [1, 1], [0, 1]] },
+    appo: { name: '倚音的样子', steps: [[1, 1], [0, 1]] },
+    acci: { name: '短倚音的样子', steps: [[-1, 1], [0, 11]] }
+  };
+  var COPIES = [
+    { input: { main: 'C5', grid: .25, shapes: SHAPES, notes: [{ pitch: 'D5', len: .25 }, { pitch: 'C5', len: .25 }, { pitch: 'B4', len: .25 }, { pitch: 'C5', len: .25 }] },
+      line: '本音 C', words: { 0: '上', 2: '下' }, lit: [0, 2] },
+    { input: { main: 'D3', grid: .125, shapes: SHAPES, notes: [{ pitch: 'D3', len: .125 }, { pitch: 'C3', len: .125 }, { pitch: 'D3', len: .75 }] },
+      line: '本音 D', words: { 1: '下' }, lit: [1] }
+  ];
+  function command(key, copy) {
+    if (key === 'line') return ['point.label', { line: copy.line }];
+    if (key === 'draw') return ['trace.draw', true];
+    if (key === 'play') return ['play.run', true];
+    if (key === 'words') return ['point.label', copy.words];
+    if (key === 'lit') return ['point.highlight', copy.lit];
+    if (key === 'g-none') return ['trace.ghost', null];
+    if (key.indexOf('g-') === 0) return ['trace.ghost', key.slice(2)];
+    return [key];
+  }
+  function done(copy) {
+    var labels = Object.assign({ line: copy.line }, copy.words);
+    return { drawn: true, ghost: null, lit: copy.lit, labels: labels };
+  }
+
+  document.body.setAttribute('data-boundary', 'on');
+  window.tlEvents = [];
+  var logEl = document.getElementById('log');
+  var t0 = performance.now();
+  function log(text) {
+    var line = document.createElement('div');
+    line.innerHTML = '<span class="t">' + ((performance.now() - t0) / 1000).toFixed(1) + 's</span> ' + text.replace(/</g, '&lt;');
+    logEl.appendChild(line); logEl.scrollTop = logEl.scrollHeight;
+  }
+  var boundaryBtn = document.getElementById('toggle-boundary');
+  boundaryBtn.addEventListener('click', function () {
+    var on = document.body.getAttribute('data-boundary') !== 'on';
+    document.body.setAttribute('data-boundary', on ? 'on' : 'off');
+    boundaryBtn.setAttribute('aria-pressed', String(on));
+  });
+
+  function start() {
+    var def = LessonComponents.get(COMPONENT);
+    var strips = [
+      def.create(document.getElementById('main'), COPIES[0].input),
+      def.create(document.getElementById('narrow'), COPIES[1].input)
+    ];
+    strips.forEach(function (c, i) {
+      c.on(function (ev) { window.tlEvents.push(ev); log((i ? '[窄] ' : '') + ev.name + ' ' + JSON.stringify({ item: ev.item })); });
+    });
+    window.demo = { strips: strips, copies: COPIES, command: command };
+    document.querySelectorAll('[data-cmd]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var key = b.dataset.cmd, first = null;
+        strips.forEach(function (c, i) {
+          var cmd = command(key, COPIES[i]);
+          if (!first) first = cmd;
+          if (cmd[0] === 'clear') c.setState({});
+          else if (cmd[0] === 'restore') c.setState(done(COPIES[i]));
+          else c.call(cmd[0], cmd[1], {});
+        });
+        log('→ ' + first[0] + (first.length > 1 ? ' ' + JSON.stringify(first[1]) : ''));
+      });
+    });
+  }
+})();
+</script>
