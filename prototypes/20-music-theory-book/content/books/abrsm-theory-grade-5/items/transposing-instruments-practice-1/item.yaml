@@ -1,0 +1,32 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 移调乐器
+  prompt: 第一小节是写给 F 调圆号的；第二小节把它往下移纯五度，改成了实际音高，有几处错了。在调号和每个音下面的框里，对的打勾，错的打叉。
+  prompt-gloss: >-
+    Here is a bar written for the horn in F. This bar has been transposed down a perfect 5th to be at sounding
+    pitch. There are some mistakes. Put a tick or cross underneath the key signature and each note to show
+    whether each is correct or incorrect.
+  parts:
+    # Written F♯ E D A in D major; a perfect 5th lower they sound B A G D in G major.
+    - tag: 改写
+      material: "X:1\nM:3/4\nL:1/8\nK:D\nf2 ed A2 |\n[K:G] \"_1\"B2 \"_2\"_A \"_3\"G \"_4\"E2 |]"
+      options:
+        shape: marks
+        prompt: [{ text: 每个框打勾或打叉。 }]
+        boxes: 5
+        labels: { '0': 调号, '1': '1', '2': '2', '3': '3', '4': '4' }
+      points:
+        # D major down a perfect 5th is G major: one sharp.
+        - { item: 0, answer: [tick] }
+        # F♯ down seven semitones is B.
+        - { item: 1, answer: [tick] }
+        # E down a perfect 5th is A natural, not A♭.
+        - { item: 2, answer: [cross] }
+        # D down a perfect 5th is G.
+        - { item: 3, answer: [tick] }
+        # A down a perfect 5th is D; E is only a 4th lower.
+        - { item: 4, answer: [cross] }

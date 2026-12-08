@@ -1,0 +1,49 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 和弦的级数和转位
+  prompt: 给标出的 A、B、C 三个和弦各选一个写法。这段是 B♭ 大调。
+  prompt-gloss: Tick one box to name each of the three marked chords. The key is B♭ major.
+  parts:
+    # B♭, D, F is the tonic chord, and its third, D, is lowest: Ib.
+    - tag: A
+      material: &score "X:1\nM:4/4\nL:1/4\n%%score {(S A) | (T B)}\nV:S clef=treble stem=up\nV:A clef=treble stem=down\nV:T clef=bass stem=up\nV:B clef=bass stem=down\nK:Bb\n[V:S] d \"^A\"B B \"^B\"c | \"^C\"d c B2 |]\n[V:A] F F G G | F F D2 |]\n[V:T] B, B, E C | B, A, B,2 |]\n[V:B] B,, D, E, E, | F, F,, B,,2 |]"
+      options:
+        shape: list
+        tag: A
+        prompt: [{ text: 和弦 A 是哪一个？ }]
+        options:
+          - { id: Ia, parts: [{ text: Ia }], name: 一级 a }
+          - { id: IVa, parts: [{ text: IVa }], name: 四级 a }
+          - { id: Va, parts: [{ text: Va }], name: 五级 a }
+          - { id: Ib, parts: [{ text: Ib }], name: 一级 b }
+      answer: [Ib]
+    # C, E♭, G is chord II, and its third, E♭, is lowest: IIb, over the same bass as the IVa before it.
+    - tag: B
+      material: *score
+      options:
+        shape: list
+        tag: B
+        prompt: [{ text: 和弦 B 是哪一个？ }]
+        options:
+          - { id: IIb, parts: [{ text: IIb }], name: 二级 b }
+          - { id: IVa, parts: [{ text: IVa }], name: 四级 a }
+          - { id: IIa, parts: [{ text: IIa }], name: 二级 a }
+          - { id: IVb, parts: [{ text: IVb }], name: 四级 b }
+      answer: [IIb]
+    # B♭, D, F over F, its fifth, lowest: Ic, the six-four before the dominant.
+    - tag: C
+      material: *score
+      options:
+        shape: list
+        tag: C
+        prompt: [{ text: 和弦 C 是哪一个？ }]
+        options:
+          - { id: Ia, parts: [{ text: Ia }], name: 一级 a }
+          - { id: Va, parts: [{ text: Va }], name: 五级 a }
+          - { id: Ic, parts: [{ text: Ic }], name: 一级 c }
+          - { id: Vb, parts: [{ text: Vb }], name: 五级 b }
+      answer: [Ic]

@@ -375,10 +375,13 @@ var LectureEngine = (function () {
       lift: function (el, origin) { return self.layout.lift(el, origin); }
     };
   };
+  // Every component is created on a host of its own: one created before
+  // still listens on the host it was given, so a host is never handed on.
   Engine.prototype.mount = function (n, id, input) {
-    var self = this, slot = this.slots[n], host = slot.querySelector('.lx-host');
+    var self = this, slot = this.slots[n], host = document.createElement('div');
     if (this.inst[n]) { this.inst[n].stop(); if (this.inst[n] === this.bar) this.bar = null; this.inst[n] = null; }
-    host.innerHTML = '';
+    host.className = 'lx-host';
+    slot.querySelector('.lx-host').replaceWith(host);
     this.layout.forget(n);
     if (!id) return;
     var def = LessonComponents.get(id);

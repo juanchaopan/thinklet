@@ -1,0 +1,21 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 复拍子改写成单拍子
+  prompt: 这一小节是复拍子。下面哪一个把它正确地改写成了单拍子？在它的框里打勾。
+  prompt-gloss: Here is a bar in compound time. Which of the following shows the bar above correctly rewritten in simple time? Tick one box.
+  parts:
+    # 6/8 has two dotted-crotchet beats, so it becomes 2/4: the duplet
+    # becomes two plain quavers and the three quavers a triplet.
+    - tag: 改写
+      material: "X:1\nM:6/8\nL:1/8\nK:G\n(2GB dcB |]"
+      options:
+        shape: list
+        options:
+          - { id: a, parts: [{ abc: "M:2/4\nL:1/8\nK:G\nGB (3dcB|" }], name: 第一个：两个八分音符，再一个三连音 }
+          - { id: b, parts: [{ abc: "M:3/4\nL:1/8\nK:G\nG2B2 (3dcB|" }], name: 第二个：两个四分音符，再一个三连音 }
+          - { id: c, parts: [{ abc: "M:2/4\nL:1/8\nK:G\nGB dcB|" }], name: 第三个：五个八分音符 }
+      answer: ['a']

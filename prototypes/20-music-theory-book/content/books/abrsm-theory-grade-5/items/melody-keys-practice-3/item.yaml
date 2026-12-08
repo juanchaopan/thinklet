@@ -1,0 +1,54 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 判断调性
+  prompt: 圈出每段旋律的调。
+  prompt-gloss: Circle the correct key of each of these three melodies.
+  parts:
+    # G♯, D♯, C♯ and A♯ with F𝄪: the five sharps of G♯ minor, its seventh
+    # raised to F𝄪. B major would have F♯, E major and C♯ minor A♮. It
+    # ends on G♯.
+    - tag: (a)
+      material: "X:1\nL:1/8\nM:2/4\nK:C clef=bass\n\"^(a)\"^G,, B,, ^D, B,, | E,2 ^D, ^C, | B,, ^A,, ^^F,,2 | ^G,,4 |]"
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 这段旋律是什么调？ }]
+        options:
+          - { id: Bmaj, parts: [{ text: B 大调 }, { term: B major }], name: B 大调 }
+          - { id: Emaj, parts: [{ text: E 大调 }, { term: E major }], name: E 大调 }
+          - { id: Gsmin, parts: [{ text: 升 G 小调 }, { term: G♯ minor }], name: 升 G 小调 }
+          - { id: Csmin, parts: [{ text: 升 C 小调 }, { term: C♯ minor }], name: 升 C 小调 }
+      answer: [Gsmin]
+    # E♭, B♭ and A♭ are the three flats of E♭ major and C minor. C minor
+    # would need its leading note B♮; F minor has D♭, B♭ major A♮. It
+    # ends on E♭.
+    - tag: (b)
+      material: "X:1\nL:1/8\nM:6/8\nK:C\n\"^(b)\"_E2 G _B2 G | _A2 F D2 F | _B2 _A G2 F | _E6 |]"
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 这段旋律是什么调？ }]
+        options:
+          - { id: Cmin, parts: [{ text: C 小调 }, { term: C minor }], name: C 小调 }
+          - { id: Ebmaj, parts: [{ text: 降 E 大调 }, { term: E♭ major }], name: 降 E 大调 }
+          - { id: Fmin, parts: [{ text: F 小调 }, { term: F minor }], name: F 小调 }
+          - { id: Bbmaj, parts: [{ text: 降 B 大调 }, { term: B♭ major }], name: 降 B 大调 }
+      answer: [Ebmaj]
+    # C♯, G♯, F♯ and D♯ with B♯: the four sharps of C♯ minor, its seventh
+    # raised to B♯. F♯ minor has D♮, G♯ minor A♯, B minor D♮. It ends on C♯.
+    - tag: (c)
+      material: "X:1\nL:1/8\nM:4/4\nK:C clef=bass\n\"^(c)\"^C,2 E,2 ^G,2 E,2 | A,2 ^G,2 ^F,2 E,2 | ^D,2 E,2 ^B,,4 | ^C,8 |]"
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 这段旋律是什么调？ }]
+        options:
+          - { id: Fsmin, parts: [{ text: 升 F 小调 }, { term: F♯ minor }], name: 升 F 小调 }
+          - { id: Csmin, parts: [{ text: 升 C 小调 }, { term: C♯ minor }], name: 升 C 小调 }
+          - { id: Gsmin, parts: [{ text: 升 G 小调 }, { term: G♯ minor }], name: 升 G 小调 }
+          - { id: Bmin, parts: [{ text: B 小调 }, { term: B minor }], name: B 小调 }
+      answer: [Csmin]

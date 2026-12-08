@@ -7,50 +7,50 @@ shared:
 # Units in the book's order: each is one lecture and its practices.
 units:
   - lecture: time-signatures
-    practices: [time-signatures-practice-1]
+    practices: [time-signatures-practice-1, time-signatures-practice-2, time-signatures-practice-3]
   - lecture: rewrite-time
-    practices: []
+    practices: [rewrite-time-practice-1, rewrite-time-practice-2, rewrite-time-practice-3]
   - lecture: beats-and-values
-    practices: []
+    practices: [beats-and-values-practice-1, beats-and-values-practice-2, beats-and-values-practice-3]
   - lecture: note-grouping
-    practices: []
+    practices: [note-grouping-practice-1, note-grouping-practice-2, note-grouping-practice-3]
   - lecture: rests
-    practices: []
+    practices: [rests-practice-1, rests-practice-2, rests-practice-3]
   - lecture: c-clef-notes
-    practices: []
+    practices: [c-clef-notes-practice-1, c-clef-notes-practice-2, c-clef-notes-practice-3]
   - lecture: enharmonics
-    practices: []
+    practices: [enharmonics-practice-1, enharmonics-practice-2, enharmonics-practice-3]
   - lecture: transposing-instruments
-    practices: []
+    practices: [transposing-instruments-practice-1, transposing-instruments-practice-2, transposing-instruments-practice-3]
   - lecture: clef-octaves
-    practices: []
+    practices: [clef-octaves-practice-1, clef-octaves-practice-2, clef-octaves-practice-3]
   - lecture: key-signatures
-    practices: []
+    practices: [key-signatures-practice-1, key-signatures-practice-2, key-signatures-practice-3]
   - lecture: melody-keys
-    practices: []
+    practices: [melody-keys-practice-1, melody-keys-practice-2, melody-keys-practice-3]
   - lecture: complete-scale
-    practices: []
+    practices: [complete-scale-practice-1, complete-scale-practice-2, complete-scale-practice-3]
   - lecture: minor-clefs
-    practices: []
+    practices: [minor-clefs-practice-1, minor-clefs-practice-2, minor-clefs-practice-3]
   - lecture: chromatic-scales
-    practices: []
+    practices: [chromatic-scales-practice-1, chromatic-scales-practice-2, chromatic-scales-practice-3]
   - lecture: degree-names
-    practices: []
+    practices: [degree-names-practice-1, degree-names-practice-2, degree-names-practice-3]
   - lecture: interval-names
-    practices: []
+    practices: [interval-names-practice-1, interval-names-practice-2, interval-names-practice-3]
   - lecture: write-intervals
-    practices: []
+    practices: [write-intervals-practice-1, write-intervals-practice-2, write-intervals-practice-3]
   - lecture: cadence-chords
-    practices: []
+    practices: [cadence-chords-practice-1, cadence-chords-practice-2, cadence-chords-practice-3]
   - lecture: cadence-names
-    practices: []
+    practices: [cadence-names-practice-1, cadence-names-practice-2, cadence-names-practice-3]
   - lecture: chord-inversions
-    practices: []
+    practices: [chord-inversions-practice-1, chord-inversions-practice-2, chord-inversions-practice-3]
   - lecture: term-meanings
-    practices: []
+    practices: [term-meanings-practice-1, term-meanings-practice-2, term-meanings-practice-3]
   - lecture: written-ornaments
-    practices: []
+    practices: [written-ornaments-practice-1, written-ornaments-practice-2, written-ornaments-practice-3]
   - lecture: orchestra-instruments
-    practices: []
+    practices: [orchestra-instruments-practice-1, orchestra-instruments-practice-2, orchestra-instruments-practice-3]
   - lecture: score-reading
     practices: []

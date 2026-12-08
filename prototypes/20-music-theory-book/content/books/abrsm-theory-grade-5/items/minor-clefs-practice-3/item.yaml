@@ -1,0 +1,49 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 选谱号成小调
+  prompt: 给每条音阶选一个谱号，让它成为小调音阶。
+  prompt-gloss: Circle one clef for each scale, to form minor scales.
+  parts:
+    # In the alto clef the notes read G♯ A♯ B C♯ D♯ E F𝄪 G♯: G♯ harmonic
+    # minor. Treble reads F♯ G♯ A B♯, where F♯ minor has B; bass A♯ B♯ C,
+    # where A♯ minor has C♯; tenor E♯ F♯, a semitone where a minor scale
+    # has a tone.
+    - tag: (a)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=none\n\"^(a)\"^F ^G A ^B ^c d ^^e ^f |]"
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 选哪个谱号，这条音阶才是小调音阶？ }]
+        options: &clefs
+          - { id: treble, parts: [{ abc: "L:1/4\nK:C clef=treble\nx" }, { text: 高音谱号 }], name: 高音谱号 }
+          - { id: bass, parts: [{ abc: "L:1/4\nK:C clef=bass\nx" }, { text: 低音谱号 }], name: 低音谱号 }
+          - { id: alto, parts: [{ abc: "L:1/4\nK:C clef=alto\nx" }, { text: 中音谱号 }], name: 中音谱号 }
+          - { id: tenor, parts: [{ abc: "L:1/4\nK:C clef=tenor\nx" }, { text: 次中音谱号 }], name: 次中音谱号 }
+      answer: [alto]
+    # In the treble clef the notes read C♯ D♯ E F♯ G♯ A♯ B♯ C♯: C♯ melodic
+    # minor on the way up. Bass reads E♯ F𝄪 G, alto D♯ E♯ F, tenor B♯ C𝄪 D:
+    # none has a minor third above its first note.
+    - tag: (b)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=none\n\"^(b)\"^C ^D E ^F ^G ^A ^B ^c |]"
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 选哪个谱号，这条音阶才是小调音阶？ }]
+        options: *clefs
+      answer: [treble]
+    # In the bass clef the notes read E♭ D C♭ B♭ A♭ G♭ F E♭: E♭ harmonic
+    # minor coming down. Tenor reads B♭ A G♭ F♭ E♭, with F♭ where B♭ minor
+    # has F; treble ends D C♭ and alto E D♭, each a second of three
+    # semitones.
+    - tag: (c)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=none\n\"^(c)\"_c B _A _G _F _E D _C |]"
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 选哪个谱号，这条音阶才是小调音阶？ }]
+        options: *clefs
+      answer: [bass]

@@ -1,0 +1,49 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 音程的名称
+  prompt: 给每个音程选出正确的名称，在它的框里打勾。
+  prompt-gloss: Tick one box to name each interval.
+  parts:
+    # The key of A major sharpens C: C♯ up to E is three semitones, a minor 3rd.
+    - tag: (a)
+      material: "X:1\nM:none\nL:1/1\nK:A\n\"^(a)\"c e |]"
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 选出这个音程的名称。 }]
+        options:
+          - { id: A3, parts: [{ text: 增三度 }, { term: augmented 3rd }], name: 增三度 }
+          - { id: m3, parts: [{ text: 小三度 }, { term: minor 3rd }], name: 小三度 }
+          - { id: cm3, parts: [{ text: 复小三度 }, { term: compound minor 3rd }], name: 复小三度 }
+          - { id: M3, parts: [{ text: 大三度 }, { term: major 3rd }], name: 大三度 }
+      answer: [m3]
+    # The key of E♭ major flattens A: G up to A♭ an octave higher is thirteen semitones, a minor 9th.
+    - tag: (b)
+      material: "X:1\nM:none\nL:1/1\nK:Eb clef=bass\n\"^(b)\"G,, A, |]"
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 选出这个音程的名称。 }]
+        options:
+          - { id: m9, parts: [{ text: 小九度 }, { term: minor 9th }], name: 小九度 }
+          - { id: cM2, parts: [{ text: 复大二度 }, { term: compound major 2nd }], name: 复大二度 }
+          - { id: M10, parts: [{ text: 大十度 }, { term: major 10th }], name: 大十度 }
+          - { id: d9, parts: [{ text: 减九度 }, { term: diminished 9th }], name: 减九度 }
+      answer: [m9]
+    # G up to D♯ an octave higher is twenty semitones: a perfect 12th made one larger, a compound augmented 5th.
+    - tag: (c)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=bass\n\"^(c)\"G,, ^D |]"
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 选出这个音程的名称。 }]
+        options:
+          - { id: d5, parts: [{ text: 减五度 }, { term: diminished 5th }], name: 减五度 }
+          - { id: M12, parts: [{ text: 大十二度 }, { term: major 12th }], name: 大十二度 }
+          - { id: cA5, parts: [{ text: 复增五度 }, { term: compound augmented 5th }], name: 复增五度 }
+          - { id: A13, parts: [{ text: 增十三度 }, { term: augmented 13th }], name: 增十三度 }
+      answer: [cA5]

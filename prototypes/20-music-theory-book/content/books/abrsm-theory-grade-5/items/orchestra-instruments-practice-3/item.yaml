@@ -1,0 +1,52 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 乐器和人声
+  prompt: 下面每句话说的是乐队里的乐器，判断它对还是错。
+  prompt-gloss: Tick one box for each statement to show whether it is true or false.
+  parts:
+    # The clarinet in B♭ or A sounds lower than written, so it is a transposing instrument.
+    - tag: (a)
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 单簧管是移调乐器。 }, { term: The clarinet is a transposing instrument. }]
+        options: &truth
+          - { id: T, parts: [{ text: 对 }, { term: 'TRUE' }], name: 对 }
+          - { id: F, parts: [{ text: 错 }, { term: 'FALSE' }], name: 错 }
+      answer: [T]
+    # The flute has no reed: the player blows across the mouthpiece.
+    - tag: (b)
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 长笛用双簧片吹。 }, { term: The flute is played with a double reed. }]
+        options: *truth
+      answer: [F]
+    # pizzicato means plucking the strings, and the horn has no strings.
+    - tag: (c)
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 圆号能演奏 pizzicato。 }, { term: The horn can play pizzicato. }]
+        options: *truth
+      answer: [F]
+    # The glockenspiel has tuned metal bars, so it plays notes of definite pitch.
+    - tag: (d)
+      options:
+        shape: list
+        tag: (d)
+        prompt: [{ text: 钟琴是有固定音高的打击乐器。 }, { term: The glockenspiel is a percussion instrument of definite pitch. }]
+        options: *truth
+      answer: [T]
+    # The viola's strings are C, G, D and A, so it can play sul C, on its lowest string.
+    - tag: (e)
+      options:
+        shape: list
+        tag: (e)
+        prompt: [{ text: 中提琴能演奏 sul C。 }, { term: The viola can play sul C. }]
+        options: *truth
+      answer: [T]

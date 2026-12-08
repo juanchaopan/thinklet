@@ -1,0 +1,22 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 音符的组合
+  prompt: 三个小节里，哪一个的音符组合写对了？在它的框里打勾。
+  prompt-gloss: Tick one box to show which bar is grouped correctly.
+  parts:
+    # 9/8 has three dotted-crotchet beats: the first bar beams each beat on
+    # its own. The second beams the last quaver of beat one into beat two;
+    # the third beams two beats as one group.
+    - tag: 组合
+      material: "X:1\nM:9/8\nL:1/16\nK:Eb clef=bass\nB,,2 E,2 G,2 B,3 A, G,2 E,6 |]"
+      options:
+        shape: list
+        options:
+          - { id: a, parts: [{ abc: "M:9/8\nL:1/16\nK:Eb clef=bass\nB,,2E,2G,2 B,3A,G,2 E,6|" }], name: 第一个：三个音、三个音各连一组 }
+          - { id: b, parts: [{ abc: "M:9/8\nL:1/16\nK:Eb clef=bass\nB,,2E,2 G,2B,3A, G,2 E,6|" }], name: 第二个：两个音、三个音各连一组，再一个八分音符单独写 }
+          - { id: c, parts: [{ abc: "M:9/8\nL:1/16\nK:Eb clef=bass\nB,,2E,2G,2B,3A,G,2 E,6|" }], name: 第三个：六个音连成一组 }
+      answer: ['a']

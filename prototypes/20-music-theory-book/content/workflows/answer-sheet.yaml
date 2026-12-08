@@ -96,8 +96,9 @@ layouts:
       # 上一小题 and 下一小题 at the page's sides, each in a narrow column
       # the top row's ends reach over, so the page spans the rest. The
       # question text, the score and the answer stand side by side, as a
-      # row is what a low, wide page has room for; the answer is drawn
-      # narrow, so its options stand in a column as tall as the row. The
+      # row is what a low, wide page has room for. The answer is drawn as
+      # wide as a sentence with a box in it needs to stay a sentence, and
+      # options stand in as many rows as that width leaves them. The
       # result card is drawn wide, its buttons beside its rings.
       - when: short
         columns: [auto, auto, 'minmax(0, 1fr)', auto, auto, auto]
@@ -109,7 +110,7 @@ layouts:
           main: { flow: row, zoom: [0.5, 1.2] }
           prompt: { width: 220 }
           material: { width: 360 }
-          answer: { width: 120 }
+          answer: { width: 320 }
           card: { width: 600, zoom: [0.5, 1.2] }
           dock: { regions: [] }
       # A tablet upright: the page is drawn narrower than on a computer,

@@ -1,0 +1,20 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 休止符的写法
+  prompt: 每个框打勾或打叉：它上面那一小节的休止符写得对不对。
+  prompt-gloss: Tick or cross each box to show whether the rests are correct or incorrect.
+  parts:
+    - tag: 休止符
+      material: "X:1\nM:3/4\nL:1/16\nK:F\nA7 z c4 f4 | F4 z8 | c2 z6 f4 |]"
+      options: { shape: marks, boxes: 3 }
+      points:
+        # The semiquaver rest fills the second beat after the double-dotted crotchet.
+        - { item: 0, answer: [tick] }
+        # Two empty beats in 3/4 take two crotchet rests, not a minim rest.
+        - { item: 1, answer: [cross] }
+        # The dotted crotchet rest runs over the line between the first and second beats.
+        - { item: 2, answer: [cross] }

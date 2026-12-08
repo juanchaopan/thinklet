@@ -1,0 +1,21 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 等音
+  prompt: 下面有三个写法，选出和这个音等音的那一个，在它的框里打勾。
+  prompt-gloss: Tick one box to show the correct enharmonic equivalent of this note.
+  parts:
+    # G♯ is the black key between G and A, the same key as A♭. F𝄪 is G
+    # itself and A♯ is the black key above A.
+    - tag: 等音
+      material: "X:1\nM:none\nL:1/1\nK:C clef=bass\n^G, |]"
+      options:
+        shape: list
+        options:
+          - { id: Fx, parts: [{ abc: "L:1/1\nK:C clef=bass\n^^F," }], name: 重升 F }
+          - { id: As, parts: [{ abc: "L:1/1\nK:C clef=bass\n^A," }], name: 升 A }
+          - { id: Ab, parts: [{ abc: "L:1/1\nK:C clef=bass\n_A," }], name: 降 A }
+      answer: [Ab]

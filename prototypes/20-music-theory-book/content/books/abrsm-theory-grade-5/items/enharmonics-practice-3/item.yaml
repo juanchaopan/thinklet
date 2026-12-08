@@ -1,0 +1,21 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 等音
+  prompt: 下面有三个写法，选出和这个音等音的那一个，在它的框里打勾。
+  prompt-gloss: Tick one box to show the correct enharmonic equivalent of this note.
+  parts:
+    # B𝄫 is two semitones below B, the white key A. B♭ is one key too high
+    # and G♯ one key too low.
+    - tag: 等音
+      material: "X:1\nM:none\nL:1/1\nK:C clef=bass\n=A,, |]"
+      options:
+        shape: list
+        options:
+          - { id: Bbb, parts: [{ abc: "L:1/1\nK:C clef=bass\n__B,," }], name: 重降 B }
+          - { id: Gs, parts: [{ abc: "L:1/1\nK:C clef=bass\n^G,," }], name: 升 G }
+          - { id: Bb, parts: [{ abc: "L:1/1\nK:C clef=bass\n_B,," }], name: 降 B }
+      answer: [Bbb]

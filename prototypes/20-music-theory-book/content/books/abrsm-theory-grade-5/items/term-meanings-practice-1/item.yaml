@@ -1,0 +1,46 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 术语的意思
+  prompt: 给每个术语选出它的意思。
+  prompt-gloss: Tick one box for each term.
+  parts:
+    # lent is French for slow; moderate is modéré, quick is vite, held back is retenu.
+    - tag: (a)
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: lent 的意思是 }]
+        options:
+          - { id: moderate, parts: [{ text: 中速 }, { term: at a moderate speed }], name: 中速 }
+          - { id: slow, parts: [{ text: 慢 }, { term: slow }], name: 慢 }
+          - { id: quick, parts: [{ text: 快 }, { term: quick }], name: 快 }
+          - { id: held, parts: [{ text: 收住 }, { term: held back }], name: 收住 }
+      answer: [slow]
+    # zart is German for tender, delicate; sad is traurig, lively is lebhaft, sweet is süss.
+    - tag: (b)
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: zart 的意思是 }]
+        options:
+          - { id: sad, parts: [{ text: 悲伤 }, { term: sad }], name: 悲伤 }
+          - { id: lively, parts: [{ text: 活泼 }, { term: lively }], name: 活泼 }
+          - { id: tender, parts: [{ text: 温柔、纤细 }, { term: tender, delicate }], name: 温柔、纤细 }
+          - { id: sweet, parts: [{ text: 柔和 }, { term: sweet }], name: 柔和 }
+      answer: [tender]
+    # smorzando is Italian for dying away; getting quicker is stringendo, in an undertone is sotto voce, reinforcing is rinforzando.
+    - tag: (c)
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: smorzando 的意思是 }]
+        options:
+          - { id: quicker, parts: [{ text: 渐快 }, { term: getting quicker }], name: 渐快 }
+          - { id: undertone, parts: [{ text: 低声 }, { term: in an undertone }], name: 低声 }
+          - { id: reinforcing, parts: [{ text: 加强 }, { term: reinforcing }], name: 加强 }
+          - { id: dying, parts: [{ text: 渐渐消失 }, { term: dying away }], name: 渐渐消失 }
+      answer: [dying]

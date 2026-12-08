@@ -1,0 +1,33 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 半音阶的写法
+  prompt: 判断每句话对不对，圈出“对”或“错”。
+  prompt-gloss: Circle TRUE or FALSE for each statement.
+  parts:
+    # Twelve semitone steps from A down to A; G, F, E, C and B are each
+    # written two ways, D once, and it ends as it began.
+    - tag: (a)
+      material: "X:1\nM:none\nL:1/1\nK:C\n\"^(a)\"a ^g =g ^f =f e _e d ^c =c B _B A |]"
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 这是一条写对了的、从 A 开始的下行半音阶。 }, { term: This is a correctly written descending chromatic scale beginning on A. }]
+        options: &truth
+          - { id: T, parts: [{ text: 对 }, { term: 'TRUE' }], name: 对 }
+          - { id: F, parts: [{ text: 错 }, { term: 'FALSE' }], name: 错 }
+      answer: [T]
+    # Every step is a semitone and no letter is written more than two ways,
+    # but it begins on D♭ and ends on C♯: the last note must be written
+    # like the first.
+    - tag: (b)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=tenor\n\"^(b)\"_D, =D, _E, =E, F, _G, =G, _A, =A, _B, =B, C ^C |]"
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 这是一条写对了的、从降 D 开始的半音阶。 }, { term: This is a correctly written chromatic scale beginning on D♭. }]
+        options: *truth
+      answer: [F]

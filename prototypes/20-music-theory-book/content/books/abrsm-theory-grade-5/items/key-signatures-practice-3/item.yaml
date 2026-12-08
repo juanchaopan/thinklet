@@ -1,0 +1,39 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 调号的写法
+  prompt: (a) 选出写对了的 B 大调调号；(b) 选出写对了的 F 小调调号。
+  prompt-gloss: Tick one box to show the correctly written key signature of B major. Tick one box to show the correctly written key signature of F minor.
+  parts:
+    # B major has five sharps, F C G D A. The tenor one starts low, on the
+    # second line, and has all five in place; the treble one writes A♯
+    # above the stave, the bass one puts G before C, the alto one adds E♯,
+    # a sixth sharp.
+    - tag: (a)
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 写对了的 B 大调调号是哪一个？ }]
+        options:
+          - { id: treble, parts: [{ abc: "L:1/4\nK:C clef=treble\n^f ^c ^g ^d ^a", signs: true }], name: 高音谱号 }
+          - { id: bass, parts: [{ abc: "L:1/4\nK:C clef=bass\n^F, ^G, ^C, ^D, ^A,,", signs: true }], name: 低音谱号 }
+          - { id: alto, parts: [{ abc: "L:1/4\nK:C clef=alto\n^F ^C ^G ^D ^A, ^E", signs: true }], name: 中音谱号 }
+          - { id: tenor, parts: [{ abc: "L:1/4\nK:C clef=tenor\n^F, ^C ^G, ^D ^A,", signs: true }], name: 次中音谱号 }
+      answer: [tenor]
+    # F minor has four flats, B E A D. Only the treble one has them in that
+    # order, each at its place: the alto one writes B♭ above the stave, the
+    # tenor one starts with E♭, the bass one writes D♭ below the stave.
+    - tag: (b)
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 写对了的 F 小调调号是哪一个？ }]
+        options:
+          - { id: alto, parts: [{ abc: "L:1/4\nK:C clef=alto\n_B _E _A, _D", signs: true }], name: 中音谱号 }
+          - { id: treble, parts: [{ abc: "L:1/4\nK:C clef=treble\n_B _e _A _d", signs: true }], name: 高音谱号 }
+          - { id: tenor, parts: [{ abc: "L:1/4\nK:C clef=tenor\n_E _B, _A, _D", signs: true }], name: 次中音谱号 }
+          - { id: bass, parts: [{ abc: "L:1/4\nK:C clef=bass\n_B,, _E, _A,, _D,,", signs: true }], name: 低音谱号 }
+      answer: [treble]

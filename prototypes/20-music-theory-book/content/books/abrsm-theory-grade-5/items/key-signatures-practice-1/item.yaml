@@ -1,0 +1,39 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 调号的写法
+  prompt: (a) 选出写对了的降 E 小调调号；(b) 选出写对了的 E 大调调号。
+  prompt-gloss: Tick one box to show the correctly written key signature of E♭ minor. Tick one box to show the correctly written key signature of E major.
+  parts:
+    # E♭ minor has six flats, B E A D G C. Only the treble one has them in
+    # that order, each at its place: the bass one puts D before A, the alto
+    # one writes C♭ below the stave, the tenor one writes G♭ above it.
+    - tag: (a)
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 写对了的降 E 小调调号是哪一个？ }]
+        options:
+          - { id: bass, parts: [{ abc: "L:1/4\nK:C clef=bass\n_B,, _E, _D, _A,, _G,, _C,", signs: true }], name: 低音谱号 }
+          - { id: treble, parts: [{ abc: "L:1/4\nK:C clef=treble\n_B _e _A _d _G _c", signs: true }], name: 高音谱号 }
+          - { id: alto, parts: [{ abc: "L:1/4\nK:C clef=alto\n_B, _E _A, _D _G, _C,", signs: true }], name: 中音谱号 }
+          - { id: tenor, parts: [{ abc: "L:1/4\nK:C clef=tenor\n_B, _E _A, _D _G _C", signs: true }], name: 次中音谱号 }
+      answer: [treble]
+    # E major has four sharps, F C G D. In the tenor clef the first sharp
+    # stands low, on the second line, and the tenor one has all four in
+    # place; the treble one writes G♯ low, the alto one D♯ below the stave,
+    # the bass one puts D before G.
+    - tag: (b)
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 写对了的 E 大调调号是哪一个？ }]
+        options:
+          - { id: treble, parts: [{ abc: "L:1/4\nK:C clef=treble\n^f ^c ^G ^d", signs: true }], name: 高音谱号 }
+          - { id: alto, parts: [{ abc: "L:1/4\nK:C clef=alto\n^F ^C ^G ^D,", signs: true }], name: 中音谱号 }
+          - { id: bass, parts: [{ abc: "L:1/4\nK:C clef=bass\n^F, ^C, ^D, ^G,", signs: true }], name: 低音谱号 }
+          - { id: tenor, parts: [{ abc: "L:1/4\nK:C clef=tenor\n^F, ^C ^G, ^D", signs: true }], name: 次中音谱号 }
+      answer: [tenor]

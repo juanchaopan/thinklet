@@ -54,8 +54,8 @@ params:
             tag: (a)
             prompt: [{ text: 这是降 B 小调的导音。 }, { term: This is the leading note in B♭ minor. }]
             options: &truth
-              - { id: T, parts: [{ text: 对 }, { term: TRUE }], name: 对 }
-              - { id: F, parts: [{ text: 错 }, { term: FALSE }], name: 错 }
+              - { id: T, parts: [{ text: 对 }, { term: 'TRUE' }], name: 对 }
+              - { id: F, parts: [{ text: 错 }, { term: 'FALSE' }], name: 错 }
           answer: [T]
           lines:
             choose.ask: (a) 这句话对不对？

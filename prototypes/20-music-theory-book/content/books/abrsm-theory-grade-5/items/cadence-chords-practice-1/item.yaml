@@ -1,0 +1,35 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: fill
+params:
+  title: 给终止式配和弦
+  prompt: 为这段旋律的两处终止式配和弦：在 5 个框里各写一个 I、II、IV 或 V。
+  prompt-gloss: Indicate suitable chords in the two cadences in the following melody by writing either I, II, IV or V in each of the five boxes underneath the staves.
+  parts:
+    # G major: I is G B D, II is A C E, IV is C E G, V is D F♯ A.
+    - tag: 配和弦
+      material: "X:1\nM:3/4\nL:1/4\nK:G\nG B d | c B A | \"_1\"d B G | \"_2\"A3 | B c d | \"_3\"c2 e | \"_4\"d2 F | \"_5\"G3 |]"
+      options:
+        shape: row
+        prompt: [{ text: 在每个框里写 I、II、IV 或 V。 }]
+        fields:
+          - { id: '1', whole: true, name: 第 1 个框 }
+          - { id: '2', whole: true, name: 第 2 个框 }
+          - { id: '3', whole: true, name: 第 3 个框 }
+          - { id: '4', whole: true, name: 第 4 个框 }
+          - { id: '5', whole: true, name: 第 5 个框 }
+        keys: [I, II, IV, V]
+        labels: { '1': '1', '2': '2', '3': '3', '4': '4', '5': '5' }
+      points:
+        # D, B and G together are only in I.
+        - { item: '1', answer: [I] }
+        # A is in II and V; a cadence ends on I or V, so I to V, an imperfect cadence.
+        - { item: '2', answer: [V] }
+        # C and E are in both II and IV, and both lead well to V.
+        - { item: '3', answer: [II, IV] }
+        # D and F♯ together are only in V.
+        - { item: '4', answer: [V] }
+        # G after V ends the melody on I: a perfect cadence.
+        - { item: '5', answer: [I] }

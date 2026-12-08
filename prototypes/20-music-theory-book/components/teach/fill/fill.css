@@ -1,5 +1,5 @@
 /* ---------- Fill-in component: it defines its whole look here and takes nothing from the page ---------- */
-/* The look: the question's sentence in the serif with ivory answer boxes set into it, slightly sunk; what the child writes appears in ink in a handwriting, stroke by stroke, as with a pen on an exam paper; under it a tray of ivory keys with ebony keys for delete and next. The accent lights whatever the workflow lights or confirms; what is wrong gets the wrong colour, a dashed edge and a cross. Every colour is a theme constant (--th-<name>, set by the player or the component page); the component names none itself. The local names below say what each constant is used for here; a shade between two constants is a mix of the two. */
+/* The look: the question's sentence in the serif with ivory answer boxes set into it, slightly sunk; what the child writes appears in ink in a handwriting, stroke by stroke, as with a pen on an exam paper; under it a tray of ivory keys with ebony keys for delete and next. The accent lights whatever the workflow lights or confirms, and writes the right answer beside a box once it is judged; what is wrong gets the wrong colour, a dashed edge and a cross. Every colour is a theme constant (--th-<name>, set by the player or the component page); the component names none itself. The local names below say what each constant is used for here; a shade between two constants is a mix of the two. */
 .tl-fi {
   --tl-light: var(--th-light);
   --tl-shade: var(--th-shade);
@@ -77,6 +77,10 @@
 .tl-fi-seal svg { width: 13px; height: 13px; fill: none; stroke: var(--tl-light); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .tl-fi-seal.tl-fi-yes { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tl-glow) 60%, var(--tl-light)), var(--tl-glow)); }
 .tl-fi-seal.tl-fi-no { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tl-wrong) 60%, var(--tl-light)), var(--tl-wrong)); box-shadow: 0 4px 10px -2px color-mix(in srgb, var(--tl-wrong) 35%, transparent), 0 0 0 2px color-mix(in srgb, var(--tl-light) 90%, transparent); }
+/* The right answer the workflow shows once an answer is judged: in the accent, in the handwriting, after its box in a sentence and under its box in a row under a score, where the row grows to hold it. */
+.tl-fi-shown { display: inline-block; margin: 0 6px 0 4px; vertical-align: middle; font: 600 30px/1 var(--tl-hand); color: var(--tl-glow); white-space: nowrap; pointer-events: none; }
+.tl-fi-strip .tl-fi-shown { position: absolute; top: 100%; left: 50%; margin: 6px 0 0; transform: translateX(-50%); font-size: 26px; }
+.tl-fi-strip.tl-fi-shows { height: 92px; }
 .tl-fi-pop { animation: tl-fi-pop .45s cubic-bezier(.2, 1.5, .4, 1) both; }
 /* A letter or number the workflow sticks on a box sits on its corner, covering nothing; numbers are lining figures, so a 1 never reads as an I. */
 .tl-fi-badge { position: absolute; top: -9px; left: -9px; z-index: 3; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 14px/1 var(--tl-serif); font-style: normal; font-variant-numeric: lining-nums; color: var(--tl-light); pointer-events: none;

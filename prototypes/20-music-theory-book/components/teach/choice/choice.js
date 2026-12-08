@@ -28,11 +28,15 @@
    signature written out sign by sign, so a wrongly placed one can be
    shown as an exam paper shows it.
 
+   Once a box is judged, the right mark may be shown under it (reveal),
+   drawn like the child's but in the accent, under the box's words when
+   it has any; the row grows to hold it.
+
    Inputs: shape ('list' | 'marks'), tag, prompt (parts), options
    ([{id, parts: [{text} | {term} | {abc, signs}], name}]), pick, boxes,
    mode ('lecture' | 'practice'), tempo.
    Commands: select, strike, highlight, spotlight, label, caption,
-   check, lock, place, set, play, stop, clear, fitView.
+   check, reveal, lock, place, set, play, stop, clear, fitView.
    Events (via onEvent): optionTap, boxTap, blankTap.
    Sound goes through the injected source, lectures only.
    ============================================================ */
@@ -46,6 +50,7 @@ function Choice(host, options) {
   this.struck = {};
   this.verdict = {};
   this.labels = {};
+  this.shown = {};
   this.held = [];
   this.spot = null;
   this.cap = null;
@@ -212,7 +217,7 @@ Choice.prototype.build = function () {
   this.stop();
   this.host.innerHTML = '';
   this.hold();
-  this.inked = {}; this.sealed = {}; this.badged = {}; this.staffs = {};
+  this.inked = {}; this.sealed = {}; this.badged = {}; this.showed = {}; this.staffs = {};
   this.row = false; this.host.classList.remove('tl-ch-row');
   if (this.o.prompt) {
     var stem = document.createElement('div'); stem.className = 'tl-ch-stem';
@@ -441,6 +446,8 @@ Choice.prototype.apply = function (animated) {
     if (self.sealed[key] !== seal) { self.seal(el, seal, move); self.sealed[key] = seal; }
     var badge = self.labels[key] || null;
     if (self.badged[key] !== badge) { self.badge(el, badge, move); self.badged[key] = badge; }
+    var shown = self.isList() ? null : self.shown[key] || null;
+    if (self.showed[key] !== shown) { self.answerMark(el, shown, move); self.showed[key] = shown; }
     el.classList.toggle('tl-ch-on', !!ink);
     el.classList.toggle('tl-ch-out', !!self.struck[key]);
     el.classList.toggle('tl-ch-right', v === true);
@@ -452,26 +459,40 @@ Choice.prototype.apply = function (animated) {
       el.setAttribute('aria-checked', String(!!ink));
       el.setAttribute('aria-label', (badge ? badge + ': ' : '') + Choice.words(self.option(key)) + (self.struck[key] ? ', ruled out' : '') + said);
     } else {
-      el.setAttribute('aria-label', 'Box ' + (key + 1) + ': ' + (ink ? Choice.WORDS[ink] : 'empty') + said);
+      el.setAttribute('aria-label', (badge ? badge + ': ' : '') + 'Box ' + (key + 1) + ': ' + (ink ? Choice.WORDS[ink] : 'empty') + said + (shown ? ', answer ' + Choice.WORDS[shown] : ''));
     }
     el.setAttribute('aria-disabled', String(self.locked || !!self.struck[key]));
   });
   this.centre();
 };
 
-// The child's tick or cross in a box, drawn stroke by stroke like a pen;
-// a mark taken away fades.
+// A tick or a cross as a pen draws it, stroke by stroke when animated.
+Choice.inkSvg = function (ink, move) {
+  var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 36 36');
+  svg.innerHTML = Choice[ink === 'tick' ? 'TICK_INK' : 'CROSS_INK'].map(function (d) { return '<path' + (move ? ' class="tl-ch-draw"' : '') + ' pathLength="1" d="' + d + '"/>'; }).join('');
+  return svg;
+};
+
+// The child's tick or cross in a box; a mark taken away fades.
 Choice.prototype.ink = function (el, ink, move) {
   var box = el.querySelector('.tl-ch-box');
   box.querySelectorAll('svg').forEach(function (old) {
     if (move && old.childNodes.length) { old.classList.add('tl-ch-erase'); setTimeout(function () { old.remove(); }, 200); }
     else old.remove();
   });
+  if (ink) box.appendChild(Choice.inkSvg(ink, move));
+};
+
+// The right mark shown under a box, in the accent.
+Choice.prototype.answerMark = function (el, ink, move) {
+  var old = el.querySelector(':scope > .tl-ch-shown'); if (old) old.remove();
   if (!ink) return;
-  var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 36 36');
-  svg.innerHTML = Choice[ink === 'tick' ? 'TICK_INK' : 'CROSS_INK'].map(function (d) { return '<path' + (move ? ' class="tl-ch-draw"' : '') + ' pathLength="1" d="' + d + '"/>'; }).join('');
-  box.appendChild(svg);
+  var s = document.createElement('span');
+  s.className = 'tl-ch-shown';
+  s.setAttribute('aria-hidden', 'true');
+  s.appendChild(Choice.inkSvg(ink, move));
+  el.appendChild(s);
 };
 
 Choice.prototype.seal = function (el, seal, move) {
@@ -715,6 +736,17 @@ Choice.prototype.check = function (map) {
   });
   this.apply(true);
 };
+// The right marks to show under boxes: a map from box index to 'tick' or
+// 'cross'; null takes one away.
+Choice.prototype.reveal = function (map) {
+  var self = this;
+  Object.keys(map || {}).forEach(function (k) {
+    var key = self.keyFor(k);
+    if (self.isList() || !self.known([key]).length) return;
+    if (map[k] === 'tick' || map[k] === 'cross') self.shown[key] = map[k]; else delete self.shown[key];
+  });
+  this.apply(true);
+};
 Choice.prototype.lock = function (on) { this.locked = on !== false; this.apply(true); };
 Choice.prototype.place = function (xs) { this.xs = xs ? xs.slice() : null; if (!this.isList()) { this.placeMarks(); this.placeCaption(false); } };
 // Shows a caption under an option or box; with no option, takes it away.
@@ -740,6 +772,7 @@ Choice.prototype.set = function (s) {
   this.selected = this.selected.filter(function (k) { return !self.struck[k]; });
   this.verdict = {}; Object.keys(s.checks || {}).forEach(function (k) { var key = self.keyFor(k); if (self.known([key]).length && (s.checks[k] === true || s.checks[k] === false)) self.verdict[key] = s.checks[k]; });
   this.labels = {}; Object.keys(s.labels || {}).forEach(function (k) { var key = self.keyFor(k); if (self.known([key]).length) self.labels[key] = String(s.labels[k]); });
+  this.shown = {}; Object.keys(s.shown || {}).forEach(function (k) { var key = self.keyFor(k); if (!self.isList() && self.known([key]).length && (s.shown[k] === 'tick' || s.shown[k] === 'cross')) self.shown[key] = s.shown[k]; });
   this.held = this.known(s.highlight);
   var sp = this.known(s.spotlight); this.spot = sp.length ? sp : null;
   this.locked = !!s.locked;

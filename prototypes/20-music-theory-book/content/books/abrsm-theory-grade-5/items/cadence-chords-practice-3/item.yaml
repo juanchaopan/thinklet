@@ -1,0 +1,35 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: fill
+params:
+  title: 给终止式配和弦
+  prompt: 为这段旋律的两处终止式配和弦：在 5 个框里各写一个 I、II、IV 或 V。
+  prompt-gloss: Indicate suitable chords in the two cadences in the following melody by writing either I, II, IV or V in each of the five boxes underneath the staves.
+  parts:
+    # C major: I is C E G, II is D F A, IV is F A C, V is G B D.
+    - tag: 配和弦
+      material: "X:1\nM:3/4\nL:1/4\nK:C\nC E G | \"_1\"A2 F | \"_2\"G2 B | \"_3\"c3 | e d c | B c d | \"_4\"c A F | \"_5\"E3 |]"
+      options:
+        shape: row
+        prompt: [{ text: 在每个框里写 I、II、IV 或 V。 }]
+        fields:
+          - { id: '1', whole: true, name: 第 1 个框 }
+          - { id: '2', whole: true, name: 第 2 个框 }
+          - { id: '3', whole: true, name: 第 3 个框 }
+          - { id: '4', whole: true, name: 第 4 个框 }
+          - { id: '5', whole: true, name: 第 5 个框 }
+        keys: [I, II, IV, V]
+        labels: { '1': '1', '2': '2', '3': '3', '4': '4', '5': '5' }
+      points:
+        # A and F are in both II and IV, and both lead well to V.
+        - { item: '1', answer: [II, IV] }
+        # G and B together are only in V.
+        - { item: '2', answer: [V] }
+        # C after V ends the first phrase on I: a perfect cadence.
+        - { item: '3', answer: [I] }
+        # C, A and F together are only in IV.
+        - { item: '4', answer: [IV] }
+        # E is only in I: IV to I, a plagal cadence.
+        - { item: '5', answer: [I] }

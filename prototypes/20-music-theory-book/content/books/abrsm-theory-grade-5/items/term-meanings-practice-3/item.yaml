@@ -1,0 +1,46 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 术语的意思
+  prompt: 给每个术语选出它的意思。
+  prompt-gloss: Tick one box for each term.
+  parts:
+    # lontano is Italian for distant; in an undertone is sotto voce, resonant is sonoro, dying away is morendo.
+    - tag: (a)
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: lontano 的意思是 }]
+        options:
+          - { id: undertone, parts: [{ text: 低声 }, { term: in an undertone }], name: 低声 }
+          - { id: resonant, parts: [{ text: 洪亮 }, { term: resonant }], name: 洪亮 }
+          - { id: distant, parts: [{ text: 远远地 }, { term: distant }], name: 远远地 }
+          - { id: dying, parts: [{ text: 渐渐消失 }, { term: dying away }], name: 渐渐消失 }
+      answer: [distant]
+    # ruhig is German for calm; slow is langsam, fast is schnell, at a moderate speed is mässig.
+    - tag: (b)
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: ruhig 的意思是 }]
+        options:
+          - { id: slow, parts: [{ text: 慢 }, { term: slow }], name: 慢 }
+          - { id: fast, parts: [{ text: 快 }, { term: fast }], name: 快 }
+          - { id: moderate, parts: [{ text: 中速 }, { term: at a moderate speed }], name: 中速 }
+          - { id: calm, parts: [{ text: 安静 }, { term: calm }], name: 安静 }
+      answer: [calm]
+    # dolente is Italian for sad, mournful; sweet is dolce, which begins the same way, light is leggiero, with determination is deciso.
+    - tag: (c)
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: dolente 的意思是 }]
+        options:
+          - { id: sweet, parts: [{ text: 柔和 }, { term: sweet }], name: 柔和 }
+          - { id: sad, parts: [{ text: 悲伤、哀痛 }, { term: sad, mournful }], name: 悲伤、哀痛 }
+          - { id: light, parts: [{ text: 轻 }, { term: light }], name: 轻 }
+          - { id: determined, parts: [{ text: 坚定 }, { term: with determination }], name: 坚定 }
+      answer: [sad]

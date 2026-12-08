@@ -1,0 +1,49 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 音程的名称
+  prompt: 给每个音程选出正确的名称，在它的框里打勾。
+  prompt-gloss: Tick one box to name each interval.
+  parts:
+    # F♯ up to E♭ spans seven letters but only nine semitones: a diminished 7th, not a major 6th.
+    - tag: (a)
+      material: "X:1\nM:none\nL:1/1\nK:C\n\"^(a)\"^F _e |]"
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 选出这个音程的名称。 }]
+        options:
+          - { id: m7, parts: [{ text: 小七度 }, { term: minor 7th }], name: 小七度 }
+          - { id: M6, parts: [{ text: 大六度 }, { term: major 6th }], name: 大六度 }
+          - { id: d7, parts: [{ text: 减七度 }, { term: diminished 7th }], name: 减七度 }
+          - { id: M7, parts: [{ text: 大七度 }, { term: major 7th }], name: 大七度 }
+      answer: [d7]
+    # The key of A major sharpens F: F♯ up to A an octave higher is fifteen semitones, a compound minor 3rd.
+    - tag: (b)
+      material: "X:1\nM:none\nL:1/1\nK:A clef=bass\n\"^(b)\"F,, A, |]"
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 选出这个音程的名称。 }]
+        options:
+          - { id: M10, parts: [{ text: 大十度 }, { term: major 10th }], name: 大十度 }
+          - { id: cm3, parts: [{ text: 复小三度 }, { term: compound minor 3rd }], name: 复小三度 }
+          - { id: m3, parts: [{ text: 小三度 }, { term: minor 3rd }], name: 小三度 }
+          - { id: M3, parts: [{ text: 大三度 }, { term: major 3rd }], name: 大三度 }
+      answer: [cm3]
+    # B♭ up to C an octave higher is fourteen semitones: a major 2nd and an octave, a compound major 2nd.
+    - tag: (c)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=bass\n\"^(c)\"_B,, C |]"
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 选出这个音程的名称。 }]
+        options:
+          - { id: M2, parts: [{ text: 大二度 }, { term: major 2nd }], name: 大二度 }
+          - { id: cM2, parts: [{ text: 复大二度 }, { term: compound major 2nd }], name: 复大二度 }
+          - { id: cM9, parts: [{ text: 复大九度 }, { term: compound major 9th }], name: 复大九度 }
+          - { id: m9, parts: [{ text: 小九度 }, { term: minor 9th }], name: 小九度 }
+      answer: [cM2]

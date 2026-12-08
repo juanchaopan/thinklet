@@ -1,0 +1,22 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 音符的组合
+  prompt: 三个小节里，哪一个的音符组合写对了？在它的框里打勾。
+  prompt-gloss: Tick one box to show which bar is grouped correctly.
+  parts:
+    # 3/2 has three minim beats: the third bar keeps every group inside its
+    # beat. The first beams beat one into beat two; the second starts a
+    # group in beat one and carries it over the beat line.
+    - tag: 组合
+      material: "X:1\nM:3/2\nL:1/16\nK:F\nc3 B A2 G2 F2 A2 c4 B2 G2 F4 |]"
+      options:
+        shape: list
+        options:
+          - { id: a, parts: [{ abc: "M:3/2\nL:1/16\nK:F\nc3BA2G2F2A2 c4 B2G2 F4|" }], name: 第一个：前六个音连成一组 }
+          - { id: b, parts: [{ abc: "M:3/2\nL:1/16\nK:F\nc3B A2G2F2 A2 c4 B2G2 F4|" }], name: 第二个：两个音、三个音各连一组，再一个八分音符单独写 }
+          - { id: c, parts: [{ abc: "M:3/2\nL:1/16\nK:F\nc3BA2G2 F2A2 c4 B2G2 F4|" }], name: 第三个：四个音、两个音、两个音各连一组 }
+      answer: ['c']

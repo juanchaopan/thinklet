@@ -1,0 +1,31 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 终止式的名称
+  prompt: 每段结尾的两个和弦是哪种终止式？每段选一个。
+  prompt-gloss: Tick one box to name each cadence.
+  parts:
+    # D major: G, B, D (IV) goes to D, F♯, A (I), a plagal cadence.
+    - tag: (a)
+      material: "X:1\nM:6/8\nL:1/8\n%%score {(S A) | (T B)}\nV:S clef=treble stem=up\nV:A clef=treble stem=down\nV:T clef=bass stem=up\nV:B clef=bass stem=down\nK:D\n[V:S] \"^(a)\"d3 c3 | B3 A3 |]\n[V:A] F3 E3 | G3 F3 |]\n[V:T] A,3 A,3 | D3 D3 |]\n[V:B] D,3 A,,3 | G,,3 D,3 |]"
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 结尾的两个和弦是哪种终止式？ }]
+        options: &cadences
+          - { id: imperfect, parts: [{ text: 不完全终止 }, { term: imperfect }], name: 不完全终止 }
+          - { id: perfect, parts: [{ text: 完全终止 }, { term: perfect }], name: 完全终止 }
+          - { id: plagal, parts: [{ text: 变格终止 }, { term: plagal }], name: 变格终止 }
+      answer: [plagal]
+    # F major: G, B♭, D (II) goes to C, E, G (V); ending on V is an imperfect cadence.
+    - tag: (b)
+      material: "X:1\nM:4/4\nL:1/4\n%%score {(S A) | (T B)}\nV:S clef=treble stem=up\nV:A clef=treble stem=down\nV:T clef=bass stem=up\nV:B clef=bass stem=down\nK:F\n[V:S] \"^(b)\"A B G A | B2 c2 |]\n[V:A] F F E F | D2 E2 |]\n[V:T] C D C C | B,2 G,2 |]\n[V:B] F, B,, C, F, | G,2 C,2 |]"
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 结尾的两个和弦是哪种终止式？ }]
+        options: *cadences
+      answer: [imperfect]

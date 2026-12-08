@@ -49,8 +49,8 @@ params:
         tag: (a)
         prompt: [{ text: 这句话 }]
         options: &truth
-          - { id: T, parts: [{ text: 对 }, { term: TRUE }], name: 对 }
-          - { id: F, parts: [{ text: 错 }, { term: FALSE }], name: 错 }
+          - { id: T, parts: [{ text: 对 }, { term: 'TRUE' }], name: 对 }
+          - { id: F, parts: [{ text: 错 }, { term: 'FALSE' }], name: 错 }
       answer: [F]
       lines:
         place.look: 先看 (a)：圆号是木管乐器。

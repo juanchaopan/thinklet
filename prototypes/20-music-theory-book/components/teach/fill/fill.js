@@ -18,6 +18,12 @@
    current box moves to them. With no view, or one it fits, everything
    shows at its own size.
 
+   Once an answer is judged, the right one may be shown beside a box
+   (reveal): in the accent, in the handwriting, right after the box in a
+   sentence (after the pair, for two stacked boxes), or under it in a row
+   under a score (the row grows to hold it); the child's own answer stays
+   in its box.
+
    Inputs: shape ('line' | 'row'), tag, prompt (parts: {text} | {term} |
    {field: {id, size, name, whole}} | {stack: [field, field]}), fields
    (row shape: [{id, size, name, whole}]), keys (labels, e.g. '0'-'9' or
@@ -25,8 +31,8 @@
    key's label whatever its length (a chord's numeral, I or IV), and is
    full once one key has written in it.
    Commands: focus, fill, type, highlight, spotlight, label, caption,
-   check, lock, place, set, stop, clear, fitView; filled tells whether a
-   box is full.
+   check, reveal, lock, place, set, stop, clear, fitView; filled tells
+   whether a box is full.
    Events (via onEvent): fieldTap, keyPress, blankTap.
    ============================================================ */
 function Fill(host, options) {
@@ -38,6 +44,7 @@ function Fill(host, options) {
   this.list.forEach(function (f) { self.values[f.id] = []; });
   this.verdict = {};
   this.labels = {};
+  this.shown = {};
   this.held = [];
   this.spot = null;
   this.cap = null;
@@ -73,6 +80,11 @@ Fill.COMPACT_GAP = 4;
 Fill.COMPACT_INSET = 6;
 // What ends a sentence, for showing only the one with the current box.
 Fill.SENTENCE_END = /[。！？；.!?;]/;
+// What stays on a box's line: the word before it and the word after it
+// with a stop or comma right after that. Chinese has no spaces between
+// words, so there it is the two characters before and the one after.
+Fill.TAIL = /(?:[\w♯♭♮'’\/.-]+|\S{1,2})\s*$/;
+Fill.LEAD = /^(?:[\w♯♭♮'’\/.-]+[,.;:!?，。、；：！？]?|\S[，。、；：！？]?)/;
 // Boxes under a score keep at least this much space between them, so the
 // seal or letter on one box's corner stays clear of the box beside it.
 Fill.BOX_GAP = 12;
@@ -215,7 +227,7 @@ Fill.prototype.build = function () {
   this.stop();
   this.host.innerHTML = '';
   this.hold();
-  this.inked = {}; this.sealed = {}; this.badged = {}; this.fieldEls = {}; this.keyEls = {};
+  this.inked = {}; this.sealed = {}; this.badged = {}; this.showed = {}; this.answerEls = {}; this.fieldEls = {}; this.keyEls = {};
   this.compact = false; this.folded = false;
   this.host.classList.remove('tl-fi-compact');
   var stem = document.createElement('div'); stem.className = 'tl-fi-stem';
@@ -223,6 +235,7 @@ Fill.prototype.build = function () {
   var line = document.createElement('div'); line.className = 'tl-fi-line';
   stem.appendChild(line);
   this.stem = null;
+  this.strip = null;
   if (this.isLine()) {
     this.sentence(line);
     this.host.appendChild(stem);
@@ -279,8 +292,9 @@ Fill.splitSentences = function (p) {
 };
 
 // The sentence with its boxes, in spans one per sentence. A box is kept
-// on one line with the word before it and any stop or comma right after
-// it, so a line never breaks between "bar" and its box.
+// on one line with the word before it and the word after it (TAIL,
+// LEAD), so a line never breaks between "bar" and its box, and the rest
+// of the sentence still wraps.
 Fill.prototype.sentence = function (line) {
   var self = this, pieces = [];
   [].concat(this.o.prompt || []).forEach(function (p) {
@@ -290,8 +304,8 @@ Fill.prototype.sentence = function (line) {
   pieces.forEach(function (it, i) {
     if (it.box) return;
     var prev = pieces[i - 1], next = pieces[i + 1], m;
-    if (prev && prev.box && (m = it.s.match(/^\S+/))) { it.lead = m[0]; it.s = it.s.slice(m[0].length); }
-    if (next && next.box && (m = it.s.match(/\S+\s*$/))) { it.tail = m[0]; it.s = it.s.slice(0, it.s.length - m[0].length); }
+    if (prev && prev.box && (m = it.s.match(Fill.LEAD))) { it.lead = m[0]; it.s = it.s.slice(m[0].length); }
+    if (next && next.box && (m = it.s.match(Fill.TAIL))) { it.tail = m[0]; it.s = it.s.slice(0, it.s.length - m[0].length); }
   });
   var span = function (cls, s) { var e = document.createElement('span'); e.className = cls; e.innerHTML = Fill.inline(s); return e; };
   var sent = null;
@@ -427,15 +441,18 @@ Fill.prototype.apply = function (animated) {
     if (self.sealed[id] !== seal) { self.seal(el, seal, move); self.sealed[id] = seal; }
     var badge = self.labels[id] || null;
     if (self.badged[id] !== badge) { self.badge(el, badge, move); self.badged[id] = badge; }
+    var shown = self.shown[id] !== undefined ? self.shown[id] : null;
+    if (self.showed[id] !== shown) { self.answerTag(el, shown, move); self.showed[id] = shown; }
     el.classList.toggle('tl-fi-cur', id === self.cur && !self.locked);
     el.classList.toggle('tl-fi-right', v === true);
     el.classList.toggle('tl-fi-wrong', v === false);
     el.classList.toggle('tl-lit', self.held.indexOf(id) >= 0);
     el.classList.toggle('tl-dim', !!self.spot && self.spot.indexOf(id) < 0);
-    var said = v === true ? ', right' : v === false ? ', wrong' : '';
+    var said = (v === true ? ', right' : v === false ? ', wrong' : '') + (shown !== null ? ', answer ' + shown : '');
     el.setAttribute('aria-label', (badge ? badge + ': ' : '') + (f.name || 'Answer ' + (i + 1)) + ': ' + (self.text(id) || 'empty') + said);
     el.setAttribute('aria-readonly', String(self.locked));
   });
+  if (this.strip) this.strip.classList.toggle('tl-fi-shows', Object.keys(this.shown).length > 0);
   this.showPad(!this.locked, move);
   if (this.view) this.relayout();
 };
@@ -476,6 +493,26 @@ Fill.prototype.badge = function (el, text, move) {
   b.setAttribute('aria-hidden', 'true');
   b.textContent = text;
   el.appendChild(b);
+};
+
+// The right answer shown beside a box: after it in the sentence (after
+// the pair, for two stacked boxes), or under it in a row under a score;
+// written like a pen when it comes.
+Fill.prototype.answerTag = function (el, text, move) {
+  var id = el.dataset.id, old = this.answerEls[id];
+  if (old) old.remove();
+  delete this.answerEls[id];
+  if (text === null) return;
+  var t = document.createElement('span');
+  t.className = 'tl-fi-shown' + (move ? ' tl-fi-write' : '');
+  t.setAttribute('aria-hidden', 'true');
+  t.innerHTML = Fill.inline(text);
+  if (!this.isLine()) el.appendChild(t);
+  else {
+    var at = el.parentNode.classList.contains('tl-fi-stack') ? el.parentNode : el;
+    at.parentNode.insertBefore(t, at.nextSibling);
+  }
+  this.answerEls[id] = t;
 };
 
 // The tray of keys folds away once the answer is handed in and opens
@@ -739,6 +776,16 @@ Fill.prototype.check = function (map) {
   });
   this.apply(true);
 };
+// The right answers to show beside boxes: a map from box to what is
+// right; null takes one away.
+Fill.prototype.reveal = function (map) {
+  var self = this;
+  Object.keys(map || {}).forEach(function (k) {
+    if (!self.known([k]).length) return;
+    if (map[k] === null || map[k] === undefined) delete self.shown[k]; else self.shown[k] = String(map[k]);
+  });
+  this.apply(true);
+};
 Fill.prototype.lock = function (on) { this.locked = on !== false; this.stop(); this.apply(true); };
 Fill.prototype.place = function (xs) { this.xs = xs ? xs.slice() : null; this.placeBoxes(); this.placeCaption(false); };
 // Shows a caption under a box; with no box, takes it away.
@@ -759,6 +806,7 @@ Fill.prototype.set = function (s) {
   Object.keys(s.values || {}).forEach(function (k) { if (self.known([k]).length) self.values[k] = self.fit(k, s.values[k]); });
   this.verdict = {}; Object.keys(s.checks || {}).forEach(function (k) { if (self.known([k]).length && (s.checks[k] === true || s.checks[k] === false)) self.verdict[k] = s.checks[k]; });
   this.labels = {}; Object.keys(s.labels || {}).forEach(function (k) { if (self.known([k]).length) self.labels[k] = String(s.labels[k]); });
+  this.shown = {}; Object.keys(s.shown || {}).forEach(function (k) { if (self.known([k]).length) self.shown[k] = String(s.shown[k]); });
   this.held = this.known(s.highlight);
   var sp = this.known(s.spotlight); this.spot = sp.length ? sp : null;
   this.locked = !!s.locked;

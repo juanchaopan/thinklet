@@ -1,0 +1,49 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 和弦的级数和转位
+  prompt: 给标出的 A、B、C 三个和弦各选一个写法。这段是 D 小调。
+  prompt-gloss: Tick one box to name each of the three marked chords. The key is D minor.
+  parts:
+    # G, B♭, D is chord IV, and its root, G, is lowest: IVa.
+    - tag: A
+      material: &score "X:1\nM:4/4\nL:1/4\n%%score {(S A) | (T B)}\nV:S clef=treble stem=up\nV:A clef=treble stem=down\nV:T clef=bass stem=up\nV:B clef=bass stem=down\nK:Dm\n[V:S] A \"^A\"B \"^B\"B A | \"^C\"A B A A |]\n[V:A] F G G E | F G E F |]\n[V:T] D D E ^C | D D ^C D |]\n[V:B] D, G, G, A, | F, G, A,, D, |]"
+      options:
+        shape: list
+        tag: A
+        prompt: [{ text: 和弦 A 是哪一个？ }]
+        options:
+          - { id: IVa, parts: [{ text: IVa }], name: 四级 a }
+          - { id: Va, parts: [{ text: Va }], name: 五级 a }
+          - { id: IIa, parts: [{ text: IIa }], name: 二级 a }
+          - { id: Vc, parts: [{ text: Vc }], name: 五级 c }
+      answer: [IVa]
+    # The tenor moves up to E: E, G, B♭ is chord II, and its third, G, is lowest: IIb.
+    - tag: B
+      material: *score
+      options:
+        shape: list
+        tag: B
+        prompt: [{ text: 和弦 B 是哪一个？ }]
+        options:
+          - { id: IIa, parts: [{ text: IIa }], name: 二级 a }
+          - { id: IIb, parts: [{ text: IIb }], name: 二级 b }
+          - { id: IIc, parts: [{ text: IIc }], name: 二级 c }
+          - { id: IVa, parts: [{ text: IVa }], name: 四级 a }
+      answer: [IIb]
+    # D, F, A is the tonic chord, and its third, F, is lowest: Ib.
+    - tag: C
+      material: *score
+      options:
+        shape: list
+        tag: C
+        prompt: [{ text: 和弦 C 是哪一个？ }]
+        options:
+          - { id: Ia, parts: [{ text: Ia }], name: 一级 a }
+          - { id: Ib, parts: [{ text: Ib }], name: 一级 b }
+          - { id: Ic, parts: [{ text: Ic }], name: 一级 c }
+          - { id: Va, parts: [{ text: Va }], name: 五级 a }
+      answer: [Ib]

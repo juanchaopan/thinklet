@@ -1,0 +1,46 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 术语的意思
+  prompt: 给每个术语选出它的意思。
+  prompt-gloss: Tick one box for each term.
+  parts:
+    # piacevole is Italian for pleasant; plaintive is piangevole, which looks like it, tearful is lacrimoso, graceful is grazioso.
+    - tag: (a)
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: piacevole 的意思是 }]
+        options:
+          - { id: plaintive, parts: [{ text: 哀怨 }, { term: plaintive }], name: 哀怨 }
+          - { id: pleasant, parts: [{ text: 愉快 }, { term: pleasant }], name: 愉快 }
+          - { id: tearful, parts: [{ text: 含泪、悲伤 }, { term: tearful, sad }], name: 含泪、悲伤 }
+          - { id: graceful, parts: [{ text: 优雅 }, { term: graceful }], name: 优雅 }
+      answer: [pleasant]
+    # bewegt is German for with movement, agitated; slow is langsam, broad is breit, calm is ruhig.
+    - tag: (b)
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: bewegt 的意思是 }]
+        options:
+          - { id: slow, parts: [{ text: 慢 }, { term: slow }], name: 慢 }
+          - { id: broad, parts: [{ text: 宽广 }, { term: broad }], name: 宽广 }
+          - { id: calm, parts: [{ text: 安静 }, { term: calm }], name: 安静 }
+          - { id: moving, parts: [{ text: 带着动感、激动 }, { term: with movement, agitated }], name: 带着动感、激动 }
+      answer: [moving]
+    # nobilmente is Italian for nobly; with determination is deciso, light is leggiero, distant is lontano.
+    - tag: (c)
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: nobilmente 的意思是 }]
+        options:
+          - { id: nobly, parts: [{ text: 高贵地 }, { term: nobly }], name: 高贵地 }
+          - { id: determined, parts: [{ text: 坚定 }, { term: with determination }], name: 坚定 }
+          - { id: light, parts: [{ text: 轻 }, { term: light }], name: 轻 }
+          - { id: distant, parts: [{ text: 远远地 }, { term: distant }], name: 远远地 }
+      answer: [nobly]

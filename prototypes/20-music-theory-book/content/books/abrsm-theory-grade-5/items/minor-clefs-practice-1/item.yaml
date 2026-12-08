@@ -1,0 +1,48 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 选谱号成小调
+  prompt: 给每条音阶选一个谱号，让它成为小调音阶。
+  prompt-gloss: Circle one clef for each scale, to form minor scales.
+  parts:
+    # In the bass clef the notes read E F♯ G A B C D♯ E: E harmonic minor.
+    # Treble reads C D♯ E…, a major third; alto D E♯ F…, a second of three
+    # semitones; tenor B C♯ D E F, without B minor's F♯.
+    - tag: (a)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=none\n\"^(a)\"C ^D E F G A ^B c |]"
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 选哪个谱号，这条音阶才是小调音阶？ }]
+        options: &clefs
+          - { id: treble, parts: [{ abc: "L:1/4\nK:C clef=treble\nx" }, { text: 高音谱号 }], name: 高音谱号 }
+          - { id: bass, parts: [{ abc: "L:1/4\nK:C clef=bass\nx" }, { text: 低音谱号 }], name: 低音谱号 }
+          - { id: alto, parts: [{ abc: "L:1/4\nK:C clef=alto\nx" }, { text: 中音谱号 }], name: 中音谱号 }
+          - { id: tenor, parts: [{ abc: "L:1/4\nK:C clef=tenor\nx" }, { text: 次中音谱号 }], name: 次中音谱号 }
+      answer: [bass]
+    # In the alto clef the notes read G A B♭ C D E F♯ G: G melodic minor on
+    # the way up. Treble reads F G A♭ B, an augmented fourth; bass A B C♭,
+    # where A minor has C; tenor E F G♭, where E minor has G.
+    - tag: (b)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=none\n\"^(b)\"F G _A B c d ^e f |]"
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 选哪个谱号，这条音阶才是小调音阶？ }]
+        options: *clefs
+      answer: [alto]
+    # In the tenor clef the notes read D♯ C𝄪 B A♯ G♯ F♯ E♯ D♯: D♯ harmonic
+    # minor coming down. Bass reads G♯ F𝄪 E D♯ C♯ B♯ A♯ G♯, with B♯ where
+    # G♯ minor has B; alto F♯ E𝄪 D C♯ B♯ A♯ G♯ F♯, with A♯, a major third
+    # above F♯; treble ends E♯ F♯, a semitone where a minor scale has a tone.
+    - tag: (c)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=none\n\"^(c)\"^e ^^d c ^B ^A ^G ^F ^E |]"
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 选哪个谱号，这条音阶才是小调音阶？ }]
+        options: *clefs
+      answer: [tenor]
