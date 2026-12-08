@@ -1,15 +1,30 @@
 /* ============================================================
    Score component. Inputs: abc, mode ('lecture' | 'practice'),
-   playable, compact, caption, brackets. Commands: spotlight, highlight,
-   markKey, label, slots, count, steps, caption, play, stop, clear, fit;
-   chordAt finds the notes of one chord. Events (via onEvent): noteTap,
-   blankTap, countStep, playStart, playEnd. Sound goes through the
-   injected source, and only in lectures. Colours are the theme
-   constants (--th-*) set on the stage or page.
+   playable, compact, caption, brackets, barNumbers. Commands: focus,
+   spotlight, highlight, markText, markKey, label, slots, count, steps,
+   caption, play, stop, clear, fit; chordAt finds the notes of one chord.
+   Events (via onEvent): noteTap, blankTap, countStep, playStart,
+   playEnd. Sound goes through the injected source, and only in lectures.
+   Colours are the theme constants (--th-*) set on the stage or page.
 
    A chord is every note, in every voice and on every staff, that starts
    at the same moment of a bar; chords are counted within their bar from
-   0. Rests count in the time, so the voices line up.
+   0. Rests count in the time, so the voices line up. A note belongs to
+   a voice, named by its ABC voice id (V:); the ids are taken in the
+   order %%score gives them, else in the order the V: lines come.
+
+   Bars are numbered from 1 as the music is written. With barNumbers, the
+   number of the first bar of every line but the first bar of all stands
+   over the line's top staff, as an exam paper prints it.
+
+   focus({voices, bars: [first, last]}) draws only those voices (all when
+   not given) and those bars (all when not given): the music is drawn
+   again from that part of the ABC, its bars keep their numbers, a key,
+   clef or time change written before the first bar holds, and the
+   tempo marking stays only when the first bar is bar 1. A few bars are
+   drawn at the smaller size and at the width they need, not stretched
+   over the paper. The paper's height eases from the old music's to the
+   new; focus(null) draws all the music again.
 
    Brackets are printed with the music, as an exam paper marks where an
    answer goes: { bar, label } brackets all of a bar's notes from below,
@@ -33,7 +48,7 @@
    ============================================================ */
 function Score(host, options) {
   this.host = host;
-  this.o = Object.assign({ mode: 'lecture', playable: false, compact: false, brackets: [], sound: null, onEvent: function () {} }, options);
+  this.o = Object.assign({ mode: 'lecture', playable: false, compact: false, brackets: [], barNumbers: false, sound: null, onEvent: function () {} }, options);
   this.notes = [];
   this.timers = [];
   this.tapTimers = [];
@@ -41,6 +56,9 @@ function Score(host, options) {
   this.view = null;
   this.roll = null;
   this.focusLine = 0;
+  this.focused = null;
+  this.abc = this.o.abc;
+  this.base = 0;
   this.build();
   this.render();
 }
@@ -56,6 +74,7 @@ Score.KEY_CHANGE = ['key', 'keySignature'];
 Score.TAP_REACH = 30;
 Score.TAP_FADE_MS = 2000;
 Score.STEP_MS = 620;
+Score.FOCUS_MS = 550;
 // A bracket: how far from the staves (or the farthest note) it hangs,
 // how long its end ticks are, how far from it its label's baseline sits,
 // and the room the score keeps above its music for brackets over it, all
@@ -64,10 +83,84 @@ Score.BRACKET_GAP = 10;
 Score.BRACKET_TICK = 6;
 Score.BRACKET_LABEL = 17;
 Score.BRACKET_ROOM = 30;
+// The two sizes music is drawn at: the larger where the paper is wide
+// enough for a full line of bars, the smaller elsewhere.
+Score.SCALE_WIDE = 1.45;
+Score.SCALE_NARROW = 1.15;
+Score.WIDE_PAPER = 700;
+// The drawing width a focus on a few bars is laid out at: room for the
+// clef, key and time signature, and for each bar.
+Score.FOCUS_HEAD = 150;
+Score.FOCUS_BAR = 170;
+// How far either side of a note's head a mark over it reaches, and how
+// far above the staff a word may stand and still be in the mark's way,
+// in drawing units.
+Score.MARK_REACH = 22;
+Score.MARK_CLEAR = 30;
 Score.uid = 0;
 
 Score.still = function () { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
 Score.prototype.audible = function () { return this.o.mode === 'lecture' && !!this.o.sound; };
+
+// The voice ids of an ABC tune in the order its staves are drawn.
+Score.voiceIds = function (abc) {
+  var m = /^%%score\s+(.+)$/m.exec(abc || '');
+  if (m) return m[1].match(/[A-Za-z0-9_]+/g) || [];
+  var ids = [], re = /^V:\s*([^\s\]]+)/gm, x;
+  while ((x = re.exec(abc || ''))) if (ids.indexOf(x[1]) < 0) ids.push(x[1]);
+  return ids;
+};
+
+// The %%score directive with only the voices kept; a brace or bracket
+// left with one voice, or none, goes.
+Score.scoreLine = function (line, keep) {
+  var s = line.replace(/^%%score\s*/, '').replace(/[A-Za-z0-9_]+/g, function (id) { return keep.indexOf(id) >= 0 ? id : ''; });
+  for (var i = 0; i < 6; i++) {
+    s = s.replace(/\(\s*\)/g, '').replace(/\{\s*\|?\s*\}/g, '').replace(/\[\s*\|?\s*\]/g, '')
+      .replace(/([{[(])\s*\|/g, '$1').replace(/\|\s*([}\])])/g, '$1').replace(/\|\s*\|/g, '|')
+      .replace(/^\s*\|/, '').replace(/\|\s*$/, '');
+  }
+  s = s.replace(/[{[(]\s*([A-Za-z0-9_]+)\s*[}\])]/g, '$1');
+  return '%%score ' + s.trim();
+};
+
+// Part of an ABC tune: the voices kept and the bars from `first` to
+// `last`. Music lines are those written [V:id] …, or every line after
+// the K: line when the tune has one voice. A key, clef, time or length
+// change written inside an earlier bar is carried to the first bar kept.
+Score.slice = function (abc, spec) {
+  var lines = String(abc || '').split(/\r?\n/), head = [], body = {}, order = [], seenKey = false;
+  var voiced = lines.some(function (l) { return /^\[V:/.test(l); });
+  lines.forEach(function (l) {
+    var m = /^\[V:\s*([^\]\s]+)\s*\]\s?(.*)$/.exec(l);
+    if (voiced && m) { if (body[m[1]] === undefined) { body[m[1]] = ''; order.push(m[1]); } body[m[1]] += ' ' + m[2]; return; }
+    if (!voiced && seenKey && !/^%/.test(l)) { if (body[''] === undefined) { body[''] = ''; order.push(''); } body[''] += ' ' + l; return; }
+    if (/^K:/.test(l)) seenKey = true;
+    head.push(l);
+  });
+  var keep = spec && spec.voices && spec.voices.length ? spec.voices.filter(function (v) { return order.indexOf(v) >= 0; }) : order;
+  var bars = spec && spec.bars ? spec.bars : null, first = bars ? Math.max(1, bars[0]) : 1;
+  var out = head.filter(function (l) {
+    var v = /^V:\s*([^\s\]]+)/.exec(l);
+    if (v && keep.indexOf(v[1]) < 0) return false;
+    if (first > 1 && /^Q:/.test(l)) return false;
+    return true;
+  }).map(function (l) { return /^%%score\s/.test(l) ? Score.scoreLine(l, keep) : l; });
+  keep.forEach(function (id) {
+    var parts = body[id].split(/(:\|\]|\|\]|\|\||:\||\|:|\|)/), list = [], cur = '';
+    parts.forEach(function (p, i) { if (i % 2) { list.push(cur); cur = ''; } else cur += p; });
+    if (cur.trim()) list.push(cur);
+    if (list.length && !list[0].trim()) list.shift();
+    var last = bars ? Math.min(list.length, bars[1]) : list.length, carry = {};
+    list.slice(0, first - 1).forEach(function (b) {
+      var re = /\[([KML]):[^\]]*\]/g, m;
+      while ((m = re.exec(b))) carry[m[1]] = m[0];
+    });
+    var music = Object.keys(carry).map(function (k) { return carry[k]; }).join('') + list.slice(first - 1, last).join(' | ') + ' |]';
+    out.push(id ? '[V:' + id + '] ' + music : music);
+  });
+  return out.join('\n');
+};
 
 // Every note the score sounds goes through here, so stop() can silence
 // the notes already scheduled ahead on the audio clock.
@@ -103,6 +196,7 @@ Score.prototype.build = function () {
     this.playBtn.addEventListener('click', function () { if (self.playing) self.stop(); else self.play(); });
     this.paper.appendChild(this.playBtn);
   }
+  this.paper.addEventListener('pointerup', function (ev) { if (ev.target === self.paper || ev.target === self.window || ev.target === self.sheet) self.blankTap(); });
   this.host.appendChild(this.paper);
   if (this.o.caption) { var c = document.createElement('p'); c.className = 'tl-caption'; c.textContent = this.o.caption; this.host.appendChild(c); }
   // The music changes height when its width changes; the window follows.
@@ -119,11 +213,24 @@ Score.prototype.build = function () {
 // up, so on wide screens the notes are larger, and on narrow ones it wraps
 // into more lines instead of shrinking. Only when a single bar with its
 // clef, key, time signature and instrument names is still wider than the
-// paper is the score drawn smaller, just enough to fit.
+// paper is the score drawn smaller, just enough to fit. A focus on a few
+// bars is drawn at the smaller size, no wider than those bars need, in
+// the middle of the paper: it shares the stage with what it is looked at
+// with, and the stage scales it up where there is room. The score
+// library makes the box as wide as the paper and holds its height with
+// a padding measured against the paper's width, so a narrower box gets
+// its width, and the height that width gives the drawing, after drawing.
 Score.prototype.render = function () {
   var self = this;
+  this.box.style.width = '';
   var width = Math.max(150, this.box.clientWidth || this.host.clientWidth || 300);
-  var scale = this.o.compact ? 1 : (width >= 700 ? 1.45 : 1.15);
+  var few = this.focused && this.focused.bars ? this.focused.bars[1] - this.focused.bars[0] + 1 : 0;
+  var scale = this.o.compact ? 1 : (width >= Score.WIDE_PAPER && !few ? Score.SCALE_WIDE : Score.SCALE_NARROW);
+  var narrow = 0;
+  if (few) {
+    var need = (Score.FOCUS_HEAD + Score.FOCUS_BAR * few) * scale;
+    if (need < width) { width = need; narrow = Math.round(need); }
+  }
   for (var attempt = 0; attempt < 4; attempt++) {
     this.draw(width, scale);
     var over = this.overflow();
@@ -131,10 +238,17 @@ Score.prototype.render = function () {
     scale = scale / over;
   }
   this.svg = this.box.querySelector('svg');
+  if (narrow) {
+    var vb = (this.svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+    this.box.style.width = narrow + 'px';
+    if (vb.length === 4 && vb[2]) this.box.style.paddingBottom = (narrow * vb[3] / vb[2]).toFixed(1) + 'px';
+  }
+  this.voiceIds = Score.voiceIds(this.abc);
   this.shortenNames();
   this.addDefs();
   this.collect();
   this.drawBrackets();
+  this.drawBarNumbers();
   this.svg.setAttribute('tabindex', '0');
   this.svg.setAttribute('role', 'group');
   this.svg.setAttribute('aria-label', '乐谱：方向键换音符，回车听这个音');
@@ -143,7 +257,6 @@ Score.prototype.render = function () {
   this.svg.addEventListener('keyup', function (ev) { if (ev.key === 'Tab') self.host.classList.add('kbd-focus'); });
   this.svg.addEventListener('blur', function () { self.host.classList.remove('kbd-focus'); });
   this.svg.addEventListener('pointerdown', function () { self.host.classList.remove('kbd-focus'); });
-  this.paper.addEventListener('pointerup', function (ev) { if (ev.target === self.paper || ev.target === self.window || ev.target === self.sheet) self.blankTap(); });
 };
 
 // The play button sits in the top right corner, so a playable score keeps
@@ -160,7 +273,7 @@ Score.prototype.draw = function (width, scale) {
     format: { staffsep: this.o.compact ? 40 : 90, annotationfont: 'Cormorant Garamond 15 italic', tempofont: 'Cormorant Garamond 17 italic', voicefont: 'Cormorant Garamond 16 italic' }
   };
   if (!this.o.compact) opts.wrap = { minSpacing: 1.6, maxSpacing: 2.7, preferredMeasuresPerLine: layoutWidth < 450 ? 2 : 4 };
-  this.visual = ABCJS.renderAbc(this.id, this.o.abc, opts)[0];
+  this.visual = ABCJS.renderAbc(this.id, this.abc, opts)[0];
 };
 
 // How much wider the drawn music is than the drawing area (1 = it fits).
@@ -178,7 +291,7 @@ Score.prototype.overflow = function () {
 // name, so later occurrences are replaced here.
 Score.prototype.shortenNames = function () {
   var short = {}, re = /name="([^"]+)"[^\n]*?snm="([^"]+)"/g, m;
-  while ((m = re.exec(this.o.abc))) short[m[1]] = m[2];
+  while ((m = re.exec(this.abc))) short[m[1]] = m[2];
   var seen = {};
   this.svg.querySelectorAll('text').forEach(function (t) {
     var name = t.textContent;
@@ -207,19 +320,23 @@ Score.prototype.pitchInfo = function (p, key, barAcc) {
 
 // Every pitched note in reading order, with its elements, the heads used for
 // hit testing, the drawn shapes without text (a note's group also holds its
-// text annotation, which can be wider than its neighbours), its bar, its
-// line, the moment in its bar it starts (rests count in the time), pitch,
-// ornament, grace notes and the key it is in. A key change inside a line
-// holds from where it is written; the naturals it prints to cancel the
-// old key are not part of the new one.
+// text annotation, which can be wider than its neighbours), its bar (as the
+// music numbers it, from 0), its voice id, its line, the moment in its bar
+// it starts (rests count in the time), pitch, ornament, grace notes and the
+// key it is in. A key change inside a line holds from where it is
+// written; the naturals it prints to cancel the old key are not part of
+// the new one.
 Score.prototype.collect = function () {
   var self = this; var out = [];
   var keyOf = function (k) { var m = {}; ((k && k.accidentals) || []).forEach(function (a) { if (a.acc !== 'natural') m[a.note.toUpperCase()] = a.acc; }); return m; };
   var baseKey = {}; try { baseKey = keyOf(this.visual.getKeySignature()); } catch (e) { baseKey = {}; }
   (this.visual.lines || []).forEach(function (line) {
+    var g = 0;
     (line.staff || []).forEach(function (staff) {
       var lineKey = staff.key && staff.key.accidentals ? keyOf(staff.key) : baseKey;
       (staff.voices || []).forEach(function (voice) {
+        var vid = self.voiceIds[g] !== undefined ? self.voiceIds[g] : String(g);
+        g++;
         var barAcc = {}, key = lineKey, t = 0;
         voice.forEach(function (el) {
           if (el.el_type === 'bar') { barAcc = {}; t = 0; return; }
@@ -237,9 +354,9 @@ Score.prototype.collect = function () {
           });
           var cls = elems[0].getAttribute('class') || '';
           var m = /abcjs-mm(\d+)/.exec(cls), v = /abcjs-v(\d+)/.exec(cls), l = /\babcjs-l(\d+)\b/.exec(cls);
-          var graces = (el.gracenotes || []).map(function (g) { var info = self.pitchInfo(g, key, null); info.crushed = !!g.acciaccatura; return info; });
+          var graces = (el.gracenotes || []).map(function (gr) { var info = self.pitchInfo(gr, key, null); info.crushed = !!gr.acciaccatura; return info; });
           out.push({
-            index: out.length, bar: m ? Number(m[1]) : 0, voice: v ? v[1] : '0', line: l ? Number(l[1]) : 0, elems: elems,
+            index: out.length, bar: (m ? Number(m[1]) : 0) + self.base, voice: v ? v[1] : '0', vid: vid, line: l ? Number(l[1]) : 0, elems: elems,
             heads: heads.length ? heads : elems, shapes: shapes.length ? shapes : elems, at: Math.round(at * 10000),
             pitches: el.pitches.map(function (p) { return self.pitchInfo(p, key, barAcc); }),
             ornament: (el.decoration || []).filter(function (d) { return /trill|turn|mordent|pralltriller/.test(d); })[0] || null,
@@ -310,6 +427,53 @@ Score.prototype.drawBrackets = function () {
     }
     self.svg.appendChild(g);
   });
+};
+
+// The number of each line's first bar over the left end of its top staff,
+// except bar 1.
+Score.prototype.drawBarNumbers = function () {
+  if (!this.o.barNumbers) return;
+  var self = this, first = {};
+  this.notes.forEach(function (n) { if (first[n.line] === undefined || n.bar < first[n.line]) first[n.line] = n.bar; });
+  Object.keys(first).forEach(function (l) {
+    var no = first[l] + 1; if (no === 1) return;
+    var top = null;
+    self.svg.querySelectorAll('.abcjs-staff.abcjs-l' + l).forEach(function (s) { var b = s.getBBox(); if (!top || b.y < top.y) top = b; });
+    if (!top) return;
+    var t = document.createElementNS(Score.SVGNS, 'text');
+    t.setAttribute('class', 'tl-barno'); t.setAttribute('x', top.x + 1); t.setAttribute('y', top.y - 9);
+    t.textContent = String(no);
+    self.svg.appendChild(t);
+  });
+};
+
+/* ---------- focus: part of the music drawn again ---------- */
+
+Score.prototype.focus = function (spec, instant) {
+  spec = spec && (spec.voices || spec.bars) ? { voices: spec.voices || null, bars: spec.bars || null } : null;
+  if (JSON.stringify(spec) === JSON.stringify(this.focused)) return;
+  var self = this, p = this.paper, h0 = p.offsetHeight;
+  this.stop(); this.clearTap(); this.held = {};
+  this.overlay.querySelectorAll('.tl-badge, .tl-count, .tl-bubble, .tl-step-no').forEach(function (m) { m.remove(); });
+  this.stepsShown = null;
+  this.focused = spec;
+  this.abc = spec ? Score.slice(this.o.abc, spec) : this.o.abc;
+  this.base = spec && spec.bars ? Math.max(1, spec.bars[0]) - 1 : 0;
+  this.focusLine = 0;
+  clearTimeout(this.focusTimer);
+  p.style.transition = ''; p.style.height = ''; p.style.overflow = '';
+  this.render();
+  this.frame();
+  if (instant || Score.still() || !h0) return;
+  var h1 = p.offsetHeight;
+  if (Math.abs(h1 - h0) > 2) {
+    p.style.height = h0 + 'px'; p.style.overflow = 'hidden';
+    void p.offsetHeight;
+    p.style.transition = 'height ' + Score.FOCUS_MS + 'ms cubic-bezier(.6, 0, .25, 1)';
+    p.style.height = h1 + 'px';
+    this.focusTimer = setTimeout(function () { p.style.transition = ''; p.style.height = ''; p.style.overflow = ''; self.frame(); }, Score.FOCUS_MS + 40);
+  }
+  this.sheet.classList.remove('tl-refocus'); void this.sheet.offsetWidth; this.sheet.classList.add('tl-refocus');
 };
 
 /* ---------- room: whole lines in a window ---------- */
@@ -421,11 +585,20 @@ Score.prototype.staffAround = function (b) {
   return { top: top, bottom: bottom };
 };
 
-// Where a mark above a note goes: over the staff and over the note's own
-// stem or flag, centred on its head.
+// Where a mark above a note goes: centred on its head, over the staff,
+// over the note's own stem or flag, and over any word written just above
+// the staff where the mark would stand (a tempo marking, pizz.), so the
+// mark and the word do not cover each other.
 Score.prototype.above = function (n, gap) {
   var head = this.boxOf(n.heads); var body = this.boxOf(n.shapes); var st = this.staffAround(head);
-  return this.toSheet(head.cx, Math.min(st.top, body.y) - gap);
+  var top = Math.min(st.top, body.y);
+  this.svg.querySelectorAll('text').forEach(function (t) {
+    var b = t.getBBox();
+    if (!b.width || b.y + b.height > st.top + 2 || b.y + b.height < top - gap - Score.MARK_CLEAR) return;
+    if (b.x > head.cx + Score.MARK_REACH || b.x + b.width < head.cx - Score.MARK_REACH) return;
+    top = Math.min(top, b.y);
+  });
+  return this.toSheet(head.cx, top - gap);
 };
 
 // SVG user units to pixels on the sheet, for HTML overlays; the sheet
@@ -495,7 +668,7 @@ Score.prototype.tap = function (n) {
     if (seq) { var t = 0; seq.forEach(function (s) { self.note(s[0], t, s[1]); t += s[1]; }); }
     else n.pitches.forEach(function (p) { self.note(p.midi, 0, .9); });
   }
-  this.emit('noteTap', { index: n.index, bar: n.bar + 1, name: n.pitches[0].name, en: n.pitches[0].en, ornament: n.ornament, midi: n.pitches.map(function (p) { return p.midi; }) });
+  this.emit('noteTap', { index: n.index, bar: n.bar + 1, voice: n.vid, name: n.pitches[0].name, en: n.pitches[0].en, ornament: n.ornament, midi: n.pitches.map(function (p) { return p.midi; }) });
   this.tapTimers.push(setTimeout(function () {
     self.overlay.querySelectorAll('.tl-bubble').forEach(function (b) { b.classList.add('out'); });
     self.unlitIndices(self.tapLit || []);
@@ -525,10 +698,10 @@ Score.prototype.unlitIndices = function (indices) {
   var self = this; var held = this.held || {};
   indices.forEach(function (i) { var n = self.notes[i]; if (!n || held[i]) return; n.elems.forEach(function (e) { e.classList.remove('tl-lit'); e.removeAttribute('filter'); }); });
 };
-// Every lit note goes dark; the key signatures keep their own light
-// (markKey).
+// Every lit note goes dark; the key signatures and the words of the
+// music keep their own light (markKey, markText).
 Score.prototype.unlitAll = function () {
-  this.svg.querySelectorAll('.tl-lit:not(.abcjs-key-signature)').forEach(function (e) { e.classList.remove('tl-lit'); e.removeAttribute('filter'); });
+  this.svg.querySelectorAll('.tl-lit:not(.abcjs-key-signature):not(.tl-lit-text)').forEach(function (e) { e.classList.remove('tl-lit'); e.removeAttribute('filter'); });
 };
 
 // Notes the workflow asked to keep lit stay lit after a tap fades; the
@@ -544,6 +717,26 @@ Score.prototype.highlight = function (indices) {
   if (indices.length) this.follow(this.notes[indices[0]]);
 };
 
+// Lights words written in the music (a tempo marking, pizz., dolce):
+// each {text} anywhere, or {text, bar, voice} only among that bar's
+// notes in that voice. They stay lit until the next call.
+Score.prototype.markText = function (list) {
+  var self = this;
+  this.svg.querySelectorAll('.tl-lit-text').forEach(function (t) { t.classList.remove('tl-lit', 'tl-lit-text'); t.removeAttribute('filter'); });
+  [].concat(list || []).forEach(function (m) {
+    if (!m || m.text === undefined) return;
+    var want = String(m.text).trim();
+    var pool = m.bar ? self.notesOfBar(m.bar, m.voice).reduce(function (a, n) { return a.concat(n.elems); }, []) : null;
+    self.svg.querySelectorAll('text').forEach(function (t) {
+      if (t.textContent.trim() !== want) return;
+      if (pool && !pool.some(function (e) { return e === t || e.contains(t); })) return;
+      t.classList.add('tl-lit', 'tl-lit-text'); t.setAttribute('filter', 'url(#' + self.id + '-glow)');
+      var line = /\babcjs-l(\d+)\b/.exec(t.getAttribute('class') || '');
+      if (line) self.follow({ line: Number(line[1]) });
+    });
+  });
+};
+
 // Lights the key signatures, so the sharps and flats that change the
 // notes can be pointed at; they stay lit until turned off.
 Score.prototype.markKey = function (on) {
@@ -554,7 +747,11 @@ Score.prototype.markKey = function (on) {
   });
 };
 
-Score.prototype.notesOfBar = function (bar) { return this.notes.filter(function (n) { return n.bar === bar - 1; }); };
+// A bar's notes as the music numbers the bar (from 1), in every voice or
+// in the voice named.
+Score.prototype.notesOfBar = function (bar, voice) {
+  return this.notes.filter(function (n) { return n.bar === bar - 1 && (voice === undefined || voice === null || n.vid === voice); });
+};
 
 Score.prototype.spotlight = function (bar) {
   this.svg.querySelectorAll('.tl-spot').forEach(function (s) { s.remove(); });
@@ -737,6 +934,7 @@ Score.prototype.stop = function () {
 Score.prototype.clear = function () {
   this.stop(); this.clearTap(); this.spotlight(null); this.held = {}; this.unlitAll();
   this.markKey(false);
+  this.markText([]);
   this.clearSteps();
   this.svg.querySelectorAll('.tl-mark').forEach(function (m) { m.remove(); });
   this.overlay.querySelectorAll('.tl-badge, .tl-count, .tl-bubble').forEach(function (m) { m.remove(); });

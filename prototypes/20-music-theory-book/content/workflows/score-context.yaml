@@ -1,0 +1,420 @@
+summary: >-
+  读谱例：题目给出一份 7 到 11 小节的谱例（独奏乐器加钢琴，或钢琴独奏），一问一问地问它的事。每一问都先在谱上找到它说的那一块：
+  哪个声部、哪几小节、谱上的哪个字或记号，谱例收拢到这一块；再拿学过的一个办法去判断：一个一个找出谱上的音和小节、
+  在谱上数度数再到键盘上数半音、看说明卡（术语、和弦、音级、时值、乐器的音域），或者把几种改写、几件乐器一项一项地对。
+  最后选出来，或者填上数字。一道题先读题，再一问一问地讲；每一问的种类决定它走哪几幕。
+
+# Formal parameters: what an item using this workflow passes in.
+params:
+  title: { type: text, required: true, note: 题目的标题，几个字 }
+  prompt: { type: text, note: 题干 }
+  prompt-gloss: { type: text, note: 原卷上题干的英文 }
+  narration: { type: folder, required: true, note: 这道题的录音文件夹 }
+  extract:
+    type: abc
+    required: true
+    note: >-
+      题目的谱例：每个声部写一个 V:（带 name 和 snm），音乐写成 [V:编号] 开头的行；几个声部的排法写在 %%score，钢琴的两行用花括号括起来。读题时整份在台上
+  cards: { type: map, note: 这道题要看的说明卡，键是卡的编号；乐器的卡通常取自书里的共用资料 }
+  lines: { type: map, of: speech, required: true, note: 读题时说的话，键是 read.question、read.ask }
+  parts:
+    type: list
+    required: true
+    note: 一问一部分，一部分一部分地讲
+    each:
+      kind:
+        type: { oneOf: [rewrite, statement, instrument, count, find] }
+        required: true
+        note: >-
+          rewrite 判断几种改写（换谱号、移八度）哪几种对；statement 判断一句话的对错；instrument 选出能用同样的音高演奏这一段的乐器；
+          count 数一个音级出现几次；find 找出小节号或算出时值，填一个数
+      tag: { type: text, required: true, note: 这一问的题号，例如 7.1、7.2(a)，分段切换上写它 }
+      statement: { type: input, required: { $kind: [statement] }, note: '要判断对错的这句话，句子条拿到的：{ lines: [{ tag, parts: [{ text, mark, as }], gloss }] }' }
+      marks: { type: list, note: 讲这句话时在句子上亮起的词（mark） }
+      focus: { type: input, required: true, note: '谱例收拢到哪一块：{ voices: [声部的编号], bars: [从第几小节, 到第几小节] }，不写 voices 是所有声部' }
+      spot: { type: spot, note: '找到这一块时谱上亮起的音和字：{ bar, voice, notes }、{ bar, chord }、{ text }、{ text, bar, voice }，可以写成一组' }
+      scan:
+        type: map
+        note: '一个一个找：spot 先亮起的音或字，labels 一个一个标上的字（[{ bar, voice, notes, label }]）'
+      card: { type: text, note: 这一问要看的说明卡的编号（cards 里的键） }
+      card-at: { type: list, note: 说明卡上亮起的几行 }
+      claim: { type: input, note: '贴到说明卡上的说法：{ field, text, holds }' }
+      keys: { type: input, note: 键盘的参数：from、to 是最低和最高的键；要在键盘上比音高或数半音的一问才有 }
+      pairs:
+        type: list
+        note: 要数的音程，一个一幕：先在谱上数度数，再到键盘上数半音
+        each:
+          spot: { type: spot, required: true, note: '这两个音：{ bar, voice, notes: [a, b] }' }
+          pitches: { type: list, required: true, note: 键盘上亮起的两个音，带升降号和八度 }
+          count: { type: map, required: true, note: '在键盘上从哪个键数到哪个键：{ from, to }' }
+          lines: { type: map, of: speech, required: true }
+          conclusions: { type: map, of: conclusion, required: true }
+      versions: { type: abc, required: { $kind: [rewrite] }, note: 几种改写，一种一小节，小节上方标 A、B、C }
+      fields: { type: list, note: 说明卡上显示的几行（这一问的说明卡，或一件一件对的乐器的卡）；不写时整张卡的行都显示 }
+      items:
+        type: list
+        required: { $kind: [rewrite, instrument] }
+        note: 一项一项地对：几种改写，或者几件乐器
+        each:
+          id: { type: text, required: true }
+          fits: { type: boolean, note: 这一项对不对 }
+          spot: { type: spot, note: 对这一项时改写里亮起的音 }
+          pitches: { type: list, note: 对这一项时键盘上亮起的音 }
+          count: { type: map, note: 对这一项时在键盘上从哪个键数到哪个键 }
+          card: { type: text, note: 这件乐器的说明卡的编号（instrument） }
+          claim: { type: input, note: '贴到这件乐器说明卡上的：{ field, low, high } 这一段的音域' }
+          lines: { type: map, of: speech, required: true }
+          conclusions: { type: map, of: conclusion, required: true }
+      options: { type: answer-input, required: { $kind: [rewrite, statement, instrument, count] }, note: 选项组件拿到的参数 }
+      blank: { type: answer-input, required: { $kind: [find] }, note: 填空组件拿到的参数 }
+      field: { type: text, required: { $kind: [find] }, note: 要填的格子的编号 }
+      demo: { type: answer, note: 演示时替孩子填的数（find） }
+      answer: { type: answers, required: true, note: 算对的答案 }
+      lines: { type: map, of: speech, required: true }
+      conclusions: { type: map, of: conclusion, required: true }
+
+# Component placeholders: the interfaces each needs, a default component
+# where every item uses the same one, and where its inputs come from.
+# The extract carries its bar numbers, as the paper prints them. The
+# sentence is the one statement a part is about, on stage only in a part
+# that has one. A part's card comes from the item's cards; so does an
+# instrument's card in the one-by-one checking (kit), which gives its
+# range verdict in the lecture's words. Both show only the rows the part
+# names: a card as long as an instrument's would otherwise leave the
+# extract over it no room.
+controls:
+  close: { needs: [leave], component: close }
+  menu: { needs: [questions], component: question-menu, inputs: { units: $book.units, current: $item.name } }
+  segments: { needs: [parts], component: part-switch }
+  title:
+    needs: [title]
+    component: question-title
+    inputs: { no: $item.no, title: $title, text: $prompt, gloss: $prompt-gloss }
+    state: { open: false }
+  prev: { needs: [back], component: scene-prev }
+  narrator: { needs: [narrate], component: narration, inputs: { folder: $narration, buttons: [pause, rate] } }
+  next: { needs: [forward], component: scene-next }
+  replay: { needs: [restart], component: replay }
+  board: { needs: [conclude], uses: [positions], inputs: { items: $paths.conclusion } }
+  extract: { needs: [point, count], uses: [positions], inputs: { abc: $extract, barNumbers: true } }
+  sentence: { needs: [point], inputs: $part.statement }
+  versions: { needs: [point], uses: [positions], inputs: { abc: $part.versions } }
+  keys: { needs: [point, count], inputs: $part.keys }
+  card: { needs: [point, claim], inputs: { entries: $cards, entry: $part.card, fields: $part.fields } }
+  kit:
+    needs: [point, claim]
+    inputs:
+      entries: $cards
+      entry: $entry.card
+      fields: $part.fields
+      words: { part: 这一段, sep: '：', fits: 够得着, low: 太低, high: 太高, both: 太低也太高 }
+  answer: { needs: [answer, point], uses: [strike, positions], inputs: $part.options }
+  blank: { needs: [answer, point], uses: [positions], inputs: $part.blank }
+
+screens:
+  wide: { minWidth: 900, minAspect: 1.15 }
+  short: { maxHeight: 520, minAspect: 1.3 }
+  tall: { minWidth: 600 }
+
+layouts:
+  stage:
+    # The one control each region holds unless a scene says otherwise.
+    place:
+      parts: segments
+      title: title
+      board: board
+      prev: prev
+      narrator: narrator
+      next: next
+      replay: replay
+      menu: menu
+      close: close
+    # Region settings every variant shares; a variant may change them.
+    # Regions are painted in the order written here, each over those
+    # before it: the question text unfolding under the title over the
+    # stage, the question list over all.
+    # The middle is a container: the sentence, the extract, the aid (a
+    # card, the rewrites), the keyboard and the answer, in a column, each
+    # drawn at its own region's width and all scaled by one factor. The
+    # extract is read whole first; a part focuses it on the bars it is
+    # about, and the shorter extract leaves room for the aid under it.
+    # Nothing here is tall and narrow, so there is no side column. The
+    # dock and the exits are containers that are not scaled: one region
+    # per button. The board shows nothing until a part starts on its
+    # first conclusion.
+    regions:
+      parts: { align: start }
+      board: { fit: fill }
+      main: { regions: [say, music, aid, keys, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.6], overflow: wheel }
+      title: { align: center }
+      dock: { regions: [prev, narrator, next, replay], flow: row, grow: narrator, maxWidth: 1100 }
+      exits: { regions: [menu, close], flow: row, align: end }
+    # Grid tracks are CSS track sizes; one with a comma is quoted. A track
+    # written { share: region } shares the width (or height) with the
+    # other shared tracks in proportion to that region's own width (or
+    # height), and has none while the region shows nothing.
+    variants:
+      # A computer: the board and the middle share the width by their own
+      # widths, 240 to 760; while the board shows nothing the middle has
+      # all of it. The top row is one container across both.
+      - when: wide
+        columns: [{ share: board }, { share: main }]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - top   top
+          - board main
+          - dock  dock
+        regions:
+          top: { regions: [parts, title, menu, close], flow: row, grow: title }
+          board: { fit: none, valign: start, width: 240 }
+      # A phone on its side: the board down the left, the middle beside it.
+      - when: short
+        columns: [230px, 'minmax(0, 1fr)', auto]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - board main  main
+          - dock  dock  dock
+        regions:
+          main: { zoom: [0.5, 1.2] }
+      # A tablet upright: the board is a row across the top, there only
+      # while it holds something.
+      - when: tall
+        columns: [auto, 'minmax(0, 1fr)', auto]
+        rows: [auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - board board board
+          - main  main  main
+          - dock  dock  dock
+      # A phone upright: as on a tablet.
+      - columns: ['minmax(0, 1fr)', auto]
+        rows: [auto, auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - title exits
+          - parts parts
+          - board board
+          - main  main
+          - dock  dock
+        regions:
+          title: { align: start }
+          main: { width: 420, zoom: [0.6, 1.2] }
+
+# A scene that works something out first shows on the board the blank of
+# the conclusion it works toward (conclude.expect); it is put up as the
+# child leaves the scene (`leave`). Where the conclusion is the answer the
+# child has just given, it goes up right after the answer is settled. A
+# step whose value a part does not give is left out, and a control whose
+# inputs a part does not give is not on the stage. Where the middle has
+# become a wheel, it turns to the control a step acts on last.
+scenes:
+  read:
+    title: 读题
+    layout: stage
+    place: { music: extract }
+    steps:
+      - do: { control: narrator, call: narrate.say, with: $lines.read.question, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $lines.read.ask, wait: true }
+
+  # Where the question looks: the sentence's words light, the extract
+  # draws only the voices and bars the question is about, then what in
+  # them it is about lights (notes, a chord, a word of the music).
+  find:
+    title: 找到那一块
+    layout: stage
+    place: { say: sentence, music: extract }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.find }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.find.look, wait: true }
+          - do: { control: sentence, call: point.highlight, with: $part.marks }
+          - do: { control: extract, call: point.focus, with: $part.focus, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.find.spot, wait: true }
+          - do: { control: extract, call: point.highlight, with: $part.spot }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.find, from: extract, wait: true }
+
+  # One by one: what to look for lights, then a word goes over each note
+  # or bar found (a name, a number, 最高, a tick or a cross).
+  scan:
+    title: 一个一个找
+    layout: stage
+    when: { has: $part.scan }
+    place: { say: sentence, music: extract }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.scan }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.scan.look, wait: true }
+          - do: { control: extract, call: point.highlight, with: $part.scan.spot }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.scan.mark, wait: true }
+          - do: { control: extract, call: point.label, with: $part.scan.labels }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.scan.total, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.scan, from: extract, wait: true }
+
+  # One interval ($pair): the lines and spaces counted on the extract,
+  # then the semitones on the keyboard.
+  interval:
+    title: 数音程
+    layout: stage
+    place: { say: sentence, music: extract, keys: keys }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $pair.conclusions.pair }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $pair.lines.look, wait: true }
+          - do: { control: extract, call: point.highlight, with: $pair.spot }
+      - do: { control: extract, call: count.run, with: $pair.spot, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $pair.lines.degree, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $pair.lines.keys, wait: true }
+          - do: { control: keys, call: point.highlight, with: $pair.pitches }
+      - do: { control: keys, call: count.run, with: $pair.count, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $pair.lines.total, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $pair.conclusions.pair, from: keys, wait: true }
+
+  # The card: it comes up under the extract ($music), the rows the
+  # question is about light, and what the sentence says is pinned beside
+  # a row, ticked when it holds and struck out when not.
+  card:
+    title: 看说明卡
+    layout: stage
+    when: { has: $part.card }
+    params: { music: { default: extract } }
+    place: { say: sentence, music: $music, aid: card }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.card }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.card.open, wait: true }
+          - do: { control: card, call: point.highlight, with: $part.card-at }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.card.verdict, wait: true }
+          - do: { control: card, call: claim.check, with: $part.claim, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.card, from: card, wait: true }
+
+  # One by one ($entry): a rewrite under the extract with its first note
+  # and the original's on the keyboard, the semitones between them
+  # counted; or an instrument's card with the part's range laid over its
+  # range, the option it is lit and struck out when it does not fit.
+  each:
+    title: 一项一项地对
+    layout: stage
+    params: { aid: { default: kit }, ans: { default: answer } }
+    place: { music: extract, aid: $aid, keys: keys, answer: $ans }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $entry.conclusions.item }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $entry.lines.item.look, wait: true }
+          - when: { $part.kind: instrument }
+            do: { control: answer, call: point.spotlight, with: $entry.id }
+          - do: { control: versions, call: point.highlight, with: $entry.spot }
+          - do: { control: keys, call: point.highlight, with: $entry.pitches }
+          - do: { control: kit, call: point.highlight, with: range }
+      - do: { control: kit, call: claim.check, with: $entry.claim, wait: true }
+      - do: { control: keys, call: count.run, with: $entry.count, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $entry.lines.item.verdict, wait: true }
+      - when: { $part.kind: instrument, $entry.fits: false }
+        do: { control: answer, call: strike, with: $entry.id, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $entry.conclusions.item, from: $aid, wait: true }
+
+  # The choice, under the extract (and the rewrites, where there are, none
+  # of them lit: the one checked last is not the one to pick).
+  choose:
+    title: 选出来
+    layout: stage
+    place: { say: sentence, music: extract, aid: versions, answer: answer }
+    forward: done
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.answer }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.choose.ask, wait: true }
+          - do: { control: versions, call: point.highlight, with: null }
+          - do: { control: answer, call: point.spotlight, with: null }
+      - await:
+          control: answer
+          event: answer.given
+          accept: $part.answer
+          right:
+            - do: { control: narrator, call: narrate.say, with: $part.lines.choose.right, wait: true }
+          wrong:
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.choose.hint, wait: true }
+              then: retry
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.choose.demo, wait: true }
+              then: show
+      - do: { control: board, call: conclude.push, with: $part.conclusions.answer, from: answer, wait: true }
+      # The answer, once on the board, folds the options away into it.
+      - exit: answer
+        motion: { kind: fly, to: { control: board, item: $part.conclusions.answer } }
+
+  # The number, written into its box under the extract.
+  write:
+    title: 写出来
+    layout: stage
+    place: { music: extract, answer: blank }
+    forward: done
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.answer }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.write.ask, wait: true }
+          - do: { control: blank, call: answer.focus, with: $part.field }
+      - await:
+          control: blank
+          event: answer.given
+          item: $part.field
+          accept: $part.answer
+          show: $part.demo
+          right:
+            - do: { control: narrator, call: narrate.say, with: $part.lines.write.right, wait: true }
+          wrong:
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.write.hint, wait: true }
+              then: retry
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.write.demo, wait: true }
+              then: show
+      - do: { control: board, call: conclude.push, with: $part.conclusions.answer, from: blank, wait: true }
+      - exit: blank
+        motion: { kind: fly, to: { control: board, item: $part.conclusions.answer } }
+
+# The order of the scenes. Reading the question first; then each question
+# in turn, one segment each, the board cleared and the whole extract back
+# as its part begins. A count looks at its card first (which note the
+# degree is), on its own: the whole extract over it would leave the card
+# no room, and the bars come next. Every other question finds its bars
+# first. Then, by what the part gives: the notes found one by one, the
+# intervals counted, the card, the rewrites or instruments one by one;
+# then the choice, or the number written.
+sequence:
+  - scene: read
+    segment: 读题
+  - for: $parts
+    as: part
+    segment: $part.tag
+    start:
+      - do: { control: board, call: conclude.set, with: [] }
+      - do: { control: extract, call: point.focus, with: null }
+    sequence:
+      - { scene: card, with: { music: null }, when: { $part.kind: count } }
+      - find
+      - scan
+      - for: $part.pairs
+        as: pair
+        when: { has: $part.pairs }
+        sequence: [interval]
+      - { scene: card, when: { $part.kind: [statement, find] } }
+      - for: $part.items
+        as: entry
+        when: { $part.kind: rewrite }
+        sequence: [{ scene: each, with: { aid: versions, ans: null } }]
+      - for: $part.items
+        as: entry
+        when: { $part.kind: instrument }
+        sequence: [each]
+      - { scene: choose, when: { $part.kind: [rewrite, statement, instrument, count] } }
+      - { scene: write, when: { $part.kind: find } }

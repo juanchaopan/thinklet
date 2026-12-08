@@ -20,7 +20,8 @@
   --tl-fade: 26px;
   position: relative; min-width: 0; display: flex; flex-direction: column;
 }
-.tl-paper { position: relative; flex: 1; display: flex; align-items: center; border-radius: 18px; padding: 14px 14px 6px; background:
+/* The paper's height is set and eased while a focus draws other music into it, so it is sized with its padding. */
+.tl-paper { position: relative; box-sizing: border-box; flex: 1; display: flex; align-items: center; border-radius: 18px; padding: 14px 14px 6px; background:
   radial-gradient(120% 90% at 15% 0%, color-mix(in srgb, var(--tl-light) 90%, transparent), transparent 55%),
   linear-gradient(175deg, var(--tl-paper-a), var(--tl-paper-b));
   box-shadow: var(--tl-paper-shadow); }
@@ -34,16 +35,24 @@
   mask-image: linear-gradient(180deg, transparent 0, #000 var(--tl-fade-top), #000 calc(100% - var(--tl-fade-bottom)), transparent 100%); }
 .tl-window.tl-more-up { --tl-fade-top: var(--tl-fade); }
 .tl-window.tl-more-down { --tl-fade-bottom: var(--tl-fade); }
-.tl-sheet { position: relative; width: 100%; transition: transform .52s cubic-bezier(.6, 0, .25, 1); }
-.tl-svgbox { position: relative; width: 100%; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* The score library draws the music in an inline block, so the sheet centres it: a focus on a few bars stands at its own width in the middle of the paper. */
+.tl-sheet { position: relative; width: 100%; text-align: center; transition: transform .52s cubic-bezier(.6, 0, .25, 1); }
+.tl-svgbox { position: relative; width: 100%; max-width: 100%; margin: 0 auto; text-align: left; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tl-svgbox svg { display: block; overflow: visible; }
 .tl-svgbox svg:focus, .tl-svgbox svg:focus-visible { outline: none; }
+/* Music drawn again for a focus comes up out of a slight blur of scale and light. */
+.tl-sheet.tl-refocus .tl-svgbox { animation: tl-refocus .45s cubic-bezier(.1, .9, .2, 1) both; }
+@keyframes tl-refocus { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
 .tl-score.kbd-focus .tl-paper { box-shadow: var(--tl-paper-shadow), 0 0 0 3px var(--tl-glow); }
 .tl-svgbox .abcjs-staff, .tl-svgbox .abcjs-bar, .tl-svgbox .abcjs-ledger { fill: var(--tl-staff); stroke: var(--tl-staff); }
 .tl-svgbox .abcjs-note, .tl-svgbox .abcjs-rest, .tl-svgbox .abcjs-clef, .tl-svgbox .abcjs-key-signature, .tl-svgbox .abcjs-time-signature, .tl-svgbox .abcjs-beam-elem, .tl-svgbox .abcjs-tuplet, .tl-svgbox .abcjs-decoration, .tl-svgbox .abcjs-dynamics, .tl-svgbox .abcjs-slur, .tl-svgbox .abcjs-brace, .tl-svgbox .abcjs-staff-extra, .tl-svgbox .abcjs-measure-number { fill: var(--tl-notes); transition: fill .6s, opacity .35s; }
 .tl-svgbox text.abcjs-tempo, .tl-svgbox .abcjs-tempo text, .tl-svgbox .abcjs-staff-extra text, .tl-svgbox text.abcjs-annotation { font-family: var(--tl-serif) !important; font-style: italic; fill: var(--tl-notes); }
+/* A line's first bar number, as an exam paper prints it: small upright serif over the left end of the top staff. */
+.tl-svgbox .tl-barno { font: 600 13px var(--tl-serif); font-variant-numeric: lining-nums; fill: var(--tl-notes); }
 .tl-svgbox .tl-dim { opacity: .28; }
 .tl-svgbox .tl-lit, .tl-svgbox .tl-lit path, .tl-svgbox .tl-lit text { fill: var(--tl-glow); stroke: var(--tl-glow); transition: fill .15s; }
+/* A word of the music lit: the word takes the accent, without an outline round its letters. */
+.tl-svgbox text.tl-lit-text { fill: var(--tl-glow); stroke: none; }
 .tl-svgbox .tl-spot { fill: url(#tl-spot-grad); stroke: none; opacity: 0; transition: opacity .45s cubic-bezier(.1, .9, .2, 1); }
 .tl-svgbox .tl-spot.on { opacity: 1; }
 .tl-svgbox .tl-ripple { fill: none; stroke: var(--tl-glow); stroke-width: 2; opacity: .8; transform-box: fill-box; transform-origin: center; animation: ripple .55s cubic-bezier(.1, .9, .2, 1) forwards; }
@@ -57,7 +66,7 @@
 .tl-svgbox .tl-bracket.tl-lit path { fill: none; stroke: var(--tl-glow); stroke-width: 1.8; }
 .tl-svgbox .tl-bracket.tl-lit .tl-bracket-no { fill: var(--tl-glow); stroke: none; }
 /* HTML overlays positioned over the sheet, so they move with the music. */
-.tl-overlay { position: absolute; inset: 0; pointer-events: none; }
+.tl-overlay { position: absolute; inset: 0; pointer-events: none; text-align: left; }
 /* A word over a note: written in the accent with a halo of the paper's light, as the numbers of a count are, with no disc round it, so notes standing close keep their words apart. It is centred on its point with `translate`, which the rising entrance (a transform) leaves alone. The rule is held inside the score, and resets what other components on the page give the same class name. */
 .tl-score .tl-overlay .tl-badge { position: absolute; left: auto; right: auto; bottom: auto; width: auto; height: auto; margin: 0; padding: 0; border-radius: 0; display: block; background: none; box-shadow: none; transform: none; translate: -50% -50%; white-space: nowrap; font: 700 19px/1 var(--tl-serif); font-variant-numeric: lining-nums; color: var(--tl-glow); text-shadow: 0 0 6px var(--tl-light), 0 0 10px var(--tl-light); animation: rise .45s cubic-bezier(.1, .9, .2, 1) both; }
 .tl-count { position: absolute; margin: -12px 0 0 -12px; width: 24px; text-align: center; font: 600 20px/1 var(--tl-serif); color: var(--tl-glow); text-shadow: 0 0 12px var(--tl-glow-soft); animation: rise .5s cubic-bezier(.1, .9, .2, 1) both; }
@@ -78,4 +87,4 @@
 @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes bubble { from { transform: translate(-50%, -80%) scale(.85); opacity: 0; } to { transform: translate(-50%, -100%) scale(1); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .tl-sheet { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tl-sheet { transition: none; } .tl-sheet.tl-refocus .tl-svgbox { animation: none; } }

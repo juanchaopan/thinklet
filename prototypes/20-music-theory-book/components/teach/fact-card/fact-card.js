@@ -5,7 +5,9 @@
    out), or a pitch range drawn on a miniature keyboard from A0 to C8.
    Inputs: entries ({id: {head, tag, rows: [{field, label, text, abc,
    range: [low, high], note}]}}), entry, fields, mode ('lecture' |
-   'practice'), tempo, playable, compact, caption.
+   'practice'), tempo, playable, compact, caption, words (the words of a
+   span's verdict line: part, sep, fits, low, high, both; English by
+   default).
    Commands: show, highlight, spotlight, label, caption, check, span,
    mask, reveal, play, stop, clear.
    Events (via onEvent): rowTap, headTap, blankTap, playStart, playEnd.
@@ -24,6 +26,7 @@
 function FactCard(host, options) {
   this.host = host;
   this.o = Object.assign({ entries: {}, entry: null, fields: null, mode: 'lecture', tempo: 96, playable: false, compact: false, caption: '', sound: null, onEvent: function () {} }, options);
+  this.words = Object.assign({}, FactCard.WORDS, this.o.words || {});
   this.entryId = this.o.entry || Object.keys(this.o.entries)[0] || null;
   this.masked = {};
   this.resetMarks();
@@ -49,6 +52,8 @@ FactCard.STAFF_SCALE = { normal: .92, compact: .8 };
 FactCard.SVG = 'http://www.w3.org/2000/svg';
 FactCard.TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.5" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 FactCard.CROSS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg>';
+// The verdict line under a spanned range strip: "<part> <low>–<high><sep><verdict>".
+FactCard.WORDS = { part: 'part', sep: ': ', fits: 'in range', low: 'too low', high: 'too high', both: 'too low and too high' };
 
 FactCard.esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
@@ -527,7 +532,8 @@ FactCard.prototype.apply = function () {
 };
 
 // A part's range over the strip: a dashed band; the notes the instrument
-// cannot reach hatched in brick red; a verdict line under the strip.
+// cannot reach hatched in brick red; a verdict line under the strip, in
+// the card's words.
 FactCard.prototype.drawSpan = function (f) {
   var st = this.strips[f]; if (!st) return;
   var want = this.spans[f], L = FactCard.LANE, layer = st.svg.querySelector('.tl-fc-bandlayer'), cell = this.rowEls[f].querySelector('.tl-fc-cell');
@@ -543,11 +549,11 @@ FactCard.prototype.drawSpan = function (f) {
   if (below) { var e1 = Math.min(x2, FactCard.keyLeft(st.lo)); html += '<rect class="tl-fc-over-low" x="' + x1 + '" y="' + y + '" width="' + (e1 - x1) + '" height="' + h + '" rx="2.5" fill="' + hatch + '"/>'; }
   if (above) { var s2 = Math.max(x1, FactCard.keyRight(st.hi)); html += '<rect class="tl-fc-over-high" x="' + s2 + '" y="' + y + '" width="' + (x2 - s2) + '" height="' + h + '" rx="2.5" fill="' + hatch + '"/>'; }
   layer.innerHTML = html + '</g>';
-  var ok = !below && !above;
+  var ok = !below && !above, w = this.words;
   var v = document.createElement('span'); v.dataset.sig = sig;
   v.className = 'tl-fc-verdict ' + (ok ? 'tl-fc-holds' : 'tl-fc-fails');
   var part = FactCard.inline(FactCard.pretty(want.low) + '–' + FactCard.pretty(want.high), 16);
-  v.innerHTML = (ok ? FactCard.TICK : FactCard.CROSS) + '<span>part ' + part + ': ' + (ok ? 'in range' : below && above ? 'too low and too high' : below ? 'too low' : 'too high') + '</span>';
+  v.innerHTML = (ok ? FactCard.TICK : FactCard.CROSS) + '<span>' + FactCard.esc(w.part) + ' ' + part + FactCard.esc(w.sep) + FactCard.esc(ok ? w.fits : below && above ? w.both : below ? w.low : w.high) + '</span>';
   cell.appendChild(v);
 };
 

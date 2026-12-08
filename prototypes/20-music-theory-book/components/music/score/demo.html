@@ -159,16 +159,29 @@ pre { margin: 8px 0 0; padding: 12px; background: var(--canvas); border-radius: 
   </section>
 
   <section class="panel">
+    <h2>收拢到一块：某几个声部、某几小节</h2>
+    <p class="what">考点 24 的问题都只问谱例的一块：小提琴的第 2、3 小节，钢琴的两行，最后一小节。乐谱只画这一块，纸的高度慢慢变到它的高度，谱淡入；小节号照原来的编号写在每行开头（第 1 小节不写），流程说“第 3 小节”时找到的还是原来的第 3 小节。谱上的字（速度术语、pizz.）也能亮起来。“回到整张谱”画回全部。</p>
+    <div class="mini-stage"><div id="focus-score"></div></div>
+    <div class="chips">
+      <button class="chip" type="button" data-focus="violin">收拢到小提琴第 2–3 小节</button>
+      <button class="chip" type="button" data-focus="piano">收拢到钢琴两行</button>
+      <button class="chip" type="button" data-focus="last">只看最后一小节，三行的和弦一起亮</button>
+      <button class="chip" type="button" data-focus="word">亮起速度术语 Andantino</button>
+      <button class="chip" type="button" data-focus="all">回到整张谱</button>
+    </div>
+  </section>
+
+  <section class="panel">
     <h2>它的接口（低耦合）</h2>
     <div class="tablebox">
       <table>
         <thead><tr><th>方向</th><th>内容</th></tr></thead>
         <tbody>
-          <tr><td>输入</td><td>谱（ABC 记谱法，题目文件里写；乐器的全称和缩写也写在谱里；一行中间可以换调号，后面的音按新调号算）；模式：讲题（能播放、点音发声）或练习（不播放、点音不发声）；大小（整页或短谱）；短谱下面的名称（原文）。</td></tr>
+          <tr><td>输入</td><td>谱（ABC 记谱法，题目文件里写；乐器的全称和缩写也写在谱里；一行中间可以换调号，后面的音按新调号算；几个声部时每个声部写一个 <code>V:</code>，音乐写成 <code>[V:编号]</code> 开头的行）；小节号（<code>barNumbers</code>，每行开头写这一行第一小节的号）；模式：讲题（能播放、点音发声）或练习（不播放、点音不发声）；大小（整页或短谱）；短谱下面的名称（原文）。</td></tr>
           <tr><td>外观</td><td>纸、墨色、标亮的光都由乐谱自己画，不从外面的样式继承。用到的每一种颜色都是主题常量（<code>--th-sheet-a</code>、<code>--th-ink-strong</code>、<code>--th-accent</code> 等），由舞台或这一页按主题文件设好；换主题只换颜色，大小、字体和动画不变。</td></tr>
-          <tr><td>指令</td><td><code>spotlight(小节)</code> 聚光、其余变淡；<code>highlight(音)</code> 标亮；<code>markKey(开或关)</code> 亮起调号；<code>label(音, 文字)</code> 贴标签；<code>slots(音)</code> 在音下放作答框，并告诉作答组件框的位置；<code>count(音)</code> 一个一个数；<code>steps(音, 音, 一下子)</code> 数两个音之间的线和间；<code>caption(音, 文字)</code> 在音上方弹出说明；<code>play(范围)</code> 播放；<code>stop()</code> 停下，已经排好的音也马上停；<code>clear()</code>；<code>fit(最多占多大)</code> 区域放不下时告诉它能占的宽和高，给空值时恢复整张谱。</td></tr>
-          <tr><td>事件</td><td><code>noteTap</code>（第几个音、第几小节、音名、音高、装饰音）；<code>blankTap</code>；<code>countStep</code>（数到第几个，数线和间时还有一共几格）；<code>playStart</code>、<code>playEnd</code>。</td></tr>
-          <tr><td>接口</td><td>讲题里通过 <code>point</code>（亮起，可连调号一起）、<code>count</code>（数两个音之间的线和间）、<code>play</code>、<code>positions</code>。</td></tr>
+          <tr><td>指令</td><td><code>focus({voices, bars} 或空值)</code> 只画这几个声部、这几小节，空值画回整张谱；<code>spotlight(小节)</code> 聚光、其余变淡；<code>highlight(音)</code> 标亮；<code>markText([{text, bar, voice}])</code> 亮起谱上的字；<code>markKey(开或关)</code> 亮起调号；<code>label(音, 文字)</code> 贴标签；<code>slots(音)</code> 在音下放作答框，并告诉作答组件框的位置；<code>count(音)</code> 一个一个数；<code>steps(音, 音, 一下子)</code> 数两个音之间的线和间；<code>caption(音, 文字)</code> 在音上方弹出说明；<code>play(范围)</code> 播放；<code>stop()</code> 停下，已经排好的音也马上停；<code>clear()</code>；<code>fit(最多占多大)</code> 区域放不下时告诉它能占的宽和高，给空值时恢复整张谱。</td></tr>
+          <tr><td>事件</td><td><code>noteTap</code>（第几个音、第几小节、哪个声部、音名、音高、装饰音）；<code>blankTap</code>；<code>countStep</code>（数到第几个，数线和间时还有一共几格）；<code>playStart</code>、<code>playEnd</code>。</td></tr>
+          <tr><td>接口</td><td>讲题里通过 <code>point</code>（收拢到一块；亮起音、和弦和谱上的字，可连调号一起）、<code>count</code>（数两个音之间的线和间）、<code>play</code>、<code>positions</code>。</td></tr>
           <tr><td>依赖</td><td>音符在钢琴组件（piano）上弹响，按下时的触感声由声音组件（sound）发出，两个都写在乐谱的 <code>component.json</code> 里，打开这一页时一起加载。乐谱只把音高交给弹它的乐器，不知道是钢琴还是别的乐器；作答框里填什么由作答组件管；颜色来自主题。</td></tr>
           <tr><td>谁决定排版</td><td>几张短谱排成一行还是一格一格，由流程决定；乐谱组件只管自己这一张：先按宽度换行，一个小节也放不下时整张缩小到刚好放下；区域给的高度放不下所有行时，只露出放得下的几整行，聚光的那一行在中间。</td></tr>
           <tr><td>出现在哪里</td><td>直接画在讲题和练习的画面上。</td></tr>
@@ -189,7 +202,7 @@ pre { margin: 8px 0 0; padding: 12px; background: var(--canvas); border-radius: 
    screen it loads the score with everything its manifest names (abcjs,
    its fonts, the piano and sound components), preloads the piano's
    samples and sets the theme's constants on the page; on 开始 it builds
-   the scores, wires their events to a caption and a log, and shows how
+   the scores (one of them focused on part of its music by the buttons), wires their events to a caption and a log, and shows how
    the piano is doing. For the score given less room it plays the
    layout's part: it tells the score the most room it may take. The
    score never calls anything here directly.
@@ -328,6 +341,18 @@ pre { margin: 8px 0 0; padding: 12px; background: var(--canvas); border-radius: 
       trioSpot = !trioSpot; this.setAttribute('aria-pressed', String(trioSpot)); trio.spotlight(trioSpot ? 3 : null);
     });
 
+    var focused; focused = score(document.getElementById('focus-score'), { abc: TRIO, barNumbers: true, onEvent: function (ev) { log(ev); nameBubble(focused, ev); } });
+    var focusCommands = {
+      violin: function () { focused.clear(); focused.focus({ voices: ['V'], bars: [2, 3] }); },
+      piano: function () { focused.clear(); focused.focus({ voices: ['RH', 'LH'] }); },
+      last: function () { focused.clear(); focused.focus({ bars: [4, 4] }); focused.highlight(focused.chordAt(4, 0)); },
+      word: function () { focused.clear(); focused.focus(null); focused.markText([{ text: 'Andantino' }]); },
+      all: function () { focused.clear(); focused.focus(null); }
+    };
+    document.querySelectorAll('[data-focus]').forEach(function (b) {
+      b.addEventListener('click', function () { focusCommands[b.getAttribute('data-focus')](); });
+    });
+
     var commands = {
       spotlight: function () { main.spotlight(2); },
       labels: function () { main.label(1, 'A'); main.label(4, 'B'); main.label(6, 'C'); },
@@ -344,7 +369,7 @@ pre { margin: 8px 0 0; padding: 12px; background: var(--canvas); border-radius: 
     window.addEventListener('resize', function () {
       if (window.innerWidth === lastW) return; lastW = window.innerWidth;
       clearTimeout(rt);
-      rt = setTimeout(function () { [main, room, steps, trio].concat(minis).forEach(function (s) { s.stop(); s.build(); s.render(); }); }, 180);
+      rt = setTimeout(function () { [main, room, steps, trio, focused].concat(minis).forEach(function (s) { s.stop(); s.build(); s.render(); }); }, 180);
     });
   }
 })();

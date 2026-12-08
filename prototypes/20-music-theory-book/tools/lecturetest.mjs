@@ -39,12 +39,15 @@
 // written ('C3', 'F#4'): a tap on its line or space, then its accidental
 // key when it has one. Where the answer is written with keys, each answer
 // is a key's label ('4', 'IV'), pressed into the box the engine asked
-// about, on whichever answering control has keys. An option struck out
-// while the options are checked cannot be ticked, so a question whose
-// wrong options are all struck first has no wrong turn. A conclusion is
-// tapped at the first stop from `tap` on where the board holds one that
-// is not a blank; a turn asked again after a replay gives the script's
-// last answers.
+// about, on whichever answering control has keys; an answer no key is
+// labelled with ('12') is typed a character at a time. An option struck
+// out while the options are checked cannot be ticked, so a question whose
+// wrong options are all struck first has no wrong turn. The early tick is
+// tried in the first scene going through items one by one that shows the
+// options. A conclusion is tapped at the first stop from `tap` on where
+// the board holds one that is not a blank; a turn asked again after a
+// replay gives the script's last answers. A lecture runs for at most its
+// script's `budget` (milliseconds; seven minutes unless it says).
 // Usage: node lecturetest.mjs <width> <out dir> [item name] [height]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -60,9 +63,10 @@ const MENU = '[data-ctl="menu"] .st-qm-btn';
 // score gives its own list (`needs`).
 const NEEDED = ['sound', 'piano', 'stage-glass', 'abcjs', 'font-cormorant-garamond'];
 const PUSH = 'conclude.push';
-const ANSWERING = ['answer', 'boxes'];
+const ANSWERING = ['answer', 'boxes', 'blank'];
 const ANSWERABLE = ANSWERING.map((c) => `[data-ctl="${c}"] [data-id], [data-ctl="${c}"] [data-index]`).join(', ');
 const ACCIDENTAL = { '#': 'sharp', b: 'flat', n: 'natural', x: 'dblsharp', bb: 'dblflat' };
+const BUDGET = 420000;
 
 // Each turn lists the answers tried in order; the last one is repeated.
 // `menu`, `back` and `tap` are the stops where the question menu is
@@ -91,6 +95,7 @@ const SCRIPTS = {
   'term-meanings': { turns: [['dying'], ['lively'], ['held']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2, needs: ['sound', 'stage-glass', 'font-cormorant-garamond'] },
   'written-ornaments': { turns: [['turn'], ['lower']], wrong: false, back: 3, tap: 5, skip: null, fold: true, menu: 2 },
   'orchestra-instruments': { turns: [['F'], ['T', 'T', 'F'], ['T'], ['T'], ['T']], wrong: true, back: 3, tap: 5, skip: null, fold: true, menu: 2, needs: ['sound', 'stage-glass', 'font-cormorant-garamond'] },
+  'score-reading': { turns: [['AC'], ['T', 'T', 'F'], ['T'], ['F'], ['F'], ['T'], ['cello'], ['2'], ['5'], ['12']], wrong: true, back: 3, tap: 5, skip: null, fold: true, menu: 2, budget: 1500000 },
   'count-demo': { turns: [['5', '4'], ['6']], wrong: true, back: null, tap: null, skip: '读题', fold: false, menu: 1 }
 };
 
@@ -242,9 +247,10 @@ function leaves(trace) {
   return out;
 }
 
-// Gives one answer the way a child would: taps the option, the key, the
-// box asked about (once for a tick, twice for a cross), or the line or
-// space of the note on the stave and then its accidental key.
+// Gives one answer the way a child would: taps the option, the key (or
+// the keys of its characters, one after another), the box asked about
+// (once for a tick, twice for a cross), or the line or space of the note
+// on the stave and then its accidental key.
 async function answer(page, script, box, value) {
   if (script.marks) {
     const sel = `[data-ctl="answer"] [data-index="${box}"]`;
@@ -265,11 +271,14 @@ async function answer(page, script, box, value) {
   }
   const waiting = await page.evaluate(() => window.lxEngine.waiting && window.lxEngine.waiting.control);
   const ctl = ANSWERING.includes(waiting) ? waiting : 'answer';
-  const sel = (await page.$(`[data-ctl="${ctl}"] [data-key]`))
-    ? `[data-ctl="${ctl}"] [data-key="k:${value}"]`
-    : `[data-ctl="${ctl}"] [data-id="${value}"]`;
-  await page.click(sel);
+  if (!(await page.$(`[data-ctl="${ctl}"] [data-key]`))) { await page.click(`[data-ctl="${ctl}"] [data-id="${value}"]`); return; }
+  const whole = `[data-ctl="${ctl}"] [data-key="k:${value}"]`;
+  if (await page.$(whole)) { await page.click(whole); return; }
+  for (const ch of String(value)) { await page.click(`[data-ctl="${ctl}"] [data-key="k:${ch}"]`); await page.waitForTimeout(200); }
 }
+
+// Whether the options are on stage to be tapped.
+const optionsShown = async (page) => { const e = await page.$('[data-ctl="answer"] [data-id], [data-ctl="answer"] [data-index]'); return !!e && (await e.isVisible()); };
 
 async function runOne(name) {
   const { page, errors, close } = await openLecture('lecture.html', width, HEIGHT);
@@ -286,7 +295,7 @@ async function runOne(name) {
   const sceneCount = () => page.evaluate(() => window.lxTrace.filter((x) => x.kind === 'scene' || x.kind === 'done').length);
   const opened = () => page.$eval('.st-qt-more', (m) => !m.hidden);
   const t0 = Date.now();
-  while (Date.now() - t0 < 420000) {
+  while (Date.now() - t0 < (script.budget || BUDGET)) {
     const t = await tr();
     if (t.some((x) => x.startsWith('done|'))) break;
     if (t.some((x) => x.startsWith('error|'))) { fails.push('trace error: ' + t.filter((x) => x.startsWith('error|')).join(' / ')); break; }
@@ -304,7 +313,7 @@ async function runOne(name) {
       else await page.click(NEXT);
       continue;
     }
-    if (!triedEarly && now.includes('一项一项地对')) {
+    if (!triedEarly && now.includes('一项一项地对') && (await optionsShown(page))) {
       triedEarly = true;
       await page.waitForTimeout(600);
       if (await opened()) fails.push('the question text was unfolded after reading');

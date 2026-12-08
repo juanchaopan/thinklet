@@ -78,8 +78,14 @@
    it; while that region has no room (the control hides itself and its
    track closes), the control keeps the view it was given last, so it
    lays itself out for when it shows again. A stretched control is given
-   none: its room is its size. Several controls in a container are not
-   given a view; the wheel shows them one at a time.
+   none: its room is its size. Several controls in a container that fit
+   together are given no view. Once they turn as a wheel, which shows
+   them one at a time, each is given the room it has alone at the
+   smallest zoom, so the wheel never has to show one smaller than that:
+   a score too tall for it shows a few lines at a time, a card slides
+   its rows. The container stays a wheel while it holds the same
+   controls in the same room, since a control laid out for its view may
+   then make them fit together, and would lose its view again.
 
    Nothing here knows a workflow, a control or a component: controls are
    named slots the lecture engine hands over.
@@ -178,7 +184,7 @@ var StageLayout = (function () {
     var self = this;
     inject();
     this.frame = frame; this.o = o;
-    this.regions = {}; this.fits = {}; this.wheels = {}; this.focused = {}; this.views = {}; this.drawn = {};
+    this.regions = {}; this.fits = {}; this.wheels = {}; this.wheeled = {}; this.focused = {}; this.views = {}; this.drawn = {};
     this.where = {}; this.tops = {}; this.cur = null; this.timer = 0; this.shared = '';
     this.wings = document.createElement('div'); this.wings.className = 'lx-wings'; this.wings.setAttribute('aria-hidden', 'true');
     this.fx = document.createElement('div'); this.fx.className = 'lx-fx';
@@ -493,11 +499,15 @@ var StageLayout = (function () {
   // First the shared tracks follow what their regions show. In a
   // container each control is drawn at its own region's width, at most
   // the container's; one factor then scales the row or column they make,
-  // so each takes room in proportion to its own length. Then each control
-  // at its own size alone in a region is given that region's room, or
-  // keeps the view it had while the region has none; every other control
-  // that had a view is given none. Controls a change of the shared tracks
-  // moved glide to their new places.
+  // so each takes room in proportion to its own length. A container that
+  // turns as a wheel gives each of its controls the room it has alone at
+  // the smallest zoom, measures them again once they have laid themselves
+  // out for it, and stays a wheel while it holds the same controls in the
+  // same room. Then each control at its own size alone in a region is
+  // given that region's room, or keeps the view it had while the region
+  // has none; every other control that had a view is given none.
+  // Controls a change of the shared tracks moved glide to their new
+  // places.
   StageLayout.prototype.fit = function (now) {
     var self = this; if (!this.cur) return;
     var v = this.cur.v, viewed = {}, moved = this.share(false);
@@ -521,21 +531,29 @@ var StageLayout = (function () {
         var ps = split ? v.regions[item.getAttribute('data-region')] || {} : {};
         return Math.round(Math.min(W, ps.width || W));
       };
+      // The room a control has alone in this region, at the smallest zoom
+      // (or at the zoom that fills the width, for fit width).
+      var alone = function (item) {
+        var c = ctlOf(item), wi = own(item);
+        if (!c) return;
+        self.give(c, { width: wi, height: Math.floor(availH / (mode === 'width' ? clamp(availW / wi) : zmin)) });
+        viewed[c] = true;
+      };
       f.style.width = row ? '' : W + 'px';
       items.forEach(function (s) {
         var wi = own(s);
         if (split) { s.style.width = row || wi < W ? wi + 'px' : ''; s.style.alignSelf = wi < W && !row ? (FLEX[spec.align] || 'center') : ''; }
         self.checkWidth(ctlOf(s), wi, now);
       });
-      if (!items.length) { w.on(false); f.style.transform = ''; return; }
-      if (items.length === 1) {
-        var c = ctlOf(items[0]), wi = own(items[0]);
-        self.give(c, { width: wi, height: Math.floor(availH / (mode === 'width' ? clamp(availW / wi) : zmin)) });
-        viewed[c] = true;
-      }
+      if (!items.length) { delete self.wheeled[n]; w.on(false); f.style.transform = ''; return; }
+      if (items.length === 1) alone(items[0]);
       var e = extent();
       var s = mode === 'width' ? Math.min(clamp(availW / e.w), availW / e.w) : mode === 'height' ? Math.min(clamp(availH / e.h), availW / e.w) : Math.min(zmax, availW / e.w, availH / e.h);
-      if (s < zmin && items.length > 1 && spec.overflow === 'wheel') {
+      var held = items.map(ctlOf).join(',') + '@' + availW + 'x' + availH;
+      if (items.length > 1 && spec.overflow === 'wheel' && (s < zmin || self.wheeled[n] === held)) {
+        self.wheeled[n] = held;
+        items.forEach(alone);
+        e = extent();
         var big = Math.max.apply(null, items.map(function (x) { return row ? x.offsetWidth : x.offsetHeight; }));
         s = Math.min(zmax, row ? availH / e.h : availW / e.w, (row ? availW : availH) / Math.max(1, big));
         f.style.height = (availH / s).toFixed(1) + 'px';
@@ -544,6 +562,7 @@ var StageLayout = (function () {
         var fi = items.indexOf(self.itemOf(self.focused[n]));
         w.focus(fi >= 0 ? fi : w.focusIndex(), false);
       } else {
+        delete self.wheeled[n];
         w.on(false);
         [].slice.call(f.children).forEach(bare);
         f.style.height = '';

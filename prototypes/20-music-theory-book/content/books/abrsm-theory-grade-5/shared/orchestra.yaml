@@ -5,7 +5,10 @@
 # to the lowest at the right; a group of its own (the harp, the
 # percussion without a fixed pitch) stands after a gap. `cards` are the
 # instruments' fact cards, by the seat's id; a row the instrument does not
-# have is left out. Every line on a card fits on one line of the card.
+# have is left out. Every line on a card fits on one line of the card. A
+# card's `range` row is the range it sounds, lowest and highest note, as
+# the book teaches it; a transposing instrument's is the sounding range,
+# not the written one.
 rows:
   strings:
     id: strings
@@ -83,6 +86,7 @@ cards:
       - { field: pizz, label: pizz., text: 用手指拨弦 }
       - { field: sord, label: con sord., text: 加上弱音器 }
       - { field: double, label: 双音, text: 能同时拉两个音 }
+      - { field: range, label: 音域, range: [G3, A7] }
   viola:
     head: 中提琴
     tag: 乐器
@@ -95,6 +99,7 @@ cards:
       - { field: pizz, label: pizz., text: 用手指拨弦 }
       - { field: sord, label: con sord., text: 加上弱音器 }
       - { field: double, label: 双音, text: 能同时拉两个音 }
+      - { field: range, label: 音域, range: [C3, E6] }
   cello:
     head: 大提琴
     tag: 乐器
@@ -107,6 +112,7 @@ cards:
       - { field: pizz, label: pizz., text: 用手指拨弦 }
       - { field: sord, label: con sord., text: 加上弱音器 }
       - { field: double, label: 双音, text: 能同时拉两个音 }
+      - { field: range, label: 音域, range: [C2, A5] }
   double-bass:
     head: 低音提琴
     tag: 乐器
@@ -119,6 +125,7 @@ cards:
       - { field: pizz, label: pizz., text: 用手指拨弦 }
       - { field: sord, label: con sord., text: 加上弱音器 }
       - { field: double, label: 双音, text: 能同时拉两个音 }
+      - { field: range, label: 音域, range: [E1, G4] }
   harp:
     head: 竖琴
     tag: 乐器
@@ -127,6 +134,7 @@ cards:
       - { field: sound, label: 怎么发声, text: 用手指拨弦 }
       - { field: clef, label: 谱号, text: 高音和低音两行谱 }
       - { field: transpose, label: 移调, text: 不移调 }
+      - { field: range, label: 音域, range: [B0, G♯7] }
   piccolo:
     head: 短笛
     tag: 乐器
@@ -135,6 +143,7 @@ cards:
       - { field: sound, label: 怎么发声, text: 对着吹孔吹，没有簧片 }
       - { field: clef, label: 谱号, text: 高音谱号 }
       - { field: transpose, label: 移调, text: 比谱上的音高八度 }
+      - { field: range, label: 音域, range: [D5, C8] }
   flute:
     head: 长笛
     tag: 乐器
@@ -143,6 +152,7 @@ cards:
       - { field: sound, label: 怎么发声, text: 对着吹孔吹，没有簧片 }
       - { field: clef, label: 谱号, text: 高音谱号 }
       - { field: transpose, label: 移调, text: 不移调 }
+      - { field: range, label: 音域, range: [C4, C7] }
   oboe:
     head: 双簧管
     tag: 乐器
@@ -151,6 +161,7 @@ cards:
       - { field: sound, label: 怎么发声, text: 双簧片 }
       - { field: clef, label: 谱号, text: 高音谱号 }
       - { field: transpose, label: 移调, text: 不移调 }
+      - { field: range, label: 音域, range: [B♭3, A6] }
   cor-anglais:
     head: 英国管
     tag: 乐器
@@ -159,6 +170,7 @@ cards:
       - { field: sound, label: 怎么发声, text: 双簧片 }
       - { field: clef, label: 谱号, text: 高音谱号 }
       - { field: transpose, label: 移调, text: F 调，比谱低纯五度 }
+      - { field: range, label: 音域, range: [E3, B♭5] }
   clarinet:
     head: 单簧管
     tag: 乐器
@@ -167,6 +179,7 @@ cards:
       - { field: sound, label: 怎么发声, text: 单簧片 }
       - { field: clef, label: 谱号, text: 高音谱号 }
       - { field: transpose, label: 移调, text: 降 B 调，比谱低大二度 }
+      - { field: range, label: 音域, range: [D3, B♭6] }
   bassoon:
     head: 巴松
     tag: 乐器
@@ -175,6 +188,7 @@ cards:
       - { field: sound, label: 怎么发声, text: 双簧片 }
       - { field: clef, label: 谱号, text: 低音谱号，高处用次中音 }
       - { field: transpose, label: 移调, text: 不移调 }
+      - { field: range, label: 音域, range: [B♭1, E♭5] }
   trumpet:
     head: 小号
     tag: 乐器
@@ -184,6 +198,7 @@ cards:
       - { field: clef, label: 谱号, text: 高音谱号 }
       - { field: transpose, label: 移调, text: 降 B 调，比谱低大二度 }
       - { field: sord, label: con sord., text: 加上弱音器 }
+      - { field: range, label: 音域, range: [E3, B♭5] }
   horn:
     head: 圆号
     tag: 乐器
@@ -193,6 +208,7 @@ cards:
       - { field: clef, label: 谱号, text: 高音谱号，低处用低音 }
       - { field: transpose, label: 移调, text: F 调，比谱低纯五度 }
       - { field: sord, label: con sord., text: 加上弱音器 }
+      - { field: range, label: 音域, range: [B1, F5] }
   trombone:
     head: 长号
     tag: 乐器
@@ -202,6 +218,7 @@ cards:
       - { field: clef, label: 谱号, text: 低音谱号，也用次中音 }
       - { field: transpose, label: 移调, text: 不移调 }
       - { field: sord, label: con sord., text: 加上弱音器 }
+      - { field: range, label: 音域, range: [E2, F5] }
   tuba:
     head: 大号
     tag: 乐器
@@ -211,6 +228,7 @@ cards:
       - { field: clef, label: 谱号, text: 低音谱号 }
       - { field: transpose, label: 移调, text: 不移调 }
       - { field: sord, label: con sord., text: 加上弱音器 }
+      - { field: range, label: 音域, range: [D1, F4] }
   glockenspiel:
     head: 钟琴
     tag: 乐器
@@ -219,6 +237,7 @@ cards:
       - { field: pitch, label: 音高, text: 有固定音高 }
       - { field: sound, label: 怎么发声, text: 用槌敲金属片 }
       - { field: transpose, label: 移调, text: 比谱上的音高两个八度 }
+      - { field: range, label: 音域, range: [G5, C8] }
   xylophone:
     head: 木琴
     tag: 乐器
@@ -227,6 +246,7 @@ cards:
       - { field: pitch, label: 音高, text: 有固定音高 }
       - { field: sound, label: 怎么发声, text: 用槌敲木条 }
       - { field: transpose, label: 移调, text: 比谱上的音高八度 }
+      - { field: range, label: 音域, range: [F4, C8] }
   marimba:
     head: 马林巴
     tag: 乐器
@@ -235,6 +255,7 @@ cards:
       - { field: pitch, label: 音高, text: 有固定音高 }
       - { field: sound, label: 怎么发声, text: 用槌敲木条 }
       - { field: clef, label: 谱号, text: 高音和低音两行谱 }
+      - { field: range, label: 音域, range: [C2, C7] }
   timpani:
     head: 定音鼓
     tag: 乐器
@@ -243,6 +264,7 @@ cards:
       - { field: pitch, label: 音高, text: 有固定音高 }
       - { field: sound, label: 怎么发声, text: 用槌敲鼓面 }
       - { field: clef, label: 谱号, text: 低音谱号 }
+      - { field: range, label: 音域, range: [D2, A3] }
   triangle:
     head: 三角铁
     tag: 乐器
@@ -284,33 +306,39 @@ cards:
     rows:
       - { field: family, label: 哪一种, text: 女声里最高的 }
       - { field: clef, label: 谱号, text: 高音谱号 }
+      - { field: range, label: 音域, range: [C4, A5] }
   mezzo-soprano:
     head: 女中音
     tag: 人声
     rows:
       - { field: family, label: 哪一种, text: 女声，在高音和低音之间 }
       - { field: clef, label: 谱号, text: 高音谱号 }
+      - { field: range, label: 音域, range: [A3, F5] }
   alto:
     head: 女低音
     tag: 人声
     rows:
       - { field: family, label: 哪一种, text: 女声里最低的 }
       - { field: clef, label: 谱号, text: 高音谱号 }
+      - { field: range, label: 音域, range: [F3, D5] }
   tenor:
     head: 男高音
     tag: 人声
     rows:
       - { field: family, label: 哪一种, text: 男声里最高的 }
       - { field: clef, label: 谱号, text: 高音谱号，比谱低八度 }
+      - { field: range, label: 音域, range: [C3, A4] }
   baritone:
     head: 男中音
     tag: 人声
     rows:
       - { field: family, label: 哪一种, text: 男声，在高音和低音之间 }
       - { field: clef, label: 谱号, text: 低音谱号 }
+      - { field: range, label: 音域, range: [A2, F4] }
   bass:
     head: 男低音
     tag: 人声
     rows:
       - { field: family, label: 哪一种, text: 男声里最低的 }
       - { field: clef, label: 谱号, text: 低音谱号 }
+      - { field: range, label: 音域, range: [E2, E4] }

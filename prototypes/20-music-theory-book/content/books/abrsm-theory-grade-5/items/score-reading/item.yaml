@@ -1,0 +1,575 @@
+workflow: score-context
+theme: etude
+components:
+  board: conclusion-stack
+  extract: score
+  sentence: statement
+  versions: score
+  keys: keyboard
+  card: fact-card
+  kit: fact-card
+  answer: choice
+  blank: fill
+params:
+  title: 读谱例
+  prompt: 读这段中提琴和钢琴的谱例，回答下面的问题。
+  prompt-gloss: Look at this extract for viola and piano, then answer the questions below.
+  narration: narration
+  extract: |-
+    X:1
+    M:3/4
+    L:1/8
+    Q:"Andante con moto"
+    %%score Va {RH | LH}
+    V:Va clef=alto name="Viola" snm="Va."
+    V:RH clef=treble name="Piano" snm="Pno."
+    V:LH clef=bass
+    K:Dm
+    [V:Va] !p!A,2 D2 F2 | E3 D ^C2 | D4 A,2 | G,2 E,2 A,2 | !mf!"^pizz."F2 E2 ^C2 | "^arco"D4 ^C2 | F2 ED =C2 | A,6 |]
+    [V:RH] [FA]3 [EG] [DF]2 | [EA]2 [EA]2 [EG]2 | [DF]4 [FA]2 | [DG]2 [EG]2 [^CE]2 | [FA]3 [EG] [^CE]2 | [DF]2 [DF]2 [EG]2 | [DA]2 [CE]2 [DF]2 | [^CEA]6 |]
+    [V:LH] D,,6 | A,,6 | D,4 F,2 | G,,2 B,,2 A,,2 | D,,4 A,,2 | B,,4 G,,2 | F,,2 A,,2 D,2 | A,,6 |]
+  cards:
+    viola: { shared: orchestra.cards.viola }
+    violin: { shared: orchestra.cards.violin }
+    flute: { shared: orchestra.cards.flute }
+    cello: { shared: orchestra.cards.cello }
+    oboe: { shared: orchestra.cards.oboe }
+    tempo:
+      head: Andante con moto
+      tag: 速度术语
+      rows:
+        - { field: andante, label: Andante, text: 行走的速度，不快不慢 }
+        - { field: con-moto, label: con moto, text: 带着动力 }
+    chords:
+      head: D 小调的和弦
+      tag: 和弦
+      rows:
+        - { field: I, label: I 主和弦, text: D F A }
+        - { field: V, label: V 属和弦, text: A C♯ E }
+    degrees:
+      head: D 小调的音级
+      tag: 音级
+      rows:
+        - { field: tonic, label: 主音, text: 第一级，D }
+        - { field: dominant, label: 属音, text: 第五级，A }
+        - { field: leading, label: 导音, text: 第七级，和声小调里升成 C♯ }
+    values:
+      head: 附点二分音符
+      tag: 时值
+      rows:
+        - { field: half, label: 二分音符, text: 8 个十六分音符 }
+        - { field: dot, label: 附点, text: 再加一半，8 的一半是 4 }
+        - { field: total, label: 合起来, text: 8 + 4 = 12 个 }
+  lines:
+    read.question: 这道题是一段中提琴和钢琴的谱例，一共 8 小节，D 小调，四分之三拍。中提琴在最上面一行，下面两行是钢琴。
+    read.ask: 下面有五道小题，问的都是这段谱。每道小题都先在谱上找到它说的那一块：哪个声部、哪几小节、谱上的哪个字，谱例会收拢到那一块；再用学过的办法去判断。先看 7.1。
+  parts:
+    - kind: rewrite
+      tag: '7.1'
+      focus: { voices: [Va], bars: [2, 2] }
+      spot: { bar: 2, voice: Va, notes: [0, 1, 2] }
+      scan:
+        spot: { bar: 2, voice: Va, notes: [0, 1, 2] }
+        labels:
+          - { bar: 2, voice: Va, notes: [0], label: E4 }
+          - { bar: 2, voice: Va, notes: [1], label: D4 }
+          - { bar: 2, voice: Va, notes: [2], label: C♯4 }
+      keys: { from: C3, to: B4, names: C }
+      versions: |-
+        X:1
+        M:3/4
+        L:1/8
+        K:Dm clef=bass
+        "^A"E,3 D, ^C,2 | [K:Dm clef=tenor]"^B"E3 D ^C2 | [K:Dm clef=alto]"^C"E,3 D, ^C,2 |]
+      items:
+        - id: A
+          fits: true
+          spot: { bar: 1, notes: [0, 1, 2] }
+          pitches: [E3, E4]
+          count: { from: E3, to: E4 }
+          lines:
+            item.look: A 换成了低音谱号。键盘上亮出原来的第一个音，和 A 的第一个音。
+            item.verdict:
+              text: A 的第一个音是 E3，从 E3 到 E4 正好 12 个半音，低一个八度；后面的 D、C♯ 也一样。A 对。
+              say: A 的第一个音是 E 3，从 E 3 到 E 4 正好 12 个半音，低一个八度；后面的 D 和升 C 也一样。A 对。
+          conclusions:
+            item: { parts: [{ text: A }, { op: '→' }, { text: 低八度 ✓ }], from: [scan] }
+        - id: B
+          fits: false
+          spot: { bar: 2, notes: [0, 1, 2] }
+          pitches: [E4]
+          lines:
+            item.look: B 换成了次中音谱号，音符的位置变了。
+            item.verdict:
+              text: 次中音谱号的第四线是中央 C，这个音在第五线上，还是 E4。音高没变，没有低八度。B 不对。
+              say: 次中音谱号的第四线是中央 C，这个音在第五线上，还是 E 4。音高没变，没有低八度。B 不对。
+          conclusions:
+            item: { parts: [{ text: B }, { op: '→' }, { text: 音高没变 ✗ }], from: [scan] }
+        - id: C
+          fits: true
+          spot: { bar: 3, notes: [0, 1, 2] }
+          pitches: [E3, E4]
+          count: { from: E3, to: E4 }
+          lines:
+            item.look: C 还是中音谱号，音符移到了谱表下面。
+            item.verdict:
+              text: C 的第一个音是 E3，和原来差 12 个半音，低一个八度。C 对。
+              say: C 的第一个音是 E 3，和原来差 12 个半音，低一个八度。C 对。
+          conclusions:
+            item: { parts: [{ text: C }, { op: '→' }, { text: 低八度 ✓ }], from: [scan] }
+      options:
+        shape: list
+        tag: '7.1'
+        prompt: [{ text: 低一个八度的正确写法是 }]
+        options:
+          - { id: A, parts: [{ text: 只有 A }], name: 只有 A }
+          - { id: AC, parts: [{ text: 只有 A 和 C }], name: 只有 A 和 C }
+          - { id: BC, parts: [{ text: 只有 B 和 C }], name: 只有 B 和 C }
+          - { id: ABC, parts: [{ text: A、B、C 都对 }], name: A、B、C 都对 }
+      answer: [AC]
+      lines:
+        find.look: 7.1 问的是中提琴第 2 小节，下面有 A、B、C 三种写法，哪几种是把它低一个八度的正确写法。谱例收拢到这一小节。
+        find.spot: 就是这三个音。中提琴用中音谱号。
+        scan.look: 先读出这三个音。中音谱号的中间那条线是中央 C。
+        scan.mark:
+          text: 第一个音在中央 C 上面，是 E4；接着是 D4，再是 C♯4。
+          say: 第一个音在中央 C 上面，是 E 4；接着是 D 4，再是升 C 4。
+        scan.total: 低一个八度，就是每个音都低 12 个半音。下面一种一种地对。
+        choose.ask: 哪几种是中提琴第 2 小节低一个八度的正确写法？请你选。
+        choose.right: 对了，只有 A 和 C。
+        choose.hint:
+          text: B 的第一个音还是 E4，它低八度了吗？
+          say: B 的第一个音还是 E 4，它低八度了吗？
+        choose.demo: 我们一起来看：A 和 C 都低一个八度，B 的音高没变。选“只有 A 和 C”。
+      conclusions:
+        find: { parts: [{ text: 中提琴第 2 小节 }] }
+        scan: { parts: [{ text: 中音谱号 }, { op: '→' }, { text: E4 D4 C♯4 }], from: [find] }
+        answer: { parts: [{ text: '7.1' }, { op: '→' }, { text: 只有 A 和 C }], from: [scan], final: true }
+
+    - kind: statement
+      tag: 7.2(a)
+      statement:
+        lines:
+          - tag: (a)
+            parts: [{ text: 这首曲子要 }, { text: 很慢, mark: claim, as: line }, { text: 地演奏。 }]
+            gloss: The music should be played very slowly.
+      marks: [claim]
+      focus: { bars: [1, 2] }
+      spot: { text: Andante con moto }
+      card: tempo
+      card-at: [andante, con-moto]
+      claim: { field: andante, text: 很慢, holds: false }
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 这句话 }]
+        options: &truth
+          - { id: T, parts: [{ text: 对 }, { term: TRUE }], name: 对 }
+          - { id: F, parts: [{ text: 错 }, { term: FALSE }], name: 错 }
+      answer: [F]
+      lines:
+        find.look: 7.2 有五句话，一句一句判断对错。(a)：这首曲子要很慢地演奏。速度写在谱的开头。
+        find.spot: 开头写着 Andante con moto。
+        card.open: 看说明卡：Andante 是行走的速度，不快不慢；con moto 是带着动力。
+        card.verdict: 行走的速度，还要带着动力，一点也不慢。句子说很慢，不对。
+        choose.ask: (a) 这句话对不对？
+        choose.right: 对了，Andante con moto 不慢，这句话是错的。
+        choose.hint: Andante 是什么样的速度？
+        choose.demo: 我们一起来看：Andante 是行走的速度，不是很慢，选“错”。
+      conclusions:
+        find: { parts: [{ text: 速度 }, { op: '→' }, { term: Andante con moto }] }
+        card: { parts: [{ text: 很慢 }, { op: '≠' }, { text: 行走的速度 }], from: [find] }
+        answer: { parts: [{ text: (a) }, { op: '→' }, { text: 错 }], from: [card], final: true }
+
+    - kind: statement
+      tag: 7.2(b)
+      statement:
+        lines:
+          - tag: (b)
+            parts: [{ text: 钢琴, mark: piano, as: glow }, { text: 的最低音是 }, { text: D, mark: claim, as: line }, { text: 。 }]
+            gloss: The lowest note of the piano part is D.
+      marks: [piano, claim]
+      focus: { voices: [RH, LH] }
+      scan:
+        spot:
+          - { bar: 1, voice: LH, notes: [0] }
+          - { bar: 4, voice: LH, notes: [0] }
+          - { bar: 5, voice: LH, notes: [0] }
+          - { bar: 7, voice: LH, notes: [0] }
+        labels:
+          - { bar: 1, voice: LH, notes: [0], label: D2 }
+          - { bar: 4, voice: LH, notes: [0], label: G2 }
+          - { bar: 5, voice: LH, notes: [0], label: D2 }
+          - { bar: 7, voice: LH, notes: [0], label: F2 }
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 这句话 }]
+        options: *truth
+      answer: [T]
+      lines:
+        find.look: (b)：钢琴的最低音是 D。谱例收拢到钢琴的两行。
+        find.spot: 上面一行是右手，下面一行是左手。最低的音一定在左手。
+        scan.look: 左手里往下最深的，是这几个音。
+        scan.mark:
+          text: 一个一个标上名字：D2、G2、D2、F2。
+          say: 一个一个标上名字：D 2、G 2、D 2、F 2。
+        scan.total:
+          text: 最低的是 D2，在第 1 小节和第 5 小节。句子说最低音是 D，对。
+          say: 最低的是 D 2，在第 1 小节和第 5 小节。句子说最低音是 D，对。
+        choose.ask: (b) 这句话对不对？
+        choose.right: 对了，钢琴的最低音是 D，这句话是对的。
+        choose.hint: 左手里最低的音叫什么？
+        choose.demo: 我们一起来看：最低的音是第 1 小节和第 5 小节的 D，选“对”。
+      conclusions:
+        find: { parts: [{ text: 钢琴两行 }] }
+        scan: { parts: [{ text: 最低音 }, { op: '→' }, { text: D2 }], from: [find] }
+        answer: { parts: [{ text: (b) }, { op: '→' }, { text: 对 }], from: [scan], final: true }
+
+    - kind: statement
+      tag: 7.2(c)
+      statement:
+        lines:
+          - tag: (c)
+            parts: [{ text: 第 4 小节中提琴相邻两个音的 }, { text: 最大音程, mark: interval, as: glow }, { text: 是 }, { text: 纯五度, mark: claim, as: line }, { text: 。 }]
+            gloss: In bar 4 the largest interval between neighbouring viola notes is a perfect 5th.
+      marks: [interval, claim]
+      focus: { voices: [Va], bars: [4, 4] }
+      spot: { bar: 4, voice: Va, notes: [0, 1, 2] }
+      keys: { from: C3, to: B4, names: C }
+      pairs:
+        - spot: { bar: 4, voice: Va, notes: [0, 1] }
+          pitches: [G3, E3]
+          count: { from: E3, to: G3 }
+          lines:
+            look: 先看前两个音：G 往下到 E。
+            degree: G、F、E，一共三格，是三度。
+            keys: 再到键盘上数半音。
+            total: E 到 G 是三个半音，所以是小三度。
+          conclusions:
+            pair: { parts: [{ text: G 到 E }, { op: '→' }, { text: 小三度 }], from: [find] }
+        - spot: { bar: 4, voice: Va, notes: [1, 2] }
+          pitches: [E3, A3]
+          count: { from: E3, to: A3 }
+          lines:
+            look: 再看后两个音：E 往上到 A。
+            degree: E、F、G、A，一共四格，是四度。
+            keys: 到键盘上数半音。
+            total: E 到 A 是五个半音，所以是纯四度。
+          conclusions:
+            pair: { parts: [{ text: E 到 A }, { op: '→' }, { text: 纯四度 }], from: [find] }
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 这句话 }]
+        options: *truth
+      answer: [F]
+      lines:
+        find.look: (c)：第 4 小节中提琴相邻两个音的最大音程是纯五度。谱例收拢到中提琴第 4 小节。
+        find.spot: 三个音：G、E、A。相邻的有两对，一对一对地数。
+        choose.ask: (c) 这句话对不对？
+        choose.right: 对了，最大的是纯四度，不是纯五度，这句话是错的。
+        choose.hint: 两对音一个是小三度，一个是纯四度。有纯五度吗？
+        choose.demo: 我们一起来看：最大的音程是纯四度，选“错”。
+      conclusions:
+        find: { parts: [{ text: 中提琴第 4 小节 }, { op: '→' }, { text: G E A }] }
+        answer: { parts: [{ text: (c) }, { op: '→' }, { text: 错 }], from: [find], final: true }
+
+    - kind: statement
+      tag: 7.2(d)
+      statement:
+        lines:
+          - tag: (d)
+            parts: [{ text: 这首曲子结束在 }, { text: D 小调的主和弦, mark: claim, as: line }, { text: 上。 }]
+            gloss: The music ends on the tonic chord of D minor.
+      marks: [claim]
+      focus: { bars: [8, 8] }
+      spot: { bar: 8, chord: 0 }
+      scan:
+        spot: { bar: 8, chord: 0 }
+        labels:
+          - { bar: 8, voice: Va, notes: [0], label: A }
+          - { bar: 8, voice: RH, notes: [0], label: C♯ E A }
+          - { bar: 8, voice: LH, notes: [0], label: A }
+      card: chords
+      card-at: [I, V]
+      claim: { field: I, text: A C♯ E, holds: false }
+      options:
+        shape: list
+        tag: (d)
+        prompt: [{ text: 这句话 }]
+        options: *truth
+      answer: [F]
+      lines:
+        find.look: (d)：这首曲子结束在 D 小调的主和弦上。看最后一小节，三行一起看。
+        find.spot: 最后一小节，三行同时响的就是这个和弦。
+        scan.look: 把每一行的音读出来。
+        scan.mark:
+          text: 中提琴是 A，钢琴右手是 C♯、E、A，左手是 A。
+          say: 中提琴是 A，钢琴右手是升 C、E、A，左手是 A。
+        scan.total:
+          text: 合起来只有三个音：A、C♯、E。
+          say: 合起来只有三个音：A、升 C、E。
+        card.open:
+          text: 看说明卡：D 小调的主和弦 I 是 D、F、A；属和弦 V 是 A、C♯、E。
+          say: 看说明卡：D 小调的一级主和弦是 D、F、A；五级属和弦是 A、升 C、E。
+        card.verdict:
+          text: 最后的和弦是 A、C♯、E，和主和弦对不上，它是 V 级的属和弦。句子说结束在主和弦上，不对。
+          say: 最后的和弦是 A、升 C、E，和主和弦对不上，它是五级的属和弦。句子说结束在主和弦上，不对。
+        choose.ask: (d) 这句话对不对？
+        choose.right: 对了，曲子结束在属和弦上，这句话是错的。
+        choose.hint:
+          text: 最后的和弦是 A、C♯、E，主和弦是哪三个音？
+          say: 最后的和弦是 A、升 C、E，主和弦是哪三个音？
+        choose.demo: 我们一起来看：最后的和弦是属和弦，不是主和弦，选“错”。
+      conclusions:
+        find: { parts: [{ text: 最后一小节 }] }
+        scan: { parts: [{ text: 最后的和弦 }, { op: '→' }, { text: A C♯ E }], from: [find] }
+        card: { parts: [{ text: A C♯ E }, { op: '=' }, { text: V 属和弦 }], from: [scan] }
+        answer: { parts: [{ text: (d) }, { op: '→' }, { text: 错 }], from: [card], final: true }
+
+    - kind: statement
+      tag: 7.2(e)
+      statement:
+        lines:
+          - tag: (e)
+            parts: [{ text: 第 5 小节 }, { text: 中提琴, mark: viola, as: glow }, { text: 要 }, { text: 用手指拨弦, mark: claim, as: line }, { text: 。 }]
+            gloss: In bar 5 the viola player plucks the strings.
+      marks: [viola, claim]
+      focus: { voices: [Va], bars: [5, 6] }
+      spot: { text: pizz., bar: 5, voice: Va }
+      card: viola
+      card-at: [pizz]
+      fields: [arco, pizz]
+      claim: { field: pizz, text: 用手指拨弦, holds: true }
+      options:
+        shape: list
+        tag: (e)
+        prompt: [{ text: 这句话 }]
+        options: *truth
+      answer: [T]
+      lines:
+        find.look: (e)：第 5 小节中提琴要用手指拨弦。谱例收拢到中提琴第 5 小节。
+        find.spot:
+          text: 音符上面写着 pizz.。
+          say: 音符上面写着 pizzicato。
+        card.open:
+          text: 看中提琴的说明卡，pizz. 这一行。
+          say: 看中提琴的说明卡，pizzicato 这一行。
+        card.verdict:
+          text: pizz. 是用手指拨弦；第 6 小节的 arco 是回到用弓拉。和句子说的一样。
+          say: pizzicato 是用手指拨弦；第 6 小节的 arco 是回到用弓拉。和句子说的一样。
+        choose.ask: (e) 这句话对不对？
+        choose.right:
+          text: 对了，pizz. 就是用手指拨弦，这句话是对的。
+          say: 对了，pizzicato 就是用手指拨弦，这句话是对的。
+        choose.hint:
+          text: 说明卡上 pizz. 这一行写的是什么？
+          say: 说明卡上 pizzicato 这一行写的是什么？
+        choose.demo:
+          text: 我们一起来看：pizz. 是用手指拨弦，选“对”。
+          say: 我们一起来看：pizzicato 是用手指拨弦，选“对”。
+      conclusions:
+        find: { parts: [{ text: 第 5 小节 }, { op: '→' }, { term: pizz. }] }
+        card: { parts: [{ term: pizz. }, { op: '=' }, { text: 用手指拨弦 }], from: [find] }
+        answer: { parts: [{ text: (e) }, { op: '→' }, { text: 对 }], from: [card], final: true }
+
+    - kind: instrument
+      tag: '7.3'
+      focus: { voices: [Va], bars: [1, 4] }
+      scan:
+        spot:
+          - { bar: 1, voice: Va, notes: [2] }
+          - { bar: 4, voice: Va, notes: [1] }
+        labels:
+          - { bar: 1, voice: Va, notes: [2], label: 最高 F4 }
+          - { bar: 4, voice: Va, notes: [1], label: 最低 E3 }
+      fields: [family, range]
+      items:
+        - id: violin
+          fits: false
+          card: violin
+          claim: { field: range, low: E3, high: F4 }
+          lines:
+            item.look: 第一个，小提琴。看它说明卡上的音域，把这一段放上去。
+            item.verdict:
+              text: 小提琴最低只到 G3，这一段的 E3 比它低，够不着。它和中提琴是同一族，可也不行。
+              say: 小提琴最低只到 G 3，这一段的 E 3 比它低，够不着。它和中提琴是同一族，可也不行。
+          conclusions:
+            item: { parts: [{ text: 小提琴 }, { op: '→' }, { text: 太低 ✗ }], from: [scan] }
+        - id: flute
+          fits: false
+          card: flute
+          claim: { field: range, low: E3, high: F4 }
+          lines:
+            item.look: 第二个，长笛。
+            item.verdict:
+              text: 长笛最低是 C4，这一段从 E3 开始，太低了。
+              say: 长笛最低是 C 4，这一段从 E 3 开始，太低了。
+          conclusions:
+            item: { parts: [{ text: 长笛 }, { op: '→' }, { text: 太低 ✗ }], from: [scan] }
+        - id: cello
+          fits: true
+          card: cello
+          claim: { field: range, low: E3, high: F4 }
+          lines:
+            item.look: 第三个，大提琴。
+            item.verdict:
+              text: 大提琴从 C2 到 A5，E3 到 F4 整个都在里面，够得着。
+              say: 大提琴从 C 2 到 A 5，E 3 到 F 4 整个都在里面，够得着。
+          conclusions:
+            item: { parts: [{ text: 大提琴 }, { op: '→' }, { text: 够得着 ✓ }], from: [scan] }
+        - id: oboe
+          fits: false
+          card: oboe
+          claim: { field: range, low: E3, high: F4 }
+          lines:
+            item.look: 第四个，双簧管。
+            item.verdict:
+              text: 双簧管最低是 B♭3，E3 还在它下面，太低了。
+              say: 双簧管最低是降 B 3，E 3 还在它下面，太低了。
+          conclusions:
+            item: { parts: [{ text: 双簧管 }, { op: '→' }, { text: 太低 ✗ }], from: [scan] }
+      options:
+        shape: list
+        tag: '7.3'
+        prompt: [{ text: 能用同样的音高演奏这一段的是 }]
+        options:
+          - { id: violin, parts: [{ text: 小提琴 }, { term: violin }], name: 小提琴 }
+          - { id: flute, parts: [{ text: 长笛 }, { term: flute }], name: 长笛 }
+          - { id: cello, parts: [{ text: 大提琴 }, { term: cello }], name: 大提琴 }
+          - { id: oboe, parts: [{ text: 双簧管 }, { term: oboe }], name: 双簧管 }
+      answer: [cello]
+      lines:
+        find.look: 7.3 问：哪件乐器能用同样的音高，演奏中提琴第 1 到第 4 小节？谱例收拢到这四小节。
+        find.spot: 能不能演奏，看乐器够不够得着这一段最高和最低的音。
+        scan.look: 一个一个找，找出最高的和最低的音。
+        scan.mark:
+          text: 最高的是第 1 小节的 F4，最低的是第 4 小节的 E3。
+          say: 最高的是第 1 小节的 F 4，最低的是第 4 小节的 E 3。
+        scan.total:
+          text: 这一段从 E3 到 F4。乐器的音域要把它整个装下。
+          say: 这一段从 E 3 到 F 4。乐器的音域要把它整个装下。
+        choose.ask: 哪件乐器能用同样的音高演奏这一段？
+        choose.right: 对了，是大提琴。
+        choose.hint:
+          text: 哪件乐器的音域能装下 E3？
+          say: 哪件乐器的音域能装下 E 3？
+        choose.demo:
+          text: 我们一起来看：只有大提琴够得着 E3，选大提琴。
+          say: 我们一起来看：只有大提琴够得着 E 3，选大提琴。
+      conclusions:
+        find: { parts: [{ text: 中提琴第 1–4 小节 }] }
+        scan: { parts: [{ text: 这一段 }, { op: '→' }, { text: E3 到 F4 }], from: [find] }
+        answer: { parts: [{ text: '7.3' }, { op: '→' }, { text: 大提琴 }], from: [scan], final: true }
+
+    - kind: count
+      tag: '7.4'
+      card: degrees
+      card-at: [leading]
+      focus: { voices: [Va], bars: [5, 8] }
+      scan:
+        spot:
+          - { bar: 5, voice: Va, notes: [2] }
+          - { bar: 6, voice: Va, notes: [1] }
+          - { bar: 7, voice: Va, notes: [3] }
+        labels:
+          - { bar: 5, voice: Va, notes: [2], label: '1' }
+          - { bar: 6, voice: Va, notes: [1], label: '2' }
+          - { bar: 7, voice: Va, notes: [3], label: ✗ }
+      options:
+        shape: list
+        tag: '7.4'
+        prompt: [{ text: 导音出现的次数 }]
+        options:
+          - { id: '1', parts: [{ text: '1' }], name: '1' }
+          - { id: '2', parts: [{ text: '2' }], name: '2' }
+          - { id: '3', parts: [{ text: '3' }], name: '3' }
+          - { id: '4', parts: [{ text: '4' }], name: '4' }
+      answer: ['2']
+      lines:
+        card.open: 7.4 问：D 小调的导音，在中提琴第 5 到第 8 小节里出现几次？先看说明卡，导音是哪个音。
+        card.verdict:
+          text: 导音是第七级。D 小调的第七级是 C，和声小调里升成 C♯。要数的就是 C♯。
+          say: 导音是第七级。D 小调的第七级是 C，和声小调里升成升 C。要数的就是升 C。
+        find.look: 谱例收拢到中提琴第 5 到第 8 小节。
+        find.spot: 钢琴里的音不算，第 5 小节前面的也不算。
+        scan.look: 一个一个找 C：第 5、第 6、第 7 小节各有一个。
+        scan.mark:
+          text: 第 5 小节的 C♯ 是 1，第 6 小节的 C♯ 是 2。第 7 小节的 C 前面有还原号，是 C♮，不算。
+          say: 第 5 小节的升 C 是 1，第 6 小节的升 C 是 2。第 7 小节的 C 前面有还原号，是还原 C，不算。
+        scan.total: 一共 2 次。
+        choose.ask: 导音出现几次？请你选。
+        choose.right: 对了，2 次。
+        choose.hint:
+          text: 只数 C♯，带还原号的 C 不算。
+          say: 只数升 C，带还原号的 C 不算。
+        choose.demo:
+          text: 我们一起来看：第 5 小节和第 6 小节各一个 C♯，选 2。
+          say: 我们一起来看：第 5 小节和第 6 小节各一个升 C，选 2。
+      conclusions:
+        card: { parts: [{ text: 导音 }, { op: '=' }, { text: C♯ }] }
+        find: { parts: [{ text: 中提琴第 5–8 小节 }] }
+        scan: { parts: [{ text: C♯ }, { op: '→' }, { text: 2 次 }], from: [card, find] }
+        answer: { parts: [{ text: '7.4' }, { op: '→' }, { text: '2' }], from: [scan], final: true }
+
+    - kind: find
+      tag: 7.5(a)
+      focus: { voices: [RH], bars: [1, 5] }
+      spot: { bar: 1, voice: RH, notes: [0, 1, 2] }
+      scan:
+        labels:
+          - { bar: 2, voice: RH, notes: [0], label: ✗ }
+          - { bar: 3, voice: RH, notes: [0], label: ✗ }
+          - { bar: 4, voice: RH, notes: [0], label: ✗ }
+          - { bar: 5, voice: RH, notes: [0], label: ✓ }
+      blank:
+        shape: line
+        tag: (a)
+        prompt: [{ text: 右手第 1 小节的节奏在第 }, { field: { id: bar, size: 1, name: 小节号 } }, { text: ' 小节又出现。' }]
+        keys: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+      field: bar
+      demo: '5'
+      answer: ['5']
+      lines:
+        find.look: 7.5 有两个空。(a)：钢琴右手第 1 小节的节奏，在第几小节又出现？谱例收拢到右手。
+        find.spot: 第 1 小节的节奏是附点四分、八分、四分：长、短、中。
+        scan.look: 从第 2 小节起，一小节一小节地比。
+        scan.mark: 第 2、第 3、第 4 小节都不一样；第 5 小节又是附点四分、八分、四分。
+        scan.total: 所以是第 5 小节。
+        write.ask: 请你在格子里写上小节号。
+        write.right: 写对了，是第 5 小节。
+        write.hint: 哪一小节又是长、短、中？
+        write.demo: 是 5，我来写给你看。
+      conclusions:
+        find: { parts: [{ text: 第 1 小节 }, { op: '→' }, { text: 附点四分 八分 四分 }] }
+        scan: { parts: [{ text: 第 5 小节 }, { op: '=' }, { text: 第 1 小节 }], from: [find] }
+        answer: { parts: [{ text: 7.5(a) }, { op: '→' }, { text: '5' }], from: [scan], final: true }
+
+    - kind: find
+      tag: 7.5(b)
+      focus: { voices: [Va], bars: [8, 8] }
+      spot: { bar: 8, voice: Va, notes: [0] }
+      card: values
+      card-at: [half, dot, total]
+      blank:
+        shape: line
+        tag: (b)
+        prompt: [{ text: 中提琴第 8 小节的音等于 }, { field: { id: n, size: 2, name: 十六分音符的个数 } }, { text: ' 个十六分音符。' }]
+        keys: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+      field: n
+      demo: '12'
+      answer: ['12']
+      lines:
+        find.look: (b)：中提琴第 8 小节的音，等于几个十六分音符？谱例收拢到这一小节。
+        find.spot: 只有一个音，是附点二分音符，占满整个小节。
+        card.open: 看说明卡：二分音符是 8 个十六分音符。
+        card.verdict: 附点再加一半，8 的一半是 4，8 加 4 是 12。
+        write.ask: 请你在格子里写上这个数。
+        write.right: 写对了，是 12。
+        write.hint: 二分音符是 8 个，附点再加它的一半。
+        write.demo: 是 12，我来写给你看。
+      conclusions:
+        find: { parts: [{ text: 第 8 小节 }, { op: '→' }, { text: 附点二分音符 }] }
+        card: { parts: [{ text: 8 + 4 }, { op: '=' }, { text: '12' }], from: [find] }
+        answer: { parts: [{ text: 7.5(b) }, { op: '→' }, { text: '12' }], from: [card], final: true }

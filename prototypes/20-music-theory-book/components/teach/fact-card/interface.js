@@ -9,13 +9,20 @@
                                    ticked in violet when it holds, struck
                                    through in brick red with a cross when
                                    it does not
+     claim.check { field, low, high }
+                                   lays a part's range (its lowest and
+                                   highest note) over a range row: the
+                                   notes the instrument cannot reach are
+                                   hatched, and a line under the strip says
+                                   in the card's words (input `words`)
+                                   whether the part fits
      claim.clear                   takes every such claim away
    fit(view) hands the card the room it is given: the head stays and the
    rows slide under it.
    ============================================================ */
 (function () {
   var U = LessonComponents.util;
-  var BLANK = { held: [], spot: [], labels: {}, masked: [], claims: {} };
+  var BLANK = { held: [], spot: [], labels: {}, masked: [], claims: {}, spans: {} };
   function CardI(host, input) {
     LessonComponents.Base.call(this);
     var self = this;
@@ -36,11 +43,16 @@
     if (name === 'mask.reveal') { var r = U.arr(v); this.st.masked = this.st.masked.filter(function (f) { return r.indexOf(f) < 0; }); this.c.reveal(r); return hurry ? null : U.sleep(500); }
     if (name === 'claim.check') {
       if (!v || !v.field) return;
-      this.st.claims[v.field] = { text: String(v.text), holds: !!v.holds };
-      this.c.check(v.field, v.text, !!v.holds);
+      if (v.low !== undefined && v.high !== undefined) {
+        this.st.spans[v.field] = { low: String(v.low), high: String(v.high) };
+        this.c.span(v.field, String(v.low), String(v.high));
+      } else {
+        this.st.claims[v.field] = { text: String(v.text), holds: !!v.holds };
+        this.c.check(v.field, v.text, !!v.holds);
+      }
       return hurry ? null : U.sleep(900);
     }
-    if (name === 'claim.clear') { this.st.claims = {}; this.draw(); return; }
+    if (name === 'claim.clear') { this.st.claims = {}; this.st.spans = {}; this.draw(); return; }
     throw new Error('fact-card: ' + name);
   };
   // Draws every mark the state holds afresh.
@@ -50,6 +62,7 @@
     if (st.masked.length) c.mask(st.masked);
     c.highlight(st.held); c.spotlight(st.spot); c.label(st.labels);
     Object.keys(st.claims).forEach(function (f) { c.check(f, st.claims[f].text, st.claims[f].holds); });
+    Object.keys(st.spans).forEach(function (f) { c.span(f, st.spans[f].low, st.spans[f].high); });
   };
   CardI.prototype.fit = function (view) { this.c.fit(view); };
   CardI.prototype.stop = function () { this.c.stop(); };

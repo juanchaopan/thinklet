@@ -1,0 +1,562 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题是一段中提琴和钢琴的谱例，一共 8 小节，D 小调，四分之三拍。中提琴在最上面一行，下面两行是钢琴。",
+    "hash": "2903ca45e560023f"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "下面有五道小题，问的都是这段谱。每道小题都先在谱上找到它说的那一块：哪个声部、哪几小节、谱上的哪个字，谱例会收拢到那一块；再用学过的办法去判断。先看 7.1。",
+    "hash": "98a65e8d03397af9"
+  },
+  "parts-0-items-0-lines-item-look.mp3": {
+    "path": "parts.0.items.0.lines.item.look",
+    "text": "A 换成了低音谱号。键盘上亮出原来的第一个音，和 A 的第一个音。",
+    "hash": "c6d7431633d196a9"
+  },
+  "parts-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.items.0.lines.item.verdict",
+    "text": "A 的第一个音是 E3，从 E3 到 E4 正好 12 个半音，低一个八度；后面的 D、C♯ 也一样。A 对。",
+    "hash": "bf47b1868486bfee"
+  },
+  "parts-0-items-1-lines-item-look.mp3": {
+    "path": "parts.0.items.1.lines.item.look",
+    "text": "B 换成了次中音谱号，音符的位置变了。",
+    "hash": "008922e57de8a62a"
+  },
+  "parts-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.items.1.lines.item.verdict",
+    "text": "次中音谱号的第四线是中央 C，这个音在第五线上，还是 E4。音高没变，没有低八度。B 不对。",
+    "hash": "95f0713de2694aef"
+  },
+  "parts-0-items-2-lines-item-look.mp3": {
+    "path": "parts.0.items.2.lines.item.look",
+    "text": "C 还是中音谱号，音符移到了谱表下面。",
+    "hash": "6772fc91230cb0b5"
+  },
+  "parts-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.items.2.lines.item.verdict",
+    "text": "C 的第一个音是 E3，和原来差 12 个半音，低一个八度。C 对。",
+    "hash": "b3262fc0decf0cbf"
+  },
+  "parts-0-lines-find-look.mp3": {
+    "path": "parts.0.lines.find.look",
+    "text": "7.1 问的是中提琴第 2 小节，下面有 A、B、C 三种写法，哪几种是把它低一个八度的正确写法。谱例收拢到这一小节。",
+    "hash": "09fe72767407e115"
+  },
+  "parts-0-lines-find-spot.mp3": {
+    "path": "parts.0.lines.find.spot",
+    "text": "就是这三个音。中提琴用中音谱号。",
+    "hash": "bce59e612eb01c50"
+  },
+  "parts-0-lines-scan-look.mp3": {
+    "path": "parts.0.lines.scan.look",
+    "text": "先读出这三个音。中音谱号的中间那条线是中央 C。",
+    "hash": "2f464ba3dcb6a049"
+  },
+  "parts-0-lines-scan-mark.mp3": {
+    "path": "parts.0.lines.scan.mark",
+    "text": "第一个音在中央 C 上面，是 E4；接着是 D4，再是 C♯4。",
+    "hash": "8ed58a0216342ada"
+  },
+  "parts-0-lines-scan-total.mp3": {
+    "path": "parts.0.lines.scan.total",
+    "text": "低一个八度，就是每个音都低 12 个半音。下面一种一种地对。",
+    "hash": "df0525715cec542c"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "哪几种是中提琴第 2 小节低一个八度的正确写法？请你选。",
+    "hash": "4497a01bcde3337d"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "对了，只有 A 和 C。",
+    "hash": "c89fc14b589b078c"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "B 的第一个音还是 E4，它低八度了吗？",
+    "hash": "a65a3f5a25a87273"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "我们一起来看：A 和 C 都低一个八度，B 的音高没变。选“只有 A 和 C”。",
+    "hash": "570f84973b0267fd"
+  },
+  "parts-1-lines-find-look.mp3": {
+    "path": "parts.1.lines.find.look",
+    "text": "7.2 有五句话，一句一句判断对错。(a)：这首曲子要很慢地演奏。速度写在谱的开头。",
+    "hash": "f8b3746cd137d715"
+  },
+  "parts-1-lines-find-spot.mp3": {
+    "path": "parts.1.lines.find.spot",
+    "text": "开头写着 Andante con moto。",
+    "hash": "08bf6d694ae193bd"
+  },
+  "parts-1-lines-card-open.mp3": {
+    "path": "parts.1.lines.card.open",
+    "text": "看说明卡：Andante 是行走的速度，不快不慢；con moto 是带着动力。",
+    "hash": "63c905ce618ad8f2"
+  },
+  "parts-1-lines-card-verdict.mp3": {
+    "path": "parts.1.lines.card.verdict",
+    "text": "行走的速度，还要带着动力，一点也不慢。句子说很慢，不对。",
+    "hash": "1e6d5cb2f2815e28"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "(a) 这句话对不对？",
+    "hash": "6845f79886223a15"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "对了，Andante con moto 不慢，这句话是错的。",
+    "hash": "aefad2681e9cc5f5"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "Andante 是什么样的速度？",
+    "hash": "482fc029ecd72fa1"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "我们一起来看：Andante 是行走的速度，不是很慢，选“错”。",
+    "hash": "518426e584cf7e49"
+  },
+  "parts-2-lines-find-look.mp3": {
+    "path": "parts.2.lines.find.look",
+    "text": "(b)：钢琴的最低音是 D。谱例收拢到钢琴的两行。",
+    "hash": "c05b3e640a7a2b26"
+  },
+  "parts-2-lines-find-spot.mp3": {
+    "path": "parts.2.lines.find.spot",
+    "text": "上面一行是右手，下面一行是左手。最低的音一定在左手。",
+    "hash": "6d6f98d7f6cd676c"
+  },
+  "parts-2-lines-scan-look.mp3": {
+    "path": "parts.2.lines.scan.look",
+    "text": "左手里往下最深的，是这几个音。",
+    "hash": "7b519cf97ffe05ef"
+  },
+  "parts-2-lines-scan-mark.mp3": {
+    "path": "parts.2.lines.scan.mark",
+    "text": "一个一个标上名字：D2、G2、D2、F2。",
+    "hash": "81465e4705b939d7"
+  },
+  "parts-2-lines-scan-total.mp3": {
+    "path": "parts.2.lines.scan.total",
+    "text": "最低的是 D2，在第 1 小节和第 5 小节。句子说最低音是 D，对。",
+    "hash": "192c7f9a32920496"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "(b) 这句话对不对？",
+    "hash": "e6d1275d36d70ccf"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "对了，钢琴的最低音是 D，这句话是对的。",
+    "hash": "18a9b865655e45d0"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "左手里最低的音叫什么？",
+    "hash": "6cc00465160ee26c"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "我们一起来看：最低的音是第 1 小节和第 5 小节的 D，选“对”。",
+    "hash": "ea66a589a421599c"
+  },
+  "parts-3-pairs-0-lines-look.mp3": {
+    "path": "parts.3.pairs.0.lines.look",
+    "text": "先看前两个音：G 往下到 E。",
+    "hash": "3b42a5ee6c7a7006"
+  },
+  "parts-3-pairs-0-lines-degree.mp3": {
+    "path": "parts.3.pairs.0.lines.degree",
+    "text": "G、F、E，一共三格，是三度。",
+    "hash": "0eeb3a80cb733e65"
+  },
+  "parts-3-pairs-0-lines-keys.mp3": {
+    "path": "parts.3.pairs.0.lines.keys",
+    "text": "再到键盘上数半音。",
+    "hash": "51aed3b54d25ac80"
+  },
+  "parts-3-pairs-0-lines-total.mp3": {
+    "path": "parts.3.pairs.0.lines.total",
+    "text": "E 到 G 是三个半音，所以是小三度。",
+    "hash": "2d873b773884d5c0"
+  },
+  "parts-3-pairs-1-lines-look.mp3": {
+    "path": "parts.3.pairs.1.lines.look",
+    "text": "再看后两个音：E 往上到 A。",
+    "hash": "5766cfc53e688023"
+  },
+  "parts-3-pairs-1-lines-degree.mp3": {
+    "path": "parts.3.pairs.1.lines.degree",
+    "text": "E、F、G、A，一共四格，是四度。",
+    "hash": "83067991952d0ce8"
+  },
+  "parts-3-pairs-1-lines-keys.mp3": {
+    "path": "parts.3.pairs.1.lines.keys",
+    "text": "到键盘上数半音。",
+    "hash": "727473ae55adc1aa"
+  },
+  "parts-3-pairs-1-lines-total.mp3": {
+    "path": "parts.3.pairs.1.lines.total",
+    "text": "E 到 A 是五个半音，所以是纯四度。",
+    "hash": "c2805b6f7260e429"
+  },
+  "parts-3-lines-find-look.mp3": {
+    "path": "parts.3.lines.find.look",
+    "text": "(c)：第 4 小节中提琴相邻两个音的最大音程是纯五度。谱例收拢到中提琴第 4 小节。",
+    "hash": "6f3e86e1bc793eb9"
+  },
+  "parts-3-lines-find-spot.mp3": {
+    "path": "parts.3.lines.find.spot",
+    "text": "三个音：G、E、A。相邻的有两对，一对一对地数。",
+    "hash": "af4fa1fb3438cbb6"
+  },
+  "parts-3-lines-choose-ask.mp3": {
+    "path": "parts.3.lines.choose.ask",
+    "text": "(c) 这句话对不对？",
+    "hash": "23d5c96b5c7250e6"
+  },
+  "parts-3-lines-choose-right.mp3": {
+    "path": "parts.3.lines.choose.right",
+    "text": "对了，最大的是纯四度，不是纯五度，这句话是错的。",
+    "hash": "004fac365796a606"
+  },
+  "parts-3-lines-choose-hint.mp3": {
+    "path": "parts.3.lines.choose.hint",
+    "text": "两对音一个是小三度，一个是纯四度。有纯五度吗？",
+    "hash": "7a3765c6b8d4a739"
+  },
+  "parts-3-lines-choose-demo.mp3": {
+    "path": "parts.3.lines.choose.demo",
+    "text": "我们一起来看：最大的音程是纯四度，选“错”。",
+    "hash": "ab958acf05f723f6"
+  },
+  "parts-4-lines-find-look.mp3": {
+    "path": "parts.4.lines.find.look",
+    "text": "(d)：这首曲子结束在 D 小调的主和弦上。看最后一小节，三行一起看。",
+    "hash": "6a18d53c77392814"
+  },
+  "parts-4-lines-find-spot.mp3": {
+    "path": "parts.4.lines.find.spot",
+    "text": "最后一小节，三行同时响的就是这个和弦。",
+    "hash": "97fe2b013ca263f8"
+  },
+  "parts-4-lines-scan-look.mp3": {
+    "path": "parts.4.lines.scan.look",
+    "text": "把每一行的音读出来。",
+    "hash": "000a405cef90a1b2"
+  },
+  "parts-4-lines-scan-mark.mp3": {
+    "path": "parts.4.lines.scan.mark",
+    "text": "中提琴是 A，钢琴右手是 C♯、E、A，左手是 A。",
+    "hash": "33e1dddd540f8391"
+  },
+  "parts-4-lines-scan-total.mp3": {
+    "path": "parts.4.lines.scan.total",
+    "text": "合起来只有三个音：A、C♯、E。",
+    "hash": "c21c6fdda87eaafa"
+  },
+  "parts-4-lines-card-open.mp3": {
+    "path": "parts.4.lines.card.open",
+    "text": "看说明卡：D 小调的主和弦 I 是 D、F、A；属和弦 V 是 A、C♯、E。",
+    "hash": "c331d6257afdb1ee"
+  },
+  "parts-4-lines-card-verdict.mp3": {
+    "path": "parts.4.lines.card.verdict",
+    "text": "最后的和弦是 A、C♯、E，和主和弦对不上，它是 V 级的属和弦。句子说结束在主和弦上，不对。",
+    "hash": "144eb11c9698d41a"
+  },
+  "parts-4-lines-choose-ask.mp3": {
+    "path": "parts.4.lines.choose.ask",
+    "text": "(d) 这句话对不对？",
+    "hash": "f950e575fb4ea69f"
+  },
+  "parts-4-lines-choose-right.mp3": {
+    "path": "parts.4.lines.choose.right",
+    "text": "对了，曲子结束在属和弦上，这句话是错的。",
+    "hash": "d8c3b8f6790e8359"
+  },
+  "parts-4-lines-choose-hint.mp3": {
+    "path": "parts.4.lines.choose.hint",
+    "text": "最后的和弦是 A、C♯、E，主和弦是哪三个音？",
+    "hash": "9efc059327d3feaf"
+  },
+  "parts-4-lines-choose-demo.mp3": {
+    "path": "parts.4.lines.choose.demo",
+    "text": "我们一起来看：最后的和弦是属和弦，不是主和弦，选“错”。",
+    "hash": "c8ba28c772ba0961"
+  },
+  "parts-5-lines-find-look.mp3": {
+    "path": "parts.5.lines.find.look",
+    "text": "(e)：第 5 小节中提琴要用手指拨弦。谱例收拢到中提琴第 5 小节。",
+    "hash": "cfcfd878175fab5b"
+  },
+  "parts-5-lines-find-spot.mp3": {
+    "path": "parts.5.lines.find.spot",
+    "text": "音符上面写着 pizz.。",
+    "hash": "f9829430570c84cf"
+  },
+  "parts-5-lines-card-open.mp3": {
+    "path": "parts.5.lines.card.open",
+    "text": "看中提琴的说明卡，pizz. 这一行。",
+    "hash": "2d1a24067b8294ce"
+  },
+  "parts-5-lines-card-verdict.mp3": {
+    "path": "parts.5.lines.card.verdict",
+    "text": "pizz. 是用手指拨弦；第 6 小节的 arco 是回到用弓拉。和句子说的一样。",
+    "hash": "792bba9de6043b41"
+  },
+  "parts-5-lines-choose-ask.mp3": {
+    "path": "parts.5.lines.choose.ask",
+    "text": "(e) 这句话对不对？",
+    "hash": "630db8c69d02ecba"
+  },
+  "parts-5-lines-choose-right.mp3": {
+    "path": "parts.5.lines.choose.right",
+    "text": "对了，pizz. 就是用手指拨弦，这句话是对的。",
+    "hash": "3506a0fb566828f3"
+  },
+  "parts-5-lines-choose-hint.mp3": {
+    "path": "parts.5.lines.choose.hint",
+    "text": "说明卡上 pizz. 这一行写的是什么？",
+    "hash": "77d66bd6b1749f3e"
+  },
+  "parts-5-lines-choose-demo.mp3": {
+    "path": "parts.5.lines.choose.demo",
+    "text": "我们一起来看：pizz. 是用手指拨弦，选“对”。",
+    "hash": "a2b1433961dca411"
+  },
+  "parts-6-items-0-lines-item-look.mp3": {
+    "path": "parts.6.items.0.lines.item.look",
+    "text": "第一个，小提琴。看它说明卡上的音域，把这一段放上去。",
+    "hash": "9c8d311219b4a1db"
+  },
+  "parts-6-items-0-lines-item-verdict.mp3": {
+    "path": "parts.6.items.0.lines.item.verdict",
+    "text": "小提琴最低只到 G3，这一段的 E3 比它低，够不着。它和中提琴是同一族，可也不行。",
+    "hash": "11af45e98ee13e8c"
+  },
+  "parts-6-items-1-lines-item-look.mp3": {
+    "path": "parts.6.items.1.lines.item.look",
+    "text": "第二个，长笛。",
+    "hash": "a3c525c7456db590"
+  },
+  "parts-6-items-1-lines-item-verdict.mp3": {
+    "path": "parts.6.items.1.lines.item.verdict",
+    "text": "长笛最低是 C4，这一段从 E3 开始，太低了。",
+    "hash": "87d0b85ef71b54c7"
+  },
+  "parts-6-items-2-lines-item-look.mp3": {
+    "path": "parts.6.items.2.lines.item.look",
+    "text": "第三个，大提琴。",
+    "hash": "a81cb1551bb52bac"
+  },
+  "parts-6-items-2-lines-item-verdict.mp3": {
+    "path": "parts.6.items.2.lines.item.verdict",
+    "text": "大提琴从 C2 到 A5，E3 到 F4 整个都在里面，够得着。",
+    "hash": "800b206ad1565bf4"
+  },
+  "parts-6-items-3-lines-item-look.mp3": {
+    "path": "parts.6.items.3.lines.item.look",
+    "text": "第四个，双簧管。",
+    "hash": "fd7bf0d3c54bd06d"
+  },
+  "parts-6-items-3-lines-item-verdict.mp3": {
+    "path": "parts.6.items.3.lines.item.verdict",
+    "text": "双簧管最低是 B♭3，E3 还在它下面，太低了。",
+    "hash": "b50b636611522878"
+  },
+  "parts-6-lines-find-look.mp3": {
+    "path": "parts.6.lines.find.look",
+    "text": "7.3 问：哪件乐器能用同样的音高，演奏中提琴第 1 到第 4 小节？谱例收拢到这四小节。",
+    "hash": "ecd8f12b1279f6b2"
+  },
+  "parts-6-lines-find-spot.mp3": {
+    "path": "parts.6.lines.find.spot",
+    "text": "能不能演奏，看乐器够不够得着这一段最高和最低的音。",
+    "hash": "ce6f34dc1e80e9ba"
+  },
+  "parts-6-lines-scan-look.mp3": {
+    "path": "parts.6.lines.scan.look",
+    "text": "一个一个找，找出最高的和最低的音。",
+    "hash": "2604b2b8bd1fde16"
+  },
+  "parts-6-lines-scan-mark.mp3": {
+    "path": "parts.6.lines.scan.mark",
+    "text": "最高的是第 1 小节的 F4，最低的是第 4 小节的 E3。",
+    "hash": "dd4dd828ef40b48c"
+  },
+  "parts-6-lines-scan-total.mp3": {
+    "path": "parts.6.lines.scan.total",
+    "text": "这一段从 E3 到 F4。乐器的音域要把它整个装下。",
+    "hash": "efb216c9815c32ea"
+  },
+  "parts-6-lines-choose-ask.mp3": {
+    "path": "parts.6.lines.choose.ask",
+    "text": "哪件乐器能用同样的音高演奏这一段？",
+    "hash": "c031c1efaa215cac"
+  },
+  "parts-6-lines-choose-right.mp3": {
+    "path": "parts.6.lines.choose.right",
+    "text": "对了，是大提琴。",
+    "hash": "3840b0b0bc5ed406"
+  },
+  "parts-6-lines-choose-hint.mp3": {
+    "path": "parts.6.lines.choose.hint",
+    "text": "哪件乐器的音域能装下 E3？",
+    "hash": "8b3a46b1a048d868"
+  },
+  "parts-6-lines-choose-demo.mp3": {
+    "path": "parts.6.lines.choose.demo",
+    "text": "我们一起来看：只有大提琴够得着 E3，选大提琴。",
+    "hash": "8139a0f9cedbdb60"
+  },
+  "parts-7-lines-card-open.mp3": {
+    "path": "parts.7.lines.card.open",
+    "text": "7.4 问：D 小调的导音，在中提琴第 5 到第 8 小节里出现几次？先看说明卡，导音是哪个音。",
+    "hash": "1cf5c7bca84bf512"
+  },
+  "parts-7-lines-card-verdict.mp3": {
+    "path": "parts.7.lines.card.verdict",
+    "text": "导音是第七级。D 小调的第七级是 C，和声小调里升成 C♯。要数的就是 C♯。",
+    "hash": "94aa1423c615d3ad"
+  },
+  "parts-7-lines-find-look.mp3": {
+    "path": "parts.7.lines.find.look",
+    "text": "谱例收拢到中提琴第 5 到第 8 小节。",
+    "hash": "7056d01a4d6fd5fe"
+  },
+  "parts-7-lines-find-spot.mp3": {
+    "path": "parts.7.lines.find.spot",
+    "text": "钢琴里的音不算，第 5 小节前面的也不算。",
+    "hash": "54405e092272a03f"
+  },
+  "parts-7-lines-scan-look.mp3": {
+    "path": "parts.7.lines.scan.look",
+    "text": "一个一个找 C：第 5、第 6、第 7 小节各有一个。",
+    "hash": "0171cbdf79478b2a"
+  },
+  "parts-7-lines-scan-mark.mp3": {
+    "path": "parts.7.lines.scan.mark",
+    "text": "第 5 小节的 C♯ 是 1，第 6 小节的 C♯ 是 2。第 7 小节的 C 前面有还原号，是 C♮，不算。",
+    "hash": "c81d2add3d847b45"
+  },
+  "parts-7-lines-scan-total.mp3": {
+    "path": "parts.7.lines.scan.total",
+    "text": "一共 2 次。",
+    "hash": "44063ee4a9e2d022"
+  },
+  "parts-7-lines-choose-ask.mp3": {
+    "path": "parts.7.lines.choose.ask",
+    "text": "导音出现几次？请你选。",
+    "hash": "eef1ca9c73204f34"
+  },
+  "parts-7-lines-choose-right.mp3": {
+    "path": "parts.7.lines.choose.right",
+    "text": "对了，2 次。",
+    "hash": "0991ab49a177b625"
+  },
+  "parts-7-lines-choose-hint.mp3": {
+    "path": "parts.7.lines.choose.hint",
+    "text": "只数 C♯，带还原号的 C 不算。",
+    "hash": "ffe618aa3f904170"
+  },
+  "parts-7-lines-choose-demo.mp3": {
+    "path": "parts.7.lines.choose.demo",
+    "text": "我们一起来看：第 5 小节和第 6 小节各一个 C♯，选 2。",
+    "hash": "7ffe409fdd13520b"
+  },
+  "parts-8-lines-find-look.mp3": {
+    "path": "parts.8.lines.find.look",
+    "text": "7.5 有两个空。(a)：钢琴右手第 1 小节的节奏，在第几小节又出现？谱例收拢到右手。",
+    "hash": "07d8128b6578a058"
+  },
+  "parts-8-lines-find-spot.mp3": {
+    "path": "parts.8.lines.find.spot",
+    "text": "第 1 小节的节奏是附点四分、八分、四分：长、短、中。",
+    "hash": "50fe4d035b0b5ad7"
+  },
+  "parts-8-lines-scan-look.mp3": {
+    "path": "parts.8.lines.scan.look",
+    "text": "从第 2 小节起，一小节一小节地比。",
+    "hash": "08d714ce91d18e04"
+  },
+  "parts-8-lines-scan-mark.mp3": {
+    "path": "parts.8.lines.scan.mark",
+    "text": "第 2、第 3、第 4 小节都不一样；第 5 小节又是附点四分、八分、四分。",
+    "hash": "3d8e659b368e7519"
+  },
+  "parts-8-lines-scan-total.mp3": {
+    "path": "parts.8.lines.scan.total",
+    "text": "所以是第 5 小节。",
+    "hash": "7b3eac94c4d7c258"
+  },
+  "parts-8-lines-write-ask.mp3": {
+    "path": "parts.8.lines.write.ask",
+    "text": "请你在格子里写上小节号。",
+    "hash": "8cb6fa937dc64d2f"
+  },
+  "parts-8-lines-write-right.mp3": {
+    "path": "parts.8.lines.write.right",
+    "text": "写对了，是第 5 小节。",
+    "hash": "25c774740ac3418c"
+  },
+  "parts-8-lines-write-hint.mp3": {
+    "path": "parts.8.lines.write.hint",
+    "text": "哪一小节又是长、短、中？",
+    "hash": "741c231df7f94642"
+  },
+  "parts-8-lines-write-demo.mp3": {
+    "path": "parts.8.lines.write.demo",
+    "text": "是 5，我来写给你看。",
+    "hash": "7a1dc60a94f1b579"
+  },
+  "parts-9-lines-find-look.mp3": {
+    "path": "parts.9.lines.find.look",
+    "text": "(b)：中提琴第 8 小节的音，等于几个十六分音符？谱例收拢到这一小节。",
+    "hash": "3dd9d8cc91963471"
+  },
+  "parts-9-lines-find-spot.mp3": {
+    "path": "parts.9.lines.find.spot",
+    "text": "只有一个音，是附点二分音符，占满整个小节。",
+    "hash": "23de9bd2c645af80"
+  },
+  "parts-9-lines-card-open.mp3": {
+    "path": "parts.9.lines.card.open",
+    "text": "看说明卡：二分音符是 8 个十六分音符。",
+    "hash": "a925501120f88954"
+  },
+  "parts-9-lines-card-verdict.mp3": {
+    "path": "parts.9.lines.card.verdict",
+    "text": "附点再加一半，8 的一半是 4，8 加 4 是 12。",
+    "hash": "135bcad6383c132c"
+  },
+  "parts-9-lines-write-ask.mp3": {
+    "path": "parts.9.lines.write.ask",
+    "text": "请你在格子里写上这个数。",
+    "hash": "7038445ed80c17bc"
+  },
+  "parts-9-lines-write-right.mp3": {
+    "path": "parts.9.lines.write.right",
+    "text": "写对了，是 12。",
+    "hash": "6375a996b5a5499b"
+  },
+  "parts-9-lines-write-hint.mp3": {
+    "path": "parts.9.lines.write.hint",
+    "text": "二分音符是 8 个，附点再加它的一半。",
+    "hash": "9e20dae01b001350"
+  },
+  "parts-9-lines-write-demo.mp3": {
+    "path": "parts.9.lines.write.demo",
+    "text": "是 12，我来写给你看。",
+    "hash": "1c1b1e6255f258c1"
+  }
+}
