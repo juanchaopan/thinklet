@@ -1,0 +1,11 @@
+{
+  "needs": [
+    "stage-glass",
+    "piano",
+    "sound"
+  ],
+  "scripts": [
+    "feedback-sound.js"
+  ],
+  "styles": []
+}

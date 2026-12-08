@@ -35,15 +35,18 @@
    questions, parts, back, forward, restart); `positions`, which finds
    an item inside a control; and the event `go.origin`, which any control
    may send with the path of a value to go back to the first scene that
-   used it. A component is created with what the stage offers it (env):
-   moveMs, how long the stage's moves take; swap(change), new content
-   crossfaded in its place; lift(el, origin), the stage's flight layer,
-   where something it flies to or from another region passes over every
-   other control. A `do` step may say where its call is reached from
-   (`from`): a control or region by name, or items inside a control
-   ({ control, item }); the component is handed that place on screen
-   (ctx.from), one place for each item when the item is a list, so each
-   thing it brings in can fly from where it was named.
+   used it. The interfaces it cannot run without (`required`, the
+   narrator here) must each be implemented by a placeholder of the
+   workflow. A component is created with what the stage offers it (env):
+   mode, 'lecture' here, so a component that sounds while it teaches
+   knows where it is; moveMs, how long the stage's moves take;
+   swap(change), new content crossfaded in its place; lift(el, origin),
+   the stage's flight layer, where something it flies to or from another
+   region passes over every other control. A `do` step may say where its
+   call is reached from (`from`): a control or region by name, or items
+   inside a control ({ control, item }); the component is handed that
+   place on screen (ctx.from), one place for each item when the item is a
+   list, so each thing it brings in can fly from where it was named.
 
    Where the child may go: back always; on only past scenes that are done
    or that may be left before they are done (`forward: done` holds a scene
@@ -51,6 +54,10 @@
    is never passed unanswered. The navigation controls belong to the
    child, not to a scene: moving to another scene leaves them as the
    child left them (a list the child opened stays open).
+
+   Another course over the same files (a practice) is this engine with
+   its own course: it inherits the checks, the plan, the stage and the
+   placeholders, and replaces how the scenes are gone through.
    ============================================================ */
 var LectureEngine = (function () {
   var ABORT = { aborted: true };
@@ -108,6 +115,11 @@ var LectureEngine = (function () {
     this.plan = this.expand();
   }
 
+  // Where the engine runs, as components are told (env.mode), and the
+  // interfaces it runs through, each with what the child knows it as.
+  Engine.prototype.mode = 'lecture';
+  Engine.prototype.required = { narrate: '字幕' };
+
   // Every component an item puts on stage, each once.
   Engine.componentsOf = function (wf, item) {
     var out = [];
@@ -161,7 +173,7 @@ var LectureEngine = (function () {
     out = out.concat(P.check(wf.params, item.params));
     var controls = wf.controls || {};
     Object.keys(item.components || {}).forEach(function (n) { if (!controls[n]) out.push('题目选的占位 ' + n + ' 不是流程声明的'); });
-    var talk = false;
+    var have = {};
     Object.keys(controls).forEach(function (n) {
       var c = controls[n], id = self.componentOf(n);
       if (!id) return;
@@ -169,9 +181,9 @@ var LectureEngine = (function () {
       if (!d) { out.push('占位 ' + n + ' 的组件 ' + id + ' 没有加载'); return; }
       if (!d.create) { out.push('占位 ' + n + ' 的组件 ' + id + ' 不在舞台上画东西，不能放进占位'); return; }
       arr(c.needs).forEach(function (i) { if (d.interfaces.indexOf(i) < 0) out.push('组件 ' + id + ' 没有实现占位 ' + n + ' 要的接口 ' + i); });
-      if (d.interfaces.indexOf('narrate') >= 0) talk = true;
+      d.interfaces.forEach(function (i) { have[i] = true; });
     });
-    if (!talk) out.push('流程里没有实现 narrate 的占位（字幕）');
+    Object.keys(this.required).forEach(function (i) { if (!have[i]) out.push('流程里没有实现 ' + i + ' 的占位（' + self.required[i] + '）'); });
     var layouts = wf.layouts || {};
     Object.keys(layouts).forEach(function (ln) {
       var L = layouts[ln];
@@ -357,6 +369,7 @@ var LectureEngine = (function () {
   Engine.prototype.env = function (n) {
     var self = this;
     return {
+      mode: this.mode,
       moveMs: StageLayout.MOVE_MS,
       swap: function (fn) { return self.crossfade(n, fn); },
       lift: function (el, origin) { return self.layout.lift(el, origin); }
@@ -779,5 +792,7 @@ var LectureEngine = (function () {
     Object.keys(this.inst).forEach(function (n) { if (self.inst[n]) self.inst[n].stop(); });
   };
 
+  Engine.ABORT = ABORT;
+  Engine.isRef = isRef;
   return Engine;
 })();

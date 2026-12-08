@@ -7,7 +7,7 @@ shared:
 # Units in the book's order: each is one lecture and its practices.
 units:
   - lecture: time-signatures
-    practices: []
+    practices: [time-signatures-practice-1]
   - lecture: rewrite-time
     practices: []
   - lecture: beats-and-values

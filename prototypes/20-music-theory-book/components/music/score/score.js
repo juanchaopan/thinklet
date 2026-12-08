@@ -1,9 +1,9 @@
 /* ============================================================
    Score component. Inputs: abc, mode ('lecture' | 'practice'),
-   playable, compact, caption, brackets, barNumbers. Commands: focus,
-   spotlight, highlight, markText, markKey, label, slots, count, steps,
-   caption, play, stop, clear, fit; chordAt finds the notes of one chord.
-   Events (via onEvent): noteTap, blankTap, countStep, playStart,
+   playable, compact, short, caption, brackets, barNumbers. Commands:
+   focus, spotlight, highlight, markText, markKey, label, slots, count,
+   steps, caption, play, stop, clear, fit; chordAt finds the notes of one
+   chord. Events (via onEvent): noteTap, blankTap, countStep, playStart,
    playEnd. Sound goes through the injected source, and only in lectures.
    Colours are the theme constants (--th-*) set on the stage or page.
 
@@ -24,7 +24,11 @@
    tempo marking stays only when the first bar is bar 1. A few bars are
    drawn at the smaller size and at the width they need, not stretched
    over the paper. The paper's height eases from the old music's to the
-   new; focus(null) draws all the music again.
+   new; focus(null) draws all the music again. A `short` score (music of
+   a bar or two looked at on its own) is drawn the same way without a
+   focus: its bars at the smaller size, spread over the width they need,
+   in the middle of the paper, with only a little room over and under
+   them.
 
    Brackets are printed with the music, as an exam paper marks where an
    answer goes: { bar, label } brackets all of a bar's notes from below,
@@ -48,7 +52,7 @@
    ============================================================ */
 function Score(host, options) {
   this.host = host;
-  this.o = Object.assign({ mode: 'lecture', playable: false, compact: false, brackets: [], barNumbers: false, sound: null, onEvent: function () {} }, options);
+  this.o = Object.assign({ mode: 'lecture', playable: false, compact: false, short: false, brackets: [], barNumbers: false, sound: null, onEvent: function () {} }, options);
   this.notes = [];
   this.timers = [];
   this.tapTimers = [];
@@ -124,11 +128,10 @@ Score.scoreLine = function (line, keep) {
   return '%%score ' + s.trim();
 };
 
-// Part of an ABC tune: the voices kept and the bars from `first` to
-// `last`. Music lines are those written [V:id] …, or every line after
-// the K: line when the tune has one voice. A key, clef, time or length
-// change written inside an earlier bar is carried to the first bar kept.
-Score.slice = function (abc, spec) {
+// An ABC tune's head and each voice's music. Music lines are those
+// written [V:id] …, or every line after the K: line when the tune has one
+// voice (its id '').
+Score.split = function (abc) {
   var lines = String(abc || '').split(/\r?\n/), head = [], body = {}, order = [], seenKey = false;
   var voiced = lines.some(function (l) { return /^\[V:/.test(l); });
   lines.forEach(function (l) {
@@ -138,6 +141,27 @@ Score.slice = function (abc, spec) {
     if (/^K:/.test(l)) seenKey = true;
     head.push(l);
   });
+  return { head: head, body: body, order: order };
+};
+// A voice's music as its bars, the text of each.
+Score.barsIn = function (music) {
+  var parts = String(music).split(/(:\|\]|\|\]|\|\||:\||\|:|\|)/), list = [], cur = '';
+  parts.forEach(function (p, i) { if (i % 2) { list.push(cur); cur = ''; } else cur += p; });
+  if (cur.trim()) list.push(cur);
+  if (list.length && !list[0].trim()) list.shift();
+  return list;
+};
+// How many bars the music has: the most any voice has.
+Score.barsOf = function (abc) {
+  var t = Score.split(abc);
+  return t.order.reduce(function (most, id) { return Math.max(most, Score.barsIn(t.body[id]).length); }, 0);
+};
+
+// Part of an ABC tune: the voices kept and the bars from `first` to
+// `last`. A key, clef, time or length change written inside an earlier
+// bar is carried to the first bar kept.
+Score.slice = function (abc, spec) {
+  var t = Score.split(abc), head = t.head, body = t.body, order = t.order;
   var keep = spec && spec.voices && spec.voices.length ? spec.voices.filter(function (v) { return order.indexOf(v) >= 0; }) : order;
   var bars = spec && spec.bars ? spec.bars : null, first = bars ? Math.max(1, bars[0]) : 1;
   var out = head.filter(function (l) {
@@ -147,10 +171,7 @@ Score.slice = function (abc, spec) {
     return true;
   }).map(function (l) { return /^%%score\s/.test(l) ? Score.scoreLine(l, keep) : l; });
   keep.forEach(function (id) {
-    var parts = body[id].split(/(:\|\]|\|\]|\|\||:\||\|:|\|)/), list = [], cur = '';
-    parts.forEach(function (p, i) { if (i % 2) { list.push(cur); cur = ''; } else cur += p; });
-    if (cur.trim()) list.push(cur);
-    if (list.length && !list[0].trim()) list.shift();
+    var list = Score.barsIn(body[id]);
     var last = bars ? Math.min(list.length, bars[1]) : list.length, carry = {};
     list.slice(0, first - 1).forEach(function (b) {
       var re = /\[([KML]):[^\]]*\]/g, m;
@@ -214,17 +235,18 @@ Score.prototype.build = function () {
 // into more lines instead of shrinking. Only when a single bar with its
 // clef, key, time signature and instrument names is still wider than the
 // paper is the score drawn smaller, just enough to fit. A focus on a few
-// bars is drawn at the smaller size, no wider than those bars need, in
-// the middle of the paper: it shares the stage with what it is looked at
-// with, and the stage scales it up where there is room. The score
-// library makes the box as wide as the paper and holds its height with
-// a padding measured against the paper's width, so a narrower box gets
-// its width, and the height that width gives the drawing, after drawing.
+// bars, or a short score, is drawn at the smaller size, no wider than
+// those bars need, in the middle of the paper: it shares the stage with
+// what it is looked at with, and the stage scales it up where there is
+// room. The score library makes the box as wide as the paper and holds
+// its height with a padding measured against the paper's width, so a
+// narrower box gets its width, and the height that width gives the
+// drawing, after drawing.
 Score.prototype.render = function () {
   var self = this;
   this.box.style.width = '';
   var width = Math.max(150, this.box.clientWidth || this.host.clientWidth || 300);
-  var few = this.focused && this.focused.bars ? this.focused.bars[1] - this.focused.bars[0] + 1 : 0;
+  var few = this.focused && this.focused.bars ? this.focused.bars[1] - this.focused.bars[0] + 1 : this.o.short ? Score.barsOf(this.abc) : 0;
   var scale = this.o.compact ? 1 : (width >= Score.WIDE_PAPER && !few ? Score.SCALE_WIDE : Score.SCALE_NARROW);
   var narrow = 0;
   if (few) {
@@ -262,16 +284,21 @@ Score.prototype.render = function () {
 // The play button sits in the top right corner, so a playable score keeps
 // its first line (tempo marking included) below the button and its staves
 // clear of the button's column. Brackets over the music get room above it.
+// A short score's bars are spread over the width they are given, and it
+// keeps only a little room over and under them: it has no play button and
+// no tempo marking to make room for.
 Score.prototype.draw = function (width, scale) {
   var reserved = this.playBtn ? 52 : 0;
   var layoutWidth = width / scale;
   var over = [].concat(this.o.brackets || []).some(function (b) { return b && b.above; }) ? Score.BRACKET_ROOM : 0;
-  var top = (this.o.compact ? 6 : (this.playBtn ? 62 / scale : 34)) + over;
+  var short = this.o.short && !this.focused;
+  var top = (this.o.compact ? 6 : this.playBtn ? 62 / scale : short ? 8 : 34) + over;
   var opts = {
     add_classes: true, responsive: 'resize', staffwidth: layoutWidth - 8 - reserved / scale,
-    paddingtop: top, paddingbottom: this.o.compact ? 4 : 52, paddingleft: 2, paddingright: 2 + reserved / scale,
+    paddingtop: top, paddingbottom: this.o.compact ? 4 : short ? 16 : 52, paddingleft: 2, paddingright: 2 + reserved / scale,
     format: { staffsep: this.o.compact ? 40 : 90, annotationfont: 'Cormorant Garamond 15 italic', tempofont: 'Cormorant Garamond 17 italic', voicefont: 'Cormorant Garamond 16 italic' }
   };
+  if (short) opts.format.stretchlast = true;
   if (!this.o.compact) opts.wrap = { minSpacing: 1.6, maxSpacing: 2.7, preferredMeasuresPerLine: layoutWidth < 450 ? 2 : 4 };
   this.visual = ABCJS.renderAbc(this.id, this.abc, opts)[0];
 };

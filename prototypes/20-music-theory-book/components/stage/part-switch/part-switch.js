@@ -5,6 +5,11 @@
    to the part picked. A part the child may not go to yet is dimmed and
    cannot be pressed. With one part or none it is not shown.
 
+   A part may carry how it stands: `done`, a small dot under its label
+   (every answer of it is given), or `mark`, right or wrong, a small
+   round seal with a tick or a cross at its upper right that pops in when
+   it comes; a mark takes the dot's place.
+
    When its labels need more width than it is given, the bar keeps that
    width and its row of labels slides inside it: the current part comes
    to the middle (as near as the row's ends allow), and an end with
@@ -12,14 +17,19 @@
    swipe does not press a label. The row moves with a transform (nothing
    scrolls), in the stage's easing, at once under reduced motion.
 
-   Interface: parts. Commands: parts.set {items: [{label, enabled}],
-   current}. Events: parts.pick {index}.
+   Interface: parts. Commands: parts.set {items: [{label, enabled, done,
+   mark}], current}. Events: parts.pick {index}.
    ============================================================ */
 (function () {
   // A label's fade at an end of the bar with more labels beyond it.
   var FADE = 28;
   // How far a press must move before it is a swipe.
   var DRAG_PX = 6;
+  var SEAL = {
+    right: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3L12.5 5"/></svg>',
+    wrong: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>'
+  };
+  var SAID = { right: '，对了', wrong: '，错了' };
   var CSS = [
     '.st-ps{position:relative;flex:0 1 auto;min-width:0;max-width:100%;display:flex;height:52px;border-radius:26px;box-sizing:border-box;overflow:hidden;overflow:clip;touch-action:pan-y}',
     '.st-ps[hidden]{display:none}',
@@ -38,7 +48,19 @@
     '.st-ps-seg:focus{outline:none}.st-ps-seg:focus-visible{outline:2px solid var(--st-glow);outline-offset:-2px}',
     // Numbers stand on the line at full height, so a 1 never reads as an I.
     '.st-ps-seg .st-tag{font-family:"Cormorant Garamond","Times New Roman",serif;font-style:italic;font-size:19px;font-weight:600;font-variant-numeric:lining-nums}',
-    '@media (max-width:600px){.st-ps{height:46px}.st-ps-row{padding:0 3px}.st-ps-dot{top:3px;height:40px}.st-ps-seg{min-width:44px;height:40px;padding:0 8px;font-size:14px}}'
+    // Answered: a small dot under the label, in the light tint.
+    '.st-ps-seg::after{content:"";position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--st-tint);opacity:0;transform:scale(.3);transition:opacity .3s,transform .3s var(--st-ease)}',
+    '.st-ps-seg.st-ps-done::after{opacity:1;transform:none}',
+    '.st-ps-seg[aria-current="true"].st-ps-done::after{background:var(--th-light)}',
+    // Judged: a round seal at the upper right, the glass accent with a tick or the warning with a cross.
+    '.st-ps-seal{position:absolute;top:1px;right:-1px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 1.5px var(--st-glass)}',
+    '.st-ps-seal svg{width:10px;height:10px;fill:none;stroke:var(--th-light);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}',
+    '.st-ps-seal.st-ps-right{background:var(--st-glow)}',
+    '.st-ps-seal.st-ps-wrong{background:var(--th-alert)}',
+    '.st-ps-seal.st-ps-pop{animation:st-ps-pop .45s cubic-bezier(.2,1.5,.4,1) both}',
+    '@keyframes st-ps-pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}',
+    '@media (max-width:600px){.st-ps{height:46px}.st-ps-row{padding:0 3px}.st-ps-dot{top:3px;height:40px}.st-ps-seg{min-width:44px;height:40px;padding:0 8px;font-size:14px}}',
+    '@media (prefers-reduced-motion:reduce){.st-ps-seal.st-ps-pop{animation:none}}'
   ].join('');
 
   function Switch(host, input) {
@@ -81,7 +103,7 @@
   Switch.prototype = Object.create(LessonComponents.Base.prototype);
   // Words that read like a tag, such as (a), are set in the serif italic.
   function label(t) { t = String(t); return /^\(?[a-z0-9]+\)?$/i.test(t) ? '<span class="st-tag">' + StageGlass.esc(t) + '</span>' : StageGlass.esc(t); }
-  Switch.prototype.render = function () {
+  Switch.prototype.render = function (animated) {
     var self = this, items = this.st.items;
     var key = items.map(function (it) { return it.label; }).join('|');
     if (key !== this.key) {
@@ -95,9 +117,20 @@
       });
     }
     [].slice.call(this.row.querySelectorAll('.st-ps-seg')).forEach(function (b, i) {
-      var cur = i === self.st.current;
+      var it = items[i], cur = i === self.st.current, mark = it.mark === 'right' || it.mark === 'wrong' ? it.mark : null;
       b.setAttribute('aria-current', String(cur)); b.setAttribute('aria-selected', String(cur));
-      b.disabled = !cur && items[i].enabled === false;
+      b.disabled = !cur && it.enabled === false;
+      b.classList.toggle('st-ps-done', !!it.done && !mark);
+      b.setAttribute('aria-label', String(it.label) + (mark ? SAID[mark] : it.done ? '，答过了' : ''));
+      var seal = b.querySelector('.st-ps-seal');
+      if ((seal ? seal.getAttribute('data-mark') : null) === mark) return;
+      if (seal) seal.remove();
+      if (!mark) return;
+      seal = document.createElement('span');
+      seal.className = 'st-ps-seal st-ps-' + mark + (animated ? ' st-ps-pop' : '');
+      seal.setAttribute('data-mark', mark); seal.setAttribute('aria-hidden', 'true');
+      seal.innerHTML = SEAL[mark];
+      b.appendChild(seal);
     });
     this.root.hidden = items.length < 2;
   };
@@ -164,12 +197,12 @@
     if (name !== 'parts.set') throw new Error('part-switch: ' + name);
     var moved = v && 'current' in v && v.current !== this.st.current;
     Object.assign(this.st, v || {});
-    this.render();
+    this.render(!!this.placed && !StageGlass.still());
     this.place(!!moved && this.placed);
     this.placed = true;
   };
   Switch.prototype.getState = function () { return LessonComponents.util.clone(this.st); };
-  Switch.prototype.setState = function (s) { Object.assign(this.st, s || {}); this.render(); this.place(false); };
+  Switch.prototype.setState = function (s) { Object.assign(this.st, s || {}); this.render(false); this.place(false); };
 
   LessonComponents.register('part-switch', {
     interfaces: ['parts'],

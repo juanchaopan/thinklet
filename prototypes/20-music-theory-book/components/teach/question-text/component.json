@@ -1,0 +1,11 @@
+{
+  "needs": [
+    "font-cormorant-garamond"
+  ],
+  "scripts": [
+    "question-text.js"
+  ],
+  "styles": [
+    "question-text.css"
+  ]
+}

@@ -1,23 +1,24 @@
 /* ============================================================
    Score: its capability interfaces. Turns interface calls into the
    score's own commands and its events into interface events, and keeps
-   what it shows as state. Its notes play on the piano component, and a
-   press on it sounds (sound). Notes in a highlight, a label or a count
-   are counted within a bar: the bar the value names, else the bar last
-   put in the spotlight; with `voice` (an ABC voice id), only that
-   voice's notes of the bar are counted. A value may name a chord
-   instead, the k-th of its bar counted from 0 (`chord`): every note of
-   every voice that starts then, or with `low` only the lowest of them. A
-   list of values names notes in several bars, each counted within its
-   own. A value with `text` names a word written in the music (a tempo
-   marking, pizz.): anywhere, or with `bar` (and `voice`) among that
-   bar's notes. Bars keep the numbers the music gives them while the
-   score is focused on part of it. The score's drawing scales with the
-   width it is given (fluid), so it is not drawn again when it moves to a
-   wider or narrower place. Given less room than its music (fit), it
-   shows whole lines and keeps the line in focus in the middle (see
-   score.js). Its state is the values it was given, so after a focus,
-   drawn again, it finds the same notes.
+   what it shows as state. In a lecture its notes play on the piano
+   component; in a practice (env.mode) nothing sounds. A press on it
+   sounds (sound). Notes in a highlight, a label or a count are counted
+   within a bar: the bar the value names, else the bar last put in the
+   spotlight; with `voice` (an ABC voice id), only that voice's notes of
+   the bar are counted. A value may name a chord instead, the k-th of its
+   bar counted from 0 (`chord`): every note of every voice that starts
+   then, or with `low` only the lowest of them. A list of values names
+   notes in several bars, each counted within its own. A value with
+   `text` names a word written in the music (a tempo marking, pizz.):
+   anywhere, or with `bar` (and `voice`) among that bar's notes. Bars
+   keep the numbers the music gives them while the score is focused on
+   part of it. The score's drawing scales with the width it is given
+   (fluid), so it is not drawn again when it moves to a wider or narrower
+   place. Given less room than its music (fit), it shows whole lines and
+   keeps the line in focus in the middle (see score.js). Its state is the
+   values it was given, so after a focus, drawn again, it finds the same
+   notes.
    Interfaces: point, count, play, positions.
      point.focus {voices, bars: [first, last]} | null
                                    draws only those voices and bars, the
@@ -41,12 +42,12 @@
   var SETTLE_MS = 700;
   var FOCUS_SETTLE_MS = 700;
   function blank() { return { focus: null, spot: null, hl: null, key: false, labels: [], steps: null }; }
-  function ScoreI(host, input) {
+  function ScoreI(host, input, env) {
     LessonComponents.Base.call(this);
     var self = this;
     this.host = host;
     Sound.pressable(host);
-    this.c = new Score(host, Object.assign({ mode: 'lecture', sound: Piano, onEvent: function (ev) {
+    this.c = new Score(host, Object.assign({ mode: env && env.mode === 'practice' ? 'practice' : 'lecture', sound: Piano, onEvent: function (ev) {
       if (ev.type === 'countStep') { if (self.counting && ev.n === ev.total) { var done = self.counting; self.counting = null; setTimeout(done, SETTLE_MS); } return; }
       self.emit({ name: 'point.tap', raw: ev });
     } }, input));
@@ -115,5 +116,5 @@
     U.arr(s.labels).forEach(function (g) { var i = self.indices(g)[0]; if (i !== undefined) { self.c.label(i, g.label); self.st.labels.push(g); } });
     if (s.steps) { var ab = this.indices(s.steps); if (ab.length >= 2) { this.c.steps(ab[0], ab[1], true); this.st.steps = s.steps; } }
   };
-  LessonComponents.register('score', { fluid: true, interfaces: ['point', 'count', 'play', 'positions'], create: function (h, i) { return new ScoreI(h, i); } });
+  LessonComponents.register('score', { fluid: true, interfaces: ['point', 'count', 'play', 'positions'], create: function (h, i, env) { return new ScoreI(h, i, env); } });
 })();
