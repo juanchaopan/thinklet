@@ -67,7 +67,7 @@ var LectureEngine = (function () {
   // The names the engine gives a reference to start from, besides the
   // item's parameters.
   var CONTEXT = ['item', 'book', 'paths'];
-  var REGION_KEYS = ['fit', 'width', 'height', 'zoom', 'align', 'valign', 'maxWidth', 'over', 'regions', 'flow', 'grow', 'overflow'];
+  var REGION_KEYS = ['fit', 'width', 'keepWidth', 'height', 'zoom', 'align', 'valign', 'maxWidth', 'over', 'regions', 'flow', 'grow', 'shrink', 'overflow'];
   var FITS = ['none', 'fill', 'contain', 'width', 'height'];
   // A shared grid track along each axis, and the region setting that is
   // a region's own length along it.
@@ -198,6 +198,11 @@ var LectureEngine = (function () {
         Object.keys(regions).forEach(function (r) {
           Object.keys(regions[r]).forEach(function (k) { if (REGION_KEYS.indexOf(k) < 0) out.push(where + '的区域 ' + r + ' 有不认识的设置 ' + k); });
           if (regions[r].fit !== undefined && FITS.indexOf(regions[r].fit) < 0) out.push(where + '的区域 ' + r + ' 的 fit 应该是 ' + FITS.join('、') + ' 之一');
+          // A region laid over several regions spans from the first one's
+          // cell to the last one's, so each must be a region of the area map.
+          var over = arr(regions[r].over);
+          if (over.length > 1 && over.some(function (x) { return !inMap[x]; })) out.push(where + '的区域 ' + r + ' 盖在几个区域上，每个都要是区域图里的区域');
+          if (regions[r].keepWidth && !(regions[r].width > 0)) out.push(where + '的区域 ' + r + ' 写了 keepWidth，要写它自己的 width');
         });
         // A shared track names a region of the area map, and that region
         // says its own length along the track.

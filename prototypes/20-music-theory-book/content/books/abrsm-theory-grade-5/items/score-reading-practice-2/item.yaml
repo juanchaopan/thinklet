@@ -1,0 +1,140 @@
+workflow: answer-sheet
+theme: etude
+components:
+  extract: score
+  material: score
+  answer: choice
+  blank: fill
+params:
+  title: 读谱例
+  prompt: 读这段小提琴和钢琴的谱例，回答下面的问题。
+  prompt-gloss: Look at this extract for violin and piano, then answer the questions below.
+  # A major, 3/4, Lento. The violin runs from A3 (bar 1) to C♯6 (bar 5),
+  # turns around C♯5 in written-out notes in bar 3, plays up-bow in bar 5
+  # and pizzicato in bar 6 only, at pp, the quietest marking of all. Bar 4
+  # ends on E, G♯, B, A major's dominant chord. The right hand's dotted
+  # crotchet, quaver and crotchet of bar 1 come again in bars 3 and 5.
+  extract: |-
+    X:1
+    M:3/4
+    L:1/8
+    Q:"Lento" 1/4=60
+    %%score Vn {RH | LH}
+    V:Vn clef=treble name="Violin" snm="Vn."
+    V:RH clef=treble name="Piano" snm="Pno."
+    V:LH clef=bass
+    K:A
+    [V:Vn] !p!A,2 C2 E2 | A3 B c2 | !mf!d/c/B/c/ d2 f2 | a2 g2 b2 | !f!!upbow!c'3 b a2 | !pp!"^pizz."f2 e2 d2 | !p!"^arco"A2 G2 E2 | A6 |]
+    [V:RH] !p![ce]3 [Bd] [ce]2 | [EA]2 [DG]2 [EA]2 | !mf![FA]3 [FA] [FA]2 | [Ac]2 [Bd]2 [GB]2 | !f![ce]3 [Bd] [ce]2 | !pp![DF]2 [DF]2 [DF]2 | !p![CE]4 [B,D]2 | [CEA]6 |]
+    [V:LH] A,,6 | A,,2 E,,2 A,,2 | D,6 | E,2 E,2 E,,2 | A,,6 | D,6 | A,,4 E,,2 | A,,6 |]
+  parts:
+    # Bar 7 is A4, G♯4, E4; an octave lower it is A3, G♯3, E3. A (alto
+    # clef) and B (bass clef) write A3, G♯3, E3; C writes A4, G♯4, E4 in
+    # the tenor clef, not lower at all.
+    - tag: '7.1'
+      focus: { voices: [Vn], bars: [7, 7] }
+      material: "X:1\nM:3/4\nL:1/8\nK:A clef=alto\n\"^A\"A,2 G,2 E,2 | [K:A clef=bass]\"^B\"A,2 G,2 E,2 | [K:A clef=tenor]\"^C\"A2 G2 E2 |]"
+      options:
+        shape: list
+        tag: '7.1'
+        prompt: [{ text: 把小提琴第 7 小节低一个八度写出来，写对的是 }, { term: Which are correct rewritings of bar 7 of the violin part an octave lower? }]
+        options:
+          - { id: A, parts: [{ text: 只有 A }], name: 只有 A }
+          - { id: AB, parts: [{ text: 只有 A 和 B }], name: 只有 A 和 B }
+          - { id: BC, parts: [{ text: 只有 B 和 C }], name: 只有 B 和 C }
+          - { id: ABC, parts: [{ text: A、B、C 都对 }], name: A、B、C 都对 }
+      answer: [AB]
+    # Bar 4 ends on E, G♯, B over E: the dominant chord, not the tonic.
+    - tag: 7.2(a)
+      focus: { bars: [4, 4] }
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 第 4 小节最后一个和弦是 A 大调的主和弦。 }, { term: The last chord of bar 4 is the tonic chord of A major. }]
+        options: &truth
+          - { id: T, parts: [{ text: 对 }, { term: 'TRUE' }], name: 对 }
+          - { id: F, parts: [{ text: 错 }, { term: 'FALSE' }], name: 错 }
+      answer: [F]
+    # pp in bar 6 is the only marking below p; the piano's markings are the violin's.
+    - tag: 7.2(b)
+      focus: { voices: [Vn] }
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 第 6 小节是这段音乐里最弱的一小节。 }, { term: Bar 6 is the quietest bar of the extract. }]
+        options: *truth
+      answer: [T]
+    # pizz. comes in bar 6; bar 5 is bowed, up-bow.
+    - tag: 7.2(c)
+      focus: { bars: [5, 5] }
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 第 5 小节小提琴用手指拨弦。 }, { term: In bar 5 the violin plucks the strings. }]
+        options: *truth
+      answer: [F]
+    # C♯6 in bar 5, two ledger lines above the stave, is the highest violin note.
+    - tag: 7.2(d)
+      focus: { voices: [Vn] }
+      options:
+        shape: list
+        tag: (d)
+        prompt: [{ text: 小提琴声部最高的音是 C♯6。 }, { term: The highest note of the violin part is C♯6. }]
+        options: *truth
+      answer: [T]
+    # D, C♯, B, C♯: the note above, the note, the note below and the note again, a turn written out.
+    - tag: 7.2(e)
+      focus: { bars: [3, 3] }
+      options:
+        shape: list
+        tag: (e)
+        prompt: [{ text: 第 3 小节有用音符写出来的回音。 }, { term: There is a written-out turn in bar 3. }]
+        options: *truth
+      answer: [T]
+    # Bars 1 to 4 run from A3 to B5: the viola (C3 to E6) reaches all of
+    # it; the oboe stops at B♭3, the trumpet at B♭5, the bassoon at E♭5.
+    - tag: '7.3'
+      focus: { voices: [Vn], bars: [1, 4] }
+      options:
+        shape: list
+        tag: '7.3'
+        prompt: [{ text: 能用同样的音高演奏小提琴第 1–4 小节的乐器是 }, { term: 'Which instrument could play bars 1–4 of the violin part so that they sound at the same pitch?' }]
+        options:
+          - { id: viola, parts: [{ text: 中提琴 }, { term: viola }], name: 中提琴 }
+          - { id: oboe, parts: [{ text: 双簧管 }, { term: oboe }], name: 双簧管 }
+          - { id: trumpet, parts: [{ text: 小号 }, { term: trumpet }], name: 小号 }
+          - { id: bassoon, parts: [{ text: 巴松 }, { term: bassoon }], name: 巴松 }
+      answer: [viola]
+    # A major's dominant is E: the violin's E4 in bar 1, E5 in bar 6 and E4 in bar 7.
+    - tag: '7.4'
+      focus: { voices: [Vn] }
+      options:
+        shape: list
+        tag: '7.4'
+        prompt: [{ text: A 大调的属音在小提琴声部一共出现了几次？ }, { term: How many times does the dominant of A major appear in the violin part? }]
+        options:
+          - { id: '2', parts: [{ text: '2' }], name: '2' }
+          - { id: '3', parts: [{ text: '3' }], name: '3' }
+          - { id: '4', parts: [{ text: '4' }], name: '4' }
+          - { id: '5', parts: [{ text: '5' }], name: '5' }
+      answer: ['3']
+    # The right hand's dotted crotchet, quaver, crotchet in bars 1 to 5: bars 1, 3 and 5.
+    - tag: 7.5(a)
+      focus: { voices: [RH], bars: [1, 5] }
+      blank:
+        shape: line
+        tag: (a)
+        prompt: [{ text: 钢琴右手第 1 小节的节奏，在右手第 1–5 小节一共出现了 }, { field: { id: n, size: 1, name: 次数 } }, { text: ' 次（算上第 1 小节）。' }]
+        keys: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+      points:
+        - { item: n, answer: ['3'] }
+    # The up-bow sign stands over the violin's C♯6 in bar 5.
+    - tag: 7.5(b)
+      focus: { voices: [Vn], bars: [1, 5] }
+      blank:
+        shape: line
+        tag: (b)
+        prompt: [{ text: 小提琴第 1–5 小节里，上弓记号在第 }, { field: { id: bar, size: 1, name: 小节号 } }, { text: ' 小节。' }]
+        keys: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+      points:
+        - { item: bar, answer: ['5'] }

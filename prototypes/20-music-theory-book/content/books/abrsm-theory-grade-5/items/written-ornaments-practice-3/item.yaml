@@ -5,16 +5,18 @@ components:
   answer: choice
 params:
   title: 写出来的装饰音
-  prompt: 从标 (a)、(b) 的音起，用音符写出了装饰音，给每一个选出它的名称。
+  prompt: 括号里用音符写出了装饰音，给每一个选出它的名称。
   prompt-gloss: Tick one box to name each of the two written-out ornaments, which are marked with brackets.
   parts:
     # F♯ falls on the beat and takes half of E's minim before stepping down to it: an appoggiatura.
     - tag: (a)
-      material: "X:1\nM:3/4\nL:1/8\nK:D\n\"^(a)\"f2 e2 A2 |]"
+      material: "X:1\nM:3/4\nL:1/8\nK:D\nf2 e2 A2 |]"
+      brackets:
+        - { from: { bar: 1, chord: 0 }, to: { bar: 1, chord: 1 }, label: (a), above: true }
       options:
         shape: list
         tag: (a)
-        prompt: [{ text: 标出的装饰音是 }]
+        prompt: [{ text: 括号里的装饰音是 }]
         options:
           - { id: turn, parts: [{ text: 回音 }, { term: turn }], name: 回音 }
           - { id: lower, parts: [{ text: 下波音 }, { term: lower mordent }], name: 下波音 }
@@ -23,11 +25,13 @@ params:
       answer: [appoggiatura]
     # D, the E♭ above it, D again, then D held: one quick step up and back, an upper mordent.
     - tag: (b)
-      material: "X:1\nM:4/4\nL:1/16\nK:Bb clef=bass\n\"^(b)\"D,/2E,/2D,3 F,4 B,,8 |]"
+      material: "X:1\nM:4/4\nL:1/16\nK:Bb clef=bass\nD,/2E,/2D,3 F,4 B,,8 |]"
+      brackets:
+        - { from: { bar: 1, chord: 0 }, to: { bar: 1, chord: 2 }, label: (b), above: true }
       options:
         shape: list
         tag: (b)
-        prompt: [{ text: 标出的装饰音是 }]
+        prompt: [{ text: 括号里的装饰音是 }]
         options:
           - { id: upper, parts: [{ text: 上波音 }, { term: upper mordent }], name: 上波音 }
           - { id: acciaccatura, parts: [{ text: 短倚音 }, { term: acciaccatura }], name: 短倚音 }

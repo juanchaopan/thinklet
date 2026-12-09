@@ -1,13 +1,20 @@
 summary: >-
   作答：练习不讲，只让孩子自己答。题干一直摊开在中间，一次一个小题：这一小题的谱，下面是作答。
   小题之间随时来回切，答案随时能改，随时可以交卷；交了以后每个小题标对错，答错和没答的标出正确答案，
-  弹出成绩卡。作答的样子由题目选的组件决定，所以每个单元的练习都用这一个流程。
+  弹出成绩卡。作答的样子由题目选的组件决定，所以每个单元的练习都用这一个流程。题目给一份谱例时，
+  谱例每一页都在，收拢到这一小题说的那一块；一道题里有两种作答时（比如前几问选、最后一问填数），
+  小题写明用哪一种。
 
 # Formal parameters: what an item using this workflow passes in.
 params:
   title: { type: text, required: true, note: 题目的标题，几个字 }
   prompt: { type: text, required: true, note: 题干，每个小题都用它 }
   prompt-gloss: { type: text, note: 原卷上题干的英文 }
+  extract:
+    type: abc
+    note: >-
+      整道题共用的谱例（读谱例的题）：每个声部写一个 V:，独奏乐器和钢琴的第一行带 name 和 snm（钢琴独奏不写），
+      音乐写成 [V:编号] 开头的行，几个声部的排法写在 %%score。写了它，每一页都有这份谱例，按小题的 focus 收拢
   scoring: { type: { oneOf: [points, parts, whole] }, note: 'points 按作答点算分，parts 按小题（一个小题全对才算对），whole 整题对错；不写时按流程的默认' }
   parts:
     type: list
@@ -15,8 +22,11 @@ params:
     note: 小题，一次显示一个
     each:
       tag: { type: text, required: true, note: 小题的标号，例如 (a) }
-      material: { type: abc, note: 这一小题的谱，一两小节；只有文字的小题不写 }
-      options: { type: answer-input, required: true, note: 作答组件拿到的参数 }
+      focus: { type: input, note: '有谱例时，谱例收拢到哪一块：{ voices: [声部的编号], bars: [从第几小节, 到第几小节] }，不写 voices 是所有声部，写 {} 是整份谱例' }
+      material: { type: abc, note: 这一小题自己的谱，一两小节；只有文字的小题不写 }
+      brackets: { type: list, note: '这一小题的谱上印的括号，同原卷：[{ bar, chord, label, above }] 括一个和弦，[{ from: { bar, chord }, to: { bar, chord }, label, above }] 括几个音或和弦' }
+      options: { type: answer-input, note: 用第一种作答（answer）时，作答组件拿到的参数 }
+      blank: { type: answer-input, note: 用第二种作答（blank）时，作答组件拿到的参数；一个小题只写 options 和 blank 里的一个 }
       answer: { type: answers, note: 只有一个作答点时，算对的答案；几种都算对时写几个 }
       marks: { type: number, note: 只有一个作答点时它的分数，不写是 1 }
       points:
@@ -29,8 +39,12 @@ params:
 
 # Component placeholders: the interfaces each needs, a default component
 # where every item uses the same one, and where its inputs come from. The
-# score and the answer are the item's choice. A part's score is a bar or
-# two looked at on its own, drawn at the width its bars need.
+# scores and the answers are the item's choice. A part's score is a bar
+# or two looked at on its own, drawn at the width its bars need, with the
+# brackets the paper prints over it. The extract is one score for every
+# part, its bars numbered as a paper prints them. There are two answer
+# placeholders, so a question whose parts answer in two ways (choose an
+# option, write a number) has a component for each.
 controls:
   close: { needs: [leave], component: close }
   menu: { needs: [questions], component: question-menu, inputs: { units: $book.units, current: $item.name } }
@@ -38,8 +52,10 @@ controls:
   title: { needs: [title], component: question-title, inputs: { no: $item.no, title: $title } }
   sound: { needs: [feedback], component: feedback-sound }
   prompt: { component: question-text, inputs: { text: $prompt, gloss: $prompt-gloss } }
-  material: { needs: [point], inputs: { abc: $part.material, short: true } }
+  extract: { needs: [point], inputs: { abc: $extract, barNumbers: true } }
+  material: { needs: [point], inputs: { abc: $part.material, short: true, brackets: $part.brackets } }
   answer: { needs: [answer], inputs: $part.options }
+  blank: { needs: [answer], inputs: $part.blank }
   prev: { needs: [back], component: scene-prev, inputs: { label: 上一小题 } }
   submit: { needs: [submit], component: submit-button }
   next: { needs: [forward], component: scene-next, inputs: { label: 下一小题 } }
@@ -59,6 +75,7 @@ layouts:
       menu: menu
       close: close
       prompt: prompt
+      extract: extract
       material: material
       answer: answer
       prev: prev
@@ -67,15 +84,21 @@ layouts:
       card: result
     # Regions are painted in the order written here, each over those
     # before it: the result card over the page, the question list over all.
-    # The middle is a container: the question text, this part's score and
-    # its answer in a column, each drawn at its own region's width and all
-    # scaled by one factor, so each takes height in proportion to its own.
-    # The dock and the top row are containers that are not scaled: one
-    # region per button, the submit button in the middle of the dock.
+    # The middle is a container: the question text, the extract, this
+    # part's score and its answer in a column, each drawn at its own
+    # region's width and all scaled by one factor, so each takes height in
+    # proportion to its own; a region with nothing in it takes none. Where
+    # the page stands in two parts (a phone on its side), the scores stand
+    # in a column of their own (scores). The dock and the top row are
+    # containers that are not scaled: one region per button, the submit
+    # button in the middle of the dock. In a top row too short for all it
+    # holds, the part switch gives up the width, its labels sliding inside
+    # it.
     regions:
       parts: { align: start }
       title: { align: center }
-      main: { regions: [prompt, material, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.6], overflow: wheel }
+      main: { regions: [prompt, extract, material, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.6], overflow: wheel }
+      scores: { regions: [extract, material], flow: column, fit: contain, width: 420, zoom: [0.5, 1.2], overflow: wheel }
       card: { over: main, fit: contain, width: 420, zoom: [0.6, 1.2] }
       dock: { regions: [prev, submit, next], flow: row, grow: submit, maxWidth: 760 }
       submit: { align: center }
@@ -90,28 +113,37 @@ layouts:
           - main
           - dock
         regions:
-          top: { regions: [parts, title, sound, menu, close], flow: row, grow: title }
+          top: { regions: [parts, title, sound, menu, close], flow: row, grow: title, shrink: parts }
       # A phone on its side: no dock, so the page has all the height the
-      # top row leaves. 提交 stands in the top row before the exits, and
-      # 上一小题 and 下一小题 at the page's sides, each in a narrow column
-      # the top row's ends reach over, so the page spans the rest. The
-      # question text, the score and the answer stand side by side, as a
-      # row is what a low, wide page has room for. The answer is drawn as
-      # wide as a sentence with a box in it needs to stay a sentence, and
-      # options stand in as many rows as that width leaves them. The
-      # result card is drawn wide, its buttons beside its rings.
+      # top row leaves; 提交 stands in the top row before the exits, and
+      # 上一小题 and 下一小题 at the page's sides. The page is two parts,
+      # each scaled by itself, as a low, wide page has no room for all of
+      # it in one row: the extract over this part's score in a column, and
+      # the question text beside the answer in a row. The answer is drawn
+      # as wide as a sentence with a box in it needs to stay a sentence,
+      # and options stand in as many rows as that width leaves them; the
+      # question text is drawn wide enough that a long one, a paper's
+      # whole instruction with its English under it, stays low enough for
+      # the row to fit. The two parts share the width evenly while both
+      # show something, and one that shows nothing takes none, so a part
+      # of the question without a score has the whole width for its text.
+      # The extract keeps the width a line of two or three bars needs,
+      # scaled down with this part's score to fit its column, so it is
+      # read in lines, not a bar at a time. The result card lies over
+      # both, drawn wide, its buttons beside its rings.
       - when: short
-        columns: [auto, auto, 'minmax(0, 1fr)', auto, auto, auto]
+        columns: [auto, { share: scores }, { share: main }, auto]
         rows: [auto, 'minmax(0, 1fr)']
         areas:
-          - parts parts title submit exits exits
-          - prev  main  main  main   main  next
+          - top  top    top  top
+          - prev scores main next
         regions:
-          main: { flow: row, zoom: [0.5, 1.2] }
-          prompt: { width: 220 }
-          material: { width: 360 }
+          top: { regions: [parts, title, submit, sound, menu, close], flow: row, grow: title, shrink: parts }
+          main: { regions: [prompt, answer], flow: row, width: 560, zoom: [0.5, 1.2] }
+          extract: { width: 440, keepWidth: true }
+          prompt: { width: 280 }
           answer: { width: 320 }
-          card: { width: 600, zoom: [0.5, 1.2] }
+          card: { over: [scores, main], width: 600, zoom: [0.5, 1.2] }
           dock: { regions: [] }
       # A tablet upright: the page is drawn narrower than on a computer,
       # so it is scaled up to fill the width and takes more of the height.
@@ -136,21 +168,31 @@ layouts:
           title: { align: start }
           main: { width: 420, zoom: [0.6, 1.2] }
 
-# One page for each part: the part's score and its answer under the
-# question text. The answer control and its answer points say what is
-# judged when the practice is handed in.
+# One page for each part: the extract focused on what the part asks
+# about, the part's own score and its answer under the question text.
+# The answer placeholder the part answers in (`on`) stands in the answer
+# region, and its answer points say what is judged when the practice is
+# handed in. The page is set up once the extract has settled on its
+# focus.
 scenes:
   sheet:
     title: 作答
     layout: sheet
-    answer: { control: answer, accept: $part.answer, marks: $part.marks, points: $part.points }
+    params: { on: { default: answer } }
+    place: { answer: $on }
+    answer: { control: $on, accept: $part.answer, marks: $part.marks, points: $part.points }
+    steps:
+      - do: { control: extract, call: point.focus, with: $part.focus, wait: true }
 
-# Each part is a segment of one page.
+# Each part is a segment of one page, answered in the placeholder whose
+# inputs it gives.
 sequence:
   - for: $parts
     as: part
     segment: $part.tag
-    sequence: [sheet]
+    sequence:
+      - { scene: sheet, when: { has: $part.options } }
+      - { scene: sheet, with: { on: blank }, when: { has: $part.blank } }
 
 # How a practice is scored unless the item says (its `scoring`).
 scoring: { by: $scoring, default: points }

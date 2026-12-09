@@ -53,4 +53,4 @@ units:
   - lecture: orchestra-instruments
     practices: [orchestra-instruments-practice-1, orchestra-instruments-practice-2, orchestra-instruments-practice-3]
   - lecture: score-reading
-    practices: []
+    practices: [score-reading-practice-1, score-reading-practice-2, score-reading-practice-3]

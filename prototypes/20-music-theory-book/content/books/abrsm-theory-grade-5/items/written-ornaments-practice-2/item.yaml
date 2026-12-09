@@ -5,16 +5,18 @@ components:
   answer: choice
 params:
   title: 写出来的装饰音
-  prompt: 从标 (a)、(b) 的音起，用音符写出了装饰音，给每一个选出它的名称。
+  prompt: 括号里用音符写出了装饰音，给每一个选出它的名称。
   prompt-gloss: Tick one box to name each of the two written-out ornaments, which are marked with brackets.
   parts:
     # Eight quick notes go back and forth between B♭ and A before A is held: many returns to the note above, a trill.
     - tag: (a)
-      material: "X:1\nM:6/8\nL:1/16\nK:F clef=bass\n\"^(a)\"B,/2A,/2B,/2A,/2B,/2A,/2B,/2A,/2 A,2 F,6 |]"
+      material: "X:1\nM:6/8\nL:1/16\nK:F clef=bass\nB,/2A,/2B,/2A,/2B,/2A,/2B,/2A,/2 A,2 F,6 |]"
+      brackets:
+        - { from: { bar: 1, chord: 0 }, to: { bar: 1, chord: 8 }, label: (a), above: true }
       options:
         shape: list
         tag: (a)
-        prompt: [{ text: 标出的装饰音是 }]
+        prompt: [{ text: 括号里的装饰音是 }]
         options:
           - { id: trill, parts: [{ text: 颤音 }, { term: trill }], name: 颤音 }
           - { id: upper, parts: [{ text: 上波音 }, { term: upper mordent }], name: 上波音 }
@@ -23,11 +25,13 @@ params:
       answer: [trill]
     # One crushed C♯ flicks into D, which keeps almost the whole beat: an acciaccatura.
     - tag: (b)
-      material: "X:1\nM:4/4\nL:1/16\nK:G\n\"^(b)\"^c/2d7/2 B4 G8 |]"
+      material: "X:1\nM:4/4\nL:1/16\nK:G\n^c/2d7/2 B4 G8 |]"
+      brackets:
+        - { from: { bar: 1, chord: 0 }, to: { bar: 1, chord: 1 }, label: (b), above: true }
       options:
         shape: list
         tag: (b)
-        prompt: [{ text: 标出的装饰音是 }]
+        prompt: [{ text: 括号里的装饰音是 }]
         options:
           - { id: appoggiatura, parts: [{ text: 倚音 }, { term: appoggiatura }], name: 倚音 }
           - { id: acciaccatura, parts: [{ text: 短倚音 }, { term: acciaccatura }], name: 短倚音 }

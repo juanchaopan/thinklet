@@ -10,7 +10,11 @@ params:
   parts:
     # G, B♭, D is chord IV, and its root, G, is lowest: IVa.
     - tag: A
-      material: &score "X:1\nM:4/4\nL:1/4\n%%score {(S A) | (T B)}\nV:S clef=treble stem=up\nV:A clef=treble stem=down\nV:T clef=bass stem=up\nV:B clef=bass stem=down\nK:Dm\n[V:S] A \"^A\"B \"^B\"B A | \"^C\"A B A A |]\n[V:A] F G G E | F G E F |]\n[V:T] D D E ^C | D D ^C D |]\n[V:B] D, G, G, A, | F, G, A,, D, |]"
+      material: &score "X:1\nM:4/4\nL:1/4\n%%score {(S A) | (T B)}\nV:S clef=treble stem=up\nV:A clef=treble stem=down\nV:T clef=bass stem=up\nV:B clef=bass stem=down\nK:Dm\n[V:S] A B B A | A B A A |]\n[V:A] F G G E | F G E F |]\n[V:T] D D E ^C | D D ^C D |]\n[V:B] D, G, G, A, | F, G, A,, D, |]"
+      brackets: &marks
+        - { bar: 1, chord: 1, label: A, above: true }
+        - { bar: 1, chord: 2, label: B, above: true }
+        - { bar: 2, chord: 0, label: C, above: true }
       options:
         shape: list
         tag: A
@@ -24,6 +28,7 @@ params:
     # The tenor moves up to E: E, G, B♭ is chord II, and its third, G, is lowest: IIb.
     - tag: B
       material: *score
+      brackets: *marks
       options:
         shape: list
         tag: B
@@ -37,6 +42,7 @@ params:
     # D, F, A is the tonic chord, and its third, F, is lowest: Ib.
     - tag: C
       material: *score
+      brackets: *marks
       options:
         shape: list
         tag: C

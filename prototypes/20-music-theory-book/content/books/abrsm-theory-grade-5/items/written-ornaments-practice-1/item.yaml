@@ -5,16 +5,18 @@ components:
   answer: choice
 params:
   title: 写出来的装饰音
-  prompt: 从标 (a)、(b) 的音起，用音符写出了装饰音，给每一个选出它的名称。
+  prompt: 括号里用音符写出了装饰音，给每一个选出它的名称。
   prompt-gloss: Tick one box to name each of the two written-out ornaments, which are marked with brackets.
   parts:
     # B, the A below it, B again, then B held: one quick step down and back, a lower mordent.
     - tag: (a)
-      material: "X:1\nM:3/4\nL:1/16\nK:G clef=bass\n\"^(a)\"B,/2A,/2B,3 G,4 D,4 |]"
+      material: "X:1\nM:3/4\nL:1/16\nK:G clef=bass\nB,/2A,/2B,3 G,4 D,4 |]"
+      brackets:
+        - { from: { bar: 1, chord: 0 }, to: { bar: 1, chord: 2 }, label: (a), above: true }
       options:
         shape: list
         tag: (a)
-        prompt: [{ text: 标出的装饰音是 }]
+        prompt: [{ text: 括号里的装饰音是 }]
         options:
           - { id: upper, parts: [{ text: 上波音 }, { term: upper mordent }], name: 上波音 }
           - { id: turn, parts: [{ text: 回音 }, { term: turn }], name: 回音 }
@@ -23,11 +25,13 @@ params:
       answer: [lower]
     # B♭ leans on the beat and takes half of A's minim before stepping down to it: an appoggiatura.
     - tag: (b)
-      material: "X:1\nM:2/4\nL:1/8\nK:F\n\"^(b)\"B2 A2 | F4 |]"
+      material: "X:1\nM:2/4\nL:1/8\nK:F\nB2 A2 | F4 |]"
+      brackets:
+        - { from: { bar: 1, chord: 0 }, to: { bar: 1, chord: 1 }, label: (b), above: true }
       options:
         shape: list
         tag: (b)
-        prompt: [{ text: 标出的装饰音是 }]
+        prompt: [{ text: 括号里的装饰音是 }]
         options:
           - { id: acciaccatura, parts: [{ text: 短倚音 }, { term: acciaccatura }], name: 短倚音 }
           - { id: trill, parts: [{ text: 颤音 }, { term: trill }], name: 颤音 }

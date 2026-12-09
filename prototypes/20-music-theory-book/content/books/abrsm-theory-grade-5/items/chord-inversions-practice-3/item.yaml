@@ -10,7 +10,11 @@ params:
   parts:
     # E, G♯, B is chord V, and its fifth, B, is lowest: Vc, passing between I and Ib.
     - tag: A
-      material: &score "X:1\nM:4/4\nL:1/4\n%%score {(S A) | (T B)}\nV:S clef=treble stem=up\nV:A clef=treble stem=down\nV:T clef=bass stem=up\nV:B clef=bass stem=down\nK:A\n[V:S] c \"^A\"B A \"^B\"B | A \"^C\"B B c |]\n[V:A] E E E E | E F G A |]\n[V:T] A, G, A, B, | C D B, E |]\n[V:B] A,, B,, C, G,, | A,, D, E, A,, |]"
+      material: &score "X:1\nM:4/4\nL:1/4\n%%score {(S A) | (T B)}\nV:S clef=treble stem=up\nV:A clef=treble stem=down\nV:T clef=bass stem=up\nV:B clef=bass stem=down\nK:A\n[V:S] c B A B | A B B c |]\n[V:A] E E E E | E F G A |]\n[V:T] A, G, A, B, | C D B, E |]\n[V:B] A,, B,, C, G,, | A,, D, E, A,, |]"
+      brackets: &marks
+        - { bar: 1, chord: 1, label: A, above: true }
+        - { bar: 1, chord: 3, label: B, above: true }
+        - { bar: 2, chord: 1, label: C, above: true }
       options:
         shape: list
         tag: A
@@ -24,6 +28,7 @@ params:
     # E, G♯, B is chord V, and its third, G♯, is lowest: Vb.
     - tag: B
       material: *score
+      brackets: *marks
       options:
         shape: list
         tag: B
@@ -37,6 +42,7 @@ params:
     # B, D, F♯ is chord II, and its third, D, is lowest: IIb. There is no A, so it is not IVa.
     - tag: C
       material: *score
+      brackets: *marks
       options:
         shape: list
         tag: C

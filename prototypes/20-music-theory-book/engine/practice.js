@@ -9,14 +9,21 @@
    practice in at any time. There is no narrator; components are told
    they are in a practice (env.mode), so nothing sounds when touched.
 
-   A scene says where it is answered (`answer`): the control, and its
-   answer points, either `points`, a list of { item, answer, marks } (the
-   item is what the control calls that point, such as a box's index,
-   else the point's place in the list), or one point whose accepted
-   answers are `accept` and whose marks are `marks` (1 unless given).
-   The control's answers come in as answer.given { item, value } and go
-   as answer.taken { item }. What each control shows is kept when a
-   scene is left and put back when it comes again.
+   A scene says where it is answered (`answer`): the control, by name or
+   by a scene parameter, so pages of one practice may answer on different
+   controls, and its answer points, either `points`, a list of { item,
+   answer, marks } (the item is what the control calls that point, such
+   as a box's index, else the point's place in the list), or one point
+   whose accepted answers are `accept` and whose marks are `marks` (1
+   unless given). The control's answers come in as answer.given { item,
+   value } and go as answer.taken { item }. What each control shows is
+   kept when a scene is left and put back when it comes again. A scene's
+   steps set its page up as it comes on stage (such as a shared score
+   focusing on the bars the page asks about): moving from the page
+   before, or at once when the practice starts or starts again, as there
+   is nothing on stage yet to move from. Once they are done the stage
+   decides afresh whether the page fits as it is or turns as a wheel,
+   and a wheel turns to the answer.
 
    Handed in (the submit control's submit.press): every point is judged
    against its accepted answers, the answer controls are locked, the
@@ -69,19 +76,20 @@ var PracticeEngine = (function () {
   Engine.prototype.required = { submit: '交卷', result: '成绩卡' };
 
   // The lecture's checks, and each scene's answer naming a placeholder
-  // that answers; the default scoring is one the engine knows.
+  // that answers (one named by a scene parameter is checked with its
+  // default); the default scoring is one the engine knows.
   Engine.prototype.check = function () {
     var self = this, wf = this.wf, out = Base.prototype.check.call(this);
     Object.keys(wf.scenes || {}).forEach(function (sn) {
-      var a = wf.scenes[sn].answer; if (!a) return;
+      var s = wf.scenes[sn], a = s.answer; if (!a) return;
       var n = a.control;
-      if (isRef(n)) return;
+      if (isRef(n)) { var p = (s.params || {})[n.slice(1)]; if (!p) return; n = p.default; }
       if (!(wf.controls || {})[n]) { out.push('幕 ' + sn + ' 作答的占位 ' + n + ' 不是流程声明的'); return; }
       var id = self.componentOf(n), d = id && LessonComponents.get(id);
       if (d && d.interfaces.indexOf('answer') < 0) out.push('幕 ' + sn + ' 作答的组件 ' + id + ' 没有实现 answer');
     });
-    var s = wf.scoring;
-    if (!s || METHODS.indexOf(s.default) < 0) out.push('流程要写 scoring.default，是 ' + METHODS.join('、') + ' 之一');
+    var sc = wf.scoring;
+    if (!sc || METHODS.indexOf(sc.default) < 0) out.push('流程要写 scoring.default，是 ' + METHODS.join('、') + ' 之一');
     return out;
   };
 
@@ -320,14 +328,17 @@ var PracticeEngine = (function () {
     Base.prototype.start.call(this);
   };
   // Shows page g: the page left is kept as it stands, the new one comes
-  // back as it was left (or fresh), with the practice's state on it.
+  // back as it was left (or fresh), with the practice's state on it. Its
+  // steps run, at once where the practice starts or starts again; then
+  // the stage decides afresh how the page fits, and a page that is a
+  // wheel turns to the answer.
   Engine.prototype.go = function (g, how) {
     var self = this, sc = this.plan[g], prev = this.cursor;
     if (this.token) this.token.abort();
     if (prev && prev.g !== g) this.snap[prev.g] = this.snapshot();
     this.stopAll();
     if (this.shown) this.card(false);
-    var token = this.token = this.newToken(false);
+    var token = this.token = this.newToken(how === 'start' || how === 'redo');
     this.cursor = { g: g, phase: 'run' };
     this.swapping = how !== 'start';
     this.compose(sc, false);
@@ -339,7 +350,12 @@ var PracticeEngine = (function () {
     this.settle(g);
     this.updateNav();
     this.trace('scene', '幕：' + sc.def.title + ' ' + this.segments[sc.segment].label);
-    this.runSteps(sc.def.steps, sc, token).then(function () { if (self.cursor && self.cursor.g === g) self.cursor.phase = 'end'; }).catch(function (e) {
+    this.runSteps(sc.def.steps, sc, token).then(function () {
+      if (!self.cursor || self.cursor.g !== g) return;
+      self.cursor.phase = 'end';
+      self.layout.anew();
+      if (n) self.layout.focus(n);
+    }).catch(function (e) {
       if (e === Base.ABORT || self.destroyed) return;
       self.trace('error', String(e && e.stack || e));
     });

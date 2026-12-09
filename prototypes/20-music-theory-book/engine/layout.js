@@ -56,6 +56,10 @@
                inside a container, the width its control is drawn at
                there, at most the container's; for a region a column
                shares by, its own width there
+     keepWidth on a region inside a scaled container: its control is
+               drawn at its own `width` even where the container is
+               narrower, and the container is scaled down to show it, so
+               a score keeps lines as long as that width gives them
      height    for a region a row shares by, its own height there
      zoom      [smallest, largest] scale (fit contain, width, height)
      align     where it stands across: start, center (default), end; on
@@ -64,11 +68,15 @@
                align it is stretched across
      valign    where it stands up and down: start, center (default), end
      maxWidth  the region is at most this wide, centred in its cell
-     over      laid over another region's cell instead of a cell of its own
+     over      laid over another region's cell instead of a cell of its
+               own; over a list of regions, it spans from the first one's
+               cell to the last one's (a card over two columns)
      regions, flow (row or column), grow (the one that takes the free
-               length in a container that is not scaled), overflow
-               (wheel: when its regions do not fit at the smallest zoom
-               they turn as a wheel)
+               length in a container that is not scaled), shrink (the
+               one that gives up length first there when the container
+               is too short for all of them, such as a bar whose labels
+               slide), overflow (wheel: when its regions do not fit at
+               the smallest zoom they turn as a wheel)
    A control is given its view ({width, height} in its own pixels, the
    most room it may take) and lays itself out to stay inside it; what it
    does when its content does not fit is its own. A scaled control alone
@@ -85,7 +93,10 @@
    a score too tall for it shows a few lines at a time, a card slides
    its rows. The container stays a wheel while it holds the same
    controls in the same room, since a control laid out for its view may
-   then make them fit together, and would lose its view again.
+   then make them fit together, and would lose its view again. When the
+   stage shows new content in those controls (anew), as another page of
+   a practice does, they lose a wheel's views and lay themselves out as
+   they would together, and the container decides again.
 
    Nothing here knows a workflow, a control or a component: controls are
    named slots the lecture engine hands over.
@@ -105,6 +116,8 @@
      rectOf(target)                a target's rect on screen, null when it has no size
      topOf(region)                 the region of the area map it is in
      forget(name)                  a control drawn afresh is given its view again
+     anew()                        new content on stage: every container
+                                   decides again whether it turns as a wheel
      fit()                         sizes every region again
    StageLayout.order(variant) names a variant's regions of the area map
    in the order they are painted.
@@ -133,9 +146,12 @@ var StageLayout = (function () {
     '.lx-region[data-scaled]{display:block}',
     '.lx-region[hidden]{display:none}',
     // A region inside a container: as long as its control, gone when
-    // empty; scaled together, each keeps its whole length.
+    // empty; scaled together, each keeps its whole length. In a container
+    // that is not scaled and too short for all of them, the one that
+    // shrinks gives up nearly all the length missing.
     '.lx-region.lx-part{flex:0 1 auto;flex-direction:column;justify-content:center;align-items:stretch;gap:0}',
     '.lx-region.lx-part.lx-grow{flex:1 1 auto}',
+    '.lx-region.lx-part.lx-shrink{flex-shrink:1000}',
     '.lx-fit > .lx-region.lx-part{flex-shrink:0;min-height:auto}',
     '.lx-region.lx-part:empty,.lx-region.lx-part:has(> .lx-slot > .lx-mover > .lx-host > :only-child[hidden]){display:none}',
     '.lx-fit{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:' + FIT_GAP + 'px;transform-origin:0 0}',
@@ -179,6 +195,13 @@ var StageLayout = (function () {
   // set on it; a wheel sets its own again.
   function bare(s) { s.style.transform = ''; s.style.opacity = ''; s.style.visibility = ''; s.style.zIndex = ''; }
   function ctlOf(item) { var s = item.classList.contains('lx-slot') ? item : item.querySelector('.lx-slot'); return s ? s.getAttribute('data-ctl') : null; }
+  // The grid cell of a region laid over others: one region's area, or
+  // from the first region's start lines to the last one's end lines.
+  function cellOver(over) {
+    var o = arr(over); if (o.length < 2) return o[0] || '';
+    var a = o[0], b = o[o.length - 1];
+    return a + '-start / ' + a + '-start / ' + b + '-end / ' + b + '-end';
+  }
 
   function StageLayout(frame, o) {
     var self = this;
@@ -217,13 +240,16 @@ var StageLayout = (function () {
   };
 
   // The regions of the area map a variant shows (with those laid over
-  // one of them), in paint order: as the settings write them, then any
+  // regions of it), in paint order: as the settings write them, then any
   // the settings do not name, in the order of the area map.
   StageLayout.order = function (v) {
     var names = {}, inMap = [], parts = {};
     Object.keys(v.regions).forEach(function (n) { arr(v.regions[n].regions).forEach(function (p) { parts[p] = true; }); });
     arr(v.areas).forEach(function (r) { String(r).trim().split(/\s+/).forEach(function (n) { if (n !== '.' && !names[n]) { names[n] = true; inMap.push(n); } }); });
-    Object.keys(v.regions).forEach(function (n) { if (v.regions[n].over && names[v.regions[n].over]) names[n] = true; });
+    Object.keys(v.regions).forEach(function (n) {
+      var over = arr(v.regions[n].over);
+      if (over.length && over.every(function (x) { return names[x]; })) names[n] = true;
+    });
     var out = Object.keys(v.regions).filter(function (n) { return names[n] && !parts[n]; });
     return out.concat(inMap.filter(function (n) { return out.indexOf(n) < 0; }));
   };
@@ -251,9 +277,9 @@ var StageLayout = (function () {
   // A region of the area map: its cell, its layer, how it stands in it.
   StageLayout.prototype.dress = function (el, n, spec, layer) {
     var fit = spec.fit || 'none', row = spec.flow ? spec.flow === 'row' : !arr(spec.regions).length;
-    el.classList.remove('lx-part', 'lx-grow');
+    el.classList.remove('lx-part', 'lx-grow', 'lx-shrink');
     el.hidden = false;
-    el.style.gridArea = spec.over || n;
+    el.style.gridArea = cellOver(spec.over) || n;
     el.style.zIndex = String(layer);
     el.setAttribute('data-fit', fit);
     el.setAttribute('data-flow', row ? 'row' : 'column');
@@ -266,9 +292,10 @@ var StageLayout = (function () {
     el.style.justifySelf = spec.maxWidth ? 'center' : '';
   };
   // A region inside a container: its layer there, whether it takes the
-  // free length, and where its control stands from side to side.
-  StageLayout.prototype.dressPart = function (pe, p, spec, k, grows, scaled) {
-    pe.className = 'lx-region lx-part' + (grows ? ' lx-grow' : '');
+  // free length or gives up length first, and where its control stands
+  // from side to side.
+  StageLayout.prototype.dressPart = function (pe, p, spec, k, grows, shrinks, scaled) {
+    pe.className = 'lx-region lx-part' + (grows ? ' lx-grow' : '') + (shrinks ? ' lx-shrink' : '');
     pe.removeAttribute('data-scaled'); pe.removeAttribute('data-fit'); pe.removeAttribute('data-flow');
     pe.hidden = false; pe.style.cssText = ''; pe.style.zIndex = String(k + 1);
     if (!scaled && FLEX[spec.align]) pe.style.alignItems = FLEX[spec.align];
@@ -355,7 +382,7 @@ var StageLayout = (function () {
       if (!parts.length) { holder[n] = box; self.tops[n] = n; return; }
       parts.forEach(function (p, k) {
         var pe = self.el(p);
-        self.dressPart(pe, p, v.regions[p] || {}, k, spec.grow === p, !!SCALED[spec.fit]);
+        self.dressPart(pe, p, v.regions[p] || {}, k, spec.grow === p, spec.shrink === p, !!SCALED[spec.fit]);
         box.appendChild(pe);
         on[p] = true; holder[p] = pe; self.tops[p] = n;
       });
@@ -493,12 +520,26 @@ var StageLayout = (function () {
     if (this.o.fit) this.o.fit(name, view);
   };
   StageLayout.prototype.forget = function (name) { delete this.views[name]; };
+  // The stage shows new content in the controls it holds (another page
+  // of a practice): no container stays a wheel for what it held before,
+  // and the controls of one that turns as a wheel lose the views it gave
+  // them, so they are measured as they lie together.
+  StageLayout.prototype.anew = function () {
+    var self = this;
+    this.wheeled = {};
+    Object.keys(this.where).forEach(function (c) {
+      var top = self.tops[self.where[c]], w = self.wheels[top];
+      if (top !== self.where[c] && w && w.active) self.give(c, null);
+    });
+    this.fit();
+  };
 
   // Sizes every scaled region by its settings; `now` lists controls whose
   // drawing width must be right at once (they are about to come in).
   // First the shared tracks follow what their regions show. In a
   // container each control is drawn at its own region's width, at most
-  // the container's; one factor then scales the row or column they make,
+  // the container's unless the region keeps its width; the column or row
+  // they make is as wide as the widest of them, and one factor scales it,
   // so each takes room in proportion to its own length. A container that
   // turns as a wheel gives each of its controls the room it has alone at
   // the smallest zoom, measures them again once they have laid themselves
@@ -527,10 +568,13 @@ var StageLayout = (function () {
       };
       var W = Math.round(Math.min(availW, spec.width || availW));
       if (mode === 'height' && items.length) W = Math.round(Math.min(spec.width || Infinity, availW / clamp(availH / Math.max(1, extent().h))));
+      // The width a control is drawn at: its region's, at most the
+      // container's unless its region keeps its width.
       var own = function (item) {
         var ps = split ? v.regions[item.getAttribute('data-region')] || {} : {};
-        return Math.round(Math.min(W, ps.width || W));
+        return Math.round(ps.keepWidth && ps.width ? ps.width : Math.min(W, ps.width || W));
       };
+      var FW = Math.max.apply(null, [W].concat(items.map(own)));
       // The room a control has alone in this region, at the smallest zoom
       // (or at the zoom that fills the width, for fit width).
       var alone = function (item) {
@@ -539,10 +583,10 @@ var StageLayout = (function () {
         self.give(c, { width: wi, height: Math.floor(availH / (mode === 'width' ? clamp(availW / wi) : zmin)) });
         viewed[c] = true;
       };
-      f.style.width = row ? '' : W + 'px';
+      f.style.width = row ? '' : FW + 'px';
       items.forEach(function (s) {
         var wi = own(s);
-        if (split) { s.style.width = row || wi < W ? wi + 'px' : ''; s.style.alignSelf = wi < W && !row ? (FLEX[spec.align] || 'center') : ''; }
+        if (split) { s.style.width = row || wi < FW ? wi + 'px' : ''; s.style.alignSelf = wi < FW && !row ? (FLEX[spec.align] || 'center') : ''; }
         self.checkWidth(ctlOf(s), wi, now);
       });
       if (!items.length) { delete self.wheeled[n]; w.on(false); f.style.transform = ''; return; }

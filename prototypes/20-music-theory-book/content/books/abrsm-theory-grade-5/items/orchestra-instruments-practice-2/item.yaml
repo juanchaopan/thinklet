@@ -42,11 +42,11 @@ params:
         prompt: [{ text: 双簧管用双簧片吹。 }, { term: The oboe is played with a double reed. }]
         options: *truth
       answer: [T]
-    # A brass player buzzes one note at a time: the trombone cannot play two notes together.
+    # The trombone is played by buzzing the lips into a mouthpiece: a brass instrument, not a woodwind.
     - tag: (e)
       options:
         shape: list
         tag: (e)
-        prompt: [{ text: 长号能同时吹出两个音。 }, { term: The trombone can play two notes at the same time. }]
+        prompt: [{ text: 长号是木管乐器。 }, { term: The trombone is a woodwind instrument. }]
         options: *truth
       answer: [F]

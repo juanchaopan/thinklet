@@ -1,8 +1,8 @@
 // Runs a practice in the prototype as a child would, then as a parent,
 // for any practice of the book: what is right is read from the engine
-// (every answer point of every page and the answers it accepts), and the
-// answer is given the way a child gives it on the control the item chose
-// (practice-kinds.mjs).
+// (every answer point of every page, the control it is answered on and
+// the answers it accepts), and the answer is given the way a child gives
+// it on the control the page answers on (practice-kinds.mjs).
 //
 // The child taps a note of the score (nothing sounds in a practice), then
 // answers the points in order: the first right, the second wrong, the
@@ -21,10 +21,14 @@
 // 下一道 opens the next item of the book. As a parent the answers are
 // locked and 看答案 shows every right answer without a card.
 //
+// Where the item gives an extract, every page shows it focused on the
+// bars its part names.
+//
 // At every stop it checks the screen is a film frame (nothing scrolls;
-// every control on stage inside its region; the regions painted in the
-// order the layout writes them; the question before handing in inside
-// the screen) and saves a screenshot.
+// the page fits as one column, so it does not turn as a wheel; every
+// control on stage inside its region; the regions painted in the order
+// the layout writes them; the question before handing in inside the
+// screen) and saves a screenshot.
 //
 // Usage: node practicetest.mjs <width> <height> <out dir> [item name]
 // Without an item name it runs every practice of the book, one by one.
@@ -42,7 +46,8 @@ const PRACTICES = [...BOOK.matchAll(/practices: \[([^\]]*)\]/g)].flatMap((m) => 
 
 const SUBMIT = '[data-ctl="submit"] .st-sb-btn', ASK = '[data-ctl="submit"] .st-sb-ask';
 const CARD = '[data-ctl="result"] .st-rc', SOUND = '[data-ctl="sound"] button', SEG = '[data-ctl="segments"] .st-ps-seg';
-const WAIT = 800;
+const NOTE = '[data-ctl="material"] .abcjs-note, [data-ctl="extract"] .abcjs-note';
+const WAIT = 800, SLIDE = 600;
 
 const frame = (page) => page.evaluate(() => {
   const bad = [];
@@ -53,6 +58,7 @@ const frame = (page) => page.evaluate(() => {
     const cs = getComputedStyle(e);
     if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push('scrolls inside: ' + (e.className.baseVal ?? e.className));
   });
+  if (document.querySelector('.lx-fit.wheel-on')) bad.push('the page does not fit as one column and turns as a wheel');
   const E = window.lxEngine, L = E.layout;
   StageLayout.order(L.cur.v).forEach((n, i) => { if (Number(L.regions[n].style.zIndex) !== i + 1) bad.push(`region ${n} is not painted in its written place ${i + 1}`); });
   Object.keys(L.where).forEach((name) => {
@@ -68,14 +74,23 @@ const frame = (page) => page.evaluate(() => {
 });
 
 // The practice's pages as the engine plans them: each page's part
-// (segment) and its answer points, each with the answers it accepts.
+// (segment), the control it is answered on, the focus its part asks of
+// the extract, and its answer points, each with the answers it accepts.
 const planOf = (page) => page.evaluate(() => {
   const E = window.lxEngine;
   return {
     method: E.method(),
-    pages: E.plan.map((sc, g) => ({ g, seg: sc.segment, points: E.pointsOf(g).map((p) => ({ item: p.item, accept: p.accept, marks: p.marks })) }))
+    extract: !!E.inst.extract,
+    pages: E.plan.map((sc, g) => ({
+      g, seg: sc.segment, ctl: E.answerAt(g),
+      focus: sc.scope.part && sc.scope.part.value ? sc.scope.part.value.focus ?? null : null,
+      points: E.pointsOf(g).map((p) => ({ item: p.item, accept: p.accept, marks: p.marks }))
+    }))
   };
 });
+
+// What the extract is focused on now.
+const focusOf = (page) => page.evaluate(() => { const x = window.lxEngine.inst.extract; return x ? x.getState().focus : undefined; });
 
 async function run(name) {
   const { page, errors, close } = await openLecture('lecture.html', Number(width), Number(height));
@@ -123,14 +138,22 @@ async function run(name) {
     const play = Piano.play;
     Piano.play = function () { window.__notes++; return play.apply(this, arguments); };
   });
-  const goTo = async (g) => { if ((await look()).g !== g) { await page.click(`${SEG} >> nth=${g}`); await page.waitForTimeout(WAIT); } };
+  // A part is picked on the part switch. A label its row has slid out of
+  // the bar is brought in first, as tabbing to it does, then pressed.
+  const goTo = async (g) => {
+    if ((await look()).g === g) return;
+    await page.focus(`${SEG} >> nth=${g}`);
+    await page.waitForTimeout(SLIDE);
+    await page.click(`${SEG} >> nth=${g}`);
+    await page.waitForTimeout(WAIT);
+  };
   const pct = (a, b) => Math.round(100 * a / b) + '%';
 
   await page.evaluate((x) => window.lxRun(x), name);
   await spy();
   const plan = await planOf(page);
-  // Every point with its page, and what this run gives it.
-  const points = plan.pages.flatMap((pg) => pg.points.map((p) => ({ ...p, g: pg.g, seg: pg.seg })));
+  // Every point with its page and control, and what this run gives it.
+  const points = plan.pages.flatMap((pg) => pg.points.map((p) => ({ ...p, g: pg.g, seg: pg.seg, ctl: pg.ctl })));
   const P = points.length, last = P - 1;
   points.forEach((p, i) => { p.plan = P === 1 || i === last ? 'blank' : i === 1 && P > 2 ? 'wrong' : 'right'; p.right = p.accept[0]; });
   const total = points.reduce((a, p) => a + p.marks, 0), gotMarks = points.filter((p) => p.plan === 'right').reduce((a, p) => a + p.marks, 0);
@@ -148,11 +171,9 @@ async function run(name) {
   must(s.parts.every((p) => !p.done && !p.mark), 'a part is marked before anything is answered');
   must(s.submit.word === '提交' && !s.submit.ready && !s.submit.disabled, `submit at the start: ${JSON.stringify(s.submit)}`);
   must(s.trace.some((t) => /^幕：作答/.test(t)), 'no page was opened');
-  const K = KINDS[s.answer.kind];
-  if (!K) { fails.push(`no way to answer a ${s.answer.kind}`, ...errors.map((e) => 'page error: ' + e)); await close(); return fails; }
 
-  // A note tapped on the score lights but does not sound.
-  const head = await page.$('[data-ctl="material"] .abcjs-note');
+  // A note tapped on a score lights but does not sound.
+  const head = await page.$(NOTE);
   if (head) {
     const b = await head.boundingBox();
     await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
@@ -160,13 +181,28 @@ async function run(name) {
     must((await look()).notes === 0, 'a tapped note sounded in a practice');
   }
 
+  // Each page once: the control it is answered on, the kind of answer,
+  // and the extract focused on what its part names.
+  const kinds = {};
+  for (const pg of plan.pages) {
+    await goTo(pg.g);
+    s = await look();
+    must(s.answer.ctl === pg.ctl, `page ${pg.g} shows answer control ${s.answer.ctl}, not ${pg.ctl}`);
+    kinds[pg.g] = KINDS[s.answer.kind];
+    if (!kinds[pg.g]) fails.push(`no way to answer a ${s.answer.kind} on page ${pg.g}`);
+    if (plan.extract) must(JSON.stringify(await focusOf(page)) === JSON.stringify(pg.focus), `page ${pg.g}: the extract is focused on ${JSON.stringify(await focusOf(page))}, not ${JSON.stringify(pg.focus)}`);
+  }
+  if (Object.values(kinds).some((k) => !k)) { fails.push(...errors.map((e) => 'page error: ' + e)); await close(); return fails; }
+  points.forEach((p) => { p.K = kinds[p.g]; });
+  await goTo(0);
+
   // The points in order: right, wrong, blank as planned.
   for (const [i, p] of points.entries()) {
     if (p.plan === 'blank') continue;
     await goTo(p.g);
-    p.given = p.plan === 'right' ? p.right : K.wrong(p, (await look()).answer);
+    p.given = p.plan === 'right' ? p.right : p.K.wrong(p, (await look()).answer);
     must(p.given !== undefined && p.given !== null, `no wrong answer for point ${i}`);
-    await K.give(page, p, p.given);
+    await p.K.give(page, p, p.given);
     s = await stop(`p${i}-${p.plan}`);
     const got = s.answer.points[String(p.item)];
     must(got && got.value === p.given, `point ${i} shows ${got && got.value}, not ${p.given}`);
@@ -219,12 +255,12 @@ async function run(name) {
       const got = s.answer.points[String(p.item)] || {};
       if (p.plan === 'right') must(got.mark === 'right', `point ${p.item} of page ${g} answered right is marked ${got.mark}`);
       if (p.plan === 'wrong') must(got.mark === 'wrong', `point ${p.item} of page ${g} answered wrong is marked ${got.mark}`);
-      if (p.plan !== 'right') must((got.shown || []).includes(K.shown(p.right)), `point ${p.item} of page ${g} does not show its right answer ${p.right}: ${JSON.stringify(got)}`);
+      if (p.plan !== 'right') must((got.shown || []).includes(p.K.shown(p.right)), `point ${p.item} of page ${g} does not show its right answer ${p.right}: ${JSON.stringify(got)}`);
     });
   }
   // A locked answer does not change.
   const before = JSON.stringify((await look()).answer);
-  await K.poke(page, points[last]);
+  await points[last].K.poke(page, points[last]);
   must(JSON.stringify((await look()).answer) === before, 'a locked answer changed');
   await page.click(SUBMIT);
   s = await stop('card-again');
@@ -242,7 +278,7 @@ async function run(name) {
   must(Object.values(s.answer.points).every((x) => !x.value && !x.mark && !(x.shown || []).length), `重做 left answers: ${JSON.stringify(s.answer.points)}`);
   must(!s.answer.locked && s.submit.word === '提交', '重做 did not open the practice again');
   must(s.g === 0, `重做 did not go back to the first page (${s.g})`);
-  for (const p of points) { await goTo(p.g); await K.give(page, p, p.right); }
+  for (const p of points) { await goTo(p.g); await p.K.give(page, p, p.right); }
   s = await stop('all-answered');
   must(s.submit.ready, '提交 does not glow with every answer given');
   await page.click(SUBMIT);
@@ -268,7 +304,7 @@ async function run(name) {
   s = await stop('parent');
   must(s.submit.word === '看答案', `a parent's button says ${s.submit.word}`);
   must(s.answer.locked, "a parent's answers are not locked");
-  await K.poke(page, points[0]);
+  await points[0].K.poke(page, points[0]);
   must(Object.values((await look()).answer.points).every((x) => !x.value), 'a parent could answer');
   await page.click(SUBMIT);
   s = await stop('parent-reveal');
@@ -276,7 +312,7 @@ async function run(name) {
   for (const g of [...new Set([points[0].g, points[last].g])]) {
     await goTo(g);
     s = await stop(`parent-${g}`);
-    points.filter((p) => p.g === g).forEach((p) => must((s.answer.points[String(p.item)]?.shown || []).includes(K.shown(p.right)), `看答案 did not show point ${p.item} of page ${g}`));
+    points.filter((p) => p.g === g).forEach((p) => must((s.answer.points[String(p.item)]?.shown || []).includes(p.K.shown(p.right)), `看答案 did not show point ${p.item} of page ${g}`));
   }
   await page.evaluate(() => window.lxRole('child'));
 

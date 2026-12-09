@@ -5,16 +5,18 @@ components:
   answer: choice
 params:
   title: 终止式的名称
-  prompt: 每段结尾的两个和弦是哪种终止式？每段选一个。
+  prompt: 括号里是哪种终止式？每段选一个。
   prompt-gloss: Tick one box to name each cadence.
   parts:
     # C major: G, B, D (V) goes to C, E, G (I), a perfect cadence.
     - tag: (a)
-      material: "X:1\nM:3/4\nL:1/4\n%%score {(S A) | (T B)}\nV:S clef=treble stem=up\nV:A clef=treble stem=down\nV:T clef=bass stem=up\nV:B clef=bass stem=down\nK:C\n[V:S] \"^(a)\"e f d | d c2 |]\n[V:A] G A F | G E2 |]\n[V:T] C C A, | B, C2 |]\n[V:B] C, F, D, | G,, C,2 |]"
+      material: "X:1\nM:3/4\nL:1/4\n%%score {(S A) | (T B)}\nV:S clef=treble stem=up\nV:A clef=treble stem=down\nV:T clef=bass stem=up\nV:B clef=bass stem=down\nK:C\n[V:S] e f d | d c2 |]\n[V:A] G A F | G E2 |]\n[V:T] C C A, | B, C2 |]\n[V:B] C, F, D, | G,, C,2 |]"
+      brackets:
+        - { from: { bar: 2, chord: 0 }, to: { bar: 2, chord: 1 }, label: (a), above: true }
       options:
         shape: list
         tag: (a)
-        prompt: [{ text: 结尾的两个和弦是哪种终止式？ }]
+        prompt: [{ text: 括号里是哪种终止式？ }]
         options: &cadences
           - { id: imperfect, parts: [{ text: 不完全终止 }, { term: imperfect }], name: 不完全终止 }
           - { id: perfect, parts: [{ text: 完全终止 }, { term: perfect }], name: 完全终止 }
@@ -22,10 +24,12 @@ params:
       answer: [perfect]
     # A major: D, F♯, A (IV) goes to A, C♯, E (I), a plagal cadence.
     - tag: (b)
-      material: "X:1\nM:4/4\nL:1/4\n%%score {(S A) | (T B)}\nV:S clef=treble stem=up\nV:A clef=treble stem=down\nV:T clef=bass stem=up\nV:B clef=bass stem=down\nK:A\n[V:S] \"^(b)\"c d B c | d2 c2 |]\n[V:A] E F E E | F2 E2 |]\n[V:T] A, A, G, A, | A,2 A,2 |]\n[V:B] A,, D, E, A,, | D,2 A,,2 |]"
+      material: "X:1\nM:4/4\nL:1/4\n%%score {(S A) | (T B)}\nV:S clef=treble stem=up\nV:A clef=treble stem=down\nV:T clef=bass stem=up\nV:B clef=bass stem=down\nK:A\n[V:S] c d B c | d2 c2 |]\n[V:A] E F E E | F2 E2 |]\n[V:T] A, A, G, A, | A,2 A,2 |]\n[V:B] A,, D, E, A,, | D,2 A,,2 |]"
+      brackets:
+        - { from: { bar: 2, chord: 0 }, to: { bar: 2, chord: 1 }, label: (b), above: true }
       options:
         shape: list
         tag: (b)
-        prompt: [{ text: 结尾的两个和弦是哪种终止式？ }]
+        prompt: [{ text: 括号里是哪种终止式？ }]
         options: *cadences
       answer: [plagal]
