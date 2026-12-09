@@ -3,11 +3,20 @@
    (a workflow, an item, a theme) on the same stage, read, checked and
    laid out the same way, for nothing is taught. It is the lecture engine
    with a course of its own: each scene of the expanded sequence is one
-   page of the practice (one part of the question, as a rule), and the
-   child moves among them freely (the part switch, back, forward),
-   answers them in any order, changes an answer at will and hands the
-   practice in at any time. There is no narrator; components are told
-   they are in a practice (env.mode), so nothing sounds when touched.
+   page of the practice (one part of the question, as a rule). There is
+   no narrator; components are told they are in a practice (env.mode),
+   so nothing sounds when touched.
+
+   The child answers a page and hands that page in with the submit
+   control (submit.press), answered or not: a page handed in without an
+   answer is one the child could not do. A page handed in is locked and
+   the practice moves on to the next page not yet handed in (after the
+   last, back round to the first); the part switch puts a dot under a
+   part once every page of it is handed in, and the child may still pick
+   any part to look at it. Once every page is handed in, the practice is
+   handed in: nothing asks first, as each page was handed in on purpose.
+   A workflow may also place back and forward controls; the child then
+   moves among the pages with them as well.
 
    A scene says where it is answered (`answer`): the control, by name or
    by a scene parameter, so pages of one practice may answer on different
@@ -25,8 +34,7 @@
    decides afresh whether the page fits as it is or turns as a wheel,
    and a wheel turns to the answer.
 
-   Handed in (the submit control's submit.press): every point is judged
-   against its accepted answers, the answer controls are locked, the
+   Handed in: every point is judged against its accepted answers, the
    part switch marks each part right or wrong (a part is right when every
    point of it is), and each scene shows its marks as it comes on stage:
    answer.check right or wrong on the child's answer, answer.reveal of
@@ -46,7 +54,7 @@
    point's answer instead of handing anything in.
 
    Interfaces it runs through, besides the lecture's navigation: submit
-   (submit.set { mode: submit | score | reveal, left, ready, enabled };
+   (submit.set { mode: submit | sent | score | reveal, ready, enabled };
    submit.press), result (result.show, result.hide; result.redo,
    .review, .next, .home), feedback (feedback.play { kind: right, wrong,
    all, some }) and, on an answer control, answer.lock, .check, .reveal.
@@ -66,14 +74,14 @@ var PracticeEngine = (function () {
 
   function Engine(opts) {
     this.role = opts.role === 'parent' ? 'parent' : 'child';
-    this.given = {}; this.heard = {}; this.state = 'open'; this.shown = false; this.result = null;
+    this.given = {}; this.sent = {}; this.heard = {}; this.state = 'open'; this.shown = false; this.result = null;
     Base.call(this, opts);
   }
   Engine.prototype = Object.create(Base.prototype);
   Engine.prototype.constructor = Engine;
   Engine.componentsOf = Base.componentsOf;
   Engine.prototype.mode = 'practice';
-  Engine.prototype.required = { submit: '交卷', result: '成绩卡' };
+  Engine.prototype.required = { submit: '提交', result: '成绩卡' };
 
   // The lecture's checks, and each scene's answer naming a placeholder
   // that answers (one named by a scene parameter is checked with its
@@ -122,14 +130,25 @@ var PracticeEngine = (function () {
     this.plan.forEach(function (sc, g) { self.pointsOf(g).forEach(function (p) { out.push({ g: g, p: p }); }); });
     return out;
   };
-  Engine.prototype.unanswered = function () {
-    var self = this;
-    return this.allPoints().filter(function (x) { return self.valueOf(x.g, x.p) === undefined; }).length;
-  };
   // A part's points, all of them across its pages.
   Engine.prototype.ofSegment = function (i) {
     var self = this;
     return this.allPoints().filter(function (x) { return self.plan[x.g].segment === i; });
+  };
+  // The pages of a part.
+  Engine.prototype.pagesOf = function (i) {
+    var out = [];
+    this.plan.forEach(function (sc, g) { if (sc.segment === i) out.push(g); });
+    return out;
+  };
+  // The next page after g not yet handed in, going round; null when
+  // every page is.
+  Engine.prototype.nextOpen = function (g) {
+    for (var k = 1; k <= this.plan.length; k++) {
+      var h = (g + k) % this.plan.length;
+      if (!this.sent[h]) return h;
+    }
+    return null;
   };
 
   Engine.prototype.method = function () {
@@ -182,12 +201,13 @@ var PracticeEngine = (function () {
   };
 
   // Puts the practice's state on a page's answer control: open for the
-  // child to answer, or locked; once handed in, its marks, sounded the
-  // first time they show; once revealed, the answers.
+  // child to answer until the page is handed in, else locked; once the
+  // practice is handed in, its marks, sounded the first time they show;
+  // once revealed, the answers.
   Engine.prototype.settle = function (g) {
     var self = this, n = this.answerAt(g), a = n && this.inst[n]; if (!a) return;
     var pts = this.pointsOf(g);
-    a.call('answer.lock', this.role === 'parent' || this.state !== 'open');
+    a.call('answer.lock', this.role === 'parent' || this.state !== 'open' || !!this.sent[g]);
     if (this.state === 'handed') {
       pts.forEach(function (p) {
         var v = self.valueOf(g, p), ok = self.right(g, p);
@@ -207,25 +227,25 @@ var PracticeEngine = (function () {
   Engine.prototype.canGo = function () { return true; };
   Engine.prototype.updateNav = function () {
     var self = this, c = this.cursor; if (!c) return;
-    var g = c.g, last = this.plan.length - 1, left = this.unanswered();
+    var g = c.g, last = this.plan.length - 1, parent = this.role === 'parent';
     var f = this.ctl('forward'), b = this.ctl('back'), ps = this.ctl('parts'), sb = this.ctl('submit');
     if (f) f.call('forward.set', { enabled: g < last, ready: false, shown: true });
     if (b) b.call('back.set', { enabled: g > 0 });
     if (ps) {
       ps.call('parts.set', { current: this.plan[g].segment, items: this.segments.map(function (s, i) {
-        var pts = self.ofSegment(i);
-        var done = pts.length > 0 && pts.every(function (x) { return self.valueOf(x.g, x.p) !== undefined; });
+        var pages = self.pagesOf(i), pts = self.ofSegment(i);
+        var done = pages.length > 0 && pages.every(function (h) { return self.sent[h]; });
         var mark = self.state === 'handed' && pts.length ? (pts.every(function (x) { return self.right(x.g, x.p); }) ? 'right' : 'wrong') : null;
-        return { label: s.label, enabled: true, done: self.role !== 'parent' && done, mark: mark };
+        return { label: s.label, enabled: true, done: !parent && done, mark: mark };
       }) });
     }
     if (sb) {
-      var parent = this.role === 'parent';
+      var pts = this.pointsOf(g), sent = !!this.sent[g];
+      var mode = parent ? 'reveal' : this.state !== 'open' ? 'score' : sent ? 'sent' : 'submit';
       sb.call('submit.set', {
-        mode: parent ? 'reveal' : this.state === 'open' ? 'submit' : 'score',
-        left: parent || this.state !== 'open' ? 0 : left,
-        ready: !parent && this.state === 'open' && left === 0,
-        enabled: !(parent && this.state === 'revealed')
+        mode: mode,
+        ready: mode === 'submit' && pts.length > 0 && pts.every(function (p) { return self.valueOf(g, p) !== undefined; }),
+        enabled: mode !== 'sent' && !(parent && this.state === 'revealed')
       });
     }
   };
@@ -244,7 +264,7 @@ var PracticeEngine = (function () {
 
   Engine.prototype.onEvent = function (n, ev) {
     var name = ev.name, c = this.cursor;
-    if (name === 'submit.press') { this.handIn(); return; }
+    if (name === 'submit.press') { this.press(); return; }
     if (name === 'result.redo') { this.redo(); return; }
     if (name === 'result.review') { this.trace('nav', '收起成绩卡，看每一小题'); this.card(false); return; }
     if (name === 'result.next') { var nx = this.after(); if (nx) { this.trace('nav', '下一道：' + nx.no + ' ' + nx.title); if (this.opts.onPick) this.opts.onPick(nx.id); } return; }
@@ -252,9 +272,9 @@ var PracticeEngine = (function () {
     if (c && n === this.answerAt(c.g) && (name === 'answer.given' || name === 'answer.taken')) { this.take(c.g, ev, name === 'answer.given'); return; }
     Base.prototype.onEvent.call(this, n, ev);
   };
-  // An answer given or taken back on a page while the practice is open.
+  // An answer given or taken back on a page not yet handed in.
   Engine.prototype.take = function (g, ev, on) {
-    if (this.state !== 'open' || this.role === 'parent') return;
+    if (this.state !== 'open' || this.role === 'parent' || this.sent[g]) return;
     var pts = this.pointsOf(g), one = pts.length === 1 && pts[0].item === null;
     var key = one ? '' : String(ev.item), p = pts.filter(function (x) { return x.key === key; })[0];
     if (!p) return;
@@ -266,8 +286,10 @@ var PracticeEngine = (function () {
 
   /* ---------- handing in ---------- */
 
-  Engine.prototype.handIn = function () {
-    var self = this;
+  // The submit control pressed: a parent sees the answers; once the
+  // practice is handed in it brings the card back; else the page on
+  // stage is handed in.
+  Engine.prototype.press = function () {
     if (this.role === 'parent') {
       if (this.state === 'revealed') return;
       this.state = 'revealed';
@@ -277,6 +299,24 @@ var PracticeEngine = (function () {
       return;
     }
     if (this.state === 'handed') { this.trace('nav', '再看成绩'); this.card(true); return; }
+    this.send(this.cursor.g);
+  };
+  // Hands in page g: it is locked, and the next page not yet handed in
+  // comes; with none left, the practice is handed in.
+  Engine.prototype.send = function (g) {
+    if (this.state !== 'open' || this.sent[g]) return;
+    var self = this, pts = this.pointsOf(g);
+    var answered = pts.filter(function (p) { return self.valueOf(g, p) !== undefined; }).length;
+    this.sent[g] = true;
+    this.trace('act', '提交 ' + this.segments[this.plan[g].segment].label + '：' + (!pts.length ? '没有作答点' : answered ? '答了 ' + answered + '/' + pts.length + ' 处' : '没答，不会做'));
+    var next = this.nextOpen(g);
+    if (next === null) { this.settle(g); this.handIn(); return; }
+    this.go(next, 'next');
+  };
+  // Every page handed in: the practice is judged, recorded and its card
+  // comes up.
+  Engine.prototype.handIn = function () {
+    var self = this;
     this.state = 'handed';
     var r = this.result = this.tally();
     r.seconds = Math.max(0, Math.round((performance.now() - this.began) / 1000));
@@ -305,7 +345,7 @@ var PracticeEngine = (function () {
   Engine.prototype.redo = function () {
     this.trace('nav', '重做');
     this.card(false);
-    this.state = 'open'; this.result = null; this.given = {}; this.heard = {}; this.snap = {};
+    this.state = 'open'; this.result = null; this.given = {}; this.sent = {}; this.heard = {}; this.snap = {};
     this.keys = {};
     this.cursor = null;
     this.began = performance.now();

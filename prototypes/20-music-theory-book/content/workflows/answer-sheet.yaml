@@ -1,6 +1,7 @@
 summary: >-
   作答：练习不讲，只让孩子自己答。题干一直摊开在中间，一次一个小题：这一小题的谱，下面是作答。
-  小题之间随时来回切，答案随时能改，随时可以交卷；交了以后每个小题标对错，答错和没答的标出正确答案，
+  每个小题只有一个「提交」按钮：答了或者不会做都可以提交，提交了就锁住，自动到下一个没提交的小题；
+  顶上的小题标号随时能点回去看。所有小题都提交了，整道练习才算交卷：每个小题标对错，答错和没答的标出正确答案，
   弹出成绩卡。作答的样子由题目选的组件决定，所以每个单元的练习都用这一个流程。题目给一份谱例时，
   谱例每一页都在，收拢到这一小题说的那一块；一道题里有两种作答时（比如前几问选、最后一问填数），
   小题写明用哪一种。
@@ -44,7 +45,9 @@ params:
 # brackets the paper prints over it. The extract is one score for every
 # part, its bars numbered as a paper prints them. There are two answer
 # placeholders, so a question whose parts answer in two ways (choose an
-# option, write a number) has a component for each.
+# option, write a number) has a component for each. The child moves
+# among the parts with the part switch alone: handing a part in brings
+# the next one, so the page has one button.
 controls:
   close: { needs: [leave], component: close }
   menu: { needs: [questions], component: question-menu, inputs: { units: $book.units, current: $item.name } }
@@ -56,9 +59,7 @@ controls:
   material: { needs: [point], inputs: { abc: $part.material, short: true, brackets: $part.brackets } }
   answer: { needs: [answer], inputs: $part.options }
   blank: { needs: [answer], inputs: $part.blank }
-  prev: { needs: [back], component: scene-prev, inputs: { label: 上一小题 } }
   submit: { needs: [submit], component: submit-button }
-  next: { needs: [forward], component: scene-next, inputs: { label: 下一小题 } }
   result: { needs: [result], component: result-card }
 
 screens:
@@ -78,9 +79,7 @@ layouts:
       extract: extract
       material: material
       answer: answer
-      prev: prev
       submit: submit
-      next: next
       card: result
     # Regions are painted in the order written here, each over those
     # before it: the result card over the page, the question list over all.
@@ -90,17 +89,16 @@ layouts:
     # proportion to its own; a region with nothing in it takes none. Where
     # the page stands in two parts (a phone on its side), the scores stand
     # in a column of their own (scores). The dock and the top row are
-    # containers that are not scaled: one region per button, the submit
-    # button in the middle of the dock. In a top row too short for all it
-    # holds, the part switch gives up the width, its labels sliding inside
-    # it.
+    # containers that are not scaled; the dock holds the submit button
+    # alone, in its middle. In a top row too short for all it holds, the
+    # part switch gives up the width, its labels sliding inside it.
     regions:
       parts: { align: start }
       title: { align: center }
       main: { regions: [prompt, extract, material, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.6], overflow: wheel }
       scores: { regions: [extract, material], flow: column, fit: contain, width: 420, zoom: [0.5, 1.2], overflow: wheel }
       card: { over: main, fit: contain, width: 420, zoom: [0.6, 1.2] }
-      dock: { regions: [prev, submit, next], flow: row, grow: submit, maxWidth: 760 }
+      dock: { regions: [submit], flow: row, grow: submit, maxWidth: 760 }
       submit: { align: center }
       exits: { regions: [sound, menu, close], flow: row, align: end }
     variants:
@@ -115,28 +113,28 @@ layouts:
         regions:
           top: { regions: [parts, title, sound, menu, close], flow: row, grow: title, shrink: parts }
       # A phone on its side: no dock, so the page has all the height the
-      # top row leaves; 提交 stands in the top row before the exits, and
-      # 上一小题 and 下一小题 at the page's sides. The page is two parts,
-      # each scaled by itself, as a low, wide page has no room for all of
-      # it in one row: the extract over this part's score in a column, and
-      # the question text beside the answer in a row. The answer is drawn
-      # as wide as a sentence with a box in it needs to stay a sentence,
-      # and options stand in as many rows as that width leaves them; the
-      # question text is drawn wide enough that a long one, a paper's
-      # whole instruction with its English under it, stays low enough for
-      # the row to fit. The two parts share the width evenly while both
-      # show something, and one that shows nothing takes none, so a part
-      # of the question without a score has the whole width for its text.
-      # The extract keeps the width a line of two or three bars needs,
-      # scaled down with this part's score to fit its column, so it is
-      # read in lines, not a bar at a time. The result card lies over
-      # both, drawn wide, its buttons beside its rings.
+      # top row leaves; 提交 stands in the top row before the exits. The
+      # page is two parts, each scaled by itself, as a low, wide page has
+      # no room for all of it in one row: the extract over this part's
+      # score in a column, and the question text beside the answer in a
+      # row. The answer is drawn as wide as a sentence with a box in it
+      # needs to stay a sentence, and options stand in as many rows as
+      # that width leaves them; the question text is drawn wide enough
+      # that a long one, a paper's whole instruction with its English
+      # under it, stays low enough for the row to fit. The two parts
+      # share the width evenly while both show something, and one that
+      # shows nothing takes none, so a part of the question without a
+      # score has the whole width for its text. The extract keeps the
+      # width a line of two or three bars needs, scaled down with this
+      # part's score to fit its column, so it is read in lines, not a bar
+      # at a time. The result card lies over both, drawn wide, its
+      # buttons beside its rings.
       - when: short
-        columns: [auto, { share: scores }, { share: main }, auto]
+        columns: [{ share: scores }, { share: main }]
         rows: [auto, 'minmax(0, 1fr)']
         areas:
-          - top  top    top  top
-          - prev scores main next
+          - top    top
+          - scores main
         regions:
           top: { regions: [parts, title, submit, sound, menu, close], flow: row, grow: title, shrink: parts }
           main: { regions: [prompt, answer], flow: row, width: 560, zoom: [0.5, 1.2] }

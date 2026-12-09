@@ -4,22 +4,26 @@
 // the answers it accepts), and the answer is given the way a child gives
 // it on the control the page answers on (practice-kinds.mjs).
 //
-// The child taps a note of the score (nothing sounds in a practice), then
-// answers the points in order: the first right, the second wrong, the
-// last left blank, the rest right (one point alone is left blank; of two,
-// the first is right and the second blank). An answered part has a dot,
-// and going back to the first part finds its answer kept. Pressing 提交
-// asks how many answers are missing; 再看看 puts the question away, 交卷
-// hands in. The result card shows the score and how much was answered,
-// the record holds them, and the calm chord sounds. 看每一小题 puts the
-// card away: each part is marked right or wrong on the part switch, a
-// right answer is marked right, a wrong one wrong with the right one
-// shown, a missing one shows the right one, the answers are locked, and
-// the button reads 看成绩, which brings the card back. With the sound
-// muted, 重做 clears everything; every point answered right makes 提交
-// glow, hands in without a question, scores 100% and sounds nothing.
-// 下一道 opens the next item of the book. As a parent the answers are
-// locked and 看答案 shows every right answer without a card.
+// The page has one button and no back or forward. The child taps a note
+// of the score (nothing sounds in a practice), then goes through the
+// pages in order, answering the points as planned (the first right, the
+// second wrong, the last left blank, the rest right; one point alone is
+// left blank; of two, the first is right and the second blank) and
+// pressing 提交 on each: it glows only once every answer of the page is
+// given, nothing asks first, the page is locked and the next page comes
+// by itself, its part with a dot. Going back to the first part on the
+// part switch finds its answer kept and locked, and the button reads
+// 已提交 and cannot be pressed. Handing in the last page hands the
+// practice in: the result card shows the score and how much was
+// answered, the record holds them, and the calm chord sounds. 看每一小题
+// puts the card away: each part is marked right or wrong on the part
+// switch, a right answer is marked right, a wrong one wrong with the
+// right one shown, a missing one shows the right one, the answers are
+// locked, and the button reads 看成绩, which brings the card back. With
+// the sound muted, 重做 clears everything; every page answered right and
+// handed in scores 100% and sounds nothing. 下一道 opens the next item of
+// the book. As a parent the answers are locked and 看答案 shows every
+// right answer without a card.
 //
 // Where the item gives an extract, every page shows it focused on the
 // bars its part names.
@@ -27,8 +31,7 @@
 // At every stop it checks the screen is a film frame (nothing scrolls;
 // the page fits as one column, so it does not turn as a wheel; every
 // control on stage inside its region; the regions painted in the order
-// the layout writes them; the question before handing in inside the
-// screen) and saves a screenshot.
+// the layout writes them) and saves a screenshot.
 //
 // Usage: node practicetest.mjs <width> <height> <out dir> [item name]
 // Without an item name it runs every practice of the book, one by one.
@@ -44,10 +47,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BOOK = readFileSync(join(ROOT, 'content/books/abrsm-theory-grade-5/book.yaml'), 'utf8');
 const PRACTICES = [...BOOK.matchAll(/practices: \[([^\]]*)\]/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()).filter(Boolean));
 
-const SUBMIT = '[data-ctl="submit"] .st-sb-btn', ASK = '[data-ctl="submit"] .st-sb-ask';
+const SUBMIT = '[data-ctl="submit"] .st-sb-btn';
 const CARD = '[data-ctl="result"] .st-rc', SOUND = '[data-ctl="sound"] button', SEG = '[data-ctl="segments"] .st-ps-seg';
 const NOTE = '[data-ctl="material"] .abcjs-note, [data-ctl="extract"] .abcjs-note';
-const WAIT = 800, SLIDE = 600;
+const WAIT = 800, SLIDE = 600, CARD_WAIT = 1400;
 
 const frame = (page) => page.evaluate(() => {
   const bad = [];
@@ -68,8 +71,7 @@ const frame = (page) => page.evaluate(() => {
     if (!a.width || !a.height) return;
     if (a.left < b.left - 3 || a.right > b.right + 3 || a.top < b.top - 3 || a.bottom > b.bottom + 3) bad.push(`${name} outside its region ${r} (${Math.round(a.left)},${Math.round(a.top)}..${Math.round(a.right)},${Math.round(a.bottom)} of ${Math.round(b.left)},${Math.round(b.top)}..${Math.round(b.right)},${Math.round(b.bottom)})`);
   });
-  const ask = document.querySelector('[data-ctl="submit"] .st-sb-ask:not([hidden])');
-  if (ask) { const b = ask.getBoundingClientRect(); if (b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight) bad.push('the question before handing in is off the screen'); }
+  if (E.slots.prev || E.slots.next) bad.push('the page has back or forward buttons');
   return bad;
 });
 
@@ -98,9 +100,9 @@ async function run(name) {
   const must = (ok, what) => { if (!ok) fails.push(what); };
   let n = 0;
   // What the page shows: the part switch (each part done, its mark; none
-  // while it is not shown), the answer control, the submit button and its
-  // question, the result card, the notes the piano was asked to play, the
-  // trace and the page on stage.
+  // while it is not shown), the answer control, the submit button, the
+  // result card, the notes the piano was asked to play, the trace and the
+  // page on stage.
   const look = async () => ({
     ...(await page.evaluate(() => {
       const q = (s) => document.querySelector(s);
@@ -110,8 +112,7 @@ async function run(name) {
           done: s.classList.contains('st-ps-done'),
           mark: s.querySelector('.st-ps-right') ? 'right' : s.querySelector('.st-ps-wrong') ? 'wrong' : null
         })),
-        submit: { word: q('[data-ctl="submit"] .st-sb-word').textContent, ready: q('[data-ctl="submit"] .st-sb-btn').classList.contains('st-ready'), disabled: q('[data-ctl="submit"] .st-sb-btn').disabled },
-        ask: q('[data-ctl="submit"] .st-sb-ask').hidden ? null : q('[data-ctl="submit"] .st-sb-q').textContent,
+        submit: { word: q('[data-ctl="submit"] .st-sb-btn').getAttribute('aria-label'), ready: q('[data-ctl="submit"] .st-sb-btn').classList.contains('st-ready'), disabled: q('[data-ctl="submit"] .st-sb-btn').disabled },
         card: card.hidden ? null : {
           score: card.querySelector('.st-rc-score .st-rc-pct').textContent, done: card.querySelector('.st-rc-done .st-rc-pct').textContent,
           scoreOf: card.querySelector('.st-rc-score .st-rc-of').textContent, doneOf: card.querySelector('.st-rc-done .st-rc-of').textContent,
@@ -152,14 +153,15 @@ async function run(name) {
   await page.evaluate((x) => window.lxRun(x), name);
   await spy();
   const plan = await planOf(page);
+  const pages = plan.pages, lastPage = pages.length - 1;
   // Every point with its page and control, and what this run gives it.
-  const points = plan.pages.flatMap((pg) => pg.points.map((p) => ({ ...p, g: pg.g, seg: pg.seg, ctl: pg.ctl })));
+  const points = pages.flatMap((pg) => pg.points.map((p) => ({ ...p, g: pg.g, seg: pg.seg, ctl: pg.ctl })));
   const P = points.length, last = P - 1;
   points.forEach((p, i) => { p.plan = P === 1 || i === last ? 'blank' : i === 1 && P > 2 ? 'wrong' : 'right'; p.right = p.accept[0]; });
   const total = points.reduce((a, p) => a + p.marks, 0), gotMarks = points.filter((p) => p.plan === 'right').reduce((a, p) => a + p.marks, 0);
   const blanks = points.filter((p) => p.plan === 'blank').length, answered = P - blanks;
   const pageRight = (g) => points.filter((p) => p.g === g).every((p) => p.plan === 'right');
-  const partsRight = plan.pages.filter((pg) => pg.points.length && pageRight(pg.g)).length, partsAll = plan.pages.filter((pg) => pg.points.length).length;
+  const partsRight = pages.filter((pg) => pg.points.length && pageRight(pg.g)).length, partsAll = pages.filter((pg) => pg.points.length).length;
   const expect = {
     points: { got: gotMarks, total, of: `得 ${gotMarks} 分，共 ${total} 分` },
     parts: { got: partsRight, total: partsAll, of: `对了 ${partsRight} 个小题，共 ${partsAll} 个` },
@@ -167,9 +169,10 @@ async function run(name) {
   }[plan.method];
 
   let s = await stop('open');
-  must(s.parts.length === (plan.pages.length > 1 ? plan.pages.length : 0), `the part switch shows ${s.parts.length} parts for ${plan.pages.length} pages`);
-  must(s.parts.every((p) => !p.done && !p.mark), 'a part is marked before anything is answered');
+  must(s.parts.length === (pages.length > 1 ? pages.length : 0), `the part switch shows ${s.parts.length} parts for ${pages.length} pages`);
+  must(s.parts.every((p) => !p.done && !p.mark), 'a part is marked before anything is handed in');
   must(s.submit.word === '提交' && !s.submit.ready && !s.submit.disabled, `submit at the start: ${JSON.stringify(s.submit)}`);
+  must(s.g === 0, `the practice opens on page ${s.g}`);
   must(s.trace.some((t) => /^幕：作答/.test(t)), 'no page was opened');
 
   // A note tapped on a score lights but does not sound.
@@ -181,10 +184,10 @@ async function run(name) {
     must((await look()).notes === 0, 'a tapped note sounded in a practice');
   }
 
-  // Each page once: the control it is answered on, the kind of answer,
-  // and the extract focused on what its part names.
+  // Each page once, by the part switch: the control it is answered on,
+  // the kind of answer, and the extract focused on what its part names.
   const kinds = {};
-  for (const pg of plan.pages) {
+  for (const pg of pages) {
     await goTo(pg.g);
     s = await look();
     must(s.answer.ctl === pg.ctl, `page ${pg.g} shows answer control ${s.answer.ctl}, not ${pg.ctl}`);
@@ -196,39 +199,54 @@ async function run(name) {
   points.forEach((p) => { p.K = kinds[p.g]; });
   await goTo(0);
 
-  // The points in order: right, wrong, blank as planned.
-  for (const [i, p] of points.entries()) {
-    if (p.plan === 'blank') continue;
-    await goTo(p.g);
-    p.given = p.plan === 'right' ? p.right : p.K.wrong(p, (await look()).answer);
-    must(p.given !== undefined && p.given !== null, `no wrong answer for point ${i}`);
-    await p.K.give(page, p, p.given);
-    s = await stop(`p${i}-${p.plan}`);
-    const got = s.answer.points[String(p.item)];
-    must(got && got.value === p.given, `point ${i} shows ${got && got.value}, not ${p.given}`);
-    if (s.parts.length && points.filter((x) => x.g === p.g).every((x) => x.given !== undefined)) must(s.parts[p.seg].done, `part ${p.seg} has no dot once every answer of it is given`);
-  }
-  // Back to the first page: its answer is kept.
-  if (plan.pages.length > 1 && points[0].given !== undefined) {
-    await goTo(points[0].g);
-    s = await stop('first-again');
-    const got = s.answer.points[String(points[0].item)];
-    must(got && got.value === points[0].given, 'the first answer was not kept');
+  // The pages in order: the points answered as planned, then 提交, which
+  // glows once every answer of the page is given; the next page comes by
+  // itself.
+  for (const pg of pages) {
+    s = await look();
+    must(s.g === pg.g, `page ${pg.g} did not come after the page before was handed in (on page ${s.g})`);
+    const mine = points.filter((p) => p.g === pg.g);
+    for (const p of mine) {
+      if (p.plan === 'blank') continue;
+      p.given = p.plan === 'right' ? p.right : p.K.wrong(p, (await look()).answer);
+      must(p.given !== undefined && p.given !== null, `no wrong answer for point ${points.indexOf(p)}`);
+      await p.K.give(page, p, p.given);
+      s = await stop(`p${points.indexOf(p)}-${p.plan}`);
+      const got = s.answer.points[String(p.item)];
+      must(got && got.value === p.given, `point ${points.indexOf(p)} shows ${got && got.value}, not ${p.given}`);
+    }
+    s = await look();
+    const full = mine.length > 0 && mine.every((p) => p.given !== undefined);
+    must(s.submit.word === '提交' && !s.submit.disabled && s.submit.ready === full, `submit on page ${pg.g} before handing it in: ${JSON.stringify(s.submit)}`);
+    await page.click(SUBMIT);
+    s = await stop(`sent-${pg.g}`);
+    must(s.trace.some((t) => t.startsWith('提交 ')), `handing in page ${pg.g} is not in the trace`);
+    if (pg.g < lastPage) {
+      must(s.g === pg.g + 1, `after handing in page ${pg.g} the stage shows page ${s.g}`);
+      must(s.parts[pg.seg] && s.parts[pg.seg].done, `part ${pg.seg} has no dot once handed in`);
+      must(!s.card, 'the card came before every page was handed in');
+    }
+    // The first page handed in, seen again: kept, locked, 已提交.
+    if (pg.g === 0 && lastPage > 0) {
+      await goTo(0);
+      s = await stop('first-again');
+      if (points[0].given !== undefined) {
+        const got = s.answer.points[String(points[0].item)];
+        must(got && got.value === points[0].given, 'the first answer was not kept');
+      }
+      must(s.answer.locked, 'a page handed in is not locked');
+      must(s.submit.word === '已提交' && s.submit.disabled, `the button on a page handed in: ${JSON.stringify(s.submit)}`);
+      const before = JSON.stringify(s.answer);
+      await points[0].K.poke(page, points[0]);
+      must(JSON.stringify((await look()).answer) === before, 'an answer handed in changed');
+      await goTo(1);
+    }
   }
 
-  // The last point is blank; 提交 asks first.
-  await goTo(points[last].g);
-  await page.click(SUBMIT);
-  s = await stop('ask');
-  must(s.ask && s.ask.includes(String(blanks)) && s.ask.includes('没答'), `the question before handing in: ${s.ask}`);
-  await page.click(`${ASK} [data-act="stay"]`);
-  await page.waitForTimeout(300);
-  must(!(await look()).ask, '再看看 did not put the question away');
-  await page.click(SUBMIT);
-  await page.click(`${ASK} [data-act="go"]`);
-  await page.waitForTimeout(1400);
+  // The last page handed in hands the practice in.
+  await page.waitForTimeout(CARD_WAIT);
   s = await stop('card');
-  must(s.card, 'no result card after handing in');
+  must(s.card, 'no result card after every page was handed in');
   if (s.card) {
     must(s.card.score === pct(expect.got, expect.total), `the score ring says ${s.card.score}, not ${pct(expect.got, expect.total)}`);
     must(s.card.done === pct(answered, P), `the answered ring says ${s.card.done}, not ${pct(answered, P)}`);
@@ -246,7 +264,7 @@ async function run(name) {
   s = await stop('review');
   must(!s.card, '看每一小题 did not put the card away');
   must(s.submit.word === '看成绩', `the button after handing in says ${s.submit.word}`);
-  plan.pages.forEach((pg) => { if (s.parts.length && pg.points.length) must(s.parts[pg.seg].mark === (pageRight(pg.g) ? 'right' : 'wrong'), `part ${pg.seg} is marked ${s.parts[pg.seg].mark}`); });
+  pages.forEach((pg) => { if (s.parts.length && pg.points.length) must(s.parts[pg.seg].mark === (pageRight(pg.g) ? 'right' : 'wrong'), `part ${pg.seg} is marked ${s.parts[pg.seg].mark}`); });
   must(s.answer.locked, 'the answers are not locked after handing in');
   for (const g of [...new Set(points.map((p) => p.g))]) {
     await goTo(g);
@@ -278,13 +296,15 @@ async function run(name) {
   must(Object.values(s.answer.points).every((x) => !x.value && !x.mark && !(x.shown || []).length), `重做 left answers: ${JSON.stringify(s.answer.points)}`);
   must(!s.answer.locked && s.submit.word === '提交', '重做 did not open the practice again');
   must(s.g === 0, `重做 did not go back to the first page (${s.g})`);
-  for (const p of points) { await goTo(p.g); await p.K.give(page, p, p.right); }
-  s = await stop('all-answered');
-  must(s.submit.ready, '提交 does not glow with every answer given');
-  await page.click(SUBMIT);
-  await page.waitForTimeout(300);
-  must(!(await look()).ask, 'handing in with every answer given asked a question');
-  await page.waitForTimeout(1400);
+  for (const pg of pages) {
+    for (const p of points.filter((x) => x.g === pg.g)) await p.K.give(page, p, p.right);
+    await page.waitForTimeout(300);
+    s = await look();
+    if (pg.points.length) must(s.submit.ready, `提交 does not glow on page ${pg.g} with every answer given`);
+    await page.click(SUBMIT);
+    await page.waitForTimeout(WAIT);
+  }
+  await page.waitForTimeout(CARD_WAIT);
   s = await stop('card-full');
   must(s.card && s.card.score === '100%' && s.card.done === '100%', `the card after all right: ${JSON.stringify(s.card)}`);
   must(s.trace.includes('反馈音：全对'), 'the arpeggio was not asked for');
@@ -294,13 +314,14 @@ async function run(name) {
   // 下一道.
   if (s.card && s.card.next) {
     await page.click(`${CARD} [data-ev="next"]`);
-    await page.waitForTimeout(1500);
+    await page.waitForFunction((x) => window.lxEngine && window.lxEngine.opts.name !== x, name, { timeout: 60000 }).catch(() => {});
+    await page.waitForTimeout(WAIT);
     const went = await page.evaluate(() => window.lxEngine.opts.name);
     must(went && went !== name, `下一道 opened ${went}`);
   }
 
   // A parent: locked, 看答案 shows every right answer.
-  await page.evaluate((x) => { window.lxRun(x); window.lxRole('parent'); }, name);
+  await page.evaluate((x) => window.lxRun(x).then(() => window.lxRole('parent')), name);
   s = await stop('parent');
   must(s.submit.word === '看答案', `a parent's button says ${s.submit.word}`);
   must(s.answer.locked, "a parent's answers are not locked");

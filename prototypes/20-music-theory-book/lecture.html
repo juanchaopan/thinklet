@@ -61,14 +61,14 @@ th { color: var(--ink-muted); font-weight: 700; }
 <button type="button" class="proto-open" id="proto-open" aria-controls="proto-drawer" aria-expanded="false">原型说明</button>
 <aside class="proto-drawer" id="proto-drawer" aria-label="原型说明">
   <div class="proto-head"><span class="tagline">只有原型有</span><button type="button" class="btn" id="proto-close">收起</button></div>
-  <p class="lede">这次确认的是<b>“作答”这个流程和第一道练习</b>：第 1 单元练习 1“判断拍号”。练习不讲：题干摊开在中间，一次一个小题，孩子自己选，随时改，随时交卷。交卷后每个小题标出对错，答错的和没答的标出正确答案，再弹出成绩卡；提示音用钢琴弹。作答用哪个组件、答案和算分写在题目文件里，所以 24 个单元的练习都用这一个流程。</p>
+  <p class="lede">这次确认的是<b>练习的作答方式、换题的浮层和加载</b>，打开的是第 1 单元练习 1“判断拍号”。练习不讲：一次一个小题，每个小题只有一个「提交」按钮，没有上一小题、下一小题；所有小题都交了，整道练习才算交卷，弹出成绩卡。每打开一道题只准备这一道题要的东西。</p>
   <ul class="try">
-    <li>选 (a) 的拍号，再点「下一小题」或顶上的 (b)：答过的小题下面多一个点，回到 (a) 时你的勾还在。</li>
-    <li>留一个小题不答就点「提交」：先问还有几处没答，可以「再看看」，也可以「交卷」。三个小题都答了，「提交」会变紫、一闪一闪。</li>
-    <li>交卷后：顶上每个小题标出对错；你选错的那一项是红色虚线框加叉，正确答案亮紫色加勾。成绩卡上有得分、完成，以及重做、看每一小题、下一道、回到目录。收起成绩卡后，「提交」变成「看成绩」。</li>
-    <li>右上角的喇叭可以关掉提示音。</li>
-    <li>打开下面的“以家长身份预览”：选项点不了，「提交」换成「看答案」。</li>
-    <li>换个窗口大小（或转手机）：题干、谱、选项排在中间一列，一起缩放。打开“显示区域和组件边界”能看到每个区域。</li>
+    <li>选 (a) 的拍号，点「提交」：(a) 锁住，顶上 (a) 下面多一个点，自动到 (b)。不会做也可以直接点「提交」，算没答。</li>
+    <li>点顶上的 (a) 回去看：答案还在，已经锁住，按钮写着「已提交」。</li>
+    <li>最后一个小题交了，整道练习才交卷：顶上每个小题标出对错，你选错的那一项是红色虚线框加叉，正确答案亮紫色加勾，再弹出成绩卡（重做、看每一小题、下一道、回到目录）。收起成绩卡后，按钮变成「看成绩」。</li>
+    <li>点右上角的换题按钮：全屏的浮层，只展开这一单元；点别的单元展开它，列表太长时用手指或滚轮拖动。</li>
+    <li>右上角的喇叭可以关掉提示音。打开下面的“以家长身份预览”：选项点不了，按钮换成「看答案」。</li>
+    <li>换个窗口大小（或转手机）：题干、谱、选项一起缩放。打开“显示区域和组件边界”能看到每个区域。</li>
   </ul>
   <div class="toolbar">
     <button type="button" class="btn" id="restart">从头再来</button>
@@ -119,17 +119,23 @@ th { color: var(--ink-muted); font-weight: 700; }
 <script>
 /* ============================================================
    Prototype shell: plays the part of the app around the engines. During
-   the loading screen it reads the book, the book's shared files, its
-   items, the items' workflows and themes from the content folder (the
-   stand-in for object storage), loads the components those items put on
-   stage with all they need, lets them preload, and has each item's
-   engine prepare what its components' inputs name (the recordings). An
-   item may take a value from one of the book's shared files: a value
-   written { shared: '<file>.<path>' } is replaced, as the item is read,
-   by the value at that path in the shared file the book names (book.yaml
-   `shared`), so what several items speak of (the orchestra) is written
-   once. Everything comes from this site: the YAML reader is the engine's
-   own copy (engine/vendor), the score library and the fonts are
+   the loading screen it reads the book and its items' files from the
+   content folder (the stand-in for object storage; the app has the
+   book's list from its backend), and the book's shared files: an item
+   may take a value from one of them, written { shared: '<file>.<path>' }
+   and replaced, as the item is read, by the value at that path in the
+   shared file the book names (book.yaml `shared`), so what several items
+   speak of (the orchestra) is written once. Then it prepares the one
+   item it opens and nothing else: that item's workflow and theme, the
+   components it puts on stage with all they need and their preloads,
+   and what its engine prepares (the recordings its narration names).
+   Another item is prepared when it is picked, under the loading screen
+   when that takes more than a moment, and the item after the one on
+   stage is prepared quietly while the child is busy, so 下一道 opens at
+   once. What one item prepared stays for the others.
+
+   Everything comes from this site: the YAML reader is the engine's own
+   copy (engine/vendor), the score library and the fonts are
    components. A lecture runs on the lecture engine and a practice on the
    practice engine, chosen by the item's kind in the book. When 开始 is
    tapped it runs the item this prototype is confirming (OPEN) full
@@ -146,7 +152,10 @@ th { color: var(--ink-muted); font-weight: 700; }
   var CONTENT = 'content/', BOOK = 'abrsm-theory-grade-5', OPEN = 'time-signatures-practice-1';
   var CATEGORY = { stage: '每道题都有的控件', teach: '讲题工具', music: '音乐', base: '基础' };
   var ENGINES = { lecture: LectureEngine, practice: PracticeEngine };
+  // The item after the one on stage is prepared this long after it opens.
+  var AHEAD_MS = 1500;
   var data = { book: null, shared: {}, items: {}, workflows: {}, themes: {}, components: [], examples: [] };
+  var ready = {}, wanted = null, aheadTimer = 0;
   var engine = null, currentName = null, screenNote = '还没开始', role = 'child', records = {};
 
   function yaml(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ' ' + r.status); return r.text(); }).then(function (t) { return jsyaml.load(t); }); }
@@ -154,6 +163,10 @@ th { color: var(--ink-muted); font-weight: 700; }
   function itemBase(it) { return it.example ? 'examples/' + it.name + '/' : bookBase() + 'items/' + it.name + '/'; }
   // The examples' names, or none where the list is not there.
   function examples() { return fetch('examples/index.json').then(function (r) { return r.ok ? r.json() : []; }, function () { return []; }); }
+  // A progress callback that fills the part from..to of another.
+  function share(progress, from, to) {
+    return function (f, text) { progress(f === null || f === undefined ? null : from + (to - from) * f, text); };
+  }
 
   // The book's shared files, each by the name the book gives it.
   function sharedOf(doc) {
@@ -190,14 +203,9 @@ th { color: var(--ink-muted); font-weight: 700; }
     });
   }
 
-  // The loading screen's bar: the files a tenth, the components' preloads
-  // most of it, what the items' components prepare the rest.
-  function share(progress, from, to) {
-    return function (f, text) { progress(f === null || f === undefined ? null : from + (to - from) * f, text); };
-  }
-
-  PlayerLoading.need(function (progress) {
-    progress(0, '读书本、题目、流程和主题');
+  // The book, its shared files and its items' files: what the child can
+  // pick from, with every title.
+  function readBook() {
     return Promise.all([yaml(bookBase() + 'book.yaml'), examples()]).then(function (got) {
       var doc = got[0], units = unitsOf(doc);
       data.examples = got[1];
@@ -209,32 +217,58 @@ th { color: var(--ink-muted); font-weight: 700; }
       }).then(function (docs) {
         list.forEach(function (it, i) { it.doc = withShared(docs[i], it.name); it.title = it.doc.params.title; data.items[it.name] = it; });
         units.forEach(function (u) { u.title = data.items[u.items[0].name].title; });
-        var wfs = {}, ths = {};
-        list.forEach(function (it) { wfs[it.doc.workflow] = true; ths[it.doc.theme] = true; });
-        return Promise.all([
-          Promise.all(Object.keys(wfs).map(function (w) { return yaml(CONTENT + 'workflows/' + w + '.yaml').then(function (d) { data.workflows[w] = d; }); })),
-          Promise.all(Object.keys(ths).map(function (t) { return ThemeConstants.load(CONTENT + 'themes/' + t + '.yaml').then(function (d) { data.themes[t] = d; }); }))
-        ]).then(function () { return list; });
       });
-    }).then(function (list) {
-      progress(.1, '加载组件');
-      var names = [];
-      list.forEach(function (it) { LectureEngine.componentsOf(data.workflows[it.doc.workflow], it.doc).forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); }); });
+    });
+  }
+
+  function workflow(name) {
+    if (data.workflows[name]) return Promise.resolve();
+    return yaml(CONTENT + 'workflows/' + name + '.yaml').then(function (d) { data.workflows[name] = d; });
+  }
+  function theme(name) {
+    if (data.themes[name]) return Promise.resolve();
+    return ThemeConstants.load(CONTENT + 'themes/' + name + '.yaml').then(function (d) { data.themes[name] = d; });
+  }
+
+  // Everything one item needs, once: its workflow and theme, its
+  // components loaded and preloaded (about half the bar), then what its
+  // engine prepares from its inputs.
+  function prepareItem(name, progress) {
+    var tell = progress || function () {};
+    if (ready[name]) { ready[name].then(function () { tell(1); }, function () {}); return ready[name]; }
+    var it = data.items[name], doc = it.doc;
+    var p = Promise.all([workflow(doc.workflow), theme(doc.theme)]).then(function () {
+      tell(.05, '加载组件');
+      var names = LectureEngine.componentsOf(data.workflows[doc.workflow], doc);
       return LessonComponents.load(names).then(function (loaded) {
-        data.components = loaded;
-        return LessonComponents.preload(names, share(progress, .1, .75));
-      }).then(function () { return list; });
-    }).then(function (list) {
+        loaded.forEach(function (n) { if (data.components.indexOf(n) < 0) data.components.push(n); });
+        return LessonComponents.preload(names, share(tell, .05, .5));
+      });
+    }).then(function () {
+      tell(.5, '准备题目要用的录音');
+      return engineFor(name, null).prepare(share(tell, .5, 1));
+    });
+    ready[name] = p;
+    p.catch(function () { if (ready[name] === p) delete ready[name]; });
+    return p;
+  }
+
+  // The item after this one in the book, prepared while the child is
+  // busy with this one; a failure is left for when it is picked.
+  function prepareAhead(name) {
+    clearTimeout(aheadTimer);
+    var all = data.book.items, i = -1;
+    all.forEach(function (b, k) { if (b.name === name) i = k; });
+    var next = i >= 0 ? all[i + 1] : null;
+    if (!next || ready[next.name]) return;
+    aheadTimer = setTimeout(function () { prepareItem(next.name).catch(function () {}); }, AHEAD_MS);
+  }
+
+  PlayerLoading.need(function (progress) {
+    progress(0, '读书本和题目');
+    return readBook().then(function () {
       currentName = data.items[OPEN] ? OPEN : data.book.items[0].name;
-      progress(.75, '准备题目要用的录音');
-      var rest = share(progress, .75, 1), parts = list.map(function () { return 0; });
-      return Promise.all(list.map(function (it, i) {
-        return engineFor(it.name, null).prepare(function (f, text) {
-          if (f === null || f === undefined) { rest(null, text); return; }
-          parts[i] = f / list.length;
-          rest(parts.reduce(function (a, b) { return a + b; }, 0), text);
-        });
-      }));
+      return prepareItem(currentName, share(progress, .1, 1));
     });
   });
   PlayerLoading.onStart(function () { renderItems(); renderLoaded(); run(currentName); });
@@ -273,7 +307,7 @@ th { color: var(--ink-muted); font-weight: 700; }
       tb.appendChild(tr);
     });
   }
-  // Every component on the page by its category, each with the
+  // Every component loaded so far by its category, each with the
   // components it needs.
   function renderLoaded() {
     var box = document.getElementById('loaded'), by = {};
@@ -293,7 +327,7 @@ th { color: var(--ink-muted); font-weight: 700; }
     function button(box, name, text) {
       var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn';
       btn.textContent = text;
-      btn.addEventListener('click', function () { openDrawer(false); run(name); });
+      btn.addEventListener('click', function () { openDrawer(false); window.lxRun(name); });
       box.appendChild(btn);
     }
     var book = document.getElementById('book-items'), ex = document.getElementById('examples');
@@ -334,6 +368,7 @@ th { color: var(--ink-muted); font-weight: 700; }
     });
   }
 
+  // Puts a prepared item on stage.
   function run(name) {
     currentName = name;
     if (engine) engine.destroy();
@@ -342,6 +377,7 @@ th { color: var(--ink-muted); font-weight: 700; }
     document.getElementById('now-book').textContent = it.example ? '示例题，不在书里' : data.book.title;
     renderBinds(wf, item);
     renderRecord();
+    renderLoaded();
     var stage = document.getElementById('stage');
     stage.innerHTML = '';
     engine = engineFor(name, stage);
@@ -352,8 +388,17 @@ th { color: var(--ink-muted); font-weight: 700; }
     if (engine.problems.length) { stage.innerHTML = '<div class="lx-curtain">题目文件对不上流程：' + engine.problems.join('；') + '</div>'; return; }
     engine.start();
     showScreen();
+    if (!it.example) prepareAhead(name);
   }
-  window.lxRun = function (name) { if (data.items[name]) run(name); };
+  // Opens an item once it is prepared; of several picked in a row, only
+  // the last opens. The promise settles when it is on stage.
+  window.lxRun = function (name) {
+    if (!data.items[name]) return Promise.resolve();
+    wanted = name;
+    return PlayerLoading.cover(function (progress) { return prepareItem(name, progress); }).then(function () {
+      if (wanted === name) run(name);
+    });
+  };
   // Plays the child or the parent from now on, starting the item again.
   window.lxRole = function (r) {
     role = r === 'parent' ? 'parent' : 'child';

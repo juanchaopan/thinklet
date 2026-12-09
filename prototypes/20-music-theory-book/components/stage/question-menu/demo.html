@@ -5,7 +5,7 @@
 <main class="wrap">
   <span class="tagline">组件原型 · 讲题控件 · 建在 stage-glass 上</span>
   <h1>换题 <code>question-menu</code></h1>
-  <p class="lede">讲题顶上的玻璃按钮，一个列表图标加一个小箭头。孩子按它，掉下这本书的题目列表，按单元分组：每组先是圈起来的单元号和单元名称，下面是这个单元的讲题和练习 1、练习 2……；还没有练习的单元写着“练习还没做”。当前这道题标亮。选另一道题就发出 <code>questions.pick</code>，由播放器换题；点列表外面或按 Esc 收起，讲题往下走到别的幕时不收。列表朝屏幕上有空的一边展开：按钮在右半边时贴着按钮的右边，否则贴着左边，而且不出屏幕；下面放不下所有单元时列表自己滚动，打开时当前这道题的单元在眼前。</p>
+  <p class="lede">讲题和练习顶上的圆形玻璃按钮，一个列表图标。孩子按它，整个屏幕盖上一层，舞台暗下去，中间一块玻璃面板列出这本书的题目，一个单元一行：圈起来的单元号、单元名称、有几道练习。只有当前这道题的单元是展开的，下面是这个单元的讲题和练习 1、练习 2……，当前这道题标成紫色；还没有练习的单元写着“练习还没做”。点别的单元，它展开，原来展开的收起，列表一直不长；再点展开的单元，它收起。选另一道题就发出 <code>questions.pick</code>，由播放器换题，浮层收起；点右上角的关上、点暗下去的舞台或按 Esc 也收起，讲题往下走到别的幕时不收。</p>
 
   <div id="demo"></div>
 
@@ -16,9 +16,9 @@
       <tr><th>能力接口</th><td>题目 <code>questions</code></td></tr>
       <tr><th>指令</th><td><code>questions.set {units, current}</code>：换单元列表或当前题</td></tr>
       <tr><th>事件</th><td><code>questions.pick {id}</code>：孩子选了另一道题</td></tr>
-      <tr><th>状态</th><td><code>{current, open}</code>：重画以后列表开着的还开着</td></tr>
+      <tr><th>状态</th><td><code>{current, open}</code>：重画以后开着的浮层还开着</td></tr>
     </table>
-    <p class="note">整本书只有一道题时按钮按不了。列表挂在按钮下面，是组件自己的一部分；它盖住舞台上的哪些东西，由排法里区域的先后决定：换题所在的区域写在谁后面，就盖在谁上面。列表是一边讲一边读的，铺两层玻璃，背后的东西几乎透不出来。玻璃、弹出列表、单元号圈和图标来自 <code>stage-glass</code> 组件（它的 <code>component.json</code> 在 <code>needs</code> 里写着），按下的声音也是。颜色都取自主题常量，这一页用的是 <code>content/themes/etude.yaml</code>。</p>
+    <p class="note">整本书只有一道题时按钮按不了。浮层固定在屏幕上，不管按钮在哪里，都盖住整个舞台。不出滚动条：单元多到面板放不下时，列表在面板里跟着手指、鼠标拖动或滚轮滑动，有单元在外面的一头淡出；展开一个单元，或用键盘走到一道题，列表自己滑过去让它露出来；拖动不会按下拖动开始时的那一行。浮层铺两层玻璃，背后的东西几乎透不出来。进来时舞台淡暗、面板稍稍升起，出去时反过来；系统设置了“减少动态效果”时直接出现、直接消失，单元直接展开。玻璃、单元号圈和图标来自 <code>stage-glass</code> 组件（它的 <code>component.json</code> 在 <code>needs</code> 里写着），按下的声音也是。颜色都取自主题常量，这一页用的是 <code>content/themes/etude.yaml</code>。</p>
   </section>
 </main>
 
@@ -36,17 +36,17 @@
     return { no: String(no), title: title, items: items };
   }
   var BOOK = [unit(1, '判断拍号', 3), unit(2, '数音程', 3), unit(3, '写出音阶', 0)];
-  var TITLES = ['判断拍号', '数音程', '写出音阶', '补上休止符', '移调', '认装饰音', '找出和弦', '写出终止式', '认乐器', '读术语', '改写节拍', '旋律填空'];
+  var TITLES = ['判断拍号', '改写拍号', '拍和音值', '音值组合', '休止符', 'C 谱号', '等音', '移调乐器', '谱号和八度', '调号', '旋律的调', '补全音阶', '小调和谱号', '半音阶', '音级名称', '音程名称', '写出音程', '终止式的和弦', '终止式名称', '和弦转位', '术语', '装饰音', '乐器', '读谱例'];
   var LONG = TITLES.map(function (t, i) { return unit(i + 1, t, 3); });
 
   ControlsDemo.start({
     id: 'question-menu',
     place: 'top',
     input: { units: BOOK, current: 'u1' },
-    note: '在舞台上按它，展开按单元分组的题目列表，再选一道题。',
+    note: '在舞台上按它，打开全屏的浮层，展开别的单元，再选一道题。',
     commands: [
       { key: 'second', label: '当前题换成第 2 单元的练习 1', code: "questions.set {current: 'u2-1'}", run: function (c) { c.call('questions.set', { current: 'u2-1' }); } },
-      { key: 'long', label: '换成 12 个单元的书', code: 'questions.set {units, current}', run: function (c) { c.call('questions.set', { units: LONG, current: 'u9-2' }); } },
+      { key: 'long', label: '换成 24 个单元的书', code: 'questions.set {units, current}', run: function (c) { c.call('questions.set', { units: LONG, current: 'u20-2' }); } },
       { key: 'single', label: '只有一道题（按不了）', code: 'questions.set {units, current}', run: function (c) { c.call('questions.set', { units: [unit(1, '判断拍号', 0)], current: 'u1' }); } },
       { key: 'again', label: '从头再来', code: 'questions.set {units, current}', run: function (c) { c.call('questions.set', { units: BOOK, current: 'u1' }); } }
     ]

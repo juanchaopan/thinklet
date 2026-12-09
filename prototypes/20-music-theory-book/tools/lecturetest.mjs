@@ -7,11 +7,14 @@
 // (the score library and the fonts among them, or the list the item's
 // script gives), and nothing came from another site; the question was
 // read first with its text folded under the title; the question menu
-// lists the book unit by unit (each unit's heading, its lecture and its
-// practices, or the line that its practices are not done yet), marks the
-// current question, opens over what lies under it (every row, scrolled
-// into the list's view, can be touched), stays open while the stage
-// replays the scene, and closes on Esc; going back and tapping a
+// opens a layer over the whole screen with its panel inside the screen,
+// lists the book unit by unit (each unit's heading with how many
+// practices it has, its lecture and its practices, or the line that its
+// practices are not done yet), has only the current question's unit
+// unfolded and the current question marked, every question of the
+// unfolded unit can be touched once the list has slid it into view,
+// unfolding another unit folds the first, it stays open while the stage
+// replays the scene, and it closes on Esc; going back and tapping a
 // conclusion replayed an earlier scene, and the tapped conclusion is the
 // blank again there; while the child is asked in a scene not answered
 // before, 下一幕 and the later segments cannot be pressed but going back
@@ -58,7 +61,7 @@ mkdirSync(out, { recursive: true });
 const HEIGHT = Number(h) || (Number(width) < 600 ? 844 : 900);
 
 const NEXT = '[data-ctl="next"] button', PREV = '[data-ctl="prev"] button', REPLAY = '[data-ctl="replay"] button';
-const MENU = '[data-ctl="menu"] .st-qm-btn';
+const MENU = '[data-ctl="menu"] .st-qm-btn', LAYER = '[data-ctl="menu"] .st-qm-layer';
 // What every lecture with a score loads; a script whose question has no
 // score gives its own list (`needs`).
 const NEEDED = ['sound', 'piano', 'stage-glass', 'abcjs', 'font-cormorant-garamond'];
@@ -160,42 +163,51 @@ const held = (page) => page.evaluate(() => { const b = window.lxEngine.inst.boar
 const blankOf = (page) => page.evaluate(() => { const b = window.lxEngine.inst.board; return b && b.c ? b.c.pending : null; });
 
 // What the open question menu shows, against what its units say it
-// should: per unit its heading, its rows and whether it says its
-// practices are not done yet; the marked row; the rows whose centre,
-// once the row is scrolled into the list's view, is covered by
-// something else; the controls the list lies over.
+// should: per unit its heading, its questions and whether it says its
+// practices are not done yet; the units unfolded and the current
+// question's unit; the marked question; the questions of the unfolded
+// unit whose centre, once the list has slid them into view, is covered by
+// something else; whether the layer covers the screen and the panel lies
+// inside it.
 const menuLook = (page) => page.evaluate(() => {
-  const m = window.lxEngine.inst.menu, pop = document.querySelector('[data-ctl="menu"] .st-qm-pop');
-  if (!pop || pop.hidden) return { open: false };
-  const groups = [...pop.querySelectorAll('.st-qm-unit')].map((g) => ({
-    head: ((g.querySelector('.st-qm-head') || {}).textContent || '').trim(),
-    rows: [...g.querySelectorAll('.st-row')].map((r) => r.textContent.trim()),
+  const m = window.lxEngine.inst.menu, layer = document.querySelector('[data-ctl="menu"] .st-qm-layer');
+  if (!layer || layer.hidden) return { open: false };
+  const units = [...layer.querySelectorAll('.st-qm-unit')];
+  const groups = units.map((g) => ({
+    head: g.querySelector('.st-qm-head').textContent.trim(),
+    rows: [...g.querySelectorAll('.st-qm-item')].map((r) => r.textContent.trim()),
     none: !!g.querySelector('.st-qm-none')
   }));
   const want = m.st.units.map((u) => {
     let k = 0;
     const rows = u.items.map((q) => (q.kind === 'practice' ? '练习 ' + ++k : '讲题'));
-    return { head: String(u.no) + u.title, rows, none: !k };
+    return { head: String(u.no) + u.title + (k ? k + ' 道练习' : ''), rows, none: !k };
   });
-  const rows = [...pop.querySelectorAll('.st-row')], kept = pop.scrollTop;
+  const unfolded = units.map((g, i) => (g.classList.contains('st-qm-open') ? i : -1)).filter((i) => i >= 0);
+  const here = m.st.units.findIndex((u) => u.items.some((q) => String(q.id) === String(m.st.current)));
+  const rows = unfolded.length ? [...units[unfolded[0]].querySelectorAll('.st-qm-item')] : [];
   const covered = rows.filter((row) => {
-    pop.scrollTop = Math.max(0, row.offsetTop - (pop.clientHeight - row.offsetHeight) / 2);
+    m.bring(row, false);
     const b = row.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
     return !hit || !row.contains(hit);
   }).map((row) => row.getAttribute('aria-label'));
-  pop.scrollTop = kept;
-  const p = pop.getBoundingClientRect();
-  const under = [...document.querySelectorAll('.lx-slot')].filter((s) => { const b = s.getBoundingClientRect(); return b.width && !(b.right < p.left || b.left > p.right || b.bottom < p.top || b.top > p.bottom) && s.getAttribute('data-ctl') !== 'menu'; }).map((s) => s.getAttribute('data-ctl'));
-  const marked = pop.querySelector('[aria-current="true"]');
-  return { open: true, groups, want, rows: rows.length, marked: marked ? marked.getAttribute('data-id') : null, current: String(m.st.current), covered, under };
+  const shade = layer.querySelector('.st-qm-shade').getBoundingClientRect(), panel = layer.querySelector('.st-qm-panel').getBoundingClientRect();
+  const marked = layer.querySelector('[aria-current="true"]');
+  return {
+    open: true, groups, want, unfolded, here, rows: rows.length, covered,
+    marked: marked ? marked.getAttribute('data-id') : null, current: String(m.st.current),
+    covers: shade.left <= 0 && shade.top <= 0 && shade.right >= innerWidth && shade.bottom >= innerHeight,
+    inside: panel.left >= 0 && panel.top >= 0 && panel.right <= innerWidth && panel.bottom <= innerHeight
+  };
 });
 
-// Opens the question menu and checks what it lists and that it lies over
-// the stage; then has the stage replay the scene while the list is open,
-// checks it is still open, closes it with Esc and waits until the
-// replayed scene is over again. A book with one item leaves the menu
-// unpressable, so its unit is given a stand-in practice for the check and
-// the menu its own units back after.
+// Opens the question menu and checks what it lists, that it covers the
+// stage and that unfolding another unit folds the first; then has the
+// stage replay the scene while the layer is open, checks it is still
+// open, closes it with Esc and waits until the replayed scene is over
+// again. A book with one item leaves the menu unpressable, so its unit is
+// given a stand-in practice for the check and the menu its own units
+// back after.
 async function menuOnTop(page) {
   const bad = [];
   const own = await page.evaluate(() => {
@@ -205,13 +217,26 @@ async function menuOnTop(page) {
     return s;
   });
   await page.click(MENU);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(500);
   const r = await menuLook(page);
-  if (!r.open) bad.push('the question menu list did not open');
+  if (!r.open) bad.push('the question menu did not open');
   else {
     if (JSON.stringify(r.groups) !== JSON.stringify(r.want)) bad.push(`question menu shows ${JSON.stringify(r.groups)}, its units say ${JSON.stringify(r.want)}`);
     if (r.marked !== r.current) bad.push(`question menu marks ${r.marked}, the current question is ${r.current}`);
-    if (r.covered.length) bad.push('question menu rows covered: ' + r.covered.join(', '));
+    if (JSON.stringify(r.unfolded) !== JSON.stringify([r.here])) bad.push(`question menu opens with units ${JSON.stringify(r.unfolded)} unfolded, not only the current one ${r.here}`);
+    if (r.covered.length) bad.push('question menu questions covered: ' + r.covered.join(', '));
+    if (!r.covers) bad.push('the question menu does not cover the whole screen');
+    if (!r.inside) bad.push('the question menu panel is not inside the screen');
+    const other = r.here === 0 ? 1 : 0;
+    if (r.groups.length > 1) {
+      await page.evaluate((i) => { const m = window.lxEngine.inst.menu; m.bring(m.units()[i], false); }, other);
+      await page.waitForTimeout(300);
+      await page.click(`${LAYER} .st-qm-head >> nth=${other}`);
+      await page.waitForTimeout(700);
+      const u = await menuLook(page);
+      if (JSON.stringify(u.unfolded) !== JSON.stringify([other])) bad.push(`tapping unit ${other} leaves units ${JSON.stringify(u.unfolded)} unfolded`);
+      if (u.covered.length) bad.push('questions of the unit unfolded by a tap covered: ' + u.covered.join(', '));
+    }
     const before = await page.evaluate(() => window.lxTrace.filter((x) => x.kind === 'scene').length);
     await page.evaluate(() => { const E = window.lxEngine; E.go(E.cursor.g, 'back'); });
     await page.waitForTimeout(800);
@@ -219,11 +244,11 @@ async function menuOnTop(page) {
     if (!replayed) bad.push('the scene was not replayed for the question menu check');
     else if (!(await menuLook(page)).open) bad.push('the question menu closed as the stage replayed the scene');
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
-    if (!(await page.$eval('[data-ctl="menu"] .st-qm-pop', (p) => p.hidden))) bad.push('Esc did not close the question menu');
+    await page.waitForTimeout(500);
+    if (!(await page.$eval(LAYER, (p) => p.hidden))) bad.push('Esc did not close the question menu');
     try { await page.waitForSelector(NEXT + '.st-ready', { timeout: 90000 }); } catch { bad.push('the replayed scene did not end'); }
     await page.waitForTimeout(400);
-    console.log(`  menu: ${r.groups.length} units, ${r.rows} rows, open over ${r.under.join(', ') || 'nothing'}; ${r.covered.length} covered; ${replayed ? 'open through a replay' : 'no replay'}`);
+    console.log(`  menu: ${r.groups.length} units, ${r.rows} questions in the current unit, ${r.covered.length} covered; ${replayed ? 'open through a replay' : 'no replay'}`);
   }
   await page.evaluate((s) => window.lxEngine.inst.menu.call('questions.set', s), own);
   return bad;
