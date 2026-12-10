@@ -19,7 +19,8 @@ export const gradeAndSubject = (book) => `${gradeRange(book)} · ${book.subject}
 
 const SMALL_CHECK = `<svg class="size-4" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.6 3.4L15.5 6.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-const PLUS = `<svg class="size-4" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+/** A plus drawn with round ends, 16 px. */
+export const PLUS = `<svg class="size-4" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
 
 /** "✓ 已获取", shown where a book the family has would offer 获取. */
 export const acquiredMark = (cls = 'text-sm') =>
@@ -64,10 +65,9 @@ export const dashedPlus = `<span class="flex size-8 shrink-0 items-center justif
 export const assignLabel = (book) => `管理谁能读《${book.title}》`;
 
 /**
- * The button that opens the assign dialog, on a library card and on the book
- * page: the avatars of the children who have the book, or the dashed plus
- * while nobody has it. Either way the target is 44 px high; on a card it sits
- * above the card's link.
+ * The button that opens the assign dialog on a library card: the avatars of
+ * the children who have the book, or the dashed plus while nobody has it.
+ * Either way the target is 44 px high, and it sits above the card's link.
  */
 export const assignButton = (book) =>
   `<button type="button" aria-label="${assignLabel(book)}" class="relative z-[1] inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-1 transition duration-100 hover:bg-canvas active:scale-[0.97] sm:px-1.5">${
@@ -146,12 +146,12 @@ export const bookGrid = (cards) => `
   <div class="grid grid-cols-2 gap-3 @xl:grid-cols-3 @xl:gap-4 @4xl:grid-cols-4">${cards.join('')}</div>
 </div>`;
 
-// Each child is one row, the whole row being the target. A chosen child's
-// row is tinted and ends in the violet tick, like the chosen entry of a menu.
-// A retired book cannot go to anyone new, so the rows of children who do not
-// have it are faded and cannot be pressed; those who have it can still be
-// taken off.
-const childRow = (child, chosen, disabled) => `
+/**
+ * One child in a list of children to tick, the whole row being the target.
+ * A chosen child's row is tinted and ends in the violet tick, like the chosen
+ * entry of a menu. A row that cannot be pressed is faded.
+ */
+export const childChoice = (child, chosen, disabled = false) => `
 <li>
   <button type="button" role="checkbox" aria-checked="${chosen}"${disabled ? ' disabled' : ''} class="flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left ${
     disabled ? 'cursor-not-allowed opacity-45' : chosen ? 'bg-tint' : 'hover:bg-canvas'
@@ -165,16 +165,18 @@ const childRow = (child, chosen, disabled) => `
 const sameChildren = (a, b) => a.length === b.length && a.every((i) => b.includes(i));
 
 /**
- * Choosing which children may read a book. `chosen` holds the children ticked
- * so far, starting from those who have the book. 确定 appears only once the
- * choice differs from what it was when the dialog opened; until then 取消 is
- * the one way out.
+ * Choosing which children may read a book, from a library card. `chosen`
+ * holds the children ticked so far, starting from those who have the book.
+ * 确定 appears only once the choice differs from what it was when the dialog
+ * opened; until then 取消 is the one way out. A retired book cannot go to
+ * anyone new, so the rows of children who do not have it are faded; those
+ * who have it can still be taken off.
  */
 export const assignDialog = (book, chosen = book.assigned) =>
   dialog({
     title: `谁能读《${book.title}》`,
     wide: true,
-    body: `<ul class="mt-4 flex flex-col gap-1">${CHILDREN.map((c, i) => childRow(c, chosen.includes(i), book.retired && !book.assigned.includes(i))).join('')}</ul>
+    body: `<ul class="mt-4 flex flex-col gap-1">${CHILDREN.map((c, i) => childChoice(c, chosen.includes(i), book.retired && !book.assigned.includes(i))).join('')}</ul>
     ${book.retired ? '<p class="mt-3 px-3 text-sm text-ink-muted">下架的书不能再分派</p>' : ''}`,
     actions: sameChildren(chosen, book.assigned) ? btnSecondary('取消') : `${btnSecondary('取消')}${btnPrimary('确定')}`,
   });

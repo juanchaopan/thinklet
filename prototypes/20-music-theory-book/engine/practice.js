@@ -42,15 +42,16 @@
    that part: while a round runs it joins the round; after a round's
    marks a new round begins, of that part and the parts not right (every
    part when all are right), every page of it blank. Closing the card
-   (card.close) leaves the stage as it stands.
+   (card.close) never changes anything: the stage stays exactly as it
+   was behind the card.
 
    Opening. A practice never handed in opens on its first page. One with
-   a record opens on the first page of a round with the part card over
-   it, also when it has one part; closing the card goes on with that
-   round, whose first page is the first part not right (the first part
-   when all are). The shell may open a practice at a part directly
-   (opts.part, the part's index): the card is skipped, and that part is
-   on stage, joining the round.
+   a record opens with the part card over the first page of a round,
+   also when it has one part: the page of the first part not right (the
+   first part when all are), blank and answerable, so closing the card
+   leaves the child there. The shell may open a practice at a part
+   directly (opts.part, the part's index): the card is skipped, and that
+   part is on stage, joining the round.
 
    The round's end. Once every change of the round is recorded, the pages
    handed in this round show their marks as each comes on stage:
@@ -108,7 +109,7 @@ var PracticeEngine = (function () {
 
   function Engine(opts) {
     this.given = {}; this.sent = {}; this.heard = {}; this.todo = {}; this.state = 'open'; this.shown = false; this.revealed = false;
-    this.choosing = false; this.waitingBook = null; this.hush = false; this.wipe = false;
+    this.waitingBook = null; this.hush = false; this.wipe = false;
     Base.call(this, opts);
     var parts = (opts.record && opts.record.parts) || {}, self = this;
     this.record = {};
@@ -354,9 +355,9 @@ var PracticeEngine = (function () {
     this.sent = {}; this.state = 'open';
     this.trace('act', '这一轮要做：' + open.map(function (i) { return self.segments[i].label; }).join('、'));
   };
-  // Opens on the first page of a round: at the part the shell asked for,
-  // else at the round's first page with the part card over it when the
-  // practice has a record.
+  // Opens on the first page of a round, blank and answerable: at the part
+  // the shell asked for, else at the round's first page, with the part
+  // card over it when the practice has a record.
   Engine.prototype.begin = function () {
     var at = this.opts.part, start = typeof at === 'number' && at >= 0 && at < this.segments.length ? at : null;
     this.began = performance.now();
@@ -370,8 +371,7 @@ var PracticeEngine = (function () {
     }
     this.go(this.firstPage(), 'start');
     if (!this.handed) return;
-    this.choosing = true;
-    this.trace('nav', '做过的练习：先看小题卡');
+    this.trace('nav', '做过的练习：先看小题卡，后面是 ' + this.segments[this.plan[this.cursor.g].segment].label);
     this.card('parts');
   };
   // A part tapped on the part card. While a round runs it joins it;
@@ -379,7 +379,6 @@ var PracticeEngine = (function () {
   Engine.prototype.restart = function (i) {
     if (this.role !== 'child' || !(i >= 0 && i < this.segments.length)) return;
     var fresh = this.state === 'handed';
-    this.choosing = false;
     this.trace('nav', '在小题卡上点了 ' + this.segments[i].label);
     if (fresh) {
       this.round();
@@ -391,15 +390,12 @@ var PracticeEngine = (function () {
     this.go(this.firstOfSegment(i), 'jump');
     this.wipe = false;
   };
-  // The card closed without a pick: the stage stays as it is.
+  // The card closed without a pick: nothing changes, the stage stays as
+  // it was behind it. A card saying the network is down then stays away
+  // until the submit control asks for it.
   Engine.prototype.closed = function () {
-    if (this.choosing) {
-      this.choosing = false;
-      this.trace('nav', '收起小题卡，做 ' + this.segments[this.plan[this.cursor.g].segment].label);
-      return;
-    }
-    if (this.state === 'waiting') { this.hush = true; this.trace('nav', '收起断网的提示'); return; }
-    this.trace('nav', '收起小题卡，看交了的小题');
+    if (this.state === 'waiting') this.hush = true;
+    this.trace('nav', '收起小题卡，留在 ' + this.segments[this.plan[this.cursor.g].segment].label);
   };
 
   /* ---------- handing in ---------- */

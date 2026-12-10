@@ -1,17 +1,18 @@
 import { partStates } from './book-contents.mjs';
 import { CHECK, CLOSE, dialog } from './ui.mjs';
 
-// A book's contents, 目录: every unit in the book's order as one card, headed
-// by its number and name, holding its items as tiles: 讲题, then 练习 1, 2, 3
-// and as many more as the unit has. Tiles sit two to a row on phones and four
-// from 640 px, and wrap onto further rows when a unit has more; from 1024 px
-// the heading stands to the left of them.
+// A book's contents: every unit in the book's order as one card, headed by
+// its number and name, holding its items as tiles: 讲题, then 练习 1, 2, 3
+// and as many more as the unit has. The list carries no visible heading; it
+// follows what stands above it on the page. Tiles sit two to a row on phones
+// and four from 640 px, and wrap onto further rows when a unit has more; from
+// 1024 px the unit's heading stands to the left of them.
 //
-// - With `records`, each tile is also a progress bar: its background fills in
-//   mint from the left as far as the child has come. A watched lecture is
-//   filled, an unwatched one empty; a practice fills by the parts done right
-//   over its parts and always shows that count at its right end. The child's
-//   own page and the parents' page with a child chosen draw it alike.
+// - With `records`, each tile is also a progress bar: it fills in deep green
+//   from the left as far as the child has come. A watched lecture is filled,
+//   an unwatched one empty; a practice fills by the parts done right over its
+//   parts and always shows that count at its right end. The child's own page
+//   and the parents' page with a child chosen draw it alike.
 // - Without, the tiles only name the items; on the parents' page they open
 //   the item in the player as a preview.
 // - `locked` tiles (a book the family does not have) are muted and lead
@@ -22,8 +23,8 @@ import { CHECK, CLOSE, dialog } from './ui.mjs';
 const press = 'transition duration-100 ease-[var(--ease-move)] active:scale-[0.97]';
 
 const SIZE = {
-  child: { tile: 'min-h-14 text-lg', count: 'text-base', heading: 'text-xl', title: 'text-2xl' },
-  parent: { tile: 'min-h-12 text-base', count: 'text-sm', heading: 'text-lg', title: 'text-xl' },
+  child: { tile: 'min-h-14 text-lg', count: 'text-base', heading: 'text-xl' },
+  parent: { tile: 'min-h-12 text-base', count: 'text-sm', heading: 'text-lg' },
 };
 
 /** How far a child has come in an item: the share to fill, the count to show and what screen readers hear. */
@@ -36,14 +37,19 @@ const progressOf = (entry, record) => {
   return { share: right / total, count: `${right}/${total}`, spoken: `，做出来 ${right} 题，共 ${total} 题` };
 };
 
+/** A tile's label and count, laid out the same on the plain tile and on its fill. */
+const tileText = (label, count, countSize, countColour) =>
+  `<span class="min-w-0 truncate">${label}</span>${count ? `<span class="font-bold tabular-nums ${countSize} ${countColour}">${count}</span>` : ''}`;
+
 /**
- * The fill behind a tile's text. A part-way fill ends in a slightly darker
- * edge, so the share reads even where the mint is light; a full one fills the
- * tile to its rounded corners.
+ * The fill: a deep green copy of the tile's face in white type, laid exactly
+ * over it and cut off at the share done. Wherever the fill reaches, the text
+ * is white on green (mint-ink, 5.4:1); beyond it, the plain tile shows ink on
+ * white. A full fill covers the tile to its rounded corners.
  */
-const fill = (share) =>
+const fill = (share, label, count, s) =>
   share
-    ? `<span aria-hidden="true" class="absolute inset-y-0 left-0 bg-mint ${share < 1 ? 'border-r-2 border-mint-ink/30' : ''}" style="width:${(share * 100).toFixed(1)}%"></span>`
+    ? `<span aria-hidden="true" class="absolute inset-0 flex items-center justify-between gap-2 bg-mint-ink px-4 text-white" style="clip-path:inset(0 ${(100 - share * 100).toFixed(1)}% 0 0)">${tileText(label, count, s.count, 'text-white')}</span>`
     : '';
 
 const tile = (label, { size, locked, progress }) => {
@@ -51,13 +57,11 @@ const tile = (label, { size, locked, progress }) => {
   if (locked) {
     return `<li><span class="flex w-full items-center rounded-2xl bg-canvas px-4 font-bold text-ink-muted ${s.tile}">${label}</span></li>`;
   }
+  const count = progress?.count ?? '';
   const full = progress?.share === 1;
-  const count = progress?.count
-    ? `<span aria-hidden="true" class="relative font-bold tabular-nums ${s.count} ${full ? 'text-mint-ink' : 'text-ink-soft'}">${progress.count}</span>`
-    : '';
-  return `<li><a href="#" class="relative isolate flex w-full items-center justify-between gap-2 overflow-hidden rounded-2xl border px-4 text-left font-bold hover:bg-canvas ${
-    full ? 'border-mint-ink/25' : 'border-line'
-  } bg-surface ${s.tile} ${press}">${progress ? fill(progress.share) : ''}<span class="relative min-w-0 truncate">${label}</span>${count}${
+  return `<li><a href="#" class="relative isolate flex w-full items-center justify-between gap-2 overflow-hidden rounded-2xl border bg-surface px-4 text-left font-bold hover:bg-canvas ${
+    full ? 'border-mint-ink' : 'border-line'
+  } ${s.tile} ${press}">${tileText(label, count, s.count, 'text-ink-soft')}${progress ? fill(progress.share, label, count, s) : ''}${
     progress?.spoken ? `<span class="sr-only">${progress.spoken}</span>` : ''
   }</a></li>`;
 };
@@ -76,41 +80,45 @@ const unitCard = (unit, { size, locked, records }) => {
 };
 
 /**
- * The 目录 section. `records` holds one child's records in the book (see
- * PROGRESS) to draw that child's progress; `lead` stands above the heading,
- * `note` under it; `extra` places the section on its page.
+ * The contents section, named 目录 for screen readers only. `records` holds
+ * one child's records in the book (see PROGRESS) to draw that child's
+ * progress; `note` stands above the list; `extra` places the section on its
+ * page.
  */
-export const contentsSection = (units, { size = 'parent', records = null, locked = false, lead = '', note = '', extra = '' }) => `
-<section class="mx-auto w-full max-w-5xl ${extra}">
-  ${lead}
-  <h2 class="${SIZE[size].title} font-black">目录</h2>
-  ${note ? `<p class="mt-2 text-base text-ink-muted">${note}</p>` : ''}
-  <ol class="mt-4 flex flex-col gap-3">${units.map((u) => unitCard(u, { size, locked, records })).join('')}</ol>
+export const contentsSection = (units, { size = 'parent', records = null, locked = false, note = '', extra = '' }) => `
+<section aria-labelledby="contents-title" class="mx-auto w-full max-w-5xl ${extra}">
+  <h2 id="contents-title" class="sr-only">目录</h2>
+  ${note ? `<p class="mb-4 text-base text-ink-muted">${note}</p>` : ''}
+  <ol class="flex flex-col gap-3">${units.map((u) => unitCard(u, { size, locked, records })).join('')}</ol>
 </section>`;
 
 const CROSS = CLOSE.replace('stroke-width="1.8"', 'stroke-width="2.4"');
 
+// A part done right is the deep green of the progress fill with a tick, one
+// done wrong the deep red with a cross, both in white type (5.4:1 and above);
+// a part not done yet is plain.
 const PART_LOOK = {
-  right: { cls: 'bg-mint text-mint-ink', mark: CHECK, text: '做对了' },
-  wrong: { cls: 'bg-rose text-rose-ink', mark: CROSS, text: '做错了' },
-  none: { cls: 'border border-line-strong bg-surface text-ink', mark: '', text: '没做' },
+  right: { cls: 'bg-mint-ink text-white', mark: CHECK, spoken: '做对了' },
+  wrong: { cls: 'bg-rose-ink text-white', mark: CROSS, spoken: '做错了' },
+  none: { cls: 'border border-line-strong bg-surface text-ink', mark: '', spoken: '没做' },
 };
 
+// A chip shows its tag, and a tick or a cross once the part has been done;
+// screen readers hear the tag and how it went.
 const partChip = (tag, state) => {
   const look = PART_LOOK[state];
-  return `<li><a href="#" aria-label="${tag}，${look.text}" class="flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-2xl px-2 ${look.cls} ${press}">
-    <span class="text-xl font-black">${tag}</span>
-    <span class="inline-flex items-center gap-1 text-sm font-bold ${state === 'none' ? 'text-ink-muted' : ''}">${look.mark}${look.text}</span>
+  return `<li><a href="#" aria-label="${tag}，${look.spoken}" class="flex min-h-16 w-full items-center justify-center gap-1.5 rounded-2xl px-2 ${look.cls} ${press}">
+    ${look.mark}<span class="text-xl font-black">${tag}</span>
   </a></li>`;
 };
 
 /**
  * The result card of a practice done before, floating over the child's
- * contents page: the practice and its unit, then every part as a large chip
- * with its tag and how it went, three to a row. A practice of more than three
- * parts takes the wide card, four to a row from 640 px. A chip opens the
- * player at that part; a tap outside the card closes it, so it has no
- * buttons. A practice never done opens the player straight away instead.
+ * contents page: the practice and its unit, then every part as a large chip,
+ * three to a row. A practice of more than three parts takes the wide card,
+ * four to a row from 640 px. A chip opens the player at that part; a tap
+ * outside the card closes it, so it has no buttons. A practice never done
+ * opens the player straight away instead.
  */
 export const partsCard = (unit, index, record) => {
   const practice = unit.practices[index];

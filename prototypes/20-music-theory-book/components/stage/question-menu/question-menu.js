@@ -15,12 +15,16 @@
 
    A question may come with how far the child has got with it
    (`progress`), drawn as the book's contents page draws it: the button
-   is a progress bar, its background filling green from the left in
-   proportion to the parts right of all its parts, full when every part
-   is right; a practice also says "x/y" (parts right, all parts) at the
-   end of its button, also when full. A lecture watched to the end is
-   full green, with no numbers. A question without it has no bar and no
-   numbers. What the numbers mean is the player's; the menu only draws
+   is a progress bar, its background filling from the left with the
+   theme's solid, deep green for what the child got right (glass-right),
+   in proportion to the parts right of all its parts, full when every
+   part is right, so a question begun stands out at a glance; a
+   practice also says "x/y" (parts right, all parts) at the end of its
+   button, also when full. A lecture watched to the end is full green,
+   with no numbers. A question without it has no bar and no numbers. The
+   words stay in the glass's writing at full strength, which reads on
+   the green as well as on the glass (the theme keeps that at 4.5:1 or
+   more). What the numbers mean is the player's; the menu only draws
    them.
 
    Nothing scrolls: the panel is never taller than the screen, and when
@@ -86,10 +90,12 @@
     '.st-qm-item:hover{background:var(--st-glass-hi)}',
     '.st-qm-item:active{transform:scale(.96)}',
     '.st-qm-item:focus{outline:none}.st-qm-item:focus-visible{outline:2px solid var(--st-glow);outline-offset:2px}',
-    '.st-qm-fill{position:absolute;z-index:-1;top:0;bottom:0;left:0;background:color-mix(in srgb,var(--th-glass-right) 46%,transparent);box-shadow:inset -2px 0 0 color-mix(in srgb,var(--th-glass-right) 80%,transparent)}',
+    // A bar part-way has a light edge where the green stops, so how far
+    // it has got reads sharply.
+    '.st-qm-fill{position:absolute;z-index:-1;top:0;bottom:0;left:0;background:var(--th-glass-right);box-shadow:inset -2px 0 0 color-mix(in srgb,var(--th-glass-right-ink) 45%,transparent)}',
     '.st-qm-fill.st-qm-full{box-shadow:none}',
     '.st-qm-label{position:relative;white-space:nowrap}',
-    '.st-qm-mark{position:relative;flex:none;margin-right:-4px;font-size:13px;font-weight:800;color:var(--st-text);opacity:.82;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.02em}',
+    '.st-qm-mark{position:relative;flex:none;margin-right:-4px;font-size:13px;font-weight:800;color:var(--st-text);font-variant-numeric:lining-nums tabular-nums;letter-spacing:.02em}',
     // The question on stage: a violet ring, so its bar still reads.
     '.st-qm-item[aria-current="true"]{font-weight:800;box-shadow:inset 0 0 0 2px var(--st-glow),0 0 0 3px color-mix(in srgb,var(--th-glass-accent) 26%,transparent),0 10px 22px -10px var(--st-btn)}',
     '.st-qm-none{display:flex;align-items:center;min-height:44px;font-size:14px;color:var(--st-soft)}',

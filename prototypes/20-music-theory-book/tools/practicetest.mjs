@@ -7,6 +7,15 @@
 // handed in: right (every point right), wrong (something answered, not
 // all right) or none (handed in blank).
 //
+// The part card, wherever it shows: headed with the practice's number
+// and title, a chip per part in order, each with no words but its tag,
+// a sign for right (a tick) and wrong (a cross) and none for a part not
+// done, its state in its accessible name ("(a)，做对了"), the writing on
+// a right or wrong chip at 4.5:1 or more against its fill, and no other
+// button. Closing it (a tap outside or Esc) never changes anything: the
+// same page stays on stage as it was, with the same answers, the same
+// buttons and the same part switch, and no other page comes.
+//
 // The first round: a practice never handed in opens on its first page,
 // with no card. A note tapped on a score does not sound. The child
 // answers the points as planned (the first right, the second wrong, the
@@ -16,14 +25,13 @@
 // is locked and the next page comes by itself, its part with a dot, the
 // part's state is recorded at once but nothing shows it. The first page,
 // seen again, is kept, locked and reads 已提交. Once every page is handed
-// in, the pages are marked, the part card comes up headed with the
-// practice's number and title, a chip per part with its state by the
-// record, the record and the book's progress (parts right) follow, the
-// part switch marks each part handed in right or wrong and ticks the
-// others right, and the calm chord (or the arpeggio) sounds. A tap
-// outside the card closes it: a right answer is marked right, a wrong
-// one wrong with the right one shown, a missing one shows the right one;
-// 看成绩 brings the card back, and Esc closes it.
+// in, the pages are marked, the part card comes up with each part's
+// state by the record, the record and the book's progress (parts right)
+// follow, the part switch marks each part handed in right or wrong and
+// ticks the others right, and the calm chord (or the arpeggio) sounds.
+// Closed, the card leaves the marks: a right answer is marked right, a
+// wrong one wrong with the right one shown, a missing one shows the
+// right one; 看成绩 brings the card back, and Esc closes it.
 //
 // The second round, from the card: a tap on a part right before (else
 // the first part) starts a new round, that part blank and open, of that
@@ -31,16 +39,18 @@
 // the sound muted, the round's other parts are answered right; the
 // network goes down before its last pages: they lock, the flow goes on
 // and the record waits; the round's end shows that the network is down
-// (再试一次 does not help while it is); a tap outside closes it, 看成绩
-// brings it back, and once the network is back the hand-ins go by
-// themselves and the marks and the card come. A third round, opened
-// again while a part is still not right, shows the card first; a tap
-// outside lands on the first part not right, and the round makes every
-// part right, with the arpeggio. Opened with every part right, the card
-// shows them all right; a tap on a part opens it blank, and the round
-// goes through every part from there, round to the start. Opened at a
-// part (as the contents page opens it), the card is skipped and that
-// part is on stage, blank and open.
+// (再试一次 does not help while it is); closing it changes nothing and
+// it does not come back by itself, 看成绩 brings it back, and once the
+// network is back the hand-ins go by themselves and the marks and the
+// card come. Opened again while a part is still not right, the card
+// shows first over the first part not right, blank and answerable;
+// closing the card leaves the child there, and the round from there
+// makes every part right, with the arpeggio. Opened with every part
+// right, the card is over the first part, blank; closed with Esc, the
+// child stays there; opened again, a tap on a part opens it blank, and
+// the round goes through every part from there, round to the start.
+// Opened at a part (as the contents page opens it), the card is skipped
+// and that part is on stage, blank and open.
 //
 // As a parent: the title shows 预览, there is no card, the answers are
 // locked, 看答案 shows every right answer, the book carries no progress
@@ -72,8 +82,15 @@ const CARD = '[data-ctl="card"] .st-pc', SOUND = '[data-ctl="sound"] button', SE
 const CHIP = `${CARD} .st-pc-chip`;
 const NOTE = '[data-ctl="material"] .abcjs-note, [data-ctl="extract"] .abcjs-note';
 const WAIT = 800, SLIDE = 600, CHIPS = 900;
+// The least contrast of writing on a coloured fill.
+const LEAST_CONTRAST = 4.5;
 // Text compared without its spacing, which is drawn by margins.
 const bare = (t) => String(t).replace(/\s+/g, '');
+// The contrast of two CSS colours, rgb() or rgba() as the browser gives
+// them.
+const rgb = (s) => (String(s).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+const contrast = (a, b) => { const x = lum(rgb(a)), y = lum(rgb(b)); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 
 const frame = (page) => page.evaluate(() => {
   const bad = [];
@@ -131,9 +148,11 @@ async function run(name) {
   let n = 0;
   // What the page shows: the part switch (each part's dot, tick and mark;
   // none while it is not shown), the part card (null while it is closed:
-  // its mode, heading, chips and words), the title's preview badge, the
-  // answer control, the submit button, the notes the piano was asked to
-  // play, the trace, the engine's state and the page on stage.
+  // its mode, heading, and each chip's tag, all its writing, state, sign,
+  // accessible name, and its writing's and fill's colours), the title's
+  // preview badge, the answer control, the submit button, the notes the
+  // piano was asked to play, the trace, the engine's state and the page
+  // on stage.
   const look = async () => ({
     ...(await page.evaluate(() => {
       const q = (s) => document.querySelector(s);
@@ -148,7 +167,10 @@ async function run(name) {
         card: !card || card.hidden ? null : {
           mode: card.getAttribute('data-mode'),
           head: card.querySelector('.st-pc-head').textContent,
-          chips: [...card.querySelectorAll('.st-pc-chip')].map((b) => ({ label: b.querySelector('.st-pc-label').textContent.trim(), state: b.getAttribute('data-state'), word: b.querySelector('.st-pc-state').textContent.trim() })),
+          chips: [...card.querySelectorAll('.st-pc-chip')].map((b) => {
+            const cs = getComputedStyle(b);
+            return { label: b.querySelector('.st-pc-label').textContent.trim(), text: b.textContent.trim(), state: b.getAttribute('data-state'), sign: !!b.querySelector('.st-pc-sign svg'), said: b.getAttribute('aria-label'), ink: cs.color, fill: cs.backgroundColor };
+          }),
           note: card.querySelector('.st-pc-note').textContent, buttons: card.querySelectorAll('.st-pc-panel button:not(.st-pc-chip):not(.st-pc-retry)').length
         },
         preview: !!badge && !badge.hidden && getComputedStyle(badge).display !== 'none',
@@ -199,10 +221,20 @@ async function run(name) {
     await page.evaluate(([x, p]) => window.lxRun(x, p === undefined ? undefined : { part: p }), [name, part]);
     await page.waitForTimeout(WAIT);
   };
-  // A tap on the shade around the card's panel.
-  const tapOutside = async () => {
-    await page.mouse.click(Math.round(Number(width) / 2), 4);
+  // Closes the card with a tap on the shade around its panel, or with
+  // Esc, and checks nothing else changed: the same page as it was, the
+  // same answers, buttons and part switch, and no other page came.
+  const closeKeeps = async (tag, how) => {
+    const a = await look(), scenes = a.trace.filter((t) => t.startsWith('幕：')).length;
+    if (how === 'esc') await page.keyboard.press('Escape');
+    else await page.mouse.click(Math.round(Number(width) / 2), 4);
     await page.waitForTimeout(WAIT);
+    const b = await look();
+    must(!b.card, `${tag}: ${how === 'esc' ? 'Esc' : 'a tap outside'} did not close the card`);
+    const same = (k) => JSON.stringify(a[k]) === JSON.stringify(b[k]);
+    ['g', 'state', 'answer', 'submit', 'parts'].forEach((k) => must(same(k), `${tag}: closing the card changed ${k}: ${JSON.stringify(a[k])} became ${JSON.stringify(b[k])}`));
+    must(b.trace.filter((t) => t.startsWith('幕：')).length === scenes, `${tag}: closing the card brought another page`);
+    return b;
   };
 
   await page.evaluate((x) => window.lxRun(x), name);
@@ -228,16 +260,24 @@ async function run(name) {
   const WORD = { right: '做对了', wrong: '做错了', none: '没做' };
   // Whether the page on stage is blank: nothing given, nothing marked or shown.
   const blank = (s) => Object.values(s.answer.points).every((x) => !x.value && !x.mark && !(x.shown || []).length);
+  // Whether the page on stage is part seg's, blank and open to answer.
+  const freshAt = (s, seg) => pages[s.g].seg === seg && blank(s) && !s.answer.locked && s.submit.word === '提交' && !s.submit.disabled;
 
-  // The part card with each part's state: headed with the practice's
-  // number and title, a chip per part in order with its state and its
-  // word, and no other button.
+  // The part card with each part's state.
   const cardIs = (tag, s, states) => {
     must(s.card && s.card.mode === 'parts', `${tag}: no part card: ${JSON.stringify(s.card)}`);
     if (!s.card || s.card.mode !== 'parts') return;
     must(bare(s.card.head) === bare(plan.no + plan.title), `${tag}: the card is headed ${bare(s.card.head)}, not ${plan.no} ${plan.title}`);
     must(s.card.chips.length === segs && s.card.chips.every((c, i) => c.label === plan.labels[i]), `${tag}: the card's chips are ${JSON.stringify(s.card.chips.map((c) => c.label))}`);
-    must(s.card.chips.every((c, i) => c.state === states[i] && c.word === WORD[states[i]]), `${tag}: the card's states ${JSON.stringify(s.card.chips.map((c) => c.state))} are not ${JSON.stringify(states)}`);
+    must(s.card.chips.every((c, i) => c.state === states[i]), `${tag}: the card's states ${JSON.stringify(s.card.chips.map((c) => c.state))} are not ${JSON.stringify(states)}`);
+    s.card.chips.forEach((c, i) => {
+      must(c.text === c.label, `${tag}: chip ${c.label} writes more than its tag: ${c.text}`);
+      must(c.sign === (c.state !== 'none'), `${tag}: chip ${c.label} (${c.state}) ${c.sign ? 'has' : 'has no'} sign`);
+      must(c.said === `${plan.labels[i]}，${WORD[c.state]}`, `${tag}: chip ${c.label} is named ${c.said}`);
+      if (c.state === 'none') return;
+      const k = contrast(c.ink, c.fill);
+      must(k >= LEAST_CONTRAST, `${tag}: chip ${c.label} (${c.state}) writes ${c.ink} on ${c.fill}, contrast ${k.toFixed(2)}`);
+    });
     must(s.card.buttons === 0, `${tag}: the card has ${s.card.buttons} buttons besides its chips`);
   };
 
@@ -378,11 +418,10 @@ async function run(name) {
   s = await ended('r1', states1, order1);
   must(s.notes > 0, 'nothing sounded at the round\'s end');
 
-  // A tap outside closes the card: marks and the right answers shown,
+  // Closed, the card leaves the marks and the right answers shown,
   // answers locked.
-  await tapOutside();
+  await closeKeeps('r1-close');
   s = await stop('review');
-  must(!s.card, 'a tap outside did not close the card');
   must(s.answer.locked, 'the answers are not locked after the round');
   must(s.submit.word === '看成绩', `the button while looking at the pages says ${s.submit.word}`);
   for (const g of [...new Set(points.map((p) => p.g))]) {
@@ -402,9 +441,7 @@ async function run(name) {
   await page.waitForTimeout(CHIPS);
   s = await stop('card-again');
   cardIs('看成绩', s, states1);
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(WAIT);
-  must(!(await look()).card, 'Esc did not close the card');
+  await closeKeeps('看成绩-esc', 'esc');
   await page.click(SUBMIT);
   await page.waitForTimeout(CHIPS);
 
@@ -415,8 +452,7 @@ async function run(name) {
   s = await stop('r2-picked');
   must(!s.card, 'a tap on a part did not close the card');
   must(s.state === 'open', `a tap on a part did not start a round (${s.state})`);
-  must(pages[s.g].seg === redo, `a tap on ${plan.labels[redo]} landed on ${plan.labels[pages[s.g].seg]}`);
-  must(blank(s) && !s.answer.locked && s.submit.word === '提交', `the part tapped on the card is not blank and open: ${JSON.stringify(s.answer)}`);
+  must(freshAt(s, redo), `a tap on ${plan.labels[redo]} landed on ${plan.labels[pages[s.g].seg]}, or not blank and open: ${JSON.stringify(s.answer)}`);
   if (s.parts.length) must(s.parts.every((p, i) => p.tick === (states1[i] === 'right') && !p.done && !p.mark), `the part switch as the second round begins: ${JSON.stringify(s.parts)}`);
   await page.click(SOUND);
   await page.waitForTimeout(200);
@@ -445,7 +481,7 @@ async function run(name) {
   await page.waitForTimeout(WAIT);
   s = await look();
   must(s.card && s.card.mode === 'offline', '再试一次 with the network still down lost the card');
-  await tapOutside();
+  await closeKeeps('r2-offline-close');
   await page.waitForTimeout(4500);
   s = await stop('r2-offline-closed');
   must(!s.card, 'the card about the network came back by itself after it was closed');
@@ -457,11 +493,11 @@ async function run(name) {
   await page.evaluate(() => window.lxOffline(false));
   s = await ended('r2', states2, order2);
   must(s.notes === quiet, 'something sounded while muted');
-  await tapOutside();
+  await closeKeeps('r2-close');
   await page.click(SOUND);
   await page.waitForTimeout(200);
 
-  /* ---------- a third round while a part is still not right ---------- */
+  /* ---------- opened again while a part is still not right ---------- */
 
   let states = states2;
   if (states.some((x) => x !== 'right')) {
@@ -469,28 +505,29 @@ async function run(name) {
     await page.waitForTimeout(CHIPS);
     s = await stop('r3-card');
     cardIs('r3-card', s, states);
-    await tapOutside();
-    s = await look();
-    must(!s.card, 'a tap outside did not close the card on opening');
-    must(pages[s.g].seg === firstNotRight(states), `the third round landed on ${plan.labels[pages[s.g].seg]}, not ${plan.labels[firstNotRight(states)]}`);
+    must(freshAt(s, firstNotRight(states)), `behind the card on opening is ${plan.labels[pages[s.g].seg]}, not ${plan.labels[firstNotRight(states)]} blank and open: ${JSON.stringify(s.submit)}`);
+    await closeKeeps('r3-close');
     const order3 = await round('r3', () => 'right', rightOf(states));
     states = plan.labels.map((l, i) => (order3.includes(i) ? 'right' : states[i]));
     await ended('r3', states, order3);
   }
   must(states.every((x) => x === 'right'), `not every part is right after the rounds: ${JSON.stringify(states)}`);
 
-  /* ---------- every part right: the card on opening, a picked part, then every part ---------- */
+  /* ---------- every part right: the card on opening, then a picked part ---------- */
 
   await reopen();
   await page.waitForTimeout(CHIPS);
   s = await stop('all-card');
   cardIs('all-card', s, states);
+  must(freshAt(s, 0), `behind the card with every part right is ${plan.labels[pages[s.g].seg]}, not the first part blank and open`);
+  await closeKeeps('all-esc', 'esc');
+  await reopen();
+  await page.waitForTimeout(CHIPS);
   const pick = segs - 1;
   await page.click(`${CHIP} >> nth=${pick}`);
   s = await stop('all-picked');
   must(!s.card, 'a tap on a part did not close the card');
-  must(pages[s.g].seg === pick, `a tap on ${plan.labels[pick]} landed on ${plan.labels[pages[s.g].seg]}`);
-  must(blank(s) && !s.answer.locked, 'a part picked is not blank and open');
+  must(freshAt(s, pick), `a tap on ${plan.labels[pick]} landed on ${plan.labels[pages[s.g].seg]}, or not blank and open`);
   const how4 = (p) => (p.seg === pick ? (points.filter((x) => x.seg === pick).length > 1 ? 'wrong' : 'blank') : 'right');
   const order4 = await round('all', how4, rightOf(states));
   const want4 = plan.labels.map((l, i) => (pick + i) % segs);
@@ -504,8 +541,7 @@ async function run(name) {
   await reopen(at);
   s = await stop('at-part');
   must(!s.card, 'a practice opened at a part showed the card');
-  must(pages[s.g].seg === at, `opened at ${plan.labels[at]}, the page on stage is ${plan.labels[pages[s.g].seg]}`);
-  must(blank(s) && !s.answer.locked && s.submit.word === '提交', 'the part opened directly is not blank and open');
+  must(freshAt(s, at), `opened at ${plan.labels[at]}, the page on stage is ${plan.labels[pages[s.g].seg]}, or not blank and open`);
   must(s.state === 'open', `opened at a part, the practice is ${s.state}`);
 
   /* ---------- a parent ---------- */

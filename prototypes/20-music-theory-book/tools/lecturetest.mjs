@@ -12,29 +12,30 @@
 // practices it has, its lecture and its practices, each a progress bar
 // filled green as far as the child has got with it, a practice with
 // "x/y" at its end, or the line that its practices are not done yet),
-// draws no tick, shows every practice never done as 0/y with no green,
-// has only the current question's unit unfolded and the current
-// question marked, every question of the unfolded unit can be touched
-// once the list has slid it into view, unfolding another unit folds the
-// first, it stays open while the stage replays the scene, and it closes
-// on Esc; going back and tapping a conclusion replayed an earlier scene,
-// and the tapped conclusion is the blank again there; while the child is
-// asked in a scene not answered before, 下一幕 and the later segments
-// cannot be pressed but going back can (a scene answered before and
-// replayed may be left); the skip went on; wrong attempts gave a retry
-// and then the demonstration; conclusions flew to the board and
-// something folded into the board; a scene's leave steps ran only once
-// 下一幕 was pressed, and what they put on the board was not there while
-// the scene waited; a conclusion put up as a scene was left had stood on
-// the board as its blank while the scene ran, and filled it; the board
-// takes no room while it holds nothing, and otherwise shows what it
-// holds: where it is given a view, as a list as long as they are while
-// they fit and the whole view as a wheel when not, and covering its
-// place otherwise; every slip standing inside the board is drawn, and
-// only slips a wheel has turned past the board's edges are not; the
-// question menu and close sit together at the top right; at the end
-// 下一幕 is gone and replay has come, the lecture is recorded as watched
-// and the question menu draws it full green; no errors.
+// writes on a bar's green at 4.5:1 or more, draws no tick, shows every
+// practice never done as 0/y with no green, has only the current
+// question's unit unfolded and the current question marked, every
+// question of the unfolded unit can be touched once the list has slid
+// it into view, unfolding another unit folds the first, it stays open
+// while the stage replays the scene, and it closes on Esc; going back
+// and tapping a conclusion replayed an earlier scene, and the tapped
+// conclusion is the blank again there; while the child is asked in a
+// scene not answered before, 下一幕 and the later segments cannot be
+// pressed but going back can (a scene answered before and replayed may
+// be left); the skip went on; wrong attempts gave a retry and then the
+// demonstration; conclusions flew to the board and something folded
+// into the board; a scene's leave steps ran only once 下一幕 was pressed,
+// and what they put on the board was not there while the scene waited;
+// a conclusion put up as a scene was left had stood on the board as its
+// blank while the scene ran, and filled it; the board takes no room
+// while it holds nothing, and otherwise shows what it holds: where it is
+// given a view, as a list as long as they are while they fit and the
+// whole view as a wheel when not, and covering its place otherwise;
+// every slip standing inside the board is drawn, and only slips a wheel
+// has turned past the board's edges are not; the question menu and
+// close sit together at the top right; at the end 下一幕 is gone and
+// replay has come, the lecture is recorded as watched and the question
+// menu draws it full green; no errors.
 // Run as a parent (the role `parent`), the title shows 预览, every turn
 // shows its answer at once without asking (so nothing is answered and
 // 下一幕 is never held), the question menu draws no progress, and nothing
@@ -178,14 +179,18 @@ const previewShown = (page) => page.evaluate(() => { const b = document.querySel
 // (how far its bar is filled green and its "x/y", written '40% 2/5', or
 // '' with neither) and whether it says its practices are not done yet;
 // the progress of the book's practices; the questions whose drawn green
-// is not as wide as their bar says, and those that draw a tick; the units
-// unfolded and the current question's unit; the marked question and its
-// progress; the questions of the unfolded unit whose centre, once the
-// list has slid them into view, is covered by something else; whether
-// the layer covers the screen and the panel lies inside it.
+// is not as wide as their bar says, those whose words read under 4.5:1
+// on the green, and those that draw a tick; the units unfolded and the
+// current question's unit; the marked question and its progress; the
+// questions of the unfolded unit whose centre, once the list has slid
+// them into view, is covered by something else; whether the layer
+// covers the screen and the panel lies inside it.
 const menuLook = (page) => page.evaluate(() => {
   const m = window.lxEngine.inst.menu, layer = document.querySelector('[data-ctl="menu"] .st-qm-layer');
   if (!layer || layer.hidden) return { open: false };
+  const rgb = (s) => (String(s).match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+  const contrast = (a, b) => { const x = lum(rgb(a)), y = lum(rgb(b)); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
   const pctOf = (r) => { const f = r.querySelector('.st-qm-fill'); return f ? Math.round(parseFloat(f.style.width)) : 0; };
   const markOf = (r) => { const pct = pctOf(r), k = r.querySelector('.st-qm-mark'), text = k ? k.textContent.trim() : ''; return pct || text ? pct + '%' + (text ? ' ' + text : '') : ''; };
   const units = [...layer.querySelectorAll('.st-qm-unit')];
@@ -210,6 +215,11 @@ const menuLook = (page) => page.evaluate(() => {
     const f = r.querySelector('.st-qm-fill'), w = r.getBoundingClientRect().width;
     return f && w > 0 && Math.abs(f.getBoundingClientRect().width / w - pctOf(r) / 100) > .03;
   }).map((r) => r.getAttribute('aria-label'));
+  const faint = items.filter((r) => {
+    const f = r.querySelector('.st-qm-fill'); if (!f) return false;
+    const fill = getComputedStyle(f).backgroundColor;
+    return [...r.querySelectorAll('.st-qm-label, .st-qm-mark')].some((t) => contrast(getComputedStyle(t).color, fill) < 4.5 || parseFloat(getComputedStyle(t).opacity) < 1);
+  }).map((r) => r.getAttribute('aria-label'));
   const ticks = items.filter((r) => r.querySelector('svg, .st-qm-done')).map((r) => r.getAttribute('aria-label'));
   const unfolded = units.map((g, i) => (g.classList.contains('st-qm-open') ? i : -1)).filter((i) => i >= 0);
   const here = m.st.units.findIndex((u) => u.items.some((q) => String(q.id) === String(m.st.current)));
@@ -222,7 +232,7 @@ const menuLook = (page) => page.evaluate(() => {
   const shade = layer.querySelector('.st-qm-shade').getBoundingClientRect(), panel = layer.querySelector('.st-qm-panel').getBoundingClientRect();
   const marked = layer.querySelector('[aria-current="true"]');
   return {
-    open: true, groups, want, practices, bars, ticks, unfolded, here, rows: rows.length, covered,
+    open: true, groups, want, practices, bars, faint, ticks, unfolded, here, rows: rows.length, covered,
     marked: marked ? marked.getAttribute('data-id') : null, markedMark: marked ? markOf(marked) : null, current: String(m.st.current),
     covers: shade.left <= 0 && shade.top <= 0 && shade.right >= innerWidth && shade.bottom >= innerHeight,
     inside: panel.left >= 0 && panel.top >= 0 && panel.right <= innerWidth && panel.bottom <= innerHeight
@@ -253,6 +263,7 @@ async function menuOnTop(page) {
     if (PARENT && r.practices.some((k) => k)) bad.push(`a parent's question menu draws progress on practices: ${JSON.stringify(r.practices)}`);
     if (!PARENT && !r.practices.every((k) => /^0% 0\/[1-9]\d*$/.test(k))) bad.push(`practices never done are not 0/y with no green: ${JSON.stringify(r.practices)}`);
     if (r.bars.length) bad.push('question menu bars filled to the wrong width: ' + r.bars.join(', '));
+    if (r.faint.length) bad.push('question menu words read under 4.5:1 on the green: ' + r.faint.join(', '));
     if (r.ticks.length) bad.push('question menu draws ticks: ' + r.ticks.join(', '));
     if (r.marked !== r.current) bad.push(`question menu marks ${r.marked}, the current question is ${r.current}`);
     if (JSON.stringify(r.unfolded) !== JSON.stringify([r.here])) bad.push(`question menu opens with units ${JSON.stringify(r.unfolded)} unfolded, not only the current one ${r.here}`);
@@ -510,8 +521,8 @@ async function runOne(name) {
   end.bad.forEach((b) => fails.push('end: ' + b));
 
   // What is recorded, and the question menu after the last scene: the
-  // lecture watched to the end drawn full green with no numbers; nothing
-  // for a parent.
+  // lecture watched to the end drawn full green with no numbers, its
+  // words readable on the green; nothing for a parent.
   await page.waitForTimeout(600);
   const records = await page.evaluate(() => JSON.parse(JSON.stringify(window.lxRecords || {})));
   if (PARENT && Object.keys(records).length) fails.push('a parent was recorded: ' + JSON.stringify(records));
@@ -526,6 +537,7 @@ async function runOne(name) {
       if (r.markedMark !== (PARENT ? '' : '100%')) fails.push(`the question menu draws this lecture "${r.markedMark}" at the end`);
       if (JSON.stringify(r.groups) !== JSON.stringify(r.want)) fails.push(`question menu at the end shows ${JSON.stringify(r.groups)}, its units say ${JSON.stringify(r.want)}`);
       if (r.bars.length) fails.push('question menu bars at the end filled to the wrong width: ' + r.bars.join(', '));
+      if (r.faint.length) fails.push('question menu words at the end read under 4.5:1 on the green: ' + r.faint.join(', '));
       if (r.ticks.length) fails.push('question menu at the end draws ticks: ' + r.ticks.join(', '));
     }
     await page.keyboard.press('Escape');

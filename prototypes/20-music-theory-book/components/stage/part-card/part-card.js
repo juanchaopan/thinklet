@@ -3,11 +3,15 @@
    whole screen (stage-glass): the stage dimmed a little, and in the
    middle a glass panel headed with the practice's number in a ring and
    its title, then a large chip for each part, labelled as the part
-   switch labels it (a tag such as (a) in the serif italic), each with
-   its state under the label: 做对了 (a green fill and a tick), 做错了
-   (a rose fill and a cross) or 没做 (the plain glass). There is no
-   score and no button. Tapping a chip picks that part and closes the
-   layer; tapping outside the panel, or Esc, closes it without a pick.
+   switch labels it (a tag such as (a) in the serif italic). A chip says
+   its state by colour and sign alone, with no words: right is the
+   green fill with a tick under the tag, wrong the rose fill with a
+   cross, not done the plain glass with nothing under the tag; every
+   chip keeps the room for the sign, so the tags stand in one line. The
+   state is in each chip's accessible name (such as "(a)，做对了"). There
+   is no score and no button. Tapping a chip picks that part and closes
+   the layer; tapping outside the panel, or Esc, closes it without a
+   pick.
 
    While what was handed in has not reached the backend (the network is
    down), the panel says so instead — "网络断了，连上以后就交上" — with
@@ -33,10 +37,11 @@
    State: {open, offline, items}, so a redraw keeps an open layer open.
    ============================================================ */
 (function () {
-  var TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3L15 7"/></svg>';
+  var TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.6 3.4L15.5 6.5"/></svg>';
   var CROSS = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg>';
   var WIFI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5a12 12 0 0 1 17 0"/><path d="M6.5 12.8a7.6 7.6 0 0 1 11 0"/><path d="M9.6 16a3.4 3.4 0 0 1 4.8 0"/><circle cx="12" cy="19" r=".9"/><path d="M4 4l16 16"/></svg>';
-  var STATE = { right: { word: '做对了', icon: TICK }, wrong: { word: '做错了', icon: CROSS }, none: { word: '没做', icon: '' } };
+  // Each state's sign and the words its accessible name says.
+  var STATE = { right: { said: '做对了', sign: TICK }, wrong: { said: '做错了', sign: CROSS }, none: { said: '没做', sign: '' } };
   var OPEN_MS = 280, CLOSE_MS = 200, CHIP_MS = 360, CHIP_STEP_MS = 45;
   // The fewest and the most chips the panel is wide for, and a chip's
   // width and the gap between chips.
@@ -53,7 +58,7 @@
     '.st-pc-head .st-no{flex:none;min-width:30px;height:28px;font-size:14px;border-radius:14px}',
     '.st-pc-title{min-width:0;text-align:center;overflow-wrap:anywhere}',
     '.st-pc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(' + (CHIP_PX - 12) + 'px,1fr));gap:' + GAP_PX + 'px}',
-    '.st-pc-chip{appearance:none;border:0;margin:0;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:80px;padding:6px 8px;border-radius:18px;',
+    '.st-pc-chip{appearance:none;border:0;margin:0;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:80px;padding:6px 8px;border-radius:18px;',
     'color:var(--st-text);background:var(--st-hover);box-shadow:inset 0 0 0 1.5px var(--st-edge);transition:transform .15s,filter .2s}',
     '.st-pc-chip:hover{filter:brightness(1.08)}',
     '.st-pc-chip:active{transform:scale(.96)}',
@@ -61,11 +66,10 @@
     '.st-pc-label{font-size:19px;font-weight:800;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     // Numbers stand on the line at full height, so a 1 never reads as an I.
     '.st-pc-label .st-tag{font-family:"Cormorant Garamond","Times New Roman",serif;font-style:italic;font-size:27px;font-weight:600;font-variant-numeric:lining-nums}',
-    '.st-pc-state{display:inline-flex;align-items:center;gap:3px;font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--st-soft)}',
-    '.st-pc-state svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}',
+    '.st-pc-sign{display:grid;place-items:center;width:24px;height:24px}',
+    '.st-pc-sign svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}',
     '.st-pc-right{background:var(--th-glass-right);color:var(--th-glass-right-ink);box-shadow:none}',
     '.st-pc-wrong{background:var(--th-glass-wrong);color:var(--th-glass-wrong-ink);box-shadow:none}',
-    '.st-pc-right .st-pc-state,.st-pc-wrong .st-pc-state{color:inherit}',
     // Not sent yet: a crossed-out signal, the words, and a way to try again.
     '.st-pc-off{display:grid;justify-items:center;gap:14px;padding:4px 0}',
     '.st-pc-off[hidden],.st-pc-grid[hidden]{display:none}',
@@ -129,8 +133,8 @@
     this.panel.style.setProperty('--st-pc-cols', String(st.offline ? LEAST : Math.max(LEAST, Math.min(MOST, items.length))));
     this.grid.innerHTML = items.map(function (it, i) {
       var s = stateOf(it.state), d = STATE[s];
-      return '<button type="button" class="st-pc-chip st-pc-' + s + '" data-i="' + i + '" data-state="' + s + '" aria-label="' + StageGlass.esc(String(it.label) + '，' + d.word) + '">' +
-        '<span class="st-pc-label">' + label(it.label) + '</span><span class="st-pc-state">' + d.icon + d.word + '</span></button>';
+      return '<button type="button" class="st-pc-chip st-pc-' + s + '" data-i="' + i + '" data-state="' + s + '" aria-label="' + StageGlass.esc(String(it.label) + '，' + d.said) + '">' +
+        '<span class="st-pc-label">' + label(it.label) + '</span><span class="st-pc-sign" aria-hidden="true">' + d.sign + '</span></button>';
     }).join('');
     if (!animated || StageGlass.still() || st.offline) return;
     [].slice.call(this.grid.children).forEach(function (c, i) {
