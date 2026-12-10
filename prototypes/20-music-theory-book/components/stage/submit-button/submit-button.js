@@ -1,12 +1,13 @@
 /* ============================================================
    Submit. A glass pill with a word on it (stage-glass), for the dock or
    the top row: 提交 on a part not handed in yet, 已提交 (dimmed, not
-   pressable) on one handed in, 看成绩 once the whole practice is handed
-   in (it brings the result card back), 看答案 for a parent. It turns
-   violet with a breathing ring (ready) once every answer of the part is
-   given. A press is the child's own decision, so nothing asks first; a
-   part handed in without an answer is one the child could not do. The
-   word changes with a short slide. Disabled, it cannot be pressed.
+   pressable) on one handed in, 看成绩 once a round of the practice is
+   handed in (the player shows the card of how each part stands again),
+   看答案 for a parent. It turns violet with a breathing ring (ready)
+   once every answer of the part is given. A press is the child's own
+   decision, so nothing asks first; a part handed in without an answer
+   is one the child could not do. The word changes with a short slide.
+   Disabled, it cannot be pressed.
 
    Interface: submit. Commands: submit.set {mode: submit | sent | score |
    reveal, ready, enabled}. Events: submit.press.

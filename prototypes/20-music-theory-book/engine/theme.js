@@ -33,6 +33,9 @@ var ThemeConstants = (function () {
     // button set in it and its lit state, the ground under a picture set
     // in it, a warning on it and its writing.
     'glass', 'glass-hi', 'glass-ink', 'glass-accent', 'button', 'button-hi', 'glass-photo', 'alert', 'alert-ink',
+    // On dark glass, what the child got right (a fill and its writing)
+    // and what the child got wrong (a fill and its writing).
+    'glass-right', 'glass-right-ink', 'glass-wrong', 'glass-wrong-ink',
     // The room around the stage, the lit frame and its glows and shadow.
     'backdrop-a', 'backdrop-b', 'backdrop-c', 'frame', 'frame-glow-a', 'frame-glow-b', 'frame-glow-c', 'frame-shade'
   ];

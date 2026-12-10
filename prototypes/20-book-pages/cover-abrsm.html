@@ -1,0 +1,179 @@
+<!doctype html>
+<!--
+  The cover of 英皇乐理五级精讲 at 600×800: deep wine-red book cloth with a
+  fine weave and grain, stamped in gold foil with a double frame, the grade
+  and subject, a five-line staff opened by a treble clef, the title and a
+  small rule. cover-abrsm.mjs fills in the clef's outline and its placing,
+  written as %NAME% below, and captures the page.
+-->
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 600px;
+        height: 800px;
+        overflow: hidden;
+      }
+
+      /* The cloth: lit from the upper left, darker towards the edges. */
+      .cloth {
+        position: relative;
+        width: 600px;
+        height: 800px;
+        background: radial-gradient(ellipse 90% 70% at 32% 28%, #8c2b42 0%, #6c1f33 48%, #4a1322 100%);
+        font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', serif;
+      }
+
+      /* The weave: hair-thin threads running both ways. */
+      .weave {
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px),
+          repeating-linear-gradient(90deg, rgb(0 0 0 / 0.08) 0 1px, transparent 1px 3px);
+      }
+
+      /* The grain of the cloth, from fractal noise. */
+      .grain {
+        position: absolute;
+        inset: 0;
+        opacity: 0.28;
+        mix-blend-mode: overlay;
+      }
+
+      /* Gold foil: a metallic sweep with bright and dull bands, pressed
+         slightly into the cloth. */
+      .foil {
+        background: linear-gradient(118deg, #8f6b2c 0%, #e9cf86 22%, #fff1c2 34%, #b88d3b 52%, #f2d98f 70%, #a07a33 88%, #e3c578 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 1.5px 0 rgb(40 6 14 / 0.55)) drop-shadow(0 -0.5px 0 rgb(255 236 190 / 0.25));
+      }
+
+      .frame {
+        position: absolute;
+        border: 2px solid #c9a457;
+        border-radius: 4px;
+        box-shadow: 0 1px 0 rgb(40 6 14 / 0.5);
+      }
+
+      .frame.outer {
+        inset: 30px;
+      }
+
+      .frame.inner {
+        inset: 40px;
+        border-width: 1px;
+        opacity: 0.8;
+      }
+
+      .grade {
+        position: absolute;
+        top: 92px;
+        left: 0;
+        right: 0;
+        margin: 0;
+        text-align: center;
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: 0.6em;
+        padding-left: 0.6em;
+      }
+
+      .staff {
+        position: absolute;
+        top: 168px;
+        left: 72px;
+        width: 456px;
+        height: 200px;
+        filter: drop-shadow(0 1.5px 0 rgb(40 6 14 / 0.55));
+      }
+
+      .title {
+        position: absolute;
+        top: 420px;
+        left: 0;
+        right: 0;
+        margin: 0;
+        text-align: center;
+        font-size: 86px;
+        line-height: 1.22;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        padding-left: 0.08em;
+      }
+
+      .rule {
+        position: absolute;
+        bottom: 92px;
+        left: 50%;
+        width: 220px;
+        height: 14px;
+        transform: translateX(-50%);
+        filter: drop-shadow(0 1px 0 rgb(40 6 14 / 0.55));
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cloth">
+      <div class="weave"></div>
+      <svg class="grain" width="600" height="800" aria-hidden="true">
+        <filter id="noise">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="600" height="800" filter="url(#noise)" />
+      </svg>
+
+      <div class="frame outer"></div>
+      <div class="frame inner"></div>
+
+      <p class="grade foil">五级 · 乐理</p>
+
+      <!-- The staff lines are 22 units apart. The clef's own outline has its
+           G line at y = 0, so it is scaled to the staff spacing and moved onto
+           the second line from the bottom. The gold runs across the whole
+           staff in its own units, as a straight line has no height to spread
+           a gradient over. -->
+      <svg class="staff" viewBox="0 0 456 200" aria-hidden="true">
+        <defs>
+          <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="456" y2="180">
+            <stop offset="0" stop-color="#8f6b2c" />
+            <stop offset="0.22" stop-color="#e9cf86" />
+            <stop offset="0.36" stop-color="#fff1c2" />
+            <stop offset="0.55" stop-color="#b88d3b" />
+            <stop offset="0.74" stop-color="#f2d98f" />
+            <stop offset="1" stop-color="#a07a33" />
+          </linearGradient>
+        </defs>
+        <g stroke="url(#gold)" stroke-width="2.4" stroke-linecap="round">
+          <line x1="0" y1="56" x2="456" y2="56" />
+          <line x1="0" y1="78" x2="456" y2="78" />
+          <line x1="0" y1="100" x2="456" y2="100" />
+          <line x1="0" y1="122" x2="456" y2="122" />
+          <line x1="0" y1="144" x2="456" y2="144" />
+          <line x1="1.2" y1="56" x2="1.2" y2="144" />
+          <line x1="446" y1="56" x2="446" y2="144" />
+          <line x1="453.5" y1="56" x2="453.5" y2="144" stroke-width="5" stroke-linecap="butt" />
+        </g>
+        <path fill="url(#gold)" transform="translate(%CLEF_X% 122) scale(%CLEF_SCALE%)" d="%CLEF_PATH%" />
+      </svg>
+
+      <h1 class="title foil">英皇乐理<br />五级精讲</h1>
+
+      <svg class="rule" viewBox="0 0 220 14" aria-hidden="true">
+        <g fill="#d4b061">
+          <rect x="0" y="6.25" width="92" height="1.5" rx="0.75" />
+          <rect x="128" y="6.25" width="92" height="1.5" rx="0.75" />
+          <path d="M110 0 117 7 110 14 103 7Z" />
+          <circle cx="97" cy="7" r="1.6" />
+          <circle cx="123" cy="7" r="1.6" />
+        </g>
+      </svg>
+    </div>
+  </body>
+</html>

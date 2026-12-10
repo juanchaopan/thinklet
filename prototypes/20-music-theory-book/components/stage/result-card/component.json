@@ -1,9 +1,0 @@
-{
-  "needs": [
-    "stage-glass"
-  ],
-  "scripts": [
-    "result-card.js"
-  ],
-  "styles": []
-}

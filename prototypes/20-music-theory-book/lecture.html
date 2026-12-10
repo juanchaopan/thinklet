@@ -1,7 +1,7 @@
 <title>讲题和练习原型</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* Layout: a lecture or a practice is an engine's full-screen stage, laid out by the item's workflow. A drawer that only this prototype has (opened from the dashed button at the bottom left) shows what the files say and what the engine does; a stand-in for the book's page shows where the close button leads. */
+/* Layout: a lecture or a practice is an engine's full-screen stage, laid out by the item's workflow. A drawer that only this prototype has (opened from the dashed button at the bottom left) shows what the files say, what the engine does and what is recorded; a stand-in for the book's page shows where the close button leads; a small dialog over the stage stands in for the app saying the book is gone. */
 :root {
   /* Prototype chrome (thinklet look.md). */
   --surface: #ffffff;
@@ -22,6 +22,17 @@ body[data-boundary="on"] .lx-region { outline: 1.5px dashed var(--boundary); out
 body[data-boundary="on"] .lx-region::before { content: attr(data-region); position: absolute; top: 2px; left: 4px; z-index: 7; font: 700 10px/1 var(--font); color: #fff; background: var(--boundary); padding: 2px 5px; border-radius: 4px; }
 body[data-boundary="on"] .lx-slot { outline: 1px dotted #ff7a2f; }
 
+/* The app's notice that the book is gone: a small glass dialog over the stage, in the theme the stage carries. */
+.gone { position: absolute; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--th-glass, #18122c) 45%, transparent); font-family: var(--font); }
+.gone[hidden] { display: none; }
+.gone-box { box-sizing: border-box; width: min(340px, 100%); display: grid; gap: 18px; justify-items: center; padding: 24px 22px 20px; border-radius: 22px; text-align: center; color: var(--th-glass-ink, #fbf8f3); background: linear-gradient(var(--th-glass, #18122c), var(--th-glass, #18122c)), var(--th-glass, #18122c); box-shadow: 0 30px 70px -24px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .1); animation: gone-in .32s cubic-bezier(.6, 0, .25, 1) both; }
+.gone-box p { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.5; }
+.gone-box button { font: inherit; font-size: 16px; font-weight: 800; min-width: 140px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 24px; cursor: pointer; color: var(--th-light, #fff); background: radial-gradient(circle at 32% 26%, var(--th-button-hi, #9a7bff), var(--th-button, #6d3cf0)); box-shadow: 0 14px 28px -12px var(--th-button, #6d3cf0); }
+.gone-box button:focus { outline: none; }
+.gone-box button:focus-visible { outline: 2px solid var(--th-glass-accent, #a98bff); outline-offset: 3px; }
+@keyframes gone-in { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gone-box { animation: none; } }
+
 .proto-open { position: fixed; z-index: 50; left: max(4px, env(safe-area-inset-left, 0px)); bottom: max(4px, env(safe-area-inset-bottom, 0px)); font: 700 12px/1 var(--font); min-height: 26px; padding: 0 8px; border-radius: 8px; border: 1.5px dashed var(--boundary); background: rgba(255, 255, 255, .9); color: var(--boundary); cursor: pointer; }
 .proto-drawer { position: fixed; z-index: 60; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); box-sizing: border-box; overflow-y: auto; background: var(--surface); border-left: 1.5px dashed var(--boundary); box-shadow: -20px 0 40px -20px rgba(0, 0, 0, .3); padding: max(16px, env(safe-area-inset-top, 0px)) 18px 24px; display: grid; gap: 14px; align-content: start; transform: translateX(105%); transition: transform .45s cubic-bezier(.6, 0, .25, 1); }
 .proto-drawer.open { transform: none; }
@@ -31,6 +42,7 @@ h2 { font-size: 16px; font-weight: 800; margin: 0; }
 p { margin: 0; }
 .lede { color: var(--ink-soft); font-size: 14px; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toolbar[hidden], .lede[hidden], h2[hidden] { display: none; }
 .btn { font: inherit; font-size: 14px; font-weight: 700; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
 .btn[aria-pressed="true"] { background: #efe8ff; border-color: #cbbcff; color: #4b23c9; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; margin: 0; }
@@ -46,6 +58,7 @@ th { color: var(--ink-muted); font-weight: 700; }
 .log [data-k="scene"] { color: #4b23c9; font-weight: 700; }
 .log [data-k="say"] { color: #6b5238; }
 .log [data-k="act"], .log [data-k="next"], .log [data-k="nav"], .log [data-k="screen"] { color: #1f6bd6; font-weight: 700; }
+.log [data-k="net"] { color: #8a5a00; font-weight: 700; }
 .log [data-k="error"] { color: #c8452f; font-weight: 700; }
 .try { margin: 0; padding-left: 1.2em; color: var(--ink-soft); font-size: 14px; display: grid; gap: 4px; }
 .book-mock { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; background: rgba(28, 20, 15, .92); color: #f6efe4; text-align: center; }
@@ -61,23 +74,32 @@ th { color: var(--ink-muted); font-weight: 700; }
 <button type="button" class="proto-open" id="proto-open" aria-controls="proto-drawer" aria-expanded="false">原型说明</button>
 <aside class="proto-drawer" id="proto-drawer" aria-label="原型说明">
   <div class="proto-head"><span class="tagline">只有原型有</span><button type="button" class="btn" id="proto-close">收起</button></div>
-  <p class="lede">这次确认的是<b>练习的作答方式、换题的浮层和加载</b>，打开的是第 1 单元练习 1“判断拍号”。练习不讲：一次一个小题，每个小题只有一个「提交」按钮，没有上一小题、下一小题；所有小题都交了，整道练习才算交卷，弹出成绩卡。每打开一道题只准备这一道题要的东西。</p>
+  <p class="lede">这次确认的是<b>小题卡、做对/做错/没做三种记录、再做一遍怎么做、断网时怎么交、换题列表上的进度条</b>，打开的是第 1 单元练习 1“判断拍号”。练习的每个小题记最后一次交的情况：每一处都答对是做对了，答了但没全对是做错了，交了空的或没交过是没做；“做对几题/共几题”数的是做对了的。不记孩子的答案，不算分。讲题讲到最后一幕就记“看完了”。原型没有后端，记录留在这一页里，下面列出来。</p>
   <ul class="try">
-    <li>选 (a) 的拍号，点「提交」：(a) 锁住，顶上 (a) 下面多一个点，自动到 (b)。不会做也可以直接点「提交」，算没答。</li>
-    <li>点顶上的 (a) 回去看：答案还在，已经锁住，按钮写着「已提交」。</li>
-    <li>最后一个小题交了，整道练习才交卷：顶上每个小题标出对错，你选错的那一项是红色虚线框加叉，正确答案亮紫色加勾，再弹出成绩卡（重做、看每一小题、下一道、回到目录）。收起成绩卡后，按钮变成「看成绩」。</li>
-    <li>点右上角的换题按钮：全屏的浮层，只展开这一单元；点别的单元展开它，列表太长时用手指或滚轮拖动。</li>
-    <li>右上角的喇叭可以关掉提示音。打开下面的“以家长身份预览”：选项点不了，按钮换成「看答案」。</li>
-    <li>换个窗口大小（或转手机）：题干、谱、选项一起缩放。打开“显示区域和组件边界”能看到每个区域。</li>
+    <li>第一次打开：直接到 (a)。比如 (a) 答对、(b) 答错、(c) 不答，每个都点「提交」：锁住，自动到下一个。这一轮都交了，交了的小题标对错，答错和没答的标出正确答案，浮出小题卡：顶上是题号和题目，每个小题一个大标签，写着做对了（绿）、做错了（玫瑰色）或没做。卡上没有按钮。</li>
+    <li>点小题卡外面（或按 Esc）：卡收起，看标过的小题；「提交」变成「看成绩」，按它小题卡回来。</li>
+    <li>点小题卡上的一个小题：它空着打开，开始新的一轮，这一轮做它和别的没做对的小题。</li>
+    <li>点下面的「再打开这道题」：先浮出小题卡（只有一个小题的练习也是）；点卡外面，到第一个没做对的小题。没交过的练习直接到第一个小题。</li>
+    <li>“从目录打开某个小题”下面的按钮：产品里书本目录页自己出小题卡，孩子点了哪个小题，播放器就直接打开那个小题，不再出卡。</li>
+    <li>顶上的小题标号：以前做对的右上角有绿色的勾，这一轮交了的下面有一个点；交完一轮，做对了是绿勾，做错了是玫瑰色的叉。</li>
+    <li>打开“断网”再提交：照常锁住、往下走。一轮交完时，小题卡的位置写着“网络断了，连上以后就交上”和「再试一次」；关掉“断网”，自己交上，再标对错、出小题卡。</li>
+    <li>点右上角的换题按钮：每道题的按钮是一根进度条，做对的小题占多少就涨多少绿，练习末尾总写“做对几题/共几题”；看完的讲题整个是绿的。</li>
+    <li>“以家长身份预览”：标题后面有“预览”；讲题里每次要作答都直接出答案，下一幕不等；练习的按钮是「看答案」，没有小题卡；什么都不记，换题列表上也不画进度。</li>
+    <li>“书不在了”：舞台上弹出一个小框，孩子和家长看到的话不一样。</li>
   </ul>
   <div class="toolbar">
-    <button type="button" class="btn" id="restart">从头再来</button>
-    <button type="button" class="btn" id="boundary" aria-pressed="false">显示区域和组件边界</button>
+    <button type="button" class="btn" id="restart">再打开这道题</button>
     <button type="button" class="btn" id="parent" aria-pressed="false">以家长身份预览</button>
+    <button type="button" class="btn" id="offline" aria-pressed="false">断网</button>
+    <button type="button" class="btn" id="gone">书不在了</button>
+    <button type="button" class="btn" id="boundary" aria-pressed="false">显示区域和组件边界</button>
   </div>
-  <h2>这道练习的记录</h2>
-  <p class="lede">只留最后一次交卷的结果。原型没有后端，记在这里给你看。</p>
-  <dl class="kv" id="record"><dt>—</dt><dd>还没交卷</dd></dl>
+  <h2 id="at-part-head">从目录打开某个小题</h2>
+  <div class="toolbar" id="at-part"></div>
+  <h2>记录</h2>
+  <p class="lede">每道题一行，产品里记在后端。练习：每个小题 ✓ 做对了、✗ 做错了、○ 没做（交了空的）、— 没交过；讲题：看完了。</p>
+  <dl class="kv" id="records"><dt>—</dt><dd>还没有记录</dd></dl>
+  <div class="toolbar"><button type="button" class="btn" id="clear">清除全部记录</button></div>
   <h2>书里的题</h2>
   <div class="toolbar" id="book-items"></div>
   <div id="examples-part" hidden>
@@ -125,14 +147,31 @@ th { color: var(--ink-muted); font-weight: 700; }
    may take a value from one of them, written { shared: '<file>.<path>' }
    and replaced, as the item is read, by the value at that path in the
    shared file the book names (book.yaml `shared`), so what several items
-   speak of (the orchestra) is written once. Then it prepares the one
-   item it opens and nothing else: that item's workflow and theme, the
+   speak of (the orchestra) is written once. It also reads the workflows
+   of the book's practices, to know how many parts each practice has (the
+   backend knows it in the product). Then it prepares the one item it
+   opens and nothing else: that item's workflow and theme, the
    components it puts on stage with all they need and their preloads,
    and what its engine prepares (the recordings its narration names).
    Another item is prepared when it is picked, under the loading screen
    when that takes more than a moment, and the item after the one on
-   stage is prepared quietly while the child is busy, so 下一道 opens at
-   once. What one item prepared stays for the others.
+   stage is prepared quietly while the child is busy, so the next one
+   opens at once. What one item prepared stays for the others.
+
+   It stands in for the backend's records: per practice, how each part
+   stood as it was last handed in (right, wrong or none); per lecture,
+   whether it was watched to the end. The engines send each change
+   through onRecord, which here keeps it after a moment, or fails while
+   the drawer's 断网 is on; turning 断网 off tells the page it is online
+   again. The child's progress goes to the engine with the book (each
+   item's `progress`), for the question menu to draw: a lecture watched
+   is done; a practice has its parts right of all its parts, and is done
+   when every part is right. A parent's book carries no progress, and
+   nothing a parent does is recorded.
+
+   A practice may be opened at one of its parts (lxRun(name, {part})),
+   as the product's contents page does once the child picks a part on
+   the card it shows itself; the engine then skips its own card.
 
    Everything comes from this site: the YAML reader is the engine's own
    copy (engine/vendor), the score library and the fonts are
@@ -140,12 +179,12 @@ th { color: var(--ink-muted); font-weight: 700; }
    practice engine, chosen by the item's kind in the book. When 开始 is
    tapped it runs the item this prototype is confirming (OPEN) full
    screen; it hands the engine the book unit by unit, plays the child or
-   the parent (role), keeps the last record of each practice as the
-   backend would, stands in for the book's page the close button leads
-   to, and shows what the engine traces in a drawer only the prototype
-   has, with a button for every item of the book and for every example.
-   Example items that belong to no book live outside the content folder,
-   in examples/, listed in examples/index.json; without that list the
+   the parent (role), stands in for the book's page the close button
+   leads to and for the app's notice that the book is gone, and shows
+   what the engine traces in a drawer only the prototype has, with a
+   button for every item of the book and for every example. Example
+   items that belong to no book live outside the content folder, in
+   examples/, listed in examples/index.json; without that list the
    prototype has no examples. None of this is the engine.
    ============================================================ */
 (function () {
@@ -154,9 +193,14 @@ th { color: var(--ink-muted); font-weight: 700; }
   var ENGINES = { lecture: LectureEngine, practice: PracticeEngine };
   // The item after the one on stage is prepared this long after it opens.
   var AHEAD_MS = 1500;
-  var data = { book: null, shared: {}, items: {}, workflows: {}, themes: {}, components: [], examples: [] };
+  // How long the stand-in backend takes to keep a change.
+  var NET_MS = 120;
+  var GONE = { child: '这本书不在你的书里了', parent: '这本书已经从你家移除了' };
+  // A part's state as the drawer writes it.
+  var SIGN = { right: '✓', wrong: '✗', none: '○' };
+  var data = { book: null, shared: {}, items: {}, workflows: {}, themes: {}, components: [], examples: [], parts: {} };
   var ready = {}, wanted = null, aheadTimer = 0;
-  var engine = null, currentName = null, screenNote = '还没开始', role = 'child', records = {};
+  var engine = null, currentName = null, screenNote = '还没开始', role = 'child', records = {}, offline = false;
 
   function yaml(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ' ' + r.status); return r.text(); }).then(function (t) { return jsyaml.load(t); }); }
   function bookBase() { return CONTENT + 'books/' + BOOK + '/'; }
@@ -204,7 +248,7 @@ th { color: var(--ink-muted); font-weight: 700; }
   }
 
   // The book, its shared files and its items' files: what the child can
-  // pick from, with every title.
+  // pick from, with every title; and the parts of every practice.
   function readBook() {
     return Promise.all([yaml(bookBase() + 'book.yaml'), examples()]).then(function (got) {
       var doc = got[0], units = unitsOf(doc);
@@ -217,6 +261,17 @@ th { color: var(--ink-muted); font-weight: 700; }
       }).then(function (docs) {
         list.forEach(function (it, i) { it.doc = withShared(docs[i], it.name); it.title = it.doc.params.title; data.items[it.name] = it; });
         units.forEach(function (u) { u.title = data.items[u.items[0].name].title; });
+        return countParts();
+      });
+    });
+  }
+  // Every practice's parts, by their labels, from its workflow and its file.
+  function countParts() {
+    var practices = data.book.items.filter(function (it) { return it.kind === 'practice'; });
+    var flows = practices.map(function (it) { return it.doc.workflow; }).filter(function (w, i, a) { return a.indexOf(w) === i; });
+    return Promise.all(flows.map(workflow)).then(function () {
+      practices.forEach(function (it) {
+        try { data.parts[it.name] = LectureEngine.segmentsOf(data.workflows[it.doc.workflow], it.doc); } catch (e) { data.parts[it.name] = []; }
       });
     });
   }
@@ -271,10 +326,10 @@ th { color: var(--ink-muted); font-weight: 700; }
       return prepareItem(currentName, share(progress, .1, 1));
     });
   });
-  PlayerLoading.onStart(function () { renderItems(); renderLoaded(); run(currentName); });
+  PlayerLoading.onStart(function () { renderItems(); renderLoaded(); renderRecords(); run(currentName); });
 
   var logEl = document.getElementById('log'), t0 = performance.now();
-  var KIND = { scene: '幕', say: '说', call: '指令', event: '事件', act: '作答', next: '下一幕', nav: '切换', bar: '字幕', screen: '画面', done: '完', error: '出错' };
+  var KIND = { scene: '幕', say: '说', call: '指令', event: '事件', act: '作答', next: '下一幕', nav: '切换', bar: '字幕', screen: '画面', net: '记录', done: '完', error: '出错' };
   function trace(kind, text) {
     var line = document.createElement('div');
     line.setAttribute('data-k', kind);
@@ -336,51 +391,112 @@ th { color: var(--ink-muted); font-weight: 700; }
     data.examples.forEach(function (n) { button(ex, n, data.items[n].title); });
     document.getElementById('examples-part').hidden = !data.examples.length;
   }
-  // The last record of the practice on stage, as the backend keeps it.
-  function renderRecord() {
-    var box = document.getElementById('record'), r = records[currentName], it = data.items[currentName];
-    var rows = !it || it.kind !== 'practice' ? [['—', '讲题没有记录']] : !r ? [['—', '还没交卷']] :
-      [['完成', r.done + '%'], ['得分', r.score + '%'], ['用时', r.seconds + ' 秒'], ['算分', { points: '按作答点', parts: '按小题', whole: '整题对错' }[r.method] || r.method]];
+  // A button for every part of the practice on stage, opening it there
+  // as the contents page would; nothing for a lecture.
+  function renderParts() {
+    var box = document.getElementById('at-part'), labels = (currentName && data.parts[currentName]) || [];
     box.innerHTML = '';
-    rows.forEach(function (x) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = x[0]; dd.textContent = x[1]; box.appendChild(dt); box.appendChild(dd); });
+    labels.forEach(function (l, i) {
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn';
+      btn.textContent = l;
+      btn.addEventListener('click', function () { openDrawer(false); window.lxRun(currentName, { part: i }); });
+      box.appendChild(btn);
+    });
+    box.hidden = document.getElementById('at-part-head').hidden = !labels.length;
   }
-
-  // The book as the engine is given it: its units, each with its items
-  // and their titles. An example stands alone as a unit of its own.
-  function bookFor(it) {
-    var units = it.example ? [{ no: it.no, title: it.title, items: [it] }] : data.book.units;
-    return units.map(function (u) {
-      return { no: u.no, title: u.title, items: u.items.map(function (x) { return { name: x.name, kind: x.kind, no: x.no, title: data.items[x.name] ? data.items[x.name].title : x.title }; }) };
+  // Every record kept, one line per item in the book's order.
+  function renderRecords() {
+    var box = document.getElementById('records');
+    var names = Object.keys(data.items).filter(function (n) { return records[n]; });
+    box.innerHTML = '';
+    if (!names.length) names = [null];
+    names.forEach(function (n) {
+      var dt = document.createElement('dt'), dd = document.createElement('dd');
+      if (!n) { dt.textContent = '—'; dd.textContent = '还没有记录'; }
+      else {
+        var it = data.items[n], r = records[n], labels = data.parts[n] || [];
+        dt.textContent = it.no + ' ' + it.title + (it.kind === 'practice' ? '（练习）' : '');
+        if (it.kind === 'practice') {
+          var p = progressOf(n, 'child');
+          dd.textContent = labels.map(function (l, i) { return l + ' ' + (SIGN[(r.parts || {})[i]] || '—'); }).join('　') + '；做对 ' + p.got + '/' + p.total;
+        } else dd.textContent = r.watched ? '看完了' : '没看完';
+      }
+      box.appendChild(dt); box.appendChild(dd);
     });
   }
 
-  // An engine for an item, on a stage (or none, only to prepare it).
-  function engineFor(name, stage) {
+  // How far the child has got with an item, as the question menu draws
+  // it: a practice's parts right of all its parts, a lecture watched;
+  // none for a parent.
+  function progressOf(name, who) {
+    if (who !== 'child') return undefined;
+    var it = data.items[name], r = records[name];
+    if (it.kind !== 'practice') return r && r.watched ? { done: true } : undefined;
+    var total = (data.parts[name] || []).length, got = 0;
+    for (var i = 0; i < total; i++) if (r && r.parts && r.parts[i] === 'right') got++;
+    return total ? { done: got === total, got: got, total: total } : undefined;
+  }
+  // The book as the engine is given it: its units, each with its items,
+  // their titles and the child's progress. An example stands alone as a
+  // unit of its own.
+  function bookFor(it) {
+    var units = it.example ? [{ no: it.no, title: it.title, items: [it] }] : data.book.units;
+    return units.map(function (u) {
+      return { no: u.no, title: u.title, items: u.items.map(function (x) { return { name: x.name, kind: x.kind, no: x.no, title: data.items[x.name] ? data.items[x.name].title : x.title, progress: progressOf(x.name, role) }; }) };
+    });
+  }
+  // The engine on stage is given the book again, with the progress as it
+  // stands now.
+  function refreshBook() { if (engine && currentName) engine.setBook(bookFor(data.items[currentName])); }
+
+  // The stand-in backend: keeps one change of an item's record after a
+  // moment, or fails while the network is down.
+  function keep(name, change) {
+    return new Promise(function (res, rej) {
+      setTimeout(function () {
+        if (offline) { rej(new Error('网络断了')); return; }
+        var r = records[name] = records[name] || {};
+        if (change.part !== undefined && SIGN[change.state]) { r.parts = r.parts || {}; r.parts[change.part] = change.state; }
+        if (change.watched) r.watched = true;
+        window.lxRecords = records;
+        renderRecords();
+        refreshBook();
+        res(r);
+      }, NET_MS);
+    });
+  }
+
+  // An engine for an item, on a stage (or none, only to prepare it),
+  // opened at a part when one is given.
+  function engineFor(name, stage, part) {
     var it = data.items[name], item = it.doc, Engine = ENGINES[it.kind] || LectureEngine;
     return new Engine({
       workflow: data.workflows[item.workflow], item: item, name: name, theme: data.themes[item.theme],
       base: new URL(itemBase(it), location.href).href,
       book: bookFor(it), role: role,
+      record: role === 'child' && records[name] ? JSON.parse(JSON.stringify(records[name])) : null,
+      part: part,
       stage: stage, onTrace: trace,
       onLeave: function () { document.getElementById('book-mock').hidden = false; },
       onPick: function (id) { window.lxRun(id); },
-      onRecord: function (r) { records[name] = r; window.lxRecords = records; renderRecord(); }
+      onRecord: function (change) { return keep(name, change); }
     });
   }
 
-  // Puts a prepared item on stage.
-  function run(name) {
+  // Puts a prepared item on stage, at a part when one is given.
+  function run(name, part) {
     currentName = name;
     if (engine) engine.destroy();
     logEl.innerHTML = ''; t0 = performance.now(); window.lxTrace = [];
     var it = data.items[name], item = it.doc, wf = data.workflows[item.workflow];
     document.getElementById('now-book').textContent = it.example ? '示例题，不在书里' : data.book.title;
     renderBinds(wf, item);
-    renderRecord();
+    renderRecords();
     renderLoaded();
+    renderParts();
     var stage = document.getElementById('stage');
     stage.innerHTML = '';
-    engine = engineFor(name, stage);
+    engine = engineFor(name, stage, part);
     window.lxEngine = engine;
     var pr = document.getElementById('problems');
     pr.hidden = !engine.problems.length;
@@ -390,22 +506,54 @@ th { color: var(--ink-muted); font-weight: 700; }
     showScreen();
     if (!it.example) prepareAhead(name);
   }
-  // Opens an item once it is prepared; of several picked in a row, only
-  // the last opens. The promise settles when it is on stage.
-  window.lxRun = function (name) {
+  // Opens an item once it is prepared, a practice at a part when
+  // opts.part is given; of several picked in a row, only the last opens.
+  // The promise settles when it is on stage.
+  window.lxRun = function (name, opts) {
     if (!data.items[name]) return Promise.resolve();
+    var part = opts && typeof opts.part === 'number' ? opts.part : undefined;
     wanted = name;
     return PlayerLoading.cover(function (progress) { return prepareItem(name, progress); }).then(function () {
-      if (wanted === name) run(name);
+      if (wanted === name) run(name, part);
     });
   };
   // Plays the child or the parent from now on, starting the item again.
   window.lxRole = function (r) {
     role = r === 'parent' ? 'parent' : 'child';
-    var pb = document.getElementById('parent');
-    pb.setAttribute('aria-pressed', String(role === 'parent'));
+    document.getElementById('parent').setAttribute('aria-pressed', String(role === 'parent'));
     if (currentName) run(currentName);
   };
+  // Takes the network down or brings it back; back, the page hears it is
+  // online, as the browser would tell it.
+  window.lxOffline = function (on) {
+    offline = !!on;
+    document.getElementById('offline').setAttribute('aria-pressed', String(offline));
+    if (!offline) window.dispatchEvent(new Event('online'));
+  };
+  // The app's notice that the book is gone, over the stage; 知道了 closes
+  // it (the product goes on to the child's home).
+  window.lxBookGone = function () {
+    var stage = document.getElementById('stage'), box = stage.querySelector('.gone');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'gone';
+      box.innerHTML = '<div class="gone-box" role="alertdialog" aria-modal="true"><p></p><button type="button">知道了</button></div>';
+      box.querySelector('button').addEventListener('click', function () { box.hidden = true; });
+      stage.appendChild(box);
+    }
+    box.querySelector('p').textContent = GONE[role];
+    box.querySelector('.gone-box').setAttribute('aria-label', GONE[role]);
+    box.hidden = false;
+    box.querySelector('button').focus({ preventScroll: true });
+  };
+  // Forgets every record and opens the item on stage again.
+  window.lxClearRecords = function () {
+    records = {};
+    window.lxRecords = records;
+    renderRecords();
+    if (currentName) run(currentName);
+  };
+  window.lxRecords = records;
 
   document.getElementById('book-back').addEventListener('click', function () { document.getElementById('book-mock').hidden = true; });
   var drawer = document.getElementById('proto-drawer'), opener = document.getElementById('proto-open');
@@ -413,8 +561,11 @@ th { color: var(--ink-muted); font-weight: 700; }
   opener.addEventListener('click', function () { openDrawer(true); });
   document.getElementById('proto-close').addEventListener('click', function () { openDrawer(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && drawer.classList.contains('open')) openDrawer(false); });
-  document.getElementById('restart').addEventListener('click', function () { window.lxRun(currentName); });
+  document.getElementById('restart').addEventListener('click', function () { openDrawer(false); window.lxRun(currentName); });
   document.getElementById('parent').addEventListener('click', function () { openDrawer(false); window.lxRole(role === 'parent' ? 'child' : 'parent'); });
+  document.getElementById('offline').addEventListener('click', function () { window.lxOffline(!offline); });
+  document.getElementById('gone').addEventListener('click', function () { openDrawer(false); window.lxBookGone(); });
+  document.getElementById('clear').addEventListener('click', function () { window.lxClearRecords(); });
   document.body.setAttribute('data-boundary', 'off');
   var bb = document.getElementById('boundary');
   bb.addEventListener('click', function () { var on = document.body.getAttribute('data-boundary') !== 'on'; document.body.setAttribute('data-boundary', on ? 'on' : 'off'); bb.setAttribute('aria-pressed', String(on)); });

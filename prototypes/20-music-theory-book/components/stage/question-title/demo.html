@@ -5,18 +5,19 @@
 <main class="wrap">
   <span class="tagline">组件原型 · 讲题控件 · 建在 stage-glass 上</span>
   <h1>题目标题 <code>question-title</code></h1>
-  <p class="lede">舞台最上面那一行的标题：题号和题目的标题直接用墨色的字写在舞台上，是标题，不是按钮。标题后面有一个小小的“▾”，只有它能按，按它在标题下面展开题干：一块玻璃板挂在标题下面，盖在舞台上，不推开下面的东西；先是中文，下面是原题英文，字小一点、斜体。播放器在流程标出的那几幕（读题）展开它，之后收起；孩子也能随时自己展开、收起，点板子外面或按 Esc 也收起。放不下时：标题先变小，小到下限后末尾用省略号；展开的题干最多占屏幕高度的两成多，也不超出标题下面剩下的高度，超过时先变小，小到下限后收起英文、只留中文。玻璃板居中挂在标题下面，左右不出屏幕。</p>
+  <p class="lede">舞台最上面那一行的标题：题号和题目的标题直接用墨色的字写在舞台上，是标题，不是按钮。标题后面有一个小小的“▾”，只有它能按，按它在标题下面展开题干：一块玻璃板挂在标题下面，盖在舞台上，不推开下面的东西；先是中文，下面是原题英文，字小一点、斜体。播放器在流程标出的那几幕（读题）展开它，之后收起；孩子也能随时自己展开、收起，点板子外面或按 Esc 也收起。家长看题时，标题后面多一个实心的小方块“预览”，用主题里木头的颜色，和标题的墨色、能按的东西的紫色都分得开。放不下时：标题先变小，小到下限后末尾用省略号（“预览”不变小）；展开的题干最多占屏幕高度的两成多，也不超出标题下面剩下的高度，超过时先变小，小到下限后收起英文、只留中文。玻璃板居中挂在标题下面，左右不出屏幕。</p>
 
   <div id="demo"></div>
 
   <section class="panel">
     <h2>它的接口</h2>
     <table>
-      <tr><th>输入</th><td><code>no</code>：题号；<code>title</code>：标题；<code>text</code>：中文题干；<code>gloss</code>：原题英文</td></tr>
-      <tr><th>外观</th><td>题号用浅一点的墨色，标题用墨色加粗；“▾”看起来小，能按的地方是 44px 见方；展开的题干在一块深色玻璃板上</td></tr>
+      <tr><th>输入</th><td><code>no</code>：题号；<code>title</code>：标题；<code>text</code>：中文题干；<code>gloss</code>：原题英文；<code>preview</code>：只是看看（家长预览）</td></tr>
+      <tr><th>外观</th><td>题号用浅一点的墨色，标题用墨色加粗；“▾”看起来小，能按的地方是 44px 见方；展开的题干在一块深色玻璃板上；“预览”是木头色的实心小方块，深木色的字</td></tr>
       <tr><th>能力接口</th><td>标题 <code>title</code></td></tr>
-      <tr><th>指令</th><td><code>title.set {open}</code>：展开或收起题干</td></tr>
+      <tr><th>指令</th><td><code>title.set {open, preview}</code>：展开或收起题干；显示或去掉“预览”</td></tr>
       <tr><th>事件</th><td>无</td></tr>
+      <tr><th>状态</th><td><code>{open, preview}</code></td></tr>
     </table>
     <p class="note">没有题干时没有“▾”，展开也不起作用。题干的玻璃板挂在组件自己里面；它盖住舞台上的哪些东西，由排法里区域的先后决定：标题所在的区域写在谁后面，就盖在谁上面。英文题干的衬线字体写在它自己的 <code>component.json</code> 里。玻璃板和“▾”图标来自 <code>stage-glass</code> 组件（它的 <code>component.json</code> 在 <code>needs</code> 里写着），按下的声音也是。颜色都取自主题常量，这一页用的是 <code>content/themes/etude.yaml</code>。“换成很长的题”只是这一页为了看放不下时的样子，重新放了一个标题。</p>
   </section>
@@ -54,6 +55,8 @@
     commands: [
       { key: 'open', label: '展开题干', code: 'title.set {open: true}', run: function (c) { c.call('title.set', { open: true }); } },
       { key: 'fold', label: '收起题干', code: 'title.set {open: false}', run: function (c) { c.call('title.set', { open: false }); } },
+      { key: 'preview', label: '家长预览', code: 'title.set {preview: true}', run: function (c) { c.call('title.set', { preview: true }); } },
+      { key: 'child', label: '孩子做题（去掉预览）', code: 'title.set {preview: false}', run: function (c) { c.call('title.set', { preview: false }); } },
       { key: 'long', label: '换成很长的题', code: '（只有这一页）', run: swap(LONG) },
       { key: 'short', label: '换回第 1 题', code: '（只有这一页）', run: swap(SHORT) }
     ]

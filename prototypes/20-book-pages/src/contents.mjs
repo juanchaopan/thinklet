@@ -1,0 +1,124 @@
+import { partStates } from './book-contents.mjs';
+import { CHECK, CLOSE, dialog } from './ui.mjs';
+
+// A book's contents, 目录: every unit in the book's order as one card, headed
+// by its number and name, holding its items as tiles: 讲题, then 练习 1, 2, 3
+// and as many more as the unit has. Tiles sit two to a row on phones and four
+// from 640 px, and wrap onto further rows when a unit has more; from 1024 px
+// the heading stands to the left of them.
+//
+// - With `records`, each tile is also a progress bar: its background fills in
+//   mint from the left as far as the child has come. A watched lecture is
+//   filled, an unwatched one empty; a practice fills by the parts done right
+//   over its parts and always shows that count at its right end. The child's
+//   own page and the parents' page with a child chosen draw it alike.
+// - Without, the tiles only name the items; on the parents' page they open
+//   the item in the player as a preview.
+// - `locked` tiles (a book the family does not have) are muted and lead
+//   nowhere.
+//
+// On the children's pages the type and the targets are a size bigger.
+
+const press = 'transition duration-100 ease-[var(--ease-move)] active:scale-[0.97]';
+
+const SIZE = {
+  child: { tile: 'min-h-14 text-lg', count: 'text-base', heading: 'text-xl', title: 'text-2xl' },
+  parent: { tile: 'min-h-12 text-base', count: 'text-sm', heading: 'text-lg', title: 'text-xl' },
+};
+
+/** How far a child has come in an item: the share to fill, the count to show and what screen readers hear. */
+const progressOf = (entry, record) => {
+  if (!entry.tags) {
+    return { share: record ? 1 : 0, count: '', spoken: record ? '，看完了' : '' };
+  }
+  const right = partStates(entry, record).filter((s) => s === 'right').length;
+  const total = entry.tags.length;
+  return { share: right / total, count: `${right}/${total}`, spoken: `，做出来 ${right} 题，共 ${total} 题` };
+};
+
+/**
+ * The fill behind a tile's text. A part-way fill ends in a slightly darker
+ * edge, so the share reads even where the mint is light; a full one fills the
+ * tile to its rounded corners.
+ */
+const fill = (share) =>
+  share
+    ? `<span aria-hidden="true" class="absolute inset-y-0 left-0 bg-mint ${share < 1 ? 'border-r-2 border-mint-ink/30' : ''}" style="width:${(share * 100).toFixed(1)}%"></span>`
+    : '';
+
+const tile = (label, { size, locked, progress }) => {
+  const s = SIZE[size];
+  if (locked) {
+    return `<li><span class="flex w-full items-center rounded-2xl bg-canvas px-4 font-bold text-ink-muted ${s.tile}">${label}</span></li>`;
+  }
+  const full = progress?.share === 1;
+  const count = progress?.count
+    ? `<span aria-hidden="true" class="relative font-bold tabular-nums ${s.count} ${full ? 'text-mint-ink' : 'text-ink-soft'}">${progress.count}</span>`
+    : '';
+  return `<li><a href="#" class="relative isolate flex w-full items-center justify-between gap-2 overflow-hidden rounded-2xl border px-4 text-left font-bold hover:bg-canvas ${
+    full ? 'border-mint-ink/25' : 'border-line'
+  } bg-surface ${s.tile} ${press}">${progress ? fill(progress.share) : ''}<span class="relative min-w-0 truncate">${label}</span>${count}${
+    progress?.spoken ? `<span class="sr-only">${progress.spoken}</span>` : ''
+  }</a></li>`;
+};
+
+const unitCard = (unit, { size, locked, records }) => {
+  const progress = (entry) => (records ? progressOf(entry, records[entry.item]) : null);
+  const items = [
+    tile('讲题', { size, locked, progress: progress(unit.lecture) }),
+    ...unit.practices.map((p, i) => tile(`练习 ${i + 1}`, { size, locked, progress: progress(p) })),
+  ];
+  return `
+<li class="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5 lg:flex lg:items-center lg:gap-6">
+  <h3 class="${SIZE[size].heading} leading-snug font-black lg:w-80 lg:shrink-0"><span class="text-ink-muted">第 ${unit.number} 单元 · </span>${unit.name}</h3>
+  <ul class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:mt-0 lg:flex-1">${items.join('')}</ul>
+</li>`;
+};
+
+/**
+ * The 目录 section. `records` holds one child's records in the book (see
+ * PROGRESS) to draw that child's progress; `lead` stands above the heading,
+ * `note` under it; `extra` places the section on its page.
+ */
+export const contentsSection = (units, { size = 'parent', records = null, locked = false, lead = '', note = '', extra = '' }) => `
+<section class="mx-auto w-full max-w-5xl ${extra}">
+  ${lead}
+  <h2 class="${SIZE[size].title} font-black">目录</h2>
+  ${note ? `<p class="mt-2 text-base text-ink-muted">${note}</p>` : ''}
+  <ol class="mt-4 flex flex-col gap-3">${units.map((u) => unitCard(u, { size, locked, records })).join('')}</ol>
+</section>`;
+
+const CROSS = CLOSE.replace('stroke-width="1.8"', 'stroke-width="2.4"');
+
+const PART_LOOK = {
+  right: { cls: 'bg-mint text-mint-ink', mark: CHECK, text: '做对了' },
+  wrong: { cls: 'bg-rose text-rose-ink', mark: CROSS, text: '做错了' },
+  none: { cls: 'border border-line-strong bg-surface text-ink', mark: '', text: '没做' },
+};
+
+const partChip = (tag, state) => {
+  const look = PART_LOOK[state];
+  return `<li><a href="#" aria-label="${tag}，${look.text}" class="flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-2xl px-2 ${look.cls} ${press}">
+    <span class="text-xl font-black">${tag}</span>
+    <span class="inline-flex items-center gap-1 text-sm font-bold ${state === 'none' ? 'text-ink-muted' : ''}">${look.mark}${look.text}</span>
+  </a></li>`;
+};
+
+/**
+ * The result card of a practice done before, floating over the child's
+ * contents page: the practice and its unit, then every part as a large chip
+ * with its tag and how it went, three to a row. A practice of more than three
+ * parts takes the wide card, four to a row from 640 px. A chip opens the
+ * player at that part; a tap outside the card closes it, so it has no
+ * buttons. A practice never done opens the player straight away instead.
+ */
+export const partsCard = (unit, index, record) => {
+  const practice = unit.practices[index];
+  const states = partStates(practice, record);
+  const wide = practice.tags.length > 3;
+  return dialog({
+    title: `练习 ${index + 1} · ${unit.name}`,
+    wide,
+    body: `<ul class="mt-5 grid grid-cols-3 gap-3 ${wide ? 'sm:grid-cols-4' : ''}">${practice.tags.map((t, i) => partChip(t, states[i])).join('')}</ul>`,
+  });
+};

@@ -15,13 +15,34 @@
    what the inputs it will be given name (a component with `prepare`),
    before start() puts the first scene on stage. Whatever those
    components need, such as a sound or an instrument, they use
-   themselves; the engine makes no sound.
+   themselves; the engine makes no sound. LectureEngine.segmentsOf(
+   workflow, item) names the segments an item is divided into, without
+   a stage or its components, for a page that lists the item (how many
+   parts a practice has).
 
    The item's folder and file parameters are paths inside the item's
    folder; the engine hands them to components as full addresses, from
    the item's own address (`base`). The book the item belongs to comes as
    its units in the book's order (`book`), each {no, title, items}, an
-   item being {name, kind ('lecture' or 'practice'), no, title}.
+   item being {name, kind ('lecture' or 'practice'), no, title,
+   progress}; progress is the page's, handed on as it is (a question
+   menu draws it). setBook(book) hands the book again when the page's
+   progress changes, and every control whose inputs come from it is drawn
+   again with what it showed.
+
+   Who is in front of it (`role`): the child, or a parent looking at the
+   item (`parent`). A parent is shown the lesson and is never asked: every
+   answer turn shows its answer at once, as a hurried run does, and
+   nothing holds 下一幕 back; the control implementing `title` is marked as
+   a preview (title.set {preview}); nothing is recorded.
+
+   What the child has done is recorded through onRecord(change), which
+   returns a promise that settles once the change is kept (the backend in
+   the product). A lecture records {watched: true} when its last scene
+   is over. A change that cannot be kept (the network is down) waits in
+   order with any after it, and they are sent again when the browser says
+   it is online, every RETRY_MS, or when resend() is called; the course
+   is never held for them.
 
    Nothing in here knows a workflow, a scene, a parameter or a component.
    It reaches components only through the registry's contract (create,
@@ -32,21 +53,22 @@
    shows a note; speech is skipped when a scene is run in a hurry);
    `answer`, which an await uses (answer.clear, .check, .demo); the
    navigation interfaces it keeps up to date and listens to (leave,
-   questions, parts, back, forward, restart); `positions`, which finds
-   an item inside a control; and the event `go.origin`, which any control
-   may send with the path of a value to go back to the first scene that
-   used it. The interfaces it cannot run without (`required`, the
-   narrator here) must each be implemented by a placeholder of the
-   workflow. A component is created with what the stage offers it (env):
-   mode, 'lecture' here, so a component that sounds while it teaches
-   knows where it is; moveMs, how long the stage's moves take;
-   swap(change), new content crossfaded in its place; lift(el, origin),
-   the stage's flight layer, where something it flies to or from another
-   region passes over every other control. A `do` step may say where its
-   call is reached from (`from`): a control or region by name, or items
-   inside a control ({ control, item }); the component is handed that
-   place on screen (ctx.from), one place for each item when the item is a
-   list, so each thing it brings in can fly from where it was named.
+   questions, parts, back, forward, restart); `title`, marked as a
+   preview for a parent; `positions`, which finds an item inside a
+   control; and the event `go.origin`, which any control may send with
+   the path of a value to go back to the first scene that used it. The
+   interfaces it cannot run without (`required`, the narrator here) must
+   each be implemented by a placeholder of the workflow. A component is
+   created with what the stage offers it (env): mode, 'lecture' here, so
+   a component that sounds while it teaches knows where it is; moveMs,
+   how long the stage's moves take; swap(change), new content crossfaded
+   in its place; lift(el, origin), the stage's flight layer, where
+   something it flies to or from another region passes over every other
+   control. A `do` step may say where its call is reached from (`from`):
+   a control or region by name, or items inside a control ({ control,
+   item }); the component is handed that place on screen (ctx.from), one
+   place for each item when the item is a list, so each thing it brings
+   in can fly from where it was named.
 
    Where the child may go: back always; on only past scenes that are done
    or that may be left before they are done (`forward: done` holds a scene
@@ -56,8 +78,9 @@
    child left them (a list the child opened stays open).
 
    Another course over the same files (a practice) is this engine with
-   its own course: it inherits the checks, the plan, the stage and the
-   placeholders, and replaces how the scenes are gone through.
+   its own course: it inherits the checks, the plan, the stage, the
+   placeholders and the record, and replaces how the scenes are gone
+   through.
    ============================================================ */
 var LectureEngine = (function () {
   var ABORT = { aborted: true };
@@ -73,6 +96,8 @@ var LectureEngine = (function () {
   // a region's own length along it.
   var SHARES = [{ key: 'columns', own: 'width', word: '列' }, { key: 'rows', own: 'height', word: '行' }];
   var FADE_OUT_MS = 300, FADE_IN_MS = 420, FADE_IN_DELAY = 180, EASE = 'cubic-bezier(.6, 0, .25, 1)';
+  // A change of the record that could not be kept is sent again this often.
+  var RETRY_MS = 4000;
 
   function still() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function isRef(v) { return typeof v === 'string' && v.charAt(0) === '$'; }
@@ -101,14 +126,30 @@ var LectureEngine = (function () {
     });
     return { regions: regions, leaves: leaves, split: split };
   }
+  // The book's units as references see them ($book.units): each item by
+  // its id, with the page's progress where it gives one.
+  function unitsOf(book) {
+    return arr(book).map(function (u) {
+      return {
+        no: u.no, title: u.title,
+        items: arr(u.items).map(function (b) {
+          var it = { id: b.name, kind: b.kind, no: b.no, title: b.title };
+          if (b.progress) it.progress = b.progress;
+          return it;
+        })
+      };
+    });
+  }
 
   function Engine(opts) {
     var self = this, onTrace = opts.onTrace || function () {};
     this.opts = opts;
+    this.role = opts.role === 'parent' ? 'parent' : 'child';
     this.wf = opts.workflow; this.item = opts.item; this.stage = opts.stage;
     this.trace = function (kind, text) { if (!self.destroyed) onTrace(kind, text); };
     this.inst = {}; this.keys = {}; this.slots = {}; this.snap = {}; this.done = {}; this.origin = {}; this.left = {};
     this.token = null; this.finished = false; this.destroyed = false; this.cursor = null; this.bar = null;
+    this.outbox = []; this.sending = false; this.offline = false;
     this.problems = this.check();
     if (this.problems.length) return;
     this.base = this.baseScope();
@@ -126,6 +167,15 @@ var LectureEngine = (function () {
     Object.keys(wf.controls || {}).forEach(function (n) { var id = componentOf(wf, item, n); if (id && out.indexOf(id) < 0) out.push(id); });
     return out;
   };
+  // The labels of the segments an item is divided into, read from the
+  // files alone: nothing is checked or loaded.
+  Engine.segmentsOf = function (wf, item) {
+    var e = Object.create(Engine.prototype);
+    e.opts = { book: [], name: '' }; e.wf = wf; e.item = item;
+    e.base = e.baseScope();
+    e.expand();
+    return e.segments.map(function (s) { return s.label; });
+  };
 
   /* ---------- reading the files ---------- */
 
@@ -138,9 +188,7 @@ var LectureEngine = (function () {
     var self = this, s = {}, wf = this.wf;
     var params = P.locate(wf.params, this.item.params || {}, this.opts.base || location.href);
     Object.keys(params).forEach(function (k) { s[k] = { value: params[k], path: k }; });
-    var units = arr(this.opts.book).map(function (u) {
-      return { no: u.no, title: u.title, items: arr(u.items).map(function (b) { return { id: b.name, kind: b.kind, no: b.no, title: b.title }; }) };
-    });
+    var units = unitsOf(this.opts.book);
     var me = [].concat.apply([], units.map(function (u) { return u.items; })).filter(function (b) { return b.id === self.opts.name; })[0] || {};
     s.item = { value: { name: this.opts.name, no: me.no }, path: null };
     s.book = { value: { units: units }, path: null };
@@ -382,6 +430,7 @@ var LectureEngine = (function () {
   };
   // Every component is created on a host of its own: one created before
   // still listens on the host it was given, so a host is never handed on.
+  // A title shown to a parent is marked as a preview.
   Engine.prototype.mount = function (n, id, input) {
     var self = this, slot = this.slots[n], host = document.createElement('div');
     if (this.inst[n]) { this.inst[n].stop(); if (this.inst[n] === this.bar) this.bar = null; this.inst[n] = null; }
@@ -398,6 +447,7 @@ var LectureEngine = (function () {
     slot.setAttribute('data-label', n + ' · ' + id);
     if (this.waitedOn[n]) slot.inert = true;
     if (def.interfaces.indexOf('narrate') >= 0) this.bar = a;
+    if (this.role === 'parent' && def.interfaces.indexOf('title') >= 0) a.call('title.set', { preview: true });
   };
   // Draws a component again at its slot's width and puts back what it showed.
   Engine.prototype.redraw = function (n) {
@@ -459,6 +509,29 @@ var LectureEngine = (function () {
     return out;
   };
 
+  // The book again, as the page knows it now (its progress): every
+  // control on stage whose inputs come from it is drawn again with what
+  // it showed; the others stay as they are.
+  Engine.prototype.setBook = function (book) {
+    var self = this;
+    this.opts.book = book;
+    if (this.problems.length) return;
+    this.base.book.value = { units: unitsOf(book) };
+    var c = this.cursor; if (!c || this.destroyed) return;
+    var sc = this.plan[c.g], changed = false;
+    Object.keys(this.inst).forEach(function (n) {
+      var a = self.inst[n]; if (!a) return;
+      var inp = self.inputsOf(n, sc.scope), key = inp.absent ? '' : a.binding + '|' + JSON.stringify(inp.value);
+      if (inp.absent || key === self.keys[n]) return;
+      var state = a.getState();
+      self.keys[n] = key;
+      self.mount(n, a.binding, inp.value);
+      self.inst[n].setState(state);
+      changed = true;
+    });
+    if (changed) { this.layout.fit(); this.updateNav(); }
+  };
+
   // Asks the browser for the full screen; the tap that starts the lecture
   // lets it. Where it cannot, the stage still fills the whole window.
   Engine.prototype.fullscreen = function () {
@@ -468,6 +541,53 @@ var LectureEngine = (function () {
     if (!req) { this.trace('screen', '这个浏览器不能让网页全屏，画面占满整个窗口'); return; }
     var no = function (e) { self.trace('screen', '浏览器没有让它全屏（' + ((e && e.message) || e || '没有说原因') + '），画面占满整个窗口'); };
     try { var p = req.call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(function () { self.trace('screen', '全屏了'); }, no); } catch (e) { no(e); }
+  };
+
+  /* ---------- the record ---------- */
+
+  // Records a change of what the child has done: queued, then sent.
+  Engine.prototype.post = function (change) {
+    if (this.role !== 'child') return;
+    this.outbox.push(change);
+    this.flush();
+  };
+  // Sends the changes waiting, one at a time and in order. One that is
+  // kept is handed to kept(); once none waits, drained() is told. One
+  // that fails stays first in line, stuck() is told, and the line is sent
+  // again after RETRY_MS (or sooner, when the browser is online again).
+  Engine.prototype.flush = function () {
+    var self = this;
+    clearTimeout(this.retryTimer);
+    if (this.sending || !this.outbox.length || this.destroyed) return;
+    if (!this.opts.onRecord) { this.outbox = []; this.drained(); return; }
+    var change = this.outbox[0];
+    this.sending = true;
+    Promise.resolve().then(function () { return self.opts.onRecord(change); }).then(function () {
+      self.sending = false;
+      if (self.destroyed) return;
+      self.offline = false;
+      self.outbox.shift();
+      self.kept(change);
+      if (self.outbox.length) self.flush(); else self.drained();
+    }, function (e) {
+      self.sending = false;
+      if (self.destroyed) return;
+      if (!self.offline) self.trace('net', '没交上（' + ((e && e.message) || e || '网络断了') + '），等网络好了再交，还有 ' + self.outbox.length + ' 件');
+      self.offline = true;
+      self.stuck();
+      self.retryTimer = setTimeout(function () { self.flush(); }, RETRY_MS);
+    });
+  };
+  // Sends what waits now, as when the network is back.
+  Engine.prototype.resend = function () { if (this.outbox.length) this.trace('net', '再交一次，还有 ' + this.outbox.length + ' 件'); this.flush(); };
+  Engine.prototype.kept = function (change) { this.trace('net', '记下了：' + JSON.stringify(change)); };
+  Engine.prototype.drained = function () {};
+  Engine.prototype.stuck = function () {};
+  // Listens for the browser coming back online.
+  Engine.prototype.listen = function () {
+    var self = this;
+    this.online = function () { self.resend(); };
+    window.addEventListener('online', this.online);
   };
 
   /* ---------- the narrator ---------- */
@@ -481,7 +601,8 @@ var LectureEngine = (function () {
     return Object.keys(this.inst).map(function (n) { return self.inst[n]; }).filter(function (a) { return a && a.interfaces.indexOf(iface) >= 0; })[0] || null;
   };
   Engine.prototype.firstOfSegment = function (i) { for (var g = 0; g < this.plan.length; g++) if (this.plan[g].segment === i) return g; return -1; };
-  Engine.prototype.leavable = function (g) { return this.plan[g].def.forward !== 'done'; };
+  // A parent is never held: every scene may be left before it is done.
+  Engine.prototype.leavable = function (g) { return this.role === 'parent' || this.plan[g].def.forward !== 'done'; };
   Engine.prototype.canLeave = function (g) {
     if (this.done[g]) return true;
     return this.leavable(g) && !(this.waiting && this.cursor && this.cursor.g === g);
@@ -650,20 +771,23 @@ var LectureEngine = (function () {
   // The child's turn on a control that implements `answer`. It can be
   // touched only now. A wrong answer is marked, then the workflow's
   // `wrong` entry for this attempt runs (the last one repeats) and either
-  // waits again (retry) or shows the answer (show). Run in a hurry, the
-  // answer is shown at once.
+  // waits again (retry) or shows the answer (show). Run in a hurry, or
+  // for a parent, the answer is shown at once and the scene goes on.
   Engine.prototype.runAwait = function (w, sc, token) {
     var self = this, n = this.val(w.control, sc.scope), a = this.inst[n], slot = this.slots[n];
     if (!a) return Promise.resolve();
     var item = w.item !== undefined ? this.val(w.item, sc.scope) : null;
     var accept = arr(this.val(w.accept, sc.scope)).map(String);
     var shown = w.show !== undefined && this.val(w.show, sc.scope) !== undefined ? this.val(w.show, sc.scope) : accept[0];
-    var ctx = { hurry: token.hurry }, attempts = 0, wrong = arr(w.wrong);
+    var hurry = token.hurry || this.role === 'parent', ctx = { hurry: hurry }, attempts = 0, wrong = arr(w.wrong);
     this.layout.focus(n);
     function show() {
       return self.guard(a.call('answer.demo', { item: item, value: shown }, ctx), token).then(function () { a.call('answer.check', { item: item, value: shown }, ctx, true); });
     }
-    if (token.hurry) return show();
+    if (hurry) {
+      if (!token.hurry) this.trace('act', '家长看：' + n + (item !== null ? '（' + item + '）' : '') + ' 直接出答案 ' + shown);
+      return show();
+    }
     a.call('answer.clear', { item: item });
     var live = function (on) { slot.inert = !on; self.updateNav(); };
     function once() {
@@ -725,12 +849,15 @@ var LectureEngine = (function () {
 
   /* ---------- the lecture's course ---------- */
 
+  // Builds the stage, asks for the full screen and begins the course.
   Engine.prototype.start = function () {
     if (this.problems.length) return;
     this.build();
+    this.listen();
     this.fullscreen();
-    this.go(0, 'start');
+    this.begin();
   };
+  Engine.prototype.begin = function () { this.go(0, 'start'); };
 
   // Moves to scene g and runs from there. 'start' and 'next' play it in
   // turn; 'back' (and a jump to a scene seen before) sets the stage
@@ -782,19 +909,23 @@ var LectureEngine = (function () {
     return this.runSteps(sc.def.leave, sc, token);
   };
 
-  // The end of the lecture: the subtitle says so and the replay control
-  // comes in. The stage stays as it is; the close control leads back.
+  // The end of the lecture: the subtitle says so, the replay control
+  // comes in, and the child has watched it. The stage stays as it is; the
+  // close control leads back.
   Engine.prototype.finish = function () {
     this.finished = true;
     this.cursor.phase = 'end';
     this.narrate('flag', '讲完了');
     this.updateNav();
     this.trace('done', '这道讲题讲完了');
+    this.post({ watched: true });
   };
 
   Engine.prototype.destroy = function () {
     var self = this;
     this.destroyed = true;
+    clearTimeout(this.retryTimer);
+    if (this.online) window.removeEventListener('online', this.online);
     if (this.token) this.token.abort();
     if (this.layout) this.layout.destroy();
     Object.keys(this.inst).forEach(function (n) { if (self.inst[n]) self.inst[n].stop(); });

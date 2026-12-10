@@ -6,12 +6,22 @@
    it has, folded; unfolded, it shows its lecture (讲题) and its
    practices (练习 1, 2, …) as round-ended buttons, or a quiet line where
    the unit has no practices yet. The layer opens with only the current
-   question's unit unfolded and that question marked; tapping another
-   unit unfolds it and folds the one open before, so the list stays
-   short, and tapping an open unit folds it. Picking a question asks for
-   it and closes the layer; the close button, a touch on the dimmed
-   stage or Esc close it too. It stays open while the stage moves on to
-   another scene, until the child closes it or picks.
+   question's unit unfolded and that question marked with a violet ring;
+   tapping another unit unfolds it and folds the one open before, so the
+   list stays short, and tapping an open unit folds it. Picking a
+   question asks for it and closes the layer; the close button, a touch
+   on the dimmed stage or Esc close it too. It stays open while the
+   stage moves on to another scene, until the child closes it or picks.
+
+   A question may come with how far the child has got with it
+   (`progress`), drawn as the book's contents page draws it: the button
+   is a progress bar, its background filling green from the left in
+   proportion to the parts right of all its parts, full when every part
+   is right; a practice also says "x/y" (parts right, all parts) at the
+   end of its button, also when full. A lecture watched to the end is
+   full green, with no numbers. A question without it has no bar and no
+   numbers. What the numbers mean is the player's; the menu only draws
+   them.
 
    Nothing scrolls: the panel is never taller than the screen, and when
    the units need more height than it has, the list slides inside it
@@ -28,7 +38,7 @@
    motion it comes and goes at once, and units fold at once.
 
    Inputs: units [{no, title, items [{id, kind ('lecture' or
-   'practice'), title}]}], current (an id).
+   'practice'), title, progress {done, got, total}}]}], current (an id).
    Interface: questions. Commands: questions.set {units, current}.
    Events: questions.pick {id}.
    State: {current, open}, so a redraw keeps an open layer open.
@@ -70,11 +80,18 @@
     '.st-qm-open .st-qm-body{grid-template-rows:1fr}',
     '.st-qm-fold{min-height:0;overflow:hidden;overflow:clip}',
     '.st-qm-items{display:flex;flex-wrap:wrap;gap:8px;padding:4px 12px 14px 48px}',
-    '.st-qm-item{appearance:none;border:0;margin:0;font:inherit;cursor:pointer;min-height:44px;padding:0 18px;border-radius:22px;font-size:15px;font-weight:700;color:var(--st-text);background:var(--st-hover);box-shadow:inset 0 0 0 1px var(--st-edge);transition:background .2s,transform .15s}',
+    // A question: a progress bar under its words, filled green from the left.
+    '.st-qm-item{appearance:none;border:0;margin:0;font:inherit;cursor:pointer;position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:space-between;gap:10px;min-width:96px;min-height:44px;padding:0 16px;border-radius:22px;box-sizing:border-box;',
+    'font-size:15px;font-weight:700;color:var(--st-text);background:var(--st-hover);box-shadow:inset 0 0 0 1px var(--st-edge);transition:background .2s,transform .15s,box-shadow .2s}',
     '.st-qm-item:hover{background:var(--st-glass-hi)}',
     '.st-qm-item:active{transform:scale(.96)}',
-    '.st-qm-item[aria-current="true"]{background:radial-gradient(circle at 32% 26%,var(--st-btn-hi),var(--st-btn));color:var(--th-light);box-shadow:0 10px 22px -10px var(--st-btn);font-weight:800}',
     '.st-qm-item:focus{outline:none}.st-qm-item:focus-visible{outline:2px solid var(--st-glow);outline-offset:2px}',
+    '.st-qm-fill{position:absolute;z-index:-1;top:0;bottom:0;left:0;background:color-mix(in srgb,var(--th-glass-right) 46%,transparent);box-shadow:inset -2px 0 0 color-mix(in srgb,var(--th-glass-right) 80%,transparent)}',
+    '.st-qm-fill.st-qm-full{box-shadow:none}',
+    '.st-qm-label{position:relative;white-space:nowrap}',
+    '.st-qm-mark{position:relative;flex:none;margin-right:-4px;font-size:13px;font-weight:800;color:var(--st-text);opacity:.82;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.02em}',
+    // The question on stage: a violet ring, so its bar still reads.
+    '.st-qm-item[aria-current="true"]{font-weight:800;box-shadow:inset 0 0 0 2px var(--st-glow),0 0 0 3px color-mix(in srgb,var(--th-glass-accent) 26%,transparent),0 10px 22px -10px var(--st-btn)}',
     '.st-qm-none{display:flex;align-items:center;min-height:44px;font-size:14px;color:var(--st-soft)}',
     '@media (max-width:600px){.st-qm-items{padding-left:12px}}',
     '@media (prefers-reduced-motion:reduce){.st-qm-list,.st-qm-body,.st-qm-chev{transition:none}}'
@@ -88,6 +105,20 @@
   // A unit has finished unfolding this long after it starts.
   var UNFOLD_MS = 380;
   var KIND = { lecture: '讲题', practice: '练习' };
+
+  // A question's bar, its numbers and what it says to a screen reader:
+  // a practice fills in proportion to its parts right and says "x/y"; a
+  // lecture watched is full; none without progress.
+  function markOf(p) {
+    if (!p) return { fill: '', text: '', say: '' };
+    var bar = function (k) { k = Math.max(0, Math.min(1, k)); return k > 0 ? '<span class="st-qm-fill' + (k >= 1 ? ' st-qm-full' : '') + '" aria-hidden="true" style="width:' + (k * 100).toFixed(1) + '%"></span>' : ''; };
+    if (p.total > 0) {
+      var got = p.got || 0;
+      return { fill: bar(got / p.total), text: '<span class="st-qm-mark" aria-hidden="true">' + got + '/' + p.total + '</span>', say: '，做对 ' + got + ' 题，共 ' + p.total + ' 题' };
+    }
+    if (p.done) return { fill: bar(1), text: '', say: '，看完了' };
+    return { fill: '', text: '', say: '' };
+  }
 
   function Menu(host, input) {
     LessonComponents.Base.call(this);
@@ -129,8 +160,9 @@
   }
   Menu.prototype = Object.create(LessonComponents.Base.prototype);
 
-  // Each unit as a folded row with its questions under it; the units and
-  // their open one are drawn afresh.
+  // Each unit as a folded row with its questions under it, each question
+  // with its bar and numbers; the units and their open one are drawn
+  // afresh.
   Menu.prototype.render = function () {
     var cur = String(this.st.current), esc = StageGlass.esc, count = 0, self = this;
     this.here = -1;
@@ -139,8 +171,9 @@
       if (items.some(function (q) { return String(q.id) === cur; })) self.here = i;
       var chips = items.map(function (q) {
         count++;
-        var label = q.kind === 'practice' ? KIND.practice + ' ' + (++practice) : KIND.lecture;
-        return '<button type="button" class="st-qm-item" data-id="' + esc(q.id) + '"' + (String(q.id) === cur ? ' aria-current="true"' : '') + ' aria-label="' + esc(u.title + ' ' + label) + '">' + esc(label) + '</button>';
+        var label = q.kind === 'practice' ? KIND.practice + ' ' + (++practice) : KIND.lecture, m = markOf(q.progress);
+        return '<button type="button" class="st-qm-item" data-id="' + esc(q.id) + '"' + (String(q.id) === cur ? ' aria-current="true"' : '') + ' aria-label="' + esc(u.title + ' ' + label + m.say) + '">' +
+          m.fill + '<span class="st-qm-label">' + esc(label) + '</span>' + m.text + '</button>';
       }).join('');
       if (!practice) chips += '<span class="st-qm-none">练习还没做</span>';
       return '<section class="st-qm-unit' + (i === self.here ? ' st-qm-here' : '') + '" aria-label="' + esc(u.title) + '">' +

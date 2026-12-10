@@ -1,0 +1,17 @@
+{
+  "name": "prototype-20-book-pages",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "covers": "node covers.mjs",
+    "css": "tailwindcss -i src/theme.css -o build/styles.css",
+    "shots": "node render.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5",
+    "playwright": "1.65.1",
+    "qrcode": "1.5.4",
+    "yaml": "2.9.1"
+  }
+}

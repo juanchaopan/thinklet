@@ -9,28 +9,36 @@
 // read first with its text folded under the title; the question menu
 // opens a layer over the whole screen with its panel inside the screen,
 // lists the book unit by unit (each unit's heading with how many
-// practices it has, its lecture and its practices, or the line that its
-// practices are not done yet), has only the current question's unit
-// unfolded and the current question marked, every question of the
-// unfolded unit can be touched once the list has slid it into view,
-// unfolding another unit folds the first, it stays open while the stage
-// replays the scene, and it closes on Esc; going back and tapping a
-// conclusion replayed an earlier scene, and the tapped conclusion is the
-// blank again there; while the child is asked in a scene not answered
-// before, 下一幕 and the later segments cannot be pressed but going back
-// can (a scene answered before and replayed may be left); the skip went
-// on; wrong attempts gave a retry and then the demonstration; conclusions
-// flew to the board and something folded into the board; a scene's leave
-// steps ran only once 下一幕 was pressed, and what they put on the board
-// was not there while the scene waited; a conclusion put up as a scene
-// was left had stood on the board as its blank while the scene ran, and
-// filled it; the board takes no room while it holds nothing, and
-// otherwise shows what it holds: where it is given a view, as a list as
-// long as they are while they fit and the whole view as a wheel when
-// not, and covering its place otherwise; every slip standing inside the
-// board is drawn, and only slips a wheel has turned past the board's
-// edges are not; the question menu and close sit together at the top
-// right; at the end 下一幕 is gone and replay has come; no errors.
+// practices it has, its lecture and its practices, each a progress bar
+// filled green as far as the child has got with it, a practice with
+// "x/y" at its end, or the line that its practices are not done yet),
+// draws no tick, shows every practice never done as 0/y with no green,
+// has only the current question's unit unfolded and the current
+// question marked, every question of the unfolded unit can be touched
+// once the list has slid it into view, unfolding another unit folds the
+// first, it stays open while the stage replays the scene, and it closes
+// on Esc; going back and tapping a conclusion replayed an earlier scene,
+// and the tapped conclusion is the blank again there; while the child is
+// asked in a scene not answered before, 下一幕 and the later segments
+// cannot be pressed but going back can (a scene answered before and
+// replayed may be left); the skip went on; wrong attempts gave a retry
+// and then the demonstration; conclusions flew to the board and
+// something folded into the board; a scene's leave steps ran only once
+// 下一幕 was pressed, and what they put on the board was not there while
+// the scene waited; a conclusion put up as a scene was left had stood on
+// the board as its blank while the scene ran, and filled it; the board
+// takes no room while it holds nothing, and otherwise shows what it
+// holds: where it is given a view, as a list as long as they are while
+// they fit and the whole view as a wheel when not, and covering its
+// place otherwise; every slip standing inside the board is drawn, and
+// only slips a wheel has turned past the board's edges are not; the
+// question menu and close sit together at the top right; at the end
+// 下一幕 is gone and replay has come, the lecture is recorded as watched
+// and the question menu draws it full green; no errors.
+// Run as a parent (the role `parent`), the title shows 预览, every turn
+// shows its answer at once without asking (so nothing is answered and
+// 下一幕 is never held), the question menu draws no progress, and nothing
+// is recorded.
 // At every stop it checks the screen is a film frame (nothing scrolls;
 // every control on stage inside its region; in a region turned into a
 // wheel, the one in focus; the regions painted in the order the layout
@@ -51,14 +59,15 @@
 // the board holds one that is not a blank; a turn asked again after a
 // replay gives the script's last answers. A lecture runs for at most its
 // script's `budget` (milliseconds; seven minutes unless it says).
-// Usage: node lecturetest.mjs <width> <out dir> [item name] [height]
+// Usage: node lecturetest.mjs <width> <out dir> [item name] [height] [role]
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { openLecture } from './lecture-serve.mjs';
 
-const [width = '1280', out = 'shots', only, h] = process.argv.slice(2);
+const [width = '1280', out = 'shots', only, h, role] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const HEIGHT = Number(h) || (Number(width) < 600 ? 844 : 900);
+const PARENT = role === 'parent';
 
 const NEXT = '[data-ctl="next"] button', PREV = '[data-ctl="prev"] button', REPLAY = '[data-ctl="replay"] button';
 const MENU = '[data-ctl="menu"] .st-qm-btn', LAYER = '[data-ctl="menu"] .st-qm-layer';
@@ -161,28 +170,47 @@ const frame = (page) => page.evaluate(() => {
 // blank's.
 const held = (page) => page.evaluate(() => { const b = window.lxEngine.inst.board; return b && b.c ? b.c.reached() : []; });
 const blankOf = (page) => page.evaluate(() => { const b = window.lxEngine.inst.board; return b && b.c ? b.c.pending : null; });
+// Whether the title shows the preview badge.
+const previewShown = (page) => page.evaluate(() => { const b = document.querySelector('[data-ctl="title"] .st-qt-preview'); return !!b && !b.hidden && getComputedStyle(b).display !== 'none'; });
 
 // What the open question menu shows, against what its units say it
-// should: per unit its heading, its questions and whether it says its
-// practices are not done yet; the units unfolded and the current
-// question's unit; the marked question; the questions of the unfolded
-// unit whose centre, once the list has slid them into view, is covered by
-// something else; whether the layer covers the screen and the panel lies
-// inside it.
+// should: per unit its heading, its questions, each question's progress
+// (how far its bar is filled green and its "x/y", written '40% 2/5', or
+// '' with neither) and whether it says its practices are not done yet;
+// the progress of the book's practices; the questions whose drawn green
+// is not as wide as their bar says, and those that draw a tick; the units
+// unfolded and the current question's unit; the marked question and its
+// progress; the questions of the unfolded unit whose centre, once the
+// list has slid them into view, is covered by something else; whether
+// the layer covers the screen and the panel lies inside it.
 const menuLook = (page) => page.evaluate(() => {
   const m = window.lxEngine.inst.menu, layer = document.querySelector('[data-ctl="menu"] .st-qm-layer');
   if (!layer || layer.hidden) return { open: false };
+  const pctOf = (r) => { const f = r.querySelector('.st-qm-fill'); return f ? Math.round(parseFloat(f.style.width)) : 0; };
+  const markOf = (r) => { const pct = pctOf(r), k = r.querySelector('.st-qm-mark'), text = k ? k.textContent.trim() : ''; return pct || text ? pct + '%' + (text ? ' ' + text : '') : ''; };
   const units = [...layer.querySelectorAll('.st-qm-unit')];
+  const items = [...layer.querySelectorAll('.st-qm-item')];
   const groups = units.map((g) => ({
     head: g.querySelector('.st-qm-head').textContent.trim(),
-    rows: [...g.querySelectorAll('.st-qm-item')].map((r) => r.textContent.trim()),
+    rows: [...g.querySelectorAll('.st-qm-item')].map((r) => r.querySelector('.st-qm-label').textContent.trim()),
+    marks: [...g.querySelectorAll('.st-qm-item')].map(markOf),
     none: !!g.querySelector('.st-qm-none')
   }));
   const want = m.st.units.map((u) => {
     let k = 0;
     const rows = u.items.map((q) => (q.kind === 'practice' ? '练习 ' + ++k : '讲题'));
-    return { head: String(u.no) + u.title + (k ? k + ' 道练习' : ''), rows, none: !k };
+    const marks = u.items.map((q) => { const p = q.progress; return !p ? '' : p.total > 0 ? Math.round(((p.got || 0) / p.total) * 100) + '% ' + (p.got || 0) + '/' + p.total : p.done ? '100%' : ''; });
+    return { head: String(u.no) + u.title + (k ? k + ' 道练习' : ''), rows, marks, none: !k };
   });
+  const practices = items.filter((r) => r.getAttribute('data-id') !== '__stand-in' && /^练习/.test(r.querySelector('.st-qm-label').textContent)).map(markOf);
+  // A folded unit's questions take no room, so bars are measured in the
+  // unfolded one.
+  const open = units.find((g) => g.classList.contains('st-qm-open'));
+  const bars = (open ? [...open.querySelectorAll('.st-qm-item')] : []).filter((r) => {
+    const f = r.querySelector('.st-qm-fill'), w = r.getBoundingClientRect().width;
+    return f && w > 0 && Math.abs(f.getBoundingClientRect().width / w - pctOf(r) / 100) > .03;
+  }).map((r) => r.getAttribute('aria-label'));
+  const ticks = items.filter((r) => r.querySelector('svg, .st-qm-done')).map((r) => r.getAttribute('aria-label'));
   const unfolded = units.map((g, i) => (g.classList.contains('st-qm-open') ? i : -1)).filter((i) => i >= 0);
   const here = m.st.units.findIndex((u) => u.items.some((q) => String(q.id) === String(m.st.current)));
   const rows = unfolded.length ? [...units[unfolded[0]].querySelectorAll('.st-qm-item')] : [];
@@ -194,8 +222,8 @@ const menuLook = (page) => page.evaluate(() => {
   const shade = layer.querySelector('.st-qm-shade').getBoundingClientRect(), panel = layer.querySelector('.st-qm-panel').getBoundingClientRect();
   const marked = layer.querySelector('[aria-current="true"]');
   return {
-    open: true, groups, want, unfolded, here, rows: rows.length, covered,
-    marked: marked ? marked.getAttribute('data-id') : null, current: String(m.st.current),
+    open: true, groups, want, practices, bars, ticks, unfolded, here, rows: rows.length, covered,
+    marked: marked ? marked.getAttribute('data-id') : null, markedMark: marked ? markOf(marked) : null, current: String(m.st.current),
     covers: shade.left <= 0 && shade.top <= 0 && shade.right >= innerWidth && shade.bottom >= innerHeight,
     inside: panel.left >= 0 && panel.top >= 0 && panel.right <= innerWidth && panel.bottom <= innerHeight
   };
@@ -222,6 +250,10 @@ async function menuOnTop(page) {
   if (!r.open) bad.push('the question menu did not open');
   else {
     if (JSON.stringify(r.groups) !== JSON.stringify(r.want)) bad.push(`question menu shows ${JSON.stringify(r.groups)}, its units say ${JSON.stringify(r.want)}`);
+    if (PARENT && r.practices.some((k) => k)) bad.push(`a parent's question menu draws progress on practices: ${JSON.stringify(r.practices)}`);
+    if (!PARENT && !r.practices.every((k) => /^0% 0\/[1-9]\d*$/.test(k))) bad.push(`practices never done are not 0/y with no green: ${JSON.stringify(r.practices)}`);
+    if (r.bars.length) bad.push('question menu bars filled to the wrong width: ' + r.bars.join(', '));
+    if (r.ticks.length) bad.push('question menu draws ticks: ' + r.ticks.join(', '));
     if (r.marked !== r.current) bad.push(`question menu marks ${r.marked}, the current question is ${r.current}`);
     if (JSON.stringify(r.unfolded) !== JSON.stringify([r.here])) bad.push(`question menu opens with units ${JSON.stringify(r.unfolded)} unfolded, not only the current one ${r.here}`);
     if (r.covered.length) bad.push('question menu questions covered: ' + r.covered.join(', '));
@@ -236,6 +268,7 @@ async function menuOnTop(page) {
       const u = await menuLook(page);
       if (JSON.stringify(u.unfolded) !== JSON.stringify([other])) bad.push(`tapping unit ${other} leaves units ${JSON.stringify(u.unfolded)} unfolded`);
       if (u.covered.length) bad.push('questions of the unit unfolded by a tap covered: ' + u.covered.join(', '));
+      if (u.bars.length) bad.push('bars in the unit unfolded by a tap filled to the wrong width: ' + u.bars.join(', '));
     }
     const before = await page.evaluate(() => window.lxTrace.filter((x) => x.kind === 'scene').length);
     await page.evaluate(() => { const E = window.lxEngine; E.go(E.cursor.g, 'back'); });
@@ -248,7 +281,7 @@ async function menuOnTop(page) {
     if (!(await page.$eval(LAYER, (p) => p.hidden))) bad.push('Esc did not close the question menu');
     try { await page.waitForSelector(NEXT + '.st-ready', { timeout: 90000 }); } catch { bad.push('the replayed scene did not end'); }
     await page.waitForTimeout(400);
-    console.log(`  menu: ${r.groups.length} units, ${r.rows} questions in the current unit, ${r.covered.length} covered; ${replayed ? 'open through a replay' : 'no replay'}`);
+    console.log(`  menu: ${r.groups.length} units, ${r.rows} questions in the current unit, ${r.covered.length} covered, practices drawn ${[...new Set(r.practices)].join(' | ') || 'with nothing'}; ${replayed ? 'open through a replay' : 'no replay'}`);
   }
   await page.evaluate((s) => window.lxEngine.inst.menu.call('questions.set', s), own);
   return bad;
@@ -309,12 +342,15 @@ async function runOne(name) {
   const { page, errors, close } = await openLecture('lecture.html', width, HEIGHT);
   const fails = [];
   const script = SCRIPTS[name];
+  const tag = PARENT ? '-parent' : '';
   await page.evaluate((n) => window.lxRun(n), name);
+  if (PARENT) await page.evaluate(() => window.lxRole('parent'));
   await page.waitForTimeout(300);
+  if ((await previewShown(page)) !== PARENT) fails.push(PARENT ? 'a parent does not see 预览 by the title' : "the child's title shows 预览");
   const loaded = await page.evaluate(() => LessonComponents.ids());
   (script.needs || NEEDED).forEach((n) => { if (!loaded.includes(n)) fails.push(`component ${n} was not loaded with the components that need it`); });
   await page.evaluate(() => window.lxEngine.bar.call('narrate.rate', 1.4));
-  let stops = 0, wentBack = false, tapped = false, skipped = false, triedEarly = false, waitsSeen = 0, attempt = 0, turn = 0, minScale = 9, screen = '', titleChecked = false, gateChecked = false, wheelStops = 0, menuChecked = false, landedLate = 0, filled = 0, blankStops = 0;
+  let stops = 0, wentBack = false, tapped = false, skipped = false, triedEarly = false, waitsSeen = 0, attempt = 0, turn = 0, minScale = 9, screen = '', titleChecked = false, gateChecked = false, wheelStops = 0, menuChecked = false, landedLate = 0, filled = 0, blankStops = 0, held0 = 0;
   const stages = new Set(), boards = new Set(), triedBox = {};
   const tr = () => page.evaluate(() => window.lxTrace.map((x) => x.kind + '|' + x.text));
   const sceneCount = () => page.evaluate(() => window.lxTrace.filter((x) => x.kind === 'scene' || x.kind === 'done').length);
@@ -356,6 +392,7 @@ async function runOne(name) {
     const waits = t.filter((x) => x.startsWith('act|等孩子')).length;
     if (waits > waitsSeen) {
       waitsSeen = waits;
+      if (PARENT) fails.push('a parent was asked to answer: ' + t.filter((x) => x.startsWith('act|等孩子')).pop());
       let value, box = null;
       if (script.marks) {
         box = await page.evaluate(() => Number(window.lxEngine.waiting && window.lxEngine.waiting.item));
@@ -381,6 +418,7 @@ async function runOne(name) {
       await answer(page, script, box, value);
       continue;
     }
+    if (PARENT && (await page.$eval(NEXT, (b) => !b.hidden && b.disabled))) held0++;
     if (await page.$(NEXT + '.st-ready')) {
       stops++;
       await page.waitForTimeout(900);
@@ -390,7 +428,7 @@ async function runOne(name) {
       if (f.blank) blankStops++;
       if (f.wheels) wheelStops++;
       f.bad.forEach((b) => fails.push(`stop ${stops}: ${b}`));
-      await page.screenshot({ path: join(out, `${name}-${width}x${HEIGHT}-${String(stops).padStart(2, '0')}.png`) });
+      await page.screenshot({ path: join(out, `${name}-${width}x${HEIGHT}${tag}-${String(stops).padStart(2, '0')}.png`) });
       if (script.menu && !menuChecked && stops === script.menu) {
         menuChecked = true;
         (await menuOnTop(page)).forEach((b) => fails.push(`stop ${stops}: ${b}`));
@@ -415,7 +453,7 @@ async function runOne(name) {
         if (!t2.some((x) => x.startsWith('nav|点了一项'))) fails.push('tapping a conclusion did not go to its scene');
         if (t2.filter((x) => x.startsWith('scene|')).length <= before) fails.push('tapping a conclusion did not replay its scene');
         if ((await blankOf(page)) !== slip) fails.push(`the tapped conclusion is not the blank again where it began (blank: ${await blankOf(page)})`);
-        await page.screenshot({ path: join(out, `${name}-${width}x${HEIGHT}-tap.png`) });
+        await page.screenshot({ path: join(out, `${name}-${width}x${HEIGHT}${tag}-tap.png`) });
         continue;
       }
       const waited = await held(page), blank = await blankOf(page), seen = await sceneCount();
@@ -437,16 +475,22 @@ async function runOne(name) {
   }
   await page.waitForTimeout(1400);
   const trace = await page.evaluate(() => window.lxTrace);
-  await page.screenshot({ path: join(out, `${name}-${width}x${HEIGHT}-end.png`) });
+  await page.screenshot({ path: join(out, `${name}-${width}x${HEIGHT}${tag}-end.png`) });
   const kinds = (k) => trace.filter((x) => x.kind === k).map((x) => x.text);
   if (!trace.some((x) => x.kind === 'done')) fails.push('lecture did not finish');
   if (await page.$eval(REPLAY, (b) => b.hidden)) fails.push('replay did not come at the end');
   if (!(await page.$eval(NEXT, (b) => b.hidden))) fails.push('下一幕 was still there after the last scene');
   if (!kinds('scene')[0] || !kinds('scene')[0].includes('读题')) fails.push('the question was not read first');
   const acts = kinds('act');
-  if (script.wrong) {
+  if (script.wrong && !PARENT) {
     if (!acts.some((a) => a.includes('第 1 次答错') && a.includes('再答一次'))) fails.push('no retry after the first wrong answer');
     if (!acts.some((a) => a.includes('第 2 次答错') && a.includes('演示'))) fails.push('no demo after the second wrong answer');
+  }
+  const shown = acts.filter((a) => a.startsWith('家长看：')).length;
+  if (PARENT) {
+    if (!shown) fails.push('no answer turn showed its answer at once for a parent');
+    if (held0) fails.push(`下一幕 was held ${held0} times for a parent`);
+    if (acts.some((a) => a.includes('答错') || a.includes('答对了'))) fails.push('a parent answered');
   }
   if (script.back && !kinds('nav').some((n) => n.startsWith('回到上一幕'))) fails.push('上一幕 was not pressed');
   if (script.skip && !kinds('scene').some((n) => n.includes('跳过'))) fails.push('no scene was skipped');
@@ -464,7 +508,31 @@ async function runOne(name) {
   if (!script.skip && !boards.has('none')) fails.push('the board was never seen empty and gone');
   const end = await frame(page);
   end.bad.forEach((b) => fails.push('end: ' + b));
-  console.log(`${name} @${width}x${HEIGHT} (${screen}): ${stops} stops (${blankStops} with a blank), ${kinds('scene').length} scenes, ${kinds('say').length} lines, ${flights.length} flights, ${folds.length} folds, ${left.filter((l) => l.pressed).length} scenes left by 下一幕 with ${left.reduce((a, l) => a + l.calls, 0)} conclusions, ${filled} blanks filled, ${wheelStops} stops with a wheel, smallest main scale ${Math.round(minScale * 100)}%, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+
+  // What is recorded, and the question menu after the last scene: the
+  // lecture watched to the end drawn full green with no numbers; nothing
+  // for a parent.
+  await page.waitForTimeout(600);
+  const records = await page.evaluate(() => JSON.parse(JSON.stringify(window.lxRecords || {})));
+  if (PARENT && Object.keys(records).length) fails.push('a parent was recorded: ' + JSON.stringify(records));
+  if (!PARENT && !(records[name] && records[name].watched === true)) fails.push('the lecture was not recorded as watched: ' + JSON.stringify(records[name]));
+  if (!(await page.$eval(MENU, (b) => b.disabled))) {
+    await page.click(MENU);
+    await page.waitForTimeout(700);
+    const r = await menuLook(page);
+    await page.screenshot({ path: join(out, `${name}-${width}x${HEIGHT}${tag}-menu-end.png`) });
+    if (!r.open) fails.push('the question menu did not open at the end');
+    else {
+      if (r.markedMark !== (PARENT ? '' : '100%')) fails.push(`the question menu draws this lecture "${r.markedMark}" at the end`);
+      if (JSON.stringify(r.groups) !== JSON.stringify(r.want)) fails.push(`question menu at the end shows ${JSON.stringify(r.groups)}, its units say ${JSON.stringify(r.want)}`);
+      if (r.bars.length) fails.push('question menu bars at the end filled to the wrong width: ' + r.bars.join(', '));
+      if (r.ticks.length) fails.push('question menu at the end draws ticks: ' + r.ticks.join(', '));
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+  }
+
+  console.log(`${name} @${width}x${HEIGHT}${PARENT ? ' as a parent' : ''} (${screen}): ${stops} stops (${blankStops} with a blank), ${kinds('scene').length} scenes, ${kinds('say').length} lines, ${PARENT ? shown + ' answers shown at once, ' : ''}${flights.length} flights, ${folds.length} folds, ${left.filter((l) => l.pressed).length} scenes left by 下一幕 with ${left.reduce((a, l) => a + l.calls, 0)} conclusions, ${filled} blanks filled, ${wheelStops} stops with a wheel, smallest main scale ${Math.round(minScale * 100)}%, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   console.log('  main holds: ' + [...stages].join(' | '));
   console.log('  board: ' + [...boards].join(' | '));
   if (errors.length) fails.push('console: ' + errors.join(' / '));

@@ -1,5 +1,5 @@
 {
-  "stage": ["stage-glass", "close", "question-menu", "question-title", "part-switch", "scene-prev", "scene-next", "replay", "narration", "submit-button", "result-card", "feedback-sound"],
+  "stage": ["stage-glass", "close", "question-menu", "question-title", "part-switch", "part-card", "scene-prev", "scene-next", "replay", "narration", "submit-button", "feedback-sound"],
   "teach": ["conclusion-stack", "choice", "fill", "fact-card", "word-card", "statement", "question-text"],
   "music": ["score", "beat-grid", "keyboard", "note-place", "scale-ladder", "circle-of-fifths", "contour", "orchestra", "piano"],
   "base": ["sound", "abcjs", "font-cormorant-garamond", "font-caveat"]

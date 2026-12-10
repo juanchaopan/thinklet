@@ -10,17 +10,22 @@
    The component does not know the answer: the workflow tells it what
    to draw right or wrong.
 
-   Options stand in a grid of up to MAX_ROW in a row. Given a view
-   (fitView({width, height}), the most room it may take) that the grid
-   is too tall for, the options stand in one row instead, inside a
-   window as wide as the choice: the option in question (captioned,
-   else spotlit, else lit, else picked, else the first) stands in the
-   middle, the ones beside it fade toward the window's edges, and the
-   row slides to another option when the workflow points at it, when
-   the child drags or swipes it, or when the keyboard moves to it. A tap
-   on a partly seen option picks it and brings it to the middle. With
-   no view, or one the grid fits, the grid comes back. A row of boxes
-   under a score spans the score and is not changed by a view.
+   Options stand in a grid of up to MAX_ROW in a row. How many go in a
+   row is decided from the tiles' own widths in the component's pixels,
+   so it is the same however the stage scales the component. Options
+   with staves may stand two in a row with their staves drawn shorter
+   (down to STAFF_LEAST of their length) rather than one under another.
+   Given a view (fitView({width, height}), the most room it may take)
+   that the grid is too tall for, the options stand in one row instead,
+   inside a window as wide as the choice: the option in question
+   (captioned, else spotlit, else lit, else picked, else the first)
+   stands in the middle, the ones beside it fade toward the window's
+   edges, and the row slides to another option when the workflow points
+   at it, when the child drags or swipes it, or when the keyboard moves
+   to it. A tap on a partly seen option picks it and brings it to the
+   middle. With no view, or one the grid fits, the grid comes back. A
+   row of boxes under a score spans the score and is not changed by a
+   view.
 
    An option's part may be a short stave (abc). With `signs`, only the
    accidentals of its notes are drawn, each at its note's line or space,
@@ -88,6 +93,9 @@ Choice.ROW_MIN_PX = 120;
 // A press that moves this far sideways drags the row instead of tapping.
 Choice.DRAG_PX = 6;
 Choice.STAFF_SCALE = .8;
+// A stave in a tile may be drawn down to this share of its length, so
+// options with staves can stand side by side in a narrow choice.
+Choice.STAFF_LEAST = .7;
 Choice.LETTERS = 'CDEFGAB';
 Choice.STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 Choice.SHIFT = { sharp: 1, flat: -1, natural: 0, dblsharp: 2, dblflat: -2 };
@@ -293,21 +301,31 @@ Choice.prototype.evenStaves = function () {
 };
 
 // How many options go in a row: all of them when each fits at its own
-// natural width (up to MAX_ROW), else two, else one. Every tile in a
-// choice is the same width and the same height, whichever row it is in.
+// natural width (up to MAX_ROW), else two; failing that, all or two
+// with their staves drawn down to STAFF_LEAST of their length; else one.
+// Widths are layout widths in the component's own pixels (offsetWidth
+// of the tile and of each stave's holder), not what the screen shows,
+// so a stage scaling the component does not change the count. Every
+// tile in a choice is the same width and the same height, whichever row
+// it is in.
 Choice.prototype.layout = function () {
   var self = this, n = this.tiles.length, W = this.grid.clientWidth, G = Choice.GAP;
-  var natural = 0;
+  var natural = 0, least = 0;
   this.tiles.forEach(function (t) {
     var copy = t.cloneNode(true); copy.classList.add('tl-ch-probe');
     self.grid.appendChild(copy);
-    natural = Math.max(natural, Math.ceil(copy.getBoundingClientRect().width));
+    var w = copy.offsetWidth + 1, staves = 0;
+    copy.querySelectorAll('.tl-ch-staff').forEach(function (s) { staves = Math.max(staves, s.offsetWidth); });
+    natural = Math.max(natural, w);
+    least = Math.max(least, Math.ceil(w - staves * (1 - Choice.STAFF_LEAST)));
     copy.remove();
   });
   this.natural = natural;
-  var tries = (n <= Choice.MAX_ROW ? [n] : []).concat([2, 1]).filter(function (c) { return c <= n; });
-  var cols = 1;
-  for (var i = 0; i < tries.length; i++) { if (tries[i] * natural + (tries[i] - 1) * G <= W) { cols = tries[i]; break; } }
+  var tries = (n <= Choice.MAX_ROW ? [n] : []).concat([2]).filter(function (c, i, a) { return c <= n && c > 1 && a.indexOf(c) === i; });
+  var fits = function (c, w) { return c * w + (c - 1) * G <= W; };
+  var cols = 1, i;
+  for (i = 0; i < tries.length && cols === 1; i++) if (fits(tries[i], natural)) cols = tries[i];
+  for (i = 0; i < tries.length && cols === 1; i++) if (least < natural && fits(tries[i], least)) cols = tries[i];
   this.cols = cols;
   this.grid.style.setProperty('--cols', String(cols));
   this.evenHeights();

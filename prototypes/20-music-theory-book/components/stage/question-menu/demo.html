@@ -5,20 +5,20 @@
 <main class="wrap">
   <span class="tagline">组件原型 · 讲题控件 · 建在 stage-glass 上</span>
   <h1>换题 <code>question-menu</code></h1>
-  <p class="lede">讲题和练习顶上的圆形玻璃按钮，一个列表图标。孩子按它，整个屏幕盖上一层，舞台暗下去，中间一块玻璃面板列出这本书的题目，一个单元一行：圈起来的单元号、单元名称、有几道练习。只有当前这道题的单元是展开的，下面是这个单元的讲题和练习 1、练习 2……，当前这道题标成紫色；还没有练习的单元写着“练习还没做”。点别的单元，它展开，原来展开的收起，列表一直不长；再点展开的单元，它收起。选另一道题就发出 <code>questions.pick</code>，由播放器换题，浮层收起；点右上角的关上、点暗下去的舞台或按 Esc 也收起，讲题往下走到别的幕时不收。</p>
+  <p class="lede">讲题和练习顶上的圆形玻璃按钮，一个列表图标。孩子按它，整个屏幕盖上一层，舞台暗下去，中间一块玻璃面板列出这本书的题目，一个单元一行：圈起来的单元号、单元名称、有几道练习。只有当前这道题的单元是展开的，下面是这个单元的讲题和练习 1、练习 2……，当前这道题套着一圈紫色；还没有练习的单元写着“练习还没做”。每道题的按钮和书本目录页上的一样，是一根进度条：底色从左边涨绿，涨到做对的小题占全部小题的那么多，全做对了整个是绿的；练习的按钮末尾总写着“做对几题/共几题”，全绿了也写；看完的讲题整个是绿的，不写数字；没给进度的题不涨也不写。点别的单元，它展开，原来展开的收起，列表一直不长；再点展开的单元，它收起。选另一道题就发出 <code>questions.pick</code>，由播放器换题，浮层收起；点右上角的关上、点暗下去的舞台或按 Esc 也收起，讲题往下走到别的幕时不收。</p>
 
   <div id="demo"></div>
 
   <section class="panel">
     <h2>它的接口</h2>
     <table>
-      <tr><th>输入</th><td><code>units</code>：这本书的单元 <code>[{no, title, items}]</code>（单元号、名称、题目），<code>items</code> 是 <code>[{id, kind, title}]</code>，<code>kind</code> 是讲题 <code>lecture</code> 或练习 <code>practice</code>；<code>current</code>：当前题的编号</td></tr>
+      <tr><th>输入</th><td><code>units</code>：这本书的单元 <code>[{no, title, items}]</code>（单元号、名称、题目），<code>items</code> 是 <code>[{id, kind, title, progress}]</code>，<code>kind</code> 是讲题 <code>lecture</code> 或练习 <code>practice</code>，<code>progress</code> 是 <code>{done, got, total}</code>（做完了没有、做对几题、共几题），不给就不画；<code>current</code>：当前题的编号</td></tr>
       <tr><th>能力接口</th><td>题目 <code>questions</code></td></tr>
-      <tr><th>指令</th><td><code>questions.set {units, current}</code>：换单元列表或当前题</td></tr>
+      <tr><th>指令</th><td><code>questions.set {units, current}</code>：换单元列表（连同进度）或当前题</td></tr>
       <tr><th>事件</th><td><code>questions.pick {id}</code>：孩子选了另一道题</td></tr>
       <tr><th>状态</th><td><code>{current, open}</code>：重画以后开着的浮层还开着</td></tr>
     </table>
-    <p class="note">整本书只有一道题时按钮按不了。浮层固定在屏幕上，不管按钮在哪里，都盖住整个舞台。不出滚动条：单元多到面板放不下时，列表在面板里跟着手指、鼠标拖动或滚轮滑动，有单元在外面的一头淡出；展开一个单元，或用键盘走到一道题，列表自己滑过去让它露出来；拖动不会按下拖动开始时的那一行。浮层铺两层玻璃，背后的东西几乎透不出来。进来时舞台淡暗、面板稍稍升起，出去时反过来；系统设置了“减少动态效果”时直接出现、直接消失，单元直接展开。玻璃、单元号圈和图标来自 <code>stage-glass</code> 组件（它的 <code>component.json</code> 在 <code>needs</code> 里写着），按下的声音也是。颜色都取自主题常量，这一页用的是 <code>content/themes/etude.yaml</code>。</p>
+    <p class="note">进度由播放器算好交给它，它只管画：什么算做对、几题做对，它不知道。当前这道题用一圈紫色标出来，不涂满，所以它的进度条照样看得清。整本书只有一道题时按钮按不了。浮层固定在屏幕上，不管按钮在哪里，都盖住整个舞台。不出滚动条：单元多到面板放不下时，列表在面板里跟着手指、鼠标拖动或滚轮滑动，有单元在外面的一头淡出；展开一个单元，或用键盘走到一道题，列表自己滑过去让它露出来；拖动不会按下拖动开始时的那一行。浮层铺两层玻璃，背后的东西几乎透不出来。进来时舞台淡暗、面板稍稍升起，出去时反过来；系统设置了“减少动态效果”时直接出现、直接消失，单元直接展开。玻璃、单元号圈和图标来自 <code>stage-glass</code> 组件（它的 <code>component.json</code> 在 <code>needs</code> 里写着），按下的声音也是。颜色都取自主题常量（进度条的绿用 <code>glass-right</code>），这一页用的是 <code>content/themes/etude.yaml</code>。</p>
   </section>
 </main>
 
@@ -29,15 +29,22 @@
 <script src="../../../engine/demo-kit.js"></script>
 <script>
 (function () {
-  // A unit of the demo book: a lecture and the given number of practices.
-  function unit(no, title, practices) {
-    var items = [{ id: 'u' + no, kind: 'lecture', title: title }];
-    for (var k = 1; k <= practices; k++) items.push({ id: 'u' + no + '-' + k, kind: 'practice', title: title });
+  // A unit of the demo book: a lecture and the given number of practices,
+  // each practice with three parts. `done` gives how far the child has
+  // got: the lecture watched, then the parts right of each practice.
+  function unit(no, title, practices, done) {
+    var d = done || {}, items = [{ id: 'u' + no, kind: 'lecture', title: title, progress: d.watched ? { done: true } : undefined }];
+    for (var k = 1; k <= practices; k++) {
+      var got = (d.parts || [])[k - 1] || 0;
+      items.push({ id: 'u' + no + '-' + k, kind: 'practice', title: title, progress: { done: got === 3, got: got, total: 3 } });
+    }
     return { no: String(no), title: title, items: items };
   }
-  var BOOK = [unit(1, '判断拍号', 3), unit(2, '数音程', 3), unit(3, '写出音阶', 0)];
+  var BOOK = [unit(1, '判断拍号', 3, { watched: true, parts: [3, 1] }), unit(2, '数音程', 3), unit(3, '写出音阶', 0)];
   var TITLES = ['判断拍号', '改写拍号', '拍和音值', '音值组合', '休止符', 'C 谱号', '等音', '移调乐器', '谱号和八度', '调号', '旋律的调', '补全音阶', '小调和谱号', '半音阶', '音级名称', '音程名称', '写出音程', '终止式的和弦', '终止式名称', '和弦转位', '术语', '装饰音', '乐器', '读谱例'];
-  var LONG = TITLES.map(function (t, i) { return unit(i + 1, t, 3); });
+  var LONG = TITLES.map(function (t, i) { return unit(i + 1, t, 3, i % 3 ? null : { watched: true, parts: [3, 2, 0] }); });
+  // The same book without any progress, as a parent sees it.
+  function bare(units) { return units.map(function (u) { return Object.assign({}, u, { items: u.items.map(function (q) { return { id: q.id, kind: q.kind, title: q.title }; }) }); }); }
 
   ControlsDemo.start({
     id: 'question-menu',
@@ -45,8 +52,9 @@
     input: { units: BOOK, current: 'u1' },
     note: '在舞台上按它，打开全屏的浮层，展开别的单元，再选一道题。',
     commands: [
-      { key: 'second', label: '当前题换成第 2 单元的练习 1', code: "questions.set {current: 'u2-1'}", run: function (c) { c.call('questions.set', { current: 'u2-1' }); } },
-      { key: 'long', label: '换成 24 个单元的书', code: 'questions.set {units, current}', run: function (c) { c.call('questions.set', { units: LONG, current: 'u20-2' }); } },
+      { key: 'second', label: '当前题换成第 1 单元的练习 2', code: "questions.set {current: 'u1-2'}", run: function (c) { c.call('questions.set', { current: 'u1-2' }); } },
+      { key: 'long', label: '换成 24 个单元的书', code: 'questions.set {units, current}', run: function (c) { c.call('questions.set', { units: LONG, current: 'u19-2' }); } },
+      { key: 'parent', label: '家长看（不画进度）', code: 'questions.set {units: 不带 progress}', run: function (c) { c.call('questions.set', { units: bare(BOOK), current: 'u1' }); } },
       { key: 'single', label: '只有一道题（按不了）', code: 'questions.set {units, current}', run: function (c) { c.call('questions.set', { units: [unit(1, '判断拍号', 0)], current: 'u1' }); } },
       { key: 'again', label: '从头再来', code: 'questions.set {units, current}', run: function (c) { c.call('questions.set', { units: BOOK, current: 'u1' }); } }
     ]

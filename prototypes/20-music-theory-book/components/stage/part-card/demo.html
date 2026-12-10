@@ -1,0 +1,52 @@
+<title>小题卡 part-card</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../../../engine/demo-kit.css">
+
+<main class="wrap">
+  <span class="tagline">组件原型 · 练习控件 · 建在 stage-glass 上</span>
+  <h1>小题卡 <code>part-card</code></h1>
+  <p class="lede">一道练习每个小题做得怎么样，浮在舞台上：舞台稍稍暗下去，中间一块玻璃面板，顶上是圈起来的题号和题目，下面每个小题一个大标签，标号和小题切换上的一样（(a) 这样的标号用衬线斜体），标号下面写着这个小题的情况：<b>做对了</b>（绿底、一个勾）、<b>做错了</b>（玫瑰色底、一个叉）、<b>没做</b>（不上色）。面板上没有分数，也没有按钮。点一个标签，面板收起，发出 <code>card.pick</code>；点面板外面或按 Esc，面板收起，发出 <code>card.close</code>。去哪一题、重做哪些，由播放器决定。交上去的东西还没到后端时（断网），面板上换成“网络断了，连上以后就交上”和「再试一次」，按它发出 <code>card.retry</code>。</p>
+
+  <div id="demo"></div>
+
+  <section class="panel">
+    <h2>它的接口</h2>
+    <table>
+      <tr><th>输入</th><td><code>no</code>：练习的题号，圈起来写在面板顶上；<code>title</code>：题目</td></tr>
+      <tr><th>能力接口</th><td>小题卡 <code>card</code></td></tr>
+      <tr><th>指令</th><td><code>card.show {items}</code>：打开面板，<code>items</code> 是 <code>[{label, state}]</code>，<code>state</code> 是 <code>right</code>（做对了）、<code>wrong</code>（做错了）或 <code>none</code>（没做）；<code>card.show {offline: true}</code>：面板上说网络断了；<code>card.hide</code>：收起</td></tr>
+      <tr><th>事件</th><td><code>card.pick {index}</code>：孩子点了第几个小题；<code>card.close</code>：孩子点了面板外面或按了 Esc；<code>card.retry</code>：孩子按了「再试一次」</td></tr>
+      <tr><th>状态</th><td><code>{open, offline, items}</code>：重画以后开着的面板还开着</td></tr>
+    </table>
+    <p class="note">标签按面板的宽度排成几列，最多五列，小题多时手机横着也不高。面板最窄也有三个标签宽，所以只有一两个小题时题目照样写得下，标签把这个宽度分了；题目再长就折行，不截断。面板盖住整个屏幕，固定在屏幕上，不管它的区域在哪里；它盖在哪些东西上面，由排法里区域的先后决定，所以它的区域写在所有要盖住的区域后面。进来时舞台淡暗、面板稍稍升起，标签一个接一个弹出来；出去时反过来；系统设置了“减少动态效果”时直接出现、直接消失。玻璃和按下的声音来自 <code>stage-glass</code> 组件，衬线字体来自 <code>font-cormorant-garamond</code>（都在它的 <code>component.json</code> 的 <code>needs</code> 里）。颜色都取自主题常量（做对了、做错了用 <code>glass-right</code>、<code>glass-wrong</code> 和它们的字色），这一页用的是 <code>content/themes/etude.yaml</code>。</p>
+  </section>
+</main>
+
+<script src="../../../engine/vendor/js-yaml.js"></script>
+<script src="../../../engine/registry.js"></script>
+<script src="../../../engine/theme.js"></script>
+<script src="../../../engine/loading.js"></script>
+<script src="../../../engine/demo-kit.js"></script>
+<script>
+(function () {
+  function parts(labels, states) { return labels.map(function (l, i) { return { label: l, state: states[i] || 'none' }; }); }
+  var THREE = ['(a)', '(b)', '(c)'];
+  var TEN = ['(a)', '(b)', '(c)', '(d)', '(e)', '(f)', '(g)', '(h)', '(i)', '(j)'];
+
+  ControlsDemo.start({
+    id: 'part-card',
+    place: 'top',
+    end: true,
+    input: { no: '1-1', title: '判断拍号' },
+    note: '面板盖住整个屏幕；点一个标签、点外面或按「再试一次」，看发出的事件。',
+    commands: [
+      { key: 'mixed', label: '三个小题：对、错、没做', code: 'card.show {items: (a) 对 (b) 错 (c) 没做}', run: function (c) { c.call('card.show', { items: parts(THREE, ['right', 'wrong', 'none']) }); } },
+      { key: 'all', label: '三个小题都做对了', code: 'card.show {items: 3 个都对}', run: function (c) { c.call('card.show', { items: parts(THREE, ['right', 'right', 'right']) }); } },
+      { key: 'many', label: '十个小题', code: 'card.show {items: 10 个}', run: function (c) { c.call('card.show', { items: parts(TEN, ['right', 'wrong', 'right', 'none', 'right', 'wrong', 'none', 'right', 'right', 'none']) }); } },
+      { key: 'one', label: '只有一个小题', code: 'card.show {items: [改写]}', run: function (c) { c.call('card.show', { items: parts(['改写'], ['wrong']) }); } },
+      { key: 'offline', label: '断网', code: 'card.show {offline: true}', run: function (c) { c.call('card.show', { offline: true }); } },
+      { key: 'hide', label: '收起', code: 'card.hide', run: function (c) { c.call('card.hide'); } }
+    ]
+  });
+})();
+</script>

@@ -5,10 +5,16 @@
    to the part picked. A part the child may not go to yet is dimmed and
    cannot be pressed. With one part or none it is not shown.
 
-   A part may carry how it stands: `done`, a small dot under its label
-   (every answer of it is given), or `mark`, right or wrong, a small
-   round seal with a tick or a cross at its upper right that pops in when
-   it comes; a mark takes the dot's place.
+   A part may carry how it stands, each optional:
+     done   a small dot under its label (handed in, or every answer of
+            it given, as the player means it)
+     tick   a green seal with a tick at its upper right (the part was
+            right before, as the record keeps it)
+     mark   right or wrong, in the same place: the green seal with a
+            tick, or a rose seal with a cross, the colours the part card
+            uses for 做对了 and 做错了
+   A mark takes the dot's place and the tick's; a seal pops in when it
+   comes.
 
    When its labels need more width than it is given, the bar keeps that
    width and its row of labels slides inside it: the current part comes
@@ -18,18 +24,20 @@
    scrolls), in the stage's easing, at once under reduced motion.
 
    Interface: parts. Commands: parts.set {items: [{label, enabled, done,
-   mark}], current}. Events: parts.pick {index}.
+   tick, mark}], current}. Events: parts.pick {index}.
    ============================================================ */
 (function () {
   // A label's fade at an end of the bar with more labels beyond it.
   var FADE = 28;
   // How far a press must move before it is a swipe.
   var DRAG_PX = 6;
+  var TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3L12.5 5"/></svg>';
   var SEAL = {
-    right: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3L12.5 5"/></svg>',
+    right: TICK,
+    tick: TICK,
     wrong: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>'
   };
-  var SAID = { right: '，对了', wrong: '，错了' };
+  var SAID = { right: '，做对了', wrong: '，做错了', tick: '，以前做对了' };
   var CSS = [
     '.st-ps{position:relative;flex:0 1 auto;min-width:0;max-width:100%;display:flex;height:52px;border-radius:26px;box-sizing:border-box;overflow:hidden;overflow:clip;touch-action:pan-y}',
     '.st-ps[hidden]{display:none}',
@@ -48,15 +56,18 @@
     '.st-ps-seg:focus{outline:none}.st-ps-seg:focus-visible{outline:2px solid var(--st-glow);outline-offset:-2px}',
     // Numbers stand on the line at full height, so a 1 never reads as an I.
     '.st-ps-seg .st-tag{font-family:"Cormorant Garamond","Times New Roman",serif;font-style:italic;font-size:19px;font-weight:600;font-variant-numeric:lining-nums}',
-    // Answered: a small dot under the label, in the light tint.
+    // Handed in: a small dot under the label, in the light tint.
     '.st-ps-seg::after{content:"";position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--st-tint);opacity:0;transform:scale(.3);transition:opacity .3s,transform .3s var(--st-ease)}',
     '.st-ps-seg.st-ps-done::after{opacity:1;transform:none}',
     '.st-ps-seg[aria-current="true"].st-ps-done::after{background:var(--th-light)}',
-    // Judged: a round seal at the upper right, the glass accent with a tick or the warning with a cross.
+    // A seal at the upper right: right (before, or judged now) in green
+    // with a tick, wrong in rose with a cross.
     '.st-ps-seal{position:absolute;top:1px;right:-1px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 1.5px var(--st-glass)}',
-    '.st-ps-seal svg{width:10px;height:10px;fill:none;stroke:var(--th-light);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}',
-    '.st-ps-seal.st-ps-right{background:var(--st-glow)}',
-    '.st-ps-seal.st-ps-wrong{background:var(--th-alert)}',
+    '.st-ps-seal svg{width:10px;height:10px;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}',
+    '.st-ps-seal.st-ps-tick,.st-ps-seal.st-ps-right{background:var(--th-glass-right)}',
+    '.st-ps-seal.st-ps-tick svg,.st-ps-seal.st-ps-right svg{stroke:var(--th-glass-right-ink)}',
+    '.st-ps-seal.st-ps-wrong{background:var(--th-glass-wrong)}',
+    '.st-ps-seal.st-ps-wrong svg{stroke:var(--th-glass-wrong-ink)}',
     '.st-ps-seal.st-ps-pop{animation:st-ps-pop .45s cubic-bezier(.2,1.5,.4,1) both}',
     '@keyframes st-ps-pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}',
     '@media (max-width:600px){.st-ps{height:46px}.st-ps-row{padding:0 3px}.st-ps-dot{top:3px;height:40px}.st-ps-seg{min-width:44px;height:40px;padding:0 8px;font-size:14px}}',
@@ -103,6 +114,8 @@
   Switch.prototype = Object.create(LessonComponents.Base.prototype);
   // Words that read like a tag, such as (a), are set in the serif italic.
   function label(t) { t = String(t); return /^\(?[a-z0-9]+\)?$/i.test(t) ? '<span class="st-tag">' + StageGlass.esc(t) + '</span>' : StageGlass.esc(t); }
+  // The seal a part carries: its mark, else its tick, else none.
+  function sealOf(it) { return it.mark === 'right' || it.mark === 'wrong' ? it.mark : it.tick ? 'tick' : null; }
   Switch.prototype.render = function (animated) {
     var self = this, items = this.st.items;
     var key = items.map(function (it) { return it.label; }).join('|');
@@ -117,20 +130,20 @@
       });
     }
     [].slice.call(this.row.querySelectorAll('.st-ps-seg')).forEach(function (b, i) {
-      var it = items[i], cur = i === self.st.current, mark = it.mark === 'right' || it.mark === 'wrong' ? it.mark : null;
+      var it = items[i], cur = i === self.st.current, seal = sealOf(it), marked = seal === 'right' || seal === 'wrong';
       b.setAttribute('aria-current', String(cur)); b.setAttribute('aria-selected', String(cur));
       b.disabled = !cur && it.enabled === false;
-      b.classList.toggle('st-ps-done', !!it.done && !mark);
-      b.setAttribute('aria-label', String(it.label) + (mark ? SAID[mark] : it.done ? '，答过了' : ''));
-      var seal = b.querySelector('.st-ps-seal');
-      if ((seal ? seal.getAttribute('data-mark') : null) === mark) return;
-      if (seal) seal.remove();
-      if (!mark) return;
-      seal = document.createElement('span');
-      seal.className = 'st-ps-seal st-ps-' + mark + (animated ? ' st-ps-pop' : '');
-      seal.setAttribute('data-mark', mark); seal.setAttribute('aria-hidden', 'true');
-      seal.innerHTML = SEAL[mark];
-      b.appendChild(seal);
+      b.classList.toggle('st-ps-done', !!it.done && !marked);
+      b.setAttribute('aria-label', String(it.label) + (seal ? SAID[seal] : '') + (it.done && !marked ? '，交了' : ''));
+      var el = b.querySelector('.st-ps-seal');
+      if ((el ? el.getAttribute('data-mark') : null) === seal) return;
+      if (el) el.remove();
+      if (!seal) return;
+      el = document.createElement('span');
+      el.className = 'st-ps-seal st-ps-' + seal + (animated ? ' st-ps-pop' : '');
+      el.setAttribute('data-mark', seal); el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = SEAL[seal];
+      b.appendChild(el);
     });
     this.root.hidden = items.length < 2;
   };
