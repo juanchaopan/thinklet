@@ -9,10 +9,10 @@
 //
 // The part card, wherever it shows: headed with the practice's number
 // and title, a chip per part in order, each with no words but its tag,
-// a sign for right (a tick) and wrong (a cross) and none for a part not
-// done, its state in its accessible name ("(a)，做对了"), the writing on
-// a right or wrong chip at 4.5:1 or more against its fill, and no other
-// button. Closing it (a tap outside or Esc) never changes anything: the
+// a sign for right (a tick) and wrong (a cross) centred under the tag
+// and none for a part not done, its state in its accessible name
+// ("(a)，做对了"), the writing on a right or wrong chip at 4.5:1 or more
+// against its fill, and no other button. Closing it (a tap outside or Esc) never changes anything: the
 // same page stays on stage as it was, with the same answers, the same
 // buttons and the same part switch, and no other page comes.
 //
@@ -28,7 +28,8 @@
 // in, the pages are marked, the part card comes up with each part's
 // state by the record, the record and the book's progress (parts right)
 // follow, the part switch marks each part handed in right or wrong and
-// ticks the others right, and the calm chord (or the arpeggio) sounds.
+// ticks the others right, every tick and cross drawn at 4.5:1 or more
+// against its seal, and the calm chord (or the arpeggio) sounds.
 // Closed, the card leaves the marks: a right answer is marked right, a
 // wrong one wrong with the right one shown, a missing one shows the
 // right one; 看成绩 brings the card back, and Esc closes it.
@@ -146,30 +147,41 @@ async function run(name) {
   const fails = [];
   const must = (ok, what) => { if (!ok) fails.push(what); };
   let n = 0;
-  // What the page shows: the part switch (each part's dot, tick and mark;
-  // none while it is not shown), the part card (null while it is closed:
-  // its mode, heading, and each chip's tag, all its writing, state, sign,
-  // accessible name, and its writing's and fill's colours), the title's
-  // preview badge, the answer control, the submit button, the notes the
-  // piano was asked to play, the trace, the engine's state and the page
-  // on stage.
+  // What the page shows: the part switch (each part's dot, tick and mark,
+  // and its seal's sign and fill colours; none while it is not shown),
+  // the part card (null while it is closed: its mode, heading, and each
+  // chip's tag, all its writing, state, sign, whether the sign stands
+  // centred under the tag, accessible name, and its writing's and fill's
+  // colours), the title's preview badge, the answer control, the submit
+  // button, the notes the piano was asked to play, the trace, the
+  // engine's state and the page on stage.
   const look = async () => ({
     ...(await page.evaluate(() => {
       const q = (s) => document.querySelector(s);
       const card = q('[data-ctl="card"] .st-pc'), ps = q('[data-ctl="segments"] .st-ps'), badge = q('[data-ctl="title"] .st-qt-preview');
       const btn = q('[data-ctl="submit"] .st-sb-btn'), E = window.lxEngine;
+      // Whether a sign stands centred under its tag (within a pixel).
+      const under = (tag, sign) => {
+        if (!sign) return true;
+        const a = tag.getBoundingClientRect(), b = sign.getBoundingClientRect();
+        return Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) <= 1 && b.top >= a.bottom - 2;
+      };
       return {
-        parts: !ps || ps.hidden ? [] : [...ps.querySelectorAll('.st-ps-seg')].map((s) => ({
-          done: s.classList.contains('st-ps-done'),
-          tick: !!s.querySelector('.st-ps-tick'),
-          mark: s.querySelector('.st-ps-right') ? 'right' : s.querySelector('.st-ps-wrong') ? 'wrong' : null
-        })),
+        parts: !ps || ps.hidden ? [] : [...ps.querySelectorAll('.st-ps-seg')].map((s) => {
+          const seal = s.querySelector('.st-ps-seal'), svg = seal && seal.querySelector('svg');
+          return {
+            done: s.classList.contains('st-ps-done'),
+            tick: !!s.querySelector('.st-ps-tick'),
+            mark: s.querySelector('.st-ps-right') ? 'right' : s.querySelector('.st-ps-wrong') ? 'wrong' : null,
+            seal: svg ? { ink: getComputedStyle(svg).stroke, fill: getComputedStyle(seal).backgroundColor } : null
+          };
+        }),
         card: !card || card.hidden ? null : {
           mode: card.getAttribute('data-mode'),
           head: card.querySelector('.st-pc-head').textContent,
           chips: [...card.querySelectorAll('.st-pc-chip')].map((b) => {
-            const cs = getComputedStyle(b);
-            return { label: b.querySelector('.st-pc-label').textContent.trim(), text: b.textContent.trim(), state: b.getAttribute('data-state'), sign: !!b.querySelector('.st-pc-sign svg'), said: b.getAttribute('aria-label'), ink: cs.color, fill: cs.backgroundColor };
+            const cs = getComputedStyle(b), sign = b.querySelector('.st-pc-sign svg');
+            return { label: b.querySelector('.st-pc-label').textContent.trim(), text: b.textContent.trim(), state: b.getAttribute('data-state'), sign: !!sign, centred: under(b.querySelector('.st-pc-label'), sign), said: b.getAttribute('aria-label'), ink: cs.color, fill: cs.backgroundColor };
           }),
           note: card.querySelector('.st-pc-note').textContent, buttons: card.querySelectorAll('.st-pc-panel button:not(.st-pc-chip):not(.st-pc-retry)').length
         },
@@ -273,6 +285,7 @@ async function run(name) {
     s.card.chips.forEach((c, i) => {
       must(c.text === c.label, `${tag}: chip ${c.label} writes more than its tag: ${c.text}`);
       must(c.sign === (c.state !== 'none'), `${tag}: chip ${c.label} (${c.state}) ${c.sign ? 'has' : 'has no'} sign`);
+      must(c.centred, `${tag}: chip ${c.label} (${c.state}) has its sign off the centre under its tag`);
       must(c.said === `${plan.labels[i]}，${WORD[c.state]}`, `${tag}: chip ${c.label} is named ${c.said}`);
       if (c.state === 'none') return;
       const k = contrast(c.ink, c.fill);
@@ -329,8 +342,8 @@ async function run(name) {
   // The round's end, online: the card with each part's state by the
   // record, the record and the book's progress following it, each part
   // handed in this round marked right or wrong (none for a blank one) and
-  // each other part ticked as the record has it, and the chord for how it
-  // went.
+  // each other part ticked as the record has it, every seal's sign at
+  // 4.5:1 or more against its fill, and the chord for how it went.
   const ended = async (tag, states, order) => {
     await page.waitForFunction(() => { const c = document.querySelector('[data-ctl="card"] .st-pc'); return c && !c.hidden && c.getAttribute('data-mode') === 'parts'; }, null, { timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(CHIPS);
@@ -347,6 +360,10 @@ async function run(name) {
         const want = marked && states[i] !== 'none' ? states[i] : null;
         must(s.parts[i].mark === want, `${tag}: part ${l} is marked ${s.parts[i].mark}, not ${want}`);
         if (!marked) must(s.parts[i].tick === (states[i] === 'right'), `${tag}: part ${l} is ticked ${s.parts[i].tick}, the record has ${states[i]}`);
+        const seal = s.parts[i].seal;
+        if (!seal) return;
+        const k = contrast(seal.ink, seal.fill);
+        must(k >= LEAST_CONTRAST, `${tag}: part ${l}'s seal draws ${seal.ink} on ${seal.fill}, contrast ${k.toFixed(2)}`);
       });
     }
     must(s.submit.word === '看成绩' && !s.submit.disabled, `${tag}: the button after the round: ${JSON.stringify(s.submit)}`);

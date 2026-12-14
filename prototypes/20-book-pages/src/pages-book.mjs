@@ -1,6 +1,6 @@
 import { bookHero } from './book-hero.mjs';
 import { PROGRESS, unitsOf } from './book-contents.mjs';
-import { PLUS, acquiredMark, childChoice, dashedPlus } from './books.mjs';
+import { PLUS, acquiredMark, bookName, childChoice, dashedPlus } from './books.mjs';
 import { contentsSection } from './contents.mjs';
 import { problem } from './pages-misc.mjs';
 import { bookById } from './sample-books.mjs';
@@ -152,10 +152,10 @@ const notFound = appShell({
 });
 
 // The question names the book, so it takes the wide dialog to keep a long
-// title on as few lines as possible.
+// title on as few lines as possible; the book's name itself is never split.
 const removeDialog = dialog({
   iconName: 'door',
-  title: `从我家的书里移除《${UNASSIGNED.title}》？`,
+  title: `从我家的书里移除${bookName(UNASSIGNED)}？`,
   wide: true,
   body: '<p class="mt-3 text-base text-ink-soft">这本书还在书库里时，可以再获取。</p>',
   actions: `${btnSecondary('取消')}${btnDanger('移除')}`,
@@ -164,7 +164,7 @@ const removeDialog = dialog({
 // Taking the book from the chosen child, who has learning records in it.
 const withdrawDialog = dialog({
   iconName: 'door',
-  title: `不让${CHILDREN[0].name}读《${ACQUIRED.title}》？`,
+  title: `不让${CHILDREN[0].name}读${bookName(ACQUIRED)}？`,
   wide: true,
   body: `<p class="mt-3 text-base text-ink-soft">${CHILDREN[0].name}在这本书上的学习记录会一起删掉，不能恢复。</p>`,
   actions: `${btnSecondary('取消')}${btnDanger('不让读')}`,
@@ -178,7 +178,7 @@ const withdrawDialog = dialog({
 const addChildDialog = (book, ticked) => {
   const { others } = readersOf(book, CHILDREN);
   return dialog({
-    title: `让谁读《${book.title}》`,
+    title: `让谁读${bookName(book)}`,
     wide: true,
     body: `<ul class="mt-4 flex flex-col gap-1">${others.map((i) => childChoice(CHILDREN[i], ticked.includes(i))).join('')}</ul>`,
     actions: ticked.length ? `${btnSecondary('取消')}${btnPrimary('确定')}` : btnSecondary('取消'),

@@ -95,7 +95,7 @@ export const contentsSection = (units, { size = 'parent', records = null, locked
 const CROSS = CLOSE.replace('stroke-width="1.8"', 'stroke-width="2.4"');
 
 // A part done right is the deep green of the progress fill with a tick, one
-// done wrong the deep red with a cross, both in white type (5.4:1 and above);
+// done wrong the deep rose with a cross, both in white type (5.4:1 and above);
 // a part not done yet is plain.
 const PART_LOOK = {
   right: { cls: 'bg-mint-ink text-white', mark: CHECK, spoken: '做对了' },
@@ -103,12 +103,14 @@ const PART_LOOK = {
   none: { cls: 'border border-line-strong bg-surface text-ink', mark: '', spoken: '没做' },
 };
 
-// A chip shows its tag, and a tick or a cross once the part has been done;
-// screen readers hear the tag and how it went.
+// A chip shows its tag, and under it, centred, a tick or a cross once the
+// part has been done; every chip is the same height, so the tags of a row
+// line up whether a sign stands under them or not. Screen readers hear the
+// tag and how it went.
 const partChip = (tag, state) => {
   const look = PART_LOOK[state];
-  return `<li><a href="#" aria-label="${tag}，${look.spoken}" class="flex min-h-16 w-full items-center justify-center gap-1.5 rounded-2xl px-2 ${look.cls} ${press}">
-    ${look.mark}<span class="text-xl font-black">${tag}</span>
+  return `<li><a href="#" aria-label="${tag}，${look.spoken}" class="flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 ${look.cls} ${press}">
+    <span class="text-xl leading-7 font-black">${tag}</span><span class="flex size-5 items-center justify-center">${look.mark}</span>
   </a></li>`;
 };
 

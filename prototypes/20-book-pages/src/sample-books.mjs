@@ -14,6 +14,10 @@
 // - `credits`: the credit lines of what the book's lessons use, shown at the
 //   foot of its book page.
 // A book's units come from its own content files (book-contents.mjs).
+//
+// The first two books fill the library's first row even on phones: one read
+// by children and one the family has but nobody reads, whose … menu then
+// opens with its card still in sight above the menu.
 
 /** Grade options in school order; the library holds books up to 初三 so far. */
 export const GRADES = ['学前', '一年级', '二年级', '三年级', '四年级', '五年级', '六年级', '初一', '初二', '初三', '高一', '高二', '高三'];
@@ -50,6 +54,9 @@ export const BOOKS = [
   book('abrsm-theory-grade-5', '英皇乐理五级精讲', ['四年级', '初二'], '音乐', '#6c1f33',
     '把英皇五级乐理考试的 24&nbsp;个考点浓缩成 24&nbsp;个单元：拍号和时值、谱号和调号、音阶和音程、和弦和终止式、术语和乐器，最后读一首完整的谱例。每个单元先看一道讲题，再做三道真题改编的练习。',
     { acquired: true, assigned: [0, 1], credits: [PIANO_CREDIT] }),
+  book('moon-phases', '月亮为什么会变脸', '三年级', '科学', '#7f8fd6',
+    '有时圆圆的像盘子，有时弯弯的像小船。我们用一个手电筒和一个皮球，在家里就能做出月亮的样子变化，弄明白月相是怎么回事。最后还有一张月亮观察表，可以连续画一个月。',
+    { acquired: true }),
   book('garden-rhymes', '花园里的小儿歌', ['学前', '一年级'], '语文', '#f6b27a',
     '跟着小兔老师在花园里念儿歌：小草发芽、蝴蝶跳舞、雨点敲门。每首儿歌都配着拍手的节奏，念着念着就记住了常用的字。'),
   book('carrot-counting', '胡萝卜数数大冒险', '一年级', '数学', '#ffcf5c',
@@ -57,9 +64,6 @@ export const BOOKS = [
     { acquired: true, assigned: [0, 1] }),
   book('hello-animals', 'Hello，动物朋友', '二年级', '英语', null,
     '认识 cat、dog、rabbit 等 30 个动物单词，跟着简单的句子说一说它们住在哪里、爱吃什么。'),
-  book('moon-phases', '月亮为什么会变脸', '三年级', '科学', '#7f8fd6',
-    '有时圆圆的像盘子，有时弯弯的像小船。我们用一个手电筒和一个皮球，在家里就能做出月亮的样子变化，弄明白月相是怎么回事。最后还有一张月亮观察表，可以连续画一个月。',
-    { acquired: true }),
   book('robot-maze', '让小机器人走出迷宫', ['四年级', '初二'], '编程', '#5cc2b4',
     '用拖动积木的方式给小机器人下指令：前进、转弯、重复。从一步一步走到学会用循环，一共 12 个关卡。',
     { acquired: true, assigned: [2] }),

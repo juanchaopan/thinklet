@@ -465,17 +465,25 @@ export const SHEET_PANEL = 'touch:max-w-[35rem] touch:rounded-[1.75rem] touch:an
  * dialog that only shows something has a close button at its top right
  * instead of a row of actions. A touch-only dialog stands in for something a
  * mouse does in place on the page.
+ *
+ * A dialog with nothing but its title and actions, such as a short notice, is
+ * only as wide as they need at every size, with the actions close under the
+ * title, so no empty band opens between them.
  */
-export const dialog = ({ iconName = '', title, body = '', actions = '', wide = false, closable = false, touchOnly = false }) => `
+export const dialog = ({ iconName = '', title, body = '', actions = '', wide = false, closable = false, touchOnly = false }) => {
+  const bare = !body;
+  const width = bare ? 'w-fit' : `w-full ${wide ? 'max-w-lg' : 'max-w-sm'}`;
+  return `
 <div class="fixed inset-0 z-20 flex items-end justify-center p-0 ${SHEET_FRAME} mouse:sm:items-center mouse:sm:p-6${touchOnly ? ' mouse:hidden' : ''}">
   <div class="absolute inset-0 animate-fade bg-ink/45"></div>
-  <div role="dialog" aria-modal="true" aria-labelledby="dialog-title" class="relative w-full ${wide ? 'max-w-lg' : 'max-w-sm'} ${SHEET_PANEL} animate-sheet rounded-t-[1.75rem] bg-surface p-6 shadow-pop mouse:sm:animate-pop mouse:sm:rounded-[1.75rem]">
+  <div role="dialog" aria-modal="true" aria-labelledby="dialog-title" class="relative ${width} ${SHEET_PANEL} animate-sheet rounded-t-[1.75rem] bg-surface p-6 shadow-pop mouse:sm:animate-pop mouse:sm:rounded-[1.75rem]">
     <div class="flex items-center gap-3${closable ? ' pr-10' : ''}">${iconName ? icon(iconName, 'size-11') : ''}<h2 id="dialog-title" class="text-xl font-black">${title}</h2></div>
     ${closable ? `<span class="absolute top-3.5 right-3.5">${btnIcon(CLOSE, '关闭')}</span>` : ''}
     ${body}
-    ${actions ? `<div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">${actions}</div>` : ''}
+    ${actions ? `<div class="${bare ? 'mt-4' : 'mt-6'} flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">${actions}</div>` : ''}
   </div>
 </div>`;
+};
 
 /** A question to confirm: its text, then 取消 and the action, red when it takes something away. */
 export const confirmDialog = ({ iconName, title, text, action, danger = false }) =>

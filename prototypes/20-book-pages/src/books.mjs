@@ -17,6 +17,12 @@ export const gradeRange = (book) =>
 /** "四年级～初二 · 数学", the line under every book title. */
 export const gradeAndSubject = (book) => `${gradeRange(book)} · ${book.subject}`;
 
+/**
+ * A book's name in a heading, in its 《》 marks. It never breaks across lines:
+ * a line too short for it breaks before the 《 instead.
+ */
+export const bookName = (book) => `<span class="whitespace-nowrap">《${book.title}》</span>`;
+
 const SMALL_CHECK = `<svg class="size-4" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.6 3.4L15.5 6.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 /** A plus drawn with round ends, 16 px. */
@@ -174,7 +180,7 @@ const sameChildren = (a, b) => a.length === b.length && a.every((i) => b.include
  */
 export const assignDialog = (book, chosen = book.assigned) =>
   dialog({
-    title: `谁能读《${book.title}》`,
+    title: `谁能读${bookName(book)}`,
     wide: true,
     body: `<ul class="mt-4 flex flex-col gap-1">${CHILDREN.map((c, i) => childChoice(c, chosen.includes(i), book.retired && !book.assigned.includes(i))).join('')}</ul>
     ${book.retired ? '<p class="mt-3 px-3 text-sm text-ink-muted">下架的书不能再分派</p>' : ''}`,

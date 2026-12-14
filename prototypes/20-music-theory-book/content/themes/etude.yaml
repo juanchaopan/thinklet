@@ -1,4 +1,4 @@
-summary: 暖色的练习本：米色的纸、深褐的墨、紫色的光、浅色的木头；控件是深色的玻璃；舞台是暗房里一块打亮的米色画面；做对了是一眼就看得出的深绿。
+summary: 暖色的练习本：米色的纸、深褐的墨、紫色的光、浅色的木头；控件是深色的玻璃；舞台是暗房里一块打亮的米色画面；做对了是一眼就看得出的深绿，做错了是一样分量的深玫瑰红，上面的勾和叉都是白的。
 constants:
   light: '#ffffff'
   light-warm: '#ffeccd'
@@ -36,8 +36,8 @@ constants:
   alert-ink: '#ffd9d0'
   glass-right: '#0f8045'
   glass-right-ink: '#ffffff'
-  glass-wrong: '#f4b2a6'
-  glass-wrong-ink: '#5e1c12'
+  glass-wrong: '#c0213f'
+  glass-wrong-ink: '#ffffff'
   backdrop-a: '#4a3628'
   backdrop-b: '#241a14'
   backdrop-c: '#160f0b'
