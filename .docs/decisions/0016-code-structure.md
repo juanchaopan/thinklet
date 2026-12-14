@@ -14,7 +14,7 @@
 
 - 后端每个业务是一个 NestJS 模块，模块内分 controller、service、repository 三层，只能从上往下调用。模块之间只调用对方导出的 service。数据库、对象存储、配置和日志的接入放在 `infrastructure`。
 - 前端分 `core`、`features/<业务>`、`shared/ui`：features 按路由懒加载，彼此不互相引用；`shared` 不引用 `features`。
-- 前后端只通过 `packages/contracts` 共用代码。
+- 前后端只通过 `packages/contracts` 和放引擎规则的 `packages/engine` 共用代码（决策 0048）。
 - 测试：后端 service 和共用包写单元测试；repository 和 controller 写集成测试，连真实的 PostgreSQL；前端组件写组件测试；完整的流程写端到端测试。
 
 ## 理由
@@ -31,4 +31,4 @@
 
 - 业务规则变得复杂，需要脱离框架单独测试。
 
-Last changed: #1 (2026-11-19)
+Last changed: #20 (2026-12-14)
