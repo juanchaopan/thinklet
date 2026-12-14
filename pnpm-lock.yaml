@@ -286,6 +286,9 @@ importers:
       '@thinklet/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      abcjs:
+        specifier: 6.7.3
+        version: 6.7.3
       cookie-parser:
         specifier: 1.4.7
         version: 1.4.7
@@ -319,6 +322,9 @@ importers:
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -374,9 +380,18 @@ importers:
       '@angular/router':
         specifier: 22.3.0
         version: 22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@angular/platform-browser@22.3.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)))(rxjs@7.8.2)
+      '@fontsource/caveat':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/cormorant-garamond':
+        specifier: 5.3.1
+        version: 5.3.1
       '@thinklet/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      abcjs:
+        specifier: 6.7.3
+        version: 6.7.3
       qrcode:
         specifier: 1.5.4
         version: 1.5.4
@@ -384,6 +399,9 @@ importers:
         specifier: 7.8.2
         version: 7.8.2
       tslib:
+        specifier: 2.9.1
+        version: 2.9.1
+      yaml:
         specifier: 2.9.1
         version: 2.9.1
     devDependencies:
@@ -1315,6 +1333,12 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource/caveat@5.3.1':
+    resolution: {integrity: sha512-iLWolDy4/kxYfQBOOfiTDNqTCKuGon5sU29GDXPyYJbR3FZABOpjQf+FTnEFhv7yCIY6klQZ1ex6oBi3umnSsQ==}
+
+  '@fontsource/cormorant-garamond@5.3.1':
+    resolution: {integrity: sha512-p4s1hwOL1LRi3yttsa53gytDm1PwcBI7ImJ5K/IRtLOxajZCCaQKLsNPE6VBs4e2YL3WkB6vEMon5ocHqPeO6w==}
 
   '@gar/promise-retry@1.0.3':
     resolution: {integrity: sha512-GmzA9ckNokPypTg10pgpeHNQe7ph+iIKKmhKu3Ob9ANkswreCx7R3cKmY781K8QK3AqVL3xVh9A42JvIAbkkSA==}
@@ -2960,6 +2984,9 @@ packages:
     resolution: {integrity: sha512-a1wflyaL0tHtJSmLSOVybYhy22vRih4eduhhrkcjgrWGnRfrZtovJ2FRjxuTtkkj47O/baf0R86QU5OuYpz8fA==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
+  abcjs@6.7.3:
+    resolution: {integrity: sha512-yAf6kPrhwJuH4Amy1ZynX01rH74wWXJRULPpn4KpBur5aUr+NzZP9OZCNsN6thfH83NXJS00WB2mrg9hXNesbQ==}
+
   abort-controller@3.0.0:
     resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
     engines: {node: '>=6.5'}
@@ -3714,6 +3741,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -7397,6 +7425,10 @@ snapshots:
       '@noble/hashes': 1.8.0
     optional: true
 
+  '@fontsource/caveat@5.3.1': {}
+
+  '@fontsource/cormorant-garamond@5.3.1': {}
+
   '@gar/promise-retry@1.0.3': {}
 
   '@go-task/cli@3.54.0(supports-color@8.1.1)':
@@ -8881,6 +8913,8 @@ snapshots:
   abbrev@2.0.0: {}
 
   abbrev@4.0.0: {}
+
+  abcjs@6.7.3: {}
 
   abort-controller@3.0.0:
     dependencies:

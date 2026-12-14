@@ -30,6 +30,7 @@
     "@nestjs/core": "12.5.1",
     "@nestjs/platform-express": "12.5.1",
     "@thinklet/contracts": "workspace:*",
+    "abcjs": "6.7.3",
     "cookie-parser": "1.4.7",
     "drizzle-orm": "0.45.4",
     "jose": "6.2.18",
@@ -41,6 +42,7 @@
     "redis": "6.4.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
+    "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

@@ -4,6 +4,7 @@
 const api = '^apps/api/src/';
 const modules = `${api}modules/`;
 const features = '^apps/web/src/app/features/';
+const shared = '^apps/web/src/app/shared/';
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 export default {
@@ -74,6 +75,14 @@ export default {
       severity: 'error',
       from: { path: '^apps/web/src/app/(shared|core)/' },
       to: { path: features },
+    },
+    {
+      name: 'web-ui-not-to-lesson',
+      comment:
+        'The lessons and practices in shared/lesson may use the display components of shared/ui; shared/ui serves every page and imports nothing from shared/lesson.',
+      severity: 'error',
+      from: { path: `${shared}ui/` },
+      to: { path: `${shared}lesson/` },
     },
     {
       name: 'web-not-to-api',

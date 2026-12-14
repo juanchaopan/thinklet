@@ -1,0 +1,64 @@
+# Content import ("内容发布和导入" in .docs/architecture.md). The content
+# publish command on a developer machine (`task publish-content <环境>`)
+# starts it once the target's bucket holds the new content:
+#   gh workflow run content-import.yml --ref main -f target=staging
+# It runs `task rebuild` against the target, as the deployment does after the
+# migrations: the content migrations not yet run, the check of the bucket's
+# covers and content, the cover hashes in the book table and the rebuilt item
+# table. It changes nothing when any cover or content file is wrong. Only the
+# code on main runs it, as the target's GitHub environment admits main alone.
+# Every value comes from the target's GitHub environment, and a secret
+# reaches the command only through the environment.
+name: content-import
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Deployment target whose bucket holds the content to import
+        type: choice
+        options: [staging]
+        default: staging
+        required: true
+
+permissions: {}
+
+# One import per target at a time; a running one is never cancelled, so the
+# item table is not left halfway rebuilt.
+concurrency:
+  group: content-import-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  content-import:
+    name: content-import
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.target }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # An import builds from a clean install, without a restored cache.
+      - uses: ./.github/actions/setup
+        with:
+          cache: 'false'
+
+      # The task builds the contracts and the api first, then runs the
+      # import with the same direct database connection as the migrations
+      # and the target's object storage.
+      - name: Import the covers and the content
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          S3_ENDPOINT: ${{ vars.S3_ENDPOINT }}
+          S3_REGION: ${{ vars.S3_REGION }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          S3_FORCE_PATH_STYLE: ${{ vars.S3_FORCE_PATH_STYLE }}
+        run: pnpm exec task rebuild
