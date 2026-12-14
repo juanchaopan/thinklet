@@ -43,7 +43,7 @@
 
 ## 通用约定
 
-- **登录状态**：`/api/health`、`/api/auth/*`、`/api/child-auth/*`、`/api/child-login-links/{token}` 和 `/api/webhooks/authing` 下的接口不用登录。孩子的接口（`/api/child/*`）只认孩子 cookie 里身份种类是 `child` 的 JWT；取封面图（`/api/books/{bookId}/cover`）家长或孩子登录都行；其余接口只认家长 cookie 里身份种类是 `parent` 的 JWT。没登录、JWT 过期、签名不对或身份种类不对时返回 `401`，错误码 `unauthenticated`。家长的 JWT 对应的家长已经删除（在别的浏览器删了账号，或者在 Authing 控制台被删）时，也返回 `401 unauthenticated`，并清掉家长的 cookie。
+- **登录状态**：`/api/health`、`/api/auth/*`、`/api/child-auth/*`、`/api/child-login-links/{token}` 和 `/api/webhooks/authing` 下的接口不用登录。孩子的接口（`/api/child/*`）只认孩子 cookie 里身份种类是 `child` 的 JWT；取封面图（`/api/books/{bookId}/cover`）和题目的文件（`/api/books/{bookId}/items/{name}/files/{path}`）家长或孩子登录都行；其余接口只认家长 cookie 里身份种类是 `parent` 的 JWT。没登录、JWT 过期、签名不对或身份种类不对时返回 `401`，错误码 `unauthenticated`。家长的 JWT 对应的家长已经删除（在别的浏览器删了账号，或者在 Authing 控制台被删）时，也返回 `401 unauthenticated`，并清掉家长的 cookie。
 - **防跨站请求伪造**：非 GET、HEAD、OPTIONS 的请求，`Origin` 头不是本站地址或者没有时返回 `403`，错误码 `bad_origin`。不用登录的接口也一样，只有 Authing 的 webhook `POST /api/webhooks/authing` 不查 `Origin`，它由 webhook 密钥证明来源。
 - **家庭内的接口**在 `/api/families/{familyId}/...` 下，先查当前家长是不是这个家庭的成员：不是成员或家庭不存在都返回 `404`，错误码 `family_not_found`。要管理员的接口，不是管理员时返回 `403`，错误码 `not_admin`。
 - **找不到**：接口地址不存在，或者加入申请不存在（包括不是自己的申请），或者家长查的登录链接不存在（包括不是这个孩子的链接），或者封面不存在时返回 `404`，错误码 `not_found`。
@@ -316,6 +316,8 @@
 | `PUT /api/families/{familyId}/books/{bookId}/acquisition`    | —                                  | `200` 书本详情（获取）          | `404 book_not_found`、`409 book_inactive`                                                        |
 | `DELETE /api/families/{familyId}/books/{bookId}/acquisition` | —                                  | `204`（移除）                   | `404 book_not_found`、`409 book_in_use`                                                          |
 | `PUT /api/families/{familyId}/books/{bookId}/readers`        | `{ "childIds": ["3f9b…"] }`        | `200` 书本详情                  | `400`、`404 book_not_found`、`404 child_not_found`、`409 book_not_acquired`、`409 book_inactive` |
+| `GET /api/families/{familyId}/books/{bookId}/contents`       | 查询参数 `child`                   | `200 { "units", "components" }` | `404 book_not_found`、`404 child_not_found`                                                      |
+| `GET /api/families/{familyId}/books/{bookId}/items/{name}`   | 查询参数 `v`                       | `200` 题目的内容（带答案）      | `404 book_not_found`、`404 item_not_found`、`409 book_not_acquired`                              |
 
 `GET /api/families/{familyId}/books` 的查询参数：
 
@@ -345,13 +347,14 @@
   "status": "active",
   "coverUrl": "/api/books/robot-maze/cover?v=9f2c…",
   "acquired": true,
-  "readers": [{ "childId": "3f9b…", "nickname": "小米" }]
+  "readers": [{ "childId": "3f9b…", "nickname": "小米", "hasRecords": true }]
 }
 ```
 
 - `minGrade`、`maxGrade` 是书适用的最低和最高年级；只适用一个年级的书两项相同。前端按 `rules.md` 的“年级的写法”显示。书的教学年级不返回。
 - `coverUrl` 没有封面时是 `null`，前端用默认封面。
 - `readers` 是在读这本书的孩子，按添加孩子的时间排；家里没获取时是 `[]`。
+- `hasRecords` 是这个孩子在这本书上有没有学习记录（练习的结果、看完的讲题、学习时间有任何一行）。前端按它决定撤回前要不要确认。
 
 书本详情：上面的内容，再加 `replacement`：
 
@@ -368,7 +371,57 @@
 - 书本不存在，或者是这个家庭没获取的已下架的书，返回 `404 book_not_found`。
 - 获取：家里已经获取了也返回 `200`。书已下架时返回 `409 book_inactive`。
 - 移除：家里没获取时也返回 `204`。还有孩子在读时返回 `409 book_in_use`。
-- `readers` 接口把在读的孩子设成 `childIds`：新加的分派，去掉的撤回，在一个事务里做；已经是这样的不报错。家里没获取时返回 `409 book_not_acquired`。书已下架时只能去掉，加了新孩子返回 `409 book_inactive`。`childIds` 里有不是这个家庭的孩子时返回 `404 child_not_found`，什么都不改。
+- `readers` 接口把在读的孩子设成 `childIds`：新加的分派，去掉的撤回，在一个事务里做；已经是这样的不报错。家里没获取时返回 `409 book_not_acquired`。书已下架时只能去掉，加了新孩子返回 `409 book_inactive`。`childIds` 里有不是这个家庭的孩子时返回 `404 child_not_found`，什么都不改。去掉的孩子的学习记录在同一个事务里一起删掉。
+
+### 书的目录
+
+`contents` 返回这本书的单元，`child` 给出时带上这个孩子的进度：
+
+```json
+{
+  "units": [
+    {
+      "number": 1,
+      "title": "判断拍号",
+      "items": [
+        { "name": "time-signatures", "kind": "lecture", "v": "5b1e…", "watched": true },
+        {
+          "name": "time-signatures-practice-1",
+          "kind": "practice",
+          "v": "c03a…",
+          "parts": [
+            { "tag": "a", "result": "right" },
+            { "tag": "b", "result": "wrong" },
+            { "tag": "c", "result": "none" }
+          ]
+        }
+      ]
+    }
+  ],
+  "components": ["piano", "sound", "abcjs"]
+}
+```
+
+- 单元按单元号排，题目按单元里的顺序。`v` 是这道题的内容散列，取内容时带上。
+- 没有 `child` 时 `watched` 是 `false`、每个小题的 `result` 是 `none`。`child` 不是在读这本书的孩子时返回 `404 child_not_found`。
+- `components` 是这本书全部题目用到的组件名，不重复；前端读这些组件的清单，列出署名。
+- 书本不存在，或者是这个家庭没获取的已下架的书，返回 `404 book_not_found`。家里没获取的上架的书照常返回，前端把格子画成点不了的。书还没有内容时 `units` 是 `[]`。
+
+### 题目的内容
+
+```json
+{
+  "item": { "workflow": "answer-sheet", "theme": "etude", "components": { … }, "params": { … } },
+  "workflow": { … },
+  "theme": { … },
+  "files": "/api/books/abrsm-theory-grade-5/items/time-signatures-practice-1/files/"
+}
+```
+
+- `item`、`workflow`、`theme` 是题目、它的流程和主题文件读成的 JSON。`files` 是这道题的文件（录音、图片）的地址前缀，题目里的相对路径接在后面，再带上 `?v=<内容散列>`。
+- 家长取到的练习带答案，用来「看答案」。孩子取到的练习去掉流程标成只给后端的参数。
+- `v` 和题目表里的内容散列不一样时返回 `404 item_not_found`，前端重新读目录再取。成功时 `Cache-Control: private, max-age=31536000, immutable`。
+- 家里没获取这本书时返回 `409 book_not_acquired`。
 
 ## 封面
 
@@ -377,6 +430,14 @@
 - 家长或孩子登录后才能取。参数 `v` 是封面的 SHA-256，和书本表里的不一样，或者这本书没有封面时返回 `404 not_found`。
 - 成功返回 `200` 和封面图本身，`Content-Type` 是 `image/webp` 或 `image/png`，`Cache-Control: private, max-age=31536000, immutable`。
 - 后端从对象存储的 `books/<书本编号>/cover.<格式>` 读出原样返回。
+
+## 题目的文件
+
+### GET /api/books/{bookId}/items/{name}/files/{path}
+
+- 家长或孩子登录后才能取。参数 `v` 是这道题的内容散列，和题目表里的不一样时返回 `404 not_found`；`path` 不在这道题的文件夹里（带 `..`、从根开始）时也返回 `404 not_found`。
+- 成功返回 `200` 和文件本身，`Content-Type` 按扩展名，`Cache-Control: private, max-age=31536000, immutable`。
+- 后端从对象存储的 `books/<书本编号>/items/<题目名>/<path>` 读出原样返回。`item.yaml` 不从这里取。
 
 ## 孩子登录
 
@@ -451,7 +512,40 @@
 ```
 
 - `minGrade`、`maxGrade` 和家长看到的一样；书的教学年级不返回。
-- `isNew` 是孩子还没打开过这本书；`newCount` 是这些书的本数。
+- `isNew` 是孩子还没打开过这本书的目录页；`newCount` 是这些书的本数。
+
+### 书的目录和学习
+
+| 接口                                                                 | 请求                   | 成功                                         | 出错                                              |
+| -------------------------------------------------------------------- | ---------------------- | -------------------------------------------- | ------------------------------------------------- |
+| `GET /api/child/books/{bookId}`                                      | —                      | `200` 书（同 `GET /api/child/books` 的一本） | `404 book_not_found`                              |
+| `PUT /api/child/books/{bookId}/opened`                               | —                      | `204`                                        | `404 book_not_found`                              |
+| `GET /api/child/books/{bookId}/contents`                             | —                      | `200 { "units", "components" }`              | `404 book_not_found`                              |
+| `GET /api/child/books/{bookId}/items/{name}`                         | 查询参数 `v`           | `200` 题目的内容（练习不带答案）             | `404 book_not_found`、`404 item_not_found`        |
+| `POST /api/child/books/{bookId}/items/{name}/parts/{tag}/submission` | `{ "answers": { … } }` | `200 { "result", "points" }`                 | `400`、`404 book_not_found`、`404 item_not_found` |
+| `PUT /api/child/books/{bookId}/items/{name}/watched`                 | —                      | `204`                                        | `404 book_not_found`、`404 item_not_found`        |
+| `POST /api/child/books/{bookId}/items/{name}/sessions`               | —                      | `201 { "id" }`                               | `404 book_not_found`、`404 item_not_found`        |
+| `PATCH /api/child/study-sessions/{id}`                               | `{ "seconds": 125 }`   | `204`                                        | `400`、`404 not_found`                            |
+
+- 不是分派给这个孩子的书都返回 `404 book_not_found`，包括刚被撤回的。
+- `opened`：`opened_at` 为空时写入，并写审计 `book.opened`；已经打开过的不改，照样返回 `204`。
+- `contents`：同家长的，进度是这个孩子自己的。
+- 提交一页：`answers` 按作答点的编号给出孩子的答案，没答的作答点不带。后端按题目和流程文件判这一页，存下这个小题的结果，写审计 `practice.submitted`，返回：
+
+  ```json
+  {
+    "result": "wrong",
+    "points": [
+      { "id": "1", "right": true, "correct": "6/8" },
+      { "id": "2", "right": false, "correct": "3/2" }
+    ]
+  }
+  ```
+
+  `result` 是 `right`、`wrong` 或 `none`。`tag` 不是这道练习的小题，或者是讲题时返回 `404 item_not_found`；`answers` 里有不是这一页的作答点时返回 `400`。
+
+- `watched`：只对讲题；第一次时写入并写审计 `lecture.finished`，以后照样返回 `204`。练习返回 `404 item_not_found`。
+- 学习时间：打开一道题时 `POST sessions` 开一行；页面在前台时每分钟 `PATCH` 一次累计的秒数，切到后台和关掉时用 `keepalive` 的请求再发一次。`seconds` 是不小于 0 的整数，比存着的小时不改，超过经过的时间时按经过的时间存。`id` 不是这个孩子的返回 `404 not_found`。不写审计。
 
 ## Authing 的通知
 
@@ -481,37 +575,38 @@ Authing 在用户被删除后发来的 webhook。不用登录，不查 `Origin`�
 
 ## 错误码和界面上的提示
 
-| 错误码                                     | 界面上的提示                                                                                                                             |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `unauthenticated`                          | 家长的页面：回到 `/`，重新登录后回到原来的页面；孩子的页面：回到 `/child`                                                                |
-| `code_not_found`                           | 没有这个家庭码                                                                                                                           |
-| `already_member`                           | 你已经是这个家庭的成员                                                                                                                   |
-| `request_pending`                          | 查码或发申请时：你已经申请过了，等管理员处理；点「知道了」时：出了点问题，请稍后再试（界面上等待中的申请没有「知道了」，正常用不会碰到） |
-| `request_closed`                           | 管理员处理时：这个申请已经失效了；申请人撤回时：这个申请已经处理过了                                                                     |
-| `not_found`                                | 这个申请已经不在了，刷新列表；查登录二维码的状态时：二维码显示已失效；取封面时：显示默认封面                                             |
-| `admin_cannot_leave`                       | 先把管理员设给别人才能离开                                                                                                               |
-| `already_admin`                            | 你已经是管理员了（界面上没有这个操作，正常用不会碰到）                                                                                   |
-| `still_admin`                              | 你还是家庭的管理员，先把管理员设给别人（顶部提示条），刷新页面                                                                           |
-| `identity_provider_failed`                 | 出了点问题，请稍后再试                                                                                                                   |
-| `rate_limited`                             | 试得太多了，请 <分钟数> 分钟后再试（分钟数由 `retryAfterSeconds` 向上取整），显示在原来显示错误的地方                                    |
-| `not_admin`                                | 你已不是管理员                                                                                                                           |
-| `not_a_member`                             | 这位家长已经不在家庭里了                                                                                                                 |
-| `family_not_found`                         | 找不到这个家庭（整页）                                                                                                                   |
-| `account_taken`                            | 家里已经有孩子用这个账号了（账号框下面）                                                                                                 |
-| `child_not_found`                          | 这个孩子已经被删除了，刷新列表或这本书；查登录二维码的状态时：二维码显示已失效；书库按孩子筛选时：范围换回书库，不提示                   |
-| `book_not_found`                           | 书本页：找不到这本书（整页）；书库里操作时：刷新书库，不提示                                                                             |
-| `book_in_use`                              | 还有孩子在读这本书，先在「谁能读」里取消                                                                                                 |
-| `book_not_acquired`                        | 这本书已经不在我家的书里了                                                                                                               |
-| `book_inactive`                            | 这本书已下架                                                                                                                             |
-| `login_failed`                             | 家庭码、账号或密码不对                                                                                                                   |
-| `remember_invalid`                         | 这台设备需要重新输入密码，打开填好家庭码和账号的表单                                                                                     |
-| `link_invalid`                             | 这个二维码已经失效了（整页）                                                                                                             |
-| `wrong_password`                           | 密码不对                                                                                                                                 |
-| `password_already_set`、`password_not_set` | 不提示，重新读取二维码的状态，换成对应的表单                                                                                             |
-| `bad_origin`                               | 出了点问题，请稍后再试                                                                                                                   |
-| `internal`、没有回应                       | 出了点问题，请稍后再试                                                                                                                   |
-| `invalid_request`                          | 按出错的字段显示 `rules.md` 里那个字段的提示                                                                                             |
+| 错误码                                     | 界面上的提示                                                                                                                               |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `unauthenticated`                          | 家长的页面：回到 `/`，重新登录后回到原来的页面；孩子的页面：回到 `/child`                                                                  |
+| `code_not_found`                           | 没有这个家庭码                                                                                                                             |
+| `already_member`                           | 你已经是这个家庭的成员                                                                                                                     |
+| `request_pending`                          | 查码或发申请时：你已经申请过了，等管理员处理；点「知道了」时：出了点问题，请稍后再试（界面上等待中的申请没有「知道了」，正常用不会碰到）   |
+| `request_closed`                           | 管理员处理时：这个申请已经失效了；申请人撤回时：这个申请已经处理过了                                                                       |
+| `not_found`                                | 这个申请已经不在了，刷新列表；查登录二维码的状态时：二维码显示已失效；取封面时：显示默认封面                                               |
+| `admin_cannot_leave`                       | 先把管理员设给别人才能离开                                                                                                                 |
+| `already_admin`                            | 你已经是管理员了（界面上没有这个操作，正常用不会碰到）                                                                                     |
+| `still_admin`                              | 你还是家庭的管理员，先把管理员设给别人（顶部提示条），刷新页面                                                                             |
+| `identity_provider_failed`                 | 出了点问题，请稍后再试                                                                                                                     |
+| `rate_limited`                             | 试得太多了，请 <分钟数> 分钟后再试（分钟数由 `retryAfterSeconds` 向上取整），显示在原来显示错误的地方                                      |
+| `not_admin`                                | 你已不是管理员                                                                                                                             |
+| `not_a_member`                             | 这位家长已经不在家庭里了                                                                                                                   |
+| `family_not_found`                         | 找不到这个家庭（整页）                                                                                                                     |
+| `account_taken`                            | 家里已经有孩子用这个账号了（账号框下面）                                                                                                   |
+| `child_not_found`                          | 这个孩子已经被删除了，刷新列表或这本书；查登录二维码的状态时：二维码显示已失效；书库按孩子筛选时：范围换回书库，不提示                     |
+| `book_not_found`                           | 书本页：找不到这本书（整页）；书库里操作时：刷新书库，不提示；孩子的目录页和播放器里：小弹框“这本书不在你的书里了”，「知道了」回到孩子首页 |
+| `item_not_found`                           | 取内容时：重新读目录再取一次，还不对就小弹框“这道题打不开了”，「知道了」回到目录页（家长回到书本页）                                       |
+| `book_in_use`                              | 还有孩子在读这本书                                                                                                                         |
+| `book_not_acquired`                        | 书本页和书库：这本书已经不在我家的书里了；家长预览的播放器里：小弹框“这本书已经从你家移除了”，「知道了」回到书库                           |
+| `book_inactive`                            | 这本书已下架                                                                                                                               |
+| `login_failed`                             | 家庭码、账号或密码不对                                                                                                                     |
+| `remember_invalid`                         | 这台设备需要重新输入密码，打开填好家庭码和账号的表单                                                                                       |
+| `link_invalid`                             | 这个二维码已经失效了（整页）                                                                                                               |
+| `wrong_password`                           | 密码不对                                                                                                                                   |
+| `password_already_set`、`password_not_set` | 不提示，重新读取二维码的状态，换成对应的表单                                                                                               |
+| `bad_origin`                               | 出了点问题，请稍后再试                                                                                                                     |
+| `internal`、没有回应                       | 出了点问题，请稍后再试                                                                                                                     |
+| `invalid_request`                          | 按出错的字段显示 `rules.md` 里那个字段的提示                                                                                               |
 
 - `book_in_use`、`book_not_acquired`、`book_inactive` 都显示在顶部提示条里，然后刷新这本书。
 
-Last changed: #21 (2026-11-25)
+Last changed: #20 (2026-12-14)
