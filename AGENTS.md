@@ -17,32 +17,34 @@
 
 所有日常命令都通过 Task（`Taskfile.yml`）运行：`pnpm exec task <命令>`。`pnpm exec task --list` 列出全部命令和说明。
 
-| 命令                                                                                 | 运行什么                                                                   |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| `dev`                                                                                | 本机起容器（含 Valkey）、执行迁移、导入封面，启动 Authing 替身服务和前后端 |
-| `jwt-key`                                                                            | 生成本机开发用的 JWT 签名密钥，贴进 `.env` 的 `JWT_SIGNING_KEY`            |
-| `child-data-key`                                                                     | 生成本机开发用的孩子数据密钥，贴进 `.env` 的 `CHILD_DATA_KEY`              |
-| `check`                                                                              | 全部静态检查                                                               |
-| `format`、`format-fix`                                                               | 检查格式、改好格式（Prettier）                                             |
-| `lint`                                                                               | ESLint                                                                     |
-| `typecheck`                                                                          | 各包的 `tsc --noEmit`                                                      |
-| `build`                                                                              | 编译和构建全部包                                                           |
-| `architecture`                                                                       | 架构规则（dependency-cruiser）                                             |
-| `duplicates`                                                                         | 重复代码（jscpd）                                                          |
-| `migrations-lint`                                                                    | 新增迁移脚本的检查（Squawk）                                               |
-| `secrets`                                                                            | 密钥泄漏（gitleaks）                                                       |
-| `workflows`                                                                          | GitHub Actions 工作流（actionlint、zizmor）                                |
-| `licenses`                                                                           | 产品运行时依赖的许可证                                                     |
-| `vulnerabilities`                                                                    | 依赖漏洞（OSV-Scanner）                                                    |
-| `docs`                                                                               | Markdown 格式，以及 `.docs/` 文档结尾的 `Last changed:` 一行               |
-| `commits`、`step-check`、`pr-title`、`risk`                                          | 提交信息、步骤检查、PR 标题、风险分级                                      |
-| `test-unit`、`test-component`、`test-integration`、`test-security`、`test-migration` | 各测试对象，测试自己起临时环境，测完删除                                   |
-| `test-e2e`、`test-e2e-all-browsers`                                                  | 端到端测试：只用 Chromium；三种浏览器加模拟手机                            |
-| `test-security-scan`                                                                 | ZAP 基线扫描                                                               |
-| `test-smoke BASE_URL=<地址>`                                                         | 对已部署的目标跑冒烟测试；`PRODUCTION_SAFE=true` 只跑不改数据的            |
-| `test-component-update`                                                              | 重新生成截图基准图（只在 Linux 的 Playwright 镜像里生成）                  |
-| `migrate`                                                                            | 执行数据库迁移（`drizzle-kit migrate`）和代码写的数据迁移                  |
-| `rebuild`                                                                            | 把 `content/books/` 里的封面导入对象存储，在书本表里记下散列               |
+| 命令                                                                                 | 运行什么                                                                                        |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `dev`                                                                                | 本机起容器（含 Valkey）、执行迁移、导入封面，启动 Authing 替身服务和前后端                      |
+| `jwt-key`                                                                            | 生成本机开发用的 JWT 签名密钥，贴进 `.env` 的 `JWT_SIGNING_KEY`                                 |
+| `child-data-key`                                                                     | 生成本机开发用的孩子数据密钥，贴进 `.env` 的 `CHILD_DATA_KEY`                                   |
+| `check`                                                                              | 全部静态检查                                                                                    |
+| `format`、`format-fix`                                                               | 检查格式、改好格式（Prettier）                                                                  |
+| `lint`                                                                               | ESLint                                                                                          |
+| `typecheck`                                                                          | 各包的 `tsc --noEmit`                                                                           |
+| `build`                                                                              | 编译和构建全部包                                                                                |
+| `architecture`                                                                       | 架构规则（dependency-cruiser）                                                                  |
+| `duplicates`                                                                         | 重复代码（jscpd）                                                                               |
+| `migrations-lint`                                                                    | 新增迁移脚本的检查（Squawk）                                                                    |
+| `secrets`                                                                            | 密钥泄漏（gitleaks）                                                                            |
+| `workflows`                                                                          | GitHub Actions 工作流（actionlint、zizmor）                                                     |
+| `licenses`                                                                           | 产品运行时依赖的许可证                                                                          |
+| `vulnerabilities`                                                                    | 依赖漏洞（OSV-Scanner）                                                                         |
+| `docs`                                                                               | Markdown 格式，以及 `.docs/` 文档结尾的 `Last changed:` 一行                                    |
+| `commits`、`step-check`、`pr-title`、`risk`                                          | 提交信息、步骤检查、PR 标题、风险分级                                                           |
+| `test-unit`、`test-component`、`test-integration`、`test-security`、`test-migration` | 各测试对象，测试自己起临时环境，测完删除                                                        |
+| `test-e2e`、`test-e2e-all-browsers`                                                  | 端到端测试：只用 Chromium；三种浏览器加模拟手机                                                 |
+| `test-security-scan`                                                                 | ZAP 基线扫描                                                                                    |
+| `test-smoke BASE_URL=<地址>`                                                         | 对已部署的目标跑冒烟测试；`PRODUCTION_SAFE=true` 只跑不改数据的                                 |
+| `test-component-update`                                                              | 重新生成截图基准图（只在 Linux 的 Playwright 镜像里生成）                                       |
+| `migrate`                                                                            | 执行数据库迁移（`drizzle-kit migrate`）和代码写的数据迁移                                       |
+| `rebuild`                                                                            | 把 `content/books/` 里的封面导入对象存储，在书本表里记下散列                                    |
+| `content-worktree`                                                                   | 把内容分支 `content` 检出到仓库根目录的 `content/`，装上它自己的 git hooks；每台开发机一次      |
+| `records -- check`、`records -- delete`                                              | 由 GitHub Actions 的 `content-records` 任务调用：列出或删掉新内容里没有了的题目和小题的孩子记录 |
 
 ## 改动怎么检查
 
@@ -106,7 +108,7 @@
 - **发版分支**：`release/<版本>`，PR 标题固定是 `chore(release): <版本>`，不带 issue 编号。
 - **依赖更新分支**：Renovate 开的 `renovate/*`，标题是 `fix(deps): ...`（产品运行时用到的）或 `chore(deps): ...`（其余），不带 issue 编号，也没有 `Step:`。
 - **草稿分支**：`scratch/<编号>-<简短名称>`，放原型、spike 代码和一次性脚本，永远不合并，只检查提交信息的格式。
-- **内容分支**：`content`，只放书的内容（书、流程、主题、录音），在仓库根目录的 `content/` 用 git worktree 检出（每台开发机用 `pnpm exec task content-worktree` 检出一次，同时给它装上自己的 git hooks：commitlint 和 gitleaks），永远不合并，只检查提交信息的格式；提交信息第一行以这本书的 issue 编号结尾。
+- **内容分支**：`content`，只放书的内容（书、流程、主题、录音），在仓库根目录的 `content/` 用 git worktree 检出，每台开发机用 `pnpm exec task content-worktree` 检出一次。永远不合并；提交时用它自己的 hooks（`tools/content-hooks/`）检查提交信息的格式和密钥泄漏，提交信息第一行以这本书的 issue 编号结尾。
 - 提交信息按 Conventional Commits：第一行最多 100 个字符，以 issue 编号结尾，例如 `feat(order): filter orders by date (#12)`；最后一行是 `Step: <步骤>`。
 - 提交类型跟着 issue 类型：`feature` 用 `feat`，`fix` 用 `fix`，`refactor` 用 `refactor`，`maintenance` 用 `chore`。括号里的范围随意，说明改了哪一块；不兼容的改动在类型后加 `!`。
 - 每个 issue 按顺序走五个步骤，每步只能改这些文件，提交最后一行的 `Step:` 写明是哪一步，步骤检查会核对：
