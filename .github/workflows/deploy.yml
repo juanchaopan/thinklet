@@ -91,7 +91,7 @@ jobs:
       - name: Install the Vercel CLI
         run: npm install --global "vercel@$VERCEL_CLI_VERSION" # zizmor: ignore[adhoc-packages]
 
-      # The task builds the contracts and the api first, applies the
+      # The task builds the shared packages and the api first, applies the
       # migration scripts, then runs the data migrations written in code,
       # which re-encrypt children's data with the target's CHILD_DATA_KEY.
       - name: Apply the database migrations
@@ -100,7 +100,7 @@ jobs:
           CHILD_DATA_KEY: ${{ secrets.CHILD_DATA_KEY }}
         run: pnpm exec task migrate
 
-      # The task builds the contracts and the api first, then runs the
+      # The task builds the shared packages and the api first, then runs the
       # import with the same direct database connection as the migrations
       # and the target's object storage.
       - name: Import the book covers

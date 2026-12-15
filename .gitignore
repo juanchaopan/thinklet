@@ -22,6 +22,10 @@ testem.log
 __screenshots__/**/*-win32.png
 __screenshots__/**/*-darwin.png
 
+# The content working folder: a git worktree of the content branch, whose
+# commits keep the content's history apart from the code (decision 0047).
+/content/
+
 # Local environment and secrets
 .env
 .env.*

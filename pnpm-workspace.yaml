@@ -22,10 +22,20 @@ overrides:
   # high-severity advisory (GHSA-c475-qrg2-pj4r); 8.0.2 depends on the fixed
   # basic-ftp 6.2.4 and later.
   get-uri@8.0.1: 8.0.2
-  # GHSA-g3hv-75wg-m249 (denial of service via globparts amplification):
-  # testcontainers' archiver (through glob 10) and license-checker's pinned
-  # @npmcli/arborist (through glob 13 and others) ask for minimatch 9 and 10.
-  'minimatch@>=7.0.0 <11.0.1': ^11.0.1
+  # GHSA-g3hv-75wg-m249 (denial of service via globparts amplification) and
+  # GHSA-cf2h-pxjq-68xw, fixed with GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75
+  # in 11.0.8: testcontainers' archiver (through glob 10) and license-checker's
+  # pinned @npmcli/arborist (through glob 13 and others) ask for minimatch 9
+  # and 10, eslint for ^11.0.5 and @nestjs/cli for exactly 11.0.5.
+  'minimatch@>=7.0.0 <11.0.8': ^11.0.8
+  # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, fixed in
+  # 7.1.1: eslint and foreground-child ask for cross-spawn ^7.0.6.
+  'cross-spawn@>=7.0.0 <7.1.1': ^7.1.1
+  # The path traversal and link-following advisories of tar 7 (GHSA-7c32-79xj-j3jp
+  # and others), fixed only in 8.0.2: @go-task/cli's downloader pins tar
+  # 7.5.22, and license-checker's @npmcli/arborist reaches it through pacote
+  # (^7.4.3) and node-gyp (^7.5.4).
+  'tar@>=7.0.0 <8.0.2': ^8.0.2
   # GHSA-238p-pmpm-9mq7: markdownlint's math extension asks for katex 0.16.
   'katex@>=0.11.0 <0.18.2': ^0.18.2
   # GHSA-67mh-4wv8-2f99: drizzle-kit's @esbuild-kit loader asks for esbuild

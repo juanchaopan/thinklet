@@ -10,9 +10,11 @@
     "**/.angular/**",
     "**/__screenshots__/**",
     "**/fixtures/**",
+    "**/package.json",
     "apps/api/drizzle/**",
     "pnpm-lock.yaml",
     ".docs/**",
-    ".github/**"
+    ".github/**",
+    "content/**"
   ]
 }

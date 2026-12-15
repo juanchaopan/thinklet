@@ -10,13 +10,17 @@ import { currentBranch } from './tools/src/git.ts';
 
 // Commit messages (`task commits`, and the commit-msg hook): Conventional
 // Commits plus the project's rules for the kind of branch the commits are on
-// (GITHUB_HEAD_REF on a pull request, else the checked-out branch). The same
-// title rules check PR titles (tools/bin/pr-title.ts).
+// (GITHUB_HEAD_REF on a pull request, else the branch checked out where
+// commitlint runs). The same title rules check PR titles
+// (tools/bin/pr-title.ts).
 //   issue branch <type>/<n>-<name>  the type of the issue type, " (#<n>)" at the end of the
 //                                   first line, and "Step: <step>" as the last line
 //   release/<version>               "chore(release): <version>"
 //   renovate/*                      "fix(deps): ..." or "chore(deps): ...", no issue number
 //                                   and no Step trailer
+//   content                         " (#<n>)" at the end of the first line, the issue of
+//                                   the book; its worktree content/ finds this file in
+//                                   the repository root above it (tools/content-hooks)
 //   scratch/* and any other branch  Conventional Commits only
 // Merges that bring main in are not checked, and the project's first commit
 // ("chore: start the project", "Step: kickoff") always passes.

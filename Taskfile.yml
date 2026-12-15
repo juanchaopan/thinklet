@@ -31,7 +31,7 @@ vars:
 
 tasks:
   dev:
-    desc: Start PostgreSQL, SeaweedFS, Valkey and the mock OIDC provider with Docker Compose, apply the migrations, import the book covers, then run the contracts watcher, the Authing stand-in (on AUTHING_STUB_PORT) and the api and web dev servers (web on http://localhost:4200, /api forwarded to the api)
+    desc: Start PostgreSQL, SeaweedFS, Valkey and the mock OIDC provider with Docker Compose, apply the migrations, import the book covers, then run the watchers of the shared packages, the Authing stand-in (on AUTHING_STUB_PORT) and the api and web dev servers (web on http://localhost:4200, /api forwarded to the api)
     preconditions:
       - sh: test -f .env
         msg: Copy .env.example to .env first
@@ -39,7 +39,7 @@ tasks:
     # that create and fill it.
     cmds:
       - docker compose up --detach --wait
-      - task: build-contracts
+      - task: build-packages
       - task: migrate
       - task: rebuild
       - task: dev-servers
@@ -74,31 +74,31 @@ tasks:
 
   lint:
     desc: Lint every file with ESLint (typescript-eslint with type information, angular-eslint, complexity and length limits), or only the files given after `--`
-    deps: [build-contracts]
+    deps: [build-packages]
     cmds:
       - pnpm exec eslint --max-warnings 0 --no-warn-ignored {{if .CLI_ARGS}}{{.CLI_ARGS}}{{else}}.{{end}}
 
   typecheck:
     desc: Type-check every package, the end-to-end tests and tools/ with tsc --noEmit
-    deps: [build-contracts]
+    deps: [build-packages]
     cmds:
       - pnpm --recursive run typecheck
       - pnpm exec tsc -p e2e/tsconfig.json
       - pnpm exec tsc -p tools/tsconfig.json
 
   build:
-    desc: Build every package (contracts with tsc, api with nest build, web with ng build)
+    desc: Build every package (contracts and engine with tsc, api with nest build, web with ng build)
     cmds:
       - pnpm --recursive run build
 
   architecture:
-    desc: Check the architecture rules of the code structure (layers, modules, features, apps and contracts, no cycles) with dependency-cruiser
-    deps: [build-contracts]
+    desc: Check the architecture rules of the code structure (layers, modules, features, apps, contracts and engine, no cycles) with dependency-cruiser
+    deps: [build-packages]
     cmds:
       - pnpm exec depcruise apps packages e2e tools
 
   duplicates:
-    desc: Look for duplicated code with jscpd (generated migrations, fixtures and baselines left out)
+    desc: Look for duplicated code with jscpd (generated migrations, fixtures, baselines, package manifests and the content worktree left out)
     cmds:
       - pnpm exec jscpd .
 
@@ -120,6 +120,27 @@ tasks:
       - >-
         docker run --rm {{.REPO_MOUNT}} {{.GIT_TRUST_MOUNT}} {{.GITLEAKS_IMAGE}}
         git --pre-commit --staged --redact --no-banner /repo
+
+  # A worktree's .git file points at the main repository by a path of this
+  # machine, which does not resolve inside a container, so the staged diff
+  # reaches gitleaks on standard input instead of through a mount.
+  secrets-staged-content:
+    desc: Scan the staged changes of the content worktree content/ for secrets with gitleaks (its pre-commit hook)
+    dir: content
+    cmds:
+      - git diff --cached --no-color | docker run --rm --interactive {{.GITLEAKS_IMAGE}} stdin --redact --no-banner
+
+  # The content branch holds no lefthook.yml, so lefthook runs nothing in its
+  # worktree. The worktree's own core.hooksPath points at tools/content-hooks
+  # instead, relative to the worktree's root, where git runs hooks; it needs
+  # git's per-worktree configuration, so the main worktree keeps lefthook's
+  # hooks.
+  content-worktree:
+    desc: Check out the content branch as the git worktree content/ (once per development machine) and give it the hooks in tools/content-hooks, which check commit messages and scan the staged changes for secrets
+    cmds:
+      - '[ -e content/.git ] || { git fetch origin content && git worktree add content content; }'
+      - git config extensions.worktreeConfig true
+      - git -C content config --worktree core.hooksPath ../tools/content-hooks
 
   workflows:
     desc: Check the GitHub Actions workflows with actionlint and zizmor (zizmor's online audits too when GH_TOKEN is set); passes when there are none
@@ -183,14 +204,14 @@ tasks:
   # run.
   test-unit:
     desc: Run the unit tests of every package and of tools/ with statement coverage thresholds
-    deps: [build-contracts]
+    deps: [build-packages]
     cmds:
       - pnpm --recursive --if-present run test:unit --coverage
       - pnpm exec vitest run --config tools/vitest.config.ts --coverage
 
   test-unit-changed:
     desc: Run only the unit tests affected by the changes since SINCE (default origin/main), as the pre-push hook does
-    deps: [build-contracts]
+    deps: [build-packages]
     vars:
       SINCE: '{{.SINCE | default "origin/main"}}'
     cmds:
@@ -291,6 +312,16 @@ tasks:
     cmds:
       - pnpm --filter api run rebuild
 
+  # The records jobs of a content publish are Nest code too, so they run
+  # from the api's build (src/records.ts compiled to dist/records.js). The
+  # content-records workflow runs them against a target, where the
+  # database's key stays in GitHub.
+  records:
+    desc: Build the api, then `task records -- check` lists the children's records of the items and parts missing from the new content given as JSON in RECORDS_ITEMS, and `task records -- delete` deletes such records (MIGRATION_DATABASE_URL, else DATABASE_URL)
+    deps: [build-api]
+    cmds:
+      - pnpm --filter api run records {{.CLI_ARGS}}
+
   jwt-key:
     desc: Print a new ES256 signing key as a JWT_SIGNING_KEY line for .env (local development only; every environment has its own key)
     cmds:
@@ -301,13 +332,14 @@ tasks:
     cmds:
       - node tools/bin/child-data-key.ts
 
-  # Many tasks need the contracts or the api built; within one `task` run
-  # each is built once, however many of those tasks run.
-  build-contracts:
+  # Many tasks need the shared packages or the api built; within one `task`
+  # run each is built once, however many of those tasks run. pnpm builds the
+  # packages in dependency order, the contracts before the engine.
+  build-packages:
     internal: true
     run: once
     cmds:
-      - pnpm --filter @thinklet/contracts run build
+      - pnpm --filter "./packages/**" run build
 
   build-api:
     internal: true
@@ -347,7 +379,7 @@ tasks:
         docker run --rm
         --mount type=volume,src={{.COMPONENT_TEST_VOLUME}},dst=/volume
         {{.IMAGE}}
-        mkdir -p /volume/cache /volume/root /volume/web /volume/api /volume/contracts
+        mkdir -p /volume/cache /volume/root /volume/web /volume/api /volume/contracts /volume/engine
       - >-
         docker run --rm --init --ipc=host
         --mount "type=bind,src={{.ROOT_DIR}},dst=/repo"
@@ -356,6 +388,7 @@ tasks:
         --mount type=volume,src={{.COMPONENT_TEST_VOLUME}},dst=/repo/apps/web/node_modules,volume-subpath=web
         --mount type=volume,src={{.COMPONENT_TEST_VOLUME}},dst=/repo/apps/api/node_modules,volume-subpath=api
         --mount type=volume,src={{.COMPONENT_TEST_VOLUME}},dst=/repo/packages/contracts/node_modules,volume-subpath=contracts
+        --mount type=volume,src={{.COMPONENT_TEST_VOLUME}},dst=/repo/packages/engine/node_modules,volume-subpath=engine
         --mount type=tmpfs,dst=/repo/apps/web/.angular
         --env CI=true
         --env UPDATE_SCREENSHOTS={{.UPDATE_SCREENSHOTS}}
@@ -365,12 +398,17 @@ tasks:
 
   dev-servers:
     internal: true
-    deps: [dev-contracts, dev-authing-stub, dev-api, dev-web]
+    deps: [dev-contracts, dev-engine, dev-authing-stub, dev-api, dev-web]
 
   dev-contracts:
     internal: true
     cmds:
       - pnpm --filter @thinklet/contracts exec tsc -p tsconfig.build.json --watch --preserveWatchOutput
+
+  dev-engine:
+    internal: true
+    cmds:
+      - pnpm --filter @thinklet/engine exec tsc -p tsconfig.build.json --watch --preserveWatchOutput
 
   # The stand-in plays Authing's management API and webhook: deleting an
   # account on the development machine reaches it instead of Authing.

@@ -106,6 +106,7 @@
 - **发版分支**：`release/<版本>`，PR 标题固定是 `chore(release): <版本>`，不带 issue 编号。
 - **依赖更新分支**：Renovate 开的 `renovate/*`，标题是 `fix(deps): ...`（产品运行时用到的）或 `chore(deps): ...`（其余），不带 issue 编号，也没有 `Step:`。
 - **草稿分支**：`scratch/<编号>-<简短名称>`，放原型、spike 代码和一次性脚本，永远不合并，只检查提交信息的格式。
+- **内容分支**：`content`，只放书的内容（书、流程、主题、录音），在仓库根目录的 `content/` 用 git worktree 检出（每台开发机用 `pnpm exec task content-worktree` 检出一次，同时给它装上自己的 git hooks：commitlint 和 gitleaks），永远不合并，只检查提交信息的格式；提交信息第一行以这本书的 issue 编号结尾。
 - 提交信息按 Conventional Commits：第一行最多 100 个字符，以 issue 编号结尾，例如 `feat(order): filter orders by date (#12)`；最后一行是 `Step: <步骤>`。
 - 提交类型跟着 issue 类型：`feature` 用 `feat`，`fix` 用 `fix`，`refactor` 用 `refactor`，`maintenance` 用 `chore`。括号里的范围随意，说明改了哪一块；不兼容的改动在类型后加 `!`。
 - 每个 issue 按顺序走五个步骤，每步只能改这些文件，提交最后一行的 `Step:` 写明是哪一步，步骤检查会核对：

@@ -7,6 +7,11 @@
 # A scratch branch is never merged and only its commit messages are checked,
 # so pre-commit and pre-push skip it; the step check skips every branch that
 # is not an issue branch by itself.
+#
+# The content branch holds no lefthook.yml, so lefthook runs nothing in its
+# worktree content/. `task content-worktree` gives that worktree the hooks in
+# tools/content-hooks instead: commitlint on the message, gitleaks on the
+# staged changes.
 
 glob_matcher: doublestar
 
