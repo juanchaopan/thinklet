@@ -275,17 +275,18 @@ function gradeKey(name: string, id: PgColumn, level: PgColumn) {
 
 /**
  * The books of the library, written by migration scripts only; the
- * database is their one source. The id is also the folder of the book's
- * cover in `content/books/`. A book is written for the grades from its
- * lowest to its highest, both included, and teaches at its teaching grade
- * within them; parents and children see the range only, and the teaching
- * grade picks how lessons and exercises explain. Each grade is kept as the
- * grade's id and level, so the library compares levels without reading the
- * grades table, and the checks refuse a range that runs backwards or a
- * teaching grade outside it. An inactive book has left the library and
- * stays with the families that have it; `replacement_id` names the book
- * that takes its place. The cover import sets `cover_type` and
- * `cover_sha256` together.
+ * database is their one source. The id is also the book's folder
+ * `books/<id>/` in object storage, where a content publish puts its cover
+ * and its content. A book is written for the grades from its lowest to its
+ * highest, both included, and teaches at its teaching grade within them;
+ * parents and children see the range only, and the teaching grade picks
+ * how lessons and exercises explain. Each grade is kept as the grade's id
+ * and level, so the library compares levels without reading the grades
+ * table, and the checks refuse a range that runs backwards or a teaching
+ * grade outside it. An inactive book has left the library and stays with
+ * the families that have it; `replacement_id` names the book that takes
+ * its place. The cover import sets `cover_type` and `cover_sha256`
+ * together; a book without them shows the default cover.
  *
  * The index serves the library's order, newest first and then by id, as
  * the query writes it: `created_at DESC, id`. PostgreSQL puts nulls first
@@ -359,7 +360,8 @@ export const familyBooks = pgTable(
  * it, and the rows go with the child. A family's book cannot be removed
  * while a child of the family reads it; the index serves that check and
  * listing a book's readers. A null `opened_at` marks a book the child has
- * not opened yet.
+ * not opened yet. A child's study records of the book hang off the
+ * assignment and go with it.
  */
 export const bookAssignments = pgTable(
   'book_assignments',
@@ -383,6 +385,156 @@ export const bookAssignments = pgTable(
       foreignColumns: [familyBooks.familyId, familyBooks.bookId],
     }).onDelete('restrict'),
     index('book_assignments_family_book_idx').on(table.familyId, table.bookId),
+  ],
+);
+
+/**
+ * The units of a book, in order from 1: each is one lecture and the
+ * practices after it. The content import rebuilds them with the items, in
+ * one transaction, from the book's content; a book without content has
+ * none. The title is the unit's lecture's `title` parameter.
+ */
+export const lessonUnits = pgTable(
+  'lesson_units',
+  {
+    bookId: text('book_id')
+      .notNull()
+      .references(() => books.id, { onDelete: 'cascade' }),
+    number: integer('number').notNull(),
+    title: text('title').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.bookId, table.number] }),
+    check('lesson_units_number_check', sql`number >= 1`),
+  ],
+);
+
+/** A lecture, played scene by scene, or a practice, handed in part by part. */
+export type LessonItemKind = 'lecture' | 'practice';
+
+/**
+ * The items of a book's units, by the name of each item's folder in
+ * object storage, `books/<book id>/items/<name>/`. A unit opens with its
+ * lecture at position 0, which has no parts, and its practices follow
+ * from position 1, each with the labels of its parts in order.
+ * `components` names what the item uses, the workflow's defaults and every
+ * component they need included, for the book page's credits; `sha256` is
+ * the hash of the item's content, which the addresses of its content
+ * carry. The content import rebuilds the rows with the units; the study
+ * records name items and parts without referencing these rows, so a
+ * rebuild leaves them be.
+ */
+export const lessonItems = pgTable(
+  'lesson_items',
+  {
+    bookId: text('book_id').notNull(),
+    name: text('name').notNull(),
+    unit: integer('unit').notNull(),
+    position: integer('position').notNull(),
+    kind: text('kind').$type<LessonItemKind>().notNull(),
+    parts: text('parts').array().notNull(),
+    components: text('components').array().notNull(),
+    sha256: text('sha256').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.bookId, table.name] }),
+    unique('lesson_items_unit_position_unique').on(table.bookId, table.unit, table.position),
+    foreignKey({
+      name: 'lesson_items_unit_fk',
+      columns: [table.bookId, table.unit],
+      foreignColumns: [lessonUnits.bookId, lessonUnits.number],
+    }).onDelete('cascade'),
+    check('lesson_items_kind_check', sql`kind in ('lecture', 'practice')`),
+    check(
+      'lesson_items_position_check',
+      sql`(position = 0) = (kind = 'lecture') and position >= 0`,
+    ),
+    check('lesson_items_parts_check', sql`kind = 'practice' or cardinality(parts) = 0`),
+    check('lesson_items_sha256_check', sql`sha256 ~ '^[0-9a-f]{64}$'`),
+  ],
+);
+
+/**
+ * The key from a study record to the assignment of the book to the child,
+ * so a child's records of a book go when the book is taken back from the
+ * child, or the child is deleted.
+ */
+function assignmentKey(name: string, childId: PgColumn, bookId: PgColumn) {
+  return foreignKey({
+    name,
+    columns: [childId, bookId],
+    foreignColumns: [bookAssignments.childId, bookAssignments.bookId],
+  }).onDelete('cascade');
+}
+
+/** How a part of a practice went: right, wrong, or not answered at all. */
+export type PracticeResult = 'right' | 'wrong' | 'none';
+
+/**
+ * The result of each practice part a child handed in, one row a part: a
+ * later hand-in replaces the earlier. A part never handed in has no row
+ * and counts as not done. The child's answers are not kept. The primary
+ * key leads with the assignment's key, so it also serves the cascade.
+ */
+export const practiceResults = pgTable(
+  'practice_results',
+  {
+    childId: uuid('child_id').notNull(),
+    bookId: text('book_id').notNull(),
+    item: text('item').notNull(),
+    part: text('part').notNull(),
+    result: text('result').$type<PracticeResult>().notNull(),
+    submittedAt: timestamptz('submitted_at').notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.childId, table.bookId, table.item, table.part] }),
+    assignmentKey('practice_results_assignment_fk', table.childId, table.bookId),
+    check('practice_results_result_check', sql`result in ('right', 'wrong', 'none')`),
+  ],
+);
+
+/**
+ * The lectures a child has watched to the end, with the first time; a
+ * later viewing changes nothing. The primary key leads with the
+ * assignment's key, so it also serves the cascade.
+ */
+export const lectureViews = pgTable(
+  'lecture_views',
+  {
+    childId: uuid('child_id').notNull(),
+    bookId: text('book_id').notNull(),
+    item: text('item').notNull(),
+    finishedAt: timestamptz('finished_at').notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.childId, table.bookId, table.item] }),
+    assignmentKey('lecture_views_assignment_fk', table.childId, table.bookId),
+  ],
+);
+
+/**
+ * The study time of a child, one row each time the child opens a lecture
+ * or a practice. `seconds` counts the time the page was in front; it only
+ * grows and never passes the time since `started_at`, both of which the
+ * api keeps to the database's clock, as it does `updated_at`. The index
+ * serves the cascade from the assignment and reading a child's time on a
+ * book.
+ */
+export const studySessions = pgTable(
+  'study_sessions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    childId: uuid('child_id').notNull(),
+    bookId: text('book_id').notNull(),
+    item: text('item').notNull(),
+    startedAt: timestamptz('started_at').notNull().defaultNow(),
+    seconds: integer('seconds').notNull().default(0),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (table) => [
+    assignmentKey('study_sessions_assignment_fk', table.childId, table.bookId),
+    index('study_sessions_child_book_idx').on(table.childId, table.bookId),
+    check('study_sessions_seconds_check', sql`seconds >= 0`),
   ],
 );
 
@@ -425,21 +577,37 @@ export const auditEvents = pgTable(
 );
 
 /**
- * The data migrations written in code that have run (`.docs/design/data.md`,
- * "data_migrations"), one row each, written in the migration's own
- * transaction. The name is the migration's file name without `.ts`; the
- * checksum is the SHA-256 of that file as it ran, so a migration changed
- * after it ran is found before anything else runs.
+ * A record of the migrations of one kind that have run, one row each,
+ * written in the migration's own transaction. The name is the migration's
+ * file name without `.ts`; the checksum is the SHA-256 of that file as it
+ * ran, so a migration changed after it ran is found before anything else
+ * runs.
  */
-export const dataMigrations = pgTable(
-  'data_migrations',
-  {
-    name: text('name').primaryKey(),
-    checksum: text('checksum').notNull(),
-    ranAt: timestamptz('ran_at').notNull(),
-  },
-  () => [
-    check('data_migrations_name_check', sql`name ~ '^[0-9]{4}-[a-z0-9-]+$'`),
-    check('data_migrations_checksum_check', sql`checksum ~ '^[0-9a-f]{64}$'`),
-  ],
-);
+function migrationRecords<Name extends string>(name: Name) {
+  return pgTable(
+    name,
+    {
+      name: text('name').primaryKey(),
+      checksum: text('checksum').notNull(),
+      ranAt: timestamptz('ran_at').notNull(),
+    },
+    () => [
+      check(`${name}_name_check`, sql`name ~ '^[0-9]{4}-[a-z0-9-]+$'`),
+      check(`${name}_checksum_check`, sql`checksum ~ '^[0-9a-f]{64}$'`),
+    ],
+  );
+}
+
+/**
+ * The data migrations written in code that have run (`.docs/design/data.md`,
+ * "data_migrations"), from `apps/api/src/data-migrations/`.
+ */
+export const dataMigrations = migrationRecords('data_migrations');
+
+/**
+ * The content migrations that have run (`.docs/design/data.md`,
+ * "content_migrations"), from `apps/api/src/content-migrations/`: each
+ * rewrites the content files in the bucket from an older format, and the
+ * content import runs them before it checks the content.
+ */
+export const contentMigrations = migrationRecords('content_migrations');

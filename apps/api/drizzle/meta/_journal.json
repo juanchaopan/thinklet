@@ -64,6 +64,13 @@
       "when": 1795653631778,
       "tag": "0008_grade_range",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797311787145,
+      "tag": "0009_lessons",
+      "breakpoints": true
     }
   ]
 }

@@ -15,7 +15,12 @@ import {
   type StartedStorage,
 } from '../support/containers.js';
 import { query } from '../support/database.js';
-import { bucketClient, readSampleCover, uploadSampleCovers } from '../support/sample-covers.js';
+import {
+  bucketClient,
+  readSampleCover,
+  sampleCoverBookIds,
+  uploadSampleCovers,
+} from '../support/sample-covers.js';
 
 interface BookCoverRow {
   id: string;
@@ -47,12 +52,17 @@ function webpCover(): Buffer {
 
 // The cover import reads only the bucket, where a content publish puts the
 // covers, and the book table; these tests change the bucket as a publish
-// would, with files that carry no hash, and run the import.
+// would, with files that carry no hash, and run the import. The sample
+// books have sample covers to upload; a book whose cover comes with its
+// content, which the tests do not publish, has none.
 describe('cover import', () => {
   let database: StartedPostgreSqlContainer | undefined;
   let storage: StartedStorage | undefined;
   let databaseUrl: string;
   let s3: S3Client;
+  /** How many books the book table holds. */
+  let bookCount: number;
+  /** The books with a sample cover, in order. */
   let bookIds: string[];
 
   const run = () => {
@@ -101,7 +111,8 @@ describe('cover import', () => {
     databaseUrl = database.getConnectionUri();
     await migrate(databaseUrl);
     s3 = bucketClient(storage);
-    bookIds = (await rows()).map((row) => row.id);
+    bookCount = (await rows()).length;
+    bookIds = await sampleCoverBookIds();
   });
 
   afterAll(async () => {
@@ -109,10 +120,18 @@ describe('cover import', () => {
     await Promise.all([database?.stop(), storage?.container.stop()]);
   });
 
+  it('has books with and without a sample cover, every sample cover of a book', async () => {
+    const tableIds = (await rows()).map(({ id }) => id);
+
+    expect(bookIds.length).toBeGreaterThan(3);
+    expect(bookIds.length).toBeLessThan(bookCount);
+    expect(tableIds).toEqual(expect.arrayContaining(bookIds));
+  });
+
   describe('before any cover is imported', () => {
     it('records every book without a cover when the bucket has none', async () => {
       expect(await run()).toEqual({
-        books: bookIds.length,
+        books: bookCount,
         covers: 0,
         labelled: 0,
         recorded: 0,
@@ -145,18 +164,22 @@ describe('cover import', () => {
   });
 
   describe('importing the covers', () => {
-    it('records every stored cover with its type and hash and labels it, leaving other folders alone', async () => {
+    it('records every stored cover with its type and hash and labels it, leaving other folders and the books without one alone', async () => {
       // A folder without a book is ignored, even with a broken cover.
       await publish(coverKey('removed-book'), 'old cover');
 
       expect(await run()).toEqual({
-        books: bookIds.length,
+        books: bookCount,
         covers: bookIds.length,
         labelled: bookIds.length,
         recorded: bookIds.length,
       });
 
       for (const row of await rows()) {
+        if (!bookIds.includes(row.id)) {
+          expect(row).toMatchObject({ cover_type: null, cover_sha256: null });
+          continue;
+        }
         const file = await readSampleCover(row.id);
         expect(row).toMatchObject({ cover_type: 'png', cover_sha256: sha256(file) });
         expect(await stored(coverKey(row.id))).toEqual({
@@ -174,7 +197,7 @@ describe('cover import', () => {
       const before = await rows();
 
       expect(await run()).toEqual({
-        books: bookIds.length,
+        books: bookCount,
         covers: bookIds.length,
         labelled: 0,
         recorded: 0,

@@ -7,13 +7,16 @@ import {
   BATCH_SIZE,
   BUNNY,
   CARROT,
+  LESSON_BOOK,
   NEWEST_TITLE,
   OLDEST_TITLE,
+  SAMPLE_BOOK_COUNT,
   bookCard,
   bookCards,
   cardCovers,
   cardTitles,
   coverAddress,
+  coversOf,
   expectCoversLoaded,
   filterButton,
   pickFilter,
@@ -30,8 +33,9 @@ import { expect, test } from '../support/fixtures.ts';
 import { newUser, signIn } from '../support/sign-in.ts';
 import { PHONE_SCREEN } from '../support/viewports.ts';
 
-/** The active sample books of 一年级 and 初二, newest first. */
+/** The active books of 一年级 and 初二, newest first. */
 const FIRST_AND_EIGHTH_GRADES = [
+  LESSON_BOOK.title,
   CARROT.title,
   '拼音小火车',
   '一次函数的故事',
@@ -107,16 +111,18 @@ function isTouchScreen(page: Page): Promise<boolean> {
   return page.evaluate(() => matchMedia('(pointer: coarse)').matches);
 }
 
-// The library at / with the migrations' sample books and their sample
-// covers, uploaded into the test's storage and recorded by the cover
-// import, through the mock identity provider (.docs/design/rules.md, 书库,
-// 筛选, 书的卡片, 加载更多, 谁能读, 移除): every active book in batches of 12,
-// by 加载更多 with a mouse and by scrolling to the end on a touch screen; the
-// grade and subject filters, each taking several values, kept in the
-// address; and the whole of it with only a keyboard. A page or dialog is
-// checked with axe once its content is shown.
+// The library at / with the migrations' books: the sample books with their
+// sample covers, uploaded into the test's storage and recorded by the cover
+// import, and 英皇乐理五级精讲, the newest, whose cover comes with its
+// content and so shows the default cover here; all through the mock
+// identity provider (.docs/design/rules.md, 书库, 筛选, 书的卡片, 加载更多,
+// 谁能读, 移除): every active book in batches of 12, by 加载更多 with a mouse
+// and by scrolling to the end on a touch screen; the grade and subject
+// filters, each taking several values, kept in the address; and the whole
+// of it with only a keyboard. A page or dialog is checked with axe once
+// its content is shown.
 test.describe('the library', () => {
-  test('shows every active sample book newest first, 12 at a time with 加载更多, each with its cover', async ({
+  test('shows every active book newest first, 12 at a time with 加载更多, the sample books with their covers', async ({
     page,
     hasTouch,
   }) => {
@@ -125,6 +131,8 @@ test.describe('the library', () => {
 
     await expect(page.getByText('欢迎回来，林悦')).toBeVisible();
     await expect(cardTitles(page).first()).toHaveText(NEWEST_TITLE);
+    await expect(coversOf(bookCard(page, LESSON_BOOK.title))).toHaveCount(0);
+    await expect(cardCovers(page)).toHaveCount(BATCH_SIZE - 1);
     await expectCoversLoaded(cardCovers(page));
     await expectAccessiblePage(page);
 
@@ -139,7 +147,7 @@ test.describe('the library', () => {
     await expect(more).toHaveCount(0);
     await expect(cardTitles(page).last()).toHaveText(OLDEST_TITLE);
     await expect(bookCard(page, BUNNY.title)).toHaveCount(0);
-    await expect(cardCovers(page)).toHaveCount(ACTIVE_BOOK_COUNT);
+    await expect(cardCovers(page)).toHaveCount(SAMPLE_BOOK_COUNT);
     await expectCoversLoaded(cardCovers(page));
   });
 
@@ -176,7 +184,7 @@ test.describe('the library', () => {
 
     await filterButton(page, '学科').click();
     const subjects = page.getByRole('dialog', { name: '学科' });
-    await expect(subjects.getByRole('checkbox')).toHaveText(['语文', '数学', '编程']);
+    await expect(subjects.getByRole('checkbox')).toHaveText(['语文', '数学', '编程', '音乐']);
     await expectAccessiblePage(page);
     await subjects.getByRole('checkbox', { name: '数学' }).click();
     await subjects.getByRole('checkbox', { name: '编程' }).click();

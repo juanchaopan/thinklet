@@ -6,19 +6,29 @@ import { readSampleCover } from '../../apps/api/test/support/sample-covers.ts';
 import { sentFrom } from './children.ts';
 
 // The library, the book pages and the books of a family in the end-to-end
-// tests: the sample books the migrations write, the cards, filters and
-// dialogs as a parent finds them, books acquired and assigned straight
-// through the api where a test is not about doing it, and what the site no
-// longer lets a family do, written into the database.
+// tests: the books the migrations write, the cards, filters and dialogs as
+// a parent finds them, books acquired and assigned straight through the
+// api where a test is not about doing it, and what the site no longer lets
+// a family do, written into the database.
 
 /** How many books the library shows at a time (rules.md, 加载更多). */
 export const BATCH_SIZE = 12;
 
-/** How many of the sample books are in the library. */
-export const ACTIVE_BOOK_COUNT = 30;
+/**
+ * The book with lessons, 英皇乐理五级精讲, the newest in the library. Its
+ * cover comes with its content, which the tests do not publish, so its card
+ * shows the default cover.
+ */
+export const LESSON_BOOK = { id: 'abrsm-theory-grade-5', title: '英皇乐理五级精讲' };
 
-/** The newest and the oldest active sample books, which open and end the library. */
-export const NEWEST_TITLE = '花园里的小儿歌';
+/** How many active sample books the library has, each with its sample cover. */
+export const SAMPLE_BOOK_COUNT = 30;
+
+/** How many books are in the library: the active sample books and the book with lessons. */
+export const ACTIVE_BOOK_COUNT = SAMPLE_BOOK_COUNT + 1;
+
+/** The newest and the oldest active books, which open and end the library. */
+export const NEWEST_TITLE = LESSON_BOOK.title;
 export const OLDEST_TITLE = '成语小故事';
 
 /** An active sample book of 一年级 · 数学. */
@@ -67,9 +77,14 @@ export function cardTitles(page: Page): Locator {
   return bookCards(page).getByRole('heading', { level: 3 });
 }
 
+/** The cover images the cards hold; a card with the default cover holds none. */
+export function coversOf(cards: Locator): Locator {
+  return cards.locator('app-book-cover img');
+}
+
 /** The cover images the page's cards show; a card with the default cover shows none. */
 export function cardCovers(page: Page): Locator {
-  return bookCards(page).locator('app-book-cover img');
+  return coversOf(bookCards(page));
 }
 
 /** The button of a library card that opens 谁能读, with the readers' avatars or the dashed plus. */
