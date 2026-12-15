@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { bookDetailSchema, type BookDetail } from '@thinklet/contracts';
 import { query } from '../../apps/api/test/support/database.ts';
+import { readSampleCover } from '../../apps/api/test/support/sample-covers.ts';
 import { sentFrom } from './children.ts';
 
 // The library, the book pages and the books of a family in the end-to-end
@@ -42,13 +42,12 @@ function bookApi(familyId: string, bookId: string): string {
 
 /**
  * The address of the sample book's cover as the site serves it, carrying
- * the SHA-256 of the cover in the repository's content/books/, as the cover
- * import records it.
+ * the SHA-256 of the sample cover the test environment uploads, as the
+ * cover import records it.
  */
 export async function coverAddress(bookId: string): Promise<string> {
-  const file = new URL(`../../content/books/${bookId}/cover.png`, import.meta.url);
   const hash = createHash('sha256')
-    .update(await readFile(file))
+    .update(await readSampleCover(bookId))
     .digest('hex');
   return `/api/books/${bookId}/cover?v=${hash}`;
 }

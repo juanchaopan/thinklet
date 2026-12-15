@@ -1,30 +1,33 @@
 import { createHash } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import {
   DeleteObjectCommand,
   GetObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
-  S3Client,
+  type S3Client,
 } from '@aws-sdk/client-s3';
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { importCovers } from '../support/app.js';
 import {
-  bookContentDirectory,
   migrate,
   startDatabase,
   startStorage,
   type StartedStorage,
 } from '../support/containers.js';
 import { query } from '../support/database.js';
+import { bucketClient, readSampleCover, uploadSampleCovers } from '../support/sample-covers.js';
 
 interface BookCoverRow {
   id: string;
   cover_type: string | null;
   cover_sha256: string | null;
   updated_at: Date;
+}
+
+interface Stored {
+  contentType: string | undefined;
+  sha256: string | undefined;
+  body: Uint8Array;
 }
 
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
@@ -42,20 +45,21 @@ function webpCover(): Buffer {
   return Buffer.concat([Buffer.from('RIFF', 'ascii'), riffSize, body]);
 }
 
+// The cover import reads only the bucket, where a content publish puts the
+// covers, and the book table; these tests change the bucket as a publish
+// would, with files that carry no hash, and run the import.
 describe('cover import', () => {
   let database: StartedPostgreSqlContainer | undefined;
   let storage: StartedStorage | undefined;
   let databaseUrl: string;
   let s3: S3Client;
-  /** A copy of the repository's book folders that each test changes as it needs. */
-  let content: string;
   let bookIds: string[];
 
   const run = () => {
     if (!storage) {
       throw new Error('Storage did not start');
     }
-    return importCovers(databaseUrl, storage, content);
+    return importCovers(databaseUrl, storage);
   };
 
   const rows = () =>
@@ -64,198 +68,183 @@ describe('cover import', () => {
       'select id, cover_type, cover_sha256, updated_at from books order by id',
     );
 
-  const coverPath = (bookId: string, type = 'png') => join(content, bookId, `cover.${type}`);
+  const coverKey = (bookId: string, type = 'png') => `books/${bookId}/cover.${type}`;
+
+  /** Stores the bytes at the key as a content publish does: no media type or hash. */
+  async function publish(key: string, body: Uint8Array | string): Promise<void> {
+    await s3.send(new PutObjectCommand({ Bucket: storage?.bucket, Key: key, Body: body }));
+  }
+
+  async function unpublish(key: string): Promise<void> {
+    await s3.send(new DeleteObjectCommand({ Bucket: storage?.bucket, Key: key }));
+  }
 
   async function storedKeys(): Promise<string[]> {
     const listed = await s3.send(new ListObjectsV2Command({ Bucket: storage?.bucket }));
     return (listed.Contents ?? []).map((object) => object.Key ?? '').sort();
   }
 
-  async function stored(key: string): Promise<{ contentType?: string; body: Uint8Array }> {
+  async function stored(key: string): Promise<Stored> {
     const object = await s3.send(new GetObjectCommand({ Bucket: storage?.bucket, Key: key }));
     return {
-      ...(object.ContentType === undefined ? {} : { contentType: object.ContentType }),
+      contentType: object.ContentType,
+      sha256: object.Metadata?.['sha256'],
       body: (await object.Body?.transformToByteArray()) ?? new Uint8Array(),
     };
   }
+
+  const rowOf = async (bookId: string) => (await rows()).find((row) => row.id === bookId);
 
   beforeAll(async () => {
     database = await startDatabase();
     storage = await startStorage();
     databaseUrl = database.getConnectionUri();
     await migrate(databaseUrl);
-    s3 = new S3Client({
-      endpoint: storage.endpoint,
-      region: 'us-east-1',
-      forcePathStyle: true,
-      credentials: { accessKeyId: storage.accessKeyId, secretAccessKey: storage.secretAccessKey },
-    });
-    content = await mkdtemp(join(tmpdir(), 'thinklet-content-'));
-    await cp(bookContentDirectory, content, { recursive: true });
+    s3 = bucketClient(storage);
     bookIds = (await rows()).map((row) => row.id);
   });
 
   afterAll(async () => {
     s3?.destroy();
-    await rm(content, { recursive: true, force: true });
     await Promise.all([database?.stop(), storage?.container.stop()]);
   });
 
   describe('before any cover is imported', () => {
-    it('changes nothing when a book has no cover, and names the book', async () => {
-      const [bookId = ''] = bookIds;
-      const cover = await readFile(coverPath(bookId));
-      await rm(coverPath(bookId));
-
-      await expect(run()).rejects.toThrow(`- book ${bookId}: no cover.webp or cover.png`);
-
+    it('records every book without a cover when the bucket has none', async () => {
+      expect(await run()).toEqual({
+        books: bookIds.length,
+        covers: 0,
+        labelled: 0,
+        recorded: 0,
+      });
       expect(
         (await rows()).every((row) => row.cover_type === null && row.cover_sha256 === null),
       ).toBe(true);
-      expect(await storedKeys()).toEqual([]);
-      await writeFile(coverPath(bookId), cover);
     });
 
     it('changes nothing when covers break the rules, and names each book', async () => {
+      if (!storage) {
+        throw new Error('Storage did not start');
+      }
+      await uploadSampleCovers(storage);
       const [first = '', second = ''] = bookIds;
-      const cover = await readFile(coverPath(first));
-      await writeFile(coverPath(first), 'not an image');
-      await writeFile(coverPath(second, 'webp'), webpCover());
+      await publish(coverKey(first), 'not an image');
+      await publish(coverKey(second, 'webp'), webpCover());
 
       const failure = run();
 
       await expect(failure).rejects.toThrow(`- book ${first}: cover.png is not a PNG image`);
       await expect(failure).rejects.toThrow(
-        `- book ${second}: both cover.webp and cover.png; keep only one`,
+        `- book ${second}: both cover.webp and cover.png are stored and the book table records no cover to tell the new one; delete the other`,
       );
       expect((await rows()).every((row) => row.cover_type === null)).toBe(true);
-      expect(await storedKeys()).toEqual([]);
-      await writeFile(coverPath(first), cover);
-      await rm(coverPath(second, 'webp'));
+      expect((await stored(coverKey(second))).sha256).toBeUndefined();
+      await publish(coverKey(first), await readSampleCover(first));
+      await unpublish(coverKey(second, 'webp'));
     });
   });
 
   describe('importing the covers', () => {
-    it('stores every cover and records its type and hash, leaving others alone', async () => {
-      // A folder without a book is ignored, even with a broken cover, and the
-      // stored cover of a book no longer in the table stays.
-      await mkdir(join(content, 'no-such-book'));
-      await writeFile(join(content, 'no-such-book', 'cover.png'), 'not an image');
-      await s3.send(
-        new PutObjectCommand({
-          Bucket: storage?.bucket,
-          Key: 'books/removed-book/cover.png',
-          Body: 'old cover',
-        }),
-      );
+    it('records every stored cover with its type and hash and labels it, leaving other folders alone', async () => {
+      // A folder without a book is ignored, even with a broken cover.
+      await publish(coverKey('removed-book'), 'old cover');
 
       expect(await run()).toEqual({
         books: bookIds.length,
-        uploaded: bookIds.length,
-        unchanged: 0,
+        covers: bookIds.length,
+        labelled: bookIds.length,
         recorded: bookIds.length,
       });
 
       for (const row of await rows()) {
-        const file = await readFile(coverPath(row.id));
+        const file = await readSampleCover(row.id);
         expect(row).toMatchObject({ cover_type: 'png', cover_sha256: sha256(file) });
-        expect(await stored(`books/${row.id}/cover.png`)).toEqual({
+        expect(await stored(coverKey(row.id))).toEqual({
           contentType: 'image/png',
+          sha256: sha256(file),
           body: new Uint8Array(file),
         });
       }
       expect(await storedKeys()).toEqual(
-        [...bookIds.map((id) => `books/${id}/cover.png`), 'books/removed-book/cover.png'].sort(),
+        [...bookIds.map((id) => coverKey(id)), coverKey('removed-book')].sort(),
       );
     });
 
-    it('uploads and records nothing when it runs again', async () => {
+    it('labels and records nothing when it runs again', async () => {
       const before = await rows();
 
       expect(await run()).toEqual({
         books: bookIds.length,
-        uploaded: 0,
-        unchanged: bookIds.length,
+        covers: bookIds.length,
+        labelled: 0,
         recorded: 0,
       });
       expect(await rows()).toEqual(before);
     });
 
-    it('uploads a changed cover and records its new hash', async () => {
+    it('records the new hash of a cover a publish changed', async () => {
       const [first = '', second = ''] = bookIds;
-      const replacement = await readFile(coverPath(second));
-      await writeFile(coverPath(first), replacement);
+      const replacement = await readSampleCover(second);
+      await publish(coverKey(first), replacement);
       const before = await rows();
 
-      expect(await run()).toMatchObject({ uploaded: 1, recorded: 1 });
+      expect(await run()).toMatchObject({ labelled: 1, recorded: 1 });
 
-      const after = await rows();
-      expect(after.find((row) => row.id === first)?.cover_sha256).toBe(sha256(replacement));
-      expect((await stored(`books/${first}/cover.png`)).body).toEqual(new Uint8Array(replacement));
-      expect(after.filter((row) => row.id !== first)).toEqual(
+      expect((await rowOf(first))?.cover_sha256).toBe(sha256(replacement));
+      expect((await stored(coverKey(first))).sha256).toBe(sha256(replacement));
+      expect((await rows()).filter((row) => row.id !== first)).toEqual(
         before.filter((row) => row.id !== first),
       );
     });
 
-    // The third book's cover turns into a WebP, and then back into a PNG
-    // (the fourth book's): each time only the new format is left in storage.
-    it.each([
-      ['a WebP', 'png', 'webp'],
-      ['a PNG again', 'webp', 'png'],
-    ] as const)(
-      'stores a cover that turned into %s under its new name, and deletes the old format',
-      async (_name, from, to) => {
-        const [, , third = '', fourth = ''] = bookIds;
-        const bytes = to === 'webp' ? webpCover() : await readFile(coverPath(fourth));
-        await rm(coverPath(third, from));
-        await writeFile(coverPath(third, to), bytes);
+    it('records a cover that turned into a WebP while the PNG is still stored, then deletes the PNG', async () => {
+      const [, , third = ''] = bookIds;
+      const bytes = webpCover();
+      await publish(coverKey(third, 'webp'), bytes);
 
-        expect(await run()).toMatchObject({ uploaded: 1, recorded: 1 });
+      expect(await run()).toMatchObject({ labelled: 1, recorded: 1 });
 
-        const row = (await rows()).find((candidate) => candidate.id === third);
-        expect(row).toMatchObject({ cover_type: to, cover_sha256: sha256(bytes) });
-        expect(await stored(`books/${third}/cover.${to}`)).toEqual({
-          contentType: `image/${to}`,
-          body: new Uint8Array(bytes),
-        });
-        expect((await storedKeys()).filter((key) => key.startsWith(`books/${third}/`))).toEqual([
-          `books/${third}/cover.${to}`,
-        ]);
-      },
-    );
-
-    it('keeps one cover per book, of the recorded format, and the covers of books that are gone', async () => {
-      const recorded = await rows();
-
-      expect(await storedKeys()).toEqual(
-        [
-          ...recorded.map((row) => `books/${row.id}/cover.${row.cover_type ?? ''}`),
-          'books/removed-book/cover.png',
-        ].sort(),
-      );
+      expect(await rowOf(third)).toMatchObject({ cover_type: 'webp', cover_sha256: sha256(bytes) });
+      expect(await stored(coverKey(third, 'webp'))).toEqual({
+        contentType: 'image/webp',
+        sha256: sha256(bytes),
+        body: new Uint8Array(bytes),
+      });
+      expect((await storedKeys()).filter((key) => key.startsWith(`books/${third}/`))).toEqual([
+        coverKey(third, 'webp'),
+      ]);
     });
 
-    it('stores again a cover that is gone from storage, without recording anything', async () => {
-      const [, second = ''] = bookIds;
-      await s3.send(
-        new DeleteObjectCommand({ Bucket: storage?.bucket, Key: `books/${second}/cover.png` }),
-      );
+    it('records a cover that turned back into a PNG once the publish deleted the WebP', async () => {
+      const [, , third = ''] = bookIds;
+      const bytes = await readSampleCover(third);
+      await publish(coverKey(third), bytes);
+      await unpublish(coverKey(third, 'webp'));
 
-      expect(await run()).toMatchObject({ uploaded: 1, recorded: 0 });
-      expect(await storedKeys()).toContain(`books/${second}/cover.png`);
+      expect(await run()).toMatchObject({ labelled: 1, recorded: 1 });
+
+      expect(await rowOf(third)).toMatchObject({ cover_type: 'png', cover_sha256: sha256(bytes) });
     });
 
-    it('keeps the stored covers and hashes when a later import fails', async () => {
-      const [first = '', second = '', , fourth = ''] = bookIds;
+    it('records a book whose cover is gone from storage without a cover', async () => {
+      const [, , , fourth = ''] = bookIds;
+      await unpublish(coverKey(fourth));
+
+      expect(await run()).toMatchObject({ covers: bookIds.length - 1, labelled: 0, recorded: 1 });
+
+      expect(await rowOf(fourth)).toMatchObject({ cover_type: null, cover_sha256: null });
+    });
+
+    it('keeps the recorded covers when a later import fails', async () => {
+      const [first = '', second = '', third = ''] = bookIds;
       const before = await rows();
-      const storedBefore = await stored(`books/${first}/cover.png`);
-      await writeFile(coverPath(first), await readFile(coverPath(fourth)));
-      await writeFile(coverPath(second), 'not an image');
+      await publish(coverKey(first), await readSampleCover(third));
+      await publish(coverKey(second), 'not an image');
 
       await expect(run()).rejects.toThrow(`- book ${second}: cover.png is not a PNG image`);
 
       expect(await rows()).toEqual(before);
-      expect(await stored(`books/${first}/cover.png`)).toEqual(storedBefore);
+      expect((await stored(coverKey(first))).sha256).toBeUndefined();
     });
   });
 });

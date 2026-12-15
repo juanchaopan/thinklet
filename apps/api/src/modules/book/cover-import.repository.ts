@@ -3,21 +3,29 @@ import { and, asc, eq, or, sql } from 'drizzle-orm';
 import { DATABASE, type Database } from '../../infrastructure/database/database.module.js';
 import { books, type CoverType } from '../../infrastructure/database/schema.js';
 
-/** The cover recorded for a book in the book table. */
+/** A book in the book table and the cover type it records, null when it has no cover. */
+export interface BookCoverType {
+  bookId: string;
+  coverType: CoverType | null;
+}
+
+/** The cover to record for a book; type and hash are both null for a book without a cover. */
 export interface RecordedCover {
   bookId: string;
-  type: CoverType;
-  sha256: string;
+  type: CoverType | null;
+  sha256: string | null;
 }
 
 @Injectable()
 export class CoverImportRepository {
   constructor(@Inject(DATABASE) private readonly database: Database) {}
 
-  /** The id of every book in the book table, in order. */
-  async listBookIds(): Promise<string[]> {
-    const rows = await this.database.select({ id: books.id }).from(books).orderBy(asc(books.id));
-    return rows.map((row) => row.id);
+  /** Every book in the book table, in order of id, with the cover type it records. */
+  async listBooks(): Promise<BookCoverType[]> {
+    return this.database
+      .select({ bookId: books.id, coverType: books.coverType })
+      .from(books)
+      .orderBy(asc(books.id));
   }
 
   /**

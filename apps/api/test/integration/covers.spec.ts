@@ -1,6 +1,4 @@
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import {
   ACTIVE_BOOK,
   getAsChild,
@@ -9,7 +7,6 @@ import {
   insertSubject,
 } from '../support/books.js';
 import { addChild } from '../support/children.js';
-import { bookContentDirectory } from '../support/containers.js';
 import { query } from '../support/database.js';
 import {
   as,
@@ -18,6 +15,7 @@ import {
   useAppWithServices,
   type Parent,
 } from '../support/families.js';
+import { readSampleCover } from '../support/sample-covers.js';
 
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
@@ -27,9 +25,9 @@ const coverPath = (bookId: string, version?: string) =>
 
 // Acceptance criteria covered: a book's cover is read through the api by a
 // signed-in parent or child, by the hash the book table records, exactly as
-// the repository holds it, for the browser to keep for good; any other hash,
-// a book without a cover, a cover missing from storage and a stored cover
-// under another hash are not found, so the web app shows the default cover.
+// storage holds it, for the browser to keep for good; any other hash, a book
+// without a cover, a cover missing from storage and a stored cover under
+// another hash are not found, so the web app shows the default cover.
 describe('covers', () => {
   const running = useAppWithServices();
   let parent: Parent;
@@ -50,7 +48,7 @@ describe('covers', () => {
 
   beforeAll(async () => {
     parent = await signInParent(running.server, { name: '林悦' });
-    cover = await readFile(join(bookContentDirectory, ACTIVE_BOOK, 'cover.png'));
+    cover = await readSampleCover(ACTIVE_BOOK);
   });
 
   it('answers the cover of the hash to a parent, as stored, kept privately for a year', async () => {
@@ -134,8 +132,8 @@ describe('covers', () => {
 
   it('answers the recorded hash with 404 not_found, kept by no cache, while storage holds a cover under another hash', async () => {
     // The book table still records an earlier hash while storage already
-    // holds the bytes of the current cover, as between an import's upload
-    // and the recording of the hashes.
+    // holds the bytes of the current cover, labelled with their own hash, as
+    // between an import's labelling and the recording of the hashes.
     const recorded = 'b'.repeat(64);
     await recordHash(ACTIVE_BOOK, recorded);
     try {

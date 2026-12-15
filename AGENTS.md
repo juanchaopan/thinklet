@@ -19,7 +19,7 @@
 
 | 命令                                                                                 | 运行什么                                                                                        |
 | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `dev`                                                                                | 本机起容器（含 Valkey）、执行迁移、导入封面，启动 Authing 替身服务和前后端                      |
+| `dev`                                                                                | 本机起容器（含 Valkey）、执行迁移、把示例书的封面传进存储再导入，启动 Authing 替身服务和前后端  |
 | `jwt-key`                                                                            | 生成本机开发用的 JWT 签名密钥，贴进 `.env` 的 `JWT_SIGNING_KEY`                                 |
 | `child-data-key`                                                                     | 生成本机开发用的孩子数据密钥，贴进 `.env` 的 `CHILD_DATA_KEY`                                   |
 | `check`                                                                              | 全部静态检查                                                                                    |
@@ -42,7 +42,7 @@
 | `test-smoke BASE_URL=<地址>`                                                         | 对已部署的目标跑冒烟测试；`PRODUCTION_SAFE=true` 只跑不改数据的                                 |
 | `test-component-update`                                                              | 重新生成截图基准图（只在 Linux 的 Playwright 镜像里生成）                                       |
 | `migrate`                                                                            | 执行数据库迁移（`drizzle-kit migrate`）和代码写的数据迁移                                       |
-| `rebuild`                                                                            | 把 `content/books/` 里的封面导入对象存储，在书本表里记下散列                                    |
+| `rebuild`                                                                            | 按书本表读对象存储里每本书的封面，检查后在书本表里记下格式和散列；存储里没有封面的书不记        |
 | `content-worktree`                                                                   | 把内容分支 `content` 检出到仓库根目录的 `content/`，装上它自己的 git hooks；每台开发机一次      |
 | `records -- check`、`records -- delete`                                              | 由 GitHub Actions 的 `content-records` 任务调用：列出或删掉新内容里没有了的题目和小题的孩子记录 |
 

@@ -49,9 +49,6 @@ export const TEST_AUTHING = {
  */
 const UNREACHABLE_AUTHING_ORIGIN = 'http://127.0.0.1:9';
 
-/** The repository's book folders, which every test environment imports the covers from. */
-export const bookContentDirectory = join(repositoryRoot, 'content', 'books');
-
 /** Image references are read from docker-compose.yml so tests and development use the same pinned images. */
 function composeImage(name: string): string {
   const match = new RegExp(`^\\s*image:\\s*['"]?((?:\\S+/)?${name}:\\S+?)['"]?\\s*$`, 'm').exec(
@@ -322,17 +319,12 @@ function commandDatabase(databaseUrl: string): Record<string, string> {
   return { DATABASE_URL: databaseUrl, MIGRATION_DATABASE_URL: databaseUrl };
 }
 
-/** The cover import's environment variables for the given database, storage and book folders. */
+/** The cover import's environment variables for the given database and storage. */
 export function coverImportEnvironment(
   databaseUrl: string,
   storage: StorageAccess,
-  contentDirectory = bookContentDirectory,
 ): Record<string, string> {
-  return {
-    ...commandDatabase(databaseUrl),
-    ...storageEnvironment(storage),
-    BOOK_CONTENT_DIRECTORY: contentDirectory,
-  };
+  return { ...commandDatabase(databaseUrl), ...storageEnvironment(storage) };
 }
 
 /** The data migrations' environment variables for the given database, with the tests' child data key. */
@@ -429,8 +421,9 @@ export function runBuiltCoverImport(environment: Record<string, string>): Promis
 }
 
 /**
- * Imports the repository's covers into the database and storage with the
- * built cover import, as every environment does after its migrations.
+ * Records the covers the storage holds in the database with the built cover
+ * import, as every environment does after its migrations; the caller puts
+ * the covers into the storage first.
  */
 export async function importBuiltCovers(
   databaseUrl: string,

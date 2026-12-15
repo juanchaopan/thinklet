@@ -14,6 +14,7 @@ import {
   TEST_CLIENT_IP_HEADER,
 } from '../../apps/api/test/support/containers.ts';
 import { freePort, waitForHttp } from '../../apps/api/test/support/process.ts';
+import { uploadSampleCovers } from '../../apps/api/test/support/sample-covers.ts';
 import { loopbackCertificate } from './certificate.ts';
 import { startWebServer } from './web-server.ts';
 
@@ -100,13 +101,13 @@ function createCleanup(): Cleanup {
  * Starts a throwaway copy of the whole system on random ports: PostgreSQL,
  * SeaweedFS, Valkey (for Redis) and the mock OIDC provider in containers,
  * the Authing stand-in for the management API and its webhook, the
- * migrations and the cover import of the repository's content/books/ (the
- * built apps/api/dist/rebuild.js), the built web (apps/web/dist) behind a
- * server that forwards /api like the Vercel rewrite, writing the client's
- * address into the header the api reads it from, and the built api
- * (apps/api/dist) with that server's origin as its own, so the login's
- * callback, the logout's return address and the allowed Origin all follow
- * the web origin. Both apps must be built first.
+ * migrations, the sample covers uploaded into the storage and the cover
+ * import (the built apps/api/dist/rebuild.js) that records them, the built
+ * web (apps/web/dist) behind a server that forwards /api like the Vercel
+ * rewrite, writing the client's address into the header the api reads it
+ * from, and the built api (apps/api/dist) with that server's origin as its
+ * own, so the login's callback, the logout's return address and the
+ * allowed Origin all follow the web origin. Both apps must be built first.
  */
 export async function startEnvironment(options: EnvironmentOptions): Promise<Environment> {
   const cleanup = createCleanup();
@@ -115,6 +116,7 @@ export async function startEnvironment(options: EnvironmentOptions): Promise<Env
     cleanup.add(services.stop);
     const databaseUrl = services.database.getConnectionUri();
     await migrate(databaseUrl);
+    await uploadSampleCovers(services.storage);
     await importBuiltCovers(databaseUrl, services.storage);
 
     // The web server starts first, so the api gets the origin it is reached

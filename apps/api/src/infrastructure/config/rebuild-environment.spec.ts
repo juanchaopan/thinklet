@@ -67,25 +67,15 @@ describe('rebuildEnvironmentSchema', () => {
     );
   });
 
-  it('passes the content directory on, and counts an empty one as unset', () => {
-    const base = { ...storage, DATABASE_URL: pooledUrl };
-
-    expect(
-      rebuildEnvironmentSchema.parse({ ...base, BOOK_CONTENT_DIRECTORY: '/fixtures/books' }),
-    ).toMatchObject({ BOOK_CONTENT_DIRECTORY: '/fixtures/books' });
-    expect(
-      rebuildEnvironmentSchema.parse({ ...base, BOOK_CONTENT_DIRECTORY: '' })
-        .BOOK_CONTENT_DIRECTORY,
-    ).toBeUndefined();
-  });
-
-  it('reads none of the api variables it does not need', () => {
+  it('reads none of the variables it does not need', () => {
     const parsed = rebuildEnvironmentSchema.parse({
       ...storage,
       DATABASE_URL: pooledUrl,
       OIDC_CLIENT_SECRET: 'not-needed',
+      BOOK_CONTENT_DIRECTORY: '/books',
     });
 
     expect(parsed).not.toHaveProperty('OIDC_CLIENT_SECRET');
+    expect(parsed).not.toHaveProperty('BOOK_CONTENT_DIRECTORY');
   });
 });

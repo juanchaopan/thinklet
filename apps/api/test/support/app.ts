@@ -4,7 +4,6 @@ import { startAuthingStub, type AuthingStub } from './authing-stub.js';
 import {
   accessTo,
   apiEnvironment,
-  bookContentDirectory,
   coverImportEnvironment,
   importBuiltCovers,
   migrate,
@@ -16,6 +15,7 @@ import {
   type StorageAccess,
 } from './containers.js';
 import { freePort, waitForHttp, type WatchedProcess } from './process.js';
+import { uploadSampleCovers } from './sample-covers.js';
 
 /** The path of Authing's webhook on the api. */
 const WEBHOOK_PATH = '/api/webhooks/authing';
@@ -38,16 +38,15 @@ export async function startApp(
 
 /**
  * Runs the cover import in this test process, as rebuild.ts runs it, from
- * the given book folders into the database and storage. Like startApp it
- * sets the environment and resets the module registry first, so the
- * import reads this configuration. A failure is thrown as it is.
+ * the covers in the storage into the database. Like startApp it sets the
+ * environment and resets the module registry first, so the import reads
+ * this configuration. A failure is thrown as it is.
  */
 export async function importCovers(
   databaseUrl: string,
   storage: StorageAccess,
-  contentDirectory = bookContentDirectory,
 ): Promise<CoverImportSummary> {
-  Object.assign(process.env, coverImportEnvironment(databaseUrl, storage, contentDirectory));
+  Object.assign(process.env, coverImportEnvironment(databaseUrl, storage));
   vi.resetModules();
   const { NestFactory } = await import('@nestjs/core');
   const { RebuildModule } = await import('../../src/rebuild.module.js');
@@ -57,7 +56,7 @@ export async function importCovers(
     logger: false,
   });
   try {
-    return await context.get(CoverImportService).importCovers(contentDirectory);
+    return await context.get(CoverImportService).importCovers();
   } finally {
     await context.close();
   }
@@ -85,9 +84,10 @@ export interface AppWithServices {
 
 /**
  * Starts the throwaway database, storage, Redis and OIDC provider and the
- * Authing stand-in, migrates the database, imports the repository's covers
- * and starts the application against them. The application listens on the
- * loopback, so the stand-in can call its webhook as Authing would.
+ * Authing stand-in, migrates the database, uploads the sample covers into
+ * the storage and imports them, and starts the application against them.
+ * The application listens on the loopback, so the stand-in can call its
+ * webhook as Authing would.
  */
 export async function startAppWithServices(): Promise<AppWithServices> {
   const services = await startServices();
@@ -96,6 +96,7 @@ export async function startAppWithServices(): Promise<AppWithServices> {
     authing = await startTestAuthingStub();
     const databaseUrl = services.database.getConnectionUri();
     await migrate(databaseUrl);
+    await uploadSampleCovers(services.storage);
     await importCovers(databaseUrl, services.storage);
     const app = await startApp(apiEnvironment(accessTo(services, authing.origin)));
     await app.listen(0, '127.0.0.1');
@@ -172,9 +173,9 @@ export interface BuiltAppWithServices {
 }
 
 /**
- * Migrates the services, imports the repository's covers with the built
- * import, runs the built api against them and the stand-in and waits until
- * it answers.
+ * Migrates the services, uploads the sample covers and imports them with
+ * the built import, runs the built api against them and the stand-in and
+ * waits until it answers.
  */
 async function runMigratedBuiltApp(
   services: StartedServices,
@@ -182,6 +183,7 @@ async function runMigratedBuiltApp(
 ): Promise<{ running: RunningProcess; port: number }> {
   const databaseUrl = services.database.getConnectionUri();
   await migrate(databaseUrl);
+  await uploadSampleCovers(services.storage);
   await importBuiltCovers(databaseUrl, services.storage);
   const port = await freePort();
   const running = runBuiltApp({

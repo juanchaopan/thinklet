@@ -1,6 +1,4 @@
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import {
   bookDetailSchema,
   bookListResponseSchema,
@@ -26,7 +24,6 @@ import {
 } from '../support/books.js';
 import { CHILD_SESSION_COOKIE } from '../support/child-login.js';
 import { addChild, childPath } from '../support/children.js';
-import { bookContentDirectory } from '../support/containers.js';
 import {
   addMember,
   as,
@@ -48,6 +45,7 @@ import {
   writes,
   type Route,
 } from '../support/routes.js';
+import { readSampleCover } from '../support/sample-covers.js';
 
 /** A second active sample book, which only the other family has. */
 const THEIR_BOOK = 'abc-songs';
@@ -242,7 +240,7 @@ describe('book security', () => {
     let path: string;
 
     beforeAll(async () => {
-      const cover = await readFile(join(bookContentDirectory, ACTIVE_BOOK, 'cover.png'));
+      const cover = await readSampleCover(ACTIVE_BOOK);
       path = `/api/books/${ACTIVE_BOOK}/cover?v=${sha256(cover)}`;
     });
 

@@ -107,13 +107,14 @@ function isTouchScreen(page: Page): Promise<boolean> {
   return page.evaluate(() => matchMedia('(pointer: coarse)').matches);
 }
 
-// The library at / with the migrations' sample books and the covers the
-// cover import stored, through the mock identity provider
-// (.docs/design/rules.md, 书库, 筛选, 书的卡片, 加载更多, 谁能读, 移除): every
-// active book in batches of 12, by 加载更多 with a mouse and by scrolling to
-// the end on a touch screen; the grade and subject filters, each taking
-// several values, kept in the address; and the whole of it with only a
-// keyboard. A page or dialog is checked with axe once its content is shown.
+// The library at / with the migrations' sample books and their sample
+// covers, uploaded into the test's storage and recorded by the cover
+// import, through the mock identity provider (.docs/design/rules.md, 书库,
+// 筛选, 书的卡片, 加载更多, 谁能读, 移除): every active book in batches of 12,
+// by 加载更多 with a mouse and by scrolling to the end on a touch screen; the
+// grade and subject filters, each taking several values, kept in the
+// address; and the whole of it with only a keyboard. A page or dialog is
+// checked with axe once its content is shown.
 test.describe('the library', () => {
   test('shows every active sample book newest first, 12 at a time with 加载更多, each with its cover', async ({
     page,
@@ -261,6 +262,11 @@ test.describe('the covers on a deployed site', () => {
     'GET a book cover through the web origin without a login answers 401 unauthenticated, never the image',
     { tag: ['@smoke', '@production-safe'] },
     async ({ request }) => {
+      // A sample book, whose cover hash the repository's sample cover gives.
+      // The cover of a book with real content comes from the content branch,
+      // which the code checkout does not have. Once a content publish has
+      // emptied the sample covers out of a deployed bucket the hash names no
+      // cover there, and the login check still answers first.
       const response = await request.get(await coverAddress(CARROT.id));
 
       expect(response.status()).toBe(401);
