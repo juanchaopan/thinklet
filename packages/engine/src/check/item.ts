@@ -8,8 +8,9 @@ import {
 import { narrationFolders, spokenLines } from '../narration.js';
 import { own } from '../own.js';
 import { checkParams, valuesOfType } from '../params.js';
+import { relaxDeclarations } from '../redaction.js';
 import { resolveInputs, valueOf } from '../references.js';
-import { pointsOf } from '../scoring.js';
+import { pagePoints, pointsOf } from '../scoring.js';
 import { expandSequence, itemScope, type Expansion, type ItemContext } from '../sequence.js';
 import type { Folder } from './files.js';
 import { checkNarration } from './narration.js';
@@ -56,6 +57,12 @@ export interface ItemCheck {
   folder?: Folder;
   /** Parsers by parameter type. */
   parsers?: Readonly<Record<string, ValueParser>>;
+  /**
+   * Whether the item came without the values only the backend sees, as
+   * the browser gets a child's practice: those parameters may be missing,
+   * and a page's answer points are counted without their answers.
+   */
+  redacted?: boolean;
 }
 
 /** An item checked. */
@@ -84,6 +91,15 @@ function chosenProblems(check: ItemCheck): string[] {
       .filter((face) => !entry.implements.includes(face))
       .map((face) => `${at} 选的组件 ${component} 没有实现占位要的接口 ${face}`);
   });
+}
+
+/** The problems of the item's parameters; a redacted item may lack the values only the backend sees. */
+function paramProblems(check: ItemCheck): string[] {
+  const declarations = check.workflow.params;
+  return checkParams(
+    check.redacted === true ? relaxDeclarations(declarations) : declarations,
+    check.item.params ?? {},
+  );
 }
 
 /**
@@ -165,17 +181,22 @@ function duplicates(values: readonly string[]): string[] {
   return [...new Set(values.filter((value, index) => values.indexOf(value) !== index))];
 }
 
-/** A practice's parts: there are some, their labels differ, and each has answer points with ids of their own. */
-function partProblems(expansion: Expansion): string[] {
+/**
+ * A practice's parts: there are some, their labels differ, and each has
+ * answer points with ids of their own. A redacted practice's points are
+ * counted without their answers.
+ */
+function partProblems(check: ItemCheck, expansion: Expansion): string[] {
   if (expansion.segments.length === 0) {
     return ['练习没有小题：流程的 sequence 里要用 segment 分出小题'];
   }
+  const points = check.redacted === true ? pagePoints : pointsOf;
   const labels = expansion.segments.map((segment) => segment.label);
   const problems = duplicates(labels).map((label) => `小题的标号 ${label} 重复了`);
   labels.forEach((label, index) => {
     const ids = expansion.scenes
       .filter((scene) => scene.segment === index)
-      .flatMap((scene) => pointsOf(scene).map((point) => point.id));
+      .flatMap((scene) => points(scene).map((point) => point.id));
     if (ids.length === 0) {
       problems.push(`小题 ${label} 没有作答点：要有一幕写 answer，给出算对的答案`);
     }
@@ -228,11 +249,11 @@ export function checkItem(check: ItemCheck): ItemReport {
   const used = onStage(workflow, expansion);
   const messages = [
     ...chosenProblems(check),
-    ...checkParams(workflow.params, params),
+    ...paramProblems(check),
     ...stageProblems(check, used),
     ...answerProblems(check, expansion),
     ...positionProblems(check),
-    ...(check.kind === 'practice' ? partProblems(expansion) : []),
+    ...(check.kind === 'practice' ? partProblems(check, expansion) : []),
     ...parserProblems(check),
   ];
   const problems = [

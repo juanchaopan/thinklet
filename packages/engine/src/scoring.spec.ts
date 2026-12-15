@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { answerPages, answerParams } from './fixtures/answer-pages.js';
-import { answerParts, scorePart, type AnswerPart } from './scoring.js';
+import { redactParams } from './redaction.js';
+import { answerParts, pagePoints, pointsOf, scorePart, type AnswerPart } from './scoring.js';
+import { expandSequence, itemScope } from './sequence.js';
 
 const [single, row] = answerParts(answerPages, answerParams) as [AnswerPart, AnswerPart];
+
+/** The pages of the test practice for some parameters. */
+function pagesOf(params: Record<string, unknown>) {
+  return expandSequence(answerPages, itemScope(answerPages, params, { name: '', book: [] })).scenes;
+}
 
 describe('answerParts', () => {
   it('finds each part by its tag with the answer points of its page', () => {
@@ -36,6 +43,23 @@ describe('answerParts', () => {
       parts: [{ tag: '1', points: [{ item: { bar: 2 }, answer: ['x'] }] }],
     };
     expect(answerParts(answerPages, params)[0]?.points[0]?.id).toBe('{"bar":2}');
+  });
+});
+
+describe('pagePoints', () => {
+  it('finds the same points on a page whether or not its answers came with it', () => {
+    const pages = pagesOf(answerParams);
+    const redacted = pagesOf(redactParams(answerPages.params, answerParams));
+    const plain = pages.map((page) => pointsOf(page).map(({ id, item }) => ({ id, item })));
+    expect(redacted.map((page) => pagePoints(page))).toEqual(plain);
+    expect(redacted.map((page) => pointsOf(page).length)).toEqual([0, 3]);
+  });
+
+  it('gives a page with no answer list its lone point, and a scene that is no page none', () => {
+    const [page] = pagesOf({ title: 't', parts: [{ tag: '1' }] });
+    if (page === undefined) throw new Error('No page');
+    expect(pagePoints(page)).toEqual([{ id: '', item: null }]);
+    expect(pagePoints({ ...page, scene: { ...page.scene, answer: undefined } })).toEqual([]);
   });
 });
 

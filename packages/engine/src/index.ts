@@ -71,6 +71,7 @@ export {
   type SpokenLine,
   type VoiceSettings,
 } from './narration.js';
+export { own } from './own.js';
 export {
   checkParams,
   declaredAt,
@@ -98,10 +99,12 @@ export {
 } from './references.js';
 export {
   answerParts,
+  pagePoints,
   pointsOf,
   scorePart,
   type AnswerPart,
   type AnswerPoint,
+  type PagePoint,
   type PartResult,
   type PartScore,
   type ScoredPoint,

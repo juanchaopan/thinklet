@@ -4,6 +4,7 @@ import { answerPages, answerParams } from '../fixtures/answer-pages.js';
 import { testComponents } from '../fixtures/components.js';
 import { contentOf, sampleFiles, sampleItems } from '../fixtures/content.js';
 import { countGroups, countParams } from '../fixtures/count-groups.js';
+import { redactItem } from '../redaction.js';
 import { folderOf } from './files.js';
 import { checkItem, type ItemCheck } from './item.js';
 
@@ -117,6 +118,20 @@ describe('checkItem', () => {
     expect(asPractice({ params: { title: 't', parts: [] } })).toContain(
       '练习没有小题：流程的 sequence 里要用 segment 分出小题',
     );
+  });
+
+  it('checks a practice that came without its answers as the browser gets it', () => {
+    const redacted = redactItem(answerPages.params, practice);
+    const check = { kind: 'practice' as const, item: redacted, workflow: answerPages };
+    expect(messagesOf({ ...check, redacted: true })).toEqual([]);
+    expect(messagesOf(check)).toEqual([
+      '缺少必填的参数 parts.1.points.0.answer',
+      '缺少必填的参数 parts.1.points.1.answer',
+      '缺少必填的参数 parts.1.points.2.answer',
+      '小题 (a) 没有作答点：要有一幕写 answer，给出算对的答案',
+    ]);
+    const twice = { ...redacted, params: { title: 't', parts: [{ tag: '1' }, { tag: '1' }] } };
+    expect(messagesOf({ ...check, item: twice, redacted: true })).toEqual(['小题的标号 1 重复了']);
   });
 
   it('reads values with the parser of their type', () => {

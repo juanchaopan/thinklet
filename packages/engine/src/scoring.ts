@@ -13,12 +13,16 @@ import { expandSequence, itemScope, type ExpandedScene, type ItemContext } from 
 // is right when every point is right, none when no point is answered,
 // and wrong otherwise.
 
-/** An answer point of a page. */
-export interface AnswerPoint {
+/** An answer point of a page as the child answers it: its id and what the answer placeholder calls it. */
+export interface PagePoint {
   /** The point's id in a submission: its item as text, or `''` for a page's lone point. */
   id: string;
   /** What the answer placeholder calls the point; null for a page's lone point. */
   item: unknown;
+}
+
+/** An answer point of a page, with its accepted answers. */
+export interface AnswerPoint extends PagePoint {
   /** The answers that are right, as text. */
   accept: string[];
 }
@@ -61,20 +65,47 @@ function idOf(item: unknown): string {
   return isScalar(item) ? String(item) : JSON.stringify(item);
 }
 
+/** The elements of a page's `answer.points`, or undefined when it names no list. */
+function listedPoints(scene: ExpandedScene): unknown[] | undefined {
+  const points = scene.scene.answer?.points;
+  const listed = points === undefined ? undefined : valueOf(points, scene.scope);
+  return Array.isArray(listed) ? listed : undefined;
+}
+
+/** A listed point's fields, and the point as the child answers it: its item, else its place in the list. */
+function listedPoint(point: unknown, index: number) {
+  const fields = isRecord(point) ? point : {};
+  const item = own(fields, 'item') ?? index;
+  return { fields, point: { id: idOf(item), item } };
+}
+
 /** The answer points of a page; none when the scene is not a page. */
 export function pointsOf(scene: ExpandedScene): AnswerPoint[] {
   const answer = scene.scene.answer;
   if (answer === undefined) return [];
-  const points = answer.points === undefined ? undefined : valueOf(answer.points, scene.scope);
-  if (Array.isArray(points)) {
-    return points.map((point: unknown, index) => {
-      const fields = isRecord(point) ? point : {};
-      const item = own(fields, 'item') ?? index;
-      return { id: idOf(item), item, accept: acceptedOf(own(fields, 'answer')) };
+  const listed = listedPoints(scene);
+  if (listed !== undefined) {
+    return listed.map((element, index) => {
+      const { fields, point } = listedPoint(element, index);
+      return { ...point, accept: acceptedOf(own(fields, 'answer')) };
     });
   }
   const accept = valueOf(answer.accept, scene.scope);
   return accept === undefined ? [] : [{ id: '', item: null, accept: acceptedOf(accept) }];
+}
+
+/**
+ * The answer points of a page as the child answers them, whether or not
+ * their answers came with the item: one for each element of
+ * `answer.points`, else the page's lone point. A practice the browser
+ * gets has no answers (only the backend sees them), and its pages have
+ * these points all the same.
+ */
+export function pagePoints(scene: ExpandedScene): PagePoint[] {
+  if (scene.scene.answer === undefined) return [];
+  const listed = listedPoints(scene);
+  if (listed === undefined) return [{ id: '', item: null }];
+  return listed.map((element, index) => listedPoint(element, index).point);
 }
 
 /**
