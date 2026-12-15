@@ -395,6 +395,7 @@
           "name": "time-signatures-practice-1",
           "kind": "practice",
           "v": "c03a…",
+          "submitted": true,
           "parts": [
             { "tag": "a", "result": "right" },
             { "tag": "b", "result": "wrong" },
@@ -409,7 +410,8 @@
 ```
 
 - 单元按单元号排，题目按单元里的顺序。`v` 是这道题的内容散列，取内容时带上。
-- 没有 `child` 时 `watched` 是 `false`、每个小题的 `result` 是 `none`。`child` 不是在读这本书的孩子时返回 `404 child_not_found`。
+- 练习的 `submitted` 是这个孩子提交过这道练习的至少一个小题，空着交的也算；小题的 `result` 分不出从没提交和空着交（都是 `none`），前端按 `submitted` 决定点开时先不先弹出小题卡片。
+- 没有 `child` 时 `watched` 和 `submitted` 是 `false`、每个小题的 `result` 是 `none`。`child` 不是在读这本书的孩子时返回 `404 child_not_found`。
 - `components` 是这本书全部题目用到的组件名，不重复；前端读这些组件的清单，列出署名。
 - 书本不存在，或者是这个家庭没获取的已下架的书，返回 `404 book_not_found`。家里没获取的上架的书照常返回，前端把格子画成点不了的。书还没有内容时 `units` 是 `[]`。
 
@@ -615,4 +617,4 @@ Authing 在用户被删除后发来的 webhook。不用登录，不查 `Origin`�
 
 - `book_in_use`、`book_not_acquired`、`book_inactive` 都显示在顶部提示条里，然后刷新这本书。
 
-Last changed: #20 (2026-12-14)
+Last changed: #20 (2026-12-15)
