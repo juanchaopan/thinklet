@@ -44,6 +44,12 @@ export interface ProcessOptions {
   role?: LessonRole;
   /** The registry the components are loaded in; the page's own by default. */
   registry?: LessonComponentRegistry;
+  /**
+   * Whether the child has handed in at least one part of the item before,
+   * blank ones included, as the book's contents say; a part's result alone
+   * cannot tell a blank hand-in from none.
+   */
+  submitted?: boolean;
 }
 
 /** The component on a placeholder: the item's choice, else the workflow's default. */

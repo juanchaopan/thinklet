@@ -182,6 +182,7 @@ describe('a practice', () => {
   it('opens at the part the page asks for, without the card', () => {
     const practice = openPractice({
       part: '2',
+      submitted: true,
       results: { '1': 'right', '2': 'wrong', '3': 'none' },
     });
     expect(partsOf(practice).current).toBe(1);
@@ -189,7 +190,10 @@ describe('a practice', () => {
   });
 
   it('opens a practice handed in before with the card over the first part not right', () => {
-    const practice = openPractice({ results: { '1': 'right', '2': 'wrong', '3': 'none' } });
+    const practice = openPractice({
+      submitted: true,
+      results: { '1': 'right', '2': 'wrong', '3': 'none' },
+    });
     expect(partsOf(practice).current).toBe(1);
     expect(partsOf(practice).items.map((item) => item.tick)).toEqual([true, false, false]);
     expect(cardOf(practice)).toEqual({
@@ -206,6 +210,27 @@ describe('a practice', () => {
       '2',
       '3',
     ]);
+  });
+
+  it('opens a practice whose every part was handed in blank with the card over its first part', () => {
+    const practice = openPractice({
+      submitted: true,
+      results: { '1': 'none', '2': 'none', '3': 'none' },
+    });
+    expect(partsOf(practice).current).toBe(0);
+    expect(cardOf(practice)).toEqual({
+      items: [
+        { label: '1', state: 'none' },
+        { label: '2', state: 'none' },
+        { label: '3', state: 'none' },
+      ],
+    });
+  });
+
+  it('opens a practice never handed in on its first part, without the card', () => {
+    const practice = openPractice({ results: { '1': 'none', '2': 'none', '3': 'none' } });
+    expect(partsOf(practice).current).toBe(0);
+    expect(practice.control('test-card').calls).toEqual([]);
   });
 
   it('says so on the card when the network is down at the end of a round, and asks the page to send again', async () => {

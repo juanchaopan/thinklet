@@ -32,12 +32,13 @@ import { LessonProcess, textOf, type Drawn, type ProcessOptions } from './proces
 // result is missing and the network is down, the card says so instead of
 // the parts, and its retry asks the page to send again (`retry`).
 //
-// Opening. A practice never handed in opens on its first page. One with
-// a record opens with the part card over the first page of the round. The
-// page may open it at a part: the card is skipped and that part joins the
-// round. A parent sees the same pages but cannot answer: the answers stay
-// locked, the submit control shows every point's answer, there is no card
-// and nothing is sent.
+// Opening. A practice the child never handed in opens on its first page.
+// One handed in before (`submitted`, blank hand-ins included, as a part's
+// result cannot tell those from none) opens with the part card over the
+// first page of the round. The page may open it at a part: the card is
+// skipped and that part joins the round. A parent sees the same pages but
+// cannot answer: the answers stay locked, the submit control shows every
+// point's answer, there is no card and nothing is sent.
 
 /** The controls whose state belongs to the practice rather than to a page. */
 const COURSE = [
@@ -90,6 +91,7 @@ export class PracticeProcess extends LessonProcess {
   private readonly outcomes = new Map<number, PartOutcome>();
   /** The pages whose marks have sounded. */
   private readonly sounded = new Set<number>();
+  /** Whether the child handed in any part before this opening. */
   private readonly handed: boolean;
   private readonly openAt: number | null;
   private round: RoundState = 'open';
@@ -108,7 +110,7 @@ export class PracticeProcess extends LessonProcess {
       const result = options.results?.[label];
       if (result !== undefined) this.results.set(segment, result);
     });
-    this.handed = [...this.results.values()].some((result) => result !== 'none');
+    this.handed = options.submitted === true;
     this.ticks = new Map(this.results);
     const at = options.part === undefined ? -1 : this.parts.indexOf(options.part);
     this.openAt = at >= 0 ? at : null;
