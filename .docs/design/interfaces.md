@@ -10,17 +10,18 @@
 
 前端的所有页面和静态文件：
 
-| 响应头                         | 值                                                                                                                                                                                                             |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Content-Security-Policy`      | `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` |
-| `X-Content-Type-Options`       | `nosniff`                                                                                                                                                                                                      |
-| `Cross-Origin-Opener-Policy`   | `same-origin`                                                                                                                                                                                                  |
-| `Cross-Origin-Resource-Policy` | `same-origin`                                                                                                                                                                                                  |
-| `Permissions-Policy`           | `accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()`                                                                                                |
-| `Referrer-Policy`              | `no-referrer`                                                                                                                                                                                                  |
+| 响应头                         | 值                                                                                                                                                                                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Content-Security-Policy`      | `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` |
+| `X-Content-Type-Options`       | `nosniff`                                                                                                                                                                                                                              |
+| `Cross-Origin-Opener-Policy`   | `same-origin`                                                                                                                                                                                                                          |
+| `Cross-Origin-Resource-Policy` | `same-origin`                                                                                                                                                                                                                          |
+| `Permissions-Policy`           | `accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()`                                                                                                                        |
+| `Referrer-Policy`              | `no-referrer`                                                                                                                                                                                                                          |
 
 - 脚本、图片、字体和接口请求都只能来自本站，页面不能被任何页面嵌入。封面图经过前端的 `/api/*` 转发取，也算本站。
 - 样式允许内联，因为 Angular 运行时会把组件样式插成页面里的 `<style>`。
+- 声音除了本站的录音，还允许页面自己做出来的 `blob:`：声音组件循环播放一段页面里做出的无声片段，手机才一直能出声（决策 0046）。
 - `Permissions-Policy` 关掉平台现在用不到的设备能力。以后有功能要用其中一项时，由那个 issue 打开。只列 Chrome 认得的名字，不认得的会在控制台报错。
 - 跳到 Authing 和从 Authing 回来都是整页跳转，不受 CSP 限制；所以前端不用放开 Authing 的域名。
 - `Referrer-Policy: no-referrer`：任何请求都不带 Referer，地址里的家庭码（`/join/<家庭码>`）和扫码登录的令牌（`/child/qr/<令牌>`）不会随它传出去。
@@ -384,7 +385,12 @@
       "number": 1,
       "title": "判断拍号",
       "items": [
-        { "name": "time-signatures", "kind": "lecture", "v": "5b1e…", "watched": true },
+        {
+          "name": "time-signatures",
+          "kind": "lecture",
+          "v": "5b1e…",
+          "watched": true
+        },
         {
           "name": "time-signatures-practice-1",
           "kind": "practice",
