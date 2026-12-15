@@ -11,4 +11,6 @@ export * from './families.js';
 export * from './fields.js';
 export * from './health.js';
 export * from './join-requests.js';
+export * from './lesson-files.js';
 export * from './me.js';
+export * from './theme-constants.js';
