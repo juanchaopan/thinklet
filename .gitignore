@@ -9,6 +9,10 @@ bazel-out/
 *.tsbuildinfo
 .angular/
 
+# The component index, written by the engine's build from the web app's
+# component catalog and manifests
+packages/engine/src/generated/
+
 # Test output
 coverage/
 test-results/

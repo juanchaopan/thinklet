@@ -16,8 +16,9 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit",
+    "build": "pnpm run component-index && tsc -p tsconfig.build.json",
+    "component-index": "node scripts/write-component-index.ts ../../apps/web/src/app/shared/lesson/components src/generated/component-index.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p scripts/tsconfig.json",
     "test:unit": "vitest run"
   },
   "dependencies": {

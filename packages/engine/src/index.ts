@@ -54,6 +54,8 @@ export {
   type ComponentIndexEntry,
 } from './component-index.js';
 export { holds } from './conditions.js';
+// Written at build time from the web app's component catalog and manifests.
+export { COMPONENT_INDEX } from './generated/component-index.js';
 export {
   NARRATE_INTERFACE,
   NARRATION_MANIFEST,
