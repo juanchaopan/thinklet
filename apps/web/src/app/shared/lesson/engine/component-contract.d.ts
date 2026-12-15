@@ -36,10 +36,10 @@ interface LessonComponentInstance {
   /** Stops its sounds and anything moving. */
   stop(): void;
   /**
-   * The most room it may take, in its own pixels, or null when the room is
-   * the size it is given; it lays itself out to stay inside.
+   * Tells it the most room it may take, in its own pixels, or null when
+   * its room is the size it is given; it lays itself out to stay inside.
    */
-  fit(view: LessonSize): LessonSize | null;
+  fit(view: LessonSize | null): LessonSize | null;
 }
 
 /** The ground a drawn component's class stands on: events and a state that does nothing. */
