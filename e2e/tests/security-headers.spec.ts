@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-// The security response headers from `.docs/design/interfaces.md`, stated here
-// on their own rather than imported from the apps so the test checks the
-// design and not the code under test. Names are lower case, as Playwright
-// reports them.
+// The security response headers from `.docs/design/interfaces.md`, with the
+// `media-src 'self' blob:` that decision 0046 adds for the sound component's
+// silent clip, stated here on their own rather than imported from the apps so
+// the test checks the design and not the code under test. Names are lower
+// case, as Playwright reports them.
 const PERMISSIONS_POLICY =
   'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()';
 
@@ -17,7 +18,7 @@ const SHARED_HEADERS = {
 
 const WEB_HEADERS = {
   'content-security-policy':
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
   ...SHARED_HEADERS,
 };
 

@@ -1,0 +1,17 @@
+/* The lesson components: plain scripts the component registry puts on the page, each source file compiled to one .js file (scripts/build-components.ts publishes them with their manifests, styles and assets). They reach the registry and each other through globals, typed by the engine's component-contract.d.ts and the declarations in the components they need. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src/app/shared/lesson/components",
+    "outDir": "dist/lesson-components",
+    "types": [],
+    "importHelpers": false,
+    "sourceMap": false,
+    "declaration": false
+  },
+  "include": [
+    "src/app/shared/lesson/components/**/*.ts",
+    "src/app/shared/lesson/engine/component-contract.d.ts"
+  ],
+  "exclude": ["src/app/shared/lesson/components/**/*.spec.ts"]
+}

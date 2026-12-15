@@ -30,6 +30,9 @@
       "path": "./tsconfig.spec.json"
     },
     {
+      "path": "./tsconfig.components.json"
+    },
+    {
       "path": "./tsconfig.config.json"
     }
   ]

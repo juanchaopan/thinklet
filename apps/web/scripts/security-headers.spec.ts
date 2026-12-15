@@ -8,11 +8,12 @@ interface AngularJson {
 
 describe('WEB_SECURITY_HEADERS', () => {
   it('holds exactly the values of the design', () => {
-    // Written out as in `.docs/design/interfaces.md`, so a directive lost or
-    // reordered in the list shows up here.
+    // Written out in full, so a directive lost or reordered in the list shows
+    // up here. `media-src 'self' blob:` lets the sound component loop its
+    // silent clip from a blob: address (decision 0046).
     expect(WEB_SECURITY_HEADERS).toEqual({
       'Content-Security-Policy':
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
       'X-Content-Type-Options': 'nosniff',
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Resource-Policy': 'same-origin',

@@ -1,0 +1,6 @@
+{
+  "needs": [],
+  "implements": [],
+  "scripts": ["abcjs-basic-min.js", "abcjs.js"],
+  "styles": []
+}

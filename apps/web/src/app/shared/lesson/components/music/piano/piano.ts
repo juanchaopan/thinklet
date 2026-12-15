@@ -1,0 +1,216 @@
+// Piano (draws nothing): plays MIDI pitches with sampled piano through the
+// sound component's audio output. It knows nothing about scores, keyboards
+// or grids; a component whose notes sound names "piano" in its manifest's
+// needs and plays them on the global Piano (piano-api.d.ts).
+//
+// Its samples are its own: 21 piano notes from C2 to C7, three semitones
+// apart, in piano.json beside this script (MIDI number to base64 MP3),
+// found from where the script is served. A note between samples is the
+// nearest sample played faster or slower. preload(progress) downloads and
+// decodes them all behind the loading screen, so play() always schedules at
+// once and the first notes keep their timing; play() before preload() has
+// finished makes no sound.
+//
+// play(midi, delay, duration, velocity) schedules a note ahead on the audio
+// clock and returns a voice whose stop() silences it, whether it is
+// sounding or still waiting to start. A component keeps the voices it
+// scheduled and stops them when it is told to stop, so pausing a playback
+// silences the notes already queued, and one component never silences
+// another's.
+//
+// The script's top level is the page's global scope, so everything it
+// declares stays inside this block.
+{
+  const script = document.currentScript;
+  const SAMPLES_URL = new URL(
+    'piano.json',
+    script instanceof HTMLScriptElement ? script.src : document.baseURI,
+  ).href;
+  // How long a note takes to die away after its duration, and to fade when stopped.
+  const RELEASE = 0.3;
+  const CUT = 0.04;
+  const SILENT_VOICE: LessonPianoVoice = { stop: () => undefined };
+
+  /** Reads a body chunk by chunk, telling the bytes so far and the length when the response gives it. */
+  const readWithProgress = async (
+    response: Response,
+    onBytes: (got: number, total: number) => void,
+  ): Promise<string> => {
+    const total = Number(response.headers.get('content-length')) || 0;
+    if (response.body === null) return response.text();
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let got = 0;
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      chunks.push(chunk.value);
+      got += chunk.value.length;
+      onBytes(got, total);
+    }
+    const all = new Uint8Array(got);
+    let at = 0;
+    for (const chunk of chunks) {
+      all.set(chunk, at);
+      at += chunk.length;
+    }
+    return new TextDecoder().decode(all);
+  };
+
+  const decode = (audio: AudioContext, base64: string): Promise<AudioBuffer> => {
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return audio.decodeAudioData(bytes.buffer);
+  };
+
+  class SampledPiano implements LessonPiano {
+    private readonly buffers = new Map<number, AudioBuffer>();
+    private keys: number[] = [];
+    private preloading: Promise<void> | null = null;
+    private readonly watchers: Array<(status: LessonPianoStatus) => void> = [];
+    private sounding = 0;
+    private phase: LessonPianoStatus['phase'] = 'idle';
+    private detail = '';
+
+    constructor() {
+      Sound.watch(() => {
+        this.report();
+      });
+    }
+
+    preload(progress: LessonProgress = () => undefined): Promise<void> {
+      if (this.preloading !== null) {
+        void this.preloading.then(() => {
+          progress(1, '');
+        });
+        return this.preloading;
+      }
+      const audio = Sound.context();
+      if (audio === null) {
+        this.report('failed', '这个浏览器不支持 Web Audio');
+        return Promise.reject(new Error('no Web Audio'));
+      }
+      this.preloading = this.download(audio, progress).catch((error: unknown) => {
+        this.preloading = null;
+        this.report('failed', `采样没有加载出来（${String(error)}）`);
+        throw error;
+      });
+      return this.preloading;
+    }
+
+    play(midi: number, delay = 0, duration = 1, velocity = 0.8): LessonPianoVoice {
+      const audio = Sound.context();
+      const sample = this.nearestSample(midi);
+      if (audio === null || this.phase !== 'ready' || sample === undefined) return SILENT_VOICE;
+      const start = audio.currentTime + delay;
+      const length = Math.max(0.08, duration);
+      const source = audio.createBufferSource();
+      source.buffer = sample.buffer;
+      source.playbackRate.value = 2 ** ((midi - sample.key) / 12);
+      const gain = audio.createGain();
+      gain.gain.setValueAtTime(velocity, start);
+      gain.gain.setValueAtTime(velocity, start + length);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + length + RELEASE);
+      source.connect(gain);
+      gain.connect(audio.destination);
+      source.start(start);
+      source.stop(start + length + RELEASE + 0.05);
+      return this.voice(audio, source, gain, start);
+    }
+
+    watch(listener: (status: LessonPianoStatus) => void): void {
+      this.watchers.push(listener);
+      listener(this.status());
+    }
+
+    status(): LessonPianoStatus {
+      const output = Sound.status();
+      return {
+        phase: this.phase,
+        detail: this.detail,
+        voices: this.sounding,
+        engine: output.engine,
+        media: output.media,
+      };
+    }
+
+    private report(phase?: LessonPianoStatus['phase'], detail = ''): void {
+      if (phase !== undefined) {
+        this.phase = phase;
+        this.detail = detail;
+      }
+      const status = this.status();
+      for (const watcher of this.watchers) watcher(status);
+    }
+
+    /** Downloads every sample (four fifths of the progress) and decodes it (the last fifth). */
+    private async download(audio: AudioContext, progress: LessonProgress): Promise<void> {
+      this.report('loading', '下载中');
+      const response = await fetch(SAMPLES_URL);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const text = await readWithProgress(response, (got, total) => {
+        const size = `${Math.round(got / 1024)}${total ? ` / ${Math.round(total / 1024)}` : ''} KB`;
+        progress(total ? (0.8 * got) / total : null, `钢琴声音 ${size}`);
+        this.report('loading', `已下载 ${Math.round(got / 1024)} KB`);
+      });
+      const samples = Object.entries(JSON.parse(text) as Record<string, string>);
+      let done = 0;
+      await Promise.all(
+        samples.map(async ([key, base64]) => {
+          this.buffers.set(Number(key), await decode(audio, base64));
+          done += 1;
+          progress(0.8 + (0.2 * done) / samples.length, `准备钢琴声音 ${done} / ${samples.length}`);
+        }),
+      );
+      this.keys = [...this.buffers.keys()].sort((a, b) => a - b);
+      this.report('ready', `${this.keys.length} 个采样`);
+    }
+
+    private nearestSample(midi: number): { key: number; buffer: AudioBuffer } | undefined {
+      let nearest: number | undefined;
+      for (const key of this.keys) {
+        if (nearest === undefined || Math.abs(key - midi) < Math.abs(nearest - midi)) nearest = key;
+      }
+      const buffer = nearest === undefined ? undefined : this.buffers.get(nearest);
+      return nearest === undefined || buffer === undefined ? undefined : { key: nearest, buffer };
+    }
+
+    /** The voice of a scheduled note, counted while it sounds. */
+    private voice(
+      audio: AudioContext,
+      source: AudioBufferSourceNode,
+      gain: GainNode,
+      start: number,
+    ): LessonPianoVoice {
+      let ended = false;
+      this.sounding += 1;
+      source.onended = () => {
+        if (!ended) {
+          ended = true;
+          this.sounding -= 1;
+        }
+        gain.disconnect();
+      };
+      return {
+        stop: () => {
+          if (ended) return;
+          const now = audio.currentTime;
+          if (now < start) {
+            source.stop(now);
+            return;
+          }
+          // A hard cut clicks, so the note fades out in a few milliseconds.
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(gain.gain.value, now);
+          gain.gain.linearRampToValueAtTime(0, now + CUT);
+          source.stop(now + CUT + 0.01);
+        },
+      };
+    }
+  }
+
+  const piano = new SampledPiano();
+  globalThis.Piano = piano;
+  LessonComponents.register('piano', {
+    preload: (progress) => piano.preload(progress),
+  });
+}

@@ -1,0 +1,8 @@
+{
+  "package": "@fontsource/caveat",
+  "files": {
+    "files/caveat-latin-600-normal.woff2": "files/caveat-latin-600-normal.woff2",
+    "files/caveat-latin-ext-600-normal.woff2": "files/caveat-latin-ext-600-normal.woff2",
+    "LICENSE": "LICENSE"
+  }
+}

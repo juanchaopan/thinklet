@@ -9,3 +9,6 @@ pnpm-lock.yaml
 
 # Written by drizzle-kit next to the migration scripts
 apps/api/drizzle/meta/
+
+# Audio samples kept as base64 data, one line per file
+apps/web/src/app/shared/lesson/components/music/piano/piano.json

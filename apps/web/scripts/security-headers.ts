@@ -8,13 +8,16 @@
 export const WEB_SECURITY_HEADERS: Readonly<Record<string, string>> = Object.freeze({
   // Scripts, images, fonts and requests only from this origin; inline styles
   // are allowed because the Angular runtime inserts component styles as
-  // <style> elements. No page may embed this one.
+  // <style> elements. Audio plays from this origin and from blob: addresses
+  // made on the page: the sound component's silent clip, looped to keep a
+  // phone's audio able to play (decision 0046). No page may embed this one.
   'Content-Security-Policy': [
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self'",
     "font-src 'self'",
+    "media-src 'self' blob:",
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

@@ -1,0 +1,4 @@
+{
+  "music": ["piano"],
+  "base": ["sound", "abcjs", "font-cormorant-garamond", "font-caveat"]
+}
