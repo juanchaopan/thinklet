@@ -1,0 +1,144 @@
+import type { ItemFile, WorkflowFile } from '@thinklet/contracts';
+import { describe, expect, it } from 'vitest';
+import { answerPages, answerParams } from '../fixtures/answer-pages.js';
+import { testComponents } from '../fixtures/components.js';
+import { contentOf, sampleFiles, sampleItems } from '../fixtures/content.js';
+import { countGroups, countParams } from '../fixtures/count-groups.js';
+import { folderOf } from './files.js';
+import { checkItem, type ItemCheck } from './item.js';
+
+const lecture: ItemFile = {
+  workflow: 'count-groups',
+  theme: 'plain',
+  components: { narrator: 'voice', board: 'board', answer: 'picker' },
+  params: countParams,
+};
+const practice: ItemFile = {
+  workflow: 'answer-pages',
+  theme: 'plain',
+  components: { picker: 'picker' },
+  params: answerParams,
+};
+
+/** An item checked, a lecture on the count-groups workflow unless the check says otherwise. */
+function reportOf(check: Partial<ItemCheck>) {
+  return checkItem({
+    file: 'item.yaml',
+    kind: 'lecture',
+    item: lecture,
+    workflow: countGroups,
+    components: testComponents,
+    ...check,
+  });
+}
+
+/** The problems of an item, each as one line. */
+function problemsOf(check: Partial<ItemCheck>): string[] {
+  return reportOf(check).problems.map((problem) => `${problem.file}：${problem.message}`);
+}
+
+/** The messages of an item checked without its folder. */
+function messagesOf(check: Partial<ItemCheck>): string[] {
+  return reportOf(check).problems.map((problem) => problem.message);
+}
+
+const asPractice = (item: Partial<ItemFile>, workflow: WorkflowFile = answerPages) =>
+  messagesOf({ kind: 'practice', item: { ...practice, ...item }, workflow });
+
+describe('checkItem', () => {
+  it('finds nothing wrong in a lecture and a practice, and lists their components and parts', () => {
+    expect(reportOf({ kind: 'practice', item: practice, workflow: answerPages })).toEqual({
+      problems: [],
+      components: ['beep', 'picker', 'hand-in', 'tally'],
+      parts: ['(a)', '(b)'],
+    });
+    expect(messagesOf({})).toEqual([]);
+  });
+
+  it('reports components chosen for placeholders that are not declared, unknown, or short of an interface', () => {
+    const components = { picker: 'board', helper: 'board', card: 'scroll' };
+    expect(asPractice({ components })).toEqual([
+      'components.picker 选的组件 board 没有实现占位要的接口 answer',
+      'components.helper 不是流程 answer-pages 声明的占位',
+      'components.card 选的组件 scroll 不在组件目录里',
+      '练习要有一个上台的占位，它的组件实现 card（小题卡片）',
+      '幕 page 作答的占位 picker 的组件 board 没有实现 answer',
+    ]);
+  });
+
+  it('reports the parameters that do not match the workflow', () => {
+    expect(asPractice({ params: { parts: [] } })).toContain('缺少必填的参数 title');
+  });
+
+  it('asks for a component on every placeholder that comes on stage', () => {
+    expect(asPractice({ components: {} })).toEqual([
+      '占位 picker 会上台，要在 components 里给它选一个组件',
+    ]);
+  });
+
+  it('asks a lecture for a narrator and a practice for its submit and card', () => {
+    const components = { narrator: 'slate', board: 'board' };
+    expect(messagesOf({ item: { ...lecture, components } })).toEqual([
+      'components.narrator 选的组件 slate 没有实现占位要的接口 narrate',
+      '讲题要有一个上台的占位，它的组件实现 narrate（字幕）',
+    ]);
+    const controls = { picker: answerPages.controls['picker'] ?? {} };
+    expect(asPractice({}, { ...answerPages, controls })).toEqual([
+      '练习要有一个上台的占位，它的组件实现 submit（提交）',
+      '练习要有一个上台的占位，它的组件实现 card（小题卡片）',
+    ]);
+  });
+
+  it('asks a target inside a placeholder for a component that gives positions', () => {
+    const scenes = {
+      ...countGroups.scenes,
+      read: {
+        layout: 'stage',
+        exit: { board: { kind: 'fly' as const, to: { control: 'board', item: '$title' } } },
+      },
+    };
+    const item = { ...lecture, components: { ...lecture.components, board: 'slate' } };
+    expect(messagesOf({ item, workflow: { ...countGroups, scenes } })).toEqual([
+      '幕 read 的 exit.board.to.control 指向占位 board 里的一项，它的组件 slate 没有实现 positions',
+    ]);
+  });
+
+  it('checks a practice’s parts: there are some, with labels of their own, each with answer points', () => {
+    const points = [
+      { item: 1, answer: ['x'] },
+      { item: 1, answer: ['y'] },
+    ];
+    const parts = [{ tag: '(a)', answer: ['1'] }, { tag: '(a)', points }, { tag: '(c)' }];
+    expect(asPractice({ params: { title: 't', parts } })).toEqual([
+      '小题的标号 (a) 重复了',
+      '小题 (a) 的作答点 1 重复了',
+      '小题 (c) 没有作答点：要有一幕写 answer，给出算对的答案',
+    ]);
+    expect(asPractice({ params: { title: 't', parts: [] } })).toContain(
+      '练习没有小题：流程的 sequence 里要用 segment 分出小题',
+    );
+  });
+
+  it('reads values with the parser of their type', () => {
+    const parsers = { sketch: (value: unknown) => [`${String(value)} 读不懂`] };
+    const check = { kind: 'practice' as const, item: practice, workflow: answerPages, parsers };
+    expect(messagesOf(check)).toEqual(['参数 parts.0.sheet 读不出来：one-two 读不懂']);
+  });
+});
+
+describe('checkItem in its folder', () => {
+  const folder = folderOf(contentOf(sampleFiles()), sampleItems.lecture);
+
+  it('finds the files and folders the item names, and its narration', () => {
+    expect(problemsOf({ folder })).toEqual([]);
+  });
+
+  it('reports a file or a folder that is not there, and a narration folder with no manifest', () => {
+    const item = { ...lecture, params: { ...countParams, voice: 'sounds', picture: 'box.webp' } };
+    expect(problemsOf({ item, folder })).toEqual([
+      'item.yaml：参数 picture 写的文件 box.webp 不在题目文件夹里',
+      'item.yaml：参数 voice 写的文件夹 sounds 不在题目文件夹里，或者是空的',
+      `${sampleItems.lecture}/sounds/manifest.json：录音清单不存在，运行 task narrate 重新录`,
+    ]);
+  });
+});
