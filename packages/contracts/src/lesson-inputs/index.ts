@@ -1,7 +1,9 @@
 import type * as z from 'zod';
 import { STAGE_INPUTS } from './stage.js';
+import { TEACH_INPUTS } from './teach.js';
 
 export * from './stage.js';
+export * from './teach.js';
 
 /**
  * The inputs each lesson component takes, by the component's name, as the
@@ -10,6 +12,7 @@ export * from './stage.js';
  */
 export const LESSON_INPUTS: Readonly<Record<string, z.ZodType>> = {
   ...STAGE_INPUTS,
+  ...TEACH_INPUTS,
 };
 
 /** The schema of a component's inputs, or null for a component that names none. */

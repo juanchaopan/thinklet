@@ -1,0 +1,257 @@
+/* The teach paper: the look every teach tool is built from. Warm paper
+   with grain, ivory boxes, ink in a serif and in a handwriting, the accent
+   for whatever the workflow lights or confirms, the wrong colour for what
+   is wrong. Every colour is a theme constant (--th-<name>); the --tl-*
+   names are this look's short aliases for them, and a shade between two
+   constants is a mix of the two. */
+
+.tl-ui {
+  --tl-light: var(--th-light);
+  --tl-shade: var(--th-shade);
+  --tl-edge: var(--th-edge);
+  --tl-dark: var(--th-dark);
+  --tl-paper-a: var(--th-paper-a);
+  --tl-paper-b: var(--th-paper-b);
+  --tl-paper-back: var(--th-paper-back);
+  --tl-paper-shadow: color-mix(in srgb, var(--th-shade) 45%, transparent);
+  /* The face of a sheet or a tile, warmer at the foot, and the faint rim round its edge. */
+  --tl-paper-face: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
+  --tl-paper-rim: inset 0 0 0 1px color-mix(in srgb, var(--th-edge) 12%, transparent);
+  --tl-ink: var(--th-ink);
+  --tl-ink-soft: var(--th-ink-soft);
+  --tl-glow: var(--th-accent);
+  --tl-glow-soft: color-mix(in srgb, var(--th-accent) 28%, transparent);
+  --tl-glow-ink: var(--th-accent-ink);
+  --tl-wrong: var(--th-wrong);
+  --tl-ivory: var(--th-ivory);
+  --tl-ebony: var(--th-ebony);
+  /* The lit top edge of paper and the light ring round a seal or a letter. */
+  --tl-sheen: color-mix(in srgb, var(--th-light) 90%, transparent);
+  --tl-sheen-soft: color-mix(in srgb, var(--th-light) 85%, transparent);
+  /* Paper grain: noise used as a mask, so its colour is a theme constant rather than a colour written into the image. */
+  --tl-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --tl-serif: 'Cormorant Garamond', 'Times New Roman', 'Songti SC', serif;
+  /* Chinese words beside the serif's Latin ones. */
+  --tl-text:
+    'Cormorant Garamond', 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+  --tl-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  --tl-ease: cubic-bezier(0.6, 0, 0.25, 1);
+  --tl-pen: cubic-bezier(0.35, 0.1, 0.3, 1);
+  color: var(--tl-ink);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Drawing a state at once (a step back, a state set again): nothing glides or draws itself. */
+.tl-still,
+.tl-still * {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* An accidental in words, drawn as the score library draws it, in the colour of the words; it
+   stands in the line of words, whatever a page's own rules say of drawings. */
+.tl-acc {
+  display: inline-block;
+  margin: 0 1px;
+  fill: currentColor;
+}
+
+/* Paper grain laid over a sheet or a tile, in the edge colour. */
+.tl-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.6;
+  mix-blend-mode: multiply;
+  border-radius: inherit;
+  background: var(--tl-edge);
+  -webkit-mask-image: var(--tl-grain);
+  mask-image: var(--tl-grain);
+}
+
+/* A strip of warm paper, lit from the top left, standing a little off the stage. */
+.tl-sheet {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border-radius: 7px;
+  background:
+    radial-gradient(
+      90% 70% at 25% 0%,
+      color-mix(in srgb, var(--tl-light) 80%, transparent),
+      transparent 70%
+    ),
+    var(--tl-paper-face);
+  box-shadow:
+    inset 0 1px 0 var(--tl-sheen),
+    var(--tl-paper-rim),
+    0 2px 4px color-mix(in srgb, var(--tl-shade) 10%, transparent),
+    0 22px 40px -14px var(--tl-paper-shadow);
+}
+
+/* What the workflow spotlights stands out: the rest dims. */
+.tl-dim {
+  opacity: 0.32;
+}
+
+/* A seal on a corner: an accent disc with a tick, or a disc in the wrong colour with a cross. */
+.tl-seal {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  z-index: 3;
+  width: var(--tl-seal, 22px);
+  height: var(--tl-seal, 22px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  box-shadow:
+    0 4px 10px -2px var(--tl-glow-soft),
+    0 0 0 2px var(--tl-sheen);
+}
+
+.tl-seal svg {
+  width: var(--tl-seal-mark, 13px);
+  height: var(--tl-seal-mark, 13px);
+  fill: none;
+  stroke: var(--tl-light);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tl-seal-right {
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--tl-glow) 60%, var(--tl-light)),
+    var(--tl-glow)
+  );
+}
+
+.tl-seal-wrong {
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--tl-wrong) 60%, var(--tl-light)),
+    var(--tl-wrong)
+  );
+  box-shadow:
+    0 4px 10px -2px color-mix(in srgb, var(--tl-wrong) 35%, transparent),
+    0 0 0 2px var(--tl-sheen);
+}
+
+/* A letter or number the workflow sticks on a corner, covering nothing; numbers in lining figures, so a 1 never reads as an I. */
+.tl-badge {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  z-index: 3;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: normal 600 14px/1 var(--tl-serif);
+  font-variant-numeric: lining-nums;
+  color: var(--tl-light);
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--tl-glow) 65%, var(--tl-light)),
+    var(--tl-glow)
+  );
+  box-shadow:
+    0 4px 10px -2px var(--tl-glow-soft),
+    0 0 0 2px var(--tl-sheen-soft);
+}
+
+/* A seal or a letter pops in. */
+.tl-pop {
+  animation: tl-pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+/* A pen stroke draws itself; a second stroke follows the first. */
+.tl-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tl-draw 0.3s var(--tl-pen) forwards;
+}
+
+.tl-draw + .tl-draw {
+  animation-delay: 0.17s;
+}
+
+/* Handwriting appears from the left as the pen writes it. */
+.tl-write {
+  animation: tl-write 0.3s var(--tl-pen) both;
+}
+
+/* The layer laid over a tool for the ripples of presses. */
+.tl-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.tl-ripple {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  border: 2px solid var(--tl-glow);
+  animation: tl-ripple 0.55s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+}
+
+@keyframes tl-pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes tl-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tl-write {
+  from {
+    clip-path: inset(-30% 100% -30% -10%);
+  }
+  to {
+    clip-path: inset(-30% -20% -30% -10%);
+  }
+}
+
+@keyframes tl-ripple {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+/* Under reduced motion everything settles within 100 ms and nothing repeats. */
+@media (prefers-reduced-motion: reduce) {
+  .tl-ui,
+  .tl-ui * {
+    transition-duration: 0.1s !important;
+    animation-duration: 0.1s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+}

@@ -13,6 +13,7 @@
     "submit-button",
     "feedback-sound"
   ],
+  "teach": ["teach-paper", "choice", "fill", "statement", "question-text"],
   "music": ["piano"],
   "base": ["runtime", "demo-kit", "sound", "abcjs", "font-cormorant-garamond", "font-caveat"]
 }

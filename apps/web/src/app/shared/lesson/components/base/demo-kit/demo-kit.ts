@@ -7,8 +7,10 @@
 // a button for each command, and the event log. 开始 is a press, so sound
 // may play after it: it runs the preload of every component on the page
 // and the prepare of the one shown, then draws the component on each stage
-// and listens to its events. A component that draws nothing shows buttons
-// that run code instead, with a box to draw in.
+// and listens to its events. A command sends what the engine sends with
+// it: its value, the context and, for some, one more argument (whether an
+// answer is right). A component that draws nothing shows buttons that run
+// code instead, with a box to draw in.
 //
 // The page keeps the errors it meets (uncaught errors, rejections nobody
 // handled, console errors) in ComponentDemo.errors and lists them in the
@@ -159,15 +161,14 @@
     );
   };
 
-  /** Sends a command to the component on every stage, logging what each gives back. */
+  /** Sends a command to the component on every stage, as the engine sends it, logging what each gives back. */
   const command = (entry: ComponentDemoCommand): void => {
     for (const { label, instance } of drawn) {
       write(`[${label}] → ${entry.call} ${shown(entry.value)}`);
+      const value = LessonComponents.util.clone(entry.value);
       try {
-        later(
-          instance.call(entry.call, LessonComponents.util.clone(entry.value)),
-          `[${label}] ${entry.call}`,
-        );
+        const answer = instance.call(entry.call, value, entry.context, entry.extra);
+        later(answer, `[${label}] ${entry.call}`);
       } catch (error) {
         failed(`[${label}] ${entry.call}：${shown(error)}`);
       }

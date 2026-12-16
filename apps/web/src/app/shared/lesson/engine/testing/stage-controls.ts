@@ -4,11 +4,12 @@ import { COMPONENTS_FOLDER, lessonComponents } from '../registry';
 import { applyTheme } from '../theme';
 import { TEST_THEME } from './test-stage';
 
-// Stage controls under test: a registered component drawn as the stage
-// draws it, into a host placed on a stage that fills the screen, painted in
-// the test theme with glass colours of its own, with the published
-// stylesheets of the component and what it needs on the page. Nothing here
-// is the product's theme.
+// Stage controls and teach tools under test: a registered component drawn
+// as the stage draws it, into a host placed on a stage that fills the
+// screen, painted in the test theme with glass and paper colours of its
+// own, with the published stylesheets of the component and what it needs
+// on the page. A component is drawn as a practice draws it, or as a
+// lecture does. Nothing here is the product's theme.
 //
 // The test files share one browser page, and the browser keeps on it
 // whether the last focus came from a key or a press, which decides whether
@@ -49,20 +50,33 @@ const GLASS_COLOURS = {
   'wood-ink': '#3f260c',
 } as const;
 
-/** The test theme with the glass colours, so text on the glass reads as it does on a lesson's stage. */
+/** The paper, ivory and ink the teach tools are made of, in colours written for the tests. */
+const PAPER_COLOURS = {
+  'paper-back': '#dcc8a6',
+  ivory: '#fffdf8',
+  'accent-ink': '#4b23c9',
+  wrong: '#c8452f',
+  'wood-a': '#e9c98f',
+  ebony: '#2a211a',
+} as const;
+
+/** The test theme with the glass and paper colours, so a control reads as it does on a lesson's stage. */
 export const CONTROL_THEME: ThemeFile = {
-  constants: { ...TEST_THEME.constants, ...GLASS_COLOURS },
+  constants: { ...TEST_THEME.constants, ...GLASS_COLOURS, ...PAPER_COLOURS },
 };
 
-/** What the stage offers a control: no flights between regions, changes made at once. */
-const ENVIRONMENT: LessonComponentEnvironment = {
-  mode: 'practice',
+/** What the stage offers a control in a mode: no flights between regions, changes made at once. */
+const environmentOf = (mode: 'practice' | 'lecture'): LessonComponentEnvironment => ({
+  mode,
   moveMs: 0,
   swap: (change: () => void) => {
     change();
   },
   lift: () => undefined,
-};
+});
+
+const PRACTICE = environmentOf('practice');
+const LECTURE = environmentOf('lecture');
 
 const PLACES: Readonly<Record<ControlPlace, string>> = {
   top: 'top: 16px; left: 16px; right: 16px; display: flex; justify-content: center',
@@ -131,25 +145,50 @@ export function controlStage(): HTMLElement {
   return stage;
 }
 
-/** Draws a registered control at a place on a stage (a new one unless given), recording the events it sends. */
-export function drawControl(
-  name: string,
-  input: unknown = {},
-  place: ControlPlace = 'center',
-  stage: HTMLElement = controlStage(),
-): DrawnControl {
-  const create = lessonComponents.get(name)?.create;
-  if (create === undefined) throw new Error(`${name} is not a registered component that draws`);
+/** A host at a place on a stage. */
+function hostAt(place: ControlPlace, stage: HTMLElement): HTMLElement {
   const host = document.createElement('div');
   host.style.cssText = `position: absolute; ${PLACES[place]}`;
   stage.append(host);
-  const instance = create(host, structuredClone(input), ENVIRONMENT);
+  return host;
+}
+
+/** Draws a registered control into a host as the stage of a mode does, recording the events it sends. */
+function mount(
+  name: string,
+  input: unknown,
+  host: HTMLElement,
+  environment: LessonComponentEnvironment,
+): DrawnControl {
+  const create = lessonComponents.get(name)?.create;
+  if (create === undefined) throw new Error(`${name} is not a registered component that draws`);
+  const instance = create(host, structuredClone(input), environment);
   drawn.push(instance);
   const events: LessonComponentEvent[] = [];
   instance.on((event) => {
     events.push(event);
   });
   return { instance, host, events };
+}
+
+/** Draws a registered control at a place on a stage (a new one unless given) as a practice does, recording the events it sends. */
+export function drawControl(
+  name: string,
+  input: unknown = {},
+  place: ControlPlace = 'center',
+  stage: HTMLElement = controlStage(),
+): DrawnControl {
+  return mount(name, input, hostAt(place, stage), PRACTICE);
+}
+
+/** Draws a registered control as drawControl does, but as a lecture does. */
+export function drawLectureControl(
+  name: string,
+  input: unknown = {},
+  place: ControlPlace = 'center',
+  stage: HTMLElement = controlStage(),
+): DrawnControl {
+  return mount(name, input, hostAt(place, stage), LECTURE);
 }
 
 /** Stops every control drawn, takes the stages off the page and leaves it in mouse mode, for the tests that run next on it. */

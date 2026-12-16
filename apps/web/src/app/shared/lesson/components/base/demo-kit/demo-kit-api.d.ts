@@ -10,6 +10,10 @@ interface ComponentDemoCommand {
   readonly label: string;
   readonly call: string;
   readonly value?: unknown;
+  /** What the engine sends with the command, as `{ hurry }`. */
+  readonly context?: unknown;
+  /** What the engine sends after that, as whether an answer is right for `answer.check`. */
+  readonly extra?: unknown;
 }
 
 /** A button for a component that draws nothing: it runs code, given a box to draw in. */
