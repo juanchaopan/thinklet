@@ -1,0 +1,198 @@
+/* The part card: a glass panel of chips over the stage, one for each
+   part. The panel is as wide as its columns of chips (--st-pc-cols). */
+
+/* A lighter shade than a menu's: the page behind stays in sight. */
+.st-pc .st-layer-shade {
+  background: color-mix(in srgb, var(--th-glass) 48%, transparent);
+}
+.st-pc .st-layer-panel {
+  width: calc(var(--st-pc-cols) * 96px + (var(--st-pc-cols) - 1) * 12px + 44px);
+  display: grid;
+  gap: 16px;
+  padding: 18px 22px 22px;
+  box-shadow:
+    0 30px 70px -24px color-mix(in srgb, var(--th-dark) 70%, transparent),
+    inset 0 0 0 1px var(--st-edge);
+}
+.st-pc-head {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+}
+.st-pc-head .st-no {
+  min-width: 30px;
+  height: 28px;
+  font-size: 14px;
+  border-radius: 14px;
+}
+.st-pc-title {
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.st-pc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 12px;
+}
+.st-pc-chip {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 80px;
+  padding: 6px 8px;
+  border-radius: 18px;
+  color: var(--st-text);
+  background: var(--st-hover);
+  box-shadow: inset 0 0 0 1.5px var(--st-edge);
+  transition:
+    transform 0.15s,
+    filter 0.2s;
+}
+.st-pc-chip:hover {
+  filter: brightness(1.08);
+}
+.st-pc-chip:active {
+  transform: scale(0.96);
+}
+.st-pc-chip:focus {
+  outline: none;
+}
+.st-pc-chip:focus-visible {
+  outline: 2.5px solid var(--st-glow);
+  outline-offset: 3px;
+}
+.st-pc-label {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-pc-label .st-tag {
+  font-size: 27px;
+}
+.st-pc-sign {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+.st-pc-sign svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.st-pc-right {
+  background: var(--th-glass-right);
+  color: var(--th-glass-right-ink);
+  box-shadow: none;
+}
+.st-pc-wrong {
+  background: var(--th-glass-wrong);
+  color: var(--th-glass-wrong-ink);
+  box-shadow: none;
+}
+
+/* Not sent yet: a crossed-out signal, the words, and a way to try again. */
+.st-pc-off {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 4px 0;
+}
+.st-pc-off[hidden],
+.st-pc-grid[hidden] {
+  display: none;
+}
+.st-pc-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--st-hover);
+  color: var(--st-soft);
+}
+.st-pc-icon svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.st-pc-note {
+  margin: 0;
+  max-width: 16em;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+}
+.st-pc-retry {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+  min-width: 180px;
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 26px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--th-light);
+  background: radial-gradient(circle at 32% 26%, var(--st-btn-hi), var(--st-btn));
+  box-shadow: 0 14px 28px -12px var(--st-btn);
+  transition:
+    transform 0.15s,
+    filter 0.2s;
+}
+.st-pc-retry:hover {
+  filter: brightness(1.08);
+}
+.st-pc-retry:active {
+  transform: scale(0.97);
+}
+.st-pc-retry:focus {
+  outline: none;
+}
+.st-pc-retry:focus-visible {
+  outline: 2px solid var(--st-glow);
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .st-pc .st-layer-panel {
+    padding: 16px 16px 18px;
+    gap: 14px;
+  }
+  .st-pc-chip {
+    min-height: 72px;
+  }
+  .st-pc-label .st-tag {
+    font-size: 25px;
+  }
+}

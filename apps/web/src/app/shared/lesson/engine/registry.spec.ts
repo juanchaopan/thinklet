@@ -2,6 +2,12 @@ import { http, HttpResponse } from 'msw';
 import { worker } from '../../../../testing/network';
 import { ComponentRegistry, COMPONENTS_FOLDER, lessonComponents } from './registry';
 
+// The registry stands on the runtime component's script, which the test
+// setup puts on the page as the app's first load does: each test gives the
+// page a fresh runtime made by that script, so what a served script
+// registers, and the Base and helpers the components get, are the runtime's
+// own. One test loads the published runtime itself, as the app does.
+
 /** A component a test serves: its category, manifest and the files in its folder. */
 interface ServedComponent {
   category: string;
@@ -12,9 +18,17 @@ interface ServedComponent {
 /** The scripts run so far, in the order they ran, as the served scripts record them. */
 interface TestWindow {
   registryTestRuns: string[];
+  LessonComponents?: LessonRuntime;
 }
 
 const testWindow = globalThis as unknown as TestWindow;
+/** The runtime the test setup put on the page. */
+const pageRuntime = LessonComponents;
+
+/** The page's runtime as it stands now, if it has one. */
+function runtimeNow(): LessonRuntime | undefined {
+  return testWindow.LessonComponents;
+}
 
 /** A served script that registers a component with interfaces and records that it ran. */
 function registering(name: string, interfaces: string[] = []): string {
@@ -100,12 +114,12 @@ beforeEach(() => {
   base = `/registry-test-${runs}/`;
   requested = [];
   testWindow.registryTestRuns = [];
+  testWindow.LessonComponents = new LessonRuntime();
   registry = new ComponentRegistry();
-  globalThis.LessonComponents = registry;
 });
 
 afterEach(() => {
-  globalThis.LessonComponents = lessonComponents;
+  testWindow.LessonComponents = pageRuntime;
 });
 
 describe('ComponentRegistry.load', () => {
@@ -145,6 +159,33 @@ describe('ComponentRegistry.load', () => {
     expect(registry.get('picker')).toEqual({ interfaces: ['answer'] });
     expect(registry.get('nothing')).toBeNull();
     expect(registry.names().sort()).toEqual(['beep', 'board', 'picker']);
+  });
+
+  it('puts the published runtime on the page before anything else when the page has none', async () => {
+    Reflect.deleteProperty(testWindow, 'LessonComponents');
+    expect(registry.names()).toEqual([]);
+    expect(registry.get('runtime')).toBeNull();
+    expect(() => {
+      registry.register('beep', {});
+    }).toThrow('组件的运行环境 runtime 还没有加载');
+
+    await expect(registry.load([])).resolves.toEqual(['runtime']);
+
+    const script = `script[src$="${COMPONENTS_FOLDER}base/runtime/runtime.js"]`;
+    expect(document.head.querySelector(script)).not.toBeNull();
+    expect(runtimeNow()).toBeDefined();
+    expect(runtimeNow()).not.toBe(pageRuntime);
+    expect(registry.names()).toEqual(['runtime']);
+    registry.register('beep', { interfaces: ['show'] });
+    expect(runtimeNow()?.get('beep')).toEqual({ interfaces: ['show'] });
+  });
+
+  it('keeps the components of a registry given its own runtime apart from the page', () => {
+    const apart = new ComponentRegistry(new LessonRuntime());
+    apart.register('beep', {});
+
+    expect(apart.names()).toEqual(['beep']);
+    expect(registry.get('beep')).toBeNull();
   });
 
   it.each([
@@ -307,7 +348,12 @@ describe('ComponentRegistry.Base', () => {
 });
 
 describe('lessonComponents', () => {
-  it('is the global registry the component scripts register with', () => {
+  it('reads what the component scripts register with the page’s runtime', () => {
+    testWindow.LessonComponents = pageRuntime;
+    LessonComponents.register('page-test', { interfaces: ['show'] });
+
     expect(lessonComponents).toBeInstanceOf(ComponentRegistry);
+    expect(lessonComponents.get('page-test')).toEqual({ interfaces: ['show'] });
+    expect(lessonComponents.names()).toContain('runtime');
   });
 });

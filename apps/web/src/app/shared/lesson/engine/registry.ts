@@ -22,6 +22,13 @@ import { withNeeds } from '@thinklet/engine';
 // address, a path from the site's root or a path out of its folder fails
 // the load, and so does a name the catalog does not list.
 //
+// The registry stands on the runtime, the `runtime` component's classic
+// script, which sets the page's global LessonComponents: each component's
+// script registers there when it runs, and the registry reads what is
+// registered from there. The page has no runtime until the first load,
+// which puts the runtime's script on the page before anything else; a
+// registry may instead be given a runtime of its own (a test bench).
+//
 // load(names) reads the catalog, the manifests of those components and of
 // every component they need, and puts the needed ones' styles and scripts
 // on the page before their own, each file once. So a component folder
@@ -29,17 +36,25 @@ import { withNeeds } from '@thinklet/engine';
 // names in `needs` and a line in that system's catalog. A catalog,
 // manifest, script or stylesheet that fails to load fails the load and is
 // forgotten, so loading again (the loading screen's 再试一次) tries it
-// afresh. Each component's script registers it here under its name, with
-// the interfaces its manifest says it implements. The engine finds
-// components only through here, so it holds no code for any particular one.
+// afresh. Each component's script registers it under its name, with the
+// interfaces its manifest says it implements. The engine finds components
+// only through here, so it holds no code for any particular one.
 
 /** Where the build publishes the components, from the site's root. */
 export const COMPONENTS_FOLDER = 'lesson/components/';
+
+/** The component whose script sets the page's runtime. */
+export const RUNTIME_COMPONENT = 'runtime';
 
 /** A manifest the registry has read, with the category and folder it was read from. */
 interface ReadManifest extends ComponentManifest {
   category: string;
   folder: string;
+}
+
+/** The globals the runtime's script sets, absent until it has run. */
+interface RuntimeGlobals {
+  LessonComponents?: LessonRuntime;
 }
 
 /** A value as a list: nothing as an empty one, one value as a list of it. */
@@ -105,84 +120,34 @@ function parseManifest(name: string, raw: unknown): ComponentManifest {
   throw new Error(`组件 ${name} 的 component.json 不符合清单的格式`);
 }
 
-/** Every face of a font family the page declares, loaded; faces that fail are left to the fallback. */
-async function loadFontFamily(family: string, progress: LessonProgress): Promise<void> {
-  const faces = [...document.fonts].filter((face) => face.family.replace(/["']/g, '') === family);
-  if (faces.length === 0) return;
-  let done = 0;
-  progress(0, '字体');
-  await Promise.all(
-    faces.map(async (face) => {
-      try {
-        await face.load();
-      } catch {
-        // The text stays in the fallback face.
-      }
-      done += 1;
-      progress(done / faces.length, '字体');
-    }),
-  );
-}
-
-const utilities: LessonComponentUtilities = {
-  sleep: (milliseconds) =>
-    new Promise((resolve) => {
-      setTimeout(resolve, milliseconds);
-    }),
-  clone: (value) => structuredClone(value),
-  list,
-  loadFontFamily,
-};
-
-/** The ground a drawn component's class stands on. */
-class ComponentBase implements LessonComponentBase {
-  private readonly listeners: Array<(event: LessonComponentEvent) => void> = [];
-
-  on(listener: (event: LessonComponentEvent) => void): void {
-    this.listeners.push(listener);
-  }
-
-  emit(event: LessonComponentEvent): void {
-    for (const listener of this.listeners) listener(event);
-  }
-
-  stop(): void {
-    // Nothing sounds or moves until a component says so.
-  }
-
-  getState(): unknown {
-    return {};
-  }
-
-  setState(): void {
-    // A component without a state has nothing to set.
-  }
-
-  fit(): LessonSize | null {
-    return null;
-  }
-}
-
 /** A component registry; the page has one, `lessonComponents`. */
 export class ComponentRegistry implements LessonComponentRegistry {
-  readonly Base: new () => LessonComponentBase = ComponentBase;
-  readonly util = utilities;
-  private readonly definitions = new Map<string, LessonComponentDefinition>();
   private readonly manifests = new Map<string, ReadManifest>();
   private readonly catalogs = new Map<string, Promise<Map<string, string>>>();
   private readonly reading = new Map<string, Promise<ReadManifest>>();
   private readonly files = new Map<string, Promise<void>>();
 
+  /** Stands on its own runtime, or on the page's once the runtime's script has run. */
+  constructor(private readonly own?: LessonRuntime) {}
+
+  get Base(): new () => LessonComponentBase {
+    return this.ready().Base;
+  }
+
+  get util(): LessonComponentUtilities {
+    return this.ready().util;
+  }
+
   register(name: string, definition: LessonComponentDefinition): void {
-    this.definitions.set(name, definition);
+    this.ready().register(name, definition);
   }
 
   get(name: string): LessonComponentDefinition | null {
-    return this.definitions.get(name) ?? null;
+    return this.runtime()?.get(name) ?? null;
   }
 
   names(): string[] {
-    return [...this.definitions.keys()];
+    return this.runtime()?.names() ?? [];
   }
 
   needsOf(name: string): readonly string[] {
@@ -193,10 +158,15 @@ export class ComponentRegistry implements LessonComponentRegistry {
     return this.manifests.get(name)?.category ?? null;
   }
 
-  /** Styles go on together; scripts run one after another in the order the components and their manifests give. */
+  /**
+   * Styles go on together; scripts run one after another in the order the
+   * components and their manifests give, the runtime's first when the
+   * page has none yet.
+   */
   async load(names: readonly string[], base: string = COMPONENTS_FOLDER): Promise<string[]> {
-    await this.readWithNeeds(names, new URL(base, document.baseURI).href);
-    const loading = this.order(names);
+    const wanted = this.runtime() === null ? [RUNTIME_COMPONENT, ...names] : names;
+    await this.readWithNeeds(wanted, new URL(base, document.baseURI).href);
+    const loading = this.order(wanted);
     const styles: Array<Promise<void>> = [];
     const scripts: string[] = [];
     for (const name of loading) {
@@ -215,7 +185,7 @@ export class ComponentRegistry implements LessonComponentRegistry {
     progress: LessonProgress = () => undefined,
   ): Promise<void> {
     const preloads = this.order(names).flatMap((name) => {
-      const preload = this.definitions.get(name)?.preload;
+      const preload = this.get(name)?.preload;
       return preload === undefined ? [] : [preload];
     });
     const parts = preloads.map(() => 0);
@@ -234,6 +204,17 @@ export class ComponentRegistry implements LessonComponentRegistry {
         }),
       ),
     );
+  }
+
+  /** The runtime the registry stands on, or null while the page has none. */
+  private runtime(): LessonRuntime | null {
+    return this.own ?? (globalThis as RuntimeGlobals).LessonComponents ?? null;
+  }
+
+  private ready(): LessonRuntime {
+    const runtime = this.runtime();
+    if (runtime === null) throw new Error('组件的运行环境 runtime 还没有加载');
+    return runtime;
   }
 
   /** Each component of the catalog under a base, with its category. */
@@ -320,8 +301,8 @@ export class ComponentRegistry implements LessonComponentRegistry {
 
   /** A loaded component registered itself, with the interfaces its manifest names. */
   private checkRegistered(name: string): void {
-    const definition = this.definitions.get(name);
-    if (definition === undefined) throw new Error(`组件 ${name} 的脚本没有向注册表登记`);
+    const definition = this.get(name);
+    if (definition === null) throw new Error(`组件 ${name} 的脚本没有向注册表登记`);
     const registered = [...(definition.interfaces ?? [])].sort();
     const declared = [...this.manifest(name).implements].sort();
     if (registered.join() !== declared.join()) {
@@ -332,6 +313,5 @@ export class ComponentRegistry implements LessonComponentRegistry {
   }
 }
 
-/** The page's registry: the engine loads components through it and their scripts register with it. */
+/** The page's registry: it stands on the page's runtime, which its first load puts on the page. */
 export const lessonComponents = new ComponentRegistry();
-globalThis.LessonComponents = lessonComponents;

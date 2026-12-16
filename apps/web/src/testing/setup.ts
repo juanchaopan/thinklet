@@ -1,7 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { page } from 'vitest/browser';
-import '../app/shared/lesson/engine/registry';
+import '../app/shared/lesson/components/base/runtime/runtime';
 import { stubChildShelf } from './child-books';
 import { useFixedClock } from './clock';
 import { stubLibrary } from './library';
@@ -24,8 +24,9 @@ import { VIEWPORTS } from './viewports';
 //
 // The lesson component scripts register with the global LessonComponents
 // as soon as they run. A test file imports them as modules, and the bundler
-// may run a module shared by several test files before the registry, so the
-// registry is put on the page here, before any test file is imported.
+// may run a module shared by several test files before any other, so the
+// runtime component, whose script sets that global in the app too, is put
+// on the page here, before any test file is imported.
 //
 // Test files are not isolated: several run one after another on the same
 // browser page, in an order that depends on how many workers share them out.

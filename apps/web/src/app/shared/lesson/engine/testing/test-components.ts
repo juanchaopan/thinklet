@@ -1,12 +1,12 @@
 import { ComponentRegistry } from '../registry';
 
 // Components written only for the engine's tests, in a registry of their
-// own: each draws a plain block, records every command it is given and
-// can send the events a child's touch would. The narrator holds each line
-// until the test lets it go (or it is stopped), so a test can catch a
-// scene halfway; the board keeps the marks it is told to show as its
-// state, prepares what its inputs name, and fails when told to. Nothing
-// here is a component of the product.
+// own, on a runtime kept apart from the page's: each draws a plain block,
+// records every command it is given and can send the events a child's
+// touch would. The narrator holds each line until the test lets it go (or
+// it is stopped), so a test can catch a scene halfway; the board keeps the
+// marks it is told to show as its state, prepares what its inputs name,
+// and fails when told to. Nothing here is a component of the product.
 
 /** A command a test control was given. */
 export interface TestCall {
@@ -103,7 +103,7 @@ export class TestControl implements LessonComponentInstance {
 
 /** The test components in their registry, with every control drawn so far. */
 export class TestBench {
-  readonly registry = new ComponentRegistry();
+  readonly registry = new ComponentRegistry(new LessonRuntime());
   /** The inputs the board was asked to prepare for, in order. */
   readonly prepared: unknown[] = [];
   /** Whether the narrator says its lines at once rather than holding them. */

@@ -13,6 +13,7 @@
     "**/package.json",
     "apps/api/drizzle/**",
     "apps/web/src/app/shared/lesson/components/base/font-*/*.css",
+    "apps/web/src/app/shared/lesson/components/**/demo.html",
     "packages/engine/src/generated/**",
     "pnpm-lock.yaml",
     ".docs/**",

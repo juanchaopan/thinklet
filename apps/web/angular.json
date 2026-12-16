@@ -93,7 +93,12 @@
             "runnerConfig": "vitest.config.ts",
             "setupFiles": ["src/testing/setup.ts"],
             "coverageInclude": ["src/app/**/*.ts"],
-            "coverageExclude": ["src/**/*.spec.ts", "src/app/app.config.ts"],
+            "coverageExclude": [
+              "src/**/*.spec.ts",
+              "src/app/app.config.ts",
+              "src/app/shared/lesson/components/**/demo.ts",
+              "src/app/shared/lesson/components/base/demo-kit/*.ts"
+            ],
             "coverageThresholds": {
               "statements": 80
             }

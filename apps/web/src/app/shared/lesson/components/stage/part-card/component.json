@@ -1,0 +1,6 @@
+{
+  "needs": ["stage-glass", "font-cormorant-garamond"],
+  "implements": ["card"],
+  "scripts": ["part-card.js"],
+  "styles": ["part-card.css"]
+}

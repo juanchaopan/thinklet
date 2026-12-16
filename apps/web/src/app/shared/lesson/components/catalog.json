@@ -1,4 +1,18 @@
 {
+  "stage": [
+    "stage-glass",
+    "close",
+    "question-menu",
+    "question-title",
+    "part-switch",
+    "part-card",
+    "scene-prev",
+    "scene-next",
+    "replay",
+    "narration",
+    "submit-button",
+    "feedback-sound"
+  ],
   "music": ["piano"],
-  "base": ["sound", "abcjs", "font-cormorant-garamond", "font-caveat"]
+  "base": ["runtime", "demo-kit", "sound", "abcjs", "font-cormorant-garamond", "font-caveat"]
 }

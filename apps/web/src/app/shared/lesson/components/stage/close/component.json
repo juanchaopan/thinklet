@@ -1,0 +1,6 @@
+{
+  "needs": ["stage-glass"],
+  "implements": ["leave"],
+  "scripts": ["close.js"],
+  "styles": []
+}

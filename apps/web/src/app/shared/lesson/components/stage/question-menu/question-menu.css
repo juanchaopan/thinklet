@@ -1,0 +1,250 @@
+/* The question menu: a round button, and a layer (stage-glass's st-layer)
+   with the book's units, one unfolded at a time, in a list that slides
+   inside its view (st-slide). */
+.st-qm {
+  position: relative;
+  flex: none;
+}
+.st-qm .st-layer-panel {
+  flex: 0 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 8px 10px 10px;
+}
+.st-qm-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 6px 10px;
+}
+.st-qm-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.st-qm-x {
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  box-shadow: none;
+}
+.st-qm-x svg {
+  width: 22px;
+  height: 22px;
+}
+.st-qm-view {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  touch-action: none;
+}
+.st-qm-list {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 0 2px 2px 0;
+}
+.st-qm .st-slide-row {
+  transition: transform 0.42s var(--st-ease);
+}
+.st-qm .st-slide-row.st-still {
+  transition: none;
+}
+
+.st-qm-unit {
+  border-radius: 16px;
+  transition: background 0.3s;
+}
+.st-qm-unit.st-qm-open {
+  background: var(--st-hover);
+}
+.st-qm-head {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--st-soft);
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 10px 0 12px;
+  border-radius: 16px;
+  text-align: left;
+  transition:
+    color 0.3s,
+    background 0.2s;
+}
+.st-qm-head:hover {
+  background: var(--st-hover);
+  color: var(--st-text);
+}
+.st-qm-open .st-qm-head,
+.st-qm-here .st-qm-head {
+  color: var(--st-text);
+}
+.st-qm-head:focus {
+  outline: none;
+}
+.st-qm-head:focus-visible {
+  outline: 2px solid var(--st-glow);
+  outline-offset: -2px;
+}
+.st-qm-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-qm-count {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--st-soft);
+}
+.st-qm-chev {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  transition: transform 0.32s var(--st-ease);
+}
+.st-qm-chev svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.st-qm-open .st-qm-chev {
+  transform: rotate(90deg);
+}
+.st-qm-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.36s var(--st-ease);
+}
+.st-qm-body.st-still {
+  transition: none;
+}
+.st-qm-open .st-qm-body {
+  grid-template-rows: 1fr;
+}
+.st-qm-fold {
+  min-height: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+.st-qm-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 12px 14px 48px;
+}
+
+/* A question: a progress bar under its words, filled green from the left. */
+.st-qm-item {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  box-sizing: border-box;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--st-text);
+  background: var(--st-hover);
+  box-shadow: inset 0 0 0 1px var(--st-edge);
+  transition:
+    background 0.2s,
+    transform 0.15s,
+    box-shadow 0.2s;
+}
+.st-qm-item:hover {
+  background: var(--st-glass-hi);
+}
+.st-qm-item:active {
+  transform: scale(0.96);
+}
+.st-qm-item:focus {
+  outline: none;
+}
+.st-qm-item:focus-visible {
+  outline: 2px solid var(--st-glow);
+  outline-offset: 2px;
+}
+
+/* A bar part-way has a light edge where the green stops, so how far it
+   has got reads sharply. */
+.st-qm-fill {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--th-glass-right);
+  box-shadow: inset -2px 0 0 color-mix(in srgb, var(--th-glass-right-ink) 45%, transparent);
+}
+.st-qm-fill.st-qm-full {
+  box-shadow: none;
+}
+.st-qm-label {
+  position: relative;
+  white-space: nowrap;
+}
+.st-qm-mark {
+  position: relative;
+  flex: none;
+  margin-right: -4px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--st-text);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* The question on stage: a violet ring, so its bar still reads. */
+.st-qm-item[aria-current='true'] {
+  font-weight: 800;
+  box-shadow:
+    inset 0 0 0 2px var(--st-glow),
+    0 0 0 3px color-mix(in srgb, var(--th-glass-accent) 26%, transparent),
+    0 10px 22px -10px var(--st-btn);
+}
+.st-qm-none {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--st-soft);
+}
+
+@media (max-width: 600px) {
+  .st-qm-items {
+    padding-left: 12px;
+  }
+}

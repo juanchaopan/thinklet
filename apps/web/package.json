@@ -14,7 +14,7 @@
     "components": "node scripts/build-components.ts",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json && tsc --noEmit -p tsconfig.components.json && tsc --noEmit -p scripts/tsconfig.json && tsc --noEmit -p tsconfig.config.json",
     "test:unit": "vitest run --config scripts/vitest.config.ts",
-    "test:component": "ng test --watch=false --coverage",
+    "test:component": "pnpm run components && ng test --watch=false --coverage",
     "vercel-config": "node scripts/write-vercel-config.ts"
   },
   "dependencies": {

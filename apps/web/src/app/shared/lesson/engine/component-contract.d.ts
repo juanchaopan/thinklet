@@ -1,9 +1,15 @@
 // The contract between the lesson engine and the lesson components. The
 // components are plain scripts the registry puts on the page (each source
 // file compiled by tsconfig.components.json to one .js file), so they reach
-// the registry through the global `LessonComponents` rather than an import,
-// and these declarations are global: the app, its tests and the components
-// all type-check against them.
+// what they stand on through globals rather than imports, and these
+// declarations are global: the app, its tests and the components all
+// type-check against them.
+//
+// What a component's script touches when it loads and runs is the runtime:
+// the global `LessonComponents` it registers with, the class it draws on
+// and a few helpers. The runtime is itself a classic script, the `runtime`
+// component (components/base/runtime), the one place that sets the global;
+// the engine's registry stands on it and adds the loading and the checks.
 
 /** How far a download is: a fraction from 0 to 1, or null when unknown, and what it is. */
 type LessonProgress = (fraction: number | null, text: string) => void;
@@ -23,12 +29,15 @@ interface LessonComponentEvent {
 /** What the stage offers a component it creates. */
 type LessonComponentEnvironment = Readonly<Record<string, unknown>>;
 
-/** A component drawn on the stage. */
-interface LessonComponentInstance {
-  /** Runs an interface command, such as `point.spotlight`; one that takes time returns a promise. */
-  call(name: string, value?: unknown, context?: unknown, extra?: unknown): unknown;
+/**
+ * The ground a drawn component's class stands on: events, and a state, a
+ * stop and a fit that do nothing until the component says otherwise.
+ */
+interface LessonComponentBase {
   /** Listens to the component's interface events. */
   on(listener: (event: LessonComponentEvent) => void): void;
+  /** Sends an event to every listener. */
+  emit(event: LessonComponentEvent): void;
   /** What it shows now. */
   getState(): unknown;
   /** Sets it straight to a state getState gave. */
@@ -42,10 +51,10 @@ interface LessonComponentInstance {
   fit(view: LessonSize | null): LessonSize | null;
 }
 
-/** The ground a drawn component's class stands on: events and a state that does nothing. */
-interface LessonComponentBase extends Omit<LessonComponentInstance, 'call'> {
-  /** Sends an event to every listener. */
-  emit(event: LessonComponentEvent): void;
+/** A component drawn on the stage. */
+interface LessonComponentInstance extends Omit<LessonComponentBase, 'emit'> {
+  /** Runs an interface command, such as `point.spotlight`; one that takes time returns a promise. */
+  call(name: string, value?: unknown, context?: unknown, extra?: unknown): unknown;
 }
 
 /** What a component registers under its name. */
@@ -82,8 +91,8 @@ interface LessonComponentUtilities {
   loadFontFamily(family: string, progress: LessonProgress): Promise<void>;
 }
 
-/** The component registry the engine loads components through. */
-interface LessonComponentRegistry {
+/** What a component's script stands on: where it registers, the class it draws on, the shared helpers. */
+interface LessonRuntime {
   /** The class a drawn component extends. */
   readonly Base: new () => LessonComponentBase;
   readonly util: LessonComponentUtilities;
@@ -93,6 +102,10 @@ interface LessonComponentRegistry {
   get(name: string): LessonComponentDefinition | null;
   /** The names of the registered components. */
   names(): string[];
+}
+
+/** The component registry the engine loads components through: the runtime, with loading. */
+interface LessonComponentRegistry extends LessonRuntime {
   /** The components a loaded component needs. */
   needsOf(name: string): readonly string[];
   /** The category a loaded component stands in, or null. */
@@ -107,5 +120,8 @@ interface LessonComponentRegistry {
   preload(names: readonly string[], progress?: LessonProgress): Promise<void>;
 }
 
-/** The page's component registry, set by the engine before any component loads. */
-declare var LessonComponents: LessonComponentRegistry;
+/** The page's runtime, set by the runtime component's script before any other component runs. */
+declare var LessonComponents: LessonRuntime;
+
+/** Makes a runtime of its own, apart from the page's: a registry kept apart, as a test bench keeps one. */
+declare var LessonRuntime: new () => LessonRuntime;
