@@ -17,6 +17,8 @@
   /* The face of a sheet or a tile, warmer at the foot, and the faint rim round its edge. */
   --tl-paper-face: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
   --tl-paper-rim: inset 0 0 0 1px color-mix(in srgb, var(--th-edge) 12%, transparent);
+  /* The underside of card stock, seen in a folded corner and on the cover over what is hidden. */
+  --tl-stock-under: color-mix(in srgb, var(--th-light-warm) 30%, var(--th-paper-back));
   --tl-ink: var(--th-ink);
   --tl-ink-soft: var(--th-ink-soft);
   --tl-glow: var(--th-accent);
@@ -93,9 +95,90 @@
     0 22px 40px -14px var(--tl-paper-shadow);
 }
 
+/* A folded bottom-right corner, its underside showing: the sheet is a real card. */
+.tl-fold::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: var(--tl-fold, 22px);
+  height: var(--tl-fold, 22px);
+  border-radius: 0 0 7px 0;
+  pointer-events: none;
+  background: linear-gradient(
+    315deg,
+    transparent 50%,
+    var(--tl-stock-under) 50%,
+    var(--tl-paper-b) 72%,
+    color-mix(in srgb, var(--th-light-warm) 25%, var(--tl-paper-a)) 100%
+  );
+  box-shadow: -2px -2px 5px -2px color-mix(in srgb, var(--tl-shade) 30%, transparent);
+}
+
 /* What the workflow spotlights stands out: the rest dims. */
 .tl-dim {
   opacity: 0.32;
+}
+
+/* What is hidden lies under a cover with a dashed question box: missing by shape, not only by
+   colour. A tool sets the cover's face (--tl-cover-face) and the question box's ink (--tl-q). */
+.tl-hidden {
+  position: relative;
+}
+
+.tl-hidden > :not(.tl-cover) {
+  visibility: hidden;
+}
+
+.tl-cover {
+  position: absolute;
+  inset: -3px -6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding-left: 6px;
+  border-radius: 4px;
+  background: var(
+    --tl-cover-face,
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--th-paper-b) 90%, var(--th-wood-b)),
+      var(--tl-stock-under)
+    )
+  );
+  box-shadow: var(
+    --tl-cover-edge,
+    inset 0 1px 0 var(--tl-sheen),
+    0 3px 6px -2px color-mix(in srgb, var(--tl-shade) 35%, transparent)
+  );
+  transform: var(--tl-cover-tilt, rotate(-0.6deg));
+  transition:
+    transform 0.45s cubic-bezier(0.3, 0.8, 0.3, 1),
+    opacity 0.45s;
+}
+
+.tl-cover.tl-off {
+  transform: translateX(40%) rotate(4deg);
+  opacity: 0;
+}
+
+.tl-q {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.2em;
+  height: 1.2em;
+  padding: 0 0.3em;
+  border: 1.5px dashed var(--tl-q, var(--tl-ink-soft));
+  border-radius: 5px;
+  font: italic 600 18px/1 var(--tl-serif);
+  color: var(--tl-q, var(--tl-ink-soft));
+}
+
+/* What a cover lifted off, or a blank filled, inks in. */
+.tl-inked {
+  animation: tl-inked 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
 /* A seal on a corner: an accent disc with a tick, or a disc in the wrong colour with a cross. */
@@ -231,6 +314,19 @@
   }
   to {
     clip-path: inset(-30% -20% -30% -10%);
+  }
+}
+
+@keyframes tl-inked {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: scale(1.12);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
   }
 }
 

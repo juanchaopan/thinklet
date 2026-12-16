@@ -19,6 +19,44 @@ type TeachCommand = (value: unknown, hurry: boolean, right: unknown) => unknown;
 /** A tool's call: the command named, with its value, its context ({hurry}) and its extra. */
 type TeachCall = (name: string, value?: unknown, context?: unknown, right?: unknown) => unknown;
 
+/** A grace note before a note: its pitch, and whether it is crushed in (an acciaccatura) rather than leaned on. */
+interface TeachGrace {
+  readonly midi: number;
+  readonly crushed: boolean;
+}
+
+/**
+ * A note of a stave: its onset and length in whole notes, what the score
+ * library drew of it, its pitches (the key signature and the bar's
+ * accidentals applied), the steps above and below its first pitch in the
+ * key, its grace notes, and its ornament (a trill, a turn, a mordent) by
+ * the library's name, or none.
+ */
+interface TeachNote {
+  readonly at: number;
+  readonly length: number;
+  readonly shapes: readonly Element[];
+  readonly midis: readonly number[];
+  readonly up: number;
+  readonly down: number;
+  readonly graces: readonly TeachGrace[];
+  readonly ornament: string | null;
+}
+
+/**
+ * A short stave drawn into a holder: its drawing, how far right anything
+ * but the bare stave lines reaches, its top and height in the drawing's
+ * units (for the viewBox the tool sets), and its notes in order (none for
+ * a stave of signs).
+ */
+interface TeachStaff {
+  readonly svg: SVGSVGElement;
+  readonly right: number;
+  readonly top: number;
+  readonly height: number;
+  readonly notes: readonly TeachNote[];
+}
+
 /** The look and the parts the teach tools are built from. */
 interface TeachPaperLook {
   /** Makes a host one of the teach tools: the look's aliases, and the press sound. */
@@ -44,6 +82,15 @@ interface TeachPaperLook {
   readonly drawing: (into: Element, markup: string, viewBox: string) => void;
   /** Writes words into an element after what it holds, each ♯ ♭ ♮ 𝄪 𝄫 drawn as the score library draws it. */
   readonly write: (into: Element, words: string) => void;
+  /**
+   * Draws ABC (header lines and music, with a default note length) on a
+   * short stave into a holder, measured off the screen first; with signs,
+   * only its accidentals, no note heads and nothing to sound. None when the
+   * library draws nothing.
+   */
+  readonly staff: (holder: HTMLElement, abc: string, signs?: boolean) => TeachStaff | null;
+  /** Lays a cover with a dashed question box over what an element shows, or lifts it off, what was under it inking in when animated. */
+  readonly cover: (on: HTMLElement, hidden: boolean, animated: boolean) => void;
   /** Whether the system asks for reduced motion. */
   readonly still: () => boolean;
   /** Draws a state at once: nothing glides or draws itself until two frames later, and what came in drawing itself stays as it is. */

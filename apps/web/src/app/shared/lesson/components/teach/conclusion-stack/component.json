@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "stage-glass"],
+  "implements": ["conclude", "point", "mask", "positions"],
+  "scripts": ["conclusion-stack.js"],
+  "styles": ["conclusion-stack.css"]
+}

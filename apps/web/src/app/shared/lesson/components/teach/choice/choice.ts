@@ -20,12 +20,13 @@
 // evenly under the score and is not changed by a view.
 //
 // An option's part is words ({text}), a term in italic ({term}) or a short
-// stave ({abc}); with `signs` only the accidentals of the stave's notes are
-// drawn, each at its note's line or space, with no note heads and no
-// ledger lines, and nothing sounds: a key signature written sign by sign,
-// so a wrongly placed one shows as an exam paper shows it. In a lecture an
-// option with notes sounds them on the piano when the child ticks it; in a
-// practice nothing sounds, so the sound gives nothing away.
+// stave ({abc}, drawn by the teach paper); with `signs` only the
+// accidentals of the stave's notes are drawn, each at its note's line or
+// space, with no note heads and no ledger lines, and nothing sounds: a key
+// signature written sign by sign, so a wrongly placed one shows as an exam
+// paper shows it. In a lecture an option with notes sounds them on the
+// piano when the child ticks it; in a practice nothing sounds, so the sound
+// gives nothing away.
 //
 // A box turns tick, then cross, then empty, one tap each, so a cross is
 // reached through a tick: in a lecture, which judges each answer as it
@@ -56,9 +57,6 @@
 {
   type Mark = 'tick' | 'cross';
   type Timer = ReturnType<typeof setTimeout>;
-  type Tune = ReturnType<typeof ABCJS.renderAbc>[number];
-  type VoiceItem = import('abcjs').VoiceItem;
-  type Signs = Partial<Record<string, string>>;
 
   interface Part {
     readonly words: string;
@@ -82,22 +80,6 @@
     readonly boxes: number;
     readonly labels: Readonly<Record<string, string>>;
     readonly tempo: number;
-  }
-
-  /** A note of a stave: its onset and length in whole notes, what is drawn of it, and its pitches. */
-  interface Note {
-    readonly at: number;
-    readonly length: number;
-    readonly shapes: readonly Element[];
-    readonly midis: readonly number[];
-  }
-
-  interface Staff {
-    readonly svg: SVGSVGElement;
-    readonly width: number;
-    readonly top: number;
-    readonly height: number;
-    readonly notes: readonly Note[];
   }
 
   interface ChoiceState {
@@ -143,31 +125,20 @@
   const DRAG_PX = 6;
   const STAFF_SCALE = 0.8;
   const STAFF_LEAST = 0.7;
+  /** The room kept right of the last thing drawn on a stave. */
+  const STAFF_END = 14;
   const SETTLE_MS = 900;
   const STRIKE_MS = 600;
   const DEMO_MS = 500;
   const SINK_MS = 180;
   const ERASE_MS = 200;
   const TEMPO = 96;
-  const LETTERS = 'CDEFGAB';
-  const STEPS: Readonly<Record<string, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-  const SHIFTS: Readonly<Record<string, number>> = {
-    sharp: 1,
-    flat: -1,
-    natural: 0,
-    dblsharp: 2,
-    dblflat: -2,
-  };
   /** The child's marks, drawn like a pen stroke inside a 36-unit box. */
   const INK: Readonly<Record<Mark, readonly string[]>> = {
     tick: ['M7.5 19.5C10 21.2 12.3 23.8 14.2 27C18.2 18.6 23 12.2 30 6.2'],
     cross: ['M9.5 9.2C15 14.8 20.6 20.8 26.8 27', 'M27 9C21 14.8 15.2 20.8 9.2 27.2'],
   };
   const MARK_WORDS: Readonly<Record<Mark, string>> = { tick: '打勾', cross: '打叉' };
-  /** What a stave of signs leaves out: the notes and their ledger lines. */
-  const NOT_SIGNS = '.abcjs-notehead, .abcjs-ledger, .abcjs-stem, .abcjs-flag';
-  const STAVE_LINES = / abcjs-staff | abcjs-top-line /;
-  const OFF_SCREEN = 'position: absolute; left: -9999px; top: 0; width: 700px; visibility: hidden';
 
   const util = LessonComponents.util;
   const { element, text, record, words: wordsOf } = TeachPaper;
@@ -217,133 +188,8 @@
   const said = (parts: readonly Part[], joiner: string): string =>
     parts.map((part) => (part.abc === null ? part.words : '♪')).join(joiner);
 
-  /** A part's ABC as a whole tune: its header lines with a default length, K: last, then the music. */
-  const tuneOf = (abc: string): string => {
-    const head: string[] = [];
-    const body: string[] = [];
-    let key = 'K:C';
-    for (const line of abc.split('\n')) {
-      if (line.startsWith('K:')) key = line;
-      else if (/^[A-Za-z]:/.test(line)) head.push(line);
-      else body.push(line);
-    }
-    if (!head.some((line) => line.startsWith('L:'))) head.push('L:1/4');
-    return ['X:1', ...head, key, ...body].join('\n');
-  };
-
-  /** The accidentals a tune's key signature gives each letter. */
-  const keyOf = (tune: Tune): Signs => {
-    const key: Signs = {};
-    try {
-      for (const sign of util.list<unknown>(tune.getKeySignature().accidentals)) {
-        const { note, acc } = record(sign);
-        key[text(note).toUpperCase()] = text(acc);
-      }
-    } catch {
-      // A tune without a key signature leaves every letter as it is.
-    }
-    return key;
-  };
-
-  /** A pitch as a MIDI number, the bar's accidentals and the key signature applied; an accidental is kept for the bar. */
-  const midiOf = (
-    pitch: { pitch: number; accidental?: string },
-    bar: Signs,
-    key: Readonly<Signs>,
-  ): number => {
-    const letter = LETTERS.charAt(((pitch.pitch % 7) + 7) % 7);
-    const slot = `${letter}${pitch.pitch}`;
-    if (pitch.accidental !== undefined) bar[slot] = pitch.accidental;
-    const accidental = pitch.accidental ?? bar[slot] ?? key[letter] ?? '';
-    const octave = 60 + 12 * Math.floor(pitch.pitch / 7);
-    return octave + (STEPS[letter] ?? 0) + (SHIFTS[accidental] ?? 0);
-  };
-
-  /** What the library drew of a note, to light while it sounds. */
-  const shapesOf = (item: unknown): Element[] => {
-    const drawn = record(record(item)['abselem'])['elemset'];
-    return util.list(drawn).filter((shape): shape is Element => shape instanceof Element);
-  };
-
-  /** The notes of one line of a tune, each with its onset after `from`; returns where the line ends. */
-  const lineNotes = (
-    items: readonly VoiceItem[],
-    from: number,
-    key: Readonly<Signs>,
-    into: Note[],
-  ): number => {
-    let at = from;
-    let bar: Signs = {};
-    for (const item of items) {
-      if (item.el_type === 'bar') bar = {};
-      if (item.el_type !== 'note') continue;
-      const pitches = item.rest === undefined ? (item.pitches ?? []) : [];
-      if (pitches.length > 0) {
-        const midis = pitches.map((pitch) => midiOf(pitch, bar, key));
-        into.push({ at, length: item.duration, shapes: shapesOf(item), midis });
-      }
-      at += item.duration;
-    }
-    return at;
-  };
-
-  /** A tune's notes in order, with their onsets and pitches. */
-  const notesOf = (tune: Tune | undefined): Note[] => {
-    if (tune === undefined) return [];
-    const key = keyOf(tune);
-    const notes: Note[] = [];
-    let at = 0;
-    for (const line of tune.lines) {
-      at = lineNotes(line.staff?.at(0)?.voices?.at(0) ?? [], at, key, notes);
-    }
-    return notes;
-  };
-
-  /** How far right anything but the bare stave lines is drawn. */
-  const rightOf = (svg: SVGSVGElement): number => {
-    let right = 0;
-    for (const shape of svg.querySelectorAll<SVGGraphicsElement>('path, text')) {
-      const parent = shape.parentElement?.getAttribute('class') ?? '';
-      if (STAVE_LINES.test(` ${shape.getAttribute('class') ?? ''} ${parent} `)) continue;
-      const box = shape.getBBox();
-      if (box.width > 0 || box.height > 0) right = Math.max(right, box.x + box.width);
-    }
-    return right;
-  };
-
-  /**
-   * Draws a part's ABC on a short stave cropped to what is drawn on it
-   * (clef, key signature, notes; not the bare stave lines), off the screen
-   * where it can be measured, then into the holder.
-   */
-  const drawStaff = (holder: HTMLElement, abc: string, signs: boolean): Staff | null => {
-    const box = element('div');
-    box.style.cssText = OFF_SCREEN;
-    document.body.append(box);
-    const tunes = ABCJS.renderAbc(box, tuneOf(abc), {
-      add_classes: true,
-      staffwidth: 560,
-      paddingleft: 0,
-      paddingright: 0,
-      paddingtop: 0,
-      paddingbottom: 0,
-    });
-    const svg = box.querySelector('svg');
-    if (svg === null) {
-      box.remove();
-      return null;
-    }
-    if (signs) for (const note of svg.querySelectorAll(NOT_SIGNS)) note.remove();
-    const all = svg.getBBox();
-    const width = Math.ceil(rightOf(svg) + 14);
-    const top = Math.floor(all.y - 4);
-    const height = Math.ceil(all.height + 8);
-    for (const name of ['width', 'height', 'style']) svg.removeAttribute(name);
-    svg.setAttribute('aria-hidden', 'true');
-    holder.append(svg);
-    box.remove();
-    return { svg, width, top, height, notes: signs ? [] : notesOf(tunes.at(0)) };
-  };
+  /** A stave's length with the room kept after its last sign. */
+  const staffWidth = (staff: TeachStaff): number => Math.ceil(staff.right + STAFF_END);
 
   /** A tick or a cross as a pen draws it, stroke by stroke when it moves. */
   const inkOf = (mark: Mark, moving: boolean): SVGSVGElement => {
@@ -369,7 +215,7 @@
     private readonly grid = element('div', 'tl-ch-opts');
     private readonly strip = element('div', 'tl-ch-strip');
     private readonly layer = element('div', 'tl-layer');
-    private readonly staves = new Map<string, Staff[]>();
+    private readonly staves = new Map<string, TeachStaff[]>();
     private readonly looks = new Map<string, Look>();
     private readonly settling = new Map<number, Timer>();
     private targets: HTMLElement[] = [];
@@ -620,7 +466,7 @@
       tile.dataset['key'] = option.id;
       tile.setAttribute('role', this.input.pick > 1 ? 'checkbox' : 'radio');
       const body = element('div', 'tl-ch-body');
-      const staves: Staff[] = [];
+      const staves: TeachStaff[] = [];
       for (const part of option.parts) {
         if (part.abc === null) {
           const words = element('span', part.term ? 'tl-ch-term' : 'tl-ch-text');
@@ -630,7 +476,7 @@
         }
         const holder = element('span', part.signs ? 'tl-ch-staff tl-ch-signs' : 'tl-ch-staff');
         body.append(holder);
-        const staff = drawStaff(holder, part.abc, part.signs);
+        const staff = TeachPaper.staff(holder, part.abc, part.signs);
         if (staff !== null) staves.push(staff);
       }
       const strike = element('span', 'tl-ch-strike');
@@ -645,7 +491,7 @@
     private evenStaves(): void {
       const all = [...this.staves.values()].flat();
       this.host.classList.toggle('tl-ch-tall', all.length > 0);
-      const width = Math.max(0, ...all.map((staff) => staff.width));
+      const width = Math.max(0, ...all.map(staffWidth));
       for (const staff of all) {
         staff.svg.setAttribute('viewBox', `0 ${staff.top} ${width} ${staff.height}`);
         staff.svg.style.width = `${(width * STAFF_SCALE).toFixed(1)}px`;
@@ -1058,7 +904,7 @@
       }
     }
 
-    private sing(note: Note, at: number, length: number): void {
+    private sing(note: TeachNote, at: number, length: number): void {
       for (const midi of note.midis) this.voices.push(Piano.play(midi, at, length, 0.6));
       const light = (on: boolean) => {
         for (const shape of note.shapes) shape.classList.toggle('tl-ch-sounding', on);

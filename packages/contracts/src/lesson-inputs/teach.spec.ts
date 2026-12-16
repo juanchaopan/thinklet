@@ -4,10 +4,13 @@ import { LESSON_INPUTS, lessonInputsSchema } from './index.js';
 import { noInputsSchema } from './stage.js';
 import {
   choiceInputsSchema,
+  conclusionStackInputsSchema,
+  factCardInputsSchema,
   fillInputsSchema,
   questionTextInputsSchema,
   statementInputsSchema,
   TEACH_INPUTS,
+  wordCardInputsSchema,
 } from './teach.js';
 
 /** Whether a schema accepts a value. */
@@ -19,12 +22,16 @@ describe('the teach tools’ inputs', () => {
   it('names every teach tool of the catalog', () => {
     expect(Object.keys(TEACH_INPUTS).sort()).toEqual([
       'choice',
+      'conclusion-stack',
+      'fact-card',
       'fill',
       'question-text',
       'statement',
       'teach-paper',
+      'word-card',
     ]);
     expect(lessonInputsSchema('choice')).toBe(choiceInputsSchema);
+    expect(lessonInputsSchema('word-card')).toBe(wordCardInputsSchema);
     expect(LESSON_INPUTS['teach-paper']).toBe(noInputsSchema);
   });
 
@@ -129,5 +136,102 @@ describe('the teach tools’ inputs', () => {
       true,
     );
     expect(accepts(questionTextInputsSchema, { gloss: 'Name the key.' })).toBe(false);
+  });
+
+  it('takes conclusions by path, of words, signs, staves and glosses, built on others by key', () => {
+    const items = {
+      'parts.0.conclusions.unit': { parts: [{ text: '按八分音符数' }] },
+      'parts.0.conclusions.sum': {
+        parts: [{ abc: 'M:6/8\nx' }, { op: '=' }, { term: 'six-eight' }, { gloss: 'compound' }],
+        from: ['unit'],
+      },
+      'parts.0.conclusions.answer': { parts: [{ text: '对' }], from: ['sum'], final: true },
+    };
+    expect(accepts(conclusionStackInputsSchema, { items })).toBe(true);
+    expect(accepts(conclusionStackInputsSchema, { items: {} })).toBe(true);
+    expect(accepts(conclusionStackInputsSchema, { items: { a: { parts: [] } } })).toBe(false);
+    expect(accepts(conclusionStackInputsSchema, { items: { a: { parts: [{ op: '×' }] } } })).toBe(
+      false,
+    );
+    expect(accepts(conclusionStackInputsSchema, {})).toBe(false);
+  });
+
+  it('takes a deck of fact cards with words, staves and ranges, and the card and rows shown', () => {
+    const entries = {
+      horn: {
+        head: '圆号',
+        tag: '乐器',
+        rows: [
+          { field: 'family', label: '哪一族', text: '铜管组', note: '用嘴唇振动发声' },
+          { field: 'clef', label: '谱号', text: '高音谱号', abc: 'K:C clef=treble\nx' },
+          { field: 'range', label: '音域', range: ['B1', 'F5'] },
+        ],
+      },
+      turn: { head: '回音', rows: [{ field: 'sign', abc: 'L:1/4\n!turn!c' }] },
+    };
+    const words = { part: '这一段', sep: '：', fits: '够得着', low: '太低', high: '太高' };
+    expect(
+      accepts(factCardInputsSchema, {
+        entries,
+        entry: 'horn',
+        fields: ['family', 'range'],
+        tempo: 72,
+        playable: true,
+        compact: false,
+        caption: '一张说明卡',
+        words,
+      }),
+    ).toBe(true);
+    expect(accepts(factCardInputsSchema, { entries, entry: null, fields: null })).toBe(true);
+    expect(accepts(factCardInputsSchema, { entries, entry: 'tuba' })).toBe(false);
+    expect(
+      accepts(factCardInputsSchema, {
+        entries: { x: { head: 'x', rows: [{ field: 'a', range: ['H2', 'C4'] }] } },
+      }),
+    ).toBe(false);
+    expect(
+      accepts(factCardInputsSchema, { entries: { x: { head: 'x', rows: [{ field: 'a' }] } } }),
+    ).toBe(false);
+    expect(
+      accepts(factCardInputsSchema, {
+        entries: {
+          x: {
+            head: 'x',
+            rows: [
+              { field: 'a', text: '1' },
+              { field: 'a', text: '2' },
+            ],
+          },
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it('takes words cut into parts that join to them, and kin words cut as many times', () => {
+    const words = [
+      {
+        id: 'a',
+        tag: '(a)',
+        text: 'calando',
+        parts: [
+          { text: 'cal', from: 'calare', gloss: '降下' },
+          { text: 'ando', gloss: '渐渐' },
+        ],
+      },
+      { id: 'b', text: 'lent', kin: { parts: ['lento'], note: '少了词尾' } },
+    ];
+    expect(accepts(wordCardInputsSchema, { words })).toBe(true);
+    expect(accepts(wordCardInputsSchema, { words: [] })).toBe(false);
+    expect(accepts(wordCardInputsSchema, { words: [words[1], words[1]] })).toBe(false);
+    expect(
+      accepts(wordCardInputsSchema, {
+        words: [{ id: 'a', text: 'calando', parts: [{ text: 'cal' }, { text: 'and' }] }],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(wordCardInputsSchema, {
+        words: [{ id: 'b', text: 'lent', kin: { parts: ['len', 'to'] } }],
+      }),
+    ).toBe(false);
   });
 });

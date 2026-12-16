@@ -1,0 +1,472 @@
+/* The conclusion board: one of the lecture's controls, so it wears their
+   look (stage glass): one dark glass panel, its edge the board's boundary.
+   Conclusions are written on the glass in the glass's ink; step numbers and
+   the rings and lines that say what a conclusion is built on are in the
+   glass's violet light; the answer stands on the button's violet. The
+   conclusion being worked out is a blank: a dashed outline in the glass's
+   faint ink, its step number in a dashed ring, its words not shown. Every
+   colour is a theme constant, through the stage glass's --st-* aliases;
+   the teach paper's names are set to the glass's so its ripples, covers
+   and question boxes read on the glass. */
+
+.tl-cs {
+  --tl-ink: var(--st-text);
+  --tl-ink-soft: var(--st-soft);
+  --tl-glow: var(--st-glow);
+  --tl-glow-soft: color-mix(in srgb, var(--th-glass-accent) 30%, transparent);
+  --tl-cs-faint: color-mix(in srgb, var(--th-glass-ink) 42%, transparent);
+  --tl-cs-row: color-mix(in srgb, var(--th-light) 7%, transparent);
+  --tl-cs-sans:
+    'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif;
+  --tl-cover-face: var(--st-glass-hi);
+  --tl-cover-edge: inset 0 0 0 1px var(--st-edge);
+  --tl-cover-tilt: none;
+  --tl-q: var(--st-soft);
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  color: var(--tl-ink);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Nothing on it, no board: it takes no room, so a row that takes its height from the board closes. */
+.tl-cs[hidden] {
+  display: none;
+}
+
+/* The wrapper a flying copy travels in: it wears the board's look and lies over the box it is put
+   in, the board's own panel or the stage's flight layer, taking no touch. */
+.tl-cs.tl-cs-air {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+
+/* The height the board asks of a place that takes its height from it: a sideways wheel's; never
+   more than a place that has a height of its own. */
+.tl-cs-ask {
+  height: 92px;
+  max-height: 100%;
+  pointer-events: none;
+}
+
+/* Given a view: as long as its conclusions, the size set by the component, opening and growing
+   along its length. */
+.tl-cs.tl-cs-own {
+  transition:
+    height 0.52s var(--st-ease),
+    width 0.52s var(--st-ease);
+}
+
+.tl-cs-own .tl-cs-ask {
+  display: none;
+}
+
+/* The glass panel: the board's whole face and its visible edge. */
+.tl-cs-panel {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  pointer-events: none;
+}
+
+.tl-cs-x .tl-cs-panel {
+  border-radius: 20px;
+}
+
+.tl-cs-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  outline: none;
+  border-radius: 22px;
+}
+
+/* A wheel fades out before the panel's ends (a mask reads only alpha); a list shows every
+   conclusion whole. */
+.tl-cs-y:not(.tl-cs-list) .tl-cs-view {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--th-dark) 14%,
+    var(--th-dark) 86%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--th-dark) 14%,
+    var(--th-dark) 86%,
+    transparent 100%
+  );
+}
+
+.tl-cs-x:not(.tl-cs-list) .tl-cs-view {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    var(--th-dark) 12%,
+    var(--th-dark) 88%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    var(--th-dark) 12%,
+    var(--th-dark) 88%,
+    transparent 100%
+  );
+}
+
+.tl-cs-view.tl-cs-grab {
+  cursor: grabbing;
+}
+
+.tl-cs-view:focus-visible {
+  outline: 2px solid var(--tl-glow);
+  outline-offset: -3px;
+}
+
+/* The lines from the conclusions an answer is built on to the rings on its edge; under the
+   conclusions, so a line ends at a ring's rim. */
+.tl-cs-links {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tl-cs-links path {
+  fill: none;
+  stroke: var(--tl-glow);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* A conclusion: written on the glass, no card of its own; the one in focus sits on a faint lighter
+   row. */
+.tl-cs-slip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 11px 14px 12px 10px;
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  cursor: pointer;
+  color: var(--tl-ink);
+  background: transparent;
+  transition:
+    background-color 0.3s,
+    box-shadow 0.3s,
+    color 0.3s;
+}
+
+.tl-cs-practice .tl-cs-slip {
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .tl-cs:not(.tl-cs-practice) .tl-cs-slip:not(.tl-cs-pending):hover {
+    background-color: var(--tl-cs-row);
+  }
+}
+
+.tl-cs-slip.tl-cs-focus {
+  background-color: var(--tl-cs-row);
+  box-shadow: inset 0 0 0 1px var(--st-edge);
+}
+
+/* The conclusion that answers the question: on the button's violet, sealed with ∴. */
+.tl-cs-slip.tl-cs-final {
+  background: radial-gradient(circle at 26% 20%, var(--st-btn-hi), var(--st-btn) 70%);
+  box-shadow:
+    0 12px 24px -12px var(--st-btn),
+    inset 0 0 0 1px color-mix(in srgb, var(--th-light) 18%, transparent);
+}
+
+/* The blank of the conclusion being worked out: no face, a dashed outline drawn inside the slip so
+   it is the slip's size; its number in a dashed ring, the answer's seal a dashed diamond; its words
+   and rings kept in place but not shown. */
+.tl-cs-slip.tl-cs-pending,
+.tl-cs-slip.tl-cs-pending.tl-cs-focus,
+.tl-cs-slip.tl-cs-pending.tl-cs-final {
+  cursor: default;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tl-cs-slip.tl-cs-pending::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px dashed var(--tl-cs-faint);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.tl-cs-pending .tl-cs-body,
+.tl-cs-pending .tl-cs-refs {
+  visibility: hidden;
+}
+
+.tl-cs-pending .tl-cs-num {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--tl-cs-faint);
+  color: var(--tl-ink-soft);
+}
+
+.tl-cs-pending .tl-cs-seal {
+  color: var(--tl-ink-soft);
+}
+
+.tl-cs-pending .tl-cs-seal::before {
+  background: transparent;
+  border: 1.5px dashed var(--tl-cs-faint);
+  box-shadow: none;
+}
+
+/* A conclusion flying in: the slip waits unseen in its place while a lifted copy on its own glass
+   crosses the screen to it. */
+.tl-cs-slip.tl-cs-landing {
+  visibility: hidden !important;
+}
+
+.tl-cs-slip.tl-cs-flyer {
+  z-index: 9;
+  transition: none;
+  pointer-events: none;
+  background: var(--st-glass);
+  box-shadow:
+    0 0 0 1.5px var(--tl-glow-soft),
+    0 0 28px -6px var(--tl-glow-soft),
+    0 18px 32px -14px var(--st-glass);
+}
+
+.tl-cs-slip.tl-cs-flyer.tl-cs-final {
+  background: radial-gradient(circle at 26% 20%, var(--st-btn-hi), var(--st-btn) 70%);
+}
+
+.tl-cs-flyer .tl-cs-seal {
+  visibility: hidden;
+}
+
+/* A step number in a ring of violet light; its face is the glass, so a line ends at its rim. */
+.tl-cs-num,
+.tl-cs-ref {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--st-glass);
+  border: 1.5px solid var(--tl-glow);
+  font-family: var(--tl-cs-sans);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--st-tint);
+}
+
+.tl-cs-num {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+
+.tl-cs-seal {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: var(--st-btn);
+  font: 700 24px/1 var(--tl-serif);
+}
+
+.tl-cs-seal::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  transform: rotate(45deg);
+  background: var(--tl-ink);
+  box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--th-dark) 40%, transparent);
+}
+
+.tl-cs-seal span {
+  position: relative;
+  margin-top: -3px;
+}
+
+/* The steps a conclusion is built on, as rings on its top edge, big enough to read. */
+.tl-cs-refs {
+  position: absolute;
+  top: -12px;
+  left: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.tl-cs-ref {
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+}
+
+.tl-cs-body {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 9px;
+  font: 500 21px/1.25 var(--tl-serif);
+}
+
+.tl-cs-x .tl-cs-body {
+  gap: 2px 8px;
+  font-size: 18px;
+}
+
+.tl-cs-x .tl-cs-slip {
+  min-height: 50px;
+  padding: 9px 12px 10px 9px;
+  column-gap: 10px;
+}
+
+.tl-cs-x .tl-cs-num {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+
+.tl-cs-x .tl-cs-ref {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+
+.tl-cs-x .tl-cs-refs {
+  top: -10px;
+}
+
+/* Chinese words in the glass's sans, a little smaller beside the serif. */
+.tl-cs-zh {
+  font-family: var(--tl-cs-sans);
+  font-weight: 500;
+  font-size: 0.84em;
+}
+
+.tl-cs-gloss {
+  flex-basis: 100%;
+  margin-top: -1px;
+  font: italic 500 0.74em/1.2 var(--tl-serif);
+  color: var(--tl-ink-soft);
+}
+
+.tl-cs-term {
+  font-style: italic;
+  font-weight: 600;
+}
+
+.tl-cs-op {
+  display: inline-flex;
+  color: var(--tl-ink-soft);
+}
+
+.tl-cs-final .tl-cs-op {
+  color: var(--tl-ink);
+}
+
+.tl-cs-op svg {
+  width: 0.9em;
+  height: 0.9em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A short stave in the glass's ink, cropped to what is drawn on it; its lines stop at the crop. */
+.tl-cs-staff {
+  max-width: 100%;
+  line-height: 0;
+  color: var(--tl-ink);
+}
+
+.tl-cs-staff svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+
+.tl-cs-staff svg path,
+.tl-cs-staff svg text {
+  fill: currentColor;
+}
+
+.tl-cs-staff svg [stroke]:not([stroke='none']) {
+  stroke: currentColor;
+}
+
+/* A lit conclusion: a ring of violet light, its words tinted. */
+.tl-cs-slip.tl-lit {
+  color: var(--st-tint);
+  box-shadow:
+    inset 0 0 0 1.5px var(--tl-glow),
+    0 0 20px -6px var(--tl-glow-soft);
+}
+
+.tl-cs-slip.tl-lit .tl-cs-staff,
+.tl-cs-slip.tl-lit .tl-cs-op {
+  color: var(--st-tint);
+}
+
+.tl-cs-slip.tl-cs-final.tl-lit {
+  color: var(--tl-ink);
+  box-shadow:
+    0 0 0 2px var(--tl-glow),
+    0 0 22px -4px var(--tl-glow-soft);
+}
+
+.tl-cs-slip.tl-down {
+  background-color: var(--tl-glow-soft);
+}
+
+/* A hidden conclusion's cover is a lighter pane of the glass. */
+.tl-cs .tl-cover {
+  border-radius: 8px;
+}
+
+/* The layer over the board for the ripples of taps, and for a flight with no stage flight layer. */
+.tl-cs-over {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}

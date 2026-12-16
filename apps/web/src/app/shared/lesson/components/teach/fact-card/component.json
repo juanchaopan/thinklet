@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "stage-glass", "piano"],
+  "implements": ["point", "mask", "claim"],
+  "scripts": ["fact-card.js"],
+  "styles": ["fact-card.css"]
+}
