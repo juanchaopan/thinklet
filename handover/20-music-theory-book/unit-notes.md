@@ -174,3 +174,45 @@ Paths of the web lesson code are under `apps/web/src/app/shared/lesson/` unless 
 ## Design e14153d
 
 - The contents API gives each practice `submitted`: true when the child handed in at least one part, blank ones included.
+
+## Unit 13 — `scale-ladder` and `contour` (`e6d6224`)
+
+### `scale-ladder` (`apps/web/src/app/shared/lesson/components/music/scale-ladder/`)
+- **Needs**: `teach-paper`, `stage-glass`, `piano`.
+- **Interfaces**: `point`, `count`, `mask`, `set`, `play`, `chord`.
+- **Inputs** (`scaleLadderInputsSchema` in `packages/contracts/src/lesson-inputs/music.ts`):
+  - `tonic` (required pitch letter + optional ASCII/Unicode accidental, e.g. `'Eb'`, `'F#'`, `'G♯'`, `'B♭'`)
+  - `scale` (`'major' | 'natural minor' | 'harmonic minor' | 'melodic minor'`, default `'major'`)
+  - `from`, `to` (positive integer degrees, default `1..8`, `from <= to`)
+  - `chords` (optional array of positive integer root degrees standing as triad columns in place of technical names)
+  - `words` (optional `{ root?, third?, fifth? }` role labels for voiced chords)
+  - `mask` (optional `{ name?, numeral?, technical? }`, each `'all'` or array of positive integer degrees)
+  - `playable`, `compact`, `caption` (optional)
+- **Commands**:
+  - `point.highlight` (`number[]`), `point.spotlight` (`number[] | null`), `point.label` (`Record<string, string>`), `point.steps` (`boolean`), `point.clear` (keeps `key`, `masked`, `stood`)
+  - `count.run` (`{ from, to }`)
+  - `mask.hide` / `mask.reveal` (`{ name?, numeral?, technical? }`)
+  - `set.key` (`{ tonic?, scale? }`)
+  - `play.run` (`{ direction?: 'up' | 'down' | 'updown' }`), `play.stop`
+  - `chord.stand` (`number[]`), `chord.match` (`number[] | { at, chords? } | null`), `chord.bass` (`{ chord, at } | null`), `chord.play` (`number[]`)
+- **Events**: `point.tap` with `{ name: 'point.tap', item: degree }` (lectures only; silent and non-interactive in practice).
+- **State**: `{ key, masked, hl, spot, labels, steps, count, stood, match, bass }`.
+- **CSS prefix & notes**: Prefix `.tl-sl-*` (tokens `--tl-sl-*` derived strictly from `--th-*` / `--tl-*`). Reuses `TeachPaper.write`, `.tl-ripple`, and `StageGlass.slide(win, frame, 'y', false)`.
+
+### `contour` (`apps/web/src/app/shared/lesson/components/music/contour/`)
+- **Needs**: `teach-paper`, `piano`.
+- **Interfaces**: `point`, `trace`, `play`.
+- **Registration**: `fluid: true` (`fit(view)` adjusts row height down to `MIN_ROW_PX = 18`).
+- **Inputs** (`contourInputsSchema` in `packages/contracts/src/lesson-inputs/music.ts`):
+  - `notes` (required non-empty array of `{ pitch, len }`, `len > 0` in crotchets)
+  - `main` (optional reference pitch; defaults to first note)
+  - `shapes` (optional `Record<string, { name, steps: [step, len][] }>`)
+  - `grid` (optional positive crotchet interval for dotted vertical ticks)
+  - `tempo` (optional positive seconds per crotchet, default `0.9`)
+- **Commands**: `point.highlight` (`number[]`), `point.label` (`Record<string, string>`, `'line'` names the reference row), `point.clear`, `trace.draw`, `trace.ghost` (`string | null`), `play.run`, `play.stop`.
+- **Events**: `point.tap` with `{ name: 'point.tap', item: index }` (lectures only; silent in practice).
+- **State**: `{ drawn, ghost, lit, labels }`.
+- **CSS prefix**: `.tl-ct-*`.
+
+### Gotcha for `run-component-specs.sh` on Windows
+- Avoid brace globs like `{a,b}` when calling `run-component-specs.sh` via Git Bash — MSYS2 expands braces into multiple positional args and shifts `$2` (`update=true`). Pass one component spec glob per invocation.
