@@ -50,7 +50,7 @@ const GLASS_COLOURS = {
   'wood-ink': '#3f260c',
 } as const;
 
-/** The paper, ivory and ink the teach tools are made of, in colours written for the tests. */
+/** The paper, ivory, ink and printed music the teach tools are made of, in colours written for the tests. */
 const PAPER_COLOURS = {
   'paper-back': '#dcc8a6',
   ivory: '#fffdf8',
@@ -58,6 +58,10 @@ const PAPER_COLOURS = {
   wrong: '#c8452f',
   'wood-a': '#e9c98f',
   ebony: '#2a211a',
+  'sheet-a': '#fbf8f1',
+  'sheet-b': '#f1ebdf',
+  'ink-strong': '#160f1c',
+  staff: '#8d8292',
 } as const;
 
 /** The test theme with the glass and paper colours, so a control reads as it does on a lesson's stage. */

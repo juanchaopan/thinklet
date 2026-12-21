@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "piano"],
+  "implements": ["point", "count", "play", "positions"],
+  "scripts": ["score.js"],
+  "styles": ["score.css"]
+}

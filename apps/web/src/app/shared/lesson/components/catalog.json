@@ -23,6 +23,6 @@
     "fact-card",
     "word-card"
   ],
-  "music": ["piano"],
+  "music": ["piano", "score", "keyboard"],
   "base": ["runtime", "demo-kit", "sound", "abcjs", "font-cormorant-garamond", "font-caveat"]
 }
