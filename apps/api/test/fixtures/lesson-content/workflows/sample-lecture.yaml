@@ -1,0 +1,158 @@
+summary: 测试用的讲题流程：先读乐谱并听旁白，再做一道小互动并总结。
+grades:
+  from: grade-4
+  to: grade-8
+params:
+  title:
+    type: text
+    required: true
+    note: 讲题标题，也是所在单元的名称
+  prompt:
+    type: text
+    required: true
+    note: 题干说明
+  narration:
+    type: folder
+    required: true
+    note: 旁白录音文件夹
+  score:
+    type: abc
+    required: true
+    note: 讲题用的简短 ABC 乐谱
+  lines:
+    type: map
+    of: speech
+    required: true
+    note: 旁白台词，含 intro 和 finish
+  question:
+    type: answer-input
+    required: true
+    note: 互动题的输入参数
+  answer:
+    type: answers
+    required: true
+    note: 互动题算对的答案
+controls:
+  close:
+    needs: [leave]
+    component: close
+  menu:
+    needs: [questions]
+    component: question-menu
+    inputs:
+      units: $book.units
+      current: $item.name
+  title:
+    needs: [title]
+    component: question-title
+    inputs:
+      no: $item.no
+      title: $title
+      text: $prompt
+    state:
+      open: false
+  prev:
+    needs: [back]
+    component: scene-prev
+  narrator:
+    needs: [narrate]
+    component: narration
+    inputs:
+      folder: $narration
+      buttons: [pause, rate]
+  next:
+    needs: [forward]
+    component: scene-next
+  replay:
+    needs: [restart]
+    component: replay
+  score:
+    needs: [point]
+    uses: [play, positions]
+    inputs:
+      abc: $score
+      playable: true
+  answer:
+    needs: [answer, point]
+    uses: [positions]
+    inputs: $question
+screens:
+  wide:
+    minWidth: 900
+layouts:
+  stage:
+    place:
+      close: close
+      menu: menu
+      title: title
+      prev: prev
+      narrator: narrator
+      next: next
+      replay: replay
+      top: score
+      bottom: answer
+    regions:
+      bar:
+        flow: row
+        regions: [close, menu, title]
+      dock:
+        flow: row
+        grow: narrator
+        regions: [prev, narrator, next, replay]
+      work:
+        flow: column
+        regions: [top, bottom]
+      top:
+        fit: contain
+        width: 720
+        zoom: [0.5, 1.2]
+      bottom:
+        fit: contain
+        width: 720
+        zoom: [0.5, 1.2]
+    variants:
+      - when: wide
+        columns: ['minmax(0, 1fr)']
+        rows: ['auto', 'minmax(0, 1fr)', 'auto']
+        areas:
+          - bar
+          - work
+          - dock
+      - columns: ['minmax(0, 1fr)']
+        rows: ['auto', 'minmax(0, 1fr)', 'auto']
+        areas:
+          - bar
+          - work
+          - dock
+scenes:
+  read:
+    title: 读谱
+    layout: stage
+    place:
+      bottom: null
+    steps:
+      - do:
+          control: narrator
+          call: narrate.say
+          with: $lines.intro
+          wait: true
+  check:
+    title: 试一试
+    layout: stage
+    forward: done
+    steps:
+      - await:
+          control: answer
+          event: answer.given
+          accept: $answer
+          right:
+            - do:
+                control: narrator
+                call: narrate.say
+                with: $lines.finish
+                wait: true
+          wrong:
+            - then: show
+sequence:
+  - read
+  - check

@@ -305,11 +305,17 @@ tasks:
       - pnpm --filter api run migrate
       - pnpm --filter api run migrate-data
 
-  # The cover import is Nest code with decorators, so it runs from the api's
-  # build (nest build compiles src/rebuild.ts to dist/rebuild.js) rather
-  # than from the TypeScript source.
+  content:
+    desc: Build the api, then check the local content working folder content/ (or a folder passed after `--`) without connecting to the database or object storage
+    deps: [build-api]
+    cmds:
+      - pnpm --filter api run content {{.CLI_ARGS}}
+
+  # The cover and content import is Nest code with decorators, so it runs
+  # from the api's build (nest build compiles src/rebuild.ts to
+  # dist/rebuild.js) rather than from the TypeScript source.
   rebuild:
-    desc: Build the api, then read each book's cover from object storage, check it and record its type and hash in the book table, a book without a cover recorded without one (MIGRATION_DATABASE_URL, else DATABASE_URL, and the S3_* variables); run it after migrate
+    desc: Build the api, then run unexecuted content migrations, validate and import each book's cover and lesson content from object storage, record cover hashes in books and rebuild lesson_units and lesson_items (MIGRATION_DATABASE_URL, else DATABASE_URL, and the S3_* variables); run it after migrate
     deps: [build-api]
     cmds:
       - pnpm --filter api run rebuild

@@ -1,0 +1,12 @@
+{
+  "lines-intro.mp3": {
+    "path": "lines.intro",
+    "text": "看一看高音谱号上的音高位置。",
+    "hash": "05c088180cc2fac5"
+  },
+  "lines-finish.mp3": {
+    "path": "lines.finish",
+    "text": "找对了，这就是中央西。",
+    "hash": "29b62b4da70006bc"
+  }
+}

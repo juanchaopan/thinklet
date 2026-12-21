@@ -1,0 +1,143 @@
+summary: 测试用的练习流程：一次一个小题，提交后显示对错和小题卡片。
+grades:
+  from: grade-4
+  to: grade-8
+params:
+  title:
+    type: text
+    required: true
+    note: 练习标题
+  prompt:
+    type: text
+    required: true
+    note: 题干说明
+  parts:
+    type: list
+    required: true
+    note: 小题列表
+    each:
+      tag:
+        type: text
+        required: true
+        note: 小题标号，例如 (a)
+      score:
+        type: abc
+        note: 小题可选的 ABC 乐谱
+      input:
+        type: answer-input
+        required: true
+        note: 作答组件的输入参数
+      answer:
+        type: answers
+        note: 单个作答点算对的答案
+      points:
+        type: list
+        note: 多个作答点时每一点的答案
+        each:
+          item:
+            note: 作答点标识
+          answer:
+            type: answers
+            required: true
+            note: 该作答点算对的答案
+controls:
+  close:
+    needs: [leave]
+    component: close
+  menu:
+    needs: [questions]
+    component: question-menu
+    inputs:
+      units: $book.units
+      current: $item.name
+  segments:
+    needs: [parts]
+    component: part-switch
+  title:
+    needs: [title]
+    component: question-title
+    inputs:
+      no: $item.no
+      title: $title
+      text: $prompt
+    state:
+      open: false
+  submit:
+    needs: [submit]
+    component: submit-button
+  card:
+    needs: [card]
+    component: part-card
+    inputs:
+      no: $item.no
+      title: $title
+  sound:
+    needs: [feedback]
+    component: feedback-sound
+  score:
+    needs: [point]
+    inputs:
+      abc: $part.score
+  answer:
+    needs: [answer, point]
+    inputs: $part.input
+screens:
+  wide:
+    minWidth: 900
+layouts:
+  page:
+    place:
+      close: close
+      menu: menu
+      segments: segments
+      title: title
+      top: score
+      bottom: answer
+      foot: submit
+      card: card
+      sound: sound
+    regions:
+      bar:
+        flow: row
+        regions: [close, menu, segments, title, sound]
+      work:
+        flow: column
+        regions: [top, bottom]
+      top:
+        fit: contain
+        width: 720
+        zoom: [0.5, 1.2]
+      bottom:
+        fit: contain
+        width: 720
+        zoom: [0.5, 1.2]
+      card:
+        over: work
+    variants:
+      - when: wide
+        columns: ['minmax(0, 1fr)']
+        rows: ['auto', 'minmax(0, 1fr)', 'auto']
+        areas:
+          - bar
+          - work
+          - foot
+      - columns: ['minmax(0, 1fr)']
+        rows: ['auto', 'minmax(0, 1fr)', 'auto']
+        areas:
+          - bar
+          - work
+          - foot
+scenes:
+  page:
+    title: 作答
+    layout: page
+    answer:
+      control: answer
+      accept: $part.answer
+      points: $part.points
+sequence:
+  - for: $parts
+    as: part
+    segment: $part.tag
+    sequence:
+      - page

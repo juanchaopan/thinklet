@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "migrate": "drizzle-kit migrate",
     "migrate-data": "node dist/migrate-data.js",
+    "content": "node dist/check-content.js",
     "rebuild": "node dist/rebuild.js",
     "records": "node dist/records.js",
     "test": "vitest --project unit",

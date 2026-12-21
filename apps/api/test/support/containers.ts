@@ -359,9 +359,13 @@ export interface BuiltProcess {
  * Runs a built entry point of the api (`dist/<file>`) as a separate process
  * with only the given variables, plus what the OS needs to start it.
  */
-export function spawnBuiltEntry(file: string, environment: Record<string, string>): BuiltProcess {
+export function spawnBuiltEntry(
+  file: string,
+  environment: Record<string, string>,
+  args: readonly string[] = [],
+): BuiltProcess {
   const chunks: Buffer[] = [];
-  const child = spawn(process.execPath, [join(apiDirectory, 'dist', file)], {
+  const child = spawn(process.execPath, [join(apiDirectory, 'dist', file), ...args], {
     cwd: apiDirectory,
     env: {
       PATH: process.env['PATH'] ?? '',
@@ -386,8 +390,9 @@ export interface CommandRun {
 async function runBuiltCommand(
   file: string,
   environment: Record<string, string>,
+  args: readonly string[] = [],
 ): Promise<CommandRun> {
-  const { child, output } = spawnBuiltEntry(file, environment);
+  const { child, output } = spawnBuiltEntry(file, environment, args);
   // 'close' comes after both streams have ended, so the output is whole.
   const [exitCode] = (await once(child, 'close')) as [number | null];
   return { exitCode, output: output() };
@@ -415,15 +420,20 @@ export async function migrate(databaseUrl: string): Promise<void> {
   expectSuccess('data migration', await runBuiltDataMigrations(databaseUrl));
 }
 
-/** Runs the built cover import (dist/rebuild.js), as `task rebuild` does, to its end. */
+/** Runs the built cover and content import (dist/rebuild.js), as `task rebuild` does, to its end. */
 export function runBuiltCoverImport(environment: Record<string, string>): Promise<CommandRun> {
   return runBuiltCommand('rebuild.js', environment);
 }
 
+/** Runs the built local content check (dist/check-content.js), as `task content` does, without DB or S3 config. */
+export function runBuiltCheckContent(directory: string): Promise<CommandRun> {
+  return runBuiltCommand('check-content.js', {}, [directory]);
+}
+
 /**
- * Records the covers the storage holds in the database with the built cover
- * import, as every environment does after its migrations; the caller puts
- * the covers into the storage first.
+ * Records the covers and lesson content the storage holds in the database with
+ * the built import, as every environment does after its migrations; the caller
+ * puts the covers and content into storage first.
  */
 export async function importBuiltCovers(
   databaseUrl: string,

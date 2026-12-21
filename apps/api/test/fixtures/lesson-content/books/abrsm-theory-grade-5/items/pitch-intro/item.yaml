@@ -1,0 +1,31 @@
+workflow: sample-lecture
+theme: warm-paper
+components:
+  score: score
+  answer: choice
+params:
+  title: 基础音高
+  prompt: 认一认高音谱号上的音名。
+  narration: narration
+  score: |
+    X:1
+    M:3/4
+    L:1/4
+    K:G
+    G A B |
+  lines:
+    intro: 看一看高音谱号上的音高位置。
+    finish: 找对了，这就是中央西。
+  question:
+    shape: list
+    prompt:
+      - text: 下加一线的音名是？
+    options:
+      - id: C
+        parts:
+          - text: C
+      - id: D
+        parts:
+          - text: D
+  answer:
+    - C
