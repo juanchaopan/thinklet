@@ -2,9 +2,10 @@ import * as z from 'zod';
 
 // The inputs of the music components drawn on the stage: a score drawn
 // from ABC notation, a piano keyboard, a bar of rhythm over a ruler of
-// beats and a short stave to write a note on, as a placeholder's inputs
-// give them once their references are resolved. The piano that sounds them
-// is never placed on the stage and names none.
+// beats, a short stave to write a note on, a scale ladder and a note
+// contour, as a placeholder's inputs give them once their references are
+// resolved. The piano that sounds them is never placed on the stage and
+// names none.
 
 /** A label as an item writes it: words or a number. */
 const labelSchema = z.union([z.string(), z.number()]);
@@ -162,10 +163,86 @@ export const notePlaceInputsSchema = z
   );
 export type NotePlaceInputs = z.infer<typeof notePlaceInputsSchema>;
 
+/** A scale's tonic by letter and at most one sharp or flat, as C, Eb, F#, G♯ or B♭. */
+const tonicSchema = z.string().regex(/^[A-G](♯|♭|#|b)?$/u);
+
+/** A scale degree, counted from 1 for the tonic. */
+const degreeSchema = z.number().int().positive();
+
+/** Degrees hidden from the start: a list of degrees, or every rung. */
+const scaleMaskDegreesSchema = z.union([z.literal('all'), z.array(degreeSchema)]);
+
+/** Which names on the scale ladder start hidden. */
+const scaleLadderMaskSchema = z.strictObject({
+  name: scaleMaskDegreesSchema.optional(),
+  numeral: scaleMaskDegreesSchema.optional(),
+  technical: scaleMaskDegreesSchema.optional(),
+});
+
+/** Words naming the three notes of a voiced chord beside its column. */
+const chordRoleWordsSchema = z.strictObject({
+  root: z.string().optional(),
+  third: z.string().optional(),
+  fifth: z.string().optional(),
+});
+
+/**
+ * The scale ladder: its tonic and scale form, the range of degrees drawn,
+ * the degrees whose triads stand as columns beside it, the words for a
+ * chord's notes, which names start hidden, whether a lecture shows a button
+ * that plays it, whether it is drawn small, and the words under it.
+ */
+export const scaleLadderInputsSchema = z
+  .strictObject({
+    tonic: tonicSchema.optional(),
+    scale: z.enum(['major', 'natural minor', 'harmonic minor', 'melodic minor']).optional(),
+    from: degreeSchema.optional(),
+    to: degreeSchema.optional(),
+    chords: z.array(degreeSchema).optional(),
+    words: chordRoleWordsSchema.optional(),
+    mask: scaleLadderMaskSchema.optional(),
+    playable: z.boolean().optional(),
+    compact: z.boolean().optional(),
+    caption: z.string().optional(),
+  })
+  .refine((inputs) => (inputs.from ?? 1) <= (inputs.to ?? 8), {
+    message: 'the lowest degree is not above the highest',
+    path: ['to'],
+  });
+export type ScaleLadderInputs = z.infer<typeof scaleLadderInputsSchema>;
+
+/** One note on the contour: its written pitch and its length in crotchets. */
+const contourNoteSchema = z.strictObject({
+  pitch: pitchSchema,
+  len: z.number().positive(),
+});
+
+/** One shape laid under the contour: its name and [step, length] pairs from the reference row. */
+const contourShapeSchema = z.strictObject({
+  name: z.string().optional(),
+  steps: z.array(z.tuple([z.number().int(), z.number().positive()])).min(1),
+});
+
+/**
+ * The contour: its notes in time, the reference pitch whose row is dashed,
+ * the shapes that may be laid under it, the grid spacing in crotchets, and
+ * the seconds a crotchet lasts when the notes are heard.
+ */
+export const contourInputsSchema = z.strictObject({
+  notes: z.array(contourNoteSchema).min(1),
+  main: pitchSchema.optional(),
+  shapes: z.record(z.string().min(1), contourShapeSchema).optional(),
+  grid: z.number().nonnegative().optional(),
+  tempo: z.number().positive().optional(),
+});
+export type ContourInputs = z.infer<typeof contourInputsSchema>;
+
 /** Each music component's inputs, by the component's name. */
 export const MUSIC_INPUTS = {
   score: scoreInputsSchema,
   keyboard: keyboardInputsSchema,
   'beat-grid': beatGridInputsSchema,
   'note-place': notePlaceInputsSchema,
+  'scale-ladder': scaleLadderInputsSchema,
+  contour: contourInputsSchema,
 } as const satisfies Readonly<Record<string, z.ZodType>>;
