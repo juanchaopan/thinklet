@@ -138,6 +138,39 @@ Paths of the web lesson code are under `apps/web/src/app/shared/lesson/` unless 
   - Event: `point.tap {item, part}`.
 - **Running the teach specs**: `PREBUILD="pnpm run components" scripts/run-component-specs.sh 'src/app/shared/lesson/components/teach/**/*.spec.ts'`. Without PREBUILD the component CSS does not load.
 
+## Unit 11 (music I: score, keyboard)
+
+- **Shared test pieces**: `apps/web/src/testing/piano.ts` gives `usePiano()` (a silent `Piano` unless the real one is loaded) and `spyPiano(voice?)` (spies on `Piano.play`). `PAPER_COLOURS` in `engine/testing/stage-controls.ts` holds the music colours `sheet-a`, `sheet-b`, `ink-strong` and `staff`.
+- **score** (fluid): interfaces point, count, play, positions; needs teach-paper and piano; CSS prefix `tl-sc-`.
+  - Inputs: `abc`, `playable`, `compact`, `short`, `caption`, `brackets` (`{bar,label,above}`, `{bar,chord,label,above}` or `{from:{bar,chord},to:{bar,chord},label,above}`), `barNumbers`.
+  - Naming notes: `{bar,voice,notes:[k],key}` (bars from 1, `k` within the bar from 0, rests not counted), `{bar,chord,low}`, `{text,bar,voice}`, or a list of these. The voice is the ABC voice id, or `'0'` for a tune with one voice.
+  - Commands: `point.focus {voices,bars}|null`, `point.spotlight {bar}|null`, `point.highlight`, `point.label [{bar,voice,notes,label}]`, `point.clear`, `count.run {bar,voice,notes:[a,b]}` (lines and spaces), `play.run {bars:[first,last]}|null`, `play.stop`, `positions.rect`.
+  - `play.run` settles when the music has played; with hurry it returns at once; in a practice it does nothing. The play button shows in lectures only. Tempo is 84 crotchets a minute; the playhead follows the first voice.
+  - Event: `point.tap {item:{bar,voice,notes:[k]}}`, lectures only. State `{focus, spot, hl, key, labels, steps}`.
+  - Ornaments and grace notes are played out inside the note's length. Score, fact-card and teach-paper each keep their own pitch and ornament tables.
+- **keyboard**: interfaces point, count; needs teach-paper, stage-glass and piano; CSS prefix `tl-kb-`.
+  - Inputs: `from`, `to` (pitches like `E♭4`, `F#4`, or MIDI numbers), `names` (`none` | `C` | `all`), `compact`, `caption`.
+  - Commands: `point.highlight [pitch | {pitch,label}]`, `point.clear`, `count.run {from,to}` (semitones; settles after the last number).
+  - Event: `point.tap {item:'E♭4'}`, spelled as the workflow last wrote that key. State `{hl, count}`.
+  - A range ending on a black key takes in the next white key. In a narrow view the row slides with `StageGlass.slide` and rests with a C at its left edge.
+- **Practice**: score and keyboard do nothing in a practice except the press sound.
+- **Running the music specs**: `PREBUILD="pnpm run components" scripts/run-component-specs.sh 'src/app/shared/lesson/components/music/**/*.spec.ts'`.
+
+## Unit 12 (music II: beat-grid, note-place)
+
+- **teach-paper helpers**: `TeachPaper.shape(tag, attrs)` makes an SVG element; `TeachPaper.offScreen(abc, width, read(box, line))` draws a tune off screen, reads it and removes it; `TeachPaper.keyOf` and `midiOf` give pitches in the key and bar. `teach-paper.css` holds the shared answer tray look `.tl-tray`, `.tl-key`, `.tl-ebony` (fill uses it); a tool's own rules win at equal specificity because teach-paper's stylesheet loads first.
+- **abcjs `responsive: 'resize'`** takes over the element it draws into (padding-bottom, absolute svg): never pad that element, wrap it.
+- **note-place** (answer control): interfaces answer, point, count, positions; needs teach-paper, stage-glass, piano.
+  - Inputs: `clef` (treble, bass, alto, tenor), `key` (ABC form, e.g. `Eb`, `F#m`), `columns` (`[{given:'D#3', id?}]` printed, `[{id, under?}]` answer), `tag`, `name`, `range [low, high]`, `accidentals` (subset of dblflat, flat, natural, sharp, dblsharp).
+  - Commands: `answer.focus`, `answer.check`, `answer.demo {item, value}` (written as the paper writes it, e.g. `C3` when the key gives the sharp), `answer.reveal {item, value}` (sounding name, e.g. `C♯3`), `answer.clear`, `answer.lock`, `point.highlight [ids]`, `point.label {id: words}`, `point.clear`, `count.run {id, to, from?}`, `positions.rect`. Item `null` means the first answer column.
+  - Events: `answer.given {item, value}` with the sounding name judged against the key signature (after 0.9 s still in a lecture, at once in a practice); `answer.taken {item, value: null}` (practice). Notes sound in lectures only.
+  - State `{notes, checks, reveal, labels, highlight, count, focus, locked}`.
+- **beat-grid**: interfaces point, count, meter, set, play; needs teach-paper, piano.
+  - Inputs: `abc` (one bar), `meter` (`'?'`, `C`, `¢`, or e.g. `6/8`), `group`, `tempo`, `playable`, `caption`, `compact`.
+  - Commands: `meter.show '7/8' | {sig, group}`, `meter.subdivide '1/16'`, `count.run '1/16'`, `point.highlight` / `point.label` / `point.spotlight` (`{notes}` or a list; a label is `{notes, label}`), `point.clear`, `set abc` (crossfades through `env.swap`), `play.run`, `play.stop`.
+  - Events (lecture only): `point.tap {item:{notes:[i]}}` or `{item:{beat:n}}`. State `{abc, meter, sub, counts, labels, hl, spot}`.
+  - abcjs prints a harmless "Debug msg: pitch is undefined" in one spec.
+
 ## Design e14153d
 
 - The contents API gives each practice `submitted`: true when the child handed in at least one part, blank ones included.

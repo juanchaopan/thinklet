@@ -14,9 +14,12 @@
 # `pnpm exec task test-component` builds from apps/web/component-tests.Dockerfile;
 # run that task once first when the image for the current Dockerfile is missing.
 # Screenshot baselines are made only here (update=true), never on Windows or macOS.
+# update=true rewrites every baseline the run touches, so narrow the glob first.
 set -euo pipefail
 repo="$(git rev-parse --show-toplevel)"
-here="$(cd "$(dirname "$0")" && pwd)"
+# Docker Desktop on Windows needs a Windows path for a bind mount; Git Bash's
+# `pwd -W` gives one (a folder under Git Bash's /tmp has no other usable name).
+here="$(cd "$(dirname "$0")" && { pwd -W 2> /dev/null || pwd; })"
 cd "$repo"
 image="thinklet-component-tests:$(git hash-object apps/web/component-tests.Dockerfile | cut -c1-12)"
 volume=thinklet-component-tests

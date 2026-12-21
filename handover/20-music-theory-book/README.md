@@ -4,8 +4,8 @@
 
 ## 做到哪里
 
-- issue #20 的五个步骤里，kickoff、architect、design、scaffold 都做完了，implement 做到第 10 单元，计划一共 22 个单元。
-- 代码在 `feature/20-music-theory-book` 上，交接时最新的提交是 `70b1a68`，工作区是干净的，已经全部推送。还没有开 PR。
+- issue #20 的五个步骤里，kickoff、architect、design、scaffold 都做完了，implement 做到第 12 单元，计划一共 22 个单元。
+- 代码在 `feature/20-music-theory-book` 上，交接时最新的提交是 `27d292e`，工作区是干净的，已经全部推送。还没有开 PR。
 - 实现计划是 #20 上以“Step implement: 计划”开头的那条评论：<https://github.com/juanchaopan/thinklet/issues/20#issuecomment-7720569466>。开头有两段每个单元都遵守的约定，后面是 22 个单元，再后面是验收标准对应的单元和测试，最后是“PR 以外的事”。
 
 | 单元 | 内容                                                                      | 提交                         |
@@ -20,8 +20,8 @@
 | 8    | 每道题都有的控件（`stage` 组件）；演示页用的 runtime 和 demo kit          | `fa30eec`、`c86ab2c`         |
 | 9    | 讲题工具一：`teach-paper`、`choice`、`fill`、`statement`、`question-text` | `703839f`、`8a51f19`         |
 | 10   | 讲题工具二：`conclusion-stack`、`fact-card`、`word-card`                  | `70b1a68`                    |
-| 11   | 音乐组件一：`score`、`keyboard`                                           | 没做                         |
-| 12   | 音乐组件二：`beat-grid`、`note-place`                                     | 没做                         |
+| 11   | 音乐组件一：`score`、`keyboard`                                           | `2ccbe1d`                    |
+| 12   | 音乐组件二：`beat-grid`、`note-place`                                     | `27d292e`                    |
 | 13   | 音乐组件三：`scale-ladder`、`contour`                                     | 没做                         |
 | 14   | 音乐组件四：`circle-of-fifths`、`orchestra`                               | 没做                         |
 | 15   | 后端：内容检查命令、内容导入和内容迁移                                    | 没做                         |
@@ -38,11 +38,11 @@
 ## 接着怎么做
 
 1. 先读仓库里的 `AGENTS.md`、`REVIEW.md`、`.docs/brief.md`、`.docs/architecture.md`、`.docs/design/`，#20 和它的评论，再读这个文件夹里的四个文件。
-2. 第 11 到 22 单元按计划的顺序一个一个做。每个单元按 `unit-brief.md` 做；做完把后面的单元要知道的接口和约定补进 `unit-notes.md`（在这个分支上提交，提交信息以 `(#20)` 结尾、最后一行 `Step: implement`）。
+2. 第 13 到 22 单元按计划的顺序一个一个做。每个单元按 `unit-brief.md` 做；做完把后面的单元要知道的接口和约定补进 `unit-notes.md`（在这个分支上提交，提交信息以 `(#20)` 结尾、最后一行 `Step: implement`）。
 3. 单元做到一半发现架构或设计要改：停下，回到那一步改 `.docs/`（`Step: architect` 或 `Step: design`），推送，在 #20 上留以“Step architect:”或“Step design:”开头的评论，再接着做。要用户拿主意的地方先问用户。
 4. 22 个单元做完，处理 `pre-pr-todo.md` 里的每一项，跑 `AGENTS.md`“开 PR 前”列的全部检查和测试。
 5. 开一个 PR：标题按 Conventional Commits，以 `(#20)` 结尾；描述里写 `Closes #20`，列出全部新的和替换的截图基准图、`pre-pr-todo.md` 里要说明的配置。
-6. **谁给人工批准要重新问用户。** 上一轮用户说的“代理独立审过后批准，只限这次”只对上一轮有效。
+6. **谁给人工批准要重新问用户。** 上一轮用户说的“代理独立审过后批准，只限这次”只对上一轮有效，新的代理接手就是新的一轮。
 7. 合并前按 `AGENTS.md`“合并前”的两项核对，都成立、必过检查都通过才合并。合并后跟着 CI 和发布到测试环境的 CD。
 8. 再做计划最后的“PR 以外的事”：建 `content` 分支并搬内容、录旁白、发布内容到测试环境、用户验收。
 
