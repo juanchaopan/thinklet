@@ -1,9 +1,10 @@
 import * as z from 'zod';
 
 // The inputs of the music components drawn on the stage: a score drawn
-// from ABC notation and a piano keyboard, as a placeholder's inputs give
-// them once their references are resolved. The piano that sounds them is
-// never placed on the stage and names none.
+// from ABC notation, a piano keyboard, a bar of rhythm over a ruler of
+// beats and a short stave to write a note on, as a placeholder's inputs
+// give them once their references are resolved. The piano that sounds them
+// is never placed on the stage and names none.
 
 /** A label as an item writes it: words or a number. */
 const labelSchema = z.union([z.string(), z.number()]);
@@ -74,8 +75,11 @@ const SHIFTS: Readonly<Record<string, number>> = {
   x: 2,
 };
 
+/** A pitch written as the paper writes it. */
+const pitchSchema = z.string().regex(PITCH);
+
 /** A key of the keyboard as a written pitch or a MIDI number. */
-const keySchema = z.union([z.string().regex(PITCH), z.number().int().min(0).max(127)]);
+const keySchema = z.union([pitchSchema, z.number().int().min(0).max(127)]);
 
 /** The MIDI number of a key as the inputs give it. */
 function midiOf(key: string | number): number {
@@ -106,8 +110,62 @@ export const keyboardInputsSchema = z
   );
 export type KeyboardInputs = z.infer<typeof keyboardInputsSchema>;
 
+/** A meter: '?' for one still to find, common time, cut time, or a number over a note value. */
+const meterSchema = z.string().regex(/^(\?|C\|?|¢|[1-9]\d*\/(1|2|4|8|16|32|64))$/u);
+
+/**
+ * The beat grid: one bar of rhythm in ABC notation, its meter, how its
+ * beats group (in units of the meter's lower number, as 2, 2, 3 for a
+ * seven), the tempo it plays at in crotchets a minute, whether a lecture
+ * shows a button that plays it, the words under it, and whether it is
+ * drawn small.
+ */
+export const beatGridInputsSchema = z.strictObject({
+  abc: z.string().min(1),
+  meter: meterSchema.optional(),
+  group: z.array(z.number().int().positive()).min(1).optional(),
+  tempo: z.number().positive().optional(),
+  playable: z.boolean().optional(),
+  caption: z.string().optional(),
+  compact: z.boolean().optional(),
+});
+export type BeatGridInputs = z.infer<typeof beatGridInputsSchema>;
+
+/** A column of the note place: a printed note, or a place to write one, with words under it. */
+const notePlaceColumnSchema = z.union([
+  z.strictObject({ given: pitchSchema, id: z.string().min(1).optional() }),
+  z.strictObject({ id: z.string().min(1), under: z.string().optional() }),
+]);
+
+/**
+ * The note place: its clef, its key as ABC writes it, its columns, the
+ * small question's number in its corner, the words under the stave, the
+ * lowest and highest notes that may be written, and the accidentals its
+ * keys offer.
+ */
+export const notePlaceInputsSchema = z
+  .strictObject({
+    clef: z.enum(['treble', 'bass', 'alto', 'tenor']).optional(),
+    key: z.string().min(1).optional(),
+    columns: z.array(notePlaceColumnSchema).min(1),
+    tag: z.string().optional(),
+    name: z.string().optional(),
+    range: z.tuple([pitchSchema, pitchSchema]).optional(),
+    accidentals: z
+      .array(z.enum(['dblflat', 'flat', 'natural', 'sharp', 'dblsharp']))
+      .min(1)
+      .optional(),
+  })
+  .refine(
+    (inputs) => inputs.range === undefined || midiOf(inputs.range[0]) < midiOf(inputs.range[1]),
+    { message: 'the lowest note is below the highest', path: ['range'] },
+  );
+export type NotePlaceInputs = z.infer<typeof notePlaceInputsSchema>;
+
 /** Each music component's inputs, by the component's name. */
 export const MUSIC_INPUTS = {
   score: scoreInputsSchema,
   keyboard: keyboardInputsSchema,
+  'beat-grid': beatGridInputsSchema,
+  'note-place': notePlaceInputsSchema,
 } as const satisfies Readonly<Record<string, z.ZodType>>;

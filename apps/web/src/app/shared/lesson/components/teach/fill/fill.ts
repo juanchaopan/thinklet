@@ -6,7 +6,8 @@
 // what is wrong the wrong colour with a dashed edge and a seal with a
 // cross. It does not know the answer, nor what a valid number or chord is:
 // the workflow tells it what is right or wrong. The look comes from the
-// teach paper; every colour is a theme constant.
+// teach paper, the tray and its keys included; every colour is a theme
+// constant.
 //
 // A box holds up to `size` characters; a `whole` box holds one key's label
 // whatever its length (a chord's numeral, I or IV) and is full once one key
@@ -283,7 +284,7 @@
     private readonly stem = element('div', 'tl-fi-stem');
     private readonly strip = element('div', 'tl-fi-strip');
     private readonly padWrap = element('div', 'tl-fi-padwrap');
-    private readonly pad = element('div', 'tl-fi-pad');
+    private readonly pad = element('div', 'tl-tray tl-fi-pad');
     private readonly layer = element('div', 'tl-layer');
     private sentences: HTMLElement[] = [];
     private current: string | null;
@@ -657,7 +658,10 @@
       this.pad.setAttribute('role', 'group');
       this.pad.setAttribute('aria-label', '键');
       this.keys.forEach((key, index) => {
-        const button = element('button', key.ebony ? 'tl-fi-key tl-fi-ebony' : 'tl-fi-key');
+        const button = element(
+          'button',
+          key.ebony ? 'tl-key tl-fi-key tl-ebony' : 'tl-key tl-fi-key',
+        );
         button.type = 'button';
         button.dataset['key'] = key.id;
         button.tabIndex = index === 0 ? 0 : -1;

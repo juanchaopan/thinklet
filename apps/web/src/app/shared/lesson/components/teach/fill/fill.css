@@ -1,19 +1,13 @@
 /* The fill-in: the question's sentence in the serif with ivory answer boxes
    set into it, slightly sunk; what the child writes appears in ink in a
-   handwriting, as with a pen on an exam paper; under it a tray of ivory
-   keys with ebony keys for delete and next. The accent lights whatever the
-   workflow lights or confirms and writes the right answer beside a box
-   once it is judged; what is wrong gets the wrong colour, a dashed edge and
-   a seal with a cross. The colours are the teach paper's aliases of the
-   theme constants. */
+   handwriting, as with a pen on an exam paper; under it the teach paper's
+   tray of ivory keys with ebony keys for delete and next. The accent lights
+   whatever the workflow lights or confirms and writes the right answer
+   beside a box once it is judged; what is wrong gets the wrong colour, a
+   dashed edge and a seal with a cross. The colours are the teach paper's
+   aliases of the theme constants. */
 
 .tl-fi {
-  /* The tray's lit top edge, an ivory key's side, and an ebony key's top, foot and side. */
-  --tl-fi-tray-top: color-mix(in srgb, var(--th-paper-b) 60%, var(--th-paper-back));
-  --tl-fi-key-side: color-mix(in srgb, var(--th-paper-back) 80%, var(--th-edge));
-  --tl-fi-ebony-top: color-mix(in srgb, var(--th-ebony) 92%, var(--th-light));
-  --tl-fi-ebony-foot: color-mix(in srgb, var(--th-ebony) 70%, var(--th-dark));
-  --tl-fi-ebony-side: color-mix(in srgb, var(--th-ebony) 30%, var(--th-dark));
   position: relative;
   min-width: 0;
   width: 100%;
@@ -225,7 +219,7 @@
   margin: 0;
 }
 
-/* The keys: ivory keys in a sunken tray, ebony keys for delete and next; the tray folds away once the answer is handed in, so the space above it lives inside the folding part. Numbers on the keys are lining figures, all one height. */
+/* The keys, in rows of the width the tool works out; the tray folds away once the answer is handed in, so the space above it lives inside the folding part. */
 .tl-fi-padwrap {
   overflow: hidden;
   padding: 0 2px;
@@ -236,75 +230,11 @@
   display: grid;
   grid-template-columns: repeat(var(--kc, 6), var(--kw, 48px));
   justify-content: center;
-  gap: 8px;
   margin: 16px 0 4px;
-  padding: 10px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, var(--tl-fi-tray-top), var(--tl-paper-back));
-  box-shadow:
-    inset 0 1px 3px color-mix(in srgb, var(--tl-shade) 30%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--tl-edge) 16%, transparent),
-    0 1px 0 color-mix(in srgb, var(--tl-light) 60%, transparent);
 }
 
 .tl-fi-key {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  padding: 0;
   width: var(--kw, 48px);
-  height: 48px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  font: 600 23px/1 var(--tl-serif);
-  font-variant-numeric: lining-nums;
-  color: var(--tl-ebony);
-  background: linear-gradient(180deg, var(--tl-ivory), var(--tl-paper-b));
-  box-shadow:
-    inset 0 1px 0 var(--tl-light),
-    inset 0 0 0 1px color-mix(in srgb, var(--tl-edge) 16%, transparent),
-    0 3px 0 var(--tl-fi-key-side),
-    0 7px 10px -6px var(--tl-paper-shadow);
-  transition:
-    transform 0.08s,
-    box-shadow 0.08s;
-}
-
-.tl-fi-key.tl-fi-ebony {
-  color: var(--tl-ivory);
-  background: linear-gradient(180deg, var(--tl-fi-ebony-top), var(--tl-fi-ebony-foot));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--tl-light) 14%, transparent),
-    0 3px 0 var(--tl-fi-ebony-side),
-    0 7px 10px -6px color-mix(in srgb, var(--tl-dark) 60%, transparent);
-}
-
-.tl-fi-key svg {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.tl-fi-key.tl-down {
-  transform: translateY(2px);
-  box-shadow:
-    inset 0 1px 0 var(--tl-light),
-    inset 0 0 0 1px color-mix(in srgb, var(--tl-edge) 16%, transparent),
-    0 1px 0 var(--tl-fi-key-side),
-    0 3px 6px -4px var(--tl-paper-shadow);
-}
-
-.tl-fi-key.tl-fi-ebony.tl-down {
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--tl-light) 14%, transparent),
-    0 1px 0 var(--tl-fi-ebony-side),
-    0 3px 6px -4px color-mix(in srgb, var(--tl-dark) 60%, transparent);
 }
 
 /* A key the workflow presses in a lecture glows in the accent, so the child sees which one. */
@@ -313,16 +243,7 @@
     inset 0 1px 0 var(--tl-light),
     0 0 0 2px var(--tl-glow),
     0 0 18px var(--tl-glow-soft),
-    0 1px 0 var(--tl-fi-key-side);
-}
-
-.tl-fi-key:focus {
-  outline: none;
-}
-
-.tl-fi.tl-kbd .tl-fi-key:focus-visible {
-  outline: 2.5px solid var(--tl-glow);
-  outline-offset: 3px;
+    0 1px 0 var(--tl-key-side);
 }
 
 /* With little room the tray goes compact: a thinner tray, narrower keys closer together in one row, still 44px tall so a finger can press them. */

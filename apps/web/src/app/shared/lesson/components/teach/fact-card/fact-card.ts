@@ -126,7 +126,6 @@
 
   type StepOf = (midis: readonly number[], start: number, span: number) => Step;
 
-  const SVG = 'http://www.w3.org/2000/svg';
   /** The keyboard of a range strip: A0 to C8, a white key this many strip units wide. */
   const LOW = 21;
   const HIGH = 108;
@@ -177,7 +176,7 @@
   const ARROWS: Readonly<Record<string, number | undefined>> = { ArrowDown: 1, ArrowUp: -1 };
 
   const util = LessonComponents.util;
-  const { element, text, record } = TeachPaper;
+  const { element, text, record, shape } = TeachPaper;
   let cards = 0;
 
   /** A note's name, as B♭3, Bb3 or F#2, as its MIDI number; none for anything else. */
@@ -203,15 +202,6 @@
   };
   const keyRight = (midi: number): number => keyLeft(midi) + (isBlack(midi) ? 6.4 : KEY_W);
   const STRIP_W = keyRight(HIGH);
-
-  const shape = <K extends keyof SVGElementTagNameMap>(
-    tag: K,
-    attributes: Readonly<Record<string, string | number>>,
-  ): SVGElementTagNameMap[K] => {
-    const made = document.createElementNS(SVG, tag);
-    for (const [name, value] of Object.entries(attributes)) made.setAttribute(name, String(value));
-    return made;
-  };
 
   const rangeOf = (value: unknown): readonly [string, string] | null => {
     const ends = util.list(value).map(text);
@@ -582,7 +572,7 @@
 
     /** The hatching laid over the notes a part needs that the instrument cannot reach. */
     private hatchOf(id: string): SVGDefsElement {
-      const defs = shape('defs', {});
+      const defs = shape('defs');
       const pattern = shape('pattern', {
         id,
         width: 5,

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { LESSON_INPUTS, lessonInputsSchema } from './index.js';
-import { keyboardInputsSchema, MUSIC_INPUTS, scoreInputsSchema } from './music.js';
+import {
+  beatGridInputsSchema,
+  keyboardInputsSchema,
+  MUSIC_INPUTS,
+  notePlaceInputsSchema,
+  scoreInputsSchema,
+} from './music.js';
 
 /** Whether a schema accepts a value. */
 function accepts(schema: z.ZodType, value: unknown): boolean {
@@ -10,9 +16,16 @@ function accepts(schema: z.ZodType, value: unknown): boolean {
 
 describe('the music components’ inputs', () => {
   it('names every music component drawn on the stage', () => {
-    expect(Object.keys(MUSIC_INPUTS).sort()).toEqual(['keyboard', 'score']);
+    expect(Object.keys(MUSIC_INPUTS).sort()).toEqual([
+      'beat-grid',
+      'keyboard',
+      'note-place',
+      'score',
+    ]);
     expect(lessonInputsSchema('score')).toBe(scoreInputsSchema);
     expect(LESSON_INPUTS['keyboard']).toBe(keyboardInputsSchema);
+    expect(lessonInputsSchema('beat-grid')).toBe(beatGridInputsSchema);
+    expect(LESSON_INPUTS['note-place']).toBe(notePlaceInputsSchema);
   });
 
   it('takes a score’s music, how it is drawn and the brackets printed with it', () => {
@@ -66,5 +79,64 @@ describe('the music components’ inputs', () => {
     expect(accepts(keyboardInputsSchema, { from: 'C5', to: 'B4' })).toBe(false);
     expect(accepts(keyboardInputsSchema, { from: 'B♯4', to: 'C5' })).toBe(false);
     expect(accepts(keyboardInputsSchema, { from: 'C𝄫4', to: 'A♯3' })).toBe(false);
+  });
+
+  it('takes a beat grid’s bar, its meter or one still to find, and how it plays and is drawn', () => {
+    const abc = 'X:1\nL:1/16\nK:C\nc4 d2e2 f4 g4|';
+    expect(accepts(beatGridInputsSchema, { abc, meter: '?' })).toBe(true);
+    expect(
+      accepts(beatGridInputsSchema, {
+        abc,
+        meter: '7/8',
+        group: [3, 2, 2],
+        tempo: 80,
+        playable: true,
+        caption: '一小节',
+        compact: true,
+      }),
+    ).toBe(true);
+    expect(accepts(beatGridInputsSchema, { abc, meter: 'C' })).toBe(true);
+    expect(accepts(beatGridInputsSchema, { abc, meter: '¢' })).toBe(true);
+    expect(accepts(beatGridInputsSchema, { abc })).toBe(true);
+  });
+
+  it('refuses a beat grid without a bar, and meters and groups it cannot read', () => {
+    expect(accepts(beatGridInputsSchema, { meter: '4/4' })).toBe(false);
+    expect(accepts(beatGridInputsSchema, { abc: '' })).toBe(false);
+    expect(accepts(beatGridInputsSchema, { abc: 'K:C\nC', meter: '4/5' })).toBe(false);
+    expect(accepts(beatGridInputsSchema, { abc: 'K:C\nC', meter: 'four' })).toBe(false);
+    expect(accepts(beatGridInputsSchema, { abc: 'K:C\nC', group: [] })).toBe(false);
+    expect(accepts(beatGridInputsSchema, { abc: 'K:C\nC', group: [0, 2] })).toBe(false);
+    expect(accepts(beatGridInputsSchema, { abc: 'K:C\nC', tempo: 0 })).toBe(false);
+  });
+
+  it('takes a note place’s stave, its printed notes and places to write, its range and its keys', () => {
+    expect(
+      accepts(notePlaceInputsSchema, {
+        tag: '(a)',
+        clef: 'bass',
+        key: 'Eb',
+        columns: [{ given: 'D#3' }, { id: 'a', under: '上方' }],
+        name: '小七度',
+        range: ['C2', 'E4'],
+        accidentals: ['flat', 'natural', 'sharp'],
+      }),
+    ).toBe(true);
+    expect(
+      accepts(notePlaceInputsSchema, {
+        columns: [{ given: 'F♯4', id: 'start' }, { id: 'a' }, { id: 'b' }],
+      }),
+    ).toBe(true);
+  });
+
+  it('refuses a note place without columns, or with clefs, pitches and ranges it cannot read', () => {
+    const one = [{ id: 'a' }];
+    expect(accepts(notePlaceInputsSchema, {})).toBe(false);
+    expect(accepts(notePlaceInputsSchema, { columns: [] })).toBe(false);
+    expect(accepts(notePlaceInputsSchema, { columns: [{}] })).toBe(false);
+    expect(accepts(notePlaceInputsSchema, { columns: [{ given: 'H3' }] })).toBe(false);
+    expect(accepts(notePlaceInputsSchema, { columns: one, clef: 'soprano' })).toBe(false);
+    expect(accepts(notePlaceInputsSchema, { columns: one, range: ['C5', 'C4'] })).toBe(false);
+    expect(accepts(notePlaceInputsSchema, { columns: one, accidentals: ['quarter'] })).toBe(false);
   });
 });

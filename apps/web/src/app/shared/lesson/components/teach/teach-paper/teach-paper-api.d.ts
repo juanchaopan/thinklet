@@ -19,6 +19,18 @@ type TeachCommand = (value: unknown, hurry: boolean, right: unknown) => unknown;
 /** A tool's call: the command named, with its value, its context ({hurry}) and its extra. */
 type TeachCall = (name: string, value?: unknown, context?: unknown, right?: unknown) => unknown;
 
+/** A tune the score library parsed or drew. */
+type TeachTune = ReturnType<typeof ABCJS.parseOnly>[number];
+
+/** The accidental each letter carries, by the score library's names ('sharp', 'flat', 'natural', 'dblsharp', 'dblflat'). */
+type TeachSigns = Partial<Record<string, string>>;
+
+/** A pitch as the score library gives it: steps from middle C, and an accidental written on it. */
+interface TeachPitch {
+  readonly pitch: number;
+  readonly accidental?: string;
+}
+
 /** A grace note before a note: its pitch, and whether it is crushed in (an acciaccatura) rather than leaned on. */
 interface TeachGrace {
   readonly midi: number;
@@ -78,10 +90,26 @@ interface TeachPaperLook {
     className?: string,
     text?: string,
   ) => HTMLElementTagNameMap[K];
+  /** An SVG shape with its attributes. */
+  readonly shape: <K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attributes?: Readonly<Record<string, string | number>>,
+  ) => SVGElementTagNameMap[K];
   /** Puts a drawing (an SVG's inner markup, from the code itself) into an element, in place of what it held. */
   readonly drawing: (into: Element, markup: string, viewBox: string) => void;
   /** Writes words into an element after what it holds, each ♯ ♭ ♮ 𝄪 𝄫 drawn as the score library draws it. */
   readonly write: (into: Element, words: string) => void;
+  /**
+   * Draws a whole ABC tune off the screen, a stave `width` units wide, and
+   * gives what `read` takes from the drawing before it goes: `read` is
+   * given the box drawn into and the height of the stave's top line in the
+   * drawing's units.
+   */
+  readonly offScreen: <T>(
+    abc: string,
+    width: number,
+    read: (box: HTMLElement, line: number) => T,
+  ) => T;
   /**
    * Draws ABC (header lines and music, with a default note length) on a
    * short stave into a holder, measured off the screen first; with signs,
@@ -89,6 +117,14 @@ interface TeachPaperLook {
    * library draws nothing.
    */
   readonly staff: (holder: HTMLElement, abc: string, signs?: boolean) => TeachStaff | null;
+  /** The accidentals a tune's key signature gives each letter; none for a tune without one. */
+  readonly keyOf: (tune: TeachTune) => TeachSigns;
+  /**
+   * A pitch as a MIDI number: its own accidental, else the one written
+   * earlier in the bar on that line or space, else the key signature's; an
+   * accidental it carries is kept in `bar` for the notes after it.
+   */
+  readonly midiOf: (pitch: TeachPitch, bar: TeachSigns, key: Readonly<TeachSigns>) => number;
   /** Lays a cover with a dashed question box over what an element shows, or lifts it off, what was under it inking in when animated. */
   readonly cover: (on: HTMLElement, hidden: boolean, animated: boolean) => void;
   /** Whether the system asks for reduced motion. */

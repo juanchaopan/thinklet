@@ -10,23 +10,16 @@
 // colour a theme constant. Its script sets the global TeachPaper
 // (teach-paper-api.d.ts): a holder made one of the tools with the tool's
 // root in it, a tool's call from its commands, the view a tool fits, the
-// keyboard's focus ring, words with the score library's accidentals, a
-// short stave and its notes, a cover over what is hidden, seals and letters
-// on a corner, a press that sinks, a ripple, a state drawn at once, and the
-// nearest element to a press.
+// keyboard's focus ring, words with the score library's accidentals, SVG
+// shapes, a tune drawn off the screen to measure, a short stave and its
+// notes, the pitches a key signature and a bar's accidentals give, a cover
+// over what is hidden, seals and letters on a corner, a press that sinks, a
+// ripple, a state drawn at once, and the nearest element to a press.
 //
 // The script's top level is the page's global scope, so everything it
 // declares stays inside this block.
 {
-  type Tune = ReturnType<typeof ABCJS.renderAbc>[number];
   type VoiceItem = import('abcjs').VoiceItem;
-  type Signs = Partial<Record<string, string>>;
-
-  /** A pitch as the score library gives it: steps from middle C, and an accidental written on it. */
-  interface Pitch {
-    readonly pitch: number;
-    readonly accidental?: string;
-  }
 
   /** Accidentals as text, by how far each moves its note; the glyphs are drawn in this order. */
   const ACCIDENTALS: Readonly<Record<string, number>> = {
@@ -52,7 +45,9 @@
   const RIPPLE_MS = 600;
   /** How long a cover takes to slide off what it hid. */
   const COVER_MS = 480;
-  const OFF_SCREEN = 'position: absolute; left: -9999px; top: 0; width: 900px; visibility: hidden';
+  /** A box off the screen for a tune drawn only to be measured; it is this much wider than the stave. */
+  const OFF_SCREEN = 'position: absolute; left: -9999px; top: 0; visibility: hidden';
+  const OFF_SCREEN_ROOM = 100;
   const STAFF_OFF_SCREEN =
     'position: absolute; left: -9999px; top: 0; width: 700px; visibility: hidden';
   /** The class that shows the keyboard's focus ring on a tool. */
@@ -110,11 +105,38 @@
     return made;
   };
 
+  /** An SVG element with its attributes. */
+  const shape = <K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attributes: Readonly<Record<string, string | number>> = {},
+  ): SVGElementTagNameMap[K] => {
+    const made = document.createElementNS(SVG, tag);
+    for (const [name, value] of Object.entries(attributes)) made.setAttribute(name, String(value));
+    return made;
+  };
+
   const drawing = (into: Element, markup: string, viewBox: string): void => {
     into.innerHTML = `<svg viewBox="${viewBox}" aria-hidden="true">${markup}</svg>`;
   };
 
   const still = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /** A tune drawn off the screen at a stave width, read while it is there, then taken away. */
+  const offScreen = <T>(
+    abc: string,
+    width: number,
+    read: (box: HTMLElement, line: number) => T,
+  ): T => {
+    const box = element('div');
+    box.style.cssText = OFF_SCREEN;
+    box.style.width = `${String(width + OFF_SCREEN_ROOM)}px`;
+    document.body.append(box);
+    ABCJS.renderAbc(box, abc, { add_classes: true, staffwidth: width });
+    const line = box.querySelector<SVGGraphicsElement>('.abcjs-top-line')?.getBBox();
+    const found = read(box, line === undefined ? 0 : line.y + line.height / 2);
+    box.remove();
+    return found;
+  };
 
   /** The glyph path of one accidental the library drew: the one path of its note without a class. */
   const glyphOf = (note: Element): Glyph | null => {
@@ -131,21 +153,16 @@
    * the same shape as a flat on a score; drawn once, off the screen.
    */
   const glyphsOf = (): Glyphs => {
-    if (glyphs !== null) return glyphs;
-    const box = element('div');
-    box.style.cssText = OFF_SCREEN;
-    document.body.append(box);
-    ABCJS.renderAbc(box, GLYPH_TUNE, { add_classes: true, staffwidth: 800 });
-    const line = box.querySelector<SVGGraphicsElement>('.abcjs-top-line')?.getBBox();
-    const moves = Object.values(ACCIDENTALS);
-    const shapes = new Map<number, Glyph>();
-    box.querySelectorAll('.abcjs-note').forEach((note, index) => {
-      const glyph = glyphOf(note);
-      const move = moves.at(index);
-      if (glyph !== null && move !== undefined) shapes.set(move, glyph);
+    glyphs ??= offScreen(GLYPH_TUNE, 800, (box, line) => {
+      const moves = Object.values(ACCIDENTALS);
+      const shapes = new Map<number, Glyph>();
+      box.querySelectorAll('.abcjs-note').forEach((note, index) => {
+        const glyph = glyphOf(note);
+        const move = moves.at(index);
+        if (glyph !== null && move !== undefined) shapes.set(move, glyph);
+      });
+      return { line, shapes };
     });
-    box.remove();
-    glyphs = { line: line === undefined ? 0 : line.y + line.height / 2, shapes };
     return glyphs;
   };
 
@@ -154,17 +171,16 @@
     const { line, shapes } = glyphsOf();
     const glyph = shapes.get(ACCIDENTALS[sign] ?? Number.NaN);
     if (glyph === undefined) return document.createTextNode(sign);
-    const svg = document.createElementNS(SVG, 'svg');
     const width = glyph.width + 1;
-    svg.setAttribute('class', 'tl-acc');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('viewBox', `${glyph.x - 0.5} ${line - GLYPH_BAND} ${width} ${GLYPH_BAND * 2}`);
+    const svg = shape('svg', {
+      class: 'tl-acc',
+      'aria-hidden': 'true',
+      viewBox: `${String(glyph.x - 0.5)} ${String(line - GLYPH_BAND)} ${String(width)} ${String(GLYPH_BAND * 2)}`,
+    });
     svg.style.width = `${(width * GLYPH_EM).toFixed(3)}em`;
     svg.style.height = `${(GLYPH_BAND * 2 * GLYPH_EM).toFixed(3)}em`;
     svg.style.verticalAlign = `${(0.33 - GLYPH_BAND * GLYPH_EM).toFixed(3)}em`;
-    const path = document.createElementNS(SVG, 'path');
-    path.setAttribute('d', glyph.path);
-    svg.append(path);
+    svg.append(shape('path', { d: glyph.path }));
     return svg;
   };
 
@@ -173,6 +189,30 @@
       if (piece === '') continue;
       into.append(piece in ACCIDENTALS ? accidental(piece) : document.createTextNode(piece));
     }
+  };
+
+  // ---------- Pitches ----------
+
+  const keyOf = (tune: TeachTune): TeachSigns => {
+    const key: TeachSigns = {};
+    try {
+      for (const sign of util.list<unknown>(tune.getKeySignature().accidentals)) {
+        const { note, acc } = record(sign);
+        key[text(note).toUpperCase()] = text(acc);
+      }
+    } catch {
+      // A tune without a key signature leaves every letter as it is.
+    }
+    return key;
+  };
+
+  const midiOf = (pitch: TeachPitch, bar: TeachSigns, key: Readonly<TeachSigns>): number => {
+    const letter = LETTERS.charAt(((pitch.pitch % 7) + 7) % 7);
+    const slot = `${letter}${pitch.pitch}`;
+    if (pitch.accidental !== undefined) bar[slot] = pitch.accidental;
+    const written = pitch.accidental ?? bar[slot] ?? key[letter] ?? '';
+    const octave = 60 + 12 * Math.floor(pitch.pitch / 7);
+    return octave + (STEPS[letter] ?? 0) + (SHIFTS[written] ?? 0);
   };
 
   // ---------- A short stave ----------
@@ -191,44 +231,20 @@
     return ['X:1', ...head, key, ...body].join('\n');
   };
 
-  /** The accidentals a tune's key signature gives each letter. */
-  const keyOf = (tune: Tune): Signs => {
-    const key: Signs = {};
-    try {
-      for (const sign of util.list<unknown>(tune.getKeySignature().accidentals)) {
-        const { note, acc } = record(sign);
-        key[text(note).toUpperCase()] = text(acc);
-      }
-    } catch {
-      // A tune without a key signature leaves every letter as it is.
-    }
-    return key;
-  };
-
-  /** A pitch as a MIDI number, the bar's accidentals and the key signature applied; an accidental is kept for the bar. */
-  const midiOf = (pitch: Pitch, bar: Signs, key: Readonly<Signs>): number => {
-    const letter = LETTERS.charAt(((pitch.pitch % 7) + 7) % 7);
-    const slot = `${letter}${pitch.pitch}`;
-    if (pitch.accidental !== undefined) bar[slot] = pitch.accidental;
-    const accidental = pitch.accidental ?? bar[slot] ?? key[letter] ?? '';
-    const octave = 60 + 12 * Math.floor(pitch.pitch / 7);
-    return octave + (STEPS[letter] ?? 0) + (SHIFTS[accidental] ?? 0);
-  };
-
   /** What the library drew of a note, to light while it sounds. */
   const shapesOf = (item: unknown): Element[] => {
     const drawn = record(record(item)['abselem'])['elemset'];
-    return util.list(drawn).filter((shape): shape is Element => shape instanceof Element);
+    return util.list(drawn).filter((one): one is Element => one instanceof Element);
   };
 
   /** A note's grace notes, each in the key with no accidental kept for the bar. */
-  const gracesOf = (item: unknown, key: Readonly<Signs>): TeachGrace[] =>
+  const gracesOf = (item: unknown, key: Readonly<TeachSigns>): TeachGrace[] =>
     util.list<unknown>(record(item)['gracenotes']).map((one) => {
       const grace = record(one);
-      const accidental = grace['accidental'];
-      const pitch: Pitch = {
+      const written = grace['accidental'];
+      const pitch: TeachPitch = {
         pitch: Number(grace['pitch']) || 0,
-        ...(typeof accidental === 'string' ? { accidental } : {}),
+        ...(typeof written === 'string' ? { accidental: written } : {}),
       };
       return { midi: midiOf(pitch, {}, key), crushed: grace['acciaccatura'] === true };
     });
@@ -243,9 +259,9 @@
   /** One note of a line, its first pitch's neighbours taken in the key. */
   const noteOf = (
     item: unknown,
-    pitches: readonly Pitch[],
+    pitches: readonly TeachPitch[],
     place: { at: number; length: number },
-    keys: { bar: Signs; key: Readonly<Signs> },
+    keys: { bar: TeachSigns; key: Readonly<TeachSigns> },
   ): TeachNote => {
     const first = pitches[0]?.pitch ?? 0;
     return {
@@ -263,11 +279,11 @@
   const lineNotes = (
     items: readonly VoiceItem[],
     from: number,
-    key: Readonly<Signs>,
+    key: Readonly<TeachSigns>,
     into: TeachNote[],
   ): number => {
     let at = from;
-    let bar: Signs = {};
+    let bar: TeachSigns = {};
     for (const item of items) {
       if (item.el_type === 'bar') bar = {};
       if (item.el_type !== 'note') continue;
@@ -281,7 +297,7 @@
   };
 
   /** A tune's notes in order, with their onsets and pitches. */
-  const notesOf = (tune: Tune | undefined): TeachNote[] => {
+  const notesOf = (tune: TeachTune | undefined): TeachNote[] => {
     if (tune === undefined) return [];
     const key = keyOf(tune);
     const notes: TeachNote[] = [];
@@ -295,10 +311,10 @@
   /** How far right anything but the bare stave lines is drawn. */
   const rightOf = (svg: SVGSVGElement): number => {
     let right = 0;
-    for (const shape of svg.querySelectorAll<SVGGraphicsElement>('path, text')) {
-      const parent = shape.parentElement?.getAttribute('class') ?? '';
-      if (STAVE_LINES.test(` ${shape.getAttribute('class') ?? ''} ${parent} `)) continue;
-      const box = shape.getBBox();
+    for (const one of svg.querySelectorAll<SVGGraphicsElement>('path, text')) {
+      const parent = one.parentElement?.getAttribute('class') ?? '';
+      if (STAVE_LINES.test(` ${one.getAttribute('class') ?? ''} ${parent} `)) continue;
+      const box = one.getBBox();
       if (box.width > 0 || box.height > 0) right = Math.max(right, box.x + box.width);
     }
     return right;
@@ -486,9 +502,13 @@
     view,
     keyboard,
     element,
+    shape,
     drawing,
     write,
+    offScreen,
     staff,
+    keyOf,
+    midiOf,
     cover,
     still,
     hold,
