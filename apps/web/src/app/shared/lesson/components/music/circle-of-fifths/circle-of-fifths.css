@@ -1,0 +1,493 @@
+/* Circle of fifths: a wooden bezel dial on warm paper with twelve positions
+   clockwise from C. Major keys sit on the outer ivory ring, their relative
+   minors on the inner ring, sharp/flat counts along the bezel, and the
+   active key signature on a short stave in the brass-rimmed hub. Every
+   colour comes from theme constants (--th-<name>) through teach-paper's
+   --tl-* aliases or --tl-cf-* mixes. Sizes inside the dial scale with
+   dial units (--tl-cf-u px each, 400 units across). */
+.tl-cf {
+  --tl-cf-wood-deep: color-mix(in srgb, var(--th-wood-b) 15%, var(--th-wood-ink));
+  --tl-cf-wood-dark: color-mix(in srgb, var(--th-wood-b) 30%, var(--th-wood-ink));
+  --tl-cf-wood-mid: color-mix(in srgb, var(--th-wood-b) 50%, var(--th-wood-ink));
+  --tl-cf-wood-ring: color-mix(in srgb, var(--th-wood-b) 60%, var(--th-wood-ink));
+  --tl-cf-wood-lo: color-mix(in srgb, var(--th-wood-b) 85%, var(--th-wood-ink));
+  --tl-cf-wood-hi: color-mix(in srgb, var(--th-wood-a) 40%, var(--th-wood-b));
+  --tl-cf-brass: var(--th-wood-b);
+  --tl-cf-orb: radial-gradient(
+    circle at 34% 28%,
+    color-mix(in srgb, var(--th-accent) 64%, var(--th-light)),
+    var(--th-accent)
+  );
+  --tl-cf-turn: 0.9s cubic-bezier(0.3, 0.9, 0.3, 1);
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.tl-cf-sr {
+  position: absolute;
+  inset-inline-start: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.tl-cf-case {
+  border-radius: 16px;
+  padding: 12px;
+  overflow: hidden;
+  color: var(--tl-ink);
+}
+
+/* The window frames the dial; in arc mode it clips below the hub and fades the lower edge. */
+.tl-cf-window {
+  position: relative;
+  z-index: 1;
+}
+
+.tl-cf-arc .tl-cf-window {
+  overflow: clip;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent);
+}
+
+.tl-cf-dial {
+  position: relative;
+  z-index: 1;
+  margin: 0 auto;
+  touch-action: manipulation;
+}
+
+.tl-cf-spin {
+  position: absolute;
+  inset: 0;
+  transition: transform var(--tl-cf-turn);
+}
+
+/* Turned wood bezel: radial wood grain over a bevelled ring. */
+.tl-cf-bezel {
+  position: absolute;
+  left: 3.5%;
+  top: 3.5%;
+  width: 93%;
+  height: 93%;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(
+      from 3deg,
+      color-mix(in srgb, var(--th-wood-ink) 14%, transparent) 0 1.2deg,
+      transparent 1.2deg 3.6deg,
+      color-mix(in srgb, var(--th-light-warm) 12%, transparent) 3.6deg 4.4deg,
+      transparent 4.4deg 7.5deg
+    ),
+    radial-gradient(
+      circle closest-side,
+      var(--tl-cf-wood-dark) 0 86%,
+      var(--tl-cf-wood-mid) 87.5%,
+      var(--tl-cf-wood-hi) 92.5%,
+      var(--tl-cf-wood-lo) 96.5%,
+      var(--tl-cf-wood-deep) 100%
+    );
+  box-shadow:
+    0 16px 30px -10px color-mix(in srgb, var(--th-shade) 60%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--th-wood-ink) 35%, transparent);
+}
+
+.tl-cf-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tl-cf-wedge {
+  stroke: color-mix(in srgb, var(--tl-edge) 32%, transparent);
+  stroke-width: 0.8;
+  transition:
+    fill 0.3s,
+    opacity 0.45s;
+}
+
+.tl-cf-wedge.tl-cf-major {
+  fill: var(--tl-paper-a);
+}
+
+.tl-cf-wedge.tl-cf-minor {
+  fill: var(--tl-paper-b);
+}
+
+.tl-cf-wedge.tl-cf-major.tl-cf-trail {
+  fill: color-mix(in srgb, var(--tl-glow) 10%, var(--tl-light));
+}
+
+.tl-cf-wedge.tl-cf-minor.tl-cf-trail {
+  fill: color-mix(in srgb, var(--tl-glow) 18%, var(--tl-light));
+}
+
+.tl-cf-wedge.tl-cf-major.tl-cf-lit {
+  fill: color-mix(in srgb, var(--tl-glow) 20%, var(--tl-light));
+}
+
+.tl-cf-wedge.tl-cf-minor.tl-cf-lit {
+  fill: color-mix(in srgb, var(--tl-glow) 28%, var(--tl-light));
+}
+
+.tl-cf-wedge.tl-cf-dim,
+.tl-cf-key.tl-cf-dim,
+.tl-cf-count.tl-cf-dim {
+  opacity: 0.35;
+}
+
+.tl-cf-rim {
+  fill: none;
+  stroke: color-mix(in srgb, var(--tl-edge) 54%, transparent);
+  stroke-width: 1.2;
+}
+
+.tl-cf-shade {
+  pointer-events: none;
+}
+
+.tl-cf-halo {
+  fill: none;
+  stroke: var(--tl-glow);
+  pointer-events: none;
+}
+
+.tl-cf-halo.tl-cf-soft {
+  stroke-width: 7;
+  opacity: 0.38;
+}
+
+.tl-cf-halo.tl-cf-crisp {
+  stroke-width: 2;
+}
+
+.tl-cf-outline {
+  fill: none;
+  stroke: var(--tl-glow);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-dasharray: 6 5;
+  animation: tl-cf-march 1.2s linear infinite;
+}
+
+.tl-cf-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Key names counter-rotate so they stay upright while the dial turns. */
+.tl-cf-up {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  transition: transform var(--tl-cf-turn);
+}
+
+.tl-cf-key {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: var(--tl-ink);
+  font: inherit;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--tl-cf-u) * 1px);
+  transition: opacity 0.45s;
+}
+
+.tl-cf-key:focus {
+  outline: none;
+}
+
+.tl-cf.tl-kbd .tl-cf-key:focus-visible {
+  outline: 2.5px solid var(--tl-glow);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.tl-cf-line {
+  position: relative;
+  display: block;
+  white-space: nowrap;
+  line-height: 1;
+  font-weight: 600;
+  font-family: var(--tl-serif);
+  transition:
+    color 0.3s,
+    opacity 0.3s,
+    text-shadow 0.3s;
+}
+
+/* inline-block, not flex: accidental glyphs align with vertical-align, which flex items ignore. */
+.tl-cf-line > span {
+  display: inline-block;
+}
+
+.tl-cf-major .tl-cf-line {
+  font-size: calc(var(--tl-cf-u) * 24px);
+}
+
+.tl-cf-minor .tl-cf-line {
+  font-size: calc(var(--tl-cf-u) * 19px);
+  font-style: italic;
+}
+
+.tl-cf-major.tl-cf-pair .tl-cf-line {
+  font-size: calc(var(--tl-cf-u) * 17px);
+}
+
+.tl-cf-minor.tl-cf-pair .tl-cf-line {
+  font-size: calc(var(--tl-cf-u) * 14.5px);
+}
+
+.tl-cf-key.tl-cf-lit .tl-cf-line {
+  color: var(--tl-glow-ink);
+  text-shadow: 0 0 12px var(--tl-glow-soft);
+}
+
+.tl-cf-key.tl-cf-lit.tl-cf-pair .tl-cf-line:not(.tl-cf-chosen) {
+  opacity: 0.45;
+}
+
+.tl-cf-key.tl-cf-down .tl-cf-line {
+  transform: scale(0.92);
+}
+
+/* Counts sit along the wooden bezel and flip upright in its lower half. */
+.tl-cf-count {
+  font: italic 600 calc(var(--tl-cf-u) * 17px) / 1 var(--tl-serif);
+  color: color-mix(in srgb, var(--th-light) 70%, var(--th-light-warm));
+  white-space: nowrap;
+  text-shadow:
+    0 1px 0 color-mix(in srgb, var(--tl-ink) 75%, transparent),
+    0 0 4px color-mix(in srgb, var(--tl-ink) 45%, transparent);
+  transition:
+    transform var(--tl-cf-turn),
+    opacity 0.45s;
+}
+
+/* A hidden name or count is a dashed question box: missing by shape as well as colour. */
+.tl-cf-q {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5em;
+  height: 1.15em;
+  padding: 0 0.2em;
+  border: 1.5px dashed currentColor;
+  border-radius: 5px;
+  font: italic 600 0.8em/1 var(--tl-serif);
+  opacity: 0.7;
+}
+
+.tl-cf-count .tl-cf-q {
+  min-width: 1.6em;
+  border-width: 1px;
+}
+
+.tl-cf-ink {
+  animation: tl-inked 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+/* The ivory hub plate sits in a brass ring and never turns. */
+.tl-cf-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--tl-cf-u) * 172px);
+  height: calc(var(--tl-cf-u) * 172px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: calc(var(--tl-cf-u) * 3px);
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(
+    circle at 40% 30%,
+    var(--tl-ivory),
+    var(--th-sheet-b) 65%,
+    color-mix(in srgb, var(--th-paper-b) 85%, var(--th-wood-b))
+  );
+  box-shadow:
+    inset 0 2px 7px color-mix(in srgb, var(--th-shade) 22%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--tl-edge) 27%, transparent),
+    0 0 0 calc(var(--tl-cf-u) * 3px) var(--tl-cf-brass),
+    0 0 0 calc(var(--tl-cf-u) * 4.2px) color-mix(in srgb, var(--tl-edge) 54%, transparent),
+    0 6px 14px -4px color-mix(in srgb, var(--th-shade) 45%, transparent);
+}
+
+.tl-cf-stave {
+  display: grid;
+  place-items: center;
+  color: var(--tl-ink);
+  line-height: 0;
+}
+
+.tl-cf-stave svg {
+  display: block;
+  overflow: hidden;
+}
+
+.tl-cf-stave .tl-cf-new {
+  fill: var(--tl-glow);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tl-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.tl-cf-stave .tl-cf-q {
+  font-size: calc(var(--tl-cf-u) * 26px);
+  line-height: 1;
+}
+
+.tl-cf-hubtext {
+  margin: 0;
+  font: italic 600 calc(var(--tl-cf-u) * 15px) / 1 var(--tl-serif);
+  color: var(--tl-ink-soft);
+  white-space: nowrap;
+  min-height: 1em;
+}
+
+.tl-cf-hub.tl-cf-turn .tl-cf-stave {
+  animation: tl-inked 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.tl-cf-over {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* A badge sits just left of the key name it marks, keeping the name clear. */
+.tl-cf-badge {
+  --tl-cf-b: max(18px, calc(var(--tl-cf-u) * 22px));
+  position: absolute;
+  right: 100%;
+  top: calc(50% - var(--tl-cf-b) / 2);
+  margin-right: calc(var(--tl-cf-u) * 3px);
+  width: var(--tl-cf-b);
+  height: var(--tl-cf-b);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+  pointer-events: none;
+  color: var(--tl-light);
+  background: var(--tl-cf-orb);
+  font-style: normal;
+  font-weight: 600;
+  font-size: max(12px, calc(var(--tl-cf-u) * 14px));
+  line-height: 1;
+  font-family: var(--tl-serif);
+  font-variant-numeric: lining-nums;
+  box-shadow:
+    0 0 0 2px var(--tl-sheen-soft),
+    0 4px 10px -2px var(--tl-glow-soft);
+  animation: tl-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.tl-cf-play {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  z-index: 7;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tl-light);
+  background: var(--tl-cf-orb);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--tl-light) 70%, transparent),
+    0 8px 18px -6px var(--tl-glow);
+  transition: transform 0.1s;
+}
+
+.tl-cf-play:active {
+  transform: scale(0.94);
+}
+
+.tl-cf-play:focus {
+  outline: none;
+}
+
+.tl-cf.tl-kbd .tl-cf-play:focus-visible {
+  outline: 3px solid var(--tl-glow);
+  outline-offset: 3px;
+}
+
+.tl-cf-play svg {
+  inline-size: 18px;
+  block-size: 18px;
+  fill: currentColor;
+}
+
+.tl-cf-legend {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  margin-top: 10px;
+  font: italic 500 16px/1.2 var(--tl-text);
+  color: var(--tl-ink-soft);
+}
+
+.tl-cf-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.tl-cf-legend svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.tl-cf-caption {
+  margin: 10px 0 0;
+  text-align: center;
+  font: italic 500 18px/1.2 var(--tl-serif);
+  color: var(--th-caption);
+}
+
+.tl-cf-compact .tl-cf-legend {
+  font-size: 14px;
+  gap: 4px 12px;
+}
+
+.tl-cf-compact .tl-cf-caption {
+  font-size: 16px;
+}
+
+@keyframes tl-cf-march {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-cf-spin,
+  .tl-cf-up,
+  .tl-cf-count {
+    transition: none;
+  }
+}

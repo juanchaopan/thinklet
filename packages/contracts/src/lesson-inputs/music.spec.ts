@@ -3,10 +3,12 @@ import type { z } from 'zod';
 import { LESSON_INPUTS, lessonInputsSchema } from './index.js';
 import {
   beatGridInputsSchema,
+  circleOfFifthsInputsSchema,
   contourInputsSchema,
   keyboardInputsSchema,
   MUSIC_INPUTS,
   notePlaceInputsSchema,
+  orchestraInputsSchema,
   scaleLadderInputsSchema,
   scoreInputsSchema,
 } from './music.js';
@@ -20,9 +22,11 @@ describe('the music components’ inputs', () => {
   it('names every music component drawn on the stage', () => {
     expect(Object.keys(MUSIC_INPUTS).sort()).toEqual([
       'beat-grid',
+      'circle-of-fifths',
       'contour',
       'keyboard',
       'note-place',
+      'orchestra',
       'scale-ladder',
       'score',
     ]);
@@ -32,6 +36,8 @@ describe('the music components’ inputs', () => {
     expect(LESSON_INPUTS['note-place']).toBe(notePlaceInputsSchema);
     expect(lessonInputsSchema('scale-ladder')).toBe(scaleLadderInputsSchema);
     expect(LESSON_INPUTS['contour']).toBe(contourInputsSchema);
+    expect(lessonInputsSchema('circle-of-fifths')).toBe(circleOfFifthsInputsSchema);
+    expect(LESSON_INPUTS['orchestra']).toBe(orchestraInputsSchema);
   });
 
   it('takes a score’s music, how it is drawn and the brackets printed with it', () => {
@@ -224,5 +230,101 @@ describe('the music components’ inputs', () => {
     expect(accepts(contourInputsSchema, { notes: one, shapes: { bad: { steps: [[0, 0]] } } })).toBe(
       false,
     );
+  });
+
+  it('takes a circle of fifths’ key, span, clef, localized words and display options', () => {
+    expect(accepts(circleOfFifthsInputsSchema, {})).toBe(true);
+    expect(
+      accepts(circleOfFifthsInputsSchema, {
+        key: 'E♭ major',
+        span: 6,
+        clef: 'alto',
+        words: {
+          major: '大调',
+          minor: '关系小调',
+          none: '没有升降号',
+          sharps: '{n} 个升号',
+          flats: '{n} 个降号',
+        },
+        playable: true,
+        compact: false,
+        caption: '五度圈',
+      }),
+    ).toBe(true);
+    expect(accepts(circleOfFifthsInputsSchema, { key: 'g#' })).toBe(true);
+    expect(accepts(circleOfFifthsInputsSchema, { key: 'G♯ minor' })).toBe(true);
+    expect(accepts(circleOfFifthsInputsSchema, { key: 'Cm' })).toBe(true);
+    expect(accepts(circleOfFifthsInputsSchema, { key: 'C#', span: 7, clef: 'bass' })).toBe(true);
+    expect(accepts(circleOfFifthsInputsSchema, { key: 'ab', span: 7 })).toBe(true);
+  });
+
+  it('refuses a circle of fifths with an unreadable key, a 7-accidental key on span 6, or unknown options', () => {
+    expect(accepts(circleOfFifthsInputsSchema, { key: '' })).toBe(false);
+    expect(accepts(circleOfFifthsInputsSchema, { key: 'H' })).toBe(false);
+    expect(accepts(circleOfFifthsInputsSchema, { key: 'E#' })).toBe(false);
+    expect(accepts(circleOfFifthsInputsSchema, { key: 'C4' })).toBe(false);
+    expect(accepts(circleOfFifthsInputsSchema, { key: 'C#' })).toBe(false);
+    expect(accepts(circleOfFifthsInputsSchema, { key: 'Cb', span: 6 })).toBe(false);
+    expect(accepts(circleOfFifthsInputsSchema, { span: 5 })).toBe(false);
+    expect(accepts(circleOfFifthsInputsSchema, { clef: 'soprano' })).toBe(false);
+    expect(accepts(circleOfFifthsInputsSchema, { words: { extra: 'x' } })).toBe(false);
+    expect(accepts(circleOfFifthsInputsSchema, { mode: 'lecture' })).toBe(false);
+  });
+
+  it('takes an orchestra map’s rows of grouped seats and its arrow and podium words', () => {
+    expect(
+      accepts(orchestraInputsSchema, {
+        rows: [
+          {
+            id: 'front',
+            name: '前排',
+            groups: [
+              {
+                seats: [
+                  { id: 'a1', name: '甲' },
+                  { id: 'a2', name: '乙' },
+                ],
+              },
+              {
+                name: '右组',
+                seats: [{ id: 'a3' }],
+              },
+            ],
+          },
+          {
+            id: 'back',
+            groups: [{ seats: [{ id: 'b1', name: '丙' }] }],
+          },
+        ],
+        words: { from: '高', to: '低', podium: '指挥' },
+      }),
+    ).toBe(true);
+  });
+
+  it('refuses an orchestra map without rows or seats, with duplicate ids, or with unknown fields', () => {
+    const oneRow = { id: 'r1', groups: [{ seats: [{ id: 's1', name: '甲' }] }] };
+    expect(accepts(orchestraInputsSchema, {})).toBe(false);
+    expect(accepts(orchestraInputsSchema, { rows: [] })).toBe(false);
+    expect(accepts(orchestraInputsSchema, { rows: [{ id: 'r1', groups: [] }] })).toBe(false);
+    expect(accepts(orchestraInputsSchema, { rows: [{ id: 'r1', groups: [{ seats: [] }] }] })).toBe(
+      false,
+    );
+    expect(
+      accepts(orchestraInputsSchema, { rows: [{ id: '', groups: [{ seats: [{ id: 's1' }] }] }] }),
+    ).toBe(false);
+    expect(
+      accepts(orchestraInputsSchema, { rows: [{ id: 'r1', groups: [{ seats: [{ id: '' }] }] }] }),
+    ).toBe(false);
+    expect(
+      accepts(orchestraInputsSchema, {
+        rows: [oneRow, { id: 'r1', groups: [{ seats: [{ id: 's2' }] }] }],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(orchestraInputsSchema, {
+        rows: [oneRow, { id: 'r2', groups: [{ seats: [{ id: 's1' }] }] }],
+      }),
+    ).toBe(false);
+    expect(accepts(orchestraInputsSchema, { rows: [oneRow], words: { extra: 'x' } })).toBe(false);
   });
 });

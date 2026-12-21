@@ -2,10 +2,20 @@ import * as z from 'zod';
 
 // The inputs of the music components drawn on the stage: a score drawn
 // from ABC notation, a piano keyboard, a bar of rhythm over a ruler of
-// beats, a short stave to write a note on, a scale ladder and a note
-// contour, as a placeholder's inputs give them once their references are
-// resolved. The piano that sounds them is never placed on the stage and
-// names none.
+// beats, a short stave to write a note on, a scale ladder, a note contour,
+// a circle of fifths and an orchestra map, as a placeholder's inputs give
+// them once their references are resolved. The piano that sounds them is
+// never placed on the stage and names none.
+
+/** Whether every id in a list is different. */
+const distinct = (ids: readonly string[]): boolean => new Set(ids).size === ids.length;
+
+/** Display options shared by playable music tools. */
+const displayOptions = {
+  playable: z.boolean().optional(),
+  compact: z.boolean().optional(),
+  caption: z.string().optional(),
+};
 
 /** A label as an item writes it: words or a number. */
 const labelSchema = z.union([z.string(), z.number()]);
@@ -49,10 +59,8 @@ export type ScoreBracket = z.infer<typeof scoreBracketSchema>;
  */
 export const scoreInputsSchema = z.strictObject({
   abc: z.string().min(1),
-  playable: z.boolean().optional(),
-  compact: z.boolean().optional(),
+  ...displayOptions,
   short: z.boolean().optional(),
-  caption: z.string().optional(),
   brackets: z.array(scoreBracketSchema).optional(),
   barNumbers: z.boolean().optional(),
 });
@@ -126,11 +134,12 @@ export const beatGridInputsSchema = z.strictObject({
   meter: meterSchema.optional(),
   group: z.array(z.number().int().positive()).min(1).optional(),
   tempo: z.number().positive().optional(),
-  playable: z.boolean().optional(),
-  caption: z.string().optional(),
-  compact: z.boolean().optional(),
+  ...displayOptions,
 });
 export type BeatGridInputs = z.infer<typeof beatGridInputsSchema>;
+
+/** A clef supported on staves drawn by the music tools. */
+const clefSchema = z.enum(['treble', 'bass', 'alto', 'tenor']);
 
 /** A column of the note place: a printed note, or a place to write one, with words under it. */
 const notePlaceColumnSchema = z.union([
@@ -146,7 +155,7 @@ const notePlaceColumnSchema = z.union([
  */
 export const notePlaceInputsSchema = z
   .strictObject({
-    clef: z.enum(['treble', 'bass', 'alto', 'tenor']).optional(),
+    clef: clefSchema.optional(),
     key: z.string().min(1).optional(),
     columns: z.array(notePlaceColumnSchema).min(1),
     tag: z.string().optional(),
@@ -201,9 +210,7 @@ export const scaleLadderInputsSchema = z
     chords: z.array(degreeSchema).optional(),
     words: chordRoleWordsSchema.optional(),
     mask: scaleLadderMaskSchema.optional(),
-    playable: z.boolean().optional(),
-    compact: z.boolean().optional(),
-    caption: z.string().optional(),
+    ...displayOptions,
   })
   .refine((inputs) => (inputs.from ?? 1) <= (inputs.to ?? 8), {
     message: 'the lowest degree is not above the highest',
@@ -237,6 +244,163 @@ export const contourInputsSchema = z.strictObject({
 });
 export type ContourInputs = z.infer<typeof contourInputsSchema>;
 
+/** Canonical key ids on the circle of fifths, up to seven sharps and flats. */
+const DIAL_KEYS = new Set([
+  'Cb',
+  'Gb',
+  'Db',
+  'Ab',
+  'Eb',
+  'Bb',
+  'F',
+  'C',
+  'G',
+  'D',
+  'A',
+  'E',
+  'B',
+  'F#',
+  'C#',
+  'ab',
+  'eb',
+  'bb',
+  'f',
+  'c',
+  'g',
+  'd',
+  'a',
+  'e',
+  'b',
+  'f#',
+  'c#',
+  'g#',
+  'd#',
+  'a#',
+]);
+
+/** Keys with seven accidentals, shown only when the dial's span is 7. */
+const SEVEN_ACCIDENTAL_KEYS = new Set(['Cb', 'C#', 'ab', 'a#']);
+
+/** Separates an optional major/minor/m suffix from a written key name. */
+function splitKeyMode(raw: string): { stem: string; minor: boolean | null } {
+  const trimmed = raw.trim();
+  const word = /\s*(major|minor)$/i.exec(trimmed);
+  if (word !== null) {
+    return {
+      stem: trimmed.slice(0, word.index),
+      minor: word[1].toLowerCase() === 'minor',
+    };
+  }
+  if (trimmed.length > 1 && trimmed.endsWith('m')) {
+    return { stem: trimmed.slice(0, -1), minor: true };
+  }
+  return { stem: trimmed, minor: null };
+}
+
+/** Turns a written key name into its canonical id on the circle of fifths, or null if unreadable. */
+function dialKeyId(raw: string): string | null {
+  const { stem, minor } = splitKeyMode(raw);
+  const match = /^([A-Ga-g])(♯|♭|#|b|)$/u.exec(stem);
+  if (match === null) return null;
+  const letter = match[1];
+  const sign = match[2].replace('♯', '#').replace('♭', 'b');
+  const isMinor = minor ?? letter !== letter.toUpperCase();
+  const id = `${isMinor ? letter.toLowerCase() : letter.toUpperCase()}${sign}`;
+  return DIAL_KEYS.has(id) ? id : null;
+}
+
+/** A key name on the circle of fifths, as 'Eb', 'E♭ major', 'c#', 'G♯ minor' or 'Cm'. */
+const dialKeySchema = z.string().refine((value) => dialKeyId(value) !== null, {
+  message: 'a key name on the circle of fifths',
+});
+
+/** Words the circle of fifths writes for its legend and the count under its hub stave. */
+const circleOfFifthsWordsSchema = z.strictObject({
+  major: z.string().optional(),
+  minor: z.string().optional(),
+  none: z.string().optional(),
+  sharps: z.string().optional(),
+  flats: z.string().optional(),
+});
+
+/**
+ * The circle of fifths: the starting key, how many sharps and flats the
+ * dial spans (6 or 7), the hub stave's clef, localized legend and count
+ * words, whether a lecture shows a play button, whether it is drawn small,
+ * and the words under it.
+ */
+export const circleOfFifthsInputsSchema = z
+  .strictObject({
+    key: dialKeySchema.optional(),
+    span: z.union([z.literal(6), z.literal(7)]).optional(),
+    clef: clefSchema.optional(),
+    words: circleOfFifthsWordsSchema.optional(),
+    ...displayOptions,
+  })
+  .refine(
+    (inputs) => {
+      if (inputs.key === undefined) return true;
+      const id = dialKeyId(inputs.key);
+      return id !== null && (inputs.span === 7 || !SEVEN_ACCIDENTAL_KEYS.has(id));
+    },
+    { message: 'the key fits within the dial span', path: ['key'] },
+  );
+export type CircleOfFifthsInputs = z.infer<typeof circleOfFifthsInputsSchema>;
+
+/** One seat on the orchestra map: its id and the name printed on it. */
+export const orchestraSeatSchema = z.strictObject({
+  id: z.string().min(1),
+  name: z.string().optional(),
+});
+export type OrchestraSeat = z.infer<typeof orchestraSeatSchema>;
+
+/** One group of seats within a row, with an optional heading drawn over its middle. */
+export const orchestraGroupSchema = z.strictObject({
+  name: z.string().optional(),
+  seats: z.array(orchestraSeatSchema).min(1),
+});
+export type OrchestraGroup = z.infer<typeof orchestraGroupSchema>;
+
+/** One arc row on the orchestra map, front row first. */
+export const orchestraRowSchema = z.strictObject({
+  id: z.string().min(1),
+  name: z.string().optional(),
+  groups: z.array(orchestraGroupSchema).min(1),
+});
+export type OrchestraRow = z.infer<typeof orchestraRowSchema>;
+
+/** Words the orchestra map writes at the arrow ends and under the podium. */
+const orchestraWordsSchema = z.strictObject({
+  from: z.string().optional(),
+  to: z.string().optional(),
+  podium: z.string().optional(),
+});
+
+/**
+ * The orchestra map: its rows of grouped seats (front row first) and the
+ * words at the arrow ends and under the podium. Every row and every seat
+ * has an id of its own.
+ */
+export const orchestraInputsSchema = z
+  .strictObject({
+    rows: z.array(orchestraRowSchema).min(1),
+    words: orchestraWordsSchema.optional(),
+  })
+  .refine((inputs) => distinct(inputs.rows.map((row) => row.id)), {
+    message: 'every row has an id of its own',
+    path: ['rows'],
+  })
+  .refine(
+    (inputs) =>
+      distinct(
+        inputs.rows.flatMap((row) =>
+          row.groups.flatMap((group) => group.seats.map((seat) => seat.id)),
+        ),
+      ),
+    { message: 'every seat has an id of its own', path: ['rows'] },
+  );
+export type OrchestraInputs = z.infer<typeof orchestraInputsSchema>;
+
 /** Each music component's inputs, by the component's name. */
 export const MUSIC_INPUTS = {
   score: scoreInputsSchema,
@@ -245,4 +409,6 @@ export const MUSIC_INPUTS = {
   'note-place': notePlaceInputsSchema,
   'scale-ladder': scaleLadderInputsSchema,
   contour: contourInputsSchema,
+  'circle-of-fifths': circleOfFifthsInputsSchema,
+  orchestra: orchestraInputsSchema,
 } as const satisfies Readonly<Record<string, z.ZodType>>;

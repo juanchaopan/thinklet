@@ -23,6 +23,16 @@
     "fact-card",
     "word-card"
   ],
-  "music": ["piano", "score", "keyboard", "beat-grid", "note-place", "scale-ladder", "contour"],
+  "music": [
+    "piano",
+    "score",
+    "keyboard",
+    "beat-grid",
+    "note-place",
+    "scale-ladder",
+    "contour",
+    "circle-of-fifths",
+    "orchestra"
+  ],
   "base": ["runtime", "demo-kit", "sound", "abcjs", "font-cormorant-garamond", "font-caveat"]
 }
