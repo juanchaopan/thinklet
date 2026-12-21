@@ -246,3 +246,23 @@ All 32 prototype components are now ported and registered in `apps/web/src/app/s
 - **Events**: `point.tap` with `{ name: 'point.tap', item: id }` (lectures only; non-interactive in practice).
 - **State**: `{ taken, lit, spot, labels, order }`.
 - **CSS prefix**: `.tl-or-*`.
+
+## Unit 15 — Backend content check, content import & content migrations (`e791ed7`)
+
+### Storage, reader & hashing (`apps/api/src/modules/lesson/content-reader.ts`, `storage.service.ts`)
+- **`StorageService.listKeys(prefix?)`**: paginates `ListObjectsV2Command` and returns keys in code-point ascending order.
+- **Parsers**: `parseAbc(value)` uses `abcjs.parseOnly` (`import abcjs from 'abcjs'`), strips HTML tags from warnings, and rejects empty/non-string/zero-line scores. `CONTENT_PARSERS = { abc: parseAbc }`.
+- **Document reading**: `parseContentDocument(path, raw)` parses `.yaml`/`.yml` and `.json`. `readLocalContent(dir)` / `checkLocalContent(dir)` check local folders with `COMPONENT_INDEX` and `CONTENT_PARSERS`. `readBucketContent(storage, bookIds)` lists the bucket, keeps only `workflows/`, `themes/`, and `books/<id>/` for ids in `bookIds`, downloads only structured YAML/JSON documents, and caches raw bytes.
+- **Item `sha256` (`hashItemContent` / `itemContentPaths` / `hashContentFiles`)**: deterministic SHA-256 hex over sorted `(path, byteLength, bytes)` covering item folder files, workflow YAML, theme YAML, and referenced `shared/` files (`referencedSharedNames`).
+
+### Content migrations & import (`apps/api/src/content-migrations/`, `apps/api/src/modules/lesson/`, `rebuild.ts`, `check-content.ts`)
+- **Shared runner** (`apps/api/src/infrastructure/migrations/code-migrations.ts`): shared by `data_migrations` and `content_migrations`.
+- **`ContentMigrationsService`**: runs `registeredContentMigrations` against `content_migrations` and `StorageService`.
+- **`ContentImportService` & `ContentImportRepository`**: `prepareImport()`, `commitImport(prepared)`, `importContent()`; exports `findMissingItemRecords`, `formatMissingRecord`, `collectGradeNotices` (reusable in Unit 17 `records`).
+- **Note for Unit 16**: keep `RebuildModule` independent of HTTP/auth modules (split a minimal `LessonImportModule` with only `DatabaseModule` + `StorageModule` when `LessonModule` adds HTTP controllers/guards/audit, mirroring `BookModule` / `CoverImportModule`).
+- **`task rebuild` (`apps/api/src/rebuild.ts`)**: `ContentMigrationsService.apply()` → `ContentImportService.prepareImport()` → `CoverImportService.importCovers()` → `ContentImportService.commitImport()`.
+- **`task content` (`apps/api/src/check-content.ts`)**: checks `<repoRoot>/content` (or CLI arg / `CONTENT_DIR`) with no DB/S3 connection and no `grades` hints.
+
+### Reusable lesson fixtures & test helpers (for Units 16, 17, 21)
+- **Fixtures** (`apps/api/test/fixtures/lesson-content/`): original 2-unit content for `abrsm-theory-grade-5` (Unit 1 `基础节拍`: lecture `rhythm-intro`, practices `rhythm-practice-1` [choice, parts `(a)`/`(b)`], `rhythm-practice-2` [fill, parts `(a)`/`(b)`]; Unit 2 `基础音高`: lecture `pitch-intro`, practice `pitch-practice-1` [choice, parts `(a)`/`(b)`]), using real components, theme `warm-paper`, workflows `sample-lecture` / `sample-practice`, shared `glossary.yaml`, and 417-byte silent MP3s + `manifest.json`.
+- **Helpers**: `apps/api/test/support/lesson-content.ts` (`lessonContentDirectory`, `uploadLessonContent`), `apps/api/test/support/app.ts` (`importLessonContent`), `apps/api/test/support/containers.ts` (`runBuiltCheckContent`).
