@@ -216,3 +216,33 @@ Paths of the web lesson code are under `apps/web/src/app/shared/lesson/` unless 
 
 ### Gotcha for `run-component-specs.sh` on Windows
 - Avoid brace globs like `{a,b}` when calling `run-component-specs.sh` via Git Bash — MSYS2 expands braces into multiple positional args and shifts `$2` (`update=true`). Pass one component spec glob per invocation.
+
+## Unit 14 — `circle-of-fifths` and `orchestra` (`3cb0a3c`)
+
+All 32 prototype components are now ported and registered in `apps/web/src/app/shared/lesson/components/catalog.json` (35 total entries including `teach-paper`, `runtime`, and `demo-kit`).
+
+### `circle-of-fifths` (`apps/web/src/app/shared/lesson/components/music/circle-of-fifths/`)
+- **Needs**: `teach-paper`, `piano`.
+- **Interfaces**: `point`, `count`, `mask`, `set`.
+- **Inputs** (`circleOfFifthsInputsSchema` in `packages/contracts/src/lesson-inputs/music.ts`):
+  - `key` (optional dial key name such as `'C'`, `'Eb'`, `'E♭ major'`, `'c'`, `'g#'`, `'G♯ minor'`, `'Cm'`; validated to fit within `span`)
+  - `span` (`6 | 7`, default `6`; `7` adds `C♯`/`C♭` and `a♯`/`a♭` enharmonic pairs)
+  - `clef` (`'treble' | 'bass' | 'alto' | 'tenor'`, default `'treble'`)
+  - `words` (optional `{ major?, minor?, none?, sharps?, flats? }`)
+  - `playable`, `compact`, `caption` (optional)
+- **Commands**: `point.highlight` (`string[] | { keys?: string[] } | { pair: string } | null`), `point.spotlight`, `point.label`, `point.clear`, `count.run` (`{ from, to }`), `mask.hide`/`mask.reveal`, `set.clef`.
+- **Events**: `point.tap` with `{ name: 'point.tap', item, raw }` (lectures only; silent in practice).
+- **State**: `{ hl, spot, labels, walk, masked, clef }`.
+- **CSS prefix**: `.tl-cf-*`. `fit(view)` shrinks down to `MIN_DIAL` (`300`/`200`) and switches to clipped arc mode below that.
+
+### `orchestra` (`apps/web/src/app/shared/lesson/components/music/orchestra/`)
+- **Needs**: `teach-paper`.
+- **Interfaces**: `point`, `seat`, `positions`.
+- **Registration**: `fluid: true` (`fit(view)` narrows down to `MIN_WIDTH_PX = 240`; zooms into `.tl-or-close` on screens `< 620px` once flights settle).
+- **Inputs** (`orchestraInputsSchema` in `packages/contracts/src/lesson-inputs/music.ts`):
+  - `rows` (non-empty array of `{ id, name?, groups: [{ name?, seats: [{ id, name? }] }] }`, completely generic)
+  - `words` (optional `{ from?, to?, podium? }`)
+- **Commands**: `point.highlight`, `point.spotlight`, `point.label`, `point.clear`, `seat.take` (`string | string[]`, flies from `context.from` via `environment.lift`), `seat.order` (`{ from, to } | null`), `seat.clear`, `positions.rect`.
+- **Events**: `point.tap` with `{ name: 'point.tap', item: id }` (lectures only; non-interactive in practice).
+- **State**: `{ taken, lit, spot, labels, order }`.
+- **CSS prefix**: `.tl-or-*`.
