@@ -81,6 +81,45 @@ describe('parseRiskRules', () => {
   ])('puts %s at high risk in the repository rules', (file) => {
     expect(riskTier([file], issue, repositoryRules())).toBe('high');
   });
+
+  // Agent configs and instruction files are high risk at any depth, taking
+  // precedence over the low-risk **/*.md catch-all.
+  it.each([
+    '.claude/settings.json',
+    'apps/web/.claude/settings.json',
+    'apps/web/.claude/skills/check/SKILL.md',
+    'apps/web/.claude/rules/style.md',
+    '.codex/config.toml',
+    '.codex/agents/reviewer.toml',
+    'apps/api/.codex/config.toml',
+    'apps/api/.codex/skills/check/SKILL.md',
+    '.agents/rules/style.md',
+    '.agents/skills/check/SKILL.md',
+    '.agent/rules/style.md',
+    '_agents/rules/style.md',
+    '_agent/skills/check/SKILL.md',
+    'apps/web/.agents/rules/style.md',
+    'apps/web/.agents/skills/check/SKILL.md',
+    'apps/web/.agent/rules/style.md',
+    'apps/web/_agents/hooks.json',
+    'apps/web/_agent/rules/style.md',
+    'AGENTS.md',
+    'AGENTS.override.md',
+    'CLAUDE.md',
+    'CLAUDE.local.md',
+    'GEMINI.md',
+    'apps/web/AGENTS.md',
+    'apps/api/AGENTS.override.md',
+    'apps/api/src/CLAUDE.md',
+    'apps/web/CLAUDE.local.md',
+    'packages/engine/GEMINI.md',
+  ])('puts agent config or rule file %s at high risk in the repository rules', (file) => {
+    expect(riskTier([file], issue, repositoryRules())).toBe('high');
+  });
+
+  it('keeps ordinary nested Markdown files at low risk in the repository rules', () => {
+    expect(riskTier(['apps/web/README.md'], issue, repositoryRules())).toBe('low');
+  });
 });
 
 describe('matchesPattern', () => {
@@ -94,6 +133,20 @@ describe('matchesPattern', () => {
     ['tsconfig.node.json', '**/tsconfig*.json'],
     ['apps/web/tsconfig.app.json', '**/tsconfig*.json'],
     ['eslint.config.mjs', 'eslint.config.*'],
+    ['AGENTS.md', '**/AGENTS.md'],
+    ['apps/web/AGENTS.md', '**/AGENTS.md'],
+    ['AGENTS.override.md', '**/AGENTS.override.md'],
+    ['apps/api/AGENTS.override.md', '**/AGENTS.override.md'],
+    ['CLAUDE.local.md', '**/CLAUDE.local.md'],
+    ['apps/web/CLAUDE.local.md', '**/CLAUDE.local.md'],
+    ['.claude/settings.json', '**/.claude/**'],
+    ['apps/web/.claude/rules/style.md', '**/.claude/**'],
+    ['.codex/config.toml', '**/.codex/**'],
+    ['apps/api/.codex/skills/check/SKILL.md', '**/.codex/**'],
+    ['.agents/rules/style.md', '**/.agents/**'],
+    ['apps/web/.agents/rules/style.md', '**/.agents/**'],
+    ['_agent/skills/check/SKILL.md', '**/_agent/**'],
+    ['apps/web/_agent/rules/style.md', '**/_agent/**'],
   ])('matches %s with %s', (file, pattern) => {
     expect(matchesPattern(file, pattern)).toBe(true);
   });
@@ -103,6 +156,10 @@ describe('matchesPattern', () => {
     ['apps/web/src/main.ts', '**/*.md'],
     ['apps/api/src/modules/a.ts', 'apps/api/src/infrastructure/**'],
     ['docs/a.md', '.docs/**'],
+    ['apps/web/README.md', '**/AGENTS.md'],
+    ['foo.claude/a.md', '**/.claude/**'],
+    ['foo.codex/config.toml', '**/.codex/**'],
+    ['apps/web/CLAUDE.md', '**/CLAUDE.local.md'],
   ])('does not match %s with %s', (file, pattern) => {
     expect(matchesPattern(file, pattern)).toBe(false);
   });

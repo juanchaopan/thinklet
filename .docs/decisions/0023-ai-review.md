@@ -7,12 +7,12 @@
 ## 比较过的方案
 
 - 级别：low；medium；high。
-- 运行的地方：只在本机；CI 也跑，用 Claude 订阅的令牌；CI 也跑，用 Anthropic API 密钥。
+- 运行的地方：只在本机；CI 也跑（使用 Claude 订阅令牌、API 密钥或第三方评审工具）。
 - `REVIEW.md` 的条目：逐条确认。
 
 ## 决定
 
-- 开 PR 前，代理在本机跑 `/code-review`，级别是 medium。评审发现的每个问题都要改掉，或者写明理由才能关掉。CI 里不跑 AI 评审。
+- 开 PR 前，代理在本机按各代理的方式（Claude Code、Codex、Antigravity，具体见 `AGENTS.md`）运行 AI 正确性评审，级别是 `medium`（对支持级别的代理生效）。评审发现的每个问题都要改掉，或者写明理由才能关掉。CI 里不跑 AI 评审。
 - 评审意见用中文。
 - `REVIEW.md` 有八条：分层各管各的事；保护孩子的个人信息；接口只有一份定义；不依赖 Vercel 和 Neon 的专有接口；界面照顾孩子和无障碍；测试写在最低能测到的一层；注释只说现在的代码；不写死环境和个人信息。具体内容见 `architecture.md`。
 
@@ -29,4 +29,4 @@
 
 - 有其他人开始提 PR。
 
-Last changed: #1 (2026-11-19)
+Last changed: #26 (2026-12-22)

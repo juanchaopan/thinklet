@@ -56,7 +56,14 @@
   - 提交前：暂存文件的格式和代码规范、gitleaks、改了工作流时跑 actionlint 和 zizmor、Markdown 检查。
   - commit-msg：commitlint 和步骤检查。
   - 推送前：类型检查、构建、受影响的单元测试。
-- **开 PR 前**，代理在本机跑：架构规则、重复代码、迁移脚本检查；全部单元、组件、集成测试；经过改动页面或接口的端到端测试；改了迁移脚本时的迁移测试；再跑 `/simplify`、`/code-review`（medium）和 `/security-review`，每个问题都改掉，或者写明理由再关掉。CI 里不跑 AI 评审。
+- **开 PR 前**，代理在本机跑：架构规则、重复代码、迁移脚本检查；全部单元、组件、集成测试；经过改动页面或接口的端到端测试；改了迁移脚本时的迁移测试；再分别运行 AI 简化、AI 正确性评审（级别 `medium`）和 AI 安全评审。三项 AI 检查各由独立代理先读 `REVIEW.md` 和 `AGENTS.md` 后执行；项目的评审标准在 `REVIEW.md`（`codex review --base origin/main` 不能传自定义指令，只读 `AGENTS.md`，执行评审时须按本条指示先读 `REVIEW.md`）。表格里提到的插件评审说明文件位于 `https://github.com/juanchaopan/dev-workflow` 的 `skills/implement/references/`。评审发现的每个问题都要改掉，或者写明理由再关掉。CI 里不跑 AI 评审。
+
+  | 代理        | AI 简化              | AI 正确性评审（级别 `medium`）                                            | AI 安全评审          |
+  | ----------- | -------------------- | ------------------------------------------------------------------------- | -------------------- |
+  | Claude Code | `/simplify`          | `/code-review medium`                                                     | `/security-review`   |
+  | Codex       | `review-simplify.md` | 先 `git fetch origin`，再 `codex review --base origin/main`（无级别参数） | `review-security.md` |
+  | Antigravity | `review-simplify.md` | `review-correctness.md`（级别 `medium`）                                  | `review-security.md` |
+
 - **PR 的 CI**（`.github/workflows/`）把每项检查和测试全部再跑一遍，都是必过检查：`ci` 里的各项、`codeql`、`pr-title` 和 `risk-gate`。用路径过滤跳过的任务也报告成功。
 - **风险和人的批准**：CI 任务 `risk` 按目标分支的 `risk-rules.yml` 给 PR 打上 `risk:low`、`risk:medium` 或 `risk:high`；中风险和高风险的 PR 要有人加上 `human-reviewed` 标签，`risk-gate` 才通过；推上新的提交时，这个标签会被自动去掉。发版 PR 一律是高风险。这几个任务按 `pull_request` 事件运行，用的是 PR 自己带的工作流文件（`.github/workflows/risk.yml`），PR 能把它们改掉，所以 `risk-gate` 通过不是最终的保证。
 - **合并前**，代理不只看 `risk-gate`，自己核对下面两项。两项都成立、必过检查也都通过才合并；`risk-gate` 显示通过但核对不成立时不合并，把情况告诉用户。人自己在网页上合并时，要自己看风险标签和批准标签。
