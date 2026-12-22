@@ -326,3 +326,15 @@ All 32 prototype components are now ported and registered in `apps/web/src/app/s
 - **Dialogs**: `WithdrawReadersDialog` (`shared/ui/withdraw-readers-dialog.ts`) confirms before withdrawing readers with `hasRecords === true`; `ReadersDialog` gains `mode: 'manage' | 'add'`.
 - **Book page & API**: `FamilyBooks.contents(familyId, bookId, childId?)` calls `GET /api/families/:familyId/books/:bookId/contents`; `BookPage` switches children via radio pills and links unlocked tiles to `/books/:bookId/items/:itemName`.
 - **Test helpers** (`apps/web/src/testing/library.ts`, `apps/web/src/testing/child-books.ts`): `SUBJECTS` has `music`, `FakeLibrary` includes `ABRSM_BOOK_ID = 'abrsm-theory-grade-5'` with 5 compact synthetic units & per-child records (`hasRecords`), serves `GET .../contents`; `XIAOMI_SHELF` starts with `[ABRSM_BOOK_ID, true]`.
+
+## Unit 19 — Child book contents page, child home card links, and `PartCardHost` (`3fd9865`)
+
+- **Route & navigation**:
+  - `/child/books/:bookId` (`ChildBook` in `apps/web/src/app/features/child/child-book.ts`, guarded by `requireChild`, document title `<book.title> - 好奇星球`).
+  - `MyBooks` links each child home book card to `/child/books/:bookId`.
+  - Clicking a lecture or an unsubmitted practice (`submitted: false`) navigates directly to `/child/books/:bookId/items/:name`; clicking a submitted practice (`submitted: true`) opens `PartCardHost` and picking a part navigates to `/child/books/:bookId/items/:name?part=<tag>`.
+  - `PUT /api/child/books/:bookId/opened` is called once per book opening. `404 book_not_found` opens bare dialog `这本书不在你的书里了` → `/child/home`.
+- **`ChildBooks`** (`apps/web/src/app/features/child/child-books.ts`): exports `childBookPath(bookId, suffix?)`, adds `book(bookId)`, `contents(bookId)`, `markOpened(bookId)`.
+- **`PartCardHost`** (`apps/web/src/app/shared/lesson/part-card-host.ts`, selector `app-part-card-host`, display-only): hosts real `part-card` stage component with light styles scoped to `.tl-page-part-card` (leaving dark stage glass untouched for Unit 20); mount outside any transformed ancestor.
+- **Shared UI**: `BookObject`, `CoverGlow`, `BOOK_HERO_PILL` moved to `apps/web/src/app/shared/ui/book-hero.ts`; `Dialog` adds `size="bare"`.
+- **Test helpers**: `FakeChildShelf` / `stubChildShelf` serve `GET /api/child/books/:bookId`, `PUT .../opened`, and `GET .../contents`; `shownAbovePage()` in `testing/screenshots.ts` detects `.st-layer:not([hidden])`.
