@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Dependency updates as decided in .docs/architecture.md (依赖更新). Renovate never merges; /issue next merges by the risk rules.",
+  "description": "Dependency updates as decided in .docs/architecture.md (依赖更新). Renovate never merges; /issue merges by the risk rules.",
   "extends": ["config:best-practices"],
   "timezone": "Asia/Shanghai",
   "schedule": ["* 6-11 * * 1"],
