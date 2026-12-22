@@ -1,6 +1,6 @@
 # thinklet 给 AI 代理的规则
 
-项目的目标、用户和范围见 `.docs/brief.md`，架构见 `.docs/architecture.md`，设计见 `.docs/design/`，评审标准见 `REVIEW.md`。
+项目的目标、用户和范围见 `.docs/brief.md`，架构见 `.docs/architecture.md`，设计见 `.docs/design/`，讲题和练习的编写手册见 `apps/web/src/app/shared/lesson/README.md`，评审标准见 `REVIEW.md`。
 
 ## 语言
 
