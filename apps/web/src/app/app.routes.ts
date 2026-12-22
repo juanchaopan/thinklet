@@ -20,13 +20,16 @@ import {
  * `/child` (a signed-in child goes on to `/child/home`; a signed-in parent
  * sees it as it is), the QR login `/child/qr/<token>`, shown whoever is
  * signed in, and the child's home page `/child/home`, book contents page
- * `/child/books/<id>` and own settings `/child/profile`, which need a
- * signed-in child (without one they are the child login).
+ * `/child/books/<id>`, full-screen player `/child/books/<id>/items/<name>`
+ * and own settings `/child/profile`, which need a signed-in child (without
+ * one they are the child login).
  *
  * Every other page needs a signed-in parent; a visitor is sent to `/`, and
  * an unknown address goes to `/`. The family pages need a family (a parent
  * without one goes to `/start`), and the start page is only for a parent
- * without one (a parent with one goes to `/`). The library keeps its
+ * without one (a parent with one goes to `/`). The parent preview player
+ * `/books/<id>/items/<name>` sits outside the signed-in frame so the stage
+ * fills the screen with no transformed ancestor. The library keeps its
  * filters in the address's query (`/?grade=…&scope=family`); a book's page
  * `/books/<id>` shows the book as the current family sees it. An invitation
  * link `/join/<code>` opens the join dialog over the join page for a parent
@@ -36,8 +39,8 @@ import {
  * where 等你处理 lists the requests waiting, without a word (rules.md,
  * 导航). Route titles become the browser title "<title> - 好奇星球"
  * (core/page-title); the library and the child's home page carry the
- * product name alone, and a book's page and child contents page set the
- * book's title themselves once the book is read.
+ * product name alone, and a book's page, child contents page and player
+ * pages set their own titles once loaded.
  *
  * Every page is loaded when it is first opened, and so is the signed-in
  * frame with its menus: a visitor's first page loads neither.
@@ -66,11 +69,23 @@ export const routes: Routes = [
     loadComponent: () => import('./features/child/child-book').then((module) => module.ChildBook),
   },
   {
+    path: 'child/books/:bookId/items/:name',
+    canActivate: [requireChild],
+    loadComponent: () =>
+      import('./features/child/child-player').then((module) => module.ChildPlayer),
+  },
+  {
     path: 'child/profile',
     title: '个人设置',
     canActivate: [requireChild],
     loadComponent: () =>
       import('./features/child/child-profile').then((module) => module.ChildProfile),
+  },
+  {
+    path: 'books/:bookId/items/:name',
+    canActivate: [requireParent, requireFamily],
+    loadComponent: () =>
+      import('./features/book/parent-preview').then((module) => module.ParentPreview),
   },
   {
     path: '',

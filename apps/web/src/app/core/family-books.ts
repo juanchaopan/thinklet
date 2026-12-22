@@ -4,10 +4,12 @@ import {
   bookContentsResponseSchema,
   bookDetailSchema,
   childListSchema,
+  lessonItemResponseSchema,
   type BookContentsResponse,
   type BookDetail,
   type Child,
   type ErrorCode,
+  type LessonItemResponse,
 } from '@thinklet/contracts';
 import { Toaster } from '../shared/ui/toast';
 import { Api, ApiError } from './api';
@@ -49,10 +51,11 @@ export function bookPath(familyId: string, bookId: string, suffix = ''): string 
 }
 
 /**
- * One family's books as the library and the book page change them
- * (interfaces.md, 书库和书本（家长）): a book's details, contents and progress,
- * the family's children, acquiring a book, setting who reads it and removing
- * it from the family's books.
+ * One family's books as the library, the book page and the parent preview
+ * use them (interfaces.md, 书库和书本（家长）): a book's details, contents and
+ * progress, unredacted item payloads for preview, the family's children,
+ * acquiring a book, setting who reads it and removing it from the family's
+ * books.
  */
 @Injectable({ providedIn: 'root' })
 export class FamilyBooks {
@@ -70,6 +73,17 @@ export class FamilyBooks {
       bookPath(familyId, bookId, `/contents${query}`),
       bookContentsResponseSchema,
     );
+  }
+
+  /** One item of an acquired book, with answers included for parent preview. */
+  item(
+    familyId: string,
+    bookId: string,
+    name: string,
+    version: string,
+  ): Promise<LessonItemResponse> {
+    const suffix = `/items/${encodeURIComponent(name)}?v=${encodeURIComponent(version)}`;
+    return this.api.get(bookPath(familyId, bookId, suffix), lessonItemResponseSchema);
   }
 
   /** The family's children in the order they were added. */

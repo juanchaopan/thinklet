@@ -28,7 +28,9 @@ import { unturned, Wheel } from './wheel';
 // written, each over those before it. Between two arrangements every
 // control that stays glides from where it stood, one that comes in rises or
 // grows out of a target, one that leaves fades or flies into a target, over
-// every region in the flight layer (motion.ts).
+// every region in the flight layer (motion.ts). When the stage resizes across
+// a screen condition, the matching variant is arranged in place without
+// resetting any control.
 //
 // A region of the area map may be a container (`regions: [names]`): it
 // lines its regions up in a row or a column (`flow`), each region holding
@@ -405,15 +407,40 @@ export class StageLayout {
 
   /**
    * Sizes every region again; `now` lists controls whose drawing width
-   * must be right at once (they are about to come in). The shared tracks
-   * first follow what their regions show; controls their change moved
-   * glide to their new places.
+   * must be right at once (they are about to come in). When the stage size
+   * matches another variant than the one currently laid out, re-arranges for
+   * that variant in place. The shared tracks first follow what their regions
+   * show; controls their change moved glide to their new places.
    */
   fit(now: readonly string[] = []): void {
     const current = this.current;
     if (!current) return;
+    if (this.pick(current.layout).index !== current.variant.index) {
+      this.arrange(current.layout, current.place);
+      return;
+    }
     const viewed = new Set<string>();
     const moved = this.share(current, false);
+    this.fitContainers(current.variant.regions, now, viewed);
+    this.viewLoose(current.variant.regions, viewed);
+    for (const control of [...this.views.keys()]) {
+      if (!viewed.has(control)) this.give(control, null);
+    }
+    if (moved) this.glideFrom(moved);
+  }
+
+  /** Lets go of the screen and of every wheel. */
+  destroy(): void {
+    this.observer.disconnect();
+    clearTimeout(this.timer);
+    for (const container of this.containers.values()) container.wheel.destroy();
+  }
+
+  private fitContainers(
+    settings: RegionSettingsMap,
+    now: readonly string[],
+    viewed: Set<string>,
+  ): void {
     const hooks = {
       give: (control: string, view: LessonSize | null) => {
         this.give(control, view);
@@ -427,20 +454,8 @@ export class StageLayout {
     for (const [name, container] of this.containers) {
       const region = this.regions.get(name);
       if (!region || region.hidden || region.parentNode !== this.frame) continue;
-      fitContainer(container, current.variant.regions, hooks);
+      fitContainer(container, settings, hooks);
     }
-    this.viewLoose(current.variant.regions, viewed);
-    for (const control of [...this.views.keys()]) {
-      if (!viewed.has(control)) this.give(control, null);
-    }
-    if (moved) this.glideFrom(moved);
-  }
-
-  /** Lets go of the screen and of every wheel. */
-  destroy(): void {
-    this.observer.disconnect();
-    clearTimeout(this.timer);
-    for (const container of this.containers.values()) container.wheel.destroy();
   }
 
   private containerOf(region: string): ContainerFit | undefined {

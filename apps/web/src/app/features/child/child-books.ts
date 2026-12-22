@@ -3,9 +3,15 @@ import {
   bookContentsResponseSchema,
   childBookSchema,
   childBooksResponseSchema,
+  lessonItemResponseSchema,
+  practiceSubmissionResponseSchema,
+  studySessionResponseSchema,
   type BookContentsResponse,
   type ChildBook,
   type ChildBooksResponse,
+  type LessonItemResponse,
+  type PracticeSubmissionResponse,
+  type StudySessionResponse,
 } from '@thinklet/contracts';
 import { Api, type ApiError } from '../../core/api';
 import { asApiError, isSignedOut } from '../../core/failures';
@@ -16,14 +22,19 @@ export function childBookPath(bookId: string, suffix = ''): string {
   return `/api/child/books/${encodeURIComponent(bookId)}${suffix}`;
 }
 
+/** The address of one of the signed-in child's study sessions in the api. */
+export function childStudySessionPath(sessionId: string): string {
+  return `/api/child/study-sessions/${encodeURIComponent(sessionId)}`;
+}
+
 /**
- * The books assigned to the signed-in child and each book's details and
- * contents (`GET /api/child/books`, `GET /api/child/books/:bookId`,
- * `GET /api/child/books/:bookId/contents`, `PUT /api/child/books/:bookId/opened`,
- * interfaces.md, 孩子（孩子登录后）). Every call goes through the child's own
- * api only, so a login that has ended sends the child to the child login.
+ * The books assigned to the signed-in child and each book's details,
+ * contents, lesson items, practice submissions, lecture views and study
+ * sessions (interfaces.md, 孩子（孩子登录后）). Every call goes through the
+ * child's own api only, so a login that has ended sends the child to the
+ * child login.
  *
- * Provide it on the page that shows the child's books or a book's contents.
+ * Provide it on the page that shows the child's books, contents or player.
  */
 @Injectable()
 export class ChildBooks {
@@ -80,5 +91,49 @@ export class ChildBooks {
   /** Records that the signed-in child has opened the book, clearing its 新 badge. */
   markOpened(bookId: string): Promise<void> {
     return this.api.sendWithoutContent('PUT', childBookPath(bookId, '/opened'));
+  }
+
+  /** Reads one item of an assigned book with practice answers redacted. */
+  item(bookId: string, name: string, version: string): Promise<LessonItemResponse> {
+    const suffix = `/items/${encodeURIComponent(name)}?v=${encodeURIComponent(version)}`;
+    return this.api.get(childBookPath(bookId, suffix), lessonItemResponseSchema);
+  }
+
+  /** Submits one practice part for backend scoring. */
+  submitPart(
+    bookId: string,
+    name: string,
+    tag: string,
+    answers: Record<string, unknown>,
+  ): Promise<PracticeSubmissionResponse> {
+    const suffix = `/items/${encodeURIComponent(name)}/parts/${encodeURIComponent(tag)}/submission`;
+    return this.api.send(
+      'POST',
+      childBookPath(bookId, suffix),
+      { answers },
+      practiceSubmissionResponseSchema,
+    );
+  }
+
+  /** Records that the signed-in child watched a lecture to the end. */
+  markWatched(bookId: string, name: string): Promise<void> {
+    const suffix = `/items/${encodeURIComponent(name)}/watched`;
+    return this.api.sendWithoutContent('PUT', childBookPath(bookId, suffix));
+  }
+
+  /** Opens a new study session for an assigned item. */
+  startSession(bookId: string, name: string): Promise<StudySessionResponse> {
+    const suffix = `/items/${encodeURIComponent(name)}/sessions`;
+    return this.api.send(
+      'POST',
+      childBookPath(bookId, suffix),
+      undefined,
+      studySessionResponseSchema,
+    );
+  }
+
+  /** Updates cumulative foreground seconds for a study session. */
+  updateSession(sessionId: string, seconds: number): Promise<void> {
+    return this.api.sendWithoutContent('PATCH', childStudySessionPath(sessionId), { seconds });
   }
 }
