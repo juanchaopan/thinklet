@@ -13,9 +13,22 @@ import {
   readBucketContent,
   readLocalContent,
   referencedSharedNames,
+  stripHtml,
 } from './content-reader.js';
 
 describe('content-reader', () => {
+  describe('stripHtml', () => {
+    it('removes emphasis tags and nested or malformed angle-bracket markup', () => {
+      expect(stripHtml('  Line 1: <span class="warn">bad token</span>  ')).toBe(
+        'Line 1: bad token',
+      );
+      const stripped = stripHtml('<scr<script>ipt>alert(1)</script> <<script>tail');
+      expect(stripped).not.toContain('<');
+      expect(stripped).not.toContain('>');
+      expect(stripped).not.toContain('<script');
+    });
+  });
+
   describe('parseAbc', () => {
     it('accepts valid ABC notation', () => {
       expect(parseAbc('X:1\nM:4/4\nL:1/4\nK:C\nC D E F |')).toEqual([]);

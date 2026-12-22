@@ -17,9 +17,20 @@ import abcjs from 'abcjs';
 import { parse as parseYaml } from 'yaml';
 import type { StorageService } from '../../infrastructure/storage/storage.service.js';
 
-/** Strips HTML emphasis tags abcjs embeds in parser warnings. */
-function stripHtml(text: string): string {
-  return text.replace(/<[^>]+>/g, '').trim();
+/** Strips HTML markup abcjs embeds in parser warnings. */
+export function stripHtml(text: string): string {
+  let result = '';
+  let insideTag = false;
+  for (const char of text) {
+    if (char === '<') {
+      insideTag = true;
+    } else if (char === '>') {
+      insideTag = false;
+    } else if (!insideTag) {
+      result += char;
+    }
+  }
+  return result.trim();
 }
 
 /**

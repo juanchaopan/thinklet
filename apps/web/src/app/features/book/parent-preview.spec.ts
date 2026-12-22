@@ -18,7 +18,7 @@ import {
 } from '../../../testing/lesson-player';
 import { ABRSM_BOOK_ID, stubLibrary } from '../../../testing/library';
 import { worker } from '../../../testing/network';
-import { moveMouseOffPage } from '../../../testing/pointer';
+import { moveMouseOffPage, nextFrames } from '../../../testing/pointer';
 import {
   LINYUE,
   LINYUE_FAMILY_ID,
@@ -31,6 +31,7 @@ import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 const BOOK_ID = ABRSM_BOOK_ID;
 const SECOND_BOOK_ID = 'carrot-counting';
 const LOAD_TIMEOUT = { timeout: 10_000 };
+const STAGE_RELAYOUT_SETTLE_MS = 260;
 
 /** Opens the parent preview route as signed-in parent 林悦. */
 async function openParentPreview(itemName: string, bookId = BOOK_ID) {
@@ -40,6 +41,14 @@ async function openParentPreview(itemName: string, bookId = BOOK_ID) {
 
 async function clickStart(): Promise<void> {
   await userEvent.click(await screen.findByRole('button', { name: '开始' }, LOAD_TIMEOUT));
+}
+
+/** Waits past StageLayout's 220ms resize relayout timer before capturing a viewport. */
+async function waitForStageRelayout(): Promise<void> {
+  await nextFrames();
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, STAGE_RELAYOUT_SETTLE_MS);
+  });
 }
 
 describe('ParentPreview', () => {
@@ -81,7 +90,9 @@ describe('ParentPreview', () => {
 
     await moveMouseOffPage();
     await expectNoAxeViolations();
-    await expectScreenshotsAtEverySize('player-preview');
+    await expectScreenshotsAtEverySize('player-preview', undefined, {
+      prepare: waitForStageRelayout,
+    });
 
     // Switch to lecture via question-menu with no second 开始 click and no progress shown.
     await userEvent.click(screen.getByRole('button', { name: '换一道题' }));

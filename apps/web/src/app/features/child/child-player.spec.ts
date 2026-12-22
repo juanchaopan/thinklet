@@ -23,6 +23,7 @@ import { ABRSM_BOOK_ID, stubLibrary } from '../../../testing/library';
 import { worker } from '../../../testing/network';
 import {
   moveMouseOffPage,
+  nextFrames,
   resetFocusModality,
   useKeyboardFocusModality,
 } from '../../../testing/pointer';
@@ -32,6 +33,7 @@ import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 const BOOK_ID = ABRSM_BOOK_ID;
 const SECOND_BOOK_ID = 'carrot-counting';
 const LOAD_TIMEOUT = { timeout: 10_000 };
+const STAGE_RELAYOUT_SETTLE_MS = 260;
 
 /** Opens the child player route as 小米 with no parent signed in. */
 async function openChildPlayer(itemName: string, query = '') {
@@ -46,11 +48,19 @@ async function clickStart(): Promise<void> {
   await userEvent.click(start);
 }
 
+/** Waits past StageLayout's 220ms resize relayout timer before capturing a viewport. */
+async function waitForStageRelayout(): Promise<void> {
+  await nextFrames();
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, STAGE_RELAYOUT_SETTLE_MS);
+  });
+}
+
 /** Captures the current player screen across phone, tablet and desktop after axe checks. */
 async function expectPlayerScreenshots(name: string): Promise<void> {
   await moveMouseOffPage();
   await expectNoAxeViolations();
-  await expectScreenshotsAtEverySize(name);
+  await expectScreenshotsAtEverySize(name, undefined, { prepare: waitForStageRelayout });
 }
 
 /** Finds a choice option tile on stage by its accessible label. */
