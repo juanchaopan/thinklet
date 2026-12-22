@@ -422,9 +422,9 @@ Authing 和 Google Cloud 没有可用的命令行工具，由用户在网站上�
 | 提交信息     | commitlint，加上项目自己的规则：提交类型要和分支类型对得上，要带 issue 编号，最后一行要有 `Step:`。PR 标题用同一套规则检查                                      |
 | 步骤检查     | `tools/` 里的 Node.js 脚本，对照各步骤能改的文件，由 commit-msg 钩子和 PR 的 CI 调用                                                                            |
 | 文档格式     | Prettier、markdownlint-cli2，另加一条项目规则：`.docs/` 下每个文档都以 `Last changed: #<编号> (<日期>)` 结尾                                                    |
-| AI 简化      | Claude Code 的 `/simplify`                                                                                                                                      |
-| AI 评审      | Claude Code 的 `/code-review`，见“评审标准和风险规则”                                                                                                           |
-| AI 安全评审  | Claude Code 的 `/security-review`                                                                                                                               |
+| AI 简化      | 开 PR 前在本机运行（Claude Code 用 `/simplify`；Codex、Antigravity 用插件 `review-simplify.md`），方式见 `AGENTS.md`                                            |
+| AI 评审      | 开 PR 前在本机运行（Claude Code 用 `/code-review`；Codex 用 `codex review`；Antigravity 用插件 `review-correctness.md`），见“评审标准和风险规则”与 `AGENTS.md`  |
+| AI 安全评审  | 开 PR 前在本机运行（Claude Code 用 `/security-review`；Codex、Antigravity 用插件 `review-security.md`），方式见 `AGENTS.md`                                     |
 
 git hooks 由 lefthook 管理，配置在 `lefthook.yml`。
 
@@ -490,8 +490,8 @@ GitHub 上的公开仓库在标准机器上跑 CI 不限分钟数。如果仓库
 
 ### AI 评审
 
-- 开 PR 前，代理在本机跑 `/code-review`，级别是 medium，评审发现的每个问题都要改掉，或者写明理由才能关掉。CI 里不跑 AI 评审。
-- `/simplify` 和 `/security-review` 也都在开 PR 前于本机运行。
+- 开 PR 前，代理在本机分别运行 AI 简化、AI 正确性评审和 AI 安全评审，三项检查各由独立代理先读 `REVIEW.md` 和 `AGENTS.md` 后执行；正确性评审级别是 `medium`（对支持级别的代理生效；`codex review --base origin/main` 无级别参数，且不能传自定义指令，只读 `AGENTS.md`）。评审发现的每个问题都要改掉，或者写明理由才能关掉。CI 里不跑 AI 评审。
+- 支持 Claude Code、Codex 和 Antigravity 三种代理，各代理的具体运行方式见 `AGENTS.md`；插件评审说明位于 `https://github.com/juanchaopan/dev-workflow` 的 `skills/implement/references/`。
 - 评审意见用中文。
 
 ### REVIEW.md 的内容
@@ -515,8 +515,11 @@ GitHub 上的公开仓库在标准机器上跑 CI 不限分钟数。如果仓库
 .github/**
 lefthook.yml
 .claude/**
-AGENTS.md
-CLAUDE.md
+.codex/**
+.agents/**
+**/AGENTS.md
+**/CLAUDE.md
+**/GEMINI.md
 REVIEW.md
 risk-rules.yml
 Taskfile.yml
@@ -574,7 +577,7 @@ LICENSE
   - 大版本升级要先在依赖面板里勾选才开。
   - Node.js 只升到 LTS 版本。
 - **PR 标题**：产品运行时用到的（各包的 `dependencies` 和 Node.js 版本）用 `fix(deps)`；其余（`devDependencies`、GitHub Actions、开发用的镜像、pnpm）用 `chore(deps)`。
-- **合并**：不自动合并，由 `/issue next` 按风险规则来合并。CI 失败的更新 PR 转成一个 `maintenance` issue。
+- **合并**：不自动合并，由 `/issue` 按风险规则来合并。CI 失败的更新 PR 转成一个 `maintenance` issue。
 - **Dependabot**：只开漏洞和恶意包告警，Renovate 读这些告警来开安全更新 PR；Dependabot 自己的版本更新和安全更新都关掉。
 - 录旁白用的 `edge-tts` 版本写在录音脚本里，Renovate 不管，升级时在 issue 里手动改。
 
@@ -596,7 +599,7 @@ LICENSE
   - 新的提交推上来时，另一个任务会去掉这个标签。
   - 这几个任务按 `pull_request` 事件运行，用的是 PR 自己带的工作流文件，PR 能把它们改掉。所以 `risk-gate` 通过不是最终的保证：代理合并前，自己用目标分支的脚本和 `risk-rules.yml` 算出风险等级，中风险和高风险的 PR 还要确认 `human-reviewed` 是在最后一次提交之后加上的。
 - **远程 issue 分支**：合并后永久保留；本地分支合并后删除。
-- **App**：只装 Renovate（Mend）。不装 Claude App，因为 AI 评审只在本机跑；也不装 Vercel App，因为发布只走 GitHub Actions。
+- **App**：只装 Renovate（Mend）。不装 Claude 等 AI 评审 App，因为 AI 评审只在本机跑；也不装 Vercel App，因为发布只走 GitHub Actions。
 - **GitHub 的安全功能**：Dependabot 告警、推送保护和 CodeQL 都打开。
 - **`staging` 环境**：只允许 `main` 分支上的工作流使用；手动部署只接受已经在 `main` 上的提交。
 
@@ -645,4 +648,4 @@ LICENSE
 - 删除家长账号只在 Authing 这一家身份服务上做得到：换身份服务时，管理 API 的接入和 webhook 要重写，`AUTHING_*` 这几项也跟着换。
 - 开发机和测试用的值写在不提交的 `.env` 文件里，示例写在提交的 `.env.example` 里；`OIDC_*` 指向本机的 mock-oauth2-server，`AUTHING_*` 指向替身服务，`REDIS_URL` 指向本机的 Valkey，`JWT_SIGNING_KEY`、`CHILD_DATA_KEY` 用测试专用的密钥。
 
-Last changed: #20 (2026-12-14)
+Last changed: #26 (2026-12-22)
