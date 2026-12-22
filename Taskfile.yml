@@ -330,6 +330,24 @@ tasks:
     cmds:
       - pnpm --filter api run records {{.CLI_ARGS}}
 
+  publish-content:
+    desc: Check the clean content/ worktree (`task content`), run the target's content-records check via gh, mirror content/ to the target's S3 bucket (upload new/changed first, then delete obsolete keys) using credentials from .env.publish.<target>, and run the target's content-import workflow via gh; e.g. `task publish-content -- staging`
+    deps: [build-packages]
+    cmds:
+      - node tools/bin/publish-content.ts {{if .TARGET}}{{.TARGET}}{{else}}{{.CLI_ARGS}}{{end}}
+
+  delete-records:
+    desc: Verify clean content/, ask for explicit confirmation, then run the target's content-records delete workflow via gh to delete children's records for items and parts removed from content/; e.g. `task delete-records -- staging`
+    deps: [build-packages]
+    cmds:
+      - node tools/bin/delete-records.ts {{if .TARGET}}{{.TARGET}}{{else}}{{.CLI_ARGS}}{{end}}
+
+  narrate:
+    desc: Record missing or changed narration lines in content/ (or `<book>` / `<book> <item>` after `--`) with uvx edge-tts==7.3.1 (Xiaoxiao, default rate and pitch) and write each narration folder's manifest.json
+    deps: [build-packages]
+    cmds:
+      - node tools/bin/narrate.ts {{.CLI_ARGS}}
+
   jwt-key:
     desc: Print a new ES256 signing key as a JWT_SIGNING_KEY line for .env (local development only; every environment has its own key)
     cmds:

@@ -32,7 +32,7 @@ export const referenceSchema = z.string().regex(/^\$[A-Za-z][A-Za-z0-9_-]*(?:\..
 const keyOrReferenceSchema = z.union([workflowKeySchema, referenceSchema]);
 
 /** A grade's id, as the grades table names it. */
-const gradeIdSchema = z.string().regex(/^[a-z0-9-]{1,30}$/);
+export const gradeIdSchema = z.string().regex(/^[a-z0-9-]{1,30}$/);
 
 /** A full address, a path from the root, or a path with a `..` step. */
 const OUT_OF_FOLDER = /^[a-z][a-z0-9+.-]*:|^[\\/]|(^|[\\/])\.\.([\\/]|$)/i;

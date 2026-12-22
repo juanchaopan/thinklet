@@ -7,6 +7,7 @@ import {
   lessonItemResponseSchema,
   practiceSubmissionRequestSchema,
   practiceSubmissionResponseSchema,
+  recordsItemsSchema,
   studySessionResponseSchema,
   updateStudySessionRequestSchema,
 } from './lessons.js';
@@ -216,5 +217,41 @@ describe('updateStudySessionRequestSchema', () => {
     expect(fieldErrorsOf(updateStudySessionRequestSchema, { seconds: 10, extra: true })).toEqual([
       { path: '', code: 'invalid' },
     ]);
+  });
+});
+
+describe('recordsItemsSchema', () => {
+  it('accepts workflows with grade ranges and books with lectures and practices', () => {
+    const payload = {
+      workflows: {
+        'wf-a': { from: 'grade-2', to: 'grade-5' },
+        'wf-b': { from: 'grade-1', to: 'grade-3' },
+      },
+      books: [
+        {
+          id: 'book-alpha',
+          items: [
+            { name: 'unit-1-talk', kind: 'lecture', workflow: 'wf-a' },
+            { name: 'unit-1-quiz', kind: 'practice', workflow: 'wf-b', parts: ['1', '2'] },
+          ],
+        },
+      ],
+    };
+
+    expect(recordsItemsSchema.parse(payload)).toEqual(payload);
+  });
+
+  it('rejects an item referencing a workflow absent from workflows', () => {
+    const result = recordsItemsSchema.safeParse({
+      workflows: {},
+      books: [
+        {
+          id: 'book-alpha',
+          items: [{ name: 'unit-1-talk', kind: 'lecture', workflow: 'missing-wf' }],
+        },
+      ],
+    });
+
+    expect(result.success).toBe(false);
   });
 });

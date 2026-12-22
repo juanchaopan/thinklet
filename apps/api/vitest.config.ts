@@ -24,6 +24,7 @@ export default defineConfig({
         'src/main.ts',
         'src/server.ts',
         'src/rebuild.ts',
+        'src/records.ts',
         'src/check-content.ts',
         'src/migrate-data.ts',
         'src/data-migrations/**',

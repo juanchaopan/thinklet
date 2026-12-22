@@ -332,6 +332,16 @@ export function dataMigrationEnvironment(databaseUrl: string): Record<string, st
   return { ...commandDatabase(databaseUrl), CHILD_DATA_KEY: testChildDataKey };
 }
 
+/** The content records command's environment: database URL and optional `RECORDS_ITEMS` JSON. */
+export function recordsEnvironment(
+  databaseUrl: string,
+  itemsJson?: string,
+): Record<string, string> {
+  return itemsJson === undefined
+    ? { MIGRATION_DATABASE_URL: databaseUrl }
+    : { MIGRATION_DATABASE_URL: databaseUrl, RECORDS_ITEMS: itemsJson };
+}
+
 const drizzleKit = join(
   dirname(createRequire(join(apiDirectory, 'package.json')).resolve('drizzle-kit')),
   'bin.cjs',
@@ -423,6 +433,14 @@ export async function migrate(databaseUrl: string): Promise<void> {
 /** Runs the built cover and content import (dist/rebuild.js), as `task rebuild` does, to its end. */
 export function runBuiltCoverImport(environment: Record<string, string>): Promise<CommandRun> {
   return runBuiltCommand('rebuild.js', environment);
+}
+
+/** Runs the built content records command (dist/records.js), as `task records -- <action>` does. */
+export function runBuiltRecords(
+  action: string,
+  environment: Record<string, string>,
+): Promise<CommandRun> {
+  return runBuiltCommand('records.js', environment, [action]);
 }
 
 /** Runs the built local content check (dist/check-content.js), as `task content` does, without DB or S3 config. */

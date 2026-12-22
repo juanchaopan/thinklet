@@ -51,6 +51,7 @@ export const AUDIT_TARGET_KINDS = {
   'book.opened': 'book',
   'practice.submitted': 'item',
   'lecture.finished': 'item',
+  'lesson.records_deleted': 'item',
 } as const;
 
 export type AuditAction = keyof typeof AUDIT_TARGET_KINDS;
@@ -78,6 +79,8 @@ export interface AuditDetails {
   'book.readers_changed': { added: string[]; removed: string[]; recordsDeleted: string[] };
   /** The part tag submitted and its scored result. */
   'practice.submitted': { part: string; result: PracticePartResult };
+  /** Affected children count, and removed part tags when only parts of a practice were deleted. */
+  'lesson.records_deleted': { children: number; parts?: string[] };
 }
 
 /**

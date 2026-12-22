@@ -2,6 +2,7 @@ import * as z from 'zod';
 import './runtime.js';
 import {
   contentNameSchema,
+  gradeIdSchema,
   itemFileSchema,
   themeFileSchema,
   workflowFileSchema,
@@ -120,6 +121,59 @@ export const updateStudySessionRequestSchema = z.strictObject({
     .max(MAX_STUDY_SESSION_SECONDS, { error: 'invalid' }),
 });
 
+/** The grade span a workflow declares, carried inside `RECORDS_ITEMS`. */
+export const workflowGradeRangeSchema = z.strictObject({
+  from: gradeIdSchema,
+  to: gradeIdSchema,
+});
+
+/** One item entry inside `RECORDS_ITEMS` for `content-records.yml`. */
+export const recordsItemSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    name: contentNameSchema,
+    kind: z.literal('lecture'),
+    workflow: contentNameSchema,
+  }),
+  z.strictObject({
+    name: contentNameSchema,
+    kind: z.literal('practice'),
+    workflow: contentNameSchema,
+    parts: z.array(z.string().min(1)),
+  }),
+]);
+
+/** One book's items inside `RECORDS_ITEMS`. */
+export const recordsBookSchema = z.strictObject({
+  id: contentNameSchema,
+  items: z.array(recordsItemSchema),
+});
+
+/**
+ * Compact JSON payload passed via `RECORDS_ITEMS` from content publishing
+ * (`publish-content` / `delete-records`) to `content-records.yml` (`task records`):
+ * maps each referenced workflow to its declared grade range and lists every book's
+ * items and practice parts so the remote job can detect or delete orphaned child
+ * records and report non-fatal workflow grade hints against `books.teaching_grade_id`.
+ */
+export const recordsItemsSchema = z
+  .strictObject({
+    workflows: z.record(contentNameSchema, workflowGradeRangeSchema),
+    books: z.array(recordsBookSchema),
+  })
+  .superRefine((payload, context) => {
+    payload.books.forEach((book, bookIndex) => {
+      book.items.forEach((item, itemIndex) => {
+        if (!Object.hasOwn(payload.workflows, item.workflow)) {
+          context.addIssue({
+            code: 'custom',
+            message: `unknown workflow ${item.workflow}`,
+            path: ['books', bookIndex, 'items', itemIndex, 'workflow'],
+          });
+        }
+      });
+    });
+  });
+
 export type PracticePartResult = z.infer<typeof practicePartResultSchema>;
 export type PracticePartProgress = z.infer<typeof practicePartProgressSchema>;
 export type LectureContentItem = z.infer<typeof lectureContentItemSchema>;
@@ -133,3 +187,7 @@ export type ScoredPointContract = z.infer<typeof scoredPointSchema>;
 export type PracticeSubmissionResponse = z.infer<typeof practiceSubmissionResponseSchema>;
 export type StudySessionResponse = z.infer<typeof studySessionResponseSchema>;
 export type UpdateStudySessionRequest = z.infer<typeof updateStudySessionRequestSchema>;
+export type WorkflowGradeRange = z.infer<typeof workflowGradeRangeSchema>;
+export type RecordsItem = z.infer<typeof recordsItemSchema>;
+export type RecordsBook = z.infer<typeof recordsBookSchema>;
+export type RecordsItemsPayload = z.infer<typeof recordsItemsSchema>;

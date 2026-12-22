@@ -93,12 +93,14 @@ export class ContentImportError extends Error {
   }
 }
 
-interface AllowedItem {
+/** An item present in the new content, with its kind and valid practice part tags. */
+export interface AllowedItem {
   readonly kind: CheckedItem['kind'];
   readonly parts: ReadonlySet<string>;
 }
 
-type AllowedByBook = Map<string, Map<string, AllowedItem>>;
+/** Map of book id to item name to allowed item specification. */
+export type AllowedByBook = Map<string, Map<string, AllowedItem>>;
 
 interface MissingBucket {
   readonly bookId: string;
@@ -167,15 +169,13 @@ function compareMissing(left: MissingItemRecord, right: MissingItemRecord): numb
 }
 
 /**
- * Compares existing child records against the new content and reports every
- * removed item or removed practice part that still has child records, with
- * distinct child counts.
+ * Compares existing child records against an indexed set of allowed items
+ * and reports every removed item or practice part with distinct child counts.
  */
-export function findMissingItemRecords(
-  checkedBooks: readonly CheckedBook[],
+export function findMissingRecordsFromAllowed(
+  allowed: AllowedByBook,
   recorded: RecordedChildren,
 ): MissingItemRecord[] {
-  const allowed = allowedItemsByBook(checkedBooks);
   const buckets = new Map<string, MissingBucket>();
 
   for (const row of recorded.lectureViews) {
@@ -197,6 +197,18 @@ export function findMissingItemRecords(
         : { bookId, item, part, children: children.size },
     )
     .sort(compareMissing);
+}
+
+/**
+ * Compares existing child records against the new content and reports every
+ * removed item or removed practice part that still has child records, with
+ * distinct child counts.
+ */
+export function findMissingItemRecords(
+  checkedBooks: readonly CheckedBook[],
+  recorded: RecordedChildren,
+): MissingItemRecord[] {
+  return findMissingRecordsFromAllowed(allowedItemsByBook(checkedBooks), recorded);
 }
 
 /** Key combining book id and item name in the item hash map. */

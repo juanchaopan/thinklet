@@ -63,6 +63,24 @@ describe('toAuditRow', () => {
       familyId: FAMILY_ID,
       details: { part: '(a)', result: 'right' },
     });
+
+    expect(
+      toAuditRow({
+        actor: BY_SYSTEM,
+        action: 'lesson.records_deleted',
+        targetId: 'abrsm-theory-grade-5/rhythm-practice-1',
+        familyId: null,
+        details: { parts: ['(b)'], children: 2 },
+      }),
+    ).toEqual({
+      actorKind: 'system',
+      actorId: null,
+      action: 'lesson.records_deleted',
+      targetKind: 'item',
+      targetId: 'abrsm-theory-grade-5/rhythm-practice-1',
+      familyId: null,
+      details: { parts: ['(b)'], children: 2 },
+    });
   });
 
   it('stores the site itself without an id', () => {
@@ -93,6 +111,7 @@ describe('toAuditRow', () => {
     expect(AUDIT_TARGET_KINDS['book.readers_changed']).toBe('book');
     expect(AUDIT_TARGET_KINDS['book.opened']).toBe('book');
     expect(AUDIT_TARGET_KINDS['lecture.finished']).toBe('item');
+    expect(AUDIT_TARGET_KINDS['lesson.records_deleted']).toBe('item');
   });
 
   it('gives every action a target kind of the design', () => {
