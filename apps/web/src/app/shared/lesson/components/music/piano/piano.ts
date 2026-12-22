@@ -6,10 +6,12 @@
 // Its samples are its own: 21 piano notes from C2 to C7, three semitones
 // apart, in piano.json beside this script (MIDI number to base64 MP3),
 // found from where the script is served. A note between samples is the
-// nearest sample played faster or slower. preload(progress) downloads and
-// decodes them all behind the loading screen, so play() always schedules at
-// once and the first notes keep their timing; play() before preload() has
-// finished makes no sound.
+// nearest sample played faster or slower. Tiered preparation (decision
+// 0049) never blocks the opening screen (`prepareInitial` resolves at once),
+// downloads and decodes `piano.json` in the background (`prepareBackground`),
+// and awaits readiness on demand only for lecture scenes whose commands play
+// piano (`prepareScene`). `preload(progress)` stays registered for standalone
+// demos and direct callers; `play()` before samples are ready is silent.
 //
 // play(midi, delay, duration, velocity) schedules a note ahead on the audio
 // clock and returns a voice whose stop() silences it, whether it is
@@ -30,11 +32,32 @@
   const RELEASE = 0.3;
   const CUT = 0.04;
   const SILENT_VOICE: LessonPianoVoice = { stop: () => undefined };
+  /** Interface commands that schedule piano playback during a lecture scene. */
+  const SOUNDING_COMMANDS: ReadonlySet<string> = new Set([
+    'play.run',
+    'count.run',
+    'trace.draw',
+    'chord.stand',
+    'chord.play',
+    'feedback.play',
+    'answer.demo',
+  ]);
+
+  const abortError = (signal?: AbortSignal): Error =>
+    signal?.reason instanceof Error ? signal.reason : new DOMException('Aborted', 'AbortError');
+
+  const throwIfAborted = (signal: AbortSignal): void => {
+    if (signal.aborted) throw abortError(signal);
+  };
+
+  const sceneNeedsPiano = (scene: LessonScenePlan): boolean =>
+    scene.calls.some((step) => SOUNDING_COMMANDS.has(step.call));
 
   /** Reads a body chunk by chunk, telling the bytes so far and the length when the response gives it. */
   const readWithProgress = async (
     response: Response,
     onBytes: (got: number, total: number) => void,
+    signal?: AbortSignal,
   ): Promise<string> => {
     const total = Number(response.headers.get('content-length')) || 0;
     if (response.body === null) return response.text();
@@ -42,6 +65,7 @@
     const chunks: Uint8Array[] = [];
     let got = 0;
     for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      if (signal?.aborted) throw abortError(signal);
       chunks.push(chunk.value);
       got += chunk.value.length;
       onBytes(got, total);
@@ -66,6 +90,9 @@
     private readonly buffers = new Map<number, AudioBuffer>();
     private keys: number[] = [];
     private preloading: Promise<void> | null = null;
+    private downloadController: AbortController | null = null;
+    private activeCallers = 0;
+    private readonly progressListeners = new Set<LessonProgress>();
     private readonly watchers: Array<(status: LessonPianoStatus) => void> = [];
     private sounding = 0;
     private phase: LessonPianoStatus['phase'] = 'idle';
@@ -78,25 +105,21 @@
     }
 
     preload(progress: LessonProgress = () => undefined): Promise<void> {
-      if (this.preloading !== null) {
-        void this.preloading
-          .then(() => {
-            progress(1, '');
-          })
-          .catch(() => undefined);
-        return this.preloading;
-      }
-      const audio = Sound.context();
-      if (audio === null) {
-        this.report('failed', '这个浏览器不支持 Web Audio');
-        return Promise.reject(new Error('no Web Audio'));
-      }
-      this.preloading = this.download(audio, progress).catch((error: unknown) => {
-        this.preloading = null;
-        this.report('failed', `采样没有加载出来（${String(error)}）`);
-        throw error;
-      });
-      return this.preloading;
+      return this.ensureLoaded(progress);
+    }
+
+    prepareBackground(progress: LessonProgress, signal: AbortSignal): Promise<void> {
+      if (signal.aborted) return Promise.resolve();
+      return this.ensureLoaded(progress, signal).catch(() => undefined);
+    }
+
+    prepareScene(
+      scene: LessonScenePlan,
+      progress: LessonProgress,
+      context: LessonPrepareContext,
+    ): Promise<void> {
+      if (context.mode === 'practice' || !sceneNeedsPiano(scene)) return Promise.resolve();
+      return this.ensureLoaded(progress, context.signal);
     }
 
     play(midi: number, delay = 0, duration = 1, velocity = 0.8): LessonPianoVoice {
@@ -135,6 +158,99 @@
       };
     }
 
+    /** Shares one in-flight sample download across callers; aborts only when all callers abort. */
+    private ensureLoaded(
+      progress: LessonProgress = () => undefined,
+      signal?: AbortSignal,
+    ): Promise<void> {
+      if (signal?.aborted) return Promise.reject(abortError(signal));
+      if (this.phase === 'ready') {
+        progress(1, '');
+        return Promise.resolve();
+      }
+      const started = this.startDownload();
+      if (started === null) return Promise.reject(new Error('no Web Audio'));
+      return this.joinDownload(started.promise, started.controller, progress, signal);
+    }
+
+    private startDownload(): { promise: Promise<void>; controller: AbortController } | null {
+      if (this.preloading !== null && this.downloadController !== null) {
+        return { promise: this.preloading, controller: this.downloadController };
+      }
+      const audio = Sound.context();
+      if (audio === null) {
+        this.report('failed', '这个浏览器不支持 Web Audio');
+        return null;
+      }
+      const controller = new AbortController();
+      this.downloadController = controller;
+      this.activeCallers = 0;
+      const promise = this.download(audio, controller.signal).then(
+        () => {
+          if (this.downloadController === controller) this.downloadController = null;
+        },
+        (error: unknown) => {
+          if (this.preloading === promise) this.preloading = null;
+          if (this.downloadController === controller) this.downloadController = null;
+          if (controller.signal.aborted) {
+            this.buffers.clear();
+            this.keys = [];
+            this.report('idle', '');
+          } else {
+            this.report('failed', `采样没有加载出来（${String(error)}）`);
+          }
+          throw error;
+        },
+      );
+      this.preloading = promise;
+      // Prevent unhandled rejection when all callers already rejected on abort.
+      promise.catch(() => undefined);
+      return { promise, controller };
+    }
+
+    private joinDownload(
+      promise: Promise<void>,
+      controller: AbortController,
+      progress: LessonProgress,
+      signal?: AbortSignal,
+    ): Promise<void> {
+      this.activeCallers += 1;
+      this.progressListeners.add(progress);
+      let released = false;
+      const release = (): void => {
+        if (released) return;
+        released = true;
+        this.progressListeners.delete(progress);
+        this.activeCallers = Math.max(0, this.activeCallers - 1);
+      };
+      return new Promise<void>((resolve, reject) => {
+        const onAbort = (): void => {
+          release();
+          if (this.activeCallers === 0 && this.downloadController === controller) {
+            controller.abort(abortError(signal));
+          }
+          reject(abortError(signal));
+        };
+        signal?.addEventListener('abort', onAbort, { once: true });
+        promise.then(
+          () => {
+            signal?.removeEventListener('abort', onAbort);
+            release();
+            resolve();
+          },
+          (error: unknown) => {
+            signal?.removeEventListener('abort', onAbort);
+            release();
+            reject(error instanceof Error ? error : new Error(String(error)));
+          },
+        );
+      });
+    }
+
+    private notifyProgress(fraction: number | null, text: string): void {
+      for (const listener of this.progressListeners) listener(fraction, text);
+    }
+
     private report(phase?: LessonPianoStatus['phase'], detail = ''): void {
       if (phase !== undefined) {
         this.phase = phase;
@@ -145,24 +261,35 @@
     }
 
     /** Downloads every sample (four fifths of the progress) and decodes it (the last fifth). */
-    private async download(audio: AudioContext, progress: LessonProgress): Promise<void> {
+    private async download(audio: AudioContext, signal: AbortSignal): Promise<void> {
       this.report('loading', '下载中');
-      const response = await fetch(SAMPLES_URL);
+      const response = await fetch(SAMPLES_URL, { signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const text = await readWithProgress(response, (got, total) => {
-        const size = `${Math.round(got / 1024)}${total ? ` / ${Math.round(total / 1024)}` : ''} KB`;
-        progress(total ? (0.8 * got) / total : null, `钢琴声音 ${size}`);
-        this.report('loading', `已下载 ${Math.round(got / 1024)} KB`);
-      });
+      const text = await readWithProgress(
+        response,
+        (got, total) => {
+          const size = `${Math.round(got / 1024)}${total ? ` / ${Math.round(total / 1024)}` : ''} KB`;
+          this.notifyProgress(total ? (0.8 * got) / total : null, `钢琴声音 ${size}`);
+          this.report('loading', `已下载 ${Math.round(got / 1024)} KB`);
+        },
+        signal,
+      );
+      throwIfAborted(signal);
       const samples = Object.entries(JSON.parse(text) as Record<string, string>);
       let done = 0;
       await Promise.all(
         samples.map(async ([key, base64]) => {
-          this.buffers.set(Number(key), await decode(audio, base64));
+          const decoded = await decode(audio, base64);
+          throwIfAborted(signal);
+          this.buffers.set(Number(key), decoded);
           done += 1;
-          progress(0.8 + (0.2 * done) / samples.length, `准备钢琴声音 ${done} / ${samples.length}`);
+          this.notifyProgress(
+            0.8 + (0.2 * done) / samples.length,
+            `准备钢琴声音 ${done} / ${samples.length}`,
+          );
         }),
       );
+      throwIfAborted(signal);
       this.keys = [...this.buffers.keys()].sort((a, b) => a - b);
       this.report('ready', `${this.keys.length} 个采样`);
     }
@@ -214,5 +341,10 @@
   globalThis.Piano = piano;
   LessonComponents.register('piano', {
     preload: (progress) => piano.preload(progress),
+    prepareInitial: () => Promise.resolve(),
+    prepareBackground: (_input, progress, context) =>
+      piano.prepareBackground(progress, context.signal),
+    prepareScene: (_input, scene, progress, context) =>
+      piano.prepareScene(scene, progress, context),
   });
 }

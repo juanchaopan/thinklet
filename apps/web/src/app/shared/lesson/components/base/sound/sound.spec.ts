@@ -1,4 +1,5 @@
 import { lessonComponents } from '../../../engine/registry';
+import { publishedFile } from '../../../engine/testing/stage-controls';
 import './sound';
 
 /** Lets promises already settled run their handlers. */
@@ -115,5 +116,68 @@ describe('sound', () => {
       area.remove();
     }
     expect(tap).toHaveBeenCalledTimes(1);
+  });
+
+  /** Reloads the published `sound.js` script cleanly with a fresh `Sound` global, restoring listeners afterward. */
+  async function withColdSoundScript(check: () => void): Promise<void> {
+    const originalSound = globalThis.Sound;
+    const addedListeners: Array<[string, EventListenerOrEventListenerObject]> = [];
+    const origAdd = document.addEventListener.bind(document);
+    vi.spyOn(document, 'addEventListener').mockImplementation((type, listener, options) => {
+      addedListeners.push([type, listener]);
+      origAdd(type, listener, options);
+    });
+    const script = document.createElement('script');
+    try {
+      Reflect.deleteProperty(globalThis, 'Sound');
+      await new Promise<void>((resolve, reject) => {
+        script.src = publishedFile('base/sound/sound.js');
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error('failed to load sound.js'));
+        document.head.append(script);
+      });
+      check();
+    } finally {
+      script.remove();
+      for (const [type, listener] of addedListeners) {
+        document.removeEventListener(type, listener, true);
+      }
+      globalThis.Sound = originalSound;
+    }
+  }
+
+  it('adopts a pre-created AudioContext and looping media element from LessonPlaybackBoot on cold load', async () => {
+    const bootContext = new AudioContext();
+    const bootMedia = new Audio();
+    const boot: LessonPlaybackBoot = { context: bootContext, media: bootMedia, spares: [] };
+    globalThis.LessonPlaybackBoot = boot;
+
+    try {
+      await withColdSoundScript(() => {
+        expect(Sound.context()).toBe(bootContext);
+        expect(boot.context).toBeNull();
+        expect(boot.media).toBeNull();
+
+        const watched: LessonSoundStatus[] = [];
+        Sound.watch((status) => watched.push(status));
+        bootMedia.dispatchEvent(new Event('playing'));
+        expect(watched.length).toBeGreaterThanOrEqual(2);
+        expect(bootMedia.loop).toBe(true);
+        expect(bootMedia.hasAttribute('playsinline')).toBe(true);
+      });
+    } finally {
+      Reflect.deleteProperty(globalThis, 'LessonPlaybackBoot');
+      void bootContext.close();
+    }
+  });
+
+  it('falls back cleanly when LessonPlaybackBoot is absent on cold load', async () => {
+    Reflect.deleteProperty(globalThis, 'LessonPlaybackBoot');
+    await withColdSoundScript(() => {
+      expect(Sound.status()).toEqual({ engine: '还没创建', media: '还没创建' });
+      const created = Sound.context();
+      expect(created).toBeInstanceOf(AudioContext);
+      void created?.close();
+    });
   });
 });

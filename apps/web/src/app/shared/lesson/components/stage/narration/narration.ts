@@ -29,16 +29,17 @@
 // Its recordings: the input folder is the item's narration folder, whose
 // manifest.json names, for each recording file, the path of the value it
 // says and its words (decision 0043); the folder's address may carry a
-// query, which each file's address keeps. prepare(input) downloads every
-// recording there and measures its length and its loudness envelope (the
-// portrait's halo follows it); a band created for that folder uses what was
-// prepared. A line is said by that path; a value with no recording shows
-// its words and waits as a line that could not play. Each line plays
-// through one HTMLAudioElement, so a slower or faster speed keeps the pitch
-// and a phone's silent switch does not mute it. Phones let such an element
-// play only after it has played inside a touch, so every touch, click and
-// key press readies spare elements with a silent clip, and a new band takes
-// one of those.
+// query, which each file's address keeps. Tiered preparation (decision
+// 0049) fetches only manifest.json and the opening line before the stage
+// appears (`prepareInitial`), prefetches remaining lines in scene order in
+// the background (`prepareBackground`), and awaits a target scene's lines
+// on demand (`prepareScene`); `say()` also fetches an uncached line on
+// demand if needed, while legacy `prepare()` stays available for demos.
+// Each line plays through one HTMLAudioElement, so a slower or faster speed
+// keeps the pitch and a phone's silent switch does not mute it. Phones let
+// such an element play only after it has played inside a touch, so entry
+// clicks (`LessonPlaybackBoot.spares`) and every subsequent gesture ready
+// spare elements with a silent clip, and a new band adopts one of those.
 //
 // Its portrait is its own: teacher.webp beside this script, found from
 // where this script is served, unless the input gives another.
@@ -129,11 +130,98 @@
 
   // ---------- recordings ----------
 
-  /** Each folder's recordings, measured once for the page. */
-  const prepared = new Map<string, Promise<Line[]>>();
+  interface ManifestEntry {
+    readonly file: string;
+    readonly path: string;
+    readonly text: string;
+  }
+
+  interface FolderManifest {
+    readonly entries: readonly ManifestEntry[];
+    readonly byId: ReadonlyMap<string, ManifestEntry>;
+  }
+
+  interface Inflight<T> {
+    readonly controller: AbortController;
+    readonly promise: Promise<T>;
+    waiters: number;
+  }
+
+  interface FolderStore {
+    manifest: Inflight<FolderManifest> | null;
+    resolvedManifest: FolderManifest | null;
+    readonly lines: Map<string, Line>;
+    readonly inflight: Map<string, Inflight<Line>>;
+  }
+
+  /** Per-folder incremental cache shared across preparation hooks and Narration instances. */
+  const stores = new Map<string, FolderStore>();
+  let decoder: OfflineAudioContext | null = null;
   /** Audio elements that have played inside a gesture, for bands made later. */
   const spare: HTMLAudioElement[] = [];
   let silent = '';
+
+  const abortError = (signal?: AbortSignal): Error =>
+    signal?.reason instanceof Error ? signal.reason : new DOMException('Aborted', 'AbortError');
+
+  const isAborted = (signal: AbortSignal): boolean => signal.aborted;
+
+  const throwIfAborted = (signal: AbortSignal): void => {
+    if (signal.aborted) throw abortError(signal);
+  };
+
+  const getDecoder = (): OfflineAudioContext => {
+    decoder ??= new OfflineAudioContext(1, 2, 44100);
+    return decoder;
+  };
+
+  const storeOf = (folder: string): FolderStore => {
+    let store = stores.get(folder);
+    if (store === undefined) {
+      store = {
+        manifest: null,
+        resolvedManifest: null,
+        lines: new Map(),
+        inflight: new Map(),
+      };
+      stores.set(folder, store);
+    }
+    return store;
+  };
+
+  const existingStore = (folder: string): FolderStore | undefined =>
+    folder === '' ? undefined : stores.get(folder);
+
+  /** Joins a shared abortable operation; aborts the underlying fetch only if all waiters abort. */
+  const joinInflight = <T>(inflight: Inflight<T>, signal?: AbortSignal): Promise<T> => {
+    if (signal?.aborted) return Promise.reject(abortError(signal));
+    inflight.waiters += 1;
+    let active = true;
+    const leave = (): void => {
+      if (!active) return;
+      active = false;
+      inflight.waiters = Math.max(0, inflight.waiters - 1);
+    };
+    if (signal === undefined) return inflight.promise.finally(leave);
+    const aborted = new Promise<never>((_resolve, reject) => {
+      const onAbort = (): void => {
+        leave();
+        if (inflight.waiters === 0) inflight.controller.abort(abortError(signal));
+        reject(abortError(signal));
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+      const detach = (): void => {
+        signal.removeEventListener('abort', onAbort);
+        leave();
+      };
+      inflight.promise.then(detach, detach);
+    });
+    return Promise.race([inflight.promise, aborted]);
+  };
+
+  /** Adopts a pre-warmed audio element from the entry-gesture handoff or local spare pool. */
+  const takeAudio = (): HTMLAudioElement =>
+    globalThis.LessonPlaybackBoot?.spares.shift() ?? spare.shift() ?? new Audio();
 
   /** A twentieth of a second of silence, as a WAV clip. */
   const silentUrl = (): string => {
@@ -206,23 +294,62 @@
     return url.href;
   };
 
-  const download = async (url: string): Promise<Response> => {
-    const response = await fetch(url);
+  const download = async (url: string, signal?: AbortSignal): Promise<Response> => {
+    const response = await fetch(url, signal === undefined ? undefined : { signal });
     if (!response.ok) throw new Error(`旁白 ${url} 没有加载出来（${response.status}）`);
     return response;
   };
 
-  /** Downloads one recording and measures its length and loudness. */
-  const measure = async (
-    context: OfflineAudioContext,
-    url: string,
-    entry: { path: string; text: string },
+  /** Fetches and parses a folder's `manifest.json` once; clears on failure or abort so retries work. */
+  const ensureManifest = (folder: string, signal?: AbortSignal): Promise<FolderManifest> => {
+    if (signal?.aborted) return Promise.reject(abortError(signal));
+    const store = storeOf(folder);
+    if (store.resolvedManifest !== null) return Promise.resolve(store.resolvedManifest);
+    if (store.manifest === null) {
+      const controller = new AbortController();
+      const promise = (async (): Promise<FolderManifest> => {
+        const response = await download(fileUrl(folder, MANIFEST), controller.signal);
+        const raw = (await response.json()) as Record<string, { path: string; text: string }>;
+        if (controller.signal.aborted) throw abortError(controller.signal);
+        const entries: ManifestEntry[] = Object.entries(raw).map(([file, entry]) => ({
+          file,
+          path: entry.path,
+          text: entry.text,
+        }));
+        const manifest: FolderManifest = {
+          entries,
+          byId: new Map(entries.map((entry) => [entry.path, entry])),
+        };
+        store.resolvedManifest = manifest;
+        return manifest;
+      })();
+      const inflight: Inflight<FolderManifest> = { controller, promise, waiters: 0 };
+      store.manifest = inflight;
+      const cleanup = (): void => {
+        if (store.manifest === inflight) store.manifest = null;
+      };
+      promise.then(cleanup, cleanup);
+    }
+    return joinInflight(store.manifest, signal);
+  };
+
+  /** Downloads and decodes one recording, revoking its blob URL if aborted before completion. */
+  const measureEntry = async (
+    folder: string,
+    entry: ManifestEntry,
+    signal: AbortSignal,
   ): Promise<Line> => {
-    const response = await download(url);
+    const response = await download(fileUrl(folder, entry.file), signal);
     const bytes = await response.arrayBuffer();
+    throwIfAborted(signal);
     const type = response.headers.get('Content-Type') ?? '';
-    const buffer = await context.decodeAudioData(bytes.slice(0));
+    const buffer = await getDecoder().decodeAudioData(bytes.slice(0));
+    throwIfAborted(signal);
     const playable = URL.createObjectURL(new Blob([bytes], { type }));
+    if (isAborted(signal)) {
+      URL.revokeObjectURL(playable);
+      throw abortError(signal);
+    }
     return {
       id: entry.path,
       text: entry.text,
@@ -232,51 +359,198 @@
     };
   };
 
-  /** Every recording a folder's manifest names, measured, revoking created blob URLs on failure. */
-  const measureFolder = async (folder: string, progress: LessonProgress): Promise<Line[]> => {
-    const response = await download(fileUrl(folder, MANIFEST));
-    const manifest = (await response.json()) as Record<string, { path: string; text: string }>;
-    const files = Object.entries(manifest);
-    const context = new OfflineAudioContext(1, 2, 44100);
-    const created: string[] = [];
-    let aborted = false;
-    let done = 0;
-    try {
-      return await Promise.all(
-        files.map(async ([file, entry]) => {
-          const line = await measure(context, fileUrl(folder, file), entry);
-          if (aborted) {
-            URL.revokeObjectURL(line.url);
-            return line;
-          }
-          created.push(line.url);
-          done += 1;
-          progress(done / files.length, `旁白 ${done} / ${files.length}`);
-          return line;
-        }),
-      );
-    } catch (error) {
-      aborted = true;
-      for (const url of created) URL.revokeObjectURL(url);
-      throw error;
+  /** Downloads and caches a single line by id, deduplicating concurrent callers and cleaning up on abort/error. */
+  const ensureLine = async (
+    folder: string,
+    lineId: string,
+    signal?: AbortSignal,
+  ): Promise<Line> => {
+    if (signal?.aborted) throw abortError(signal);
+    const store = storeOf(folder);
+    const cached = store.lines.get(lineId);
+    if (cached !== undefined) return cached;
+    const manifest = await ensureManifest(folder, signal);
+    const entry = manifest.byId.get(lineId);
+    if (entry === undefined) throw new Error(`旁白 ${lineId} 不在清单里`);
+    let inflight = store.inflight.get(lineId);
+    if (inflight === undefined) {
+      const controller = new AbortController();
+      const promise = measureEntry(folder, entry, controller.signal).then((line) => {
+        store.lines.set(lineId, line);
+        return line;
+      });
+      inflight = { controller, promise, waiters: 0 };
+      store.inflight.set(lineId, inflight);
+      const created = inflight;
+      const cleanup = (): void => {
+        if (store.inflight.get(lineId) === created) store.inflight.delete(lineId);
+      };
+      promise.then(cleanup, cleanup);
     }
+    return joinInflight(inflight, signal);
+  };
+
+  /** Extracts distinct manifest line IDs referenced by `scene.calls` in playback order. */
+  const lineIdsForScene = (manifest: FolderManifest, scene: LessonScenePlan): string[] => {
+    const ids: string[] = [];
+    const seen = new Set<string>();
+    for (const step of scene.calls) {
+      const id =
+        typeof step.ref === 'string' && manifest.byId.has(step.ref)
+          ? step.ref
+          : typeof step.value === 'string' && manifest.byId.has(step.value)
+            ? step.value
+            : null;
+      if (id !== null && !seen.has(id)) {
+        seen.add(id);
+        ids.push(id);
+      }
+    }
+    return ids;
+  };
+
+  /** Finds the first line ID needed at opening: scene 0's first line, else first matching scene or manifest entry. */
+  const openingLineId = (
+    manifest: FolderManifest,
+    scenes: readonly LessonScenePlan[],
+  ): string | null => {
+    for (const scene of scenes) {
+      const first = lineIdsForScene(manifest, scene).at(0);
+      if (first !== undefined) return first;
+    }
+    return manifest.entries.at(0)?.path ?? null;
+  };
+
+  /** Orders all manifest line IDs by `scenes` playback order, followed by any remaining manifest entries. */
+  const orderedLineIds = (
+    manifest: FolderManifest,
+    scenes: readonly LessonScenePlan[],
+  ): string[] => {
+    const ordered: string[] = [];
+    const seen = new Set<string>();
+    const push = (id: string): void => {
+      if (seen.has(id)) return;
+      seen.add(id);
+      ordered.push(id);
+    };
+    for (const scene of scenes) {
+      for (const id of lineIdsForScene(manifest, scene)) push(id);
+    }
+    for (const entry of manifest.entries) push(entry.path);
+    return ordered;
   };
 
   const folderOf = (input: unknown): string =>
     StageGlass.text((input as { folder?: unknown } | null | undefined)?.folder);
 
-  /** Measures a folder's recordings once; a folder that failed is tried afresh next time. */
-  const prepare = (input: unknown, progress: LessonProgress): Promise<Line[]> => {
+  /** Legacy full-folder preparation for demos; revokes newly created blob URLs on partial failure. */
+  const prepare = async (input: unknown, progress: LessonProgress): Promise<void> => {
     const folder = folderOf(input);
-    if (folder === '') return Promise.resolve([]);
-    const known = prepared.get(folder);
-    if (known !== undefined) return known;
-    const measuring = measureFolder(folder, progress);
-    prepared.set(folder, measuring);
-    measuring.catch(() => {
-      if (prepared.get(folder) === measuring) prepared.delete(folder);
-    });
-    return measuring;
+    if (folder === '') return;
+    const manifest = await ensureManifest(folder);
+    const store = storeOf(folder);
+    const entries = manifest.entries;
+    if (entries.length === 0 || entries.every((entry) => store.lines.has(entry.path))) return;
+    const created: string[] = [];
+    let failed = false;
+    let done = 0;
+    try {
+      await Promise.all(
+        entries.map(async (entry) => {
+          const hadLine = store.lines.has(entry.path);
+          const line = await ensureLine(folder, entry.path);
+          if (failed) {
+            if (!hadLine) {
+              store.lines.delete(line.id);
+              URL.revokeObjectURL(line.url);
+            }
+            return;
+          }
+          if (!hadLine) created.push(line.id);
+          done += 1;
+          progress(done / entries.length, `旁白 ${done} / ${entries.length}`);
+        }),
+      );
+    } catch (error) {
+      failed = true;
+      for (const id of created) {
+        const line = store.lines.get(id);
+        if (line !== undefined) URL.revokeObjectURL(line.url);
+        store.lines.delete(id);
+      }
+      throw error;
+    }
+  };
+
+  /** Opening hook: loads `manifest.json` and only the opening scene's first line. */
+  const prepareInitial = async (
+    input: unknown,
+    progress: LessonProgress,
+    context: LessonPrepareContext,
+  ): Promise<void> => {
+    const folder = folderOf(input);
+    if (folder === '') return;
+    const manifest = await ensureManifest(folder, context.signal);
+    const firstId = openingLineId(manifest, context.scenes);
+    if (firstId === null) {
+      progress(1, '');
+      return;
+    }
+    await ensureLine(folder, firstId, context.signal);
+    progress(1, '旁白 1 / 1');
+  };
+
+  /** Background hook: prefetches remaining lines in scene order, ignoring single-line errors. */
+  const prepareBackground = async (
+    input: unknown,
+    progress: LessonProgress,
+    context: LessonPrepareContext,
+  ): Promise<void> => {
+    const folder = folderOf(input);
+    if (folder === '' || context.signal.aborted) return;
+    let manifest: FolderManifest;
+    try {
+      manifest = await ensureManifest(folder, context.signal);
+    } catch {
+      return;
+    }
+    const ids = orderedLineIds(manifest, context.scenes);
+    let done = 0;
+    for (const id of ids) {
+      if (isAborted(context.signal)) return;
+      try {
+        await ensureLine(folder, id, context.signal);
+      } catch {
+        if (isAborted(context.signal)) return;
+      }
+      done += 1;
+      progress(done / ids.length, `旁白 ${done} / ${ids.length}`);
+    }
+  };
+
+  /** Scene hook: prioritizes and awaits every line used by `scene`, propagating errors for retry. */
+  const prepareScene = async (
+    input: unknown,
+    scene: LessonScenePlan,
+    progress: LessonProgress,
+    context: LessonPrepareContext,
+  ): Promise<void> => {
+    const folder = folderOf(input);
+    if (folder === '') return;
+    const manifest = await ensureManifest(folder, context.signal);
+    const ids = lineIdsForScene(manifest, scene);
+    if (ids.length === 0) {
+      progress(1, '');
+      return;
+    }
+    let done = 0;
+    await Promise.all(
+      ids.map(async (id) => {
+        await ensureLine(folder, id, context.signal);
+        done += 1;
+        progress(done / ids.length, `旁白 ${done} / ${ids.length}`);
+      }),
+    );
   };
 
   const optionsOf = (input: unknown): NarrationOptions => {
@@ -566,7 +840,6 @@
 
   class Narration extends LessonComponents.Base implements LessonComponentInstance {
     private readonly options: NarrationOptions;
-    private readonly lines = new Map<string, Line>();
     /** The words of values said that have no recording, by what was said. */
     private readonly texts = new Map<string, string>();
     private readonly root = StageGlass.element('div', 'st-nb');
@@ -626,13 +899,12 @@
       if (this.options.buttons.includes('pause')) {
         this.main = StageGlass.element('button', 'st-btn st-nb-main');
       }
-      this.audio = spare.shift() ?? new Audio();
+      this.audio = takeAudio();
       this.audio.pause();
       this.audio.preload = 'auto';
       this.audio.preservesPitch = true;
       this.build(host);
       this.listenAudio();
-      this.learn();
       this.render(true);
     }
 
@@ -669,7 +941,8 @@
       this.turnOn = false;
       this.flagText = null;
       this.subtitle.show(this.textOf(this.current), false);
-      this.seek.fill(this.line() === null ? 0 : 1);
+      const hasLine = this.line() !== null || this.manifestText(this.current) !== null;
+      this.seek.fill(hasLine ? 1 : 0);
       this.render(true);
     }
 
@@ -703,18 +976,6 @@
 
     private fire(type: string, detail: Record<string, unknown> = {}): void {
       this.emit({ ...detail, name: `narrate.${type}` });
-    }
-
-    /** Takes the lines prepared for its folder, now or once they are measured. */
-    private learn(): void {
-      if (this.options.folder === '') return;
-      prepare(this.options, () => undefined).then(
-        (lines) => {
-          for (const line of lines) this.lines.set(line.id, line);
-          this.render(true);
-        },
-        () => undefined,
-      );
     }
 
     private build(host: HTMLElement): void {
@@ -781,21 +1042,31 @@
       });
     }
 
+    private cachedLine(id: string | null): Line | null {
+      if (id === null) return null;
+      return existingStore(this.options.folder)?.lines.get(id) ?? null;
+    }
+
+    private manifestText(id: string | null): string | null {
+      if (id === null) return null;
+      return existingStore(this.options.folder)?.resolvedManifest?.byId.get(id)?.text ?? null;
+    }
+
     /** The line the band is on: the failed one, else the one said now or last. */
     private line(): Line | null {
       const id = this.failed?.id ?? this.current ?? this.last;
-      return id === null ? null : (this.lines.get(id) ?? null);
+      return this.cachedLine(id);
     }
 
     /** The recorded line playing now, if one is. */
     private playing(): Line | undefined {
       if (!this.active || this.current === null) return undefined;
-      return this.lines.get(this.current);
+      return this.cachedLine(this.current) ?? undefined;
     }
 
     private textOf(id: string | null): string {
       if (id === null) return '';
-      return this.lines.get(id)?.text ?? this.texts.get(id) ?? '';
+      return this.cachedLine(id)?.text ?? this.manifestText(id) ?? this.texts.get(id) ?? '';
     }
 
     private kick(): void {
@@ -815,21 +1086,62 @@
       this.loop();
     }
 
-    /** Plays a line from a point in seconds; the subtitle changes only for a different line. */
+    /** Plays a line from a point in seconds, fetching it on demand if not yet cached. */
     private startLine(id: string, animated: boolean, from = 0): void {
-      const line = this.lines.get(id);
+      const line = this.cachedLine(id);
       clearTimeout(this.timer);
       this.token += 1;
+      const token = this.token;
       this.current = id;
       this.failed = null;
       this.started = false;
       this.active = true;
       this.subtitle.show(this.textOf(id), animated);
-      this.seek.fill(line === undefined ? 0 : from / line.duration);
-      if (line === undefined) {
+      if (line !== null) {
+        this.playLoadedLine(line, from);
+        return;
+      }
+      this.seek.fill(0);
+      this.source = '';
+      if (!this.mayExistInFolder(id)) {
         this.fail('missing');
         return;
       }
+      this.render(false);
+      void this.loadAndPlay(id, token, from);
+    }
+
+    private mayExistInFolder(id: string): boolean {
+      if (this.options.folder === '') return false;
+      const manifest = existingStore(this.options.folder)?.resolvedManifest;
+      return manifest === undefined || manifest === null || manifest.byId.has(id);
+    }
+
+    private isCurrent(token: number): boolean {
+      return token === this.token && this.active;
+    }
+
+    private async loadAndPlay(id: string, token: number, from: number): Promise<void> {
+      try {
+        const manifest = await ensureManifest(this.options.folder);
+        if (!this.isCurrent(token)) return;
+        const entry = manifest.byId.get(id);
+        if (entry === undefined) {
+          this.fail('missing');
+          return;
+        }
+        this.subtitle.show(entry.text, false);
+        const line = await ensureLine(this.options.folder, id);
+        if (!this.isCurrent(token)) return;
+        this.playLoadedLine(line, from);
+      } catch {
+        if (!this.isCurrent(token)) return;
+        this.fail('error');
+      }
+    }
+
+    private playLoadedLine(line: Line, from: number): void {
+      this.seek.fill(from / line.duration);
       this.source = line.url;
       if (this.audio.getAttribute('src') !== line.url) this.audio.src = line.url;
       this.audio.currentTime = from;
@@ -840,7 +1152,7 @@
         return;
       }
       this.play();
-      this.fire('lineStart', { id, replay: this.pending?.id !== id });
+      this.fire('lineStart', { id: line.id, replay: this.pending?.id !== line.id });
       this.render(false);
     }
 
@@ -945,9 +1257,16 @@
         return;
       }
       const line = this.line();
-      if (line === null) return;
-      this.seekTo(0, false);
-      this.fire('replay', { id: line.id });
+      if (line !== null) {
+        this.seekTo(0, false);
+        this.fire('replay', { id: line.id });
+        return;
+      }
+      const id = this.current ?? this.last;
+      if (id !== null && this.manifestText(id) !== null) {
+        this.startLine(id, false, 0);
+        this.fire('replay', { id });
+      }
     }
 
     private chooseRate(rate: number): void {
@@ -960,8 +1279,10 @@
     /** Says a line by its path; a value with no recording is shown by its words and waits as failed. */
     private say(value: unknown): Promise<Said> {
       if (this.pending !== null) this.settle('cut');
-      const id = typeof value === 'string' && this.lines.has(value) ? value : wordsOf(value);
-      if (!this.lines.has(id)) this.texts.set(id, wordsOf(value));
+      const id = wordsOf(value);
+      if (this.cachedLine(id) === null && this.manifestText(id) === null) {
+        this.texts.set(id, wordsOf(value));
+      }
       this.last = id;
       const said = new Promise<Said>((resolve) => {
         this.pending = { id, resolve };
@@ -1006,7 +1327,7 @@
       this.paused = false;
       if (this.active && this.failed === null) {
         if (this.deferred) this.play();
-        else this.kick();
+        else if (this.source !== '') this.kick();
       }
       this.render(false);
       this.wake();
@@ -1094,6 +1415,10 @@
       return this.paused ? '继续' : '从头再听这一句';
     }
 
+    private hasReplayableLine(): boolean {
+      return this.line() !== null || this.manifestText(this.current ?? this.last) !== null;
+    }
+
     private drawMain(): void {
       const main = this.main;
       if (main === null) return;
@@ -1106,7 +1431,7 @@
       }
       main.setAttribute('aria-label', this.mainLabel(speaking));
       const stuck = this.paused || this.failed !== null;
-      main.disabled = !speaking && !stuck && this.line() === null;
+      main.disabled = !speaking && !stuck && !this.hasReplayableLine();
     }
 
     private render(still: boolean): void {
@@ -1123,9 +1448,10 @@
   LessonComponents.register('narration', {
     interfaces: ['narrate'],
     fluid: true,
-    prepare: async (input, progress) => {
-      await prepare(input, progress);
-    },
+    prepare,
+    prepareInitial,
+    prepareBackground,
+    prepareScene,
     create: (host, input) => new Narration(host, input),
   });
 }

@@ -172,8 +172,25 @@ interface LessonComponentRegistry extends LessonRuntime {
   preload(names: readonly string[], progress?: LessonProgress): Promise<void>;
 }
 
+/**
+ * Pre-unlocked audio resources created synchronously inside an entry click
+ * gesture before `sound` and `narration` load, then claimed and reused by
+ * those components on cold start.
+ */
+interface LessonPlaybackBoot {
+  /** Shared audio context created and resumed inside the gesture, or null once claimed. */
+  context: AudioContext | null;
+  /** Looping silent `<audio>` element started inside the gesture, or null once claimed. */
+  media: HTMLAudioElement | null;
+  /** Pre-warmed spare `<audio>` elements for `narration` to adopt on cold start. */
+  spares: HTMLAudioElement[];
+}
+
 /** The page's runtime, set by the runtime component's script before any other component runs. */
 declare var LessonComponents: LessonRuntime;
 
 /** Makes a runtime of its own, apart from the page's: a registry kept apart, as a test bench keeps one. */
 declare var LessonRuntime: new () => LessonRuntime;
+
+/** Pre-unlocked audio handoff slot populated on entry click before `sound` and `narration` load. */
+declare var LessonPlaybackBoot: LessonPlaybackBoot | undefined;

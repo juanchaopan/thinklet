@@ -136,6 +136,19 @@ function flag(host: HTMLElement): string {
   return tag === null || tag.hidden ? '' : tag.textContent;
 }
 
+function lectureContext(
+  scenes: readonly LessonScenePlan[],
+  signal = new AbortController().signal,
+): LessonPrepareContext {
+  return { mode: 'lecture', role: 'child', startScene: 0, scenes, signal };
+}
+
+function testManifest(): Record<string, { path: string; text: string; hash: string }> {
+  return Object.fromEntries(
+    LINES.map(({ file, path, text }) => [file, { path, text, hash: 'test' }]),
+  );
+}
+
 beforeAll(async () => {
   await useComponentStyles('stage/stage-glass/stage-glass.css', 'stage/narration/narration.css');
 });
@@ -318,5 +331,252 @@ describe('narration', () => {
     await expect.element(page.getByRole('button', { name: '从头再听这一句' })).toBeEnabled();
     await expectNoAxeViolations(control.host);
     await expectScreenshotsAtEverySize('narration-turn');
+  });
+
+  it('prepareInitial fetches manifest and only scene 0 first line, falling back to first manifest entry', async () => {
+    const served = serveFolder('narration-initial');
+    const progress = vi.fn();
+    const def = lessonComponents.get('narration');
+    const controller = new AbortController();
+
+    await def?.prepareInitial?.({ folder: 'narration-initial/?v=3' }, progress, {
+      mode: 'lecture',
+      role: 'child',
+      startScene: 0,
+      scenes: [
+        {
+          index: 0,
+          calls: [
+            { call: 'narrate.say', value: LINES[1].text, ref: 'test.second' },
+            { call: 'narrate.say', value: LINES[0].text, ref: 'test.first' },
+          ],
+        },
+      ],
+      signal: controller.signal,
+    });
+
+    expect(served.downloads).toEqual(['manifest.json?v=3', 'test-second.wav?v=3']);
+    expect(progress).toHaveBeenLastCalledWith(1, '旁白 1 / 1');
+
+    // Falls back to first manifest entry when scenes have no matching line.
+    const fallbackServed = serveFolder('narration-initial-fallback');
+    await def?.prepareInitial?.({ folder: 'narration-initial-fallback/' }, () => undefined, {
+      mode: 'lecture',
+      role: 'child',
+      startScene: 0,
+      scenes: [{ index: 0, calls: [] }],
+      signal: controller.signal,
+    });
+    expect(fallbackServed.downloads).toEqual(['manifest.json', 'test-first.wav']);
+  });
+
+  it('prepareBackground prefetches remaining lines in scene order, aborts on signal, and survives single-line failures', async () => {
+    const def = lessonComponents.get('narration');
+    const orderedServed = serveFolder('narration-bg-order');
+
+    // Pre-fetch scene 0's first line (`test.second`), then background should fetch `test.first`.
+    const scenes: LessonScenePlan[] = [
+      { index: 0, calls: [{ call: 'narrate.say', value: LINES[1].text, ref: 'test.second' }] },
+      { index: 1, calls: [{ call: 'narrate.say', value: LINES[0].text, ref: 'test.first' }] },
+    ];
+    const orderContext = lectureContext(scenes);
+    await def?.prepareInitial?.({ folder: 'narration-bg-order/' }, () => undefined, orderContext);
+    expect(orderedServed.downloads).toEqual(['manifest.json', 'test-second.wav']);
+
+    await def?.prepareBackground?.(
+      { folder: 'narration-bg-order/' },
+      () => undefined,
+      orderContext,
+    );
+    expect(orderedServed.downloads).toEqual(['manifest.json', 'test-second.wav', 'test-first.wav']);
+
+    const twoScenes: LessonScenePlan[] = [
+      { index: 0, calls: [{ call: 'narrate.say', value: 'test.first', ref: null }] },
+      { index: 1, calls: [{ call: 'narrate.say', value: 'test.second', ref: null }] },
+    ];
+
+    // Single-line 500 failure in background does not throw and continues to the next line.
+    const manifest = testManifest();
+    const partialDownloads: string[] = [];
+    worker.use(
+      http.get('*/narration-bg-fail/manifest.json', () => HttpResponse.json(manifest)),
+      http.get('*/narration-bg-fail/test-first.wav', () => {
+        partialDownloads.push('test-first.wav');
+        return new HttpResponse(null, { status: 500 });
+      }),
+      http.get('*/narration-bg-fail/test-second.wav', () => {
+        partialDownloads.push('test-second.wav');
+        return HttpResponse.arrayBuffer(tone(1), { headers: { 'Content-Type': 'audio/wav' } });
+      }),
+    );
+    await expect(
+      def?.prepareBackground?.(
+        { folder: 'narration-bg-fail/' },
+        () => undefined,
+        lectureContext(twoScenes),
+      ),
+    ).resolves.toBeUndefined();
+    expect(partialDownloads).toEqual(['test-first.wav', 'test-second.wav']);
+
+    // Aborting mid-background stops fetching further lines immediately.
+    const abortDownloads: string[] = [];
+    const abortController = new AbortController();
+    worker.use(
+      http.get('*/narration-bg-abort/manifest.json', () => HttpResponse.json(manifest)),
+      http.get('*/narration-bg-abort/test-first.wav', () => {
+        abortDownloads.push('test-first.wav');
+        abortController.abort();
+        return HttpResponse.arrayBuffer(tone(1), { headers: { 'Content-Type': 'audio/wav' } });
+      }),
+      http.get('*/narration-bg-abort/test-second.wav', () => {
+        abortDownloads.push('test-second.wav');
+        return HttpResponse.arrayBuffer(tone(1), { headers: { 'Content-Type': 'audio/wav' } });
+      }),
+    );
+    await def?.prepareBackground?.(
+      { folder: 'narration-bg-abort/' },
+      () => undefined,
+      lectureContext(twoScenes, abortController.signal),
+    );
+    expect(abortDownloads).toEqual(['test-first.wav']);
+  });
+
+  it('prepareScene awaits target scene lines and propagates network failure for retry recovery', async () => {
+    const manifest = Object.fromEntries(
+      LINES.map(({ file, path, text }) => [file, { path, text, hash: 'test' }]),
+    );
+    let failSecond = true;
+    worker.use(
+      http.get('*/narration-scene-retry/manifest.json', () => HttpResponse.json(manifest)),
+      http.get('*/narration-scene-retry/test-second.wav', () => {
+        if (failSecond) return new HttpResponse(null, { status: 500 });
+        return HttpResponse.arrayBuffer(tone(1), { headers: { 'Content-Type': 'audio/wav' } });
+      }),
+    );
+    const def = lessonComponents.get('narration');
+    const scene: LessonScenePlan = {
+      index: 1,
+      calls: [{ call: 'narrate.say', value: LINES[1].text, ref: 'test.second' }],
+    };
+    const context: LessonPrepareContext = {
+      mode: 'lecture',
+      role: 'child',
+      startScene: 0,
+      scenes: [scene],
+      signal: new AbortController().signal,
+    };
+
+    await expect(
+      def?.prepareScene?.({ folder: 'narration-scene-retry/' }, scene, () => undefined, context),
+    ).rejects.toThrow(/500/);
+
+    failSecond = false;
+    const progress = vi.fn();
+    await expect(
+      def?.prepareScene?.({ folder: 'narration-scene-retry/' }, scene, progress, context),
+    ).resolves.toBeUndefined();
+    expect(progress).toHaveBeenLastCalledWith(1, '旁白 1 / 1');
+  });
+
+  it('fetches an uncached line on demand during say(), shows subtitle immediately, and retries on play button after error', async () => {
+    const manifest = Object.fromEntries(
+      LINES.map(({ file, path, text }) => [file, { path, text, hash: 'test' }]),
+    );
+    let failSecond = true;
+    const downloads: string[] = [];
+    worker.use(
+      http.get('*/narration-ondemand/manifest.json', () => {
+        downloads.push('manifest.json');
+        return HttpResponse.json(manifest);
+      }),
+      http.get('*/narration-ondemand/test-first.wav', () => {
+        downloads.push('test-first.wav');
+        return HttpResponse.arrayBuffer(tone(1), { headers: { 'Content-Type': 'audio/wav' } });
+      }),
+      http.get('*/narration-ondemand/test-second.wav', () => {
+        downloads.push('test-second.wav');
+        if (failSecond) return new HttpResponse(null, { status: 500 });
+        return HttpResponse.arrayBuffer(tone(1), { headers: { 'Content-Type': 'audio/wav' } });
+      }),
+    );
+    silentAudio();
+    const def = lessonComponents.get('narration');
+    await def?.prepareInitial?.({ folder: 'narration-ondemand/' }, () => undefined, {
+      mode: 'lecture',
+      role: 'child',
+      startScene: 0,
+      scenes: [{ index: 0, calls: [{ call: 'narrate.say', value: 'test.first', ref: null }] }],
+      signal: new AbortController().signal,
+    });
+    const control = drawControl(
+      'narration',
+      { folder: 'narration-ondemand/', portrait: PORTRAIT },
+      'bottom',
+    );
+    await nextFrames();
+    // Constructor must NOT trigger full-folder prefetch of test-second.wav.
+    expect(downloads).toEqual(['manifest.json', 'test-first.wav']);
+
+    // Saying uncached `test.second` shows its manifest text immediately, then fails to retryable state on 500.
+    const said = control.instance.call('narrate.say', 'test.second');
+    expect(subtitle(control.host)).toBe(LINES[1].text);
+    await vi.waitFor(() => {
+      expect(control.events.at(-1)).toEqual({
+        name: 'narrate.lineFail',
+        id: 'test.second',
+        reason: 'error',
+      });
+    });
+    expect(flag(control.host)).toBe('没放出来，点 ▶ 再听');
+
+    // Recover network and click ▶ to retry fetching & playing.
+    failSecond = false;
+    await userEvent.click(page.getByRole('button', { name: '再听这一句' }));
+    await vi.waitFor(() => {
+      expect(control.events.at(-1)).toEqual({
+        name: 'narrate.lineStart',
+        id: 'test.second',
+        replay: false,
+      });
+    });
+    const audio = played.at(-1);
+    audio?.dispatchEvent(new Event('ended'));
+    await expect(said).resolves.toEqual({ id: 'test.second', by: 'end' });
+  });
+
+  it('adopts a pre-warmed audio element from LessonPlaybackBoot and keeps autoplay-blocked fallback', async () => {
+    serveFolder('narration-boot-adopt');
+    await lessonComponents
+      .get('narration')
+      ?.prepare?.({ folder: 'narration-boot-adopt/' }, () => undefined);
+    const prewarmed = new Audio();
+    const playSpy = vi
+      .spyOn(prewarmed, 'play')
+      .mockRejectedValue(new DOMException('not allowed', 'NotAllowedError'));
+    globalThis.LessonPlaybackBoot = { context: null, media: null, spares: [prewarmed] };
+
+    try {
+      const control = drawControl(
+        'narration',
+        { folder: 'narration-boot-adopt/', portrait: PORTRAIT },
+        'bottom',
+      );
+      await nextFrames();
+
+      expect(globalThis.LessonPlaybackBoot.spares).toEqual([]);
+      control.instance.call('narrate.say', 'test.first');
+
+      await vi.waitFor(() => {
+        expect(playSpy).toHaveBeenCalledTimes(1);
+        expect(control.events.at(-1)).toEqual({
+          name: 'narrate.lineFail',
+          id: 'test.first',
+          reason: 'blocked',
+        });
+      });
+      expect(flag(control.host)).toBe('没放出来，点 ▶ 再听');
+    } finally {
+      Reflect.deleteProperty(globalThis, 'LessonPlaybackBoot');
+    }
   });
 });

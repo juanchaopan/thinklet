@@ -72,17 +72,20 @@
     private noise: AudioBuffer | null = null;
     private readonly watchers: Array<(status: LessonSoundStatus) => void> = [];
 
+    constructor() {
+      this.adoptFromBoot();
+    }
+
     context(): AudioContext | null {
       const session = (navigator as AudioSessionNavigator).audioSession;
       if (session !== undefined && session.type !== 'playback') session.type = 'playback';
+      this.adoptFromBoot();
       if (this.audio === null) {
         const audioWindow = globalThis as AudioWindow;
         const Context = audioWindow.AudioContext ?? audioWindow.webkitAudioContext;
         if (Context === undefined) return null;
         this.audio = new Context();
-        this.audio.onstatechange = () => {
-          this.report();
-        };
+        this.attachAudio(this.audio);
       }
       return this.audio;
     }
@@ -155,22 +158,48 @@
       return { engine: this.audio?.state ?? '还没创建', media };
     }
 
+    private adoptFromBoot(): void {
+      const boot = globalThis.LessonPlaybackBoot;
+      if (boot === undefined) return;
+      if (this.audio === null && boot.context !== null) {
+        this.audio = boot.context;
+        boot.context = null;
+        this.attachAudio(this.audio);
+      }
+      if (this.media === null && boot.media !== null) {
+        this.media = boot.media;
+        boot.media = null;
+        this.attachMedia(this.media);
+      }
+    }
+
+    private attachAudio(audio: AudioContext): void {
+      audio.onstatechange = () => {
+        this.report();
+      };
+    }
+
+    private attachMedia(media: HTMLAudioElement): void {
+      media.loop = true;
+      media.setAttribute('playsinline', '');
+      media.addEventListener('playing', () => {
+        this.report();
+      });
+      media.addEventListener('pause', () => {
+        this.report();
+      });
+    }
+
     private report(): void {
       const status = this.status();
       for (const watcher of this.watchers) watcher(status);
     }
 
     private keepMediaPlaying(): void {
+      this.adoptFromBoot();
       if (this.media === null) {
         this.media = new Audio(URL.createObjectURL(silentWav()));
-        this.media.loop = true;
-        this.media.setAttribute('playsinline', '');
-        this.media.addEventListener('playing', () => {
-          this.report();
-        });
-        this.media.addEventListener('pause', () => {
-          this.report();
-        });
+        this.attachMedia(this.media);
       }
       if (!this.media.paused || this.mediaStarting) return;
       this.mediaStarting = true;
