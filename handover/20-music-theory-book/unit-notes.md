@@ -315,3 +315,14 @@ All 32 prototype components are now ported and registered in `apps/web/src/app/s
 
 ### Narration recording CLI (`tools/bin/narrate.ts`, `tools/src/narration.ts`)
 - `pnpm exec task narrate [-- <book> [<item>] | <book>/<item>]`: resolves `{ shared: ... }`, finds narration folders & lines via `@thinklet/engine`, records only missing/changed lines via `uvx --python 3.12 edge-tts==7.3.1 --voice zh-CN-XiaoxiaoNeural`, reuses moved hashes, cleans stale `.mp3`s, and writes `manifest.json`.
+
+## Unit 18 — Parent book page, shared `unit-progress`, component credits, and library withdrawal confirmation (`4c3852e`)
+
+- **Shared `UnitProgress`** (`apps/web/src/app/shared/ui/unit-progress.ts`, selector `app-unit-progress`, display-only):
+  - Inputs: `units: readonly BookContentsUnit[]` (required), `size: 'parent' | 'child'` (default `'parent'`), `locked: boolean` (default `false`), `showProgress: boolean` (default `true`), `note: string | null` (default `null`), `itemLink: ((item: BookContentsItem) => readonly string[] | string | null) | null` (default `null`).
+  - Output: `itemPicked: OutputEmitterRef<BookContentsItem>` (renders `<button type="button">` tiles when unlocked and `itemLink` is null or returns null).
+  - Lectures fill green when `watched === true`; practices fill proportionally (`right / total * 100%`) with `x/y` counter.
+- **Component credits** (`apps/web/src/app/shared/lesson/credits.ts`, `ComponentRegistry.manifestsFor` in `engine/registry.ts`): `readComponentCredits(components, '/lesson/components/')` fetches manifests, follows `needs`, and deduplicates `credit` strings. Wrap in `PendingTasks.add()` when called during initial page load.
+- **Dialogs**: `WithdrawReadersDialog` (`shared/ui/withdraw-readers-dialog.ts`) confirms before withdrawing readers with `hasRecords === true`; `ReadersDialog` gains `mode: 'manage' | 'add'`.
+- **Book page & API**: `FamilyBooks.contents(familyId, bookId, childId?)` calls `GET /api/families/:familyId/books/:bookId/contents`; `BookPage` switches children via radio pills and links unlocked tiles to `/books/:bookId/items/:itemName`.
+- **Test helpers** (`apps/web/src/testing/library.ts`, `apps/web/src/testing/child-books.ts`): `SUBJECTS` has `music`, `FakeLibrary` includes `ABRSM_BOOK_ID = 'abrsm-theory-grade-5'` with 5 compact synthetic units & per-child records (`hasRecords`), serves `GET .../contents`; `XIAOMI_SHELF` starts with `[ABRSM_BOOK_ID, true]`.
