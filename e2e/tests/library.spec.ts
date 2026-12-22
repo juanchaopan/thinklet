@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { errorResponseSchema } from '@thinklet/contracts';
 import { expectAccessiblePage } from '../support/accessibility.ts';
 import {
@@ -67,6 +67,9 @@ const MATHS_AND_ENGLISH = [
 /** The most key presses it may take to reach an element of the library by keyboard. */
 const MOST_PRESSES = 80;
 
+/** A valid 64-hex version query string used by read-only unauthenticated file smoke probes. */
+const DUMMY_CONTENT_VERSION = '0'.repeat(64);
+
 /** 林悦 signed in with a family of her own, on its library. */
 async function openLibrary(page: Page): Promise<void> {
   await signIn(page, newUser('林悦'));
@@ -109,6 +112,15 @@ async function toggleReaderByKeyboard(
 /** Whether the page's browser takes its primary pointer to be a finger. */
 function isTouchScreen(page: Page): Promise<boolean> {
   return page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+}
+
+/** Checks that an unauthenticated GET returns 401 JSON with error code `unauthenticated`. */
+async function expectUnauthenticatedGet(request: APIRequestContext, url: string): Promise<void> {
+  const response = await request.get(url);
+
+  expect(response.status()).toBe(401);
+  expect(response.headers()['content-type']).toMatch(/^application\/json/);
+  expect(errorResponseSchema.parse(await response.json()).error.code).toBe('unauthenticated');
 }
 
 // The library at / with the migrations' books: the sample books with their
@@ -262,10 +274,10 @@ test.describe('the library', () => {
   });
 });
 
-// A cover as a deployed site answers it to someone not signed in, without
-// changing anything, so this also runs as a smoke test on production
-// (.docs/design/interfaces.md, 通用约定: 取封面图要家长或孩子登录).
-test.describe('the covers on a deployed site', () => {
+// Read-only probes against a deployed site without changing anything, so they
+// also run as smoke tests on production (.docs/design/interfaces.md, 通用约定,
+// 题目的文件; .docs/architecture.md, 静态资源).
+test.describe('the covers and lesson assets on a deployed site', () => {
   test(
     'GET a book cover through the web origin without a login answers 401 unauthenticated, never the image',
     { tag: ['@smoke', '@production-safe'] },
@@ -275,11 +287,41 @@ test.describe('the covers on a deployed site', () => {
       // which the code checkout does not have. Once a content publish has
       // emptied the sample covers out of a deployed bucket the hash names no
       // cover there, and the login check still answers first.
-      const response = await request.get(await coverAddress(CARROT.id));
+      await expectUnauthenticatedGet(request, await coverAddress(CARROT.id));
+    },
+  );
 
-      expect(response.status()).toBe(401);
-      expect(response.headers()['content-type']).toMatch(/^application\/json/);
-      expect(errorResponseSchema.parse(await response.json()).error.code).toBe('unauthenticated');
+  test(
+    'GET the published lesson component catalog and piano samples through the web origin',
+    { tag: ['@smoke', '@production-safe'] },
+    async ({ request }) => {
+      const catalogResponse = await request.get('/lesson/components/catalog.json');
+      expect(catalogResponse.status()).toBe(200);
+      expect(catalogResponse.headers()['content-type']).toMatch(/^application\/json/);
+      const catalog = (await catalogResponse.json()) as Record<string, unknown>;
+      expect(catalog['stage']).toEqual(expect.arrayContaining(['part-card', 'narration']));
+      expect(catalog['teach']).toEqual(expect.arrayContaining(['choice', 'fill']));
+      expect(catalog['music']).toEqual(expect.arrayContaining(['piano', 'score']));
+      expect(catalog['base']).toEqual(expect.arrayContaining(['runtime', 'sound']));
+
+      const pianoResponse = await request.get('/lesson/components/music/piano/piano.json');
+      expect(pianoResponse.status()).toBe(200);
+      expect(pianoResponse.headers()['content-type']).toMatch(/^application\/json/);
+      const samples = (await pianoResponse.json()) as Record<string, unknown>;
+      expect(Object.keys(samples).length).toBeGreaterThanOrEqual(21);
+      expect(typeof samples['60']).toBe('string');
+      expect((samples['60'] as string).length).toBeGreaterThan(1_000);
+    },
+  );
+
+  test(
+    'GET a lesson item file through the web origin without a login answers 401 unauthenticated',
+    { tag: ['@smoke', '@production-safe'] },
+    async ({ request }) => {
+      await expectUnauthenticatedGet(
+        request,
+        `/api/books/${LESSON_BOOK.id}/items/nonexistent/files/a.mp3?v=${DUMMY_CONTENT_VERSION}`,
+      );
     },
   );
 });

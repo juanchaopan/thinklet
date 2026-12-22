@@ -1,10 +1,11 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expectAccessiblePage } from '../support/accessibility.ts';
 import {
   BUNNY,
   CARROT,
   acquireBook,
   acquiredBeforeItLeft,
+  addReadersDialog,
   bookCard,
   bookCards,
   bookPage,
@@ -13,6 +14,7 @@ import {
   expectCoversLoaded,
   pickFilter,
   pickScope,
+  readerRadio,
   readerRow,
   readersDialog,
   readersOnCard,
@@ -20,24 +22,15 @@ import {
   setReaders,
 } from '../support/books.ts';
 import {
-  PASSWORD,
   addChild,
   familyWithXiaomi,
   familyWithXiaomiWithPassword,
-  loginWithAccount,
-  type FamilyWithChild,
+  xiaomiSignsIn,
 } from '../support/children.ts';
 import { expect, test } from '../support/fixtures.ts';
 
 /** What a parent's library and book page say of a book nobody reads. */
 const NOBODY_READS = '还没有孩子在读';
-
-/** Signs 小米 in with his account on the child login of `page`, which opens his home page. */
-async function xiaomiSignsIn(page: Page, { family }: FamilyWithChild): Promise<void> {
-  await page.goto('/child');
-  await loginWithAccount(page, { code: family.code, account: 'xiaomi', password: PASSWORD });
-  await expect(page).toHaveURL('/child/home');
-}
 
 /** 我的书 on the child's home page, with screen readers' count of the new books. */
 function myBooks(page: Page, newBooks: number) {
@@ -52,14 +45,20 @@ async function expectNoBooks(page: Page): Promise<void> {
   await expect(bookCards(page)).toHaveCount(0);
 }
 
-/** Lets the children with these nicknames read the book, and no others, in its open 谁能读 dialog. */
-async function toggleReaders(page: Page, title: string, nicknames: readonly string[]) {
-  const dialog = readersDialog(page, title);
+/** Ticks the given children in an open 谁能读 or 让谁读 dialog and confirms 确定. */
+async function confirmReaders(dialog: Locator, nicknames: readonly string[]): Promise<void> {
   for (const nickname of nicknames) {
     await readerRow(dialog, nickname).click();
   }
   await dialog.getByRole('button', { name: '确定' }).click();
   await expect(dialog).toHaveCount(0);
+}
+
+/** Checks that the book page shows 小米 as the selected reader and hides book removal. */
+async function expectXiaomiReadingOnBookPage(admin: Page): Promise<void> {
+  await expect(readerRadio(admin, '小米')).toHaveAttribute('aria-checked', 'true');
+  await expect(admin.getByRole('button', { name: '不让小米读这本书' })).toBeVisible();
+  await expect(admin.getByRole('button', { name: '从我家的书里移除' })).toHaveCount(0);
 }
 
 // A family's books, through the real api, database and storage and the mock
@@ -97,14 +96,13 @@ test.describe('the family’s books', () => {
     await expect(admin.getByRole('button', { name: '获取', exact: true })).toHaveCount(0);
     await expectCoversLoaded(admin.locator('app-book-object img'));
     await admin.getByRole('button', { name: '选择谁能读' }).click();
-    const dialog = readersDialog(admin, CARROT.title);
+    const dialog = addReadersDialog(admin, CARROT.title);
     await expect(readerRow(dialog, '小米')).not.toBeChecked();
     await expect(dialog.getByRole('button', { name: '确定' })).toHaveCount(0);
     await expectAccessiblePage(admin);
-    await toggleReaders(admin, CARROT.title, ['小米']);
+    await confirmReaders(dialog, ['小米']);
 
-    await expect(admin.getByRole('button', { name: '小米可以读' })).toBeVisible();
-    await expect(admin.getByRole('button', { name: '从我家的书里移除' })).toHaveCount(0);
+    await expectXiaomiReadingOnBookPage(admin);
     await expectAccessiblePage(admin);
 
     await xiaomiSignsIn(page, linyue);
@@ -124,7 +122,7 @@ test.describe('the family’s books', () => {
     await expect(cardTitles(admin)).toHaveText([CARROT.title]);
 
     await readers.click();
-    await toggleReaders(admin, CARROT.title, ['小米']);
+    await confirmReaders(readersDialog(admin, CARROT.title), ['小米']);
     await expect(readers).toHaveAccessibleDescription(NOBODY_READS);
     await card.getByRole('link', { name: CARROT.title }).click();
     await expect(admin.getByRole('button', { name: '选择谁能读' })).toBeVisible();
@@ -145,8 +143,7 @@ test.describe('the family’s books', () => {
     await expect(readersOnCard(card, CARROT.title)).toHaveAccessibleDescription('小米可以读');
     await expect(card.getByRole('button', { name: '更多操作' })).toHaveCount(0);
     await admin.goto(bookPage(CARROT.id));
-    await expect(admin.getByRole('button', { name: '小米可以读' })).toBeVisible();
-    await expect(admin.getByRole('button', { name: '从我家的书里移除' })).toHaveCount(0);
+    await expectXiaomiReadingOnBookPage(admin);
 
     await setReaders(admin, family.id, CARROT.id, []);
     await admin.goto('/');
@@ -211,7 +208,7 @@ test.describe('the family’s books', () => {
     await expect(readerRow(dialog, '豆豆')).toBeDisabled();
     await expect(dialog.getByText('下架的书不能再分派')).toBeVisible();
     await expectAccessiblePage(admin);
-    await toggleReaders(admin, BUNNY.title, ['小米']);
+    await confirmReaders(dialog, ['小米']);
     await expect(readers).toHaveAccessibleDescription(NOBODY_READS);
 
     await page.reload();

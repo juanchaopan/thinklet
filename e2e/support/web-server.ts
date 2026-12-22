@@ -27,6 +27,8 @@ const CONTENT_TYPES: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
 };
@@ -77,14 +79,15 @@ export interface StartedWebServer {
 
 /**
  * Serves the built web app the way the `thinklet-web` Vercel project does:
- * static files, `/api` and `/api/*` forwarded to the api with the client's
- * address in the client IP header, and `index.html` for every other path so
- * the router can handle it. Every response this server answers itself,
- * errors included, carries the web security headers from the same list as
- * vercel.json; a forwarded `/api` response keeps only the api's own. A
- * request that fails is answered with 502 (api) or 500 (file) when nothing
- * was sent yet, and cut off otherwise, so a client never takes part of a
- * body for all of it; the failure is written to stderr.
+ * static files (including `/lesson/components/` and `/sound/`), `/api` and
+ * `/api/*` forwarded to the api with the client's address in the client IP
+ * header, and `index.html` for every other path so the router can handle it.
+ * Every response this server answers itself, errors included, carries the
+ * web security headers from the same list as vercel.json; a forwarded `/api`
+ * response keeps only the api's own. A request that fails is answered with
+ * 502 (api) or 500 (file) when nothing was sent yet, and cut off otherwise,
+ * so a client never takes part of a body for all of it; the failure is
+ * written to stderr.
  */
 export async function startWebServer(options: WebServerOptions): Promise<StartedWebServer> {
   const handle: RequestListener = (incoming, outgoing) => {

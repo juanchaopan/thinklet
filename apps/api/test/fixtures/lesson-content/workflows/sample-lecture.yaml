@@ -92,13 +92,6 @@ layouts:
       top: score
       bottom: answer
     regions:
-      bar:
-        flow: row
-        regions: [close, menu, title]
-      dock:
-        flow: row
-        grow: narrator
-        regions: [prev, narrator, next, replay]
       work:
         flow: column
         regions: [top, bottom]
@@ -110,6 +103,13 @@ layouts:
         fit: contain
         width: 720
         zoom: [0.5, 1.2]
+      dock:
+        flow: row
+        grow: narrator
+        regions: [prev, narrator, next, replay]
+      bar:
+        flow: row
+        regions: [close, menu, title]
     variants:
       - when: wide
         columns: ['minmax(0, 1fr)']

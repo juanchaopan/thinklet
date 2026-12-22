@@ -15,9 +15,9 @@ import { sentFrom } from './children.ts';
 export const BATCH_SIZE = 12;
 
 /**
- * The book with lessons, 英皇乐理五级精讲, the newest in the library. Its
- * cover comes with its content, which the tests do not publish, so its card
- * shows the default cover.
+ * The book with lessons, 英皇乐理五级精讲, the newest in the library. The
+ * test environment uploads its fixed lesson fixtures (2 units, 5 items)
+ * without a cover image, so its card shows the default cover.
  */
 export const LESSON_BOOK = { id: 'abrsm-theory-grade-5', title: '英皇乐理五级精讲' };
 
@@ -92,9 +92,21 @@ export function readersOnCard(card: Locator, title: string): Locator {
   return card.getByRole('button', { name: `管理谁能读《${title}》` });
 }
 
-/** The 谁能读 dialog of the book with this title. */
+/** The library's 谁能读 dialog of the book with this title. */
 export function readersDialog(page: Page, title: string): Locator {
   return page.getByRole('dialog', { name: `谁能读《${title}》` });
+}
+
+/** The book page's 让谁读 dialog of the book with this title. */
+export function addReadersDialog(page: Page, title: string): Locator {
+  return page.getByRole('dialog', { name: `让谁读《${title}》` });
+}
+
+/** One reading child's radio pill in the book page's 在读的孩子 radio group. */
+export function readerRadio(page: Page, nickname: string): Locator {
+  return page
+    .getByRole('radiogroup', { name: '在读的孩子' })
+    .getByRole('radio', { name: nickname });
 }
 
 /** The question asked before the book with this title leaves the family's books. */
@@ -102,7 +114,7 @@ export function removeDialog(page: Page, title: string): Locator {
   return page.getByRole('dialog', { name: `从我家的书里移除《${title}》？` });
 }
 
-/** The child's row in a 谁能读 dialog, which ticks or unticks the child. */
+/** The child's row in a 谁能读 or 让谁读 dialog, which ticks or unticks the child. */
 export function readerRow(dialog: Locator, nickname: string): Locator {
   return dialog.getByRole('checkbox', { name: nickname });
 }

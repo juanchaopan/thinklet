@@ -1,8 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PutObjectCommand } from '@aws-sdk/client-s3';
-import { bucketClient, type BucketAccess } from './sample-covers.js';
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import type { BucketAccess } from './sample-covers.js';
 
 // Fixed, original lesson content fixtures for `abrsm-theory-grade-5`, laid out
 // identically to a content bucket (`books/`, `workflows/`, `themes/`).
@@ -56,7 +56,12 @@ export async function uploadLessonContent(
   access: BucketAccess,
   directory = lessonContentDirectory,
 ): Promise<number> {
-  const client = bucketClient(access);
+  const client = new S3Client({
+    endpoint: access.endpoint,
+    region: access.region ?? 'us-east-1',
+    forcePathStyle: access.forcePathStyle ?? true,
+    credentials: { accessKeyId: access.accessKeyId, secretAccessKey: access.secretAccessKey },
+  });
   try {
     const files = await listFiles(directory);
     await Promise.all(
