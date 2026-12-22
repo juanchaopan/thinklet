@@ -360,3 +360,8 @@ All 32 prototype components are now ported and registered in `apps/web/src/app/s
   1. `GET /lesson/components/catalog.json` & `GET /lesson/components/music/piano/piano.json` serve valid JSON component catalog and FluidR3_GM piano samples (`200`).
   2. Unauthenticated `GET /api/books/abrsm-theory-grade-5/items/nonexistent/files/a.mp3?v=<64-hex>` returns `401 unauthenticated` JSON.
 - **Real issues resolved during E2E**: replaced `data:image/svg+xml` grain masks in `score.css` and `teach-paper.css` with same-origin `grain.svg` files (`img-src 'self'` CSP clean); replaced 417-byte dummy fixture `.mp3`s with valid 0.15s silent MP3s; ordered `work` before `bar` in fixture workflow `regions:`.
+
+## Unit 22 — Lesson Authoring Handbook & AGENTS.md Reference (`5bf6888`)
+
+- **Handbook (`apps/web/src/app/shared/lesson/README.md`)**: rewritten whole in Simplified Chinese, verified 100% against actual code, all 35 catalogued components, `packages/contracts`, `packages/engine`, `apps/api`, `tools/`, and `Taskfile.yml`. Covers components, workflows, items, books, themes, reuse/extend/create criteria, `/change` and `/issue next` short templates & checkpoints, and content worktree / narrate / check / publish / delete-records / content-migrations workflows.
+- **`AGENTS.md`**: references `apps/web/src/app/shared/lesson/README.md` in the opening paragraph; command table verified against `Taskfile.yml`.
