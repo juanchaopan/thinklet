@@ -1,0 +1,40 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 音级名称
+  prompt: 判断每句话对不对，圈出“对”或“错”。
+  prompt-gloss: Circle TRUE or FALSE for each statement.
+  parts:
+    # The leading note of A major is its seventh degree, G♯, sharpened by
+    # the key signature; the note is G♮.
+    - tag: (a)
+      material: "X:1\nM:none\nL:1/1\nK:C\n\"^(a)\"x G x |]"
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 这是 A 大调的导音。 }, { term: This is the leading note in A major. }]
+        options: &truth
+          - { id: T, parts: [{ text: 对 }, { term: 'TRUE' }], name: 对 }
+          - { id: F, parts: [{ text: 错 }, { term: 'FALSE' }], name: 错 }
+      answer: [F]
+    # F major runs F G A B♭ C D: the sixth degree, the submediant, is D.
+    - tag: (b)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=bass\n\"^(b)\"x D, x |]"
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 这是 F 大调的下中音。 }, { term: This is the submediant in F major. }]
+        options: *truth
+      answer: [T]
+    # E♭ minor runs E♭ F G♭ A♭ B♭: the fifth degree, the dominant, is B♭.
+    - tag: (c)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=alto\n\"^(c)\"x _B, x |]"
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 这是降 E 小调的属音。 }, { term: This is the dominant in E♭ minor. }]
+        options: *truth
+      answer: [T]

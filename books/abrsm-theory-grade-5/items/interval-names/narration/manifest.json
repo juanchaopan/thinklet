@@ -1,0 +1,302 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有三个音程，(a)、(b)、(c)。每个音程都是两个音，下面一个，上面一个。",
+    "hash": "9d043d05a2ebdb7c"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "我们要给每个音程，从四个名称里选出对的那一个。办法分两步：先在谱上数线和间，得出是几度；再到键盘上数半音，得出是大、小、纯、增还是减。先看 (a)。",
+    "hash": "5bb7ac75e9c42d24"
+  },
+  "parts-0-items-0-lines-item-look.mp3": {
+    "path": "parts.0.items.0.lines.item.look",
+    "text": "第一个，大六度。",
+    "hash": "951ba09361f2c5fd"
+  },
+  "parts-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.items.0.lines.item.verdict",
+    "text": "是六度没错，可是大六度要九个半音，这里只有八个，不对。",
+    "hash": "af62ce3cb3428de4"
+  },
+  "parts-0-items-1-lines-item-look.mp3": {
+    "path": "parts.0.items.1.lines.item.look",
+    "text": "第二个，小六度。",
+    "hash": "45aa495414586f1e"
+  },
+  "parts-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.items.1.lines.item.verdict",
+    "text": "六度，八个半音，两样都对上了。",
+    "hash": "df2dacd21d567d06"
+  },
+  "parts-0-items-2-lines-item-look.mp3": {
+    "path": "parts.0.items.2.lines.item.look",
+    "text": "第三个，增五度。",
+    "hash": "dea1eba768d0274d"
+  },
+  "parts-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.items.2.lines.item.verdict",
+    "text": "增五度也是八个半音，可它是五度；E 到 C 数出来是六度，所以不对。",
+    "hash": "e27ff4dbd2df38ff"
+  },
+  "parts-0-items-3-lines-item-look.mp3": {
+    "path": "parts.0.items.3.lines.item.look",
+    "text": "第四个，减七度。",
+    "hash": "546a1d3b6776ecb4"
+  },
+  "parts-0-items-3-lines-item-verdict.mp3": {
+    "path": "parts.0.items.3.lines.item.verdict",
+    "text": "七度要数七格，这里只有六格，不对。",
+    "hash": "457c3259fab834ce"
+  },
+  "parts-0-lines-degree-look.mp3": {
+    "path": "parts.0.lines.degree.look",
+    "text": "先看 (a)，高音谱号。下面的音是 E，上面的音是 C。数度数只看字母：从下面的音开始，线和间一格一格往上数，两头都算。",
+    "hash": "d2372738ff54292a"
+  },
+  "parts-0-lines-degree-total.mp3": {
+    "path": "parts.0.lines.degree.total",
+    "text": "E、F、G、A、B、C，一共六格，所以是六度。",
+    "hash": "429b0ae729cace15"
+  },
+  "parts-0-lines-semitones-find.mp3": {
+    "path": "parts.0.lines.semitones.find",
+    "text": "光知道是六度还不够，六度有大有小。我们到键盘上找到这两个音：E 和 C。",
+    "hash": "4b7b16c5e4a22b52"
+  },
+  "parts-0-lines-semitones-total.mp3": {
+    "path": "parts.0.lines.semitones.total",
+    "text": "从 E 到 C，一共八个半音。",
+    "hash": "bfbc1abcf382dc42"
+  },
+  "parts-0-lines-quality-open.mp3": {
+    "path": "parts.0.lines.quality.open",
+    "text": "看说明卡：六度里，大六度九个半音，小六度八个半音。",
+    "hash": "9cb3f4b94fcde0de"
+  },
+  "parts-0-lines-quality-verdict.mp3": {
+    "path": "parts.0.lines.quality.verdict",
+    "text": "我们数出来是八个，所以是小六度。",
+    "hash": "7b6f2533bae25352"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "现在请你选：(a) 是什么音程？在它的框里打勾。",
+    "hash": "6ab73d2376ebf58a"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "对了，是小六度。",
+    "hash": "6dbe50226eb9168f"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "再想一想：先看是几度，再看八个半音的六度叫什么。",
+    "hash": "0181d06bba529dcf"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "我们一起来看，是小六度。",
+    "hash": "e216a04b98c73c8e"
+  },
+  "parts-1-items-0-lines-item-look.mp3": {
+    "path": "parts.1.items.0.lines.item.look",
+    "text": "第一个，纯五度。",
+    "hash": "b052e8ad2c22f99a"
+  },
+  "parts-1-items-0-lines-item-verdict.mp3": {
+    "path": "parts.1.items.0.lines.item.verdict",
+    "text": "要是没看调号，把 E 当成还原的 E，A 到 E 是七个半音，就会选纯五度。可这里是降 E，只有六个半音，不对。",
+    "hash": "e94afd45a408dcf4"
+  },
+  "parts-1-items-1-lines-item-look.mp3": {
+    "path": "parts.1.items.1.lines.item.look",
+    "text": "第二个，减五度。",
+    "hash": "e6a46d5a99fcb4a1"
+  },
+  "parts-1-items-1-lines-item-verdict.mp3": {
+    "path": "parts.1.items.1.lines.item.verdict",
+    "text": "五度，六个半音，正好是减五度。",
+    "hash": "6204a2f763eb6ebe"
+  },
+  "parts-1-items-2-lines-item-look.mp3": {
+    "path": "parts.1.items.2.lines.item.look",
+    "text": "第三个，增四度。",
+    "hash": "60e56f040998831b"
+  },
+  "parts-1-items-2-lines-item-verdict.mp3": {
+    "path": "parts.1.items.2.lines.item.verdict",
+    "text": "增四度也是六个半音，可是 A 到 E 数出来是五度，不是四度，不对。",
+    "hash": "3776068937e527d2"
+  },
+  "parts-1-items-3-lines-item-look.mp3": {
+    "path": "parts.1.items.3.lines.item.look",
+    "text": "第四个，减四度。",
+    "hash": "4223fd7d5a91552f"
+  },
+  "parts-1-items-3-lines-item-verdict.mp3": {
+    "path": "parts.1.items.3.lines.item.verdict",
+    "text": "四度只有四格，这里是五格，不对。",
+    "hash": "c4c041423f11a4a1"
+  },
+  "parts-1-lines-key-look.mp3": {
+    "path": "parts.1.lines.key.look",
+    "text": "再看 (b)，低音谱号，前面有调号：两个降号，降 B 和降 E。",
+    "hash": "8706ae9df417b4ef"
+  },
+  "parts-1-lines-key-note.mp3": {
+    "path": "parts.1.lines.key.note",
+    "text": "上面的音写在 E 的位置上，调号把它变成了降 E。下面的 A 不受影响。",
+    "hash": "6e8f5fb3a84fadb0"
+  },
+  "parts-1-lines-degree-look.mp3": {
+    "path": "parts.1.lines.degree.look",
+    "text": "数度数还是只看字母：从 A 往上，线和间一格一格地数。",
+    "hash": "4b804730d43b1679"
+  },
+  "parts-1-lines-degree-total.mp3": {
+    "path": "parts.1.lines.degree.total",
+    "text": "A、B、C、D、E，一共五格，是五度。",
+    "hash": "cc3adb0f543622b4"
+  },
+  "parts-1-lines-semitones-find.mp3": {
+    "path": "parts.1.lines.semitones.find",
+    "text": "到键盘上找这两个音：A，和降 E。降 E 是一个黑键。",
+    "hash": "f5448d2de05b10c5"
+  },
+  "parts-1-lines-semitones-total.mp3": {
+    "path": "parts.1.lines.semitones.total",
+    "text": "从 A 到降 E，一共六个半音。",
+    "hash": "c8cb4371c8115734"
+  },
+  "parts-1-lines-quality-open.mp3": {
+    "path": "parts.1.lines.quality.open",
+    "text": "看说明卡：纯五度七个半音；比纯少一个半音，就是减。",
+    "hash": "7ebe133177243685"
+  },
+  "parts-1-lines-quality-verdict.mp3": {
+    "path": "parts.1.lines.quality.verdict",
+    "text": "我们只有六个半音，比纯五度少一个，所以是减五度。",
+    "hash": "388fa7f4f93ac205"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "请你选：(b) 是什么音程？",
+    "hash": "3e670f4364c689c3"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "对了，是减五度。",
+    "hash": "2193478a34353f03"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "别忘了调号里的降 E。是几度？有几个半音？",
+    "hash": "1bf73081cfe2afcc"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "我们一起来看，是减五度。",
+    "hash": "2a9516206273aeb1"
+  },
+  "parts-2-items-0-lines-item-look.mp3": {
+    "path": "parts.2.items.0.lines.item.look",
+    "text": "第一个，复大五度。",
+    "hash": "0a37c9d0b9adc7a5"
+  },
+  "parts-2-items-0-lines-item-verdict.mp3": {
+    "path": "parts.2.items.0.lines.item.verdict",
+    "text": "五度只有纯、增、减，没有“大五度”，所以根本没有这个音程，划掉。",
+    "hash": "9bfc6dd7fa30f725"
+  },
+  "parts-2-items-1-lines-item-look.mp3": {
+    "path": "parts.2.items.1.lines.item.look",
+    "text": "第二个，纯十一度。",
+    "hash": "2bea61867fea146f"
+  },
+  "parts-2-items-1-lines-item-verdict.mp3": {
+    "path": "parts.2.items.1.lines.item.verdict",
+    "text": "十一度要数十一格，这里数出来是十二格，不对。",
+    "hash": "5aeb3eca6381d743"
+  },
+  "parts-2-items-2-lines-item-look.mp3": {
+    "path": "parts.2.items.2.lines.item.look",
+    "text": "第三个，纯十二度。",
+    "hash": "eef35bbd041aeb96"
+  },
+  "parts-2-items-2-lines-item-verdict.mp3": {
+    "path": "parts.2.items.2.lines.item.verdict",
+    "text": "十二度，去掉八度以后七个半音，是纯的，对上了。",
+    "hash": "ffc31a696ffd7362"
+  },
+  "parts-2-items-3-lines-item-look.mp3": {
+    "path": "parts.2.items.3.lines.item.look",
+    "text": "第四个，增十二度。",
+    "hash": "c3be03688d3b7b9a"
+  },
+  "parts-2-items-3-lines-item-verdict.mp3": {
+    "path": "parts.2.items.3.lines.item.verdict",
+    "text": "增十二度要多一个半音，去掉八度以后是八个半音；这里只有七个，不对。",
+    "hash": "858f15151e3eaf64"
+  },
+  "parts-2-lines-degree-look.mp3": {
+    "path": "parts.2.lines.degree.look",
+    "text": "最后看 (c)，高音谱号。下面是中央 C，上面的 G 在很高的地方。还是一格一格地数。",
+    "hash": "5d807d21bd823d2f"
+  },
+  "parts-2-lines-degree-total.mp3": {
+    "path": "parts.2.lines.degree.total",
+    "text": "一共十二格，是十二度。",
+    "hash": "5ea55bfa2ccf3ccf"
+  },
+  "parts-2-lines-degree-compound.mp3": {
+    "path": "parts.2.lines.degree.compound",
+    "text": "超过八度的音程叫复音程。十二减七等于五，所以十二度就是隔了一个八度的五度，也可以叫复五度。",
+    "hash": "147d742b1efe2c5f"
+  },
+  "parts-2-lines-semitones-find.mp3": {
+    "path": "parts.2.lines.semitones.find",
+    "text": "到键盘上找这两个音：中央 C，和高处的 G。",
+    "hash": "377511342cfc5a77"
+  },
+  "parts-2-lines-semitones-octave.mp3": {
+    "path": "parts.2.lines.semitones.octave",
+    "text": "隔得太远，我们先把上面的 G 往下挪一个八度，挪到中央 C 上面的 G。这样数，性质不会变。",
+    "hash": "210deef89b4fa0bc"
+  },
+  "parts-2-lines-semitones-total.mp3": {
+    "path": "parts.2.lines.semitones.total",
+    "text": "从 C 到 G，一共七个半音。",
+    "hash": "1460e71d36a3c8b9"
+  },
+  "parts-2-lines-quality-open.mp3": {
+    "path": "parts.2.lines.quality.open",
+    "text": "看说明卡：五度只有纯、增、减，没有大和小。纯五度是七个半音。",
+    "hash": "cfd6ac19b3b8fd63"
+  },
+  "parts-2-lines-quality-verdict.mp3": {
+    "path": "parts.2.lines.quality.verdict",
+    "text": "正好七个半音，是纯五度；加回那个八度，就是纯十二度。",
+    "hash": "561fc84aa71386aa"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "请你选：(c) 是什么音程？",
+    "hash": "0a71facc988d3b83"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "对了，是纯十二度。",
+    "hash": "76567289035b579f"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "十二度去掉一个八度是五度。七个半音的五度叫什么？",
+    "hash": "ddd8dabfd455acfb"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "我们一起来看，是纯十二度。",
+    "hash": "1597271d2d905e76"
+  }
+}

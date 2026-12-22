@@ -1,0 +1,112 @@
+workflow: interval-count
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  staff: score
+  keys: keyboard
+  answer: choice
+params:
+  title: 等音
+  prompt: 每个音后面有三个写法，选出和它等音的那一个，在它的框里打勾。
+  prompt-gloss: Tick one box to show the correct enharmonic equivalent of this note.
+  narration: narration
+  material: |-
+    X:1
+    M:none
+    L:1/1
+    K:C
+    "^(a)"^B | [K:C clef=bass]"^(b)"^^C, |]
+  lines:
+    read.question: 这道题有两个音：(a) 是升 B，(b) 是重升 C。每个音后面有三个写法不同的音。
+    read.ask: 我们要选出和它等音的那一个。等音就是：在键盘上弹同一个键，可是换了一个字母来写。办法是把每个音都放到键盘上，看是不是同一个键。先看 (a)。
+  parts:
+    - kind: enharmonic
+      tag: (a)
+      interval: "X:1\nM:none\nL:1/1\nK:C\nx ^B x|"
+      pitches: [B4]
+      keys: { from: C4, to: B5, names: C }
+      count: { from: B4, to: B♯4 }
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 选出升 B 的等音。 }]
+        options:
+          - { id: Cb, parts: [{ abc: "L:1/1\nK:C\n_c" }], name: 降 C }
+          - { id: Dbb, parts: [{ abc: "L:1/1\nK:C\n__d" }], name: 重降 D }
+          - { id: Ax, parts: [{ abc: "L:1/1\nK:C\n^^A" }], name: 重升 A }
+      items:
+        - id: Cb
+          fits: false
+          pitches: [B♯4, C♭5]
+          lines:
+            item.look: 第一个，降 C。
+            item.verdict: C 往左挪一个键，是白键 B。它和升 B 不是同一个键，不对。
+        - id: Dbb
+          fits: true
+          pitches: [D𝄫5]
+          lines:
+            item.look: 第二个，重降 D。
+            item.verdict: 重降号让 D 往左挪两个键：先到黑键，再到白键 C。和升 B 正好是同一个键，字母又不一样，是等音。
+        - id: Ax
+          fits: false
+          pitches: [B♯4, A𝄪4]
+          lines:
+            item.look: 第三个，重升 A。
+            item.verdict: A 往右挪两个键，是白键 B，比升 B 低一个键，不对。
+      answer: [Dbb]
+      lines:
+        semitones.find: 先在键盘上找到 B。升号让它往右挪一个键。
+        semitones.total: B 往右一个半音，是白键 C。所以升 B 弹的是 C 这个键。
+        choose.ask: 现在请你选：(a) 哪一个是升 B 的等音？
+        choose.right: 对了，是重降 D。
+        choose.hint: 升 B 弹的是哪个键？三个写法里，哪一个也弹这个键？
+        choose.demo: 我们一起来看，是重降 D。
+      conclusions:
+        semitones: { parts: [{ text: B♯ }, { op: '→' }, { text: 弹 C 这个键 }] }
+        answer: { parts: [{ abc: "L:1/1\nK:C\n^B __d" }, { text: B♯ = D𝄫 }], from: [semitones], final: true }
+
+    - kind: enharmonic
+      tag: (b)
+      interval: "X:1\nM:none\nL:1/1\nK:C clef=bass\nx ^^C, x|"
+      pitches: [C3]
+      keys: { from: C3, to: B4, names: C }
+      count: { from: C3, to: C𝄪3 }
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 选出重升 C 的等音。 }]
+        options:
+          - { id: Db, parts: [{ abc: "L:1/1\nK:C clef=bass\n_D," }], name: 降 D }
+          - { id: Bx, parts: [{ abc: "L:1/1\nK:C clef=bass\n^^B,," }], name: 重升 B }
+          - { id: Ebb, parts: [{ abc: "L:1/1\nK:C clef=bass\n__E," }], name: 重降 E }
+      items:
+        - id: Db
+          fits: false
+          pitches: [C𝄪3, D♭3]
+          lines:
+            item.look: 第一个，降 D。
+            item.verdict: D 往左挪一个键，是黑键升 C，不是白键 D，不对。
+        - id: Bx
+          fits: false
+          pitches: [C𝄪3, B𝄪2]
+          lines:
+            item.look: 第二个，重升 B。
+            item.verdict: B 往右挪两个键，越过 C，落在黑键升 C 上，也不对。
+        - id: Ebb
+          fits: true
+          pitches: [E𝄫3]
+          lines:
+            item.look: 第三个，重降 E。
+            item.verdict: E 往左挪两个键，先到黑键，再到白键 D。和重升 C 是同一个键，是等音。
+      answer: [Ebb]
+      lines:
+        semitones.find: 再看 (b)，低音谱号上的重升 C。先在键盘上找到 C。重升号让它往右挪两个键。
+        semitones.total: C 往右两个半音，先到黑键，再到白键 D。所以重升 C 弹的是 D 这个键。
+        choose.ask: 请你选：(b) 哪一个是重升 C 的等音？
+        choose.right: 对了，是重降 E。
+        choose.hint: 重升 C 弹的是哪个键？哪一个写法也弹这个键？
+        choose.demo: 我们一起来看，是重降 E。
+      conclusions:
+        semitones: { parts: [{ text: C𝄪 }, { op: '→' }, { text: 弹 D 这个键 }] }
+        answer: { parts: [{ abc: "L:1/1\nK:C clef=bass\n^^C, __E," }, { text: C𝄪 = E𝄫 }], from: [semitones], final: true }

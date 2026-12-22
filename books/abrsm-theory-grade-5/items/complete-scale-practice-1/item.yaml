@@ -1,0 +1,39 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 补全音阶
+  prompt: 为 X 和 Y 各选一个音，补全降 D 大调的下行音阶。
+  prompt-gloss: Tick one box for X and one box for Y to show which notes are needed to complete the scale of D♭ major.
+  parts:
+    # Down from D♭, X is the seventh degree: letter C, and D♭ major's five
+    # flats, B E A D G, leave C natural. D𝄫 and B♯ sound the same but have
+    # the wrong letter; C♭ belongs to G♭ major.
+    - tag: X
+      material: &score "X:1\nM:none\nL:1/1\nK:C clef=alto\n_D \"^X\"x _B, _A, \"^Y\"x F, _E, _D, |]"
+      options:
+        shape: list
+        tag: X
+        prompt: [{ text: 是哪个音？ }]
+        options:
+          - { id: Dbb, parts: [{ text: D𝄫 }], name: 重降 D }
+          - { id: Bs, parts: [{ text: B♯ }], name: 升 B }
+          - { id: C, parts: [{ text: C }], name: C }
+          - { id: Cb, parts: [{ text: C♭ }], name: 降 C }
+      answer: [C]
+    # Y is the fourth degree: letter G, flattened by the key signature.
+    # F♯ sounds the same but has the wrong letter; A♭ is the fifth degree.
+    - tag: Y
+      material: *score
+      options:
+        shape: list
+        tag: Y
+        prompt: [{ text: 是哪个音？ }]
+        options:
+          - { id: Gb, parts: [{ text: G♭ }], name: 降 G }
+          - { id: G, parts: [{ text: G }], name: G }
+          - { id: Fs, parts: [{ text: F♯ }], name: 升 F }
+          - { id: Ab, parts: [{ text: A♭ }], name: 降 A }
+      answer: [Gb]

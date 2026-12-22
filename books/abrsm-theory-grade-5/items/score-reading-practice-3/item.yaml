@@ -1,0 +1,137 @@
+workflow: answer-sheet
+theme: etude
+components:
+  extract: score
+  material: score
+  answer: choice
+  blank: fill
+params:
+  title: 读谱例
+  prompt: 读这段钢琴曲的谱例，回答下面的问题。
+  prompt-gloss: Look at this extract for piano, then answer the questions below.
+  # G minor, 6/8, Vivace, starting mp. The left hand is one note at a
+  # time in bars 2 to 5, from G2 to D4. The right hand has E♭ twice in
+  # bars 1 to 4, a duplet in bar 6, and only notes of G minor (F♯ its
+  # raised seventh) in bars 5 to 8. poco rit. slows bar 7, where G and
+  # B♭ over D make G minor's tonic chord in second inversion.
+  extract: |-
+    X:1
+    M:6/8
+    L:1/8
+    Q:"Vivace"
+    %%score {RH | LH}
+    V:RH clef=treble
+    V:LH clef=bass
+    K:Gm
+    [V:RH] !mp!d2 B G2 B | c2 A ^F2 A | B2 G e2 d | e2 d c2 A | !mf!g2 d B2 d | (2ec d2 ^F | "^poco rit."[GB]3 [^FA]3 | !fermata![GBd]6 |]
+    [V:LH] G,,6 | ^F,3 D,3 | G,3 C,3 | D3 D,3 | G,,3 B,,3 | C,3 D,3 | D,3 D,,3 | !fermata![G,,D,G,]6 |]
+  parts:
+    # Bar 1 of the right hand is D5, B♭4, G4, B♭4; two octaves lower it is
+    # D3, B♭2, G2, B♭2. A (tenor clef) and C (bass clef) write D3, B♭2,
+    # G2, B♭2; B writes D4, B♭3, G3, B♭3 in the alto clef, one octave only.
+    - tag: '7.1'
+      focus: { voices: [RH], bars: [1, 1] }
+      material: "X:1\nM:6/8\nL:1/8\nK:Gm clef=tenor\n\"^A\"D,2 B,, G,,2 B,, | [K:Gm clef=alto]\"^B\"D2 B, G,2 B, | [K:Gm clef=bass]\"^C\"D,2 B,, G,,2 B,, |]"
+      options:
+        shape: list
+        tag: '7.1'
+        prompt: [{ text: 把右手第 1 小节低两个八度写出来，写对的是 }, { term: Which are correct rewritings of bar 1 of the right-hand part two octaves lower? }]
+        options:
+          - { id: A, parts: [{ text: 只有 A }], name: 只有 A }
+          - { id: AC, parts: [{ text: 只有 A 和 C }], name: 只有 A 和 C }
+          - { id: BC, parts: [{ text: 只有 B 和 C }], name: 只有 B 和 C }
+          - { id: ABC, parts: [{ text: A、B、C 都对 }], name: A、B、C 都对 }
+      answer: [AC]
+    # Vivace: lively and quick.
+    - tag: 7.2(a)
+      focus: { bars: [1, 2] }
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: Vivace 的意思是活泼、快。 }, { term: Vivace means lively and quick. }]
+        options: &truth
+          - { id: T, parts: [{ text: 对 }, { term: 'TRUE' }], name: 对 }
+          - { id: F, parts: [{ text: 错 }, { term: 'FALSE' }], name: 错 }
+      answer: [T]
+    # 6/8 has two dotted-crotchet beats a bar: compound duple, not simple duple.
+    - tag: 7.2(b)
+      focus: { bars: [1, 2] }
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 这段音乐是单二拍子。 }, { term: The music is in simple duple time. }]
+        options: *truth
+      answer: [F]
+    # mp at the start: moderately quiet.
+    - tag: 7.2(c)
+      focus: { bars: [1, 2] }
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 这段音乐开头要稍弱地演奏。 }, { term: The music begins moderately quietly. }]
+        options: *truth
+      answer: [T]
+    # poco rit., over the right hand in bar 7, slows it a little.
+    - tag: 7.2(d)
+      focus: { voices: [RH] }
+      options:
+        shape: list
+        tag: (d)
+        prompt: [{ text: 这段音乐从头到尾速度不变。 }, { term: The speed stays the same throughout the extract. }]
+        options: *truth
+      answer: [F]
+    # G, B♭, C, D, E♭, F♯ and A: every one is a note of G minor, F♯ its raised seventh.
+    - tag: 7.2(e)
+      focus: { voices: [RH], bars: [5, 8] }
+      options:
+        shape: list
+        tag: (e)
+        prompt: [{ text: 右手第 5–8 小节的音都在 G 小调里。 }, { term: 'All the notes of the right-hand part in bars 5–8 belong to the key of G minor.' }]
+        options: *truth
+      answer: [T]
+    # G2 to D4: the trombone (E2 up) reaches all of it; the clarinet stops at D3, the viola at C3, the trumpet at E3.
+    - tag: '7.3'
+      focus: { voices: [LH], bars: [2, 5] }
+      options:
+        shape: list
+        tag: '7.3'
+        prompt: [{ text: 能用同样的音高演奏左手第 2–5 小节的乐器是 }, { term: 'Which instrument could play the left-hand part of bars 2–5 so that it sounds at the same pitch?' }]
+        options:
+          - { id: clarinet, parts: [{ text: 单簧管 }, { term: clarinet }], name: 单簧管 }
+          - { id: viola, parts: [{ text: 中提琴 }, { term: viola }], name: 中提琴 }
+          - { id: trombone, parts: [{ text: 长号 }, { term: trombone }], name: 长号 }
+          - { id: trumpet, parts: [{ text: 小号 }, { term: trumpet }], name: 小号 }
+      answer: [trombone]
+    # G minor's submediant is E♭: the right hand's E♭5 in bars 3 and 4.
+    - tag: '7.4'
+      focus: { voices: [RH], bars: [1, 4] }
+      options:
+        shape: list
+        tag: '7.4'
+        prompt: [{ text: G 小调的下中音在右手第 1–4 小节一共出现了几次？ }, { term: 'How many times does the submediant of G minor appear in the right-hand part of bars 1–4?' }]
+        options:
+          - { id: '1', parts: [{ text: '1' }], name: '1' }
+          - { id: '2', parts: [{ text: '2' }], name: '2' }
+          - { id: '3', parts: [{ text: '3' }], name: '3' }
+          - { id: '5', parts: [{ text: '5' }], name: '5' }
+      answer: ['2']
+    # G and B♭ over the left hand's D on the first beat of bar 7: Ic. In bar 5 the B♭ and D stand over B♭, Ib.
+    - tag: 7.5(a)
+      focus: { bars: [5, 8] }
+      blank:
+        shape: line
+        tag: (a)
+        prompt: [{ text: 第 5–8 小节里，G 小调主和弦的第二转位（Ic）在第 }, { field: { id: bar, size: 1, name: 小节号 } }, { text: ' 小节。' }]
+        keys: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+      points:
+        - { item: bar, answer: ['7'] }
+    # E♭ and C under a 2 in bar 6: two notes in the time of three quavers.
+    - tag: 7.5(b)
+      focus: { voices: [RH] }
+      blank:
+        shape: line
+        tag: (b)
+        prompt: [{ text: 二连音在第 }, { field: { id: bar, size: 1, name: 小节号 } }, { text: ' 小节。' }]
+        keys: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+      points:
+        - { item: bar, answer: ['6'] }

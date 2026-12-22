@@ -1,0 +1,49 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 音程的名称
+  prompt: 给每个音程选出正确的名称，在它的框里打勾。
+  prompt-gloss: Tick one box to name each interval.
+  parts:
+    # C♯ up to E♭ spans three letters but only two semitones: a diminished 3rd.
+    - tag: (a)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=bass\n\"^(a)\"^C, _E, |]"
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 选出这个音程的名称。 }]
+        options:
+          - { id: m3, parts: [{ text: 小三度 }, { term: minor 3rd }], name: 小三度 }
+          - { id: A3, parts: [{ text: 增三度 }, { term: augmented 3rd }], name: 增三度 }
+          - { id: d3, parts: [{ text: 减三度 }, { term: diminished 3rd }], name: 减三度 }
+          - { id: A2, parts: [{ text: 增二度 }, { term: augmented 2nd }], name: 增二度 }
+      answer: [d3]
+    # The key of D♭ major flattens G but not C: C up to G♭ is six semitones, a diminished 5th.
+    - tag: (b)
+      material: "X:1\nM:none\nL:1/1\nK:Db\n\"^(b)\"c g |]"
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 选出这个音程的名称。 }]
+        options:
+          - { id: d5, parts: [{ text: 减五度 }, { term: diminished 5th }], name: 减五度 }
+          - { id: P5, parts: [{ text: 纯五度 }, { term: perfect 5th }], name: 纯五度 }
+          - { id: m6, parts: [{ text: 小六度 }, { term: minor 6th }], name: 小六度 }
+          - { id: A5, parts: [{ text: 增五度 }, { term: augmented 5th }], name: 增五度 }
+      answer: [d5]
+    # A up to D♯ an octave higher spans eleven letters and eighteen semitones: a perfect 11th made one larger, an augmented 11th.
+    - tag: (c)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=bass\n\"^(c)\"A,, ^D |]"
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 选出这个音程的名称。 }]
+        options:
+          - { id: P11, parts: [{ text: 纯十一度 }, { term: perfect 11th }], name: 纯十一度 }
+          - { id: cM4, parts: [{ text: 复大四度 }, { term: compound major 4th }], name: 复大四度 }
+          - { id: d12, parts: [{ text: 减十二度 }, { term: diminished 12th }], name: 减十二度 }
+          - { id: A11, parts: [{ text: 增十一度 }, { term: augmented 11th }], name: 增十一度 }
+      answer: [A11]

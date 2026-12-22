@@ -1,0 +1,242 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这是一段八个小节的旋律，四三拍，高音谱号。谱下面有五个框，谱上的括号标着 1 到 5，就是要配和弦的地方。",
+    "hash": "2e3f5ef16779bc72"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "题目要我们在每个框里写一个和弦，只能用 I、II、IV、V 这四个。第 3、4 小节是第一处终止，第 6、7、8 小节是第二处终止。",
+    "hash": "ae7238023e9f36bc"
+  },
+  "parts-0-points-0-lines-find-look.mp3": {
+    "path": "parts.0.points.0.lines.find.look",
+    "text": "先看第 1 个框，第 3 小节：D、C、降 B。",
+    "hash": "abe90f49c6e38c31"
+  },
+  "parts-0-points-0-lines-find-verdict.mp3": {
+    "path": "parts.0.points.0.lines.find.verdict",
+    "text": "D 和降 B 都在 I 里。C 夹在它们中间，从 D 一步走到降 B，是经过音，不用管它。同时有 D 和降 B 的，只有 I。",
+    "hash": "6e7ed47c64acbe58"
+  },
+  "parts-0-points-0-lines-write-ask.mp3": {
+    "path": "parts.0.points.0.lines.write.ask",
+    "text": "请你在第 1 个框里写和弦。",
+    "hash": "dbf91a114e1cfaa4"
+  },
+  "parts-0-points-0-lines-write-right.mp3": {
+    "path": "parts.0.points.0.lines.write.right",
+    "text": "对了，第 1 个框是 I。",
+    "hash": "1a2e288677c43103"
+  },
+  "parts-0-points-0-lines-write-hint.mp3": {
+    "path": "parts.0.points.0.lines.write.hint",
+    "text": "再看一看：哪根柱子上同时有 D 和降 B？",
+    "hash": "c91c6ffbcf60da67"
+  },
+  "parts-0-points-0-lines-write-demo.mp3": {
+    "path": "parts.0.points.0.lines.write.demo",
+    "text": "我们一起来看，第 1 个框是 I。",
+    "hash": "c2b222536bad9288"
+  },
+  "parts-0-points-1-lines-find-look.mp3": {
+    "path": "parts.0.points.1.lines.find.look",
+    "text": "第 2 个框，第 4 小节只有一个音：C，响满三拍。",
+    "hash": "e518f11cbb01af4a"
+  },
+  "parts-0-points-1-lines-find-verdict.mp3": {
+    "path": "parts.0.points.1.lines.find.verdict",
+    "text": "C 在 II 里，也在 V 里。只看这一个音，两个都行。",
+    "hash": "df823d25355abf71"
+  },
+  "parts-0-points-1-lines-cadence-look.mp3": {
+    "path": "parts.0.points.1.lines.cadence.look",
+    "text": "这里是第一句的结尾，要用终止式来定。终止的最后一个和弦只能是 I 或 V，II 不行。",
+    "hash": "44777307ab8a74a6"
+  },
+  "parts-0-points-1-lines-cadence-listen.mp3": {
+    "path": "parts.0.points.1.lines.cadence.listen",
+    "text": "听一听：前一个框是 I，接到 V。",
+    "hash": "af286156aa97edaa"
+  },
+  "parts-0-points-1-lines-cadence-verdict.mp3": {
+    "path": "parts.0.points.1.lines.cadence.verdict",
+    "text": "I 到 V，停在 V 上，话还没说完，是不完全终止。所以第 2 个框是 V。",
+    "hash": "f37dc43d67b0d965"
+  },
+  "parts-0-points-1-lines-write-ask.mp3": {
+    "path": "parts.0.points.1.lines.write.ask",
+    "text": "请你在第 2 个框里写和弦。",
+    "hash": "e8081ba252e17e6a"
+  },
+  "parts-0-points-1-lines-write-right.mp3": {
+    "path": "parts.0.points.1.lines.write.right",
+    "text": "对了，第 2 个框是 V。",
+    "hash": "cbcf20d2836a39ab"
+  },
+  "parts-0-points-1-lines-write-hint.mp3": {
+    "path": "parts.0.points.1.lines.write.hint",
+    "text": "想一想：终止的最后一个和弦只能是哪两个？其中哪个有 C？",
+    "hash": "5b84fe3f9ecfeefa"
+  },
+  "parts-0-points-1-lines-write-demo.mp3": {
+    "path": "parts.0.points.1.lines.write.demo",
+    "text": "我们一起来看，第 2 个框是 V。",
+    "hash": "f1a88d3919f84e20"
+  },
+  "parts-0-points-2-lines-find-look.mp3": {
+    "path": "parts.0.points.2.lines.find.look",
+    "text": "第 3 个框，第 6 小节：G 和降 E。",
+    "hash": "97ebc36aa4eac98c"
+  },
+  "parts-0-points-2-lines-find-verdict.mp3": {
+    "path": "parts.0.points.2.lines.find.verdict",
+    "text": "G 和降 E 都在 II 里，也都在 IV 里。后面接的是 V，II 到 V、IV 到 V 都好听，所以两个都对。",
+    "hash": "1e47f47e4ec4c7fa"
+  },
+  "parts-0-points-2-lines-write-ask.mp3": {
+    "path": "parts.0.points.2.lines.write.ask",
+    "text": "请你在第 3 个框里写和弦，II 和 IV 选一个。",
+    "hash": "445e0ddf6c6201d6"
+  },
+  "parts-0-points-2-lines-write-right.mp3": {
+    "path": "parts.0.points.2.lines.write.right",
+    "text": "对了。这里写 II 或 IV 都可以，考试时两个都算对。",
+    "hash": "9ab9608f41a6f001"
+  },
+  "parts-0-points-2-lines-write-hint.mp3": {
+    "path": "parts.0.points.2.lines.write.hint",
+    "text": "再看一看：哪两根柱子上同时有 G 和降 E？",
+    "hash": "6208cd1dd83160ca"
+  },
+  "parts-0-points-2-lines-write-demo.mp3": {
+    "path": "parts.0.points.2.lines.write.demo",
+    "text": "我们一起来看，这里写 II 或 IV 都对，我们写 IV。",
+    "hash": "543b3bce8f2b7878"
+  },
+  "parts-0-points-3-lines-find-look.mp3": {
+    "path": "parts.0.points.3.lines.find.look",
+    "text": "第 4 个框，第 7 小节：F、C、A。",
+    "hash": "82f24e9b58cffea9"
+  },
+  "parts-0-points-3-lines-find-verdict.mp3": {
+    "path": "parts.0.points.3.lines.find.verdict",
+    "text": "三个音都在 V 里，F、A、C 正好是 V 的三个音。别的柱子上都没有 A。",
+    "hash": "50b6caa176748026"
+  },
+  "parts-0-points-3-lines-write-ask.mp3": {
+    "path": "parts.0.points.3.lines.write.ask",
+    "text": "请你在第 4 个框里写和弦。",
+    "hash": "4f7dc23ce7d4f4a3"
+  },
+  "parts-0-points-3-lines-write-right.mp3": {
+    "path": "parts.0.points.3.lines.write.right",
+    "text": "对了，第 4 个框是 V。",
+    "hash": "ca1bc8327932d8eb"
+  },
+  "parts-0-points-3-lines-write-hint.mp3": {
+    "path": "parts.0.points.3.lines.write.hint",
+    "text": "再看一看：哪根柱子上有 F、C、A 三个音？",
+    "hash": "114194ca36930c7d"
+  },
+  "parts-0-points-3-lines-write-demo.mp3": {
+    "path": "parts.0.points.3.lines.write.demo",
+    "text": "我们一起来看，第 4 个框是 V。",
+    "hash": "adb922c48caa1ac6"
+  },
+  "parts-0-points-4-lines-find-look.mp3": {
+    "path": "parts.0.points.4.lines.find.look",
+    "text": "最后一个框，第 8 小节：降 B，响满三拍。",
+    "hash": "76ee20041b792d60"
+  },
+  "parts-0-points-4-lines-find-verdict.mp3": {
+    "path": "parts.0.points.4.lines.find.verdict",
+    "text": "降 B 在 I 里，也在 IV 里。",
+    "hash": "79c02784e0a0fca0"
+  },
+  "parts-0-points-4-lines-cadence-look.mp3": {
+    "path": "parts.0.points.4.lines.cadence.look",
+    "text": "这里是整首的结尾，最后一个和弦要落在 I 上，才算结束。",
+    "hash": "13008ff9e7b603f1"
+  },
+  "parts-0-points-4-lines-cadence-listen.mp3": {
+    "path": "parts.0.points.4.lines.cadence.listen",
+    "text": "听一听：前一个框是 V，接到 I。",
+    "hash": "97e9ec7bbc683c07"
+  },
+  "parts-0-points-4-lines-cadence-verdict.mp3": {
+    "path": "parts.0.points.4.lines.cadence.verdict",
+    "text": "V 到 I，是完全终止，像句号一样结束了。所以最后一个框是 I。",
+    "hash": "b0842f05c9a01434"
+  },
+  "parts-0-points-4-lines-write-ask.mp3": {
+    "path": "parts.0.points.4.lines.write.ask",
+    "text": "请你在最后一个框里写和弦。",
+    "hash": "cf7f1518f6da30d4"
+  },
+  "parts-0-points-4-lines-write-right.mp3": {
+    "path": "parts.0.points.4.lines.write.right",
+    "text": "对了，最后一个框是 I。",
+    "hash": "cfbc5bfba27c0e60"
+  },
+  "parts-0-points-4-lines-write-hint.mp3": {
+    "path": "parts.0.points.4.lines.write.hint",
+    "text": "想一想：整首结束时落在哪个和弦上？它有没有降 B？",
+    "hash": "d40026ee9f24aaac"
+  },
+  "parts-0-points-4-lines-write-demo.mp3": {
+    "path": "parts.0.points.4.lines.write.demo",
+    "text": "我们一起来看，最后一个框是 I。",
+    "hash": "54e41c4573bd79f7"
+  },
+  "parts-0-lines-key-look.mp3": {
+    "path": "parts.0.lines.key.look",
+    "text": "先定调。调号是两个降号：降 B 和降 E。",
+    "hash": "2e3b900ec17f2d3e"
+  },
+  "parts-0-lines-key-verdict.mp3": {
+    "path": "parts.0.lines.key.verdict",
+    "text": "两个降号是降 B 大调，或者它的关系小调 G 小调。旋律最后落在降 B 上，也没有 G 小调要升高的升 F，所以是降 B 大调。",
+    "hash": "892b93ddc2b31372"
+  },
+  "parts-0-lines-chords-open.mp3": {
+    "path": "parts.0.lines.chords.open",
+    "text": "题目只许用四个和弦：I、II、IV、V。我们在音级梯上把它们搭出来。",
+    "hash": "bcc0e1ba615bf2a8"
+  },
+  "parts-0-lines-chords-stand.mp3": {
+    "path": "parts.0.lines.chords.stand",
+    "text": "从第 1 级开始，隔一级取一级，往上叠两个三度，就是 I：降 B、D、F。第 2 级上是 II：C、降 E、G。第 4 级上是 IV：降 E、G、降 B。第 5 级上是 V：F、A、C。",
+    "hash": "75711e73d563a92c"
+  },
+  "parts-0-lines-chords-verdict.mp3": {
+    "path": "parts.0.lines.chords.verdict",
+    "text": "四根和弦柱立好了。每根柱上的点，就是这个和弦的三个音，同一个字母高八度也算。",
+    "hash": "8c33e71b6d7de158"
+  },
+  "parts-0-lines-card-open.mp3": {
+    "path": "parts.0.lines.card.open",
+    "text": "再看终止式。一句话结尾的两个和弦叫终止式，常见的有三种。",
+    "hash": "ab123b6fef0da083"
+  },
+  "parts-0-lines-card-perfect.mp3": {
+    "path": "parts.0.lines.card.perfect",
+    "text": "完全终止：V 到 I，听起来像句号，结束了。",
+    "hash": "4fd9e2fbb9e31af6"
+  },
+  "parts-0-lines-card-imperfect.mp3": {
+    "path": "parts.0.lines.card.imperfect",
+    "text": "不完全终止：停在 V 上，像逗号，话还没说完。前面可以是 I、II 或 IV。",
+    "hash": "2dea308d0fdc4751"
+  },
+  "parts-0-lines-card-plagal.mp3": {
+    "path": "parts.0.lines.card.plagal",
+    "text": "变格终止：IV 到 I，也结束了，但更柔和。",
+    "hash": "26e45774595d3af0"
+  },
+  "parts-0-lines-card-verdict.mp3": {
+    "path": "parts.0.lines.card.verdict",
+    "text": "所以终止的最后一个和弦，不是 I 就是 V。",
+    "hash": "6c0e924224763f79"
+  }
+}

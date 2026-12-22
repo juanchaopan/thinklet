@@ -1,0 +1,187 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有两小题。每一小题给出四个调号，分别写在四种谱号里，只有一个写对了。",
+    "hash": "0c552f2d78913bb0"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "四种谱号是高音谱号、低音谱号、中音谱号和次中音谱号，同一个升号在它们里面的位置都不一样。办法是先定调，看要几个升降号、按什么顺序，再一个一个地对位置。先看 (a)。",
+    "hash": "06be25b06e0b9235"
+  },
+  "parts-0-points-0-items-0-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.0.lines.item.look",
+    "text": "第一个，高音谱号。五度圈中间也换成高音谱号，对着看。",
+    "hash": "c8ab29290aa496a6"
+  },
+  "parts-0-points-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.0.lines.item.verdict",
+    "text": "升 F 和升 C 写对了，可是第三个写成了升 D，第四个才是升 G。顺序错了，不对。",
+    "hash": "80180351a399ea8e"
+  },
+  "parts-0-points-0-items-1-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.1.lines.item.look",
+    "text": "第二个，低音谱号。",
+    "hash": "e8d1694aae258655"
+  },
+  "parts-0-points-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.1.lines.item.verdict",
+    "text": "升 F、升 C、升 D 都对，可是升 G 写在了最下面的第一线上，太低了，应该写在第四间。不对。",
+    "hash": "04f7d36ec9b8d573"
+  },
+  "parts-0-points-0-items-2-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.2.lines.item.look",
+    "text": "第三个，中音谱号。",
+    "hash": "a0f957810b553051"
+  },
+  "parts-0-points-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.2.lines.item.verdict",
+    "text": "升 F 在第四间，升 C 在第三线，升 G 在第五线，升 D 在第三间，和五度圈中间的一样。对上了。",
+    "hash": "b817585c84d488c4"
+  },
+  "parts-0-points-0-items-3-lines-item-look.mp3": {
+    "path": "parts.0.points.0.items.3.lines.item.look",
+    "text": "第四个，次中音谱号。",
+    "hash": "6908e5cf3069883f"
+  },
+  "parts-0-points-0-items-3-lines-item-verdict.mp3": {
+    "path": "parts.0.points.0.items.3.lines.item.verdict",
+    "text": "次中音谱号的升 F 要写在低处的第二线，这里写到了谱表上面，太高了。不对。",
+    "hash": "6450b8e671998ed8"
+  },
+  "parts-0-points-0-lines-choose-ask.mp3": {
+    "path": "parts.0.points.0.lines.choose.ask",
+    "text": "现在请你选：哪一个是写对了的升 C 小调调号？",
+    "hash": "76c974ff7e024460"
+  },
+  "parts-0-points-0-lines-choose-right.mp3": {
+    "path": "parts.0.points.0.lines.choose.right",
+    "text": "对了，是中音谱号的那一个。",
+    "hash": "0601fa3c3a31c48d"
+  },
+  "parts-0-points-0-lines-choose-hint.mp3": {
+    "path": "parts.0.points.0.lines.choose.hint",
+    "text": "再看一看：四个升号的顺序是 F、C、G、D，每一个的高低都要和五度圈中间的一样。",
+    "hash": "ae94af9a5f3d47c8"
+  },
+  "parts-0-points-0-lines-choose-demo.mp3": {
+    "path": "parts.0.points.0.lines.choose.demo",
+    "text": "我们一起来看，是第三个，中音谱号。",
+    "hash": "c76d645a4e89a849"
+  },
+  "parts-0-lines-key-open.mp3": {
+    "path": "parts.0.lines.key.open",
+    "text": "(a) 要的是升 C 小调的调号。小调和它的关系大调用同一个调号，升 C 小调的关系大调是 E 大调。",
+    "hash": "5e7a991d23482afc"
+  },
+  "parts-0-lines-key-walk.mp3": {
+    "path": "parts.0.lines.key.walk",
+    "text": "在五度圈上从 C 大调顺时针走：G、D、A、E，走了四格，就是四个升号。",
+    "hash": "915536bb0e643a9c"
+  },
+  "parts-0-lines-key-pair.mp3": {
+    "path": "parts.0.lines.key.pair",
+    "text": "E 大调的内圈就是升 C 小调。",
+    "hash": "9e1d6677f99979a5"
+  },
+  "parts-0-lines-key-verdict.mp3": {
+    "path": "parts.0.lines.key.verdict",
+    "text": "升号的顺序总是 F、C、G、D、A、E、B，四个升号就是前四个：升 F、升 C、升 G、升 D。",
+    "hash": "9dc8d961310e6531"
+  },
+  "parts-0-lines-card-open.mp3": {
+    "path": "parts.0.lines.card.open",
+    "text": "调号怎么写，看这张卡：顺序是固定的；每个升号写在它那个字母的线或间上，一高一低地排；次中音谱号的升号从低处写起。",
+    "hash": "21807d97c661577d"
+  },
+  "parts-0-lines-card-verdict.mp3": {
+    "path": "parts.0.lines.card.verdict",
+    "text": "所以每个选项要看两样：顺序对不对，每个升号的高低对不对。",
+    "hash": "085454c2f1f87fbc"
+  },
+  "parts-1-points-0-items-0-lines-item-look.mp3": {
+    "path": "parts.1.points.0.items.0.lines.item.look",
+    "text": "第一个，中音谱号。五度圈中间也换成中音谱号。",
+    "hash": "67aff3f16ac49e7a"
+  },
+  "parts-1-points-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.1.points.0.items.0.lines.item.verdict",
+    "text": "降 B、降 E、降 D 都对，可是降 A 写到了谱表上面，应该写在第二线。不对。",
+    "hash": "952d9a0ea00875a5"
+  },
+  "parts-1-points-0-items-1-lines-item-look.mp3": {
+    "path": "parts.1.points.0.items.1.lines.item.look",
+    "text": "第二个，次中音谱号。",
+    "hash": "ecfdd4c46f7d4137"
+  },
+  "parts-1-points-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.1.points.0.items.1.lines.item.verdict",
+    "text": "四个降号都在谱表上，可是第三个写成了降 D，第四个才是降 A，顺序反了。不对。",
+    "hash": "c0923c7f92c17e97"
+  },
+  "parts-1-points-0-items-2-lines-item-look.mp3": {
+    "path": "parts.1.points.0.items.2.lines.item.look",
+    "text": "第三个，低音谱号。",
+    "hash": "51f25f6829d9d4a8"
+  },
+  "parts-1-points-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.1.points.0.items.2.lines.item.verdict",
+    "text": "降 B 在第二线，降 E 在第三间，降 A 在第一间，降 D 在第三线，和五度圈中间的一样。对上了。",
+    "hash": "cb1a347ac67a3d1a"
+  },
+  "parts-1-points-0-items-3-lines-item-look.mp3": {
+    "path": "parts.1.points.0.items.3.lines.item.look",
+    "text": "第四个，高音谱号。",
+    "hash": "0a0b50c3c28097ef"
+  },
+  "parts-1-points-0-items-3-lines-item-verdict.mp3": {
+    "path": "parts.1.points.0.items.3.lines.item.verdict",
+    "text": "降 B、降 E、降 A 都对，最后的降 D 写到了谱表下面，太低了，应该写在第四线。不对。",
+    "hash": "613959043b6bb5bc"
+  },
+  "parts-1-points-0-lines-choose-ask.mp3": {
+    "path": "parts.1.points.0.lines.choose.ask",
+    "text": "请你选：哪一个是写对了的降 A 大调调号？",
+    "hash": "5417db2a7db2ab6d"
+  },
+  "parts-1-points-0-lines-choose-right.mp3": {
+    "path": "parts.1.points.0.lines.choose.right",
+    "text": "对了，是低音谱号的那一个。",
+    "hash": "ad37cfa5cd935951"
+  },
+  "parts-1-points-0-lines-choose-hint.mp3": {
+    "path": "parts.1.points.0.lines.choose.hint",
+    "text": "四个降号是 B、E、A、D，每一个的高低都要和五度圈中间的一样。",
+    "hash": "a8ccfcf118882d73"
+  },
+  "parts-1-points-0-lines-choose-demo.mp3": {
+    "path": "parts.1.points.0.lines.choose.demo",
+    "text": "我们一起来看，是第三个，低音谱号。",
+    "hash": "150a008db6bc219c"
+  },
+  "parts-1-lines-key-open.mp3": {
+    "path": "parts.1.lines.key.open",
+    "text": "(b) 要的是降 A 大调的调号。",
+    "hash": "3cf40d401ce73c55"
+  },
+  "parts-1-lines-key-walk.mp3": {
+    "path": "parts.1.lines.key.walk",
+    "text": "这次往降号那边走：从 C 大调逆时针，F、降 B、降 E、降 A，走了四格，就是四个降号。",
+    "hash": "c9e67cf36415dffa"
+  },
+  "parts-1-lines-key-verdict.mp3": {
+    "path": "parts.1.lines.key.verdict",
+    "text": "降号的顺序总是 B、E、A、D、G、C、F，四个降号就是降 B、降 E、降 A、降 D。",
+    "hash": "a334a0550070588d"
+  },
+  "parts-1-lines-card-open.mp3": {
+    "path": "parts.1.lines.card.open",
+    "text": "降号也一样：顺序是固定的，每个降号写在它那个字母的线或间上，一高一低地排。",
+    "hash": "adc7daae759d5294"
+  },
+  "parts-1-lines-card-verdict.mp3": {
+    "path": "parts.1.lines.card.verdict",
+    "text": "我们还是一个一个地对：先看顺序，再看高低。",
+    "hash": "a2d132ea8644e757"
+  }
+}

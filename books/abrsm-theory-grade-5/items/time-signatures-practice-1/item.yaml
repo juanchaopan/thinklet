@@ -1,0 +1,40 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 判断拍号
+  prompt: 下面每一小节都没有写拍号。给每一小节选出正确的拍号。
+  prompt-gloss: Tick the correct time signature for each of these bars.
+  parts:
+    # A duplet in compound time: the two quavers take one dotted-crotchet beat.
+    - tag: (a)
+      material: "X:1\nM:none\nL:1/8\nK:C clef=bass\n\"^(a)\"(2F,A, D,3 |]"
+      options:
+        shape: list
+        options:
+          - { id: '24', parts: [{ abc: "M:2/4\nK:C clef=bass\nx" }], name: '2/4' }
+          - { id: '68', parts: [{ abc: "M:6/8\nK:C clef=bass\nx" }], name: '6/8' }
+          - { id: '98', parts: [{ abc: "M:9/8\nK:C clef=bass\nx" }], name: '9/8' }
+      answer: ['68']
+    # Minim beats: six crotchets in all.
+    - tag: (b)
+      material: "X:1\nM:none\nL:1/4\nK:F\n\"^(b)\"A3 G F2 |]"
+      options:
+        shape: list
+        options:
+          - { id: '44', parts: [{ abc: "M:4/4\nK:C\nx" }], name: '4/4' }
+          - { id: '32', parts: [{ abc: "M:3/2\nK:C\nx" }], name: '3/2' }
+          - { id: '68', parts: [{ abc: "M:6/8\nK:C\nx" }], name: '6/8' }
+      answer: ['32']
+    # Semiquaver units: three dotted-quaver beats, nine semiquavers in all.
+    - tag: (c)
+      material: "X:1\nM:none\nL:1/16\nK:C\n\"^(c)\"GAB c3 BAG |]"
+      options:
+        shape: list
+        options:
+          - { id: '58', parts: [{ abc: "M:5/8\nK:C\nx" }], name: '5/8' }
+          - { id: '68', parts: [{ abc: "M:6/8\nK:C\nx" }], name: '6/8' }
+          - { id: '916', parts: [{ abc: "M:9/16\nK:C\nx" }], name: '9/16' }
+      answer: ['916']

@@ -1,0 +1,22 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 音符的组合
+  prompt: 三个小节里，哪一个的音符组合写对了？在它的框里打勾。
+  prompt-gloss: Tick one box to show which bar is grouped correctly.
+  parts:
+    # 4/4 has four crotchet beats: the second bar beams each beat on its own.
+    # The first carries its second group back over the first beat line; the
+    # third beams across the middle of the bar.
+    - tag: 组合
+      material: "X:1\nM:4/4\nL:1/16\nK:A\nc2 B A B2 c2 e3 d c4 |]"
+      options:
+        shape: list
+        options:
+          - { id: a, parts: [{ abc: "M:4/4\nL:1/16\nK:A\nc2B AB2c2 e3d c4|" }], name: 第一个：两个音、三个音、两个音各连一组 }
+          - { id: b, parts: [{ abc: "M:4/4\nL:1/16\nK:A\nc2BA B2c2 e3d c4|" }], name: 第二个：三个音、两个音、两个音各连一组 }
+          - { id: c, parts: [{ abc: "M:4/4\nL:1/16\nK:A\nc2BA B2c2e3d c4|" }], name: 第三个：三个音、四个音各连一组 }
+      answer: ['b']

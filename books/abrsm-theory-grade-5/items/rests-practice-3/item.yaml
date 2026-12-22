@@ -1,0 +1,20 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 休止符的写法
+  prompt: 每个框打勾或打叉：它上面那一小节的休止符写得对不对。
+  prompt-gloss: Tick or cross each box to show whether the rests are correct or incorrect.
+  parts:
+    - tag: 休止符
+      material: "X:1\nM:12/16\nL:1/16\nK:D\nd3 z3 f3 a3 | d z2 A3 F3 D3 | A3 z6 d3 |]"
+      options: { shape: marks, boxes: 3 }
+      points:
+        # The empty second beat is one dotted quaver rest.
+        - { item: 0, answer: [tick] }
+        # After a semiquaver at the start of a beat the rest of the beat is two semiquaver rests, not a quaver rest.
+        - { item: 1, answer: [cross] }
+        # The second and third beats are the middle of the bar: two dotted quaver rests, not one dotted crotchet rest.
+        - { item: 2, answer: [cross] }

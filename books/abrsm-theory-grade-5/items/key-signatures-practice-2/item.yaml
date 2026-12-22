@@ -1,0 +1,40 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 调号的写法
+  prompt: (a) 选出写对了的升 G 小调调号；(b) 选出写对了的降 D 大调调号。
+  prompt-gloss: Tick one box to show the correctly written key signature of G♯ minor. Tick one box to show the correctly written key signature of D♭ major.
+  parts:
+    # G♯ minor has five sharps, F C G D A. Only the bass one has them in
+    # that order, each at its place: the treble one puts A before D, the
+    # tenor one writes F♯ high instead of on the second line, the alto one
+    # leaves out A♯.
+    - tag: (a)
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 写对了的升 G 小调调号是哪一个？ }]
+        options:
+          - { id: treble, parts: [{ abc: "L:1/4\nK:C clef=treble\n^f ^c ^g ^A ^d", signs: true }], name: 高音谱号 }
+          - { id: tenor, parts: [{ abc: "L:1/4\nK:C clef=tenor\n^F ^C ^G, ^D ^A,", signs: true }], name: 次中音谱号 }
+          - { id: bass, parts: [{ abc: "L:1/4\nK:C clef=bass\n^F, ^C, ^G, ^D, ^A,,", signs: true }], name: 低音谱号 }
+          - { id: alto, parts: [{ abc: "L:1/4\nK:C clef=alto\n^F ^C ^G ^D", signs: true }], name: 中音谱号 }
+      answer: [bass]
+    # D♭ major has five flats, B E A D G. Only the alto one has them in
+    # that order, each at its place: the treble one writes G♭ above the
+    # stave, the bass one puts D before A, the tenor one writes A♭ below
+    # the stave.
+    - tag: (b)
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 写对了的降 D 大调调号是哪一个？ }]
+        options:
+          - { id: alto, parts: [{ abc: "L:1/4\nK:C clef=alto\n_B, _E _A, _D _G,", signs: true }], name: 中音谱号 }
+          - { id: treble, parts: [{ abc: "L:1/4\nK:C clef=treble\n_B _e _A _d _g", signs: true }], name: 高音谱号 }
+          - { id: bass, parts: [{ abc: "L:1/4\nK:C clef=bass\n_B,, _E, _D, _A,, _G,,", signs: true }], name: 低音谱号 }
+          - { id: tenor, parts: [{ abc: "L:1/4\nK:C clef=tenor\n_B, _E _A,, _D _G,", signs: true }], name: 次中音谱号 }
+      answer: [alto]

@@ -1,0 +1,40 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 音级名称
+  prompt: 判断每句话对不对，圈出“对”或“错”。
+  prompt-gloss: Circle TRUE or FALSE for each statement.
+  parts:
+    # A♭ major runs A♭ B♭ C D♭ E♭ F: the sixth degree, the submediant, is F.
+    - tag: (a)
+      material: "X:1\nM:none\nL:1/1\nK:C\n\"^(a)\"x F x |]"
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 这是降 A 大调的下中音。 }, { term: This is the submediant in A♭ major. }]
+        options: &truth
+          - { id: T, parts: [{ text: 对 }, { term: 'TRUE' }], name: 对 }
+          - { id: F, parts: [{ text: 错 }, { term: 'FALSE' }], name: 错 }
+      answer: [T]
+    # The mediant of G♭ major is its third degree, B♭; the note is B♮.
+    - tag: (b)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=bass\n\"^(b)\"x B,, x |]"
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 这是降 G 大调的中音。 }, { term: This is the mediant in G♭ major. }]
+        options: *truth
+      answer: [F]
+    # The supertonic of E minor is F♯. G♭ sounds the same but is written
+    # on the wrong letter.
+    - tag: (c)
+      material: "X:1\nM:none\nL:1/1\nK:C clef=alto\n\"^(c)\"x _G, x |]"
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 这是 E 小调的上主音。 }, { term: This is the supertonic in E minor. }]
+        options: *truth
+      answer: [F]

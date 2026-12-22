@@ -1,0 +1,152 @@
+workflow: key-degrees
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  dial: circle-of-fifths
+  card: fact-card
+  answer: choice
+params:
+  title: 调号的写法
+  prompt: (a) 选出写对了的升 C 小调调号；(b) 选出写对了的降 A 大调调号。
+  prompt-gloss: Tick one box to show the correctly written key signature of C♯ minor. Tick one box to show the correctly written key signature of A♭ major.
+  narration: narration
+  material: |-
+    X:1
+    M:none
+    L:1/1
+    K:C clef=treble
+    x4 | [K:C clef=bass] x4 | [K:C clef=alto] x4 | [K:C clef=tenor] x4 |]
+  lines:
+    read.question: 这道题有两小题。每一小题给出四个调号，分别写在四种谱号里，只有一个写对了。
+    read.ask: 四种谱号是高音谱号、低音谱号、中音谱号和次中音谱号，同一个升号在它们里面的位置都不一样。办法是先定调，看要几个升降号、按什么顺序，再一个一个地对位置。先看 (a)。
+  parts:
+    - kind: signature
+      tag: (a)
+      dial: { key: C, clef: treble }
+      walk: { from: C, to: E }
+      pair: { pair: 'c#' }
+      card: &rules
+        entry: t
+        entries:
+          t:
+            head: 调号的写法
+            tag: 顺序和位置
+            rows:
+              - { field: sharps, label: 升号的顺序, text: F C G D A E B }
+              - { field: flats, label: 降号的顺序, text: B E A D G C F }
+              - { field: place, label: 位置, text: 每个记号写在它那个字母的线或间上，一高一低地排，都在谱表上或紧挨着谱表 }
+              - { field: tenor, label: 次中音谱号, text: 升号从低处写起，第一个升 F 写在第二线 }
+      card-at: [sharps, place, tenor]
+      points:
+        - options:
+            shape: list
+            tag: (a)
+            prompt: [{ text: 写对了的升 C 小调调号是哪一个？ }]
+            options:
+              - { id: treble, parts: [{ abc: "L:1/4\nK:C clef=treble\n^f ^c ^d ^g", signs: true }], name: 高音谱号 }
+              - { id: bass, parts: [{ abc: "L:1/4\nK:C clef=bass\n^F, ^C, ^G,, ^D,", signs: true }], name: 低音谱号 }
+              - { id: alto, parts: [{ abc: "L:1/4\nK:C clef=alto\n^F ^C ^G ^D", signs: true }], name: 中音谱号 }
+              - { id: tenor, parts: [{ abc: "L:1/4\nK:C clef=tenor\n^F ^C ^G, ^D", signs: true }], name: 次中音谱号 }
+          items:
+            - id: treble
+              fits: false
+              clef: treble
+              lines:
+                item.look: 第一个，高音谱号。五度圈中间也换成高音谱号，对着看。
+                item.verdict: 升 F 和升 C 写对了，可是第三个写成了升 D，第四个才是升 G。顺序错了，不对。
+            - id: bass
+              fits: false
+              clef: bass
+              lines:
+                item.look: 第二个，低音谱号。
+                item.verdict: 升 F、升 C、升 D 都对，可是升 G 写在了最下面的第一线上，太低了，应该写在第四间。不对。
+            - id: alto
+              fits: true
+              clef: alto
+              lines:
+                item.look: 第三个，中音谱号。
+                item.verdict: 升 F 在第四间，升 C 在第三线，升 G 在第五线，升 D 在第三间，和五度圈中间的一样。对上了。
+            - id: tenor
+              fits: false
+              clef: tenor
+              lines:
+                item.look: 第四个，次中音谱号。
+                item.verdict: 次中音谱号的升 F 要写在低处的第二线，这里写到了谱表上面，太高了。不对。
+          answer: [alto]
+          lines:
+            choose.ask: 现在请你选：哪一个是写对了的升 C 小调调号？
+            choose.right: 对了，是中音谱号的那一个。
+            choose.hint: 再看一看：四个升号的顺序是 F、C、G、D，每一个的高低都要和五度圈中间的一样。
+            choose.demo: 我们一起来看，是第三个，中音谱号。
+          conclusions:
+            answer: { parts: [{ text: (a) }, { op: '→' }, { text: 中音谱号 }], from: [key, card], final: true }
+      lines:
+        key.open: (a) 要的是升 C 小调的调号。小调和它的关系大调用同一个调号，升 C 小调的关系大调是 E 大调。
+        key.walk: 在五度圈上从 C 大调顺时针走：G、D、A、E，走了四格，就是四个升号。
+        key.pair: E 大调的内圈就是升 C 小调。
+        key.verdict: 升号的顺序总是 F、C、G、D、A、E、B，四个升号就是前四个：升 F、升 C、升 G、升 D。
+        card.open: 调号怎么写，看这张卡：顺序是固定的；每个升号写在它那个字母的线或间上，一高一低地排；次中音谱号的升号从低处写起。
+        card.verdict: 所以每个选项要看两样：顺序对不对，每个升号的高低对不对。
+      conclusions:
+        key: { parts: [{ text: C♯ 小调 }, { op: '→' }, { text: F♯ C♯ G♯ D♯ }] }
+        card: { parts: [{ text: 看顺序 }, { op: '+' }, { text: 看每个记号的高低 }] }
+
+    - kind: signature
+      tag: (b)
+      dial: { key: C, clef: alto }
+      walk: { from: C, to: Ab }
+      card: *rules
+      card-at: [flats, place]
+      points:
+        - options:
+            shape: list
+            tag: (b)
+            prompt: [{ text: 写对了的降 A 大调调号是哪一个？ }]
+            options:
+              - { id: alto, parts: [{ abc: "L:1/4\nK:C clef=alto\n_B, _E _A _D", signs: true }], name: 中音谱号 }
+              - { id: tenor, parts: [{ abc: "L:1/4\nK:C clef=tenor\n_B, _E _D _A,", signs: true }], name: 次中音谱号 }
+              - { id: bass, parts: [{ abc: "L:1/4\nK:C clef=bass\n_B,, _E, _A,, _D,", signs: true }], name: 低音谱号 }
+              - { id: treble, parts: [{ abc: "L:1/4\nK:C clef=treble\n_B _e _A _D", signs: true }], name: 高音谱号 }
+          items:
+            - id: alto
+              fits: false
+              clef: alto
+              lines:
+                item.look: 第一个，中音谱号。五度圈中间也换成中音谱号。
+                item.verdict: 降 B、降 E、降 D 都对，可是降 A 写到了谱表上面，应该写在第二线。不对。
+            - id: tenor
+              fits: false
+              clef: tenor
+              lines:
+                item.look: 第二个，次中音谱号。
+                item.verdict: 四个降号都在谱表上，可是第三个写成了降 D，第四个才是降 A，顺序反了。不对。
+            - id: bass
+              fits: true
+              clef: bass
+              lines:
+                item.look: 第三个，低音谱号。
+                item.verdict: 降 B 在第二线，降 E 在第三间，降 A 在第一间，降 D 在第三线，和五度圈中间的一样。对上了。
+            - id: treble
+              fits: false
+              clef: treble
+              lines:
+                item.look: 第四个，高音谱号。
+                item.verdict: 降 B、降 E、降 A 都对，最后的降 D 写到了谱表下面，太低了，应该写在第四线。不对。
+          answer: [bass]
+          lines:
+            choose.ask: 请你选：哪一个是写对了的降 A 大调调号？
+            choose.right: 对了，是低音谱号的那一个。
+            choose.hint: 四个降号是 B、E、A、D，每一个的高低都要和五度圈中间的一样。
+            choose.demo: 我们一起来看，是第三个，低音谱号。
+          conclusions:
+            answer: { parts: [{ text: (b) }, { op: '→' }, { text: 低音谱号 }], from: [key, card], final: true }
+      lines:
+        key.open: (b) 要的是降 A 大调的调号。
+        key.walk: 这次往降号那边走：从 C 大调逆时针，F、降 B、降 E、降 A，走了四格，就是四个降号。
+        key.verdict: 降号的顺序总是 B、E、A、D、G、C、F，四个降号就是降 B、降 E、降 A、降 D。
+        card.open: 降号也一样：顺序是固定的，每个降号写在它那个字母的线或间上，一高一低地排。
+        card.verdict: 我们还是一个一个地对：先看顺序，再看高低。
+      conclusions:
+        key: { parts: [{ text: A♭ 大调 }, { op: '→' }, { text: B♭ E♭ A♭ D♭ }] }
+        card: { parts: [{ text: 看顺序 }, { op: '+' }, { text: 看每个记号的高低 }] }

@@ -1,0 +1,97 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有三个八分之六拍的小节，节奏都是谱上这样，只是符尾连得不一样。",
+    "hash": "1ba4b227e7a2f0b9"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "我们要选出符尾连对了的那一个。先弄清八分之六拍的一拍有多长，再一个一个地对。",
+    "hash": "0488085d0aaac224"
+  },
+  "parts-0-items-0-lines-item-look.mp3": {
+    "path": "parts.0.items.0.lines.item.look",
+    "text": "先看第一个。",
+    "hash": "874736a6602bb18c"
+  },
+  "parts-0-items-0-lines-item-check.mp3": {
+    "path": "parts.0.items.0.lines.item.check",
+    "text": "它是两个八分音符长一组，一共三组，这是四分之三拍的连法。",
+    "hash": "1c8fefb6d1a27397"
+  },
+  "parts-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.items.0.lines.item.verdict",
+    "text": "放到八分之六拍上，中间那一组跨过了拍线，看不出第二拍从哪里开始。不对。",
+    "hash": "b887b98a65eda7f8"
+  },
+  "parts-0-items-1-lines-item-look.mp3": {
+    "path": "parts.0.items.1.lines.item.look",
+    "text": "再看第二个。",
+    "hash": "65efb9538ec6bde2"
+  },
+  "parts-0-items-1-lines-item-check.mp3": {
+    "path": "parts.0.items.1.lines.item.check",
+    "text": "它把整小节的符尾都连在了一起。",
+    "hash": "ce5f27fe0c90fe6a"
+  },
+  "parts-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.items.1.lines.item.verdict",
+    "text": "这一组也跨过了拍线，两拍连成一片，看不出拍子。不对。",
+    "hash": "965a7bc3c324e5cd"
+  },
+  "parts-0-items-2-lines-item-look.mp3": {
+    "path": "parts.0.items.2.lines.item.look",
+    "text": "最后看第三个。",
+    "hash": "21a5b9f521f1b3a1"
+  },
+  "parts-0-items-2-lines-item-check.mp3": {
+    "path": "parts.0.items.2.lines.item.check",
+    "text": "第一拍的四个音连成一组，第二拍的三个音连成一组。",
+    "hash": "3e2e81e8a3ca0c1d"
+  },
+  "parts-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.items.2.lines.item.verdict",
+    "text": "每一组正好一拍，没有一组跨过拍线。对了。",
+    "hash": "69fdf897fce5acfb"
+  },
+  "parts-0-lines-beat-read.mp3": {
+    "path": "parts.0.lines.beat.read",
+    "text": "先看谱上的节奏。",
+    "hash": "d18ab285b93acc85"
+  },
+  "parts-0-lines-beat-unit.mp3": {
+    "path": "parts.0.lines.beat.unit",
+    "text": "八分之六拍是复拍子，一拍是附点四分音符，一小节两拍。",
+    "hash": "67c011b6b5116f09"
+  },
+  "parts-0-lines-rule-open.mp3": {
+    "path": "parts.0.lines.rule.open",
+    "text": "符尾怎么连，要看拍子：同一拍里的音连在一起，一组不跨过拍线，这样一眼就看得出每一拍从哪里开始。",
+    "hash": "454a467ef90c1eac"
+  },
+  "parts-0-lines-cut-lines.mp3": {
+    "path": "parts.0.lines.cut.lines",
+    "text": "按附点四分音符把一小节切成两拍，每拍三个八分音符长。",
+    "hash": "9cfb7be3f5a39fc2"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "现在请你选：哪一个组合对？在它的框里打勾。",
+    "hash": "46f534e97b2fb4ba"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "对了，是第三个。",
+    "hash": "9243caf2314018ab"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "看哪一个的每一组都正好在一拍里，没有跨过拍线。",
+    "hash": "80e8de7a77c7fa54"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "我们一起来看，是第三个。",
+    "hash": "431b50dc747cab24"
+  }
+}

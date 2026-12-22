@@ -1,0 +1,23 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: C 谱号上的加线音
+  prompt: 这个音叫什么？在它的框里打勾。
+  prompt-gloss: Tick one box to show the name of this note.
+  parts:
+    # The alto clef's middle line is middle C; counting up C D E F G A B C,
+    # the space above the first ledger line is the C an octave higher. Read
+    # in the treble clef it would be B, in the bass clef D.
+    - tag: 音名
+      material: "X:1\nM:none\nL:1/1\nK:C clef=alto\nc |]"
+      options:
+        shape: list
+        options:
+          - { id: A, parts: [{ text: A }], name: A }
+          - { id: B, parts: [{ text: B }], name: B }
+          - { id: C, parts: [{ text: C }], name: C }
+          - { id: D, parts: [{ text: D }], name: D }
+      answer: [C]

@@ -1,0 +1,212 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有五句话，说的都是乐队里的乐器。每一句都要判断，是对还是错。",
+    "hash": "882bf2d18b31f5b3"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "下面是乐队图，从上往下看舞台：指挥在最前面，最近的一排是弦乐组，往后是木管组、铜管组和打击乐器。每一排从左到右，由高到低。我们把句子说到的乐器放上去，再一句一句地对。",
+    "hash": "8f0d48f4b14f1cf4"
+  },
+  "parts-0-lines-place-look.mp3": {
+    "path": "parts.0.lines.place.look",
+    "text": "先看 (a)：圆号是木管乐器。",
+    "hash": "55eab2ff3572830f"
+  },
+  "parts-0-lines-place-seat.mp3": {
+    "path": "parts.0.lines.place.seat",
+    "text": "把圆号放上乐队图。它坐在铜管组这一排，不在木管组。",
+    "hash": "f0b7d1955b6f0261"
+  },
+  "parts-0-lines-check-card.mp3": {
+    "path": "parts.0.lines.check.card",
+    "text": "看圆号的说明卡，第一行写着它属于哪一族。",
+    "hash": "365ce1f424a0db63"
+  },
+  "parts-0-lines-check-verdict.mp3": {
+    "path": "parts.0.lines.check.verdict",
+    "text": "卡上写的是铜管组。句子说它是木管乐器，对不上。",
+    "hash": "18c3341276efaa63"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "(a) 这句话对不对？",
+    "hash": "6845f79886223a15"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "对了，圆号是铜管乐器，这句话是错的。",
+    "hash": "263b4aee9d7562f7"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "看看圆号坐在哪一排。",
+    "hash": "c59f8f35e27a6ce3"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "我们一起来看：圆号坐在铜管组，选“错”。",
+    "hash": "5533ef7a6b0dabbd"
+  },
+  "parts-1-lines-place-look.mp3": {
+    "path": "parts.1.lines.place.look",
+    "text": "(b)：巴松用单簧片吹。",
+    "hash": "1be6d93c5fac5b14"
+  },
+  "parts-1-lines-place-seat.mp3": {
+    "path": "parts.1.lines.place.seat",
+    "text": "巴松坐在木管组这一排的最右边，是木管乐器里最低的。",
+    "hash": "8ce1d7937fbaeb2d"
+  },
+  "parts-1-lines-check-card.mp3": {
+    "path": "parts.1.lines.check.card",
+    "text": "木管乐器有的用簧片吹。看巴松的说明卡，“怎么发声”这一行。",
+    "hash": "838c7c1a7bd1560f"
+  },
+  "parts-1-lines-check-verdict.mp3": {
+    "path": "parts.1.lines.check.verdict",
+    "text": "卡上写的是双簧片。巴松和双簧管一样，用两片簧片吹；单簧片是单簧管用的。句子说单簧片，不对。",
+    "hash": "69db4e3f86749869"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "(b) 这句话对不对？",
+    "hash": "e6d1275d36d70ccf"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "对了，巴松用双簧片吹，这句话是错的。",
+    "hash": "a69604549cbc7f94"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "说明卡上“怎么发声”写的是几片簧片？",
+    "hash": "fc431df8dd9e62b7"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "我们一起来看：巴松用双簧片，选“错”。",
+    "hash": "6e909ac96b13d4a4"
+  },
+  "parts-2-lines-place-look.mp3": {
+    "path": "parts.2.lines.place.look",
+    "text": "(c)：中提琴的谱通常用中音谱号。",
+    "hash": "a2bc3220e54ebb8e"
+  },
+  "parts-2-lines-place-seat.mp3": {
+    "path": "parts.2.lines.place.seat",
+    "text": "中提琴坐在弦乐组，在小提琴旁边，比小提琴低一些。",
+    "hash": "79ad0dcd925bcbf6"
+  },
+  "parts-2-lines-check-card.mp3": {
+    "path": "parts.2.lines.check.card",
+    "text": "看中提琴的说明卡，“谱号”这一行。",
+    "hash": "430307f82e5f19e0"
+  },
+  "parts-2-lines-check-verdict.mp3": {
+    "path": "parts.2.lines.check.verdict",
+    "text": "卡上写着中音谱号，音很高的时候才换成高音谱号。和句子说的一样。",
+    "hash": "9a373f5ed97a7da6"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "(c) 这句话对不对？",
+    "hash": "23d5c96b5c7250e6"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "对了，中提琴的谱通常用中音谱号。",
+    "hash": "bbbb34998328521f"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "说明卡上“谱号”这一行写的是什么？",
+    "hash": "aa0f4b7ddc6f5a75"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "我们一起来看：中提琴通常用中音谱号，选“对”。",
+    "hash": "a022328c249cbe84"
+  },
+  "parts-3-lines-place-look.mp3": {
+    "path": "parts.3.lines.place.look",
+    "text": "(d)：大提琴比中提琴低。",
+    "hash": "636b19edf3444d44"
+  },
+  "parts-3-lines-place-seat.mp3": {
+    "path": "parts.3.lines.place.seat",
+    "text": "把两件乐器都放上去，它们都坐在弦乐组这一排。",
+    "hash": "fc5d20ec1d548b0d"
+  },
+  "parts-3-lines-compare-order.mp3": {
+    "path": "parts.3.lines.compare.order",
+    "text": "弦乐组从左到右是小提琴、中提琴、大提琴、低音提琴，越往右越低。",
+    "hash": "1ad79c794b811d92"
+  },
+  "parts-3-lines-compare-verdict.mp3": {
+    "path": "parts.3.lines.compare.verdict",
+    "text": "大提琴坐在中提琴的右边，比中提琴低。句子说得对。",
+    "hash": "f590ed3682ad980b"
+  },
+  "parts-3-lines-choose-ask.mp3": {
+    "path": "parts.3.lines.choose.ask",
+    "text": "(d) 这句话对不对？",
+    "hash": "f950e575fb4ea69f"
+  },
+  "parts-3-lines-choose-right.mp3": {
+    "path": "parts.3.lines.choose.right",
+    "text": "对了，大提琴比中提琴低。",
+    "hash": "86324470d6518628"
+  },
+  "parts-3-lines-choose-hint.mp3": {
+    "path": "parts.3.lines.choose.hint",
+    "text": "弦乐组这一排越往右越低。大提琴在中提琴的哪一边？",
+    "hash": "8e8301706e62c5b1"
+  },
+  "parts-3-lines-choose-demo.mp3": {
+    "path": "parts.3.lines.choose.demo",
+    "text": "我们一起来看：大提琴在中提琴的右边，更低，选“对”。",
+    "hash": "a5e76e6a10262217"
+  },
+  "parts-4-lines-place-look.mp3": {
+    "path": "parts.4.lines.place.look",
+    "text": "(e)：小提琴谱上的 pizz. 是用手指拨弦。",
+    "hash": "b9bd4a08fa5a14f2"
+  },
+  "parts-4-lines-place-seat.mp3": {
+    "path": "parts.4.lines.place.seat",
+    "text": "小提琴坐在弦乐组最左边，是这一排最高的。",
+    "hash": "390fa151957d5b3e"
+  },
+  "parts-4-lines-check-card.mp3": {
+    "path": "parts.4.lines.check.card",
+    "text": "看小提琴的说明卡，pizz. 这一行。",
+    "hash": "3476709e2bed22fc"
+  },
+  "parts-4-lines-check-verdict.mp3": {
+    "path": "parts.4.lines.check.verdict",
+    "text": "pizz. 是 pizzicato 的缩写，意思是用手指拨弦；回到用弓拉，写 arco。和句子说的一样。",
+    "hash": "983c58a1de434284"
+  },
+  "parts-4-lines-choose-ask.mp3": {
+    "path": "parts.4.lines.choose.ask",
+    "text": "(e) 这句话对不对？",
+    "hash": "630db8c69d02ecba"
+  },
+  "parts-4-lines-choose-right.mp3": {
+    "path": "parts.4.lines.choose.right",
+    "text": "对了，pizz. 就是用手指拨弦。",
+    "hash": "82589a5335a6edd3"
+  },
+  "parts-4-lines-choose-hint.mp3": {
+    "path": "parts.4.lines.choose.hint",
+    "text": "说明卡上 pizz. 这一行写的是什么？",
+    "hash": "77d66bd6b1749f3e"
+  },
+  "parts-4-lines-choose-demo.mp3": {
+    "path": "parts.4.lines.choose.demo",
+    "text": "我们一起来看：pizz. 是用手指拨弦，选“对”。",
+    "hash": "a2b1433961dca411"
+  }
+}

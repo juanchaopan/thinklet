@@ -1,0 +1,52 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 乐器和人声
+  prompt: 下面每句话说的是乐器或人声，判断它对还是错。
+  prompt-gloss: Tick one box for each statement to show whether it is true or false.
+  parts:
+    # Cello music is mostly in the bass clef, and its high passages are written in the tenor clef.
+    - tag: (a)
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: 大提琴的谱有时用次中音谱号。 }, { term: Music for the cello is sometimes written in the tenor clef. }]
+        options: &truth
+          - { id: T, parts: [{ text: 对 }, { term: 'TRUE' }], name: 对 }
+          - { id: F, parts: [{ text: 错 }, { term: 'FALSE' }], name: 错 }
+      answer: [T]
+    # The tenor is the highest man's voice; the baritone lies below it.
+    - tag: (b)
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: 男高音比男中音低。 }, { term: The tenor voice is lower than the baritone voice. }]
+        options: *truth
+      answer: [F]
+    # The xylophone has tuned bars, so it plays notes of definite pitch.
+    - tag: (c)
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: 木琴是有固定音高的打击乐器。 }, { term: The xylophone is a percussion instrument of definite pitch. }]
+        options: *truth
+      answer: [T]
+    # The cor anglais, like the oboe, is played with a double reed.
+    - tag: (d)
+      options:
+        shape: list
+        tag: (d)
+        prompt: [{ text: 英国管用单簧片吹。 }, { term: The cor anglais is played with a single reed. }]
+        options: *truth
+      answer: [F]
+    # The flute sounds the notes as written, so it is not a transposing instrument.
+    - tag: (e)
+      options:
+        shape: list
+        tag: (e)
+        prompt: [{ text: 长笛是移调乐器。 }, { term: The flute is a transposing instrument. }]
+        options: *truth
+      answer: [F]

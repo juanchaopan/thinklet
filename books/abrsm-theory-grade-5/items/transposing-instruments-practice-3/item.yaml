@@ -1,0 +1,32 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 移调乐器
+  prompt: 第一小节是 A 调单簧管的实际音高；第二小节把它往上移小三度，改成了记谱音高，有几处错了。在调号和每个音下面的框里，对的打勾，错的打叉。
+  prompt-gloss: >-
+    Here is a bar at sounding pitch for the clarinet in A. This bar has been transposed up a minor 3rd to be at
+    written pitch. There are some mistakes. Put a tick or cross underneath the key signature and each note to
+    show whether each is correct or incorrect.
+  parts:
+    # Sounding F♯ E D A in D major; a minor 3rd higher they are written A G F C in F major.
+    - tag: 改写
+      material: "X:1\nM:2/4\nL:1/8\nK:D\n(3fed A2 |\n[K:F] (3\"_1\"^a\"_2\"g\"_3\"^f \"_4\"c2 |]"
+      options:
+        shape: marks
+        prompt: [{ text: 每个框打勾或打叉。 }]
+        boxes: 5
+        labels: { '0': 调号, '1': '1', '2': '2', '3': '3', '4': '4' }
+      points:
+        # D major up a minor 3rd is F major: one flat.
+        - { item: 0, answer: [tick] }
+        # F♯ up three semitones is A natural, not A♯.
+        - { item: 1, answer: [cross] }
+        # E up a minor 3rd is G.
+        - { item: 2, answer: [tick] }
+        # D up a minor 3rd is F natural; F♯ is a major 3rd.
+        - { item: 3, answer: [cross] }
+        # A up a minor 3rd is C.
+        - { item: 4, answer: [tick] }

@@ -1,0 +1,26 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: note-place
+params:
+  title: 写出音程
+  prompt: 在每个给定的音上方写一个音，组成下面写的音程。
+  prompt-gloss: Write notes to form the named intervals. Your note should be higher than the given note.
+  parts:
+    # An octave and an augmented 4th above C: F♯.
+    - tag: (a)
+      options: { tag: (a), clef: treble, key: C, columns: [{ given: 'C4' }, { id: a }], name: compound augmented 4th, range: [C4, C6] }
+      answer: [F♯5]
+    # G up to E♭ is eight semitones, a minor 6th; the key already flattens E.
+    - tag: (b)
+      options: { tag: (b), clef: bass, key: Eb, columns: [{ given: 'G2' }, { id: b }], name: minor 6th, range: [C2, E4] }
+      answer: [E♭3]
+    # An octave and a major 3rd above A: C♯.
+    - tag: (c)
+      options: { tag: (c), clef: bass, key: C, columns: [{ given: 'A2' }, { id: c }], name: major 10th, range: [C2, E4] }
+      answer: [C♯4]
+    # D up to C♯ is a major 7th; one semitone more is the augmented 7th, C double sharp.
+    - tag: (d)
+      options: { tag: (d), clef: treble, key: C, columns: [{ given: 'D4' }, { id: d }], name: augmented 7th, range: [C4, C6] }
+      answer: [C𝄪5]

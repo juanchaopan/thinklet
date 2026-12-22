@@ -1,0 +1,43 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 判断拍号
+  prompt: 下面每一小节都没有写拍号。给每一小节选出正确的拍号。
+  prompt-gloss: Tick the correct time signature for each of these bars.
+  parts:
+    # A double-dotted crotchet and a semiquaver, a quaver triplet, a minim:
+    # 2 + 1 + 2 crotchets.
+    - tag: (a)
+      material: "X:1\nM:none\nL:1/16\nK:Bb clef=bass\n\"^(a)\"B,,7 C, (3D,2F,2B,2 F,8 |]"
+      options:
+        shape: list
+        options:
+          - { id: '48', parts: [{ abc: "M:4/8\nK:C clef=bass\nx" }], name: '4/8' }
+          - { id: 'C|', parts: [{ abc: "M:C|\nK:C clef=bass\nx" }], name: 'C|' }
+          - { id: '54', parts: [{ abc: "M:5/4\nK:C clef=bass\nx" }], name: '5/4' }
+      answer: ['54']
+    # Two dotted-quaver beats: a semiquaver duplet, then a dotted
+    # semiquaver, a demisemiquaver and a semiquaver beamed together.
+    - tag: (b)
+      material: "X:1\nM:none\nL:1/32\nK:G\n\"^(b)\"(2B2d2 g3fa2 |]"
+      options:
+        shape: list
+        options:
+          - { id: '616', parts: [{ abc: "M:6/16\nK:C\nx" }], name: '6/16' }
+          - { id: '98', parts: [{ abc: "M:9/8\nK:C\nx" }], name: '9/8' }
+          - { id: '74', parts: [{ abc: "M:7/4\nK:C\nx" }], name: '7/4' }
+      answer: ['616']
+    # A minim, a semiquaver quintuplet and a crotchet, a semibreve: four
+    # minim beats.
+    - tag: (c)
+      material: "X:1\nM:none\nL:1/16\nK:D clef=bass\n\"^(c)\"A,,8 (5:4:5D,E,F,G,A, F,4 D,16 |]"
+      options:
+        shape: list
+        options:
+          - { id: '42', parts: [{ abc: "M:4/2\nK:C clef=bass\nx" }], name: '4/2' }
+          - { id: '128', parts: [{ abc: "M:12/8\nK:C clef=bass\nx" }], name: '12/8' }
+          - { id: '94', parts: [{ abc: "M:9/4\nK:C clef=bass\nx" }], name: '9/4' }
+      answer: ['42']

@@ -1,0 +1,43 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 换谱号比音高
+  prompt: 比较 A、B、C 三小节，判断每句话是对还是错。
+  prompt-gloss: Compare bars A, B and C, then circle TRUE or FALSE for each of the three statements.
+  parts:
+    # A's first note is the D just below the treble staff, the D above
+    # middle C; C's sits on the tenor staff's bottom line, the D below
+    # middle C. C is an octave lower than A.
+    - tag: (a)
+      material: &score "X:1\nM:6/8\nL:1/8\nK:G\n\"^A\"D2 G F2 E | [K:G clef=bass]\"^B\"D,2 G, F,2 E, | [K:G clef=tenor]\"^C\"D,2 G, F,2 E, |]"
+      options:
+        shape: list
+        tag: (a)
+        prompt: [{ text: A 和 C 音高相同。 }, { term: A and C are at the same pitch }]
+        options: &truth
+          - { id: T, parts: [{ text: 对 }, { term: 'TRUE' }], name: 对 }
+          - { id: F, parts: [{ text: 错 }, { term: 'FALSE' }], name: 错 }
+      answer: [F]
+    # B's first note is on the bass staff's middle line, the D below middle
+    # C: one octave under A's D.
+    - tag: (b)
+      material: *score
+      options:
+        shape: list
+        tag: (b)
+        prompt: [{ text: A 比 B 高一个八度。 }, { term: A is one octave higher than B }]
+        options: *truth
+      answer: [T]
+    # B and C both start on the D below middle C: the same pitch, not an
+    # octave apart.
+    - tag: (c)
+      material: *score
+      options:
+        shape: list
+        tag: (c)
+        prompt: [{ text: B 比 C 低一个八度。 }, { term: B is one octave lower than C }]
+        options: *truth
+      answer: [F]

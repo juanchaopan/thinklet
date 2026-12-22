@@ -1,0 +1,23 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: C 谱号上的加线音
+  prompt: 这个音叫什么？在它的框里打勾。
+  prompt-gloss: Tick one box to show the name of this note.
+  parts:
+    # The tenor clef's fourth line is middle C; counting down C B A G F E D
+    # C B A G, the second ledger line below is G. Read in the alto clef it
+    # would be B, in the treble clef A, in the bass clef C.
+    - tag: 音名
+      material: "X:1\nM:none\nL:1/1\nK:C clef=tenor\nG,, |]"
+      options:
+        shape: list
+        options:
+          - { id: G, parts: [{ text: G }], name: G }
+          - { id: A, parts: [{ text: A }], name: A }
+          - { id: B, parts: [{ text: B }], name: B }
+          - { id: C, parts: [{ text: C }], name: C }
+      answer: [G]

@@ -1,0 +1,22 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 单拍子改写成复拍子
+  prompt: 这一小节是单拍子。下面哪一个把它正确地改写成了复拍子？在它的框里打勾。
+  prompt-gloss: Here is a bar in simple time. Which of the following shows the bar above correctly rewritten in compound time? Tick one box.
+  parts:
+    # Each crotchet beat of 4/4 becomes a dotted-crotchet beat of 12/8: the
+    # crotchets take dots, the triplet becomes three plain quavers and the
+    # two quavers become a duplet, four beats of three quavers.
+    - tag: 改写
+      material: "X:1\nM:4/4\nL:1/8\nK:D clef=bass\nD,2 (3F,A,D CB, A,2 |]"
+      options:
+        shape: list
+        options:
+          - { id: a, parts: [{ abc: "M:12/8\nL:1/8\nK:D clef=bass\nD,3 F,A,D CB, A,3|" }], name: 第一个：第三拍是两个八分音符 }
+          - { id: b, parts: [{ abc: "M:12/8\nL:1/8\nK:D clef=bass\nD,3 F,A,D (2CB, A,3|" }], name: 第二个：第三拍是二连音，两头是附点四分音符 }
+          - { id: c, parts: [{ abc: "M:12/8\nL:1/8\nK:D clef=bass\nD,2 F,A,D (2CB, A,2|" }], name: 第三个：第三拍是二连音，两头是四分音符 }
+      answer: ['b']

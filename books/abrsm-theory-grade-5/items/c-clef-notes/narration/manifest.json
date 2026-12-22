@@ -1,0 +1,172 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有两个音，都写在中音谱号上，又都在谱表外面，加了线。",
+    "hash": "34ee463257c1ad3a"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "我们要说出每个音叫什么。高音谱号、低音谱号的读法在这里用不上，要从 C 谱号认起：先找到中央 C，再一格一格数到这个音。先看 (a)。",
+    "hash": "5135f7711c99304e"
+  },
+  "parts-0-items-0-lines-item-look.mp3": {
+    "path": "parts.0.items.0.lines.item.look",
+    "text": "第一个，C。",
+    "hash": "146800e9e1d94f2a"
+  },
+  "parts-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.items.0.lines.item.verdict",
+    "text": "数到第八格是高八度的 C，我们的音还要再往上两格，不对。",
+    "hash": "57c0a9d0e9cb5f39"
+  },
+  "parts-0-items-1-lines-item-look.mp3": {
+    "path": "parts.0.items.1.lines.item.look",
+    "text": "第二个，D。",
+    "hash": "b97c70f9693212ce"
+  },
+  "parts-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.items.1.lines.item.verdict",
+    "text": "要是把它当成高音谱号来读，就会读成 D。可这是中音谱号，往上数是第十格，不是第九格，不对。",
+    "hash": "1eda3e7ef1dd9f1e"
+  },
+  "parts-0-items-2-lines-item-look.mp3": {
+    "path": "parts.0.items.2.lines.item.look",
+    "text": "第三个，E。",
+    "hash": "ae81578952e4cbda"
+  },
+  "parts-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.items.2.lines.item.verdict",
+    "text": "从中央 C 数到第十格，正好是 E，对上了。",
+    "hash": "41e31bd37bbe880c"
+  },
+  "parts-0-items-3-lines-item-look.mp3": {
+    "path": "parts.0.items.3.lines.item.look",
+    "text": "第四个，F。",
+    "hash": "ddb16cfda65b708f"
+  },
+  "parts-0-items-3-lines-item-verdict.mp3": {
+    "path": "parts.0.items.3.lines.item.verdict",
+    "text": "F 要数到第十一格，多了一格，不对。",
+    "hash": "cd9cb2a60bb16df5"
+  },
+  "parts-0-lines-anchor-clef.mp3": {
+    "path": "parts.0.lines.anchor.clef",
+    "text": "先看谱号。这是中音谱号，它是 C 谱号的一种：两个半圆夹住的那一条线，就是中央 C。",
+    "hash": "655d4f1b90cbbaf1"
+  },
+  "parts-0-lines-anchor-note.mp3": {
+    "path": "parts.0.lines.anchor.note",
+    "text": "中音谱号夹住的是中间那条线，所以第三线是中央 C。我们在这条线上放一个音，作参照。",
+    "hash": "76d7f748a315a6a7"
+  },
+  "parts-0-lines-letter-look.mp3": {
+    "path": "parts.0.lines.letter.look",
+    "text": "从中央 C 开始，线和间一格一格往上数，字母跟着往后走：C、D、E……一直数到我们的音。",
+    "hash": "c05fb6addd6fcff5"
+  },
+  "parts-0-lines-letter-total.mp3": {
+    "path": "parts.0.lines.letter.total",
+    "text": "C、D、E、F、G、A、B、C、D、E，数到第十格，是 E，中央 C 上面第二个 E。",
+    "hash": "0b5f8ff9f122e4a3"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "现在请你选：(a) 这个音叫什么？",
+    "hash": "cd27671a3be63c05"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "对了，是 E。",
+    "hash": "a3e0d3d4cdc66cb4"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "从中间那条线的中央 C 往上数，数到这个音是第几格？",
+    "hash": "ac5200ab5b71aeb9"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "我们一起来看，是 E。",
+    "hash": "d6ae9fe4d20024b2"
+  },
+  "parts-1-items-0-lines-item-look.mp3": {
+    "path": "parts.1.items.0.lines.item.look",
+    "text": "第一个，A。",
+    "hash": "61cd0782ac73890b"
+  },
+  "parts-1-items-0-lines-item-verdict.mp3": {
+    "path": "parts.1.items.0.lines.item.verdict",
+    "text": "当成高音谱号来读，下加二线才是 A。这是中音谱号，不对。",
+    "hash": "c43f693047c03af7"
+  },
+  "parts-1-items-1-lines-item-look.mp3": {
+    "path": "parts.1.items.1.lines.item.look",
+    "text": "第二个，B。",
+    "hash": "858932f1f812dff5"
+  },
+  "parts-1-items-1-lines-item-verdict.mp3": {
+    "path": "parts.1.items.1.lines.item.verdict",
+    "text": "从中央 C 往下数到第九格，正好是 B，对上了。",
+    "hash": "65a216a1814886ae"
+  },
+  "parts-1-items-2-lines-item-look.mp3": {
+    "path": "parts.1.items.2.lines.item.look",
+    "text": "第三个，C。",
+    "hash": "ae15bf651af8561f"
+  },
+  "parts-1-items-2-lines-item-verdict.mp3": {
+    "path": "parts.1.items.2.lines.item.verdict",
+    "text": "当成低音谱号来读，下加二线才是 C，不对。",
+    "hash": "7b4d844f18d10a93"
+  },
+  "parts-1-items-3-lines-item-look.mp3": {
+    "path": "parts.1.items.3.lines.item.look",
+    "text": "第四个，D。",
+    "hash": "0c9950ee8786e81c"
+  },
+  "parts-1-items-3-lines-item-verdict.mp3": {
+    "path": "parts.1.items.3.lines.item.verdict",
+    "text": "D 在下加一线上，比我们的音高两格，不对。",
+    "hash": "cfaad1feccd39076"
+  },
+  "parts-1-lines-anchor-clef.mp3": {
+    "path": "parts.1.lines.anchor.clef",
+    "text": "再看 (b)，还是中音谱号。这个音在谱表下面，加了两条线。",
+    "hash": "76aedf1e42583c0d"
+  },
+  "parts-1-lines-anchor-note.mp3": {
+    "path": "parts.1.lines.anchor.note",
+    "text": "参照还是中间这条线上的中央 C。",
+    "hash": "fce947f1b723d197"
+  },
+  "parts-1-lines-letter-look.mp3": {
+    "path": "parts.1.lines.letter.look",
+    "text": "这次往下数，字母倒着走：C、B、A……",
+    "hash": "4ef08ff7ebf976e8"
+  },
+  "parts-1-lines-letter-total.mp3": {
+    "path": "parts.1.lines.letter.total",
+    "text": "C、B、A、G、F、E、D、C、B，往下数到第九格，是 B。",
+    "hash": "b55d40d0d57ce1f1"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "请你选：(b) 这个音叫什么？",
+    "hash": "4e5ff47962ea30e0"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "对了，是 B。",
+    "hash": "9ef05a93cca74640"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "从中央 C 往下数，字母倒着走，数到第九格是什么？",
+    "hash": "fbd38c44e75d9120"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "我们一起来看，是 B。",
+    "hash": "17bac75110efd4ad"
+  }
+}

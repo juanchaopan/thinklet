@@ -1,0 +1,74 @@
+workflow: rhythm-beats
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  ruler: beat-grid
+  answer: fill
+params:
+  title: 数拍子和时值
+  prompt: 在每一句的格子里填上一个数。
+  prompt-gloss: Complete the following two sentences by adding a number to each.
+  narration: narration
+  material: |-
+    X:1
+    M:12/16
+    L:1/16
+    K:C
+    "^(a)"GAB cBA GAB c3 |[M:none] "^(b)"c7 |]
+  lines:
+    read.question: 这道题有两句话，(a) 和 (b)，每一句里缺一个数。
+    read.ask: (a) 问十六分之十二拍的一小节有几拍，(b) 问一个复附点四分音符等于几个十六分音符。两个数都能放到拍尺上量出来。先看 (a)。
+  parts:
+    - kind: count
+      tag: (a)
+      at: { bar: 1 }
+      meter: 12/16
+      unit: 3/16
+      rhythm: "X:1\nL:1/16\nK:C\nGAB cBA GAB c3|"
+      options:
+        shape: line
+        tag: (a)
+        prompt: [{ term: '12/16' }, { text: ' 拍一小节有 ' }, { field: { id: n, size: 1, name: 附点八分音符拍的个数 } }, { text: ' 个附点八分音符拍。' }]
+        keys: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+      items:
+        - id: n
+          answer: ['4']
+      lines:
+        beat.read: 先看 (a)。
+        beat.unit: 十六分之十二拍：下面的 16 说明按十六分音符来数，一小节有十二个十六分音符。
+        beat.split: 十二能被三整除，这是复拍子：三个十六分音符合成一拍，就是一个附点八分音符。我们按它把一小节分开。
+        measure.unit: 用附点八分音符当尺子，一拍一拍地量。
+        measure.total: 一共量了四次，所以一小节是四个附点八分音符拍。
+        fill.ask: 请你在格子里写上这个数。
+        fill.right: 写对了，是四。
+        fill.hint: 数一数尺子上一共亮了几格，每一格是一个附点八分音符。
+        fill.demo: 是四，我来写给你看。
+      conclusions:
+        beat: { parts: [{ term: '12/16' }, { op: '=' }, { text: 3 + 3 + 3 + 3 个十六分音符 }] }
+        measure: { parts: [{ text: 量出 4 个附点八分音符 }] }
+        answer: { parts: [{ text: 4 拍 }], from: [beat, measure], final: true }
+
+    - kind: count
+      tag: (b)
+      at: { bar: 2 }
+      unit: 1/16
+      rhythm: "X:1\nL:1/16\nK:C\nc7|"
+      options:
+        shape: line
+        tag: (b)
+        prompt: [{ text: 一个复附点四分音符等于 }, { field: { id: n, size: 1, name: 十六分音符的个数 } }, { text: 个十六分音符。 }]
+        keys: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+      items:
+        - id: n
+          answer: ['7']
+      lines:
+        measure.unit: 再看 (b)：复附点四分音符，就是带两个附点的四分音符。用十六分音符当尺子来量。
+        measure.total: 四分音符本身是四个十六分音符；第一个附点加上它的一半，两个；第二个附点再加上第一个附点的一半，一个。一共七个。
+        fill.ask: 把这个数写进格子里。
+        fill.right: 对了，是七。
+        fill.hint: 第二个附点不是再加四分音符的一半，只加第一个附点的一半。数一数尺子上亮了几格。
+        fill.demo: 是七，我来写给你看。
+      conclusions:
+        measure: { parts: [{ text: 4 + 2 + 1 }, { op: '=' }, { text: 7 个十六分音符 }] }
+        answer: { parts: [{ text: '7' }], from: [measure], final: true }

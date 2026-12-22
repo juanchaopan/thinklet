@@ -1,0 +1,28 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: fill
+params:
+  title: 数拍子和时值
+  prompt: 在每一句的格子里填上一个数。
+  prompt-gloss: Complete the following two sentences by adding a number to each.
+  parts:
+    # Nine semiquavers, three to a dotted-quaver beat.
+    - tag: (a)
+      options:
+        shape: line
+        tag: (a)
+        prompt: [{ term: '9/16' }, { text: ' 拍一小节有 ' }, { field: { id: n, size: 2, name: 附点八分音符拍的个数 } }, { text: ' 个附点八分音符拍。' }]
+        keys: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+      points:
+        - { item: n, answer: ['3'] }
+    # A minim is eight semiquavers and its dot four more.
+    - tag: (b)
+      options:
+        shape: line
+        tag: (b)
+        prompt: [{ text: 一个附点二分音符等于 }, { field: { id: n, size: 2, name: 十六分音符的个数 } }, { text: 个十六分音符。 }]
+        keys: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+      points:
+        - { item: n, answer: ['12'] }

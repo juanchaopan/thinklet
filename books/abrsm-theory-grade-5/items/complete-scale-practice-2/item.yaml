@@ -1,0 +1,40 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 补全音阶
+  prompt: 为 X 和 Y 各选一个音，补全 E 旋律小调的下行音阶。
+  prompt-gloss: Tick one box for X and one box for Y to show which notes are needed to complete the scale of E melodic minor.
+  parts:
+    # Down from E, X is the seventh degree: letter D. The melodic minor
+    # raises it to D♯ only on the way up; on the way down it follows the
+    # key signature, one sharp, F♯, and stays D. E♭ and C𝄪 have the wrong
+    # letter.
+    - tag: X
+      material: &score "X:1\nM:none\nL:1/1\nK:C clef=tenor\nE \"^X\"x C \"^Y\"x A, G, ^F, E, |]"
+      options:
+        shape: list
+        tag: X
+        prompt: [{ text: 是哪个音？ }]
+        options:
+          - { id: Eb, parts: [{ text: E♭ }], name: 降 E }
+          - { id: Cx, parts: [{ text: C𝄪 }], name: 重升 C }
+          - { id: Ds, parts: [{ text: D♯ }], name: 升 D }
+          - { id: D, parts: [{ text: D }], name: D }
+      answer: [D]
+    # Y is the fifth degree: letter B, which the key signature leaves
+    # natural. C♯ and A are the wrong letters.
+    - tag: Y
+      material: *score
+      options:
+        shape: list
+        tag: Y
+        prompt: [{ text: 是哪个音？ }]
+        options:
+          - { id: Bb, parts: [{ text: B♭ }], name: 降 B }
+          - { id: B, parts: [{ text: B }], name: B }
+          - { id: Cs, parts: [{ text: C♯ }], name: 升 C }
+          - { id: A, parts: [{ text: A }], name: A }
+      answer: [B]

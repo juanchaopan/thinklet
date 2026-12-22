@@ -1,0 +1,177 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有两段四部和声，上面一行是女高音和女低音，下面一行是男高音和男低音。(a) 是 F 大调，(b) 是 D 大调，每段最后两个和弦上面有一个括号。",
+    "hash": "199d5ced310af35c"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "题目要我们说出括号里是哪种终止式：完全终止、不完全终止，还是变格终止。办法是先认出这两个和弦是第几级，再看它们怎么接。",
+    "hash": "b4031816a6b14f0a"
+  },
+  "parts-0-points-0-reads-0-lines-name-look.mp3": {
+    "path": "parts.0.points.0.reads.0.lines.name.look",
+    "text": "括号里第一个和弦，四个声部从上到下是降 B、F、D、降 B。",
+    "hash": "a6b28a3c9ac2f6e2"
+  },
+  "parts-0-points-0-reads-0-lines-name-verdict.mp3": {
+    "path": "parts.0.points.0.reads.0.lines.name.verdict",
+    "text": "降 B、D、F 都在 IV 上，最大的那个点是降 B，是根音。这是 IV。",
+    "hash": "5af5b2f7ce72c80a"
+  },
+  "parts-0-points-0-reads-1-lines-name-look.mp3": {
+    "path": "parts.0.points.0.reads.1.lines.name.look",
+    "text": "第二个和弦，从上到下是 A、F、C、F。",
+    "hash": "5475532cf71a19c1"
+  },
+  "parts-0-points-0-reads-1-lines-name-verdict.mp3": {
+    "path": "parts.0.points.0.reads.1.lines.name.verdict",
+    "text": "F、A、C 都在 I 上，这是 I。",
+    "hash": "8eba60d992394ed1"
+  },
+  "parts-0-points-0-lines-cadence-look.mp3": {
+    "path": "parts.0.points.0.lines.cadence.look",
+    "text": "括号里是 IV 接 I。",
+    "hash": "63831b454fdfbe8f"
+  },
+  "parts-0-points-0-lines-cadence-listen.mp3": {
+    "path": "parts.0.points.0.lines.cadence.listen",
+    "text": "听一听这两个和弦。",
+    "hash": "ec93958a682574cd"
+  },
+  "parts-0-points-0-lines-cadence-verdict.mp3": {
+    "path": "parts.0.points.0.lines.cadence.verdict",
+    "text": "IV 到 I，落在 I 上，柔和地结束了，是变格终止。",
+    "hash": "116d7dde1939d97f"
+  },
+  "parts-0-points-0-lines-choose-ask.mp3": {
+    "path": "parts.0.points.0.lines.choose.ask",
+    "text": "请你选：(a) 是哪种终止式？",
+    "hash": "ade7ccc98304a13e"
+  },
+  "parts-0-points-0-lines-choose-right.mp3": {
+    "path": "parts.0.points.0.lines.choose.right",
+    "text": "对了，(a) 是变格终止。",
+    "hash": "eced4d35c5d88b28"
+  },
+  "parts-0-points-0-lines-choose-hint.mp3": {
+    "path": "parts.0.points.0.lines.choose.hint",
+    "text": "再想一想：括号里两个和弦是几级？IV 到 I 叫什么？",
+    "hash": "2354544913ac286f"
+  },
+  "parts-0-points-0-lines-choose-demo.mp3": {
+    "path": "parts.0.points.0.lines.choose.demo",
+    "text": "我们一起来看，IV 到 I 是变格终止。",
+    "hash": "45bd7c289e2020e3"
+  },
+  "parts-0-lines-chords-open.mp3": {
+    "path": "parts.0.lines.chords.open",
+    "text": "先看 (a)。题目说是 F 大调，我们在音级梯上排出 F 大调的 I、II、IV、V。",
+    "hash": "2435fdc5a34dcb7e"
+  },
+  "parts-0-lines-chords-stand.mp3": {
+    "path": "parts.0.lines.chords.stand",
+    "text": "从第 1、2、4、5 级往上各叠两个三度：I 是 F、A、C，II 是 G、降 B、D，IV 是降 B、D、F，V 是 C、E、G。",
+    "hash": "51198327b9a5777d"
+  },
+  "parts-0-lines-chords-verdict.mp3": {
+    "path": "parts.0.lines.chords.verdict",
+    "text": "四根和弦柱立好了。",
+    "hash": "c14c1714f495d7a8"
+  },
+  "parts-0-lines-card-open.mp3": {
+    "path": "parts.0.lines.card.open",
+    "text": "再看终止式。一句话结尾的两个和弦叫终止式，常见的有三种。",
+    "hash": "ab123b6fef0da083"
+  },
+  "parts-0-lines-card-perfect.mp3": {
+    "path": "parts.0.lines.card.perfect",
+    "text": "完全终止：V 到 I，听起来像句号，结束了。",
+    "hash": "4fd9e2fbb9e31af6"
+  },
+  "parts-0-lines-card-imperfect.mp3": {
+    "path": "parts.0.lines.card.imperfect",
+    "text": "不完全终止：停在 V 上，像逗号，话还没说完。前面可以是 I、II 或 IV。",
+    "hash": "2dea308d0fdc4751"
+  },
+  "parts-0-lines-card-plagal.mp3": {
+    "path": "parts.0.lines.card.plagal",
+    "text": "变格终止：IV 到 I，也结束了，但更柔和。",
+    "hash": "26e45774595d3af0"
+  },
+  "parts-0-lines-card-verdict.mp3": {
+    "path": "parts.0.lines.card.verdict",
+    "text": "所以只要认出括号里的两个和弦，就知道是哪种终止式。",
+    "hash": "0e12b4056f92a1b5"
+  },
+  "parts-1-points-0-reads-0-lines-name-look.mp3": {
+    "path": "parts.1.points.0.reads.0.lines.name.look",
+    "text": "括号里第一个和弦，从上到下是 G、E、B、E。",
+    "hash": "ca595a0710452bea"
+  },
+  "parts-1-points-0-reads-0-lines-name-verdict.mp3": {
+    "path": "parts.1.points.0.reads.0.lines.name.verdict",
+    "text": "E、G、B 都在 II 上，根音是 E。这是 II。",
+    "hash": "2ea12dff1b9431d1"
+  },
+  "parts-1-points-0-reads-1-lines-name-look.mp3": {
+    "path": "parts.1.points.0.reads.1.lines.name.look",
+    "text": "第二个和弦，从上到下是 E、升 C、A、A。",
+    "hash": "c481accc0a98b17f"
+  },
+  "parts-1-points-0-reads-1-lines-name-verdict.mp3": {
+    "path": "parts.1.points.0.reads.1.lines.name.verdict",
+    "text": "A、升 C、E 都在 V 上，这是 V。",
+    "hash": "beb5ac16c85c3a3a"
+  },
+  "parts-1-points-0-lines-cadence-look.mp3": {
+    "path": "parts.1.points.0.lines.cadence.look",
+    "text": "括号里是 II 接 V。",
+    "hash": "fb5706b2fa0b0bfa"
+  },
+  "parts-1-points-0-lines-cadence-listen.mp3": {
+    "path": "parts.1.points.0.lines.cadence.listen",
+    "text": "听一听这两个和弦。",
+    "hash": "ec93958a682574cd"
+  },
+  "parts-1-points-0-lines-cadence-verdict.mp3": {
+    "path": "parts.1.points.0.lines.cadence.verdict",
+    "text": "II 到 V，停在 V 上，话还没说完，是不完全终止。",
+    "hash": "25dac030630351fa"
+  },
+  "parts-1-points-0-lines-choose-ask.mp3": {
+    "path": "parts.1.points.0.lines.choose.ask",
+    "text": "请你选：(b) 是哪种终止式？",
+    "hash": "55aa0570535847ec"
+  },
+  "parts-1-points-0-lines-choose-right.mp3": {
+    "path": "parts.1.points.0.lines.choose.right",
+    "text": "对了，(b) 是不完全终止。",
+    "hash": "e453373c91f18d7a"
+  },
+  "parts-1-points-0-lines-choose-hint.mp3": {
+    "path": "parts.1.points.0.lines.choose.hint",
+    "text": "再想一想：最后一个和弦是 I 还是 V？停在 V 上叫什么？",
+    "hash": "05ba2b0e0f1f21eb"
+  },
+  "parts-1-points-0-lines-choose-demo.mp3": {
+    "path": "parts.1.points.0.lines.choose.demo",
+    "text": "我们一起来看，停在 V 上是不完全终止。",
+    "hash": "d001924e4bd9af45"
+  },
+  "parts-1-lines-chords-open.mp3": {
+    "path": "parts.1.lines.chords.open",
+    "text": "再看 (b)，D 大调。先排出 D 大调的和弦。",
+    "hash": "c6fb752918325c54"
+  },
+  "parts-1-lines-chords-stand.mp3": {
+    "path": "parts.1.lines.chords.stand",
+    "text": "I 是 D、升 F、A，II 是 E、G、B，IV 是 G、B、D，V 是 A、升 C、E。",
+    "hash": "940d64028392a1cd"
+  },
+  "parts-1-lines-chords-verdict.mp3": {
+    "path": "parts.1.lines.chords.verdict",
+    "text": "四根和弦柱立好了。",
+    "hash": "c14c1714f495d7a8"
+  }
+}

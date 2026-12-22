@@ -1,0 +1,171 @@
+workflow: key-degrees
+theme: etude
+components:
+  board: conclusion-stack
+  material: score
+  staff: score
+  view: score
+  scale: scale-ladder
+  card: fact-card
+  answer: choice
+params:
+  title: 选谱号成小调
+  prompt: 给每条音阶选一个谱号，让它成为小调音阶。
+  prompt-gloss: Circle one clef for each scale, to form minor scales.
+  narration: narration
+  material: |-
+    X:1
+    M:none
+    L:1/1
+    K:C clef=none
+    "^(a)"B c _d e f _g a b || "^(b)"A B c d e ^f ^g a |]
+  lines:
+    read.question: 这道题有两条音阶，前面没有谱号，所以还不知道是什么音。
+    read.ask: 我们要给每条音阶选一个谱号，让它成为小调音阶。办法是：放上一个谱号，读出第一个音，它就是主音；再在这个小调的音级梯上看，每个音对不对得上。先看 (a)。
+  parts:
+    - kind: clef
+      tag: (a)
+      staff: |-
+        X:1
+        M:none
+        L:1/1
+        K:C clef=none
+        B c _d e f _g a b |]
+      card: &minor
+        entry: t
+        entries:
+          t:
+            head: 小调音阶的样子
+            tag: 从主音往上
+            rows:
+              - { field: third, label: 第三级, text: 比主音高小三度，3 个半音 }
+              - { field: harmonic, label: 和声小调, text: 第七级升高半音，上行和下行都一样 }
+              - { field: melodic, label: 旋律小调, text: 上行时第六、七级升高，下行时还原 }
+      card-at: [third, harmonic]
+      points:
+        - options:
+            shape: list
+            tag: (a)
+            prompt: [{ text: 选哪个谱号，这条音阶才是小调音阶？ }]
+            options: &clefs
+              - { id: treble, parts: [{ abc: "L:1/4\nK:C clef=treble\nx" }, { text: 高音谱号 }], name: 高音谱号 }
+              - { id: bass, parts: [{ abc: "L:1/4\nK:C clef=bass\nx" }, { text: 低音谱号 }], name: 低音谱号 }
+              - { id: alto, parts: [{ abc: "L:1/4\nK:C clef=alto\nx" }, { text: 中音谱号 }], name: 中音谱号 }
+              - { id: tenor, parts: [{ abc: "L:1/4\nK:C clef=tenor\nx" }, { text: 次中音谱号 }], name: 次中音谱号 }
+          items:
+            - id: treble
+              fits: false
+              staff: "X:1\nM:none\nL:1/1\nK:C clef=treble\nB c _d e f _g a b |]"
+              ladder: { tonic: B, scale: harmonic minor }
+              at: [2]
+              spot: { notes: [1] }
+              lines:
+                item.look: 第一个，高音谱号。放上高音谱号，第一个音是 B。旁边是 B 小调的音级梯。
+                item.verdict: B 小调的第二个音是升 C，和主音隔一个全音；这里是 C，只隔半音。不对。
+            - id: bass
+              fits: false
+              staff: "X:1\nM:none\nL:1/1\nK:C clef=bass\nD, E, _F, G, A, _B, C D |]"
+              ladder: { tonic: D, scale: harmonic minor }
+              at: [3]
+              spot: { notes: [2] }
+              lines:
+                item.look: 第二个，低音谱号。第一个音是 D。
+                item.verdict: D 小调的第三个音是 F；这里是降 F，和第二个音 E 弹的是同一个键。不对。
+            - id: alto
+              fits: true
+              staff: "X:1\nM:none\nL:1/1\nK:C clef=alto\nC D _E F G _A B c |]"
+              ladder: { tonic: C, scale: harmonic minor }
+              at: [3, 7]
+              spot: { notes: [2, 6] }
+              lines:
+                item.look: 第三个，中音谱号。第一个音是 C。
+                item.verdict: C 和声小调是 C、D、降 E、F、G、降 A、B、C，每个音都对上了，第 7 级 B 也升高了。对。
+            - id: tenor
+              fits: false
+              staff: "X:1\nM:none\nL:1/1\nK:C clef=tenor\nA, B, _C D E _F G A |]"
+              ladder: { tonic: A, scale: harmonic minor }
+              at: [3]
+              spot: { notes: [2] }
+              lines:
+                item.look: 第四个，次中音谱号。第一个音是 A。
+                item.verdict: A 小调的第三个音是 C；这里是降 C，和 B 弹的是同一个键。不对。
+          answer: [alto]
+          lines:
+            choose.ask: 请你选：(a) 选哪个谱号？
+            choose.right: 对了，是中音谱号，这是 C 和声小调。
+            choose.hint: 放上谱号先读出第一个音，再看这个小调的音对不对得上。
+            choose.demo: 我们一起来看，是中音谱号。
+          conclusions:
+            answer: { parts: [{ text: (a) }, { op: '→' }, { text: 中音谱号：C 和声小调 }], from: [card], final: true }
+      lines:
+        card.open: 先看小调音阶的样子：从主音往上，第 3 级比主音高小三度；和声小调还要把第 7 级升高半音。
+        card.verdict: 所以放上一个谱号，读出主音，再看每个音是不是这个小调该有的音。
+      conclusions:
+        card: { parts: [{ text: 读出主音 }, { op: '→' }, { text: 对着这个小调的音级梯看 }] }
+
+    - kind: clef
+      tag: (b)
+      staff: |-
+        X:1
+        M:none
+        L:1/1
+        K:C clef=none
+        A B c d e ^f ^g a |]
+      card: *minor
+      card-at: [third, melodic]
+      points:
+        - options:
+            shape: list
+            tag: (b)
+            prompt: [{ text: 选哪个谱号，这条音阶才是小调音阶？ }]
+            options: *clefs
+          items:
+            - id: treble
+              fits: true
+              staff: "X:1\nM:none\nL:1/1\nK:C clef=treble\nA B c d e ^f ^g a |]"
+              ladder: { tonic: A, scale: melodic minor }
+              at: [3, 6, 7]
+              spot: { notes: [2, 5, 6] }
+              lines:
+                item.look: 第一个，高音谱号。第一个音是 A。
+                item.verdict: A 旋律小调上行是 A、B、C、D、E、升 F、升 G、A，第 6、7 级都升高了，每个音都对上了。对。
+            - id: bass
+              fits: false
+              staff: "X:1\nM:none\nL:1/1\nK:C clef=bass\nC, D, E, F, G, ^A, ^B, C |]"
+              ladder: { tonic: C, scale: melodic minor }
+              at: [3]
+              spot: { notes: [2] }
+              lines:
+                item.look: 第二个，低音谱号。第一个音是 C。
+                item.verdict: C 小调的第三个音是降 E；这里是 E，比主音高了大三度，像大调。不对。
+            - id: alto
+              fits: false
+              staff: "X:1\nM:none\nL:1/1\nK:C clef=alto\nB, C D E F ^G ^A B |]"
+              ladder: { tonic: B, scale: melodic minor }
+              at: [2]
+              spot: { notes: [1] }
+              lines:
+                item.look: 第三个，中音谱号。第一个音是 B。
+                item.verdict: B 小调的第二个音是升 C；这里是 C，只隔半音。不对。
+            - id: tenor
+              fits: false
+              staff: "X:1\nM:none\nL:1/1\nK:C clef=tenor\nG, A, B, C D ^E ^F G |]"
+              ladder: { tonic: G, scale: melodic minor }
+              at: [3]
+              spot: { notes: [2] }
+              lines:
+                item.look: 第四个，次中音谱号。第一个音是 G。
+                item.verdict: G 小调的第三个音是降 B；这里是 B，比主音高了大三度。不对。
+          answer: [treble]
+          lines:
+            choose.ask: 请你选：(b) 选哪个谱号？
+            choose.right: 对了，是高音谱号，这是 A 旋律小调的上行。
+            choose.hint: 先读出第一个音，再看第三个音是不是小三度，第 6、7 级是不是升高了。
+            choose.demo: 我们一起来看，是高音谱号。
+          conclusions:
+            answer: { parts: [{ text: (b) }, { op: '→' }, { text: 高音谱号：A 旋律小调 }], from: [card], final: true }
+      lines:
+        card.open: 这一条有两个升号挨在最后，像是旋律小调的上行：第 6、7 级都升高了。
+        card.verdict: 还是一样，放上谱号，读出主音，对着音级梯看。
+      conclusions:
+        card: { parts: [{ text: 旋律小调上行 }, { op: '→' }, { text: 第 6、7 级升高 }] }

@@ -1,0 +1,102 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这一小节是四分之二拍，单拍子。下面有三个小节，都想把它改写成八分之六拍，也就是复拍子。",
+    "hash": "ce53a594a4eb6168"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "改写以后，听起来要和原来一模一样。我们要选出改写对的那一个。",
+    "hash": "df7feaf94cec76a1"
+  },
+  "parts-0-items-0-lines-item-look.mp3": {
+    "path": "parts.0.items.0.lines.item.look",
+    "text": "先看第一个。",
+    "hash": "874736a6602bb18c"
+  },
+  "parts-0-items-0-lines-item-check.mp3": {
+    "path": "parts.0.items.0.lines.item.check",
+    "text": "前三个音写成了普通的八分音符，第一拍对上了。",
+    "hash": "e74689760438d3a6"
+  },
+  "parts-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.items.0.lines.item.verdict",
+    "text": "可是后面两个还是普通的八分音符，只有两个八分音符长，第二拍缺了一个。不对。",
+    "hash": "f9d1fb4c8058dcf6"
+  },
+  "parts-0-items-1-lines-item-look.mp3": {
+    "path": "parts.0.items.1.lines.item.look",
+    "text": "再看第二个。",
+    "hash": "65efb9538ec6bde2"
+  },
+  "parts-0-items-1-lines-item-check.mp3": {
+    "path": "parts.0.items.1.lines.item.check",
+    "text": "第一拍是三个普通的八分音符，正好一个附点四分音符。",
+    "hash": "ce2a8c6b5a4c8283"
+  },
+  "parts-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.items.1.lines.item.verdict",
+    "text": "第二拍的两个音写成了二连音：两个音占三个八分音符的时间，正好一拍。两拍都对上了。",
+    "hash": "c5b8d9792c0caa84"
+  },
+  "parts-0-items-2-lines-item-look.mp3": {
+    "path": "parts.0.items.2.lines.item.look",
+    "text": "最后看第三个。",
+    "hash": "21a5b9f521f1b3a1"
+  },
+  "parts-0-items-2-lines-item-check.mp3": {
+    "path": "parts.0.items.2.lines.item.check",
+    "text": "后面的二连音是对的。",
+    "hash": "22f28f563b880430"
+  },
+  "parts-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.items.2.lines.item.verdict",
+    "text": "可是前面三个音还带着三连音的 3。三连音只占两个八分音符的时间，第一拍少了一个。不对。",
+    "hash": "9c12931a02452e74"
+  },
+  "parts-0-lines-beat-read.mp3": {
+    "path": "parts.0.lines.beat.read",
+    "text": "先看原来的这一小节。",
+    "hash": "7d40f856b44030ef"
+  },
+  "parts-0-lines-beat-unit.mp3": {
+    "path": "parts.0.lines.beat.unit",
+    "text": "四分之二拍的一拍是四分音符，一小节两拍。",
+    "hash": "df8156d88a20125c"
+  },
+  "parts-0-lines-target-unit.mp3": {
+    "path": "parts.0.lines.target.unit",
+    "text": "八分之六拍的一拍是附点四分音符，也就是三个八分音符，一小节也是两拍。",
+    "hash": "23bf04211ec0816b"
+  },
+  "parts-0-lines-target-match.mp3": {
+    "path": "parts.0.lines.target.match",
+    "text": "改写的时候，原来的一拍对上新拍子的一拍，听起来就不会变。",
+    "hash": "f765dc68b4536655"
+  },
+  "parts-0-lines-cut-lines.mp3": {
+    "path": "parts.0.lines.cut.lines",
+    "text": "按拍切开：第一拍是三连音，三个音挤在一个四分音符里；第二拍是两个普通的八分音符。",
+    "hash": "28c157a2d4f95386"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "现在请你选：哪一个改写是对的？在它的框里打勾。",
+    "hash": "4981329f406670e5"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "对了，是第二个。",
+    "hash": "9a38a874d6b3df52"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "复拍子的一拍正好分成三份：三连音变成普通的三个八分音符，两个音要写成二连音。",
+    "hash": "89ccf0815df37c38"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "我们一起来看，是第二个。",
+    "hash": "426e3b4a412b781d"
+  }
+}

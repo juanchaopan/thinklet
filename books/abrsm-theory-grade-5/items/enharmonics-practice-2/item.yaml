@@ -1,0 +1,21 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 等音
+  prompt: 下面有三个写法，选出和这个音等音的那一个，在它的框里打勾。
+  prompt-gloss: Tick one box to show the correct enharmonic equivalent of this note.
+  parts:
+    # E𝄫 is two semitones below E, the white key D; C𝄪 is two semitones
+    # above C, also D. C♯ is one key lower and D♯ one key higher.
+    - tag: 等音
+      material: "X:1\nM:none\nL:1/1\nK:C\n__E |]"
+      options:
+        shape: list
+        options:
+          - { id: Cs, parts: [{ abc: "L:1/1\nK:C\n^C" }], name: 升 C }
+          - { id: Cx, parts: [{ abc: "L:1/1\nK:C\n^^C" }], name: 重升 C }
+          - { id: Ds, parts: [{ abc: "L:1/1\nK:C\n^D" }], name: 升 D }
+      answer: [Cx]

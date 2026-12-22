@@ -1,0 +1,177 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有两小段谱，括号里是用音符写出来的装饰音：(a) 在高音谱号、四分之三拍里，(b) 在低音谱号、四分之二拍里。",
+    "hash": "5542af512e0fa393"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "题目要我们说出括号里各是哪种装饰音。办法是先找到这组音绕着哪个音转，再画出它们怎么走，拿每种装饰音的样子去对。",
+    "hash": "07513dbcb4a19973"
+  },
+  "parts-0-items-0-lines-item-look.mp3": {
+    "path": "parts.0.items.0.lines.item.look",
+    "text": "第一个，颤音。",
+    "hash": "3750e05d66ffc19a"
+  },
+  "parts-0-items-0-lines-item-verdict.mp3": {
+    "path": "parts.0.items.0.lines.item.verdict",
+    "text": "颤音是本音和上面一个音来回很多次，从不往下走。这里往下走到了 B。不对。",
+    "hash": "5a2614c40df5407b"
+  },
+  "parts-0-items-1-lines-item-look.mp3": {
+    "path": "parts.0.items.1.lines.item.look",
+    "text": "第二个，回音。",
+    "hash": "910c7e64f9317a7f"
+  },
+  "parts-0-items-1-lines-item-verdict.mp3": {
+    "path": "parts.0.items.1.lines.item.verdict",
+    "text": "回音先到上面一个音，回到本音，再到下面一个音，又回到本音，和走向线一模一样。",
+    "hash": "ed25221672acba27"
+  },
+  "parts-0-items-2-lines-item-look.mp3": {
+    "path": "parts.0.items.2.lines.item.look",
+    "text": "第三个，上波音。",
+    "hash": "c54d83f545840735"
+  },
+  "parts-0-items-2-lines-item-verdict.mp3": {
+    "path": "parts.0.items.2.lines.item.verdict",
+    "text": "上波音也往上走，可它从本音出发，上去一次就回来，不往下走。不对。",
+    "hash": "0887c4fce0a5ebe0"
+  },
+  "parts-0-items-3-lines-item-look.mp3": {
+    "path": "parts.0.items.3.lines.item.look",
+    "text": "第四个，倚音。",
+    "hash": "62e970afbcf81211"
+  },
+  "parts-0-items-3-lines-item-verdict.mp3": {
+    "path": "parts.0.items.3.lines.item.verdict",
+    "text": "倚音先在旁边的音上停一半，再落到本音。这里四个音一样长。不对。",
+    "hash": "e26b1de7ce23f400"
+  },
+  "parts-0-lines-find-look.mp3": {
+    "path": "parts.0.lines.find.look",
+    "text": "先看 (a)。括号里有四个十六分音符：D、C、B、C。",
+    "hash": "cfab8e04419357c7"
+  },
+  "parts-0-lines-find-main.mp3": {
+    "path": "parts.0.lines.find.main",
+    "text": "这组音从 C 离开，又回到 C，是绕着 C 转的。被装饰的这个音叫本音，(a) 的本音是 C。",
+    "hash": "35ca84a3667c6513"
+  },
+  "parts-0-lines-trace-look.mp3": {
+    "path": "parts.0.lines.trace.look",
+    "text": "把这四个音一个一个放到走向图上：一个字母一行，音越长，条越长。",
+    "hash": "f1c594e26a3633e7"
+  },
+  "parts-0-lines-trace-card.mp3": {
+    "path": "parts.0.lines.trace.card",
+    "text": "看写出来的装饰音，要看三件事：往哪边走，走几次，多出来的音占多长。",
+    "hash": "aec013c6b688fb2b"
+  },
+  "parts-0-lines-trace-verdict.mp3": {
+    "path": "parts.0.lines.trace.verdict",
+    "text": "(a) 先往上一级到 D，回到本音，再往下一级到 B，又回到本音：上下都走，走一次，四个音一样长。",
+    "hash": "6ae9f292c1b21925"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "请你选：(a) 是哪种装饰音？",
+    "hash": "f4d4527acf06bf63"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "对了，(a) 是回音。",
+    "hash": "268d34cd40e3717b"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "再想一想：哪种装饰音先往上、再往下，绕着本音走一圈？",
+    "hash": "42d5700b1aef7f1a"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "我们一起来看，(a) 是回音。",
+    "hash": "829dba57762ff9ab"
+  },
+  "parts-1-items-0-lines-item-look.mp3": {
+    "path": "parts.1.items.0.lines.item.look",
+    "text": "第一个，上波音。",
+    "hash": "f8c3a321f937747b"
+  },
+  "parts-1-items-0-lines-item-verdict.mp3": {
+    "path": "parts.1.items.0.lines.item.verdict",
+    "text": "上波音的走法一样，可它是往上走。这里是往下走。不对。",
+    "hash": "8e3f2d2781bcccbd"
+  },
+  "parts-1-items-1-lines-item-look.mp3": {
+    "path": "parts.1.items.1.lines.item.look",
+    "text": "第二个，下波音。",
+    "hash": "5afa34888491b3f2"
+  },
+  "parts-1-items-1-lines-item-verdict.mp3": {
+    "path": "parts.1.items.1.lines.item.verdict",
+    "text": "下波音从本音往下一级，马上回来，正好对上。",
+    "hash": "d1088f5326db859e"
+  },
+  "parts-1-items-2-lines-item-look.mp3": {
+    "path": "parts.1.items.2.lines.item.look",
+    "text": "第三个，短倚音。",
+    "hash": "53758633829424a3"
+  },
+  "parts-1-items-2-lines-item-verdict.mp3": {
+    "path": "parts.1.items.2.lines.item.verdict",
+    "text": "短倚音也一闪而过，可它从旁边的音开始，直接落到本音。这里是从本音出发的。不对。",
+    "hash": "dcdc7f9938c22f3a"
+  },
+  "parts-1-items-3-lines-item-look.mp3": {
+    "path": "parts.1.items.3.lines.item.look",
+    "text": "第四个，颤音。",
+    "hash": "1c3b050a68232cf3"
+  },
+  "parts-1-items-3-lines-item-verdict.mp3": {
+    "path": "parts.1.items.3.lines.item.verdict",
+    "text": "颤音往上走，还来回很多次。这里只往下走了一次。不对。",
+    "hash": "f75554d16afa4376"
+  },
+  "parts-1-lines-find-look.mp3": {
+    "path": "parts.1.lines.find.look",
+    "text": "再看 (b)。括号里先是两个三十二分音符 D、C，再是一个附点八分音符 D。",
+    "hash": "a1b6a18147e82974"
+  },
+  "parts-1-lines-find-main.mp3": {
+    "path": "parts.1.lines.find.main",
+    "text": "开头是 D，结尾也是 D，所以 (b) 的本音是 D。",
+    "hash": "0bd33aa7c646cdf7"
+  },
+  "parts-1-lines-trace-look.mp3": {
+    "path": "parts.1.lines.trace.look",
+    "text": "把这三个音放到走向图上。",
+    "hash": "0ddb4d4e65d6688a"
+  },
+  "parts-1-lines-trace-verdict.mp3": {
+    "path": "parts.1.lines.trace.verdict",
+    "text": "从本音往下一级到 C，马上回到本音：只往下，走一次。前两个音一闪而过，D 占了几乎全部的时值。",
+    "hash": "6bb91fbcb3515802"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "请你选：(b) 是哪种装饰音？",
+    "hash": "e023d2ce7c5d3631"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "对了，(b) 是下波音。",
+    "hash": "ffeb2aee44b3afcb"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "再想一想：从本音往下走一次、很快回来，是哪种装饰音？",
+    "hash": "da05ae2310f5ff3e"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "我们一起来看，(b) 是下波音。",
+    "hash": "b4a15571df36fbc4"
+  }
+}

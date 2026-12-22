@@ -1,0 +1,42 @@
+workflow: answer-sheet
+theme: etude
+components:
+  material: score
+  answer: choice
+params:
+  title: 判断拍号
+  prompt: 下面每一小节都没有写拍号。给每一小节选出正确的拍号。
+  prompt-gloss: Tick the correct time signature for each of these bars.
+  parts:
+    # Two crotchet triplets and two crotchets: four crotchet beats, though
+    # the groups of three look like compound time.
+    - tag: (a)
+      material: "X:1\nM:none\nL:1/8\nK:D\n\"^(a)\"(3DFA d2 (3cBA F2 |]"
+      options:
+        shape: list
+        options:
+          - { id: '128', parts: [{ abc: "M:12/8\nK:C\nx" }], name: '12/8' }
+          - { id: '34', parts: [{ abc: "M:3/4\nK:C\nx" }], name: '3/4' }
+          - { id: 'C', parts: [{ abc: "M:C\nK:C\nx" }], name: 'C' }
+      answer: ['C']
+    # A duplet takes a dotted-crotchet beat: 3 + 3 + 2 + 2 quavers. Read as
+    # two quavers, the bar would come to nine.
+    - tag: (b)
+      material: "X:1\nM:none\nL:1/8\nK:C clef=bass\n\"^(b)\"(2C,E, G,3 F,2 E,2 |]"
+      options:
+        shape: list
+        options:
+          - { id: '98', parts: [{ abc: "M:9/8\nK:C clef=bass\nx" }], name: '9/8' }
+          - { id: '108', parts: [{ abc: "M:10/8\nK:C clef=bass\nx" }], name: '10/8' }
+          - { id: '74', parts: [{ abc: "M:7/4\nK:C clef=bass\nx" }], name: '7/4' }
+      answer: ['108']
+    # Each crotchet triplet takes a minim: four minim beats.
+    - tag: (c)
+      material: "X:1\nM:none\nL:1/4\nK:C clef=bass\n\"^(c)\"(3G,,B,,D, G,2 (3F,D,B,, C,2 |]"
+      options:
+        shape: list
+        options:
+          - { id: '64', parts: [{ abc: "M:6/4\nK:C clef=bass\nx" }], name: '6/4' }
+          - { id: '94', parts: [{ abc: "M:9/4\nK:C clef=bass\nx" }], name: '9/4' }
+          - { id: '42', parts: [{ abc: "M:4/2\nK:C clef=bass\nx" }], name: '4/2' }
+      answer: ['42']
