@@ -181,6 +181,21 @@ export class ComponentRegistry implements LessonComponentRegistry {
     return this.manifests.get(name)?.needs ?? [];
   }
 
+  expandNames(names: readonly string[]): string[] {
+    const all = new Set([...this.manifests.keys(), ...this.names(), ...names]);
+    const index = Object.fromEntries(
+      [...all].map((name) => [
+        name,
+        {
+          category: this.categoryOf(name) ?? '',
+          implements: this.get(name)?.interfaces ?? [],
+          needs: this.needsOf(name),
+        },
+      ]),
+    );
+    return withNeeds(index, names);
+  }
+
   categoryOf(name: string): string | null {
     return this.manifests.get(name)?.category ?? null;
   }

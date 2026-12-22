@@ -1,4 +1,3 @@
-import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -28,12 +27,7 @@ import {
   type PreparationTask,
   type ProcessEvent,
 } from '../engine';
-import {
-  exitFullscreenSafely,
-  itemFileAddress,
-  requestFullscreenSafely,
-  type LoadedLessonItem,
-} from './lesson-book';
+import { exitFullscreenSafely, itemFileAddress, type LoadedLessonItem } from './lesson-book';
 
 /** Callback provided by a feature page to fetch one item's payload and metadata. */
 export type LessonItemLoader = (
@@ -75,9 +69,8 @@ function resourceKey(scope: string, name: string, version: string): string {
  * Display and runtime host only: receives item data via the `loadItem`
  * callback and emits player events, never calling HTTP APIs itself.
  * Coordinates `LoadingScreen`, `ItemPreparations` (including quiet background
- * preloading of the next item 1.5 s after opening), fullscreen entry on the
- * initial 开始 tap, smooth item switching via `LoadingScreen.cover()` without
- * a second 开始 click, and stage teardown. Keeps no CSS transforms on any
+ * preloading of the next item 1.5 s after opening), unified loading via
+ * `LoadingScreen.cover()`, and stage teardown. Keeps no CSS transforms on any
  * ancestor of the stage so fixed overlays (`part-card`, `question-menu`,
  * `question-title` panel) anchor to the viewport.
  */
@@ -148,7 +141,6 @@ export class LessonPlayer {
 
   protected readonly stageProblem = signal<string | null>(null);
 
-  private readonly document = inject(DOCUMENT);
   private readonly stageRef = viewChild.required<ElementRef<HTMLDivElement>>('stage');
   private readonly loadingHostRef = viewChild.required<ElementRef<HTMLDivElement>>('loadingHost');
 
@@ -160,13 +152,12 @@ export class LessonPlayer {
   private unsubscribe: (() => void) | null = null;
   private activeScope: string | null = null;
   private activeItemName: string | null = null;
-  private started = false;
   private generation = 0;
   private destroyed = false;
 
   constructor() {
-    this.resourcePreparations = new ItemPreparations((key, progress) =>
-      this.prepareResource(key, progress),
+    this.resourcePreparations = new ItemPreparations((key, progress, signal) =>
+      this.prepareResource(key, progress, signal),
     );
 
     effect(() => {
@@ -236,21 +227,11 @@ export class LessonPlayer {
     const task: PreparationTask = async (progress) => {
       result.loaded = await this.prepareActive(run, target.scope, target.name, progress);
     };
-    if (!this.started) {
-      await screen.open([task], () => {
-        if (this.destroyed || run !== this.generation || result.loaded === null) {
-          return;
-        }
-        this.started = true;
-        requestFullscreenSafely(this.document.documentElement);
-        this.mount(run, result.loaded, target);
-      });
+    const ready = await screen.cover(task);
+    if (!ready || this.destroyed || run !== this.generation || result.loaded === null) {
       return;
     }
-    await screen.cover(task);
-    if (!this.destroyed && run === this.generation && result.loaded !== null) {
-      this.mount(run, result.loaded, target);
-    }
+    this.mount(run, result.loaded, target);
   }
 
   /** Fetches the active item and prepares its components and recordings under the loading screen. */
@@ -281,8 +262,12 @@ export class LessonPlayer {
     return loaded;
   }
 
-  /** Loads and preloads an item's components and process resources (recordings) once per scoped version. */
-  private async prepareResource(key: string, progress: LessonProgress): Promise<void> {
+  /** Loads an item's components and runs opening preparation once per scoped version. */
+  private async prepareResource(
+    key: string,
+    progress: LessonProgress,
+    signal: AbortSignal,
+  ): Promise<void> {
     const [keyScope = '', name = ''] = key.split('\0');
     let loaded = this.handoff.get(key) ?? null;
     if (loaded === null) {
@@ -290,7 +275,7 @@ export class LessonPlayer {
         return;
       }
       loaded = await this.loadItem()(name, { ahead: true });
-      if (loaded === null) {
+      if (loaded === null || signal.aborted) {
         return;
       }
     }
@@ -298,11 +283,13 @@ export class LessonPlayer {
     const names = itemComponents(loaded.payload.workflow, loaded.payload.item);
     const registry = this.registry();
     await registry.load(names, this.componentsBase());
-    await registry.preload(names, shareProgress(progress, 0.1, 0.55));
-    progress(0.55, '准备题目要用的录音');
+    if (signal.aborted) {
+      return;
+    }
+    progress(0.25, '准备题目资源');
     const probe = this.makeProcess(loaded, this.viewer(), undefined);
     try {
-      await probe.prepare(shareProgress(progress, 0.55, 1));
+      await probe.prepareInitial(shareProgress(progress, 0.25, 1), signal);
     } finally {
       probe.destroy();
     }

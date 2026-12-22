@@ -10,8 +10,14 @@ import { PracticeProcess, type PracticeOptions } from './practice';
 
 export { LectureProcess } from './lecture';
 export { itemComponents, lessonProblems } from './lesson-check';
-export { AHEAD_AFTER_MS, COVER_AFTER_MS, ItemPreparations, LoadingScreen } from './loading';
-export type { PreparationTask } from './loading';
+export {
+  AHEAD_AFTER_MS,
+  COVER_AFTER_MS,
+  ItemPreparations,
+  LoadingScreen,
+  SceneWaitOverlay,
+} from './loading';
+export type { PreparationTask, SceneWaitMode, SceneWaitStatus } from './loading';
 export { PracticeProcess } from './practice';
 export type { PartOutcome, PracticeOptions } from './practice';
 export { LessonProcess } from './process';

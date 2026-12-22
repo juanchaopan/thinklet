@@ -148,6 +148,14 @@ export class PracticeProcess extends LessonProcess {
     super.destroy();
   }
 
+  protected override startSceneIndex(): number {
+    if (this.scenes.length === 0) return 0;
+    if (this.openAt !== null) return Math.max(0, this.firstOf(this.openAt));
+    if (this.role === 'parent') return 0;
+    const first = this.scenes.findIndex((scene) => this.results.get(scene.segment) !== 'right');
+    return first >= 0 ? first : 0;
+  }
+
   protected begin(): void {
     const start = this.openAt;
     if (this.role === 'parent') {
@@ -560,7 +568,8 @@ export class PracticeProcess extends LessonProcess {
     this.stopScene();
     if (this.shown === 'parts') this.showCard(null);
     this.showPage(index, how);
-    this.runSteps(scene.scene.steps, scene, run)
+    this.ensureScene(index, run)
+      .then(() => this.runSteps(scene.scene.steps, scene, run))
       .then(() => {
         this.pageReady(index);
       })

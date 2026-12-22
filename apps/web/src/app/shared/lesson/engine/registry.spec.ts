@@ -214,6 +214,7 @@ describe('ComponentRegistry.load', () => {
     expect(registry.categoryOf('nothing')).toBeNull();
     expect(registry.needsOf('picker')).toEqual(['board', 'beep']);
     expect(registry.needsOf('nothing')).toEqual([]);
+    expect(registry.expandNames(['picker'])).toEqual(['beep', 'board', 'picker']);
     expect(registry.get('picker')).toEqual({ interfaces: ['answer'] });
     expect(registry.get('nothing')).toBeNull();
     expect(registry.names().sort()).toEqual(['beep', 'board', 'picker']);

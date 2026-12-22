@@ -33,7 +33,7 @@ import {
   type LessonRole,
   type ProcessOptions,
 } from './lesson-check';
-import { runSharing, type PreparationTask } from './loading';
+import { runSharing, SceneWaitOverlay, type PreparationTask } from './loading';
 import { MOVE_MS, stillMotion, type Rect } from './motion';
 import { lessonComponents } from './registry';
 import { applyTheme } from './theme';
@@ -103,6 +103,7 @@ export class Run {
   private stopped = false;
   private stop: (error: Error) => void = () => undefined;
   private readonly halted: Promise<never>;
+  private readonly controller = new AbortController();
 
   constructor(readonly hurry: boolean) {
     this.halted = new Promise<never>((_, reject) => {
@@ -116,8 +117,15 @@ export class Run {
     return this.stopped;
   }
 
+  /** Signal that aborts as soon as this run is interrupted. */
+  get signal(): AbortSignal {
+    return this.controller.signal;
+  }
+
   abort(): void {
+    if (this.stopped) return;
     this.stopped = true;
+    this.controller.abort();
     this.stop(new Interrupted());
   }
 
@@ -170,6 +178,24 @@ function isRect(value: unknown): value is Rect {
   );
 }
 
+/** Whether a component participates in the tiered preparation contract rather than legacy preload/prepare. */
+function isTiered(definition: LessonComponentDefinition): boolean {
+  return (
+    definition.prepareInitial !== undefined ||
+    definition.prepareBackground !== undefined ||
+    definition.prepareScene !== undefined
+  );
+}
+
+/** A component participating in tiered preparation, with its resolved input and matching placeholders. */
+interface TieredParticipant {
+  readonly component: string;
+  readonly definition: LessonComponentDefinition;
+  readonly input: unknown;
+  /** Placeholders bound to this entry, or null for transitive `needs` components (sees all controls). */
+  readonly controls: readonly string[] | null;
+}
+
 /** The course of an item on a stage; a lecture and a practice each go through the scenes their own way. */
 export abstract class LessonProcess {
   /** What keeps the item off the stage; it starts only when there is nothing. */
@@ -190,6 +216,8 @@ export abstract class LessonProcess {
   protected destroyed = false;
   private run: Run | null = null;
   private layout: StageLayout | null = null;
+  private sceneWait: SceneWaitOverlay | null = null;
+  private backgroundAbort: AbortController | null = null;
   private book: readonly BookUnitContext[];
   private readonly keys = new Map<string, string>();
   private readonly origins = new Map<string, number>();
@@ -219,12 +247,26 @@ export abstract class LessonProcess {
   }
 
   /**
-   * Lets each component with `prepare` download what the inputs it will
-   * be given name, each set of inputs once; progress adds them up.
+   * Runs the blocking opening preparation for this item: `prepareInitial` for
+   * tiered components (both controls and transitive `needs` components) and
+   * legacy `preload` / `prepare` for components that do not implement tiered hooks.
    */
-  async prepare(progress: LessonProgress = () => undefined): Promise<void> {
+  async prepareInitial(
+    progress: LessonProgress = () => undefined,
+    signal?: AbortSignal,
+  ): Promise<void> {
     if (this.problems.length > 0) return;
-    const tasks = this.preparations();
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    const effectiveSignal = signal ?? new AbortController().signal;
+    const startScene = this.startSceneIndex();
+    const tasks: PreparationTask[] = [];
+    for (const participant of this.tieredParticipants(startScene)) {
+      const hook = participant.definition.prepareInitial;
+      if (!hook) continue;
+      const context = this.prepareContext(startScene, participant.controls, effectiveSignal);
+      tasks.push((report) => hook(participant.input, report, context));
+    }
+    tasks.push(...this.legacyInitialTasks());
     if (tasks.length === 0) {
       progress(1, '');
       return;
@@ -232,14 +274,45 @@ export abstract class LessonProcess {
     await runSharing(tasks, progress);
   }
 
-  /** Lays the stage out in the item's theme and begins the course. */
+  /** Backward-compatible alias for `prepareInitial`. */
+  prepare(progress: LessonProgress = () => undefined, signal?: AbortSignal): Promise<void> {
+    return this.prepareInitial(progress, signal);
+  }
+
+  /**
+   * Starts non-blocking background preparation for all participating components
+   * (controls and transitive `needs`) that implement `prepareBackground`.
+   * Background rejections are swallowed so active playback is never interrupted.
+   */
+  startBackground(): void {
+    if (this.destroyed || this.problems.length > 0 || this.backgroundAbort !== null) return;
+    const controller = new AbortController();
+    this.backgroundAbort = controller;
+    const startScene = this.startSceneIndex();
+    for (const participant of this.tieredParticipants(startScene)) {
+      const hook = participant.definition.prepareBackground;
+      if (!hook) continue;
+      const context = this.prepareContext(startScene, participant.controls, controller.signal);
+      try {
+        void Promise.resolve(hook(participant.input, () => undefined, context)).catch(
+          () => undefined,
+        );
+      } catch {
+        // Background prefetch errors must never interrupt the active stage.
+      }
+    }
+  }
+
+  /** Lays the stage out in the item's theme, begins the course, and kicks off background preparation. */
   start(stage: HTMLElement): void {
     if (this.problems.length > 0) throw new Error(`这道题打不开：${this.problems.join('；')}`);
     if (this.layout) return;
     applyTheme(stage, this.options.theme);
     this.layout = new StageLayout(stage, this.layoutOptions());
     for (const name of Object.keys(this.workflow.controls)) this.layout.addSlot(name);
+    this.sceneWait = new SceneWaitOverlay(this.kind, stage);
     this.begin();
+    this.startBackground();
   }
 
   /** The book again with the page's progress now: each control that shows it is drawn again, showing what it showed. */
@@ -252,15 +325,56 @@ export abstract class LessonProcess {
     this.redrawChanged();
   }
 
-  /** Stops everything and takes the stage away. */
+  /** Stops everything, aborts background and scene-wait work, and takes the stage away. */
   destroy(): void {
     this.destroyed = true;
+    this.backgroundAbort?.abort();
+    this.backgroundAbort = null;
     this.run?.abort();
+    this.sceneWait?.destroy();
+    this.sceneWait = null;
     for (const drawn of this.drawn.values()) drawn.instance.stop();
     this.drawn.clear();
     this.layout?.destroy();
     this.layout?.frame.remove();
     this.listeners.clear();
+  }
+
+  /** Index of the scene this course opens on; subclasses override when starting mid-sequence. */
+  protected startSceneIndex(): number {
+    return 0;
+  }
+
+  /**
+   * Waits for every active control (and its transitive `needs`) in `index` that
+   * implements `prepareScene`. Fast-paths immediately when none implement it;
+   * shows the mid-scene wait pill if waiting exceeds COVER_AFTER_MS and retries
+   * on click if loading fails. Throws `Interrupted` if `run` aborts.
+   */
+  protected async ensureScene(index: number, run: Run): Promise<void> {
+    if (run.aborted || this.destroyed) throw new Interrupted();
+    const scene = this.sceneAt(index);
+    if (scene === undefined) return;
+    const participants = this.sceneParticipants(scene);
+    if (participants.length === 0) return;
+    const work = async (signal: AbortSignal): Promise<void> => {
+      const tasks: PreparationTask[] = [];
+      for (const participant of participants) {
+        const hook = participant.definition.prepareScene;
+        if (!hook) continue;
+        const plan = this.scenePlan(scene, participant.controls);
+        const context = this.prepareContext(scene.index, participant.controls, signal);
+        tasks.push((report) => hook(participant.input, plan, report, context));
+      }
+      await runSharing(tasks, () => undefined);
+    };
+    if (this.sceneWait) {
+      const ready = await this.sceneWait.waitFor(work, run.signal);
+      if (!ready) throw new Interrupted();
+      await run.guard(undefined);
+      return;
+    }
+    await run.guard(work(run.signal));
   }
 
   /** Begins the course once the stage is laid out. */
@@ -654,21 +768,245 @@ export abstract class LessonProcess {
     return isRect(rect) ? rect : null;
   }
 
-  private preparations(): PreparationTask[] {
+  /** Collects resolved `do` calls from steps recursively, honoring `when` conditions. */
+  private collectCalls(
+    steps: readonly Step[] | undefined,
+    scope: Scope,
+    filterControls: ReadonlySet<string> | null,
+    out: LessonStepCall[],
+  ): void {
+    for (const step of steps ?? []) {
+      if (!holds(step.when, scope)) continue;
+      if ('together' in step) {
+        this.collectCalls(step.together, scope, filterControls, out);
+      } else if ('await' in step) {
+        this.collectAwaitCalls(step.await, scope, filterControls, out);
+      } else if ('do' in step) {
+        this.recordDoCall(step.do, scope, filterControls, out);
+      }
+    }
+  }
+
+  private collectAwaitCalls(
+    turn: AwaitStep['await'],
+    scope: Scope,
+    filterControls: ReadonlySet<string> | null,
+    out: LessonStepCall[],
+  ): void {
+    this.collectCalls(turn.right, scope, filterControls, out);
+    for (const wrong of turn.wrong ?? []) {
+      this.collectCalls(wrong.steps, scope, filterControls, out);
+    }
+  }
+
+  private recordDoCall(
+    step: DoStep['do'],
+    scope: Scope,
+    filterControls: ReadonlySet<string> | null,
+    out: LessonStepCall[],
+  ): void {
+    const target = this.nameOf(step.control, scope);
+    if (target === null) return;
+    if (filterControls !== null && !filterControls.has(target)) return;
+    const given = givenOf(step, scope);
+    if (given === null) return;
+    out.push({ call: step.call, value: given.value, ref: given.path });
+  }
+
+  /** Generic call plan for one scene, scoped to `controls` (or all controls when `null`). */
+  private scenePlan(scene: ExpandedScene, controls: readonly string[] | null): LessonScenePlan {
+    const filter = controls === null ? null : new Set(controls);
+    const calls: LessonStepCall[] = [];
+    this.collectCalls(scene.start, scene.scope, filter, calls);
+    this.collectCalls(scene.scene.steps, scene.scope, filter, calls);
+    this.collectCalls(scene.scene.leave, scene.scope, filter, calls);
+    return { index: scene.index, calls };
+  }
+
+  /** Scenes ordered starting from `startScene` and wrapping around so upcoming playback comes first. */
+  private orderedScenes(startScene: number): ExpandedScene[] {
+    if (this.scenes.length === 0) return [];
+    const start = Math.max(0, Math.min(startScene, this.scenes.length - 1));
+    return [...this.scenes.slice(start), ...this.scenes.slice(0, start)];
+  }
+
+  /** Builds the generic tiered preparation context for a participant. */
+  private prepareContext(
+    startScene: number,
+    controls: readonly string[] | null,
+    signal: AbortSignal,
+  ): LessonPrepareContext {
+    const clampedStart =
+      this.scenes.length === 0 ? 0 : Math.max(0, Math.min(startScene, this.scenes.length - 1));
+    const ordered = this.orderedScenes(clampedStart);
+    return {
+      mode: this.kind,
+      role: this.role,
+      startScene: clampedStart,
+      scenes: ordered.map((scene) => this.scenePlan(scene, controls)),
+      signal,
+    };
+  }
+
+  /**
+   * Collects tiered participants in dependency order by resolving each control
+   * placeholder with `resolveControl`, deduplicating by `(component, input)`,
+   * and appending transitive `needs` components with `input: undefined`.
+   */
+  private collectParticipants(
+    resolveControl: (name: string) => { value: unknown; absent: boolean } | null,
+    includeControl: (definition: LessonComponentDefinition) => boolean,
+    includeNeed: (definition: LessonComponentDefinition) => boolean,
+  ): TieredParticipant[] {
+    const controlComponents = new Set<string>();
+    const byKey = new Map<string, TieredParticipant & { controls: string[] }>();
+    const entriesByComponent = new Map<string, TieredParticipant[]>();
+
+    for (const name of Object.keys(this.workflow.controls)) {
+      const component = componentOf(this.workflow, this.item, name);
+      const resolved = component === undefined ? null : resolveControl(name);
+      if (component === undefined || resolved === null || resolved.absent) continue;
+      controlComponents.add(component);
+      const definition = this.registry.get(component);
+      if (!definition || !includeControl(definition)) continue;
+      this.addGroupedControl(byKey, entriesByComponent, {
+        component,
+        definition,
+        input: resolved.value,
+        control: name,
+      });
+    }
+
+    return this.orderParticipants(controlComponents, entriesByComponent, includeNeed);
+  }
+
+  private addGroupedControl(
+    byKey: Map<string, TieredParticipant & { controls: string[] }>,
+    entriesByComponent: Map<string, TieredParticipant[]>,
+    item: {
+      component: string;
+      definition: LessonComponentDefinition;
+      input: unknown;
+      control: string;
+    },
+  ): void {
+    const key = `${item.component}|${JSON.stringify(item.input)}`;
+    const existing = byKey.get(key);
+    if (existing) {
+      existing.controls.push(item.control);
+      return;
+    }
+    const entry = {
+      component: item.component,
+      definition: item.definition,
+      input: item.input,
+      controls: [item.control],
+    };
+    byKey.set(key, entry);
+    const list = entriesByComponent.get(item.component) ?? [];
+    list.push(entry);
+    entriesByComponent.set(item.component, list);
+  }
+
+  private orderParticipants(
+    controlComponents: ReadonlySet<string>,
+    entriesByComponent: ReadonlyMap<string, readonly TieredParticipant[]>,
+    includeNeed: (definition: LessonComponentDefinition) => boolean,
+  ): TieredParticipant[] {
+    const result: TieredParticipant[] = [];
+    for (const component of this.registry.expandNames([...controlComponents])) {
+      if (controlComponents.has(component)) {
+        result.push(...(entriesByComponent.get(component) ?? []));
+        continue;
+      }
+      const definition = this.registry.get(component);
+      if (definition && includeNeed(definition)) {
+        result.push({ component, definition, input: undefined, controls: null });
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Collects all tiered participants for opening and background preparation in
+   * dependency order: workflow controls (using their input at `startScene` or
+   * first present scene, deduplicated by component+input) plus transitive `needs`
+   * components (with `input: undefined` and `controls: null`).
+   */
+  private tieredParticipants(startScene: number): TieredParticipant[] {
+    const ordered = this.orderedScenes(startScene);
+    return this.collectParticipants(
+      (name) => {
+        for (const scene of ordered) {
+          const inputs = this.inputsOf(name, scene.scope);
+          if (!inputs.absent) return inputs;
+        }
+        return null;
+      },
+      isTiered,
+      isTiered,
+    );
+  }
+
+  /**
+   * Collects all active participants in `scene` (active controls and their
+   * transitive `needs`) that implement `prepareScene`, in dependency order.
+   */
+  private sceneParticipants(scene: ExpandedScene): TieredParticipant[] {
+    const hasSceneHook = (definition: LessonComponentDefinition) =>
+      definition.prepareScene !== undefined;
+    return this.collectParticipants(
+      (name) => this.inputsOf(name, scene.scope),
+      hasSceneHook,
+      hasSceneHook,
+    );
+  }
+
+  /** Legacy opening tasks (`preload` / `prepare`) for components without any tiered hooks. */
+  private legacyInitialTasks(): PreparationTask[] {
+    return [...this.legacyPreloadTasks(), ...this.legacyPrepareTasks()];
+  }
+
+  private legacyPreloadTasks(): PreparationTask[] {
+    const controlNames = Object.keys(this.workflow.controls).flatMap(
+      (name) => componentOf(this.workflow, this.item, name) ?? [],
+    );
+    const tasks: PreparationTask[] = [];
+    for (const component of this.registry.expandNames(controlNames)) {
+      const definition = this.registry.get(component);
+      if (!definition || isTiered(definition) || !definition.preload) continue;
+      const preload = definition.preload;
+      tasks.push((progress) => preload(progress));
+    }
+    return tasks;
+  }
+
+  private legacyPrepareTasks(): PreparationTask[] {
     const seen = new Set<string>();
     const tasks: PreparationTask[] = [];
     for (const scene of this.scenes) {
       for (const name of Object.keys(this.workflow.controls)) {
-        const component = componentOf(this.workflow, this.item, name) ?? '';
-        const prepare = this.registry.get(component)?.prepare;
-        const inputs = this.inputsOf(name, scene.scope);
-        const key = `${component}|${JSON.stringify(inputs.value)}`;
-        if (!prepare || inputs.absent || seen.has(key)) continue;
-        seen.add(key);
-        tasks.push((progress) => prepare(inputs.value, progress));
+        const task = this.legacyControlPrepareTask(name, scene, seen);
+        if (task) tasks.push(task);
       }
     }
     return tasks;
+  }
+
+  private legacyControlPrepareTask(
+    name: string,
+    scene: ExpandedScene,
+    seen: Set<string>,
+  ): PreparationTask | null {
+    const component = componentOf(this.workflow, this.item, name) ?? '';
+    const definition = this.registry.get(component);
+    if (!definition || isTiered(definition) || !definition.prepare) return null;
+    const inputs = this.inputsOf(name, scene.scope);
+    const key = `${component}|${JSON.stringify(inputs.value)}`;
+    if (inputs.absent || seen.has(key)) return null;
+    seen.add(key);
+    const prepare = definition.prepare;
+    return (progress) => prepare(inputs.value, progress);
   }
 
   private layoutOptions(): StageLayoutOptions {

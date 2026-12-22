@@ -320,3 +320,91 @@ describe('the check before a lecture opens', () => {
     }).toThrow(/这道题打不开/);
   });
 });
+
+describe('mid-scene on-demand preparation', () => {
+  async function openWithSceneWait(
+    prepareScene: NonNullable<LessonComponentDefinition['prepareScene']>,
+  ): Promise<Lecture> {
+    const bench = new TestBench();
+    bench.instant = true;
+    bench.registry.register('test-board', { ...bench.registry.get('test-board'), prepareScene });
+    const lecture = openLecture({}, bench);
+    await vi.waitFor(() => {
+      expect(forwardOf(lecture).ready).toBe(true);
+    });
+    return lecture;
+  }
+
+  it('shows 正在加载这一幕… when a jumped scene waits > 350ms, then hides and plays once ready', async () => {
+    let releaseScene1: (() => void) | undefined;
+    const lecture = await openWithSceneWait((_input, scene) =>
+      scene.index === 1
+        ? new Promise<void>((resolve) => {
+            releaseScene1 = resolve;
+          })
+        : Promise.resolve(),
+    );
+
+    lecture.press('test-parts', 'parts.pick', { index: 1 });
+    expect(partsOf(lecture).current).toBe(1);
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('.pl-scene-pill')?.textContent).toContain('正在加载这一幕…');
+    });
+    expect(marksOf(lecture)).toEqual(['title']);
+
+    releaseScene1?.();
+    await vi.waitFor(() => {
+      expect(marksOf(lecture)).toEqual(['title', '甲']);
+    });
+    expect(document.querySelector('.pl-scene-pill')).toBeNull();
+  });
+
+  it('shows 没加载出来，点此重试 when prepareScene fails, and recovers on retry click', async () => {
+    let attempts = 0;
+    const lecture = await openWithSceneWait((_input, scene) => {
+      if (scene.index !== 1) return Promise.resolve();
+      attempts += 1;
+      return attempts === 1 ? Promise.reject(new Error('offline')) : Promise.resolve();
+    });
+
+    lecture.press('test-parts', 'parts.pick', { index: 1 });
+    const retryButton = await vi.waitFor(() => {
+      const button = document.querySelector<HTMLButtonElement>('button.pl-scene-failed');
+      expect(button?.textContent).toContain('没加载出来，点此重试');
+      return button;
+    });
+
+    retryButton?.click();
+    await vi.waitFor(() => {
+      expect(marksOf(lecture)).toEqual(['title', '甲']);
+    });
+    expect(attempts).toBe(2);
+    expect(document.querySelector('.pl-scene-pill')).toBeNull();
+    expect(lecture.events).toEqual([]);
+  });
+
+  it('aborts an in-flight prepareScene cleanly when switching to another scene mid-wait', async () => {
+    let scene1Signal: AbortSignal | undefined;
+    const lecture = await openWithSceneWait((_input, scene, _progress, context) => {
+      if (scene.index !== 1) return Promise.resolve();
+      scene1Signal = context.signal;
+      return new Promise<void>(() => undefined);
+    });
+
+    lecture.press('test-parts', 'parts.pick', { index: 1 });
+    await vi.waitFor(() => {
+      expect(document.querySelector('.pl-scene-pill')?.textContent).toContain('正在加载这一幕…');
+    });
+    expect(scene1Signal?.aborted).toBe(false);
+
+    // Navigation controls stay responsive; going back cancels scene 1's wait cleanly.
+    lecture.press('test-back', 'back.press');
+    expect(scene1Signal?.aborted).toBe(true);
+    expect(partsOf(lecture).current).toBe(0);
+    await vi.waitFor(() => {
+      expect(document.querySelector('.pl-scene-pill')).toBeNull();
+    });
+    expect(lecture.events).toEqual([]);
+  });
+});

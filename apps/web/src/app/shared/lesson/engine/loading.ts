@@ -1,26 +1,31 @@
-// The loading screen and the preparing of items. Only the item opened is
-// prepared, never the whole book. Before the first item starts the screen
-// covers the page, runs what that item needs (its files, its components
-// and what they preload, its recordings), then loads the fonts, shows how
-// far it is, and ends with 开始. That tap is the gesture that lets phones
-// play sound and go full screen, so the start runs inside it. A later item
-// is prepared under cover(): the same screen comes back over the stage
-// only when the preparing takes longer than a moment, and goes by itself
-// with no 开始. A failure offers 再试一次 and waits for a try that succeeds.
+// The loading curtain, mid-scene wait pill, and item preparation scheduler.
+// Only the item opened is prepared, never the whole book. Both the first
+// opening and switching to another item use the same unified curtain rule:
+// if preparation (plus page fonts) finishes within COVER_AFTER_MS (350 ms)
+// the curtain never appears; if it takes longer the curtain fades in with
+// progress and hides automatically when ready; on failure the curtain shows
+// immediately with 再试一次 and waits for a retry that succeeds.
 //
-// The fonts come last because the components' stylesheets, which declare
-// their fonts, go on the page while the item is prepared. A browser fetches
-// a declared font only when text first uses it, so a component built on
-// 开始 would measure its text in a fallback font; every declared face that
-// covers basic Latin (or names no range) is loaded before the item opens.
+// While playing, moving to a scene or page whose on-demand resources are
+// not yet ready shows a lightweight dark glass pill below the top bar after
+// COVER_AFTER_MS, keeping top bar navigation clickable; on failure the pill
+// becomes a retry button immediately.
 //
-// The screen shows before any item's theme is known, so it uses the theme's
-// constants where the page has set them and its own values otherwise.
+// Fonts are loaded after preparation because component stylesheets (which
+// declare their @font-face rules) are attached while the item is prepared;
+// every declared face covering basic Latin (or naming no range) is loaded
+// before the item starts so components do not measure text in fallback faces.
 
 /** Something to prepare: it reports how far it is and settles when done. */
 export type PreparationTask = (progress: LessonProgress) => Promise<void>;
 
-/** A later item's screen comes only when its preparing takes longer than this. */
+/** Which player wording the mid-scene wait pill uses. */
+export type SceneWaitMode = 'lecture' | 'practice';
+
+/** Visual state of the mid-scene wait pill. */
+export type SceneWaitStatus = 'hidden' | 'loading' | 'failed';
+
+/** Preparation longer than this shows the loading curtain or wait pill. */
 export const COVER_AFTER_MS = 350;
 /** How long after an item opens the next one is prepared quietly. */
 export const AHEAD_AFTER_MS = 1500;
@@ -31,7 +36,7 @@ const CSS = [
   '.pl-curtain{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;',
   'background:radial-gradient(70% 60% at 18% 8%,color-mix(in srgb,var(--th-frame-glow-a,#ffc496) 60%,transparent),transparent 70%),radial-gradient(60% 55% at 88% 12%,color-mix(in srgb,var(--th-frame-glow-b,#c4b0ff) 50%,transparent),transparent 70%),radial-gradient(90% 70% at 50% 110%,color-mix(in srgb,var(--th-frame-glow-c,#ffe2be) 75%,transparent),transparent 70%),var(--th-frame,#f6efe4);',
   'transition:opacity .5s,visibility .5s;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;color:var(--th-caption,#2a2118)}',
-  '.pl-curtain.pl-gone{opacity:0;visibility:hidden}',
+  '.pl-curtain.pl-gone{opacity:0;visibility:hidden;pointer-events:none}',
   '.pl-box{width:min(100%,360px);display:grid;gap:16px;justify-items:center;text-align:center}',
   '.pl-title{font-size:22px;font-weight:800;margin:0}',
   '.pl-bar{width:100%;height:10px;border-radius:5px;background:color-mix(in srgb,var(--th-shade,#46301a) 12%,transparent);overflow:hidden;box-shadow:inset 0 1px 2px color-mix(in srgb,var(--th-shade,#46301a) 20%,transparent)}',
@@ -39,18 +44,32 @@ const CSS = [
   '.pl-fill.pl-unknown{width:35%;animation:pl-slide 1.1s ease-in-out infinite alternate}',
   '@keyframes pl-slide{from{transform:translateX(-10%)}to{transform:translateX(200%)}}',
   '.pl-note{font-size:14px;color:var(--th-ink-soft,#6b5238);min-height:1.6em;margin:0}',
-  '.pl-start{font:inherit;font-size:18px;font-weight:800;min-width:160px;min-height:56px;padding:0 28px;border:0;border-radius:999px;cursor:pointer;color:var(--th-light,#fff);',
+  '.pl-retry{font:inherit;font-size:18px;font-weight:800;min-width:160px;min-height:56px;padding:0 28px;border:0;border-radius:999px;cursor:pointer;color:var(--th-light,#fff);',
   'background:radial-gradient(circle at 35% 30%,var(--th-glass-accent,#a98bff),var(--th-accent,#7b4dff));box-shadow:0 12px 26px -10px var(--th-accent,#7b4dff),0 0 0 4px color-mix(in srgb,var(--th-frame-glow-c,#ffe2be) 50%,transparent);animation:pl-pop .45s cubic-bezier(.2,1.6,.4,1) both}',
-  '.pl-start:active{transform:scale(.96)}',
-  '.pl-start:focus{outline:none}.pl-start:focus-visible{outline:3px solid var(--th-accent,#7b4dff);outline-offset:4px}',
+  '.pl-retry:active{transform:scale(.96)}',
+  '.pl-retry:focus{outline:none}.pl-retry:focus-visible{outline:3px solid var(--th-accent,#7b4dff);outline-offset:4px}',
   '@keyframes pl-pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}',
-  '@media (prefers-reduced-motion:reduce){.pl-curtain,.pl-fill,.pl-start{transition-duration:.01ms;animation-duration:.01ms}.pl-fill.pl-unknown{animation:none}}',
+  '.pl-scene-pill-wrap{position:fixed;top:76px;left:0;right:0;z-index:800;display:flex;justify-content:center;padding:0 16px;pointer-events:none;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;transition:opacity .2s,visibility .2s}',
+  '.pl-scene-pill-wrap.pl-gone{opacity:0;visibility:hidden}',
+  '@media (max-width:600px){.pl-scene-pill-wrap{top:126px}}',
+  '.pl-scene-pill{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:8px 18px;border-radius:999px;border:0;font:inherit;font-size:14px;font-weight:700;color:var(--th-glass-ink,#fbf8f3);background:var(--th-glass,rgba(24,18,44,.86));',
+  'box-shadow:0 14px 32px -12px color-mix(in srgb,var(--th-glass,rgba(24,18,44,.86)) 88%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--th-light,#fff) 14%,transparent)}',
+  '.pl-scene-spinner{width:16px;height:16px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--th-glass-accent,#a98bff) 28%,transparent);border-top-color:var(--th-glass-accent,#a98bff);flex:none;animation:pl-spin .85s linear infinite}',
+  '@keyframes pl-spin{to{transform:rotate(360deg)}}',
+  '.pl-scene-pill.pl-scene-failed{cursor:pointer;color:var(--th-alert-ink,#ffd9d0);box-shadow:0 14px 32px -12px color-mix(in srgb,var(--th-glass,rgba(24,18,44,.86)) 88%,transparent),inset 0 0 0 1.5px color-mix(in srgb,var(--th-alert,#e86e5a) 72%,transparent)}',
+  '.pl-scene-pill.pl-scene-failed:focus{outline:none}.pl-scene-pill.pl-scene-failed:focus-visible{outline:2.5px solid var(--th-glass-accent,#a98bff);outline-offset:3px}',
+  '.pl-scene-alert-icon{width:18px;height:18px;border-radius:50%;background:var(--th-alert,#e86e5a);color:var(--th-light,#fff);display:inline-grid;place-items:center;font-size:12px;font-weight:900;flex:none}',
+  '@media (prefers-reduced-motion:reduce){.pl-curtain,.pl-fill,.pl-retry,.pl-scene-pill-wrap{transition-duration:.01ms;animation-duration:.01ms}.pl-fill.pl-unknown,.pl-scene-spinner{animation:none}}',
 ].join('');
 
 const PREPARING = '正在准备这道题';
-const READY = '准备好了';
+const SCENE_WAIT_TEXT: Readonly<Record<SceneWaitMode, string>> = {
+  lecture: '正在加载这一幕…',
+  practice: '正在加载这一页…',
+};
+const SCENE_FAILED_TEXT = '没加载出来，点此重试';
 
-/** Puts the loading screen's stylesheet on the page, once. */
+/** Puts the loading curtain and wait pill stylesheet on the page, once. */
 function addLoadingStyles(): void {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement('style');
@@ -65,7 +84,7 @@ function element<K extends keyof HTMLElementTagNameMap>(
   parent: HTMLElement,
 ): HTMLElementTagNameMap[K] {
   const made = document.createElement(tag);
-  made.className = className;
+  if (className) made.className = className;
   parent.append(made);
   return made;
 }
@@ -90,6 +109,7 @@ export async function runSharing(
   tasks: readonly PreparationTask[],
   progress: LessonProgress,
 ): Promise<void> {
+  if (tasks.length === 0) return;
   const parts = tasks.map(() => 0);
   await Promise.all(
     tasks.map((task, index) =>
@@ -108,7 +128,7 @@ export async function runSharing(
   );
 }
 
-/** The loading screen, made once and kept for every item after. */
+/** The loading curtain, made once and reused for the first opening and every item switch. */
 export class LoadingScreen {
   readonly element: HTMLElement;
   private readonly title: HTMLElement;
@@ -120,7 +140,7 @@ export class LoadingScreen {
   private coverTimer: ReturnType<typeof setTimeout> | undefined;
   private cancelWait: (() => void) | null = null;
 
-  /** `report` hears why a try failed; the screen itself only offers to try again. */
+  /** `report` hears why a try failed; the curtain itself only offers to try again. */
   constructor(
     parent: HTMLElement = document.body,
     private readonly report: (error: unknown) => void = () => undefined,
@@ -143,60 +163,34 @@ export class LoadingScreen {
     this.title.textContent = PREPARING;
   }
 
-  /** Whether the screen is shown. */
+  /** Whether the curtain is shown. */
   get shown(): boolean {
     return !this.element.classList.contains('pl-gone');
   }
 
   /**
-   * The first item: the screen from the start, the tasks and then the
-   * fonts, and 开始 at the end. The tap on 开始 runs `start` inside it and
-   * settles the promise.
+   * Runs one or more preparation tasks and then loads page fonts under the
+   * unified COVER_AFTER_MS rule: stays hidden if fast, shows progress if slow,
+   * hides automatically on success, and offers 再试一次 immediately on failure.
+   * Resolves `true` when ready, or `false` if superseded or destroyed.
    */
-  async open(tasks: readonly PreparationTask[], start: () => void): Promise<void> {
-    const run = this.startRun();
-    this.show(true);
-    const ready = await this.prepare(tasks, run);
-    if (!ready || run !== this.run) return;
-    this.title.textContent = READY;
-    return new Promise((resolve) => {
-      const cancel = () => {
-        if (this.cancelWait === cancel) this.cancelWait = null;
-        resolve();
-      };
-      this.cancelWait = cancel;
-      this.button('开始', () => {
-        if (run !== this.run) {
-          resolve();
-          return;
-        }
-        if (this.cancelWait === cancel) this.cancelWait = null;
-        this.action.replaceChildren();
-        this.show(false);
-        start();
-        resolve();
-      });
-    });
-  }
-
-  /**
-   * A later item: the task runs with the screen over the stage once it
-   * takes longer than COVER_AFTER_MS; the screen goes by itself when done.
-   */
-  async cover(task: PreparationTask): Promise<void> {
+  async cover(tasks: PreparationTask | readonly PreparationTask[]): Promise<boolean> {
+    const list = typeof tasks === 'function' ? [tasks] : tasks;
     const run = this.startRun();
     this.coverTimer = setTimeout(() => {
+      this.coverTimer = undefined;
       if (run === this.run) this.show(true);
     }, COVER_AFTER_MS);
-    const ready = await this.prepare([task], run);
-    if (!ready || run !== this.run) return;
+    const ready = await this.prepare(list, run);
+    if (!ready || run !== this.run) return false;
     clearTimeout(this.coverTimer);
     this.coverTimer = undefined;
     this.action.replaceChildren();
     this.show(false);
+    return true;
   }
 
-  /** Takes the screen off the page and cancels any active preparation run. */
+  /** Takes the curtain off the page and cancels any active preparation run. */
   destroy(): void {
     this.startRun();
     this.element.remove();
@@ -259,7 +253,7 @@ export class LoadingScreen {
             finish(false);
             return;
           }
-          this.progress(1, READY);
+          this.progress(1, '');
           finish(true);
         },
         (error: unknown) => {
@@ -267,6 +261,8 @@ export class LoadingScreen {
             finish(false);
             return;
           }
+          clearTimeout(this.coverTimer);
+          this.coverTimer = undefined;
           this.report(error);
           this.show(true);
           this.title.textContent = '没有准备好';
@@ -295,7 +291,7 @@ export class LoadingScreen {
 
   private button(word: string, press: () => void): void {
     this.action.replaceChildren();
-    const button = element('button', 'pl-start', this.action);
+    const button = element('button', 'pl-retry', this.action);
     button.type = 'button';
     button.textContent = word;
     button.addEventListener('click', press, { once: true });
@@ -307,51 +303,227 @@ export class LoadingScreen {
   }
 }
 
-/** One item being prepared: its promise, who listens to its progress, and the last progress told. */
+/** Races `promise` against `signal` aborting without leaving dangling listeners. */
+function raceAbort(promise: Promise<void>, signal?: AbortSignal): Promise<void> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'));
+  return new Promise<void>((resolve, reject) => {
+    const onAbort = () => {
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      () => {
+        signal.removeEventListener('abort', onAbort);
+        resolve();
+      },
+      (error: unknown) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      },
+    );
+  });
+}
+
+/**
+ * Lightweight dark glass pill shown below the player's top bar when waiting
+ * on on-demand scene or page resources. Keeps top bar navigation clickable
+ * and turns into a retry button immediately on failure.
+ */
+export class SceneWaitOverlay {
+  readonly element: HTMLElement;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private state: SceneWaitStatus = 'hidden';
+  private generation = 0;
+
+  constructor(
+    private readonly mode: SceneWaitMode,
+    parent: HTMLElement = document.body,
+  ) {
+    addLoadingStyles();
+    this.element = element('div', 'pl-scene-pill-wrap pl-gone', parent);
+  }
+
+  /** Whether the wait pill is currently shown. */
+  get shown(): boolean {
+    return !this.element.classList.contains('pl-gone');
+  }
+
+  /** Current visual status of the wait pill. */
+  get status(): SceneWaitStatus {
+    return this.state;
+  }
+
+  /**
+   * Waits for `work` to succeed under the mid-scene pill UX: stays hidden if
+   * finished within COVER_AFTER_MS, shows the loading pill if slower, turns
+   * into a retry button on failure, and cancels immediately when `signal`
+   * aborts or a newer `waitFor` supersedes it. Returns `true` when ready.
+   */
+  async waitFor(
+    work: (signal: AbortSignal) => Promise<void>,
+    signal?: AbortSignal,
+  ): Promise<boolean> {
+    const token = ++this.generation;
+    const effectiveSignal = signal ?? new AbortController().signal;
+    let delayMs = COVER_AFTER_MS;
+
+    while (!this.isStale(token, signal)) {
+      this.scheduleLoading(token, delayMs);
+      delayMs = 0;
+      const outcome = await this.runOnce(work, effectiveSignal, signal);
+      if (outcome === 'ok') {
+        this.hideIfCurrent(token);
+        return !this.isStale(token, signal);
+      }
+      if (this.isStale(token, signal) || !(await this.awaitRetry(token, signal))) {
+        this.hideIfCurrent(token);
+        return false;
+      }
+    }
+    this.hideIfCurrent(token);
+    return false;
+  }
+
+  private isStale(token: number, signal?: AbortSignal): boolean {
+    return token !== this.generation || signal?.aborted === true;
+  }
+
+  private hideIfCurrent(token: number): void {
+    if (token === this.generation) this.hide();
+  }
+
+  private async runOnce(
+    work: (signal: AbortSignal) => Promise<void>,
+    effectiveSignal: AbortSignal,
+    signal?: AbortSignal,
+  ): Promise<'ok' | 'failed'> {
+    try {
+      await raceAbort(
+        Promise.resolve().then(() => work(effectiveSignal)),
+        signal,
+      );
+      return 'ok';
+    } catch {
+      return 'failed';
+    }
+  }
+
+  /** Cancels any pending delay timer and hides the pill. */
+  hide(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.state = 'hidden';
+    this.element.classList.add('pl-gone');
+    this.element.replaceChildren();
+  }
+
+  /** Cancels active waits and removes the overlay from the DOM. */
+  destroy(): void {
+    this.generation += 1;
+    this.hide();
+    this.element.remove();
+  }
+
+  private scheduleLoading(token: number, delayMs: number): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    if (delayMs <= 0) {
+      if (token === this.generation) this.renderLoading();
+      return;
+    }
+    this.hide();
+    this.timer = setTimeout(() => {
+      this.timer = undefined;
+      if (token === this.generation) this.renderLoading();
+    }, delayMs);
+  }
+
+  private renderLoading(): void {
+    this.state = 'loading';
+    this.element.replaceChildren();
+    const pill = element('div', 'pl-scene-pill', this.element);
+    pill.setAttribute('role', 'status');
+    pill.setAttribute('aria-live', 'polite');
+    const spinner = element('span', 'pl-scene-spinner', pill);
+    spinner.setAttribute('aria-hidden', 'true');
+    const label = element('span', '', pill);
+    label.textContent = SCENE_WAIT_TEXT[this.mode];
+    this.element.classList.remove('pl-gone');
+  }
+
+  private awaitRetry(token: number, signal?: AbortSignal): Promise<boolean> {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    return new Promise<boolean>((resolve) => {
+      let settled = false;
+      const done = (retry: boolean) => {
+        if (settled) return;
+        settled = true;
+        signal?.removeEventListener('abort', onAbort);
+        resolve(retry);
+      };
+      const onAbort = () => {
+        if (token === this.generation) this.hide();
+        done(false);
+      };
+      if (signal?.aborted || token !== this.generation) {
+        done(false);
+        return;
+      }
+      signal?.addEventListener('abort', onAbort, { once: true });
+      this.state = 'failed';
+      this.element.replaceChildren();
+      const button = element('button', 'pl-scene-pill pl-scene-failed', this.element);
+      button.type = 'button';
+      const icon = element('span', 'pl-scene-alert-icon', button);
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = '!';
+      const label = element('span', '', button);
+      label.textContent = SCENE_FAILED_TEXT;
+      button.addEventListener(
+        'click',
+        () => {
+          done(token === this.generation);
+        },
+        { once: true },
+      );
+      this.element.classList.remove('pl-gone');
+    });
+  }
+}
+
+/** One item being prepared: its promise, listeners, last progress, abort controller and status. */
 interface Preparing {
   promise: Promise<void>;
   listeners: Set<LessonProgress>;
   last: [number | null, string];
+  controller: AbortController;
+  ahead: boolean;
+  done: boolean;
 }
 
 /**
  * Prepares items by key, each once: what one item prepared stays for the
- * next, and a preparing that fails is forgotten, so it is tried again. A
- * moment after an item opens, the next one is prepared quietly; a failure
- * there is left for when it is opened.
+ * next, and a preparing that fails or is aborted is forgotten so it is tried
+ * again. A moment after an item opens, the next one is prepared quietly; a
+ * failure there is left for when it is opened.
  */
 export class ItemPreparations {
   private readonly items = new Map<string, Preparing>();
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
-    private readonly prepareItem: (key: string, progress: LessonProgress) => Promise<void>,
+    private readonly prepareItem: (
+      key: string,
+      progress: LessonProgress,
+      signal: AbortSignal,
+    ) => Promise<void>,
   ) {}
 
   /** Prepares an item, or joins the preparing already on its way; progress hears how far it is. */
   prepare(key: string, progress?: LessonProgress): Promise<void> {
-    const known = this.items.get(key);
-    if (known) {
-      if (progress) {
-        known.listeners.add(progress);
-        progress(...known.last);
-      }
-      return known.promise;
-    }
-    const preparing: Preparing = {
-      promise: Promise.resolve(),
-      listeners: new Set(progress ? [progress] : []),
-      last: [0, ''],
-    };
-    preparing.promise = this.prepareItem(key, (fraction, text) => {
-      preparing.last = [fraction, text];
-      for (const listener of preparing.listeners) listener(fraction, text);
-    });
-    this.items.set(key, preparing);
-    preparing.promise.catch(() => {
-      if (this.items.get(key) === preparing) this.items.delete(key);
-    });
-    return preparing.promise;
+    return this.start(key, false, progress);
   }
 
   /** Whether an item is prepared or being prepared. */
@@ -359,17 +531,79 @@ export class ItemPreparations {
     return this.items.has(key);
   }
 
-  /** Prepares an item quietly AHEAD_AFTER_MS from now, in place of one asked for before; nothing for none. */
+  /** Prepares an item quietly AHEAD_AFTER_MS from now, replacing any previous pending or in-flight ahead task. */
   ahead(key: string | null | undefined): void {
-    clearTimeout(this.timer);
+    this.cancelAhead(key ?? undefined);
     if (key === null || key === undefined || this.items.has(key)) return;
     this.timer = setTimeout(() => {
-      this.prepare(key).catch(() => undefined);
+      this.timer = undefined;
+      this.start(key, true).catch(() => undefined);
     }, AHEAD_AFTER_MS);
   }
 
-  /** Stops an item waiting to be prepared ahead. */
-  cancel(): void {
+  /** Stops the ahead timer and aborts any in-flight ahead preparations (except `exceptKey`). */
+  cancelAhead(exceptKey?: string): void {
     clearTimeout(this.timer);
+    this.timer = undefined;
+    for (const [key, entry] of [...this.items]) {
+      if (key === exceptKey || !entry.ahead || entry.done) continue;
+      this.items.delete(key);
+      entry.controller.abort();
+    }
+  }
+
+  /** Stops the ahead timer and aborts all in-flight preparations (except `exceptKey`). */
+  cancel(exceptKey?: string): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    for (const [key, entry] of [...this.items]) {
+      if (key === exceptKey || entry.done) continue;
+      this.items.delete(key);
+      entry.controller.abort();
+    }
+  }
+
+  private start(key: string, ahead: boolean, progress?: LessonProgress): Promise<void> {
+    const known = this.items.get(key);
+    if (known && !known.controller.signal.aborted) {
+      if (!ahead) known.ahead = false;
+      if (progress) {
+        known.listeners.add(progress);
+        progress(...known.last);
+      }
+      return known.promise;
+    }
+    const controller = new AbortController();
+    const preparing: Preparing = {
+      promise: Promise.resolve(),
+      listeners: new Set(progress ? [progress] : []),
+      last: [0, ''],
+      controller,
+      ahead,
+      done: false,
+    };
+    preparing.promise = this.prepareItem(
+      key,
+      (fraction, text) => {
+        if (controller.signal.aborted) return;
+        preparing.last = [fraction, text];
+        for (const listener of preparing.listeners) listener(fraction, text);
+      },
+      controller.signal,
+    );
+    this.items.set(key, preparing);
+    preparing.promise.then(
+      () => {
+        if (controller.signal.aborted) {
+          if (this.items.get(key) === preparing) this.items.delete(key);
+          return;
+        }
+        preparing.done = true;
+      },
+      () => {
+        if (this.items.get(key) === preparing) this.items.delete(key);
+      },
+    );
+    return preparing.promise;
   }
 }
