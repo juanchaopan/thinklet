@@ -22,13 +22,14 @@ import {
   tickAleAndCancel,
   ticks,
 } from '../../../testing/books';
-import { ALE, ALE_ID, DOUDOU, XIAOMI_ID } from '../../../testing/children';
+import { ALE, ALE_ID, DOUDOU, DOUDOU_ID, XIAOMI_ID } from '../../../testing/children';
 import { useFixedClock } from '../../../testing/clock';
 import { holdOverlaysAt, noDialog } from '../../../testing/families';
 import { dialogGone, expectToast } from '../../../testing/family-page';
 import { gradeHolder } from '../../../testing/grades';
 import { holdNextGet } from '../../../testing/held-answers';
 import {
+  ABRSM_BOOK_ID,
   BOOKS_PATH,
   LINYUE_AS_DRAWN,
   bookPath,
@@ -55,10 +56,11 @@ const FILTERS_PATH = `/api/families/${LINYUE_FAMILY_ID}/book-filters`;
 
 /** The titles of the first batch of the whole library, newest first. */
 const FIRST_BATCH = [
+  '英皇乐理五级精讲',
+  '月亮为什么会变脸',
   '花园里的小儿歌',
   '胡萝卜数数大冒险',
   'Hello，动物朋友',
-  '月亮为什么会变脸',
   '让小机器人走出迷宫',
   '四季里的古诗',
   '形状捉迷藏',
@@ -66,7 +68,6 @@ const FIRST_BATCH = [
   'My School Day 我的一天',
   '拼音小火车',
   '一颗种子的旅行',
-  '一次函数的故事',
 ];
 
 /** The first four titles of the whole library's math books, newest first. */
@@ -295,11 +296,11 @@ describe('LibraryPage', () => {
       await userEvent.click(screen.getByRole('button', { name: '加载更多' }));
       await settled();
       expect(titles()).toHaveLength(24);
-      expect(titles()[12]).toBe('ABC 唱唱书');
+      expect(titles()[12]).toBe('一次函数的故事');
 
       await userEvent.click(screen.getByRole('button', { name: '加载更多' }));
       await settled();
-      expect(titles()).toHaveLength(30);
+      expect(titles()).toHaveLength(31);
       expect(titles()).not.toContain('小兔数萝卜');
       expect(screen.getByText('全部的书都在这里了')).toBeTruthy();
       expect(screen.queryByRole('button', { name: '加载更多' })).toBeNull();
@@ -323,7 +324,7 @@ describe('LibraryPage', () => {
       await settled();
       scrollToEnd();
       await vi.waitFor(() => {
-        expect(titles()).toHaveLength(30);
+        expect(titles()).toHaveLength(31);
       });
       expect(screen.getByText('全部的书都在这里了')).toBeTruthy();
     });
@@ -418,6 +419,7 @@ describe('LibraryPage', () => {
       await renderLibrary('/?grade=grade-5');
 
       expect(titles()).toEqual([
+        '英皇乐理五级精讲',
         '让小机器人走出迷宫',
         '四季里的古诗',
         '家里的电从哪里来',
@@ -454,7 +456,7 @@ describe('LibraryPage', () => {
       expect(filter(/^学科：全部/)).toBeTruthy();
       expect(titles()).toEqual(FIRST_BATCH);
       const subjects = await openFilter(/^学科：全部/, '学科');
-      expect(optionNames(subjects)).toEqual(['语文', '数学', '英语', '科学', '编程']);
+      expect(optionNames(subjects)).toEqual(['语文', '数学', '英语', '科学', '编程', '音乐']);
     });
 
     it('keeps the subject chosen beside a grade that does not exist', async () => {
@@ -470,7 +472,7 @@ describe('LibraryPage', () => {
 
       const subjects = await openFilter(/^学科：全部/, '学科');
 
-      expect(optionNames(subjects)).toEqual(['数学', '英语', '科学', '编程']);
+      expect(optionNames(subjects)).toEqual(['数学', '英语', '科学', '编程', '音乐']);
     });
 
     it('filters by subject, ticking the subject chosen', async () => {
@@ -521,8 +523,9 @@ describe('LibraryPage', () => {
       expect(router.url).toBe('/?scope=family');
       expect(filter(/^范围：我家的书/)).toBeTruthy();
       expect(titles()).toEqual([
-        '胡萝卜数数大冒险',
+        '英皇乐理五级精讲',
         '月亮为什么会变脸',
+        '胡萝卜数数大冒险',
         '让小机器人走出迷宫',
         '四季里的古诗',
         '形状捉迷藏',
@@ -548,6 +551,7 @@ describe('LibraryPage', () => {
       expect(router.url).toBe(`/?scope=child&child=${XIAOMI_ID}`);
       expect(filter(/^范围：小米/)).toBeTruthy();
       expect(titles()).toEqual([
+        '英皇乐理五级精讲',
         '胡萝卜数数大冒险',
         '四季里的古诗',
         '形状捉迷藏',
@@ -754,7 +758,7 @@ describe('LibraryPage', () => {
       expect(anyToast()).toBe(false);
     });
 
-    it('takes the book from the children unticked, leaving the dashed plus and 更多操作', async () => {
+    it('takes the book from children without records immediately, leaving the dashed plus and 更多操作', async () => {
       await renderLibrary();
 
       await changeCardReaders('胡萝卜数数大冒险', ['小米', '豆豆']);
@@ -764,6 +768,72 @@ describe('LibraryPage', () => {
       const carrots = within(card('胡萝卜数数大冒险'));
       expect(carrots.getByText('还没有孩子在读')).toBeTruthy();
       expect(carrots.getByRole('button', { name: '更多操作' })).toBeTruthy();
+    });
+
+    it('confirms when unticking children who have learning records, naming all such children', async () => {
+      await renderLibrary();
+      const calls = spyOn('put', bookPath(ABRSM_BOOK_ID, '/readers'));
+
+      await changeCardReaders('英皇乐理五级精讲', ['小米', '豆豆']);
+      const confirm = await screen.findByRole('dialog', {
+        name: '不让小米、豆豆读《英皇乐理五级精讲》？',
+      });
+      expect(
+        within(confirm).getByText('小米、豆豆在这本书上的学习记录会一起删掉，不能恢复。'),
+      ).toBeTruthy();
+      await expectNoAxeViolations();
+
+      await cancel(confirm, '不让小米、豆豆读《英皇乐理五级精讲》？');
+      expect(calls).toEqual([]);
+      expect(screen.getByRole('dialog', { name: '谁能读《英皇乐理五级精讲》' })).toBeTruthy();
+
+      await userEvent.click(
+        within(screen.getByRole('dialog', { name: '谁能读《英皇乐理五级精讲》' })).getByRole(
+          'button',
+          { name: '确定' },
+        ),
+      );
+      const confirmAgain = await screen.findByRole('dialog', {
+        name: '不让小米、豆豆读《英皇乐理五级精讲》？',
+      });
+      await userEvent.click(within(confirmAgain).getByRole('button', { name: '不让读' }));
+      await dialogGone('谁能读《英皇乐理五级精讲》');
+
+      expect(calls).toEqual([{ childIds: [] }]);
+      expect(within(card('英皇乐理五级精讲')).getByText('还没有孩子在读')).toBeTruthy();
+    });
+
+    it('names only the unticked children who have learning records', async () => {
+      fake.records.get(ABRSM_BOOK_ID)?.delete(DOUDOU_ID);
+      await renderLibrary();
+
+      await changeCardReaders('英皇乐理五级精讲', ['小米', '豆豆']);
+      const confirm = await screen.findByRole('dialog', {
+        name: '不让小米读《英皇乐理五级精讲》？',
+      });
+      expect(
+        within(confirm).getByText('小米在这本书上的学习记录会一起删掉，不能恢复。'),
+      ).toBeTruthy();
+      await userEvent.click(within(confirm).getByRole('button', { name: '不让读' }));
+      await dialogGone('谁能读《英皇乐理五级精讲》');
+
+      expect(fake.owned.get(ABRSM_BOOK_ID)).toEqual([]);
+    });
+
+    it('keeps 谁能读 open when saving after withdrawal confirmation fails', async () => {
+      await renderLibrary();
+      failNext('put', bookPath(ABRSM_BOOK_ID, '/readers'), 500);
+
+      await changeCardReaders('英皇乐理五级精讲', ['小米']);
+      const confirm = await screen.findByRole('dialog', {
+        name: '不让小米读《英皇乐理五级精讲》？',
+      });
+      await userEvent.click(within(confirm).getByRole('button', { name: '不让读' }));
+
+      await expectToast('出了点问题，请稍后再试');
+      await dialogGone('不让小米读《英皇乐理五级精讲》？');
+      const readers = screen.getByRole('dialog', { name: '谁能读《英皇乐理五级精讲》' });
+      expect(childRow(readers, '小米').getAttribute('aria-checked')).toBe('false');
     });
 
     it('changes nothing on 取消', async () => {

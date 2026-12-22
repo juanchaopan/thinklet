@@ -24,6 +24,7 @@ import { InputMode } from '../../shared/ui/input-mode';
 import { ReadersDialog } from '../../shared/ui/readers-dialog';
 import { RemoveBookDialog } from '../../shared/ui/remove-book-dialog';
 import { WelcomeBanner } from '../../shared/ui/welcome-banner';
+import { WithdrawReadersDialog } from '../../shared/ui/withdraw-readers-dialog';
 import { InView } from './in-view';
 import { LibraryCard } from './library-card';
 import { LibraryFilters, type ScopeChoice } from './library-filters';
@@ -41,6 +42,13 @@ import { LibraryStore } from './library-store';
 
 /** What is open for a book. */
 type BookDialog = 'readers' | 'remove';
+
+/** A readers update awaiting confirmation because withdrawn children have learning records. */
+interface PendingWithdraw {
+  readonly book: BookCard;
+  readonly childIds: readonly string[];
+  readonly nicknames: readonly string[];
+}
 
 /** The time between two cards rising one after another, in ms (look.md, 动画). */
 const RISE_STEP = 40;
@@ -60,8 +68,9 @@ const RISE_STEP = 40;
  * on a touch screen, the next swipe tries it once more, even with the end
  * of the list still in view (rules.md, 出错, 加载更多失败); each try needs a
  * swipe of its own, so a server that keeps failing is not asked again and
- * again. A card opens 谁能读 from its avatars, and asks before it removes a
- * book from the family's books.
+ * again. A card opens 谁能读 from its avatars (confirming when unticked
+ * children have learning records), and asks before it removes a book from
+ * the family's books.
  *
  * A signed-in parent whose sign-in again failed lands on `/?login=failed`,
  * which is this page: 登录没有成功 covers it (rules.md, 登录和登录状态).
@@ -93,6 +102,7 @@ const RISE_STEP = 40;
     ReadersDialog,
     RemoveBookDialog,
     WelcomeBanner,
+    WithdrawReadersDialog,
   ],
   host: { '(document:touchmove)': 'swiped()' },
   template: `
@@ -173,7 +183,7 @@ const RISE_STEP = 40;
         [readers]="book.readers"
         [retired]="book.status === 'inactive'"
         [busy]="store.busy()?.action === 'readers'"
-        (confirmed)="saveReaders(book, $event)"
+        (confirmed)="requestSaveReaders(book, $event)"
         (dismissed)="close()"
       />
       <app-remove-book-dialog
@@ -182,6 +192,16 @@ const RISE_STEP = 40;
         [busy]="store.busy()?.action === 'remove'"
         (confirmed)="remove(book)"
         (dismissed)="close()"
+      />
+    }
+    @if (pendingWithdraw(); as pending) {
+      <app-withdraw-readers-dialog
+        [open]="withdrawConfirmOpen()"
+        [title]="pending.book.title"
+        [nicknames]="pending.nicknames"
+        [busy]="store.busy()?.action === 'readers'"
+        (confirmed)="confirmWithdrawReaders()"
+        (dismissed)="withdrawConfirmOpen.set(false)"
       />
     }
     <app-login-failed-dialog />
@@ -225,6 +245,9 @@ export class LibraryPage {
 
   /** What is open now for the book asked about. */
   protected readonly dialog = signal<BookDialog | null>(null);
+  /** Readers withdrawal awaiting confirmation over 谁能读; kept while leaving. */
+  protected readonly pendingWithdraw = signal<PendingWithdraw | null>(null);
+  protected readonly withdrawConfirmOpen = signal(false);
   /** The book last asked about, as it was then. */
   private readonly askedBook = signal<BookCard | null>(null);
   /**
@@ -330,11 +353,41 @@ export class LibraryPage {
   }
 
   protected close(): void {
+    this.withdrawConfirmOpen.set(false);
     this.dialog.set(null);
   }
 
+  /**
+   * Saves who reads the book: asks for confirmation first when any unticked
+   * reader already has learning records in this book (rules.md, 不让读).
+   */
+  protected async requestSaveReaders(book: BookCard, childIds: readonly string[]): Promise<void> {
+    const nicknames = book.readers
+      .filter((reader) => reader.hasRecords && !childIds.includes(reader.childId))
+      .map((reader) => reader.nickname);
+    if (nicknames.length > 0) {
+      this.pendingWithdraw.set({ book, childIds, nicknames });
+      this.withdrawConfirmOpen.set(true);
+      return;
+    }
+    await this.saveReaders(book, childIds);
+  }
+
+  /** Saves who reads the book once withdrawing children with records is confirmed. */
+  protected async confirmWithdrawReaders(): Promise<void> {
+    const pending = this.pendingWithdraw();
+    if (!pending) {
+      return;
+    }
+    const outcome = await this.store.setReaders(pending.book, pending.childIds);
+    this.withdrawConfirmOpen.set(false);
+    if (outcome !== 'failed') {
+      this.close();
+    }
+  }
+
   /** Saves who reads the book; a choice that failed stays open to try again. */
-  protected async saveReaders(book: BookCard, childIds: readonly string[]): Promise<void> {
+  private async saveReaders(book: BookCard, childIds: readonly string[]): Promise<void> {
     if ((await this.store.setReaders(book, childIds)) !== 'failed') {
       this.close();
     }

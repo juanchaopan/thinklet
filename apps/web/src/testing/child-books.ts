@@ -1,7 +1,7 @@
 import type { ChildBook, ChildBooksResponse } from '@thinklet/contracts';
 import { http, HttpResponse } from 'msw';
 import { XIAOMI_ID } from './children';
-import type { FakeLibrary } from './library';
+import { ABRSM_BOOK_ID, type FakeLibrary } from './library';
 import { worker } from './network';
 
 // The books of the signed-in child as `GET /api/child/books` answers them,
@@ -10,10 +10,11 @@ import { worker } from './network';
 
 /**
  * 小米's books as the design draws them on the child's home page, latest
- * assignment first, with whether the child has opened each: 胡萝卜数数大冒险
- * and 四季里的古诗 are new.
+ * assignment first, with whether the child has opened each: 英皇乐理五级精讲,
+ * 胡萝卜数数大冒险 and 四季里的古诗 are new.
  */
 const XIAOMI_SHELF: ReadonlyArray<readonly [string, boolean]> = [
+  [ABRSM_BOOK_ID, true],
   ['carrot-counting', true],
   ['seasons-poems', true],
   ['write-a-diary', false],

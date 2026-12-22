@@ -1,6 +1,7 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, PendingTasks, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import type { BookDetail, Child } from '@thinklet/contracts';
+import type { BookContentsResponse, BookDetail, Child } from '@thinklet/contracts';
+import { asApiError, showSomethingWentWrong } from '../../core/failures';
 import {
   BookChanges,
   FamilyBooks,
@@ -11,6 +12,7 @@ import {
 import { readTrouble, type FamilyTrouble } from '../../core/family-pages';
 import { FreshReads } from '../../core/fresh-reads';
 import { Session } from '../../core/session';
+import { readComponentCredits } from '../../shared/lesson/credits';
 import { Toaster } from '../../shared/ui/toast';
 
 /**
@@ -20,26 +22,38 @@ import { Toaster } from '../../shared/ui/toast';
  */
 export type BookTrouble = FamilyTrouble | 'book-not-found';
 
+/** Additional state applied alongside an updated book detail. */
+interface BookProgressUpdate {
+  readonly selectedChildId?: string | null;
+  readonly contents?: BookContentsResponse;
+}
+
+/** Picks the reader whose progress to show: the current one if still reading, else the first reader. */
+function chosenReaderId(book: BookDetail, current: string | null): string | null {
+  if (current !== null && book.readers.some(({ childId }) => childId === current)) {
+    return current;
+  }
+  return book.readers[0]?.childId ?? null;
+}
+
 /**
  * One book of the current family at `/books/<id>` (rules.md, 书本页;
- * interfaces.md, 书库和书本（家长）): the book as the family sees it and the
- * family's children; acquiring the book, choosing who reads it and removing
- * it from the family's books.
+ * interfaces.md, 书库和书本（家长）): the book as the family sees it, the
+ * family's children, the chosen reading child, the book's units and that
+ * child's progress, and the deduplicated credits of the components its items
+ * use; acquiring the book, changing who reads it and removing it from the
+ * family's books.
  *
  * A read shows its answer only when no newer read started and no change was
  * shown meanwhile, and a change shows its answer only while the page still
- * shows the same book of the same family. A change the book or the children
- * went through meanwhile is said in a toast and the page read again
- * (core/family-books); a book that turns out to be gone during a change
- * makes the page read again without a word, which shows 找不到这本书 for the
- * family shown then; a family the parent is no longer in makes the parent's
- * families read again, so the page moves to another family's view of the
- * book, or to the start page without one. The page provides its own
- * instance.
+ * shows the same book of the same family. Switching the chosen reading child
+ * re-fetches contents with `?child=<childId>` and updates only the progress
+ * tiles. The page provides its own instance.
  */
 @Injectable()
 export class BookStore {
   private readonly books = inject(FamilyBooks);
+  private readonly pendingTasks = inject(PendingTasks);
   private readonly toaster = inject(Toaster);
   private readonly changes = new BookChanges({
     familyLost: () => {
@@ -49,6 +63,7 @@ export class BookStore {
     readAgain: () => void this.read(),
   });
   private readonly reads = new FreshReads();
+  private readonly progressReads = new FreshReads();
   private readonly session = inject(Session);
   private readonly router = inject(Router);
 
@@ -58,12 +73,21 @@ export class BookStore {
 
   private readonly shownBook = signal<BookDetail | null>(null);
   private readonly shownChildren = signal<readonly Child[]>([]);
+  private readonly shownSelectedChildId = signal<string | null>(null);
+  private readonly shownContents = signal<BookContentsResponse | null>(null);
+  private readonly shownCredits = signal<readonly string[]>([]);
   private readonly shownTrouble = signal<BookTrouble | null>(null);
 
   /** The book as the family sees it; null until it has been read, and while there is trouble. */
   readonly book = this.shownBook.asReadonly();
   /** The family's children in the order they were added. */
   readonly children = this.shownChildren.asReadonly();
+  /** The reading child whose progress is shown; null when nobody reads the book. */
+  readonly selectedChildId = this.shownSelectedChildId.asReadonly();
+  /** The book's units and components, with the selected child's progress when one is chosen. */
+  readonly contents = this.shownContents.asReadonly();
+  /** Deduplicated credit lines from the manifests of the book's components. */
+  readonly credits = this.shownCredits.asReadonly();
   /** Why the page shows no book, if it does not. */
   readonly trouble = this.shownTrouble.asReadonly();
   /** The change to the book running now. */
@@ -73,18 +97,42 @@ export class BookStore {
   async open(familyId: string, bookId: string): Promise<void> {
     this.familyId = familyId;
     this.bookId = bookId;
-    this.shownBook.set(null);
     this.shownChildren.set([]);
-    this.shownTrouble.set(null);
+    this.resetShown(null);
     await this.read();
   }
 
   /**
-   * Reads the book and the children again. A failure while a book is shown
-   * leaves it as it is, without a word.
+   * Reads the book, children, contents and credits again. A failure while a
+   * book is shown leaves it as it is, without a word.
    */
   async load(): Promise<void> {
     await this.read();
+  }
+
+  /** Switches the selected reading child and reads that child's progress. */
+  async selectChild(childId: string): Promise<void> {
+    const book = this.shownBook();
+    if (
+      !book ||
+      childId === this.shownSelectedChildId() ||
+      !book.readers.some((reader) => reader.childId === childId)
+    ) {
+      return;
+    }
+    const { familyId, bookId } = this;
+    this.shownSelectedChildId.set(childId);
+    const fresh = this.progressReads.start();
+    try {
+      const contents = await this.books.contents(familyId, bookId, childId);
+      if (fresh() && this.shows(familyId, bookId)) {
+        this.shownContents.set(contents);
+      }
+    } catch (error) {
+      if (fresh() && this.shows(familyId, bookId)) {
+        this.progressFailed(error, familyId, bookId);
+      }
+    }
   }
 
   /** Takes the book into the family's books, without a word: the button's change is the answer. */
@@ -94,10 +142,13 @@ export class BookStore {
     });
   }
 
-  /** Sets the children who read the book, without a word: the avatars are the answer. */
+  /** Sets the children who read the book, without a word, and refreshes the selected child's progress. */
   setReaders(childIds: readonly string[]): Promise<BookOutcome> {
     return this.change('readers', async (familyId, book) => {
-      this.show(familyId, book.id, await this.books.setReaders(familyId, book.id, childIds));
+      const updated = await this.books.setReaders(familyId, book.id, childIds);
+      const selectedChildId = chosenReaderId(updated, this.shownSelectedChildId());
+      const contents = await this.readContents(familyId, book.id, selectedChildId);
+      this.show(familyId, book.id, updated, { selectedChildId, contents });
     });
   }
 
@@ -112,7 +163,12 @@ export class BookStore {
       if (book.status === 'inactive') {
         this.showNotFound(familyId, book.id);
       } else {
-        this.show(familyId, book.id, { ...book, acquired: false, readers: [] });
+        this.show(
+          familyId,
+          book.id,
+          { ...book, acquired: false, readers: [] },
+          { selectedChildId: null },
+        );
       }
       this.toaster.show(`已移除《${book.title}》`, 'success', 'door');
     });
@@ -131,7 +187,7 @@ export class BookStore {
     return this.changes.run(book.id, action, () => work(familyId, book));
   }
 
-  /** Reads the book and the children, and shows them unless something newer was shown meanwhile. */
+  /** Reads the book, children, contents and credits, unless something newer was shown meanwhile. */
   private async read(): Promise<void> {
     const { familyId, bookId } = this;
     const fresh = this.reads.start();
@@ -140,8 +196,15 @@ export class BookStore {
         this.books.detail(familyId, bookId),
         this.books.children(familyId),
       ]);
+      const childId = chosenReaderId(book, this.shownSelectedChildId());
+      const contents = await this.readContents(familyId, bookId, childId);
+      const credits = await this.readCredits(contents.components);
       if (fresh()) {
+        this.progressReads.wrote();
         this.shownChildren.set(children);
+        this.shownSelectedChildId.set(childId);
+        this.shownContents.set(contents);
+        this.shownCredits.set(credits);
         this.shownTrouble.set(null);
         this.shownBook.set(book);
       }
@@ -149,6 +212,51 @@ export class BookStore {
       if (fresh()) {
         this.readFailed(error);
       }
+    }
+  }
+
+  /** Tracks the raw fetch for component manifests in Angular stability so initial render waits for it. */
+  private async readCredits(components: readonly string[]): Promise<readonly string[]> {
+    const done = this.pendingTasks.add();
+    try {
+      return await readComponentCredits(components);
+    } finally {
+      done();
+    }
+  }
+
+  /**
+   * Reads the book's contents for `childId` when given; if that child stopped
+   * reading the book between `detail` and `contents`, falls back to empty progress.
+   */
+  private async readContents(
+    familyId: string,
+    bookId: string,
+    childId: string | null,
+  ): Promise<BookContentsResponse> {
+    if (childId === null) {
+      return this.books.contents(familyId, bookId);
+    }
+    try {
+      return await this.books.contents(familyId, bookId, childId);
+    } catch (error) {
+      if (asApiError(error).code === 'child_not_found') {
+        return this.books.contents(familyId, bookId);
+      }
+      throw error;
+    }
+  }
+
+  private progressFailed(error: unknown, familyId: string, bookId: string): void {
+    const code = asApiError(error).code;
+    if (code === 'family_not_found') {
+      this.familyLost();
+    } else if (code === 'book_not_found') {
+      this.showNotFound(familyId, bookId);
+    } else if (code === 'child_not_found') {
+      void this.read();
+    } else if (readTrouble(error) !== null) {
+      showSomethingWentWrong(this.toaster);
     }
   }
 
@@ -172,19 +280,32 @@ export class BookStore {
   }
 
   /** Shows the book as a change left it, while the page still shows it for that family. */
-  private show(familyId: string, bookId: string, book: BookDetail): void {
-    if (this.shows(familyId, bookId)) {
-      this.reads.wrote();
-      this.shownBook.set(book);
+  private show(
+    familyId: string,
+    bookId: string,
+    book: BookDetail,
+    progress?: BookProgressUpdate,
+  ): void {
+    if (!this.shows(familyId, bookId)) {
+      return;
     }
+    this.reads.wrote();
+    this.progressReads.wrote();
+    if (progress?.selectedChildId !== undefined) {
+      this.shownSelectedChildId.set(progress.selectedChildId);
+    }
+    if (progress?.contents !== undefined) {
+      this.shownContents.set(progress.contents);
+    }
+    this.shownBook.set(book);
   }
 
   /** Shows 找不到这本书, while the page still shows that book for that family. */
   private showNotFound(familyId: string, bookId: string): void {
     if (this.shows(familyId, bookId)) {
       this.reads.wrote();
-      this.shownBook.set(null);
-      this.shownTrouble.set('book-not-found');
+      this.progressReads.wrote();
+      this.resetShown('book-not-found');
     }
   }
 
@@ -199,8 +320,16 @@ export class BookStore {
    */
   private familyLost(): void {
     this.reads.wrote();
-    this.shownBook.set(null);
-    this.shownTrouble.set('not-found');
+    this.progressReads.wrote();
+    this.resetShown('not-found');
     leaveLostFamily(this.session, this.router);
+  }
+
+  private resetShown(trouble: BookTrouble | null): void {
+    this.shownBook.set(null);
+    this.shownContents.set(null);
+    this.shownCredits.set([]);
+    this.shownSelectedChildId.set(null);
+    this.shownTrouble.set(trouble);
   }
 }

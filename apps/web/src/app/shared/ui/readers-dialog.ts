@@ -18,6 +18,13 @@ export interface FamilyChild {
   readonly nickname: string;
 }
 
+/**
+ * How the dialog chooses readers: `manage` is the library's 谁能读《<title>》
+ * listing every child of the family; `add` is the book page's 让谁读《<title>》
+ * listing only children who do not read the book yet.
+ */
+export type ReadersDialogMode = 'manage' | 'add';
+
 /** Whether two lists hold the same ids in the same order. */
 function sameList(first: readonly string[], second: readonly string[]): boolean {
   return first.length === second.length && first.every((id, index) => id === second[index]);
@@ -29,31 +36,30 @@ function sameIds(first: ReadonlySet<string>, second: readonly string[]): boolean
 }
 
 /**
- * 谁能读《<title>》 (rules.md, 谁能读): every child of the family in the order
- * they were added, one row each with the avatar and the nickname; the whole
- * row ticks or unticks the child. A ticked row is tinted and ends in the
- * violet tick. The choice starts from the children who read the book each
- * time the dialog opens, and again only when the readers themselves change.
+ * 谁能读《<title>》 and 让谁读《<title>》 (rules.md, 谁能读): children of the
+ * family in the order they were added, one row each with the avatar and the
+ * nickname; the whole row ticks or unticks the child. A ticked row is tinted
+ * and ends in the violet tick.
  *
- * 取消 is always there; 确定 appears only once the choice differs from the
- * readers, and emits the children chosen. An inactive book (`retired`)
- * cannot go to anyone new: the rows of children who do not read it are
- * faded and cannot be pressed, and a line under the list says so. While the
- * choice is saved (`busy`) 确定 says 处理中… and cannot be pressed again.
+ * - In `manage` mode (the library), every child is listed, starting ticked for
+ *   the current readers; 确定 appears once the choice differs from the readers
+ *   and emits all chosen child ids. An inactive book (`retired`) fades and
+ *   disables children who do not read it, with 下架的书不能再分派 below.
+ * - In `add` mode (the book page's + and 选择谁能读), only children who do not
+ *   read the book yet are listed, starting unticked; 确定 appears once at least
+ *   one child is ticked and emits the existing readers together with the newly
+ *   ticked children in family order.
+ *
+ * While the choice is saved (`busy`) 确定 says 处理中… and cannot be pressed again.
  */
 @Component({
   selector: 'app-readers-dialog',
   imports: [Avatar, Button, Dialog, LineIcon],
   template: `
-    <app-dialog
-      [open]="open()"
-      [title]="'谁能读《' + title() + '》'"
-      size="large"
-      (dismissed)="dismissed.emit()"
-    >
-      @if (children().length > 0) {
+    <app-dialog [open]="open()" [title]="heading()" size="large" (dismissed)="dismissed.emit()">
+      @if (listedChildren().length > 0) {
         <ul class="mt-4 flex flex-col gap-1">
-          @for (child of children(); track child.id) {
+          @for (child of listedChildren(); track child.id) {
             <li>
               <button
                 type="button"
@@ -75,7 +81,7 @@ function sameIds(first: ReadonlySet<string>, second: readonly string[]): boolean
             </li>
           }
         </ul>
-        @if (retired()) {
+        @if (retired() && mode() === 'manage') {
           <p class="mt-3 px-3 text-sm text-ink-muted">下架的书不能再分派</p>
         }
       } @else {
@@ -108,10 +114,11 @@ export class ReadersDialog {
   readonly children = input.required<readonly FamilyChild[]>();
   /** The children who read the book. */
   readonly readers = input.required<readonly Reader[]>();
+  readonly mode = input<ReadersDialogMode>('manage');
   readonly retired = input(false);
   readonly busy = input(false);
 
-  /** The children chosen to read the book, every one of them. */
+  /** The full list of children chosen to read the book after applying this dialog. */
   readonly confirmed = output<string[]>();
   readonly dismissed = output();
 
@@ -123,27 +130,61 @@ export class ReadersDialog {
     equal: sameList,
   });
 
-  /** The children ticked so far, from the readers each time the dialog opens. */
-  protected readonly chosen = linkedSignal({
-    source: () => ({ open: this.open(), readers: this.readerIds() }),
-    computation: ({ readers }) => new Set(readers),
+  protected readonly heading = computed(() =>
+    this.mode() === 'add' ? `让谁读《${this.title()}》` : `谁能读《${this.title()}》`,
+  );
+
+  /**
+   * The rows shown in the dialog. Kept while the dialog leaves, so adding the
+   * last child does not empty the list during the leave animation.
+   */
+  protected readonly listedChildren = linkedSignal<
+    {
+      readonly open: boolean;
+      readonly mode: ReadersDialogMode;
+      readonly children: readonly FamilyChild[];
+      readonly readers: readonly string[];
+    },
+    readonly FamilyChild[]
+  >({
+    source: () => ({
+      open: this.open(),
+      mode: this.mode(),
+      children: this.children(),
+      readers: this.readerIds(),
+    }),
+    computation: ({ open, mode, children, readers }, previous) => {
+      if (!open && previous) {
+        return previous.value;
+      }
+      return mode === 'add' ? children.filter(({ id }) => !readers.includes(id)) : children;
+    },
   });
 
-  protected readonly changed = computed(() => !sameIds(this.chosen(), this.readerIds()));
+  /** The children ticked so far, reset each time the dialog opens or the readers change. */
+  protected readonly chosen = linkedSignal({
+    source: () => ({ open: this.open(), mode: this.mode(), readers: this.readerIds() }),
+    computation: ({ mode, readers }) => (mode === 'add' ? new Set<string>() : new Set(readers)),
+  });
 
-  /** The children chosen, in the order the family added them. */
+  protected readonly changed = computed(() =>
+    this.mode() === 'add' ? this.chosen().size > 0 : !sameIds(this.chosen(), this.readerIds()),
+  );
+
+  /** The resulting full list of readers, in the order the family added them. */
   protected choice(): string[] {
-    const chosen = this.chosen();
+    const selected =
+      this.mode() === 'add' ? new Set([...this.readerIds(), ...this.chosen()]) : this.chosen();
     const known = this.children().map(({ id }) => id);
     return [
-      ...known.filter((id) => chosen.has(id)),
-      ...[...chosen].filter((id) => !known.includes(id)),
+      ...known.filter((id) => selected.has(id)),
+      ...[...selected].filter((id) => !known.includes(id)),
     ];
   }
 
   /** A child who does not read an inactive book cannot be given it. */
   protected locked(childId: string): boolean {
-    return this.retired() && !this.readerIds().includes(childId);
+    return this.mode() === 'manage' && this.retired() && !this.readerIds().includes(childId);
   }
 
   protected rowClasses(childId: string): string {

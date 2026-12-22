@@ -159,6 +159,19 @@ export class ComponentRegistry implements LessonComponentRegistry {
   }
 
   /**
+   * Reads the manifests of the named components and every component they need,
+   * without attaching scripts or stylesheets, and returns them in loading order.
+   */
+  async manifestsFor(
+    names: readonly string[],
+    base: string = COMPONENTS_FOLDER,
+  ): Promise<readonly ComponentManifest[]> {
+    if (names.length === 0) return [];
+    await this.readWithNeeds(names, new URL(base, document.baseURI).href);
+    return this.order(names).map((name) => this.manifest(name));
+  }
+
+  /**
    * Styles go on together; scripts run one after another in the order the
    * components and their manifests give, the runtime's first when the
    * page has none yet.

@@ -4,42 +4,33 @@ import { userEvent } from 'vitest/browser';
 import { expectNoAxeViolations, heardText, seenText } from '../../../testing/accessibility';
 import {
   OPEN,
-  addAleWithKeyboard,
   anyToast,
   cancel,
-  changeReaders,
+  childRow,
   confirmWithKeyboard,
-  expectNobodyNew,
   failNext,
-  openReaders,
   pageAtTop,
   renderAsLinyue,
   retryPageThatFailed,
   settled,
   spyOn,
-  tickAleAndCancel,
-  ticks,
 } from '../../../testing/books';
-import { ALE, DOUDOU, XIAOMI } from '../../../testing/children';
+import { ALE, DOUDOU, DOUDOU_ID, XIAOMI, XIAOMI_ID } from '../../../testing/children';
 import { holdOverlaysAt } from '../../../testing/families';
 import { backToFront, dialogGone, expectToast } from '../../../testing/family-page';
 import { gradeHolder } from '../../../testing/grades';
-import { bookPath, stubLibrary, type FakeLibrary } from '../../../testing/library';
+import { ABRSM_BOOK_ID, bookPath, stubLibrary, type FakeLibrary } from '../../../testing/library';
 import { worker } from '../../../testing/network';
 import { moveMouseOffPage } from '../../../testing/pointer';
 import { GRANDMA_FAMILY_ID, LINYUE, LINYUE_FAMILY_ID } from '../../../testing/sample-data';
 import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 
-/** The title of the book the family has, read by 小米 and 豆豆. */
+const ABRSM = '英皇乐理五级精讲';
 const CARROTS = '胡萝卜数数大冒险';
+const PIANO_CREDIT =
+  '钢琴音色：FluidR3_GM（Frank Wen），由 gleitz/midi-js-soundfonts 转成 MP3，CC BY 3.0';
 
-/** The name of 谁能读 for the book read by 小米 and 豆豆. */
-const CARROTS_READERS = `谁能读《${CARROTS}》`;
-
-/**
- * Opens the page of the book with the id as 林悦, with no requests waiting,
- * as the design draws the book page.
- */
+/** Opens the page of the book with the id as 林悦, with no requests waiting. */
 function renderBook(bookId: string) {
   return renderAsLinyue(`/books/${bookId}`, LINYUE);
 }
@@ -52,11 +43,6 @@ function heading(): HTMLElement {
 /** The pill above the title that gives the book's grades. */
 function gradePill(): HTMLElement {
   return gradeHolder(screen.getByRole('main'));
-}
-
-/** The button that opens 谁能读, by what it says. */
-function readersButton(name: string | RegExp): HTMLElement {
-  return screen.getByRole('button', { name });
 }
 
 /** The pictures of the page itself, leaving out the navigation's. */
@@ -73,10 +59,76 @@ function retiredNote(): HTMLElement {
   return note;
 }
 
+/** The radio group of children reading the book. */
+function readerGroup(): HTMLElement {
+  return screen.getByRole('radiogroup', { name: '在读的孩子' });
+}
+
+/** One reading child's radio pill. */
+function readerRadio(nickname: string): HTMLElement {
+  return within(readerGroup()).getByRole('radio', { name: nickname });
+}
+
+/** The unit list region on the page. */
+function contentsRegion(): HTMLElement {
+  return screen.getByRole('region', { name: '目录' });
+}
+
+/** All links inside one unit card, found by its heading text. */
+function unitLinks(unitHeading: string): HTMLElement[] {
+  const card = within(contentsRegion())
+    .getByRole('heading', { level: 3, name: unitHeading })
+    .closest('li');
+  if (!card) {
+    throw new Error(`No unit card ${unitHeading}`);
+  }
+  return within(card).getAllByRole('link');
+}
+
+/** Verifies the controls shown when the family has the book and nobody reads it. */
+function expectAcquiredUnassigned(): void {
+  expect(screen.getByText('已获取')).toBeTruthy();
+  expect(screen.getByRole('button', { name: '选择谁能读' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: '从我家的书里移除' })).toBeTruthy();
+}
+
+/** Opens 让谁读《<title>》 from its trigger button. */
+async function openAddReaders(
+  title: string,
+  buttonName = `让更多孩子读《${title}》`,
+): Promise<HTMLElement> {
+  await userEvent.click(screen.getByRole('button', { name: buttonName }));
+  return screen.findByRole('dialog', { name: `让谁读《${title}》` });
+}
+
+/** Opens 让谁读, ticks one child and submits 确定; returns the dialog. */
+async function addChildReader(
+  title: string,
+  nickname: string,
+  buttonName = `让更多孩子读《${title}》`,
+): Promise<HTMLElement> {
+  const dialog = await openAddReaders(title, buttonName);
+  await userEvent.click(childRow(dialog, nickname));
+  await userEvent.click(within(dialog).getByRole('button', { name: '确定' }));
+  return dialog;
+}
+
+/** Clicks 不让<nickname>读这本书 and returns the confirmation dialog for a child with records. */
+async function askWithdraw(nickname: string, title: string): Promise<HTMLElement> {
+  await userEvent.click(screen.getByRole('button', { name: `不让${nickname}读这本书` }));
+  return screen.findByRole('dialog', { name: `不让${nickname}读《${title}》？` });
+}
+
 /** Asks to remove the book shown and returns the question. */
 async function askToRemove(title: string): Promise<HTMLElement> {
   await userEvent.click(screen.getByRole('button', { name: '从我家的书里移除' }));
   return screen.findByRole('dialog', { name: `从我家的书里移除《${title}》？` });
+}
+
+/** Opens and confirms removal of the book with the title. */
+async function confirmRemoval(title: string): Promise<void> {
+  const dialog = await askToRemove(title);
+  await userEvent.click(within(dialog).getByRole('button', { name: '移除' }));
 }
 
 /** Captures the page as it is now at every size, with nothing hovered. */
@@ -86,10 +138,7 @@ async function expectPageAtEverySize(name: string): Promise<void> {
   await expectScreenshotsAtEverySize(name);
 }
 
-/**
- * Makes the next change to the book with the id find it gone, as the api
- * answers for a book that no longer exists, and the read after it too.
- */
+/** Makes the next change to the book find it gone, and the read after it too. */
 function goneMeanwhile(bookId: string, method: 'put' | 'delete', suffix: string): void {
   failNext(method, bookPath(bookId, suffix), 404, 'book_not_found');
   failNext('get', bookPath(bookId), 404, 'book_not_found');
@@ -109,64 +158,143 @@ describe('BookPage', () => {
   });
 
   describe('what the page shows', () => {
-    it('shows a book the family does not have, with 获取', async () => {
-      await renderBook('garden-rhymes');
+    it('shows a book the family does not have, with 获取, locked units and credits', async () => {
+      fake.owned.delete(ABRSM_BOOK_ID);
+      await renderBook(ABRSM_BOOK_ID);
 
-      expect(document.title).toBe('花园里的小儿歌 - 好奇星球');
-      expect(heading().textContent?.trim()).toBe('花园里的小儿歌');
-      expect(seenText(gradePill())).toBe('学前～一年级');
-      expect(screen.getByText('语文')).toBeTruthy();
-      expect(screen.getByRole('heading', { level: 2, name: '这本书讲什么' })).toBeTruthy();
-      expect(screen.getByText(/跟着小兔老师在花园里念儿歌/)).toBeTruthy();
+      expect(document.title).toBe(`${ABRSM} - 好奇星球`);
+      expect(heading().textContent?.trim()).toBe(ABRSM);
+      expect(seenText(gradePill())).toBe('四年级～初二');
+      expect(screen.getByText('音乐')).toBeTruthy();
+      expect(screen.queryByRole('heading', { name: '这本书讲什么' })).toBeNull();
+      expect(screen.getByText(/把英皇五级乐理考试/)).toBeTruthy();
       expect(screen.getByRole('button', { name: '获取' })).toBeTruthy();
       expect(screen.queryByText('已获取')).toBeNull();
       expect(screen.queryByRole('button', { name: '从我家的书里移除' })).toBeNull();
+      expect(screen.getByText('获取以后可以预览每一道题。')).toBeTruthy();
+      expect(within(contentsRegion()).queryAllByRole('link')).toEqual([]);
+      expect(within(contentsRegion()).queryAllByRole('button')).toEqual([]);
+      expect(screen.getByRole('contentinfo').textContent).toContain(PIANO_CREDIT);
       expect(screen.getByRole('link', { name: '返回' }).getAttribute('href')).toBe('/');
       expect(screen.getByRole('link', { name: '书库' }).getAttribute('aria-current')).toBe('true');
       expect(pagePictures().map((picture) => picture.getAttribute('src'))).toEqual([
-        '/api/books/garden-rhymes/cover?v=f6b27a',
-        '/api/books/garden-rhymes/cover?v=f6b27a',
+        `/api/books/${ABRSM_BOOK_ID}/cover?v=6c1f33`,
+        `/api/books/${ABRSM_BOOK_ID}/cover?v=6c1f33`,
       ]);
       await expectPageAtEverySize('book');
     });
 
     it('has screen readers hear the range of grades with 到', async () => {
-      await renderBook('garden-rhymes');
+      await renderBook(ABRSM_BOOK_ID);
 
-      expect(heardText(gradePill())).toBe('学前到一年级');
+      expect(heardText(gradePill())).toBe('四年级到初二');
     });
 
-    it('shows a book the family has with the children who read it, and no 移除', async () => {
-      await renderBook('carrot-counting');
+    it('shows an acquired book with reader pills, progress for the first child, preview links and credits', async () => {
+      await renderBook(ABRSM_BOOK_ID);
 
-      expect(seenText(gradePill())).toBe('一年级');
-      expect(heardText(gradePill())).toBe('一年级');
       expect(screen.getByText('已获取')).toBeTruthy();
-      expect(readersButton('小米、豆豆可以读').getAttribute('aria-haspopup')).toBe('dialog');
+      expect(readerRadio('小米').getAttribute('aria-checked')).toBe('true');
+      expect(readerRadio('豆豆').getAttribute('aria-checked')).toBe('false');
+      expect(screen.getByRole('button', { name: `让更多孩子读《${ABRSM}》` })).toBeTruthy();
       expect(screen.queryByRole('button', { name: '获取' })).toBeNull();
       expect(screen.queryByRole('button', { name: '从我家的书里移除' })).toBeNull();
+      expect(screen.getByRole('button', { name: '不让小米读这本书' })).toBeTruthy();
+      expect(screen.queryByText('获取以后可以预览每一道题。')).toBeNull();
+
+      const links = unitLinks('第 1 单元 · 基础节拍');
+      expect(links.map((el) => el.getAttribute('href'))).toEqual([
+        `/books/${ABRSM_BOOK_ID}/items/rhythm-intro`,
+        `/books/${ABRSM_BOOK_ID}/items/rhythm-practice-1`,
+        `/books/${ABRSM_BOOK_ID}/items/rhythm-practice-2`,
+        `/books/${ABRSM_BOOK_ID}/items/rhythm-practice-3`,
+      ]);
+      expect(links[1].textContent).toContain('3/3');
+      expect(links[2].textContent).toContain('1/3');
+      expect(links[3].textContent).toContain('0/3');
+      expect(screen.getByRole('contentinfo').textContent).toContain(PIANO_CREDIT);
       await expectPageAtEverySize('book-acquired');
     });
 
-    it('offers 选择谁能读 and 移除 for a book the family has and nobody reads', async () => {
-      await renderBook('moon-phases');
+    it('switches to another reading child, re-fetching contents and updating progress tiles', async () => {
+      const requested: string[] = [];
+      worker.use(
+        http.get(bookPath(ABRSM_BOOK_ID, '/contents'), ({ request }) => {
+          requested.push(new URL(request.url).searchParams.get('child') ?? '');
+          return undefined;
+        }),
+      );
+      await renderBook(ABRSM_BOOK_ID);
+      expect(requested).toEqual([XIAOMI_ID]);
 
-      expect(screen.getByText('已获取')).toBeTruthy();
-      expect(readersButton('选择谁能读')).toBeTruthy();
-      expect(screen.getByRole('button', { name: '从我家的书里移除' })).toBeTruthy();
+      await userEvent.click(readerRadio('豆豆'));
+      await settled();
+
+      expect(requested).toEqual([XIAOMI_ID, DOUDOU_ID]);
+      expect(readerRadio('小米').getAttribute('aria-checked')).toBe('false');
+      expect(readerRadio('豆豆').getAttribute('aria-checked')).toBe('true');
+      expect(screen.getByRole('button', { name: '不让豆豆读这本书' })).toBeTruthy();
+      const links = unitLinks('第 1 单元 · 基础节拍');
+      expect(links[1].textContent).toContain('2/3');
+      expect(links[2].textContent).toContain('0/3');
+      await expectPageAtEverySize('book-acquired-child2');
+    });
+
+    it('switches reading child with keyboard arrow keys', async () => {
+      await renderBook(ABRSM_BOOK_ID);
+
+      readerRadio('小米').focus();
+      await userEvent.keyboard('{ArrowRight}');
+      await settled();
+
+      expect(document.activeElement).toBe(readerRadio('豆豆'));
+      expect(readerRadio('豆豆').getAttribute('aria-checked')).toBe('true');
+      expect(screen.getByRole('button', { name: '不让豆豆读这本书' })).toBeTruthy();
+
+      await userEvent.keyboard('{ArrowLeft}');
+      await settled();
+
+      expect(document.activeElement).toBe(readerRadio('小米'));
+      expect(readerRadio('小米').getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('offers 选择谁能读, empty unlocked units and 移除 when acquired with nobody reading', async () => {
+      fake.owned.set(ABRSM_BOOK_ID, []);
+      await renderBook(ABRSM_BOOK_ID);
+
+      expectAcquiredUnassigned();
+      const links = within(contentsRegion()).getAllByRole('link');
+      expect(links.length).toBeGreaterThan(0);
+      expect(links[1].textContent?.trim()).toBe('练习 1');
       await expectPageAtEverySize('book-acquired-unassigned');
     });
 
-    it('says an inactive book has left the library, with a link to the book that replaces it', async () => {
+    it('offers to add a child while the family has none', async () => {
+      fake = stubLibrary([]);
+      fake.owned.set(ABRSM_BOOK_ID, []);
+      await renderBook(ABRSM_BOOK_ID);
+
+      expect(screen.getByText('还没有孩子')).toBeTruthy();
+      expect(screen.getByRole('link', { name: '去添加孩子' }).getAttribute('href')).toBe(
+        `/families/${LINYUE_FAMILY_ID}/children`,
+      );
+      expect(screen.queryByRole('button', { name: '选择谁能读' })).toBeNull();
+      expect(screen.getByRole('button', { name: '从我家的书里移除' })).toBeTruthy();
+      await expectPageAtEverySize('book-no-children');
+    });
+
+    it('says an inactive book has left the library, hides + and units, and links to its replacement', async () => {
       const { router } = await renderBook('bunny-counts');
 
       expect(screen.getByText('已下架')).toBeTruthy();
       expect(retiredNote().textContent?.trim()).toBe(`这本书已下架。可以换成《${CARROTS}》`);
       const replacement = within(retiredNote()).getByRole('link', { name: `《${CARROTS}》` });
       expect(replacement.getAttribute('href')).toBe('/books/carrot-counting');
-      expect(readersButton('小米可以读')).toBeTruthy();
-      expect(screen.queryByRole('button', { name: '获取' })).toBeNull();
-      expect(screen.queryByRole('button', { name: '从我家的书里移除' })).toBeNull();
+      expect(readerRadio('小米').getAttribute('aria-checked')).toBe('true');
+      expect(screen.queryByRole('button', { name: /让更多孩子读/ })).toBeNull();
+      expect(screen.queryByRole('region', { name: '目录' })).toBeNull();
+      expect(screen.queryByRole('contentinfo')).toBeNull();
+      expect(screen.getByRole('button', { name: '不让小米读这本书' })).toBeTruthy();
       await expectPageAtEverySize('book-retired');
 
       await userEvent.click(replacement);
@@ -190,17 +318,17 @@ describe('BookPage', () => {
       expect(within(retiredNote()).queryByRole('link')).toBeNull();
     });
 
-    it('offers to add a child while the family has none', async () => {
-      stubLibrary([]);
-      await renderBook('moon-phases');
+    it('navigates to the preview URL when clicking a progress tile on an acquired book', async () => {
+      const { router } = await renderBook(ABRSM_BOOK_ID);
+      const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
-      expect(screen.getByText('还没有孩子')).toBeTruthy();
-      expect(screen.getByRole('link', { name: '去添加孩子' }).getAttribute('href')).toBe(
-        `/families/${LINYUE_FAMILY_ID}/children`,
+      const lectureLink = within(contentsRegion()).getAllByRole('link')[0];
+      await userEvent.click(lectureLink);
+
+      expect(navigateSpy).toHaveBeenCalled();
+      expect(String(navigateSpy.mock.calls[0][0])).toBe(
+        `/books/${ABRSM_BOOK_ID}/items/rhythm-intro`,
       );
-      expect(screen.queryByRole('button', { name: '选择谁能读' })).toBeNull();
-      expect(screen.getByRole('button', { name: '从我家的书里移除' })).toBeTruthy();
-      await expectPageAtEverySize('book-no-children');
     });
 
     it('shows the default cover for a book without one, and in the band the tint', async () => {
@@ -285,7 +413,7 @@ describe('BookPage', () => {
         ),
       );
       const { router } = await renderBook('carrot-counting');
-      expect(readersButton('小米、豆豆可以读')).toBeTruthy();
+      expect(readerRadio('小米')).toBeTruthy();
 
       await userEvent.click(screen.getByRole('button', { name: /^林悦的家 切换家庭/ }));
       const menu = await screen.findByRole('menu', { name: '切换家庭' });
@@ -308,23 +436,45 @@ describe('BookPage', () => {
       backToFront();
 
       await vi.waitFor(() => {
-        expect(readersButton('小米可以读')).toBeTruthy();
+        expect(readerRadio('小米')).toBeTruthy();
       });
+    });
+
+    it('shows a toast when switching child fails with a server error', async () => {
+      await renderBook(ABRSM_BOOK_ID);
+      failNext('get', bookPath(ABRSM_BOOK_ID, '/contents'), 500);
+
+      await userEvent.click(readerRadio('豆豆'));
+
+      await expectToast('出了点问题，请稍后再试');
+    });
+
+    it('re-reads the book when the chosen child was withdrawn meanwhile', async () => {
+      await renderBook(ABRSM_BOOK_ID);
+      fake.owned.set(ABRSM_BOOK_ID, [XIAOMI_ID]);
+
+      await userEvent.click(readerRadio('豆豆'));
+
+      await vi.waitFor(() => {
+        expect(within(readerGroup()).queryByRole('radio', { name: '豆豆' })).toBeNull();
+      });
+      expect(readerRadio('小米').getAttribute('aria-checked')).toBe('true');
     });
   });
 
   describe('acquiring', () => {
-    it('takes the book into the family’s books without a word', async () => {
-      await renderBook('garden-rhymes');
-      const calls = spyOn('put', bookPath('garden-rhymes', '/acquisition'));
+    it('takes the book into the family’s books without a word and unlocks its units', async () => {
+      fake.owned.delete(ABRSM_BOOK_ID);
+      await renderBook(ABRSM_BOOK_ID);
+      const calls = spyOn('put', bookPath(ABRSM_BOOK_ID, '/acquisition'));
 
       await userEvent.click(screen.getByRole('button', { name: '获取' }));
       await settled();
 
       expect(calls).toHaveLength(1);
-      expect(screen.getByText('已获取')).toBeTruthy();
-      expect(readersButton('选择谁能读')).toBeTruthy();
-      expect(screen.getByRole('button', { name: '从我家的书里移除' })).toBeTruthy();
+      expectAcquiredUnassigned();
+      expect(screen.queryByText('获取以后可以预览每一道题。')).toBeNull();
+      expect(within(contentsRegion()).getAllByRole('link').length).toBeGreaterThan(0);
       expect(anyToast()).toBe(false);
     });
 
@@ -371,68 +521,69 @@ describe('BookPage', () => {
     });
   });
 
-  describe('谁能读', () => {
-    it('ticks the children who read the book', async () => {
-      await renderBook('carrot-counting');
+  describe('让谁读', () => {
+    it('lists only children who do not read the book yet, adds ticked children, and hides + once all read', async () => {
+      await renderBook(ABRSM_BOOK_ID);
+      const calls = spyOn('put', bookPath(ABRSM_BOOK_ID, '/readers'));
 
-      const dialog = await openReaders('小米、豆豆可以读', CARROTS);
-
-      expect(ticks(dialog, 'checkbox')).toEqual(['true', 'true', 'false']);
+      const dialog = await openAddReaders(ABRSM);
+      expect(within(dialog).getAllByRole('checkbox')).toHaveLength(1);
       expect(within(dialog).queryByRole('button', { name: '确定' })).toBeNull();
+
+      await userEvent.click(childRow(dialog, '阿乐'));
+      expect(childRow(dialog, '阿乐').getAttribute('aria-checked')).toBe('true');
+      expect(within(dialog).getByRole('button', { name: '确定' })).toBeTruthy();
       await holdOverlaysAt(OPEN);
       await expectNoAxeViolations();
-      await expectScreenshotsAtEverySize('dialog-assign-book', undefined, { prepare: pageAtTop });
-    });
+      await expectScreenshotsAtEverySize('dialog-book-add-child', undefined, {
+        prepare: pageAtTop,
+      });
 
-    it('assigns the book to a child added, without a word', async () => {
-      await renderBook('carrot-counting');
-      const calls = spyOn('put', bookPath('carrot-counting', '/readers'));
-
-      await changeReaders('小米、豆豆可以读', CARROTS, ['阿乐']);
-      await dialogGone(CARROTS_READERS);
+      await userEvent.click(within(dialog).getByRole('button', { name: '确定' }));
+      await dialogGone(`让谁读《${ABRSM}》`);
 
       expect(calls).toEqual([{ childIds: [XIAOMI.id, DOUDOU.id, ALE.id] }]);
-      expect(readersButton('小米、豆豆、阿乐可以读')).toBeTruthy();
+      expect(readerRadio('阿乐')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: `让更多孩子读《${ABRSM}》` })).toBeNull();
       expect(anyToast()).toBe(false);
     });
 
-    it('takes the book from the children unticked, offering 选择谁能读 and 移除', async () => {
-      await renderBook('carrot-counting');
-
-      await changeReaders('小米、豆豆可以读', CARROTS, ['小米', '豆豆']);
-      await dialogGone(CARROTS_READERS);
-
-      expect(fake.owned.get('carrot-counting')).toEqual([]);
-      expect(readersButton('选择谁能读')).toBeTruthy();
-      expect(screen.getByRole('button', { name: '从我家的书里移除' })).toBeTruthy();
-    });
-
     it('changes nothing on 取消', async () => {
-      await renderBook('carrot-counting');
-      const calls = spyOn('put', bookPath('carrot-counting', '/readers'));
+      await renderBook(ABRSM_BOOK_ID);
+      const calls = spyOn('put', bookPath(ABRSM_BOOK_ID, '/readers'));
 
-      await tickAleAndCancel('小米、豆豆可以读', CARROTS);
+      const dialog = await openAddReaders(ABRSM);
+      await userEvent.click(childRow(dialog, '阿乐'));
+      await cancel(dialog, `让谁读《${ABRSM}》`);
 
       expect(calls).toEqual([]);
-      expect(readersButton('小米、豆豆可以读')).toBeTruthy();
+      expect(within(readerGroup()).queryByRole('radio', { name: '阿乐' })).toBeNull();
     });
 
-    it('gives an inactive book to nobody new', async () => {
-      await renderBook('bunny-counts');
+    it('assigns from 选择谁能读 when nobody reads the book yet', async () => {
+      await renderBook('moon-phases');
 
-      expectNobodyNew(await openReaders('小米可以读', '小兔数萝卜'));
+      const dialog = await openAddReaders('月亮为什么会变脸', '选择谁能读');
+      expect(within(dialog).getAllByRole('checkbox')).toHaveLength(3);
+      await userEvent.click(childRow(dialog, '小米'));
+      await userEvent.click(within(dialog).getByRole('button', { name: '确定' }));
+      await dialogGone('让谁读《月亮为什么会变脸》');
+
+      expect(readerRadio('小米').getAttribute('aria-checked')).toBe('true');
+      expect(screen.getByRole('button', { name: '不让小米读这本书' })).toBeTruthy();
     });
 
     it('says 这个孩子已经被删除了 for a child deleted meanwhile, and reads the book again', async () => {
       await renderBook('carrot-counting');
       fake.children = [DOUDOU, ALE];
 
-      await changeReaders('小米、豆豆可以读', CARROTS, ['阿乐']);
+      await addChildReader(CARROTS, '阿乐');
 
       await expectToast('这个孩子已经被删除了');
-      await dialogGone(CARROTS_READERS);
+      await dialogGone(`让谁读《${CARROTS}》`);
       await vi.waitFor(() => {
-        expect(readersButton('豆豆可以读')).toBeTruthy();
+        expect(within(readerGroup()).queryByRole('radio', { name: '小米' })).toBeNull();
+        expect(readerRadio('豆豆')).toBeTruthy();
       });
     });
 
@@ -440,7 +591,7 @@ describe('BookPage', () => {
       await renderBook('moon-phases');
       fake.owned.delete('moon-phases');
 
-      await changeReaders('选择谁能读', '月亮为什么会变脸', ['小米']);
+      await addChildReader('月亮为什么会变脸', '小米', '选择谁能读');
 
       await expectToast('这本书已经不在我家的书里了');
       await vi.waitFor(() => {
@@ -452,9 +603,9 @@ describe('BookPage', () => {
       await renderBook('carrot-counting');
       goneMeanwhile('carrot-counting', 'put', '/readers');
 
-      await changeReaders('小米、豆豆可以读', CARROTS, ['阿乐']);
+      await addChildReader(CARROTS, '阿乐');
 
-      await dialogGone(CARROTS_READERS);
+      await dialogGone(`让谁读《${CARROTS}》`);
       await expectNotFoundWithoutAWord();
     });
 
@@ -462,43 +613,104 @@ describe('BookPage', () => {
       await renderBook('carrot-counting');
       failNext('put', bookPath('carrot-counting', '/readers'), 500);
 
-      const dialog = await changeReaders('小米、豆豆可以读', CARROTS, ['阿乐']);
+      const dialog = await addChildReader(CARROTS, '阿乐');
 
       await expectToast('出了点问题，请稍后再试');
-      expect(ticks(dialog, 'checkbox')).toEqual(['true', 'true', 'true']);
+      expect(childRow(dialog, '阿乐').getAttribute('aria-checked')).toBe('true');
     });
 
     it('assigns with the keyboard alone', async () => {
       await renderBook('carrot-counting');
 
-      screen.getByRole('link', { name: '返回' }).focus();
-      await userEvent.tab();
-      expect(document.activeElement).toBe(readersButton('小米、豆豆可以读'));
+      screen.getByRole('button', { name: `让更多孩子读《${CARROTS}》` }).focus();
       await userEvent.keyboard('{Enter}');
-      await addAleWithKeyboard(await screen.findByRole('dialog', { name: CARROTS_READERS }));
-      await dialogGone(CARROTS_READERS);
+      const dialog = await screen.findByRole('dialog', { name: `让谁读《${CARROTS}》` });
+      await vi.waitFor(() => {
+        expect(document.activeElement).toBe(childRow(dialog, '阿乐'));
+      });
+      await userEvent.keyboard(' ');
+      await userEvent.keyboard('{Tab}{Tab}{Enter}');
+      await dialogGone(`让谁读《${CARROTS}》`);
 
-      expect(readersButton('小米、豆豆、阿乐可以读')).toBeTruthy();
+      expect(readerRadio('阿乐')).toBeTruthy();
+    });
+  });
+
+  describe('不让读', () => {
+    it('confirms when withdrawing a child with learning records, then selects the next reader', async () => {
+      await renderBook(ABRSM_BOOK_ID);
+      const calls = spyOn('put', bookPath(ABRSM_BOOK_ID, '/readers'));
+
+      const dialog = await askWithdraw('小米', ABRSM);
+      expect(
+        within(dialog).getByText('小米在这本书上的学习记录会一起删掉，不能恢复。'),
+      ).toBeTruthy();
+      await holdOverlaysAt(OPEN);
+      await expectNoAxeViolations();
+      await expectScreenshotsAtEverySize('dialog-assign-records', undefined, {
+        prepare: pageAtTop,
+      });
+
+      await userEvent.click(within(dialog).getByRole('button', { name: '不让读' }));
+      await dialogGone(`不让小米读《${ABRSM}》？`);
+      await settled();
+
+      expect(calls).toEqual([{ childIds: [DOUDOU_ID] }]);
+      expect(within(readerGroup()).queryByRole('radio', { name: '小米' })).toBeNull();
+      expect(readerRadio('豆豆').getAttribute('aria-checked')).toBe('true');
+      expect(screen.getByRole('button', { name: '不让豆豆读这本书' })).toBeTruthy();
+      expect(anyToast()).toBe(false);
+    });
+
+    it('changes nothing when cancelling the withdrawal confirmation', async () => {
+      await renderBook(ABRSM_BOOK_ID);
+      const calls = spyOn('put', bookPath(ABRSM_BOOK_ID, '/readers'));
+
+      await cancel(await askWithdraw('小米', ABRSM), `不让小米读《${ABRSM}》？`);
+
+      expect(calls).toEqual([]);
+      expect(readerRadio('小米').getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('withdraws directly without confirmation when the child has no learning records', async () => {
+      await renderBook('carrot-counting');
+      const calls = spyOn('put', bookPath('carrot-counting', '/readers'));
+
+      await userEvent.click(screen.getByRole('button', { name: '不让小米读这本书' }));
+      await settled();
+
+      expect(calls).toEqual([{ childIds: [DOUDOU_ID] }]);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(readerRadio('豆豆').getAttribute('aria-checked')).toBe('true');
+      expect(screen.getByRole('button', { name: '不让豆豆读这本书' })).toBeTruthy();
+
+      await userEvent.click(screen.getByRole('button', { name: '不让豆豆读这本书' }));
+      await settled();
+
+      expect(screen.getByRole('button', { name: '选择谁能读' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: '从我家的书里移除' })).toBeTruthy();
     });
   });
 
   describe('removing', () => {
     it('asks first, removes the book and says so; the page goes back to 获取', async () => {
-      const { router } = await renderBook('moon-phases');
-      const calls = spyOn('delete', bookPath('moon-phases', '/acquisition'));
+      fake.owned.set(ABRSM_BOOK_ID, []);
+      const { router } = await renderBook(ABRSM_BOOK_ID);
+      const calls = spyOn('delete', bookPath(ABRSM_BOOK_ID, '/acquisition'));
 
-      const dialog = await askToRemove('月亮为什么会变脸');
+      const dialog = await askToRemove(ABRSM);
       expect(within(dialog).getByText('这本书还在书库里时，可以再获取。')).toBeTruthy();
       await holdOverlaysAt(OPEN);
       await expectNoAxeViolations();
       await expectScreenshotsAtEverySize('dialog-remove-book', undefined, { prepare: pageAtTop });
       await userEvent.click(within(dialog).getByRole('button', { name: '移除' }));
 
-      await expectToast('已移除《月亮为什么会变脸》');
+      await expectToast(`已移除《${ABRSM}》`);
       expect(calls).toHaveLength(1);
       await dialogGone(/从我家的书里移除/);
-      expect(router.url).toBe('/books/moon-phases');
+      expect(router.url).toBe(`/books/${ABRSM_BOOK_ID}`);
       expect(screen.getByRole('button', { name: '获取' })).toBeTruthy();
+      expect(screen.getByText('获取以后可以预览每一道题。')).toBeTruthy();
       expect(screen.queryByRole('button', { name: '从我家的书里移除' })).toBeNull();
     });
 
@@ -516,8 +728,7 @@ describe('BookPage', () => {
       fake.owned.set('bunny-counts', []);
       await renderBook('bunny-counts');
 
-      const dialog = await askToRemove('小兔数萝卜');
-      await userEvent.click(within(dialog).getByRole('button', { name: '移除' }));
+      await confirmRemoval('小兔数萝卜');
 
       await expectToast('已移除《小兔数萝卜》');
       expect(screen.getByRole('heading', { level: 1, name: '找不到这本书' })).toBeTruthy();
@@ -527,12 +738,11 @@ describe('BookPage', () => {
       await renderBook('moon-phases');
       fake.owned.set('moon-phases', [XIAOMI.id]);
 
-      const dialog = await askToRemove('月亮为什么会变脸');
-      await userEvent.click(within(dialog).getByRole('button', { name: '移除' }));
+      await confirmRemoval('月亮为什么会变脸');
 
       await expectToast('还有孩子在读这本书，先在「谁能读」里取消');
       await vi.waitFor(() => {
-        expect(readersButton('小米可以读')).toBeTruthy();
+        expect(readerRadio('小米')).toBeTruthy();
       });
       expect(screen.queryByRole('button', { name: '从我家的书里移除' })).toBeNull();
     });
@@ -541,8 +751,7 @@ describe('BookPage', () => {
       await renderBook('moon-phases');
       goneMeanwhile('moon-phases', 'delete', '/acquisition');
 
-      const dialog = await askToRemove('月亮为什么会变脸');
-      await userEvent.click(within(dialog).getByRole('button', { name: '移除' }));
+      await confirmRemoval('月亮为什么会变脸');
 
       await dialogGone(/从我家的书里移除/);
       await expectNotFoundWithoutAWord();
@@ -552,8 +761,7 @@ describe('BookPage', () => {
       await renderBook('moon-phases');
       failNext('delete', bookPath('moon-phases', '/acquisition'), 500);
 
-      const dialog = await askToRemove('月亮为什么会变脸');
-      await userEvent.click(within(dialog).getByRole('button', { name: '移除' }));
+      await confirmRemoval('月亮为什么会变脸');
 
       await expectToast('出了点问题，请稍后再试');
       expect(screen.getByText('已获取')).toBeTruthy();
@@ -563,7 +771,7 @@ describe('BookPage', () => {
     it('removes with the keyboard alone', async () => {
       await renderBook('moon-phases');
 
-      readersButton('选择谁能读').focus();
+      screen.getByRole('button', { name: '选择谁能读' }).focus();
       await userEvent.tab();
       expect(document.activeElement?.textContent?.trim()).toBe('从我家的书里移除');
       await userEvent.keyboard('{Enter}');

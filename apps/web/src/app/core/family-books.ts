@@ -1,8 +1,10 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
+  bookContentsResponseSchema,
   bookDetailSchema,
   childListSchema,
+  type BookContentsResponse,
   type BookDetail,
   type Child,
   type ErrorCode,
@@ -48,9 +50,9 @@ export function bookPath(familyId: string, bookId: string, suffix = ''): string 
 
 /**
  * One family's books as the library and the book page change them
- * (interfaces.md, 书库和书本（家长）): a book's details, the family's
- * children, acquiring a book, setting who reads it and removing it from
- * the family's books.
+ * (interfaces.md, 书库和书本（家长）): a book's details, contents and progress,
+ * the family's children, acquiring a book, setting who reads it and removing
+ * it from the family's books.
  */
 @Injectable({ providedIn: 'root' })
 export class FamilyBooks {
@@ -59,6 +61,15 @@ export class FamilyBooks {
   /** The book as the family sees it. */
   detail(familyId: string, bookId: string): Promise<BookDetail> {
     return this.api.get(bookPath(familyId, bookId), bookDetailSchema);
+  }
+
+  /** The book's units and components, with one reading child's progress when `childId` is given. */
+  contents(familyId: string, bookId: string, childId?: string): Promise<BookContentsResponse> {
+    const query = childId ? `?child=${encodeURIComponent(childId)}` : '';
+    return this.api.get(
+      bookPath(familyId, bookId, `/contents${query}`),
+      bookContentsResponseSchema,
+    );
   }
 
   /** The family's children in the order they were added. */

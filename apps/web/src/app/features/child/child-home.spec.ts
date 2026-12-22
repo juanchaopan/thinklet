@@ -20,6 +20,7 @@ import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 
 /** 小米's books as the design draws them, latest assignment first. */
 const XIAOMI_TITLES = [
+  '英皇乐理五级精讲',
   '胡萝卜数数大冒险',
   '四季里的古诗',
   '一起来写日记',
@@ -116,8 +117,9 @@ describe('ChildHome', () => {
       const heading = await findMyBooksHeading();
       expect(document.title).toBe('好奇星球');
       expect(screen.getByText('你好，小米！')).toBeTruthy();
-      expect(heading.querySelector('[appBadge]')?.textContent.trim()).toBe('2');
+      expect(heading.querySelector('[appBadge]')?.textContent.trim()).toBe('3');
       expect(titles()).toEqual(XIAOMI_TITLES);
+      expect(coverTags('英皇乐理五级精讲')).toEqual(['新']);
       expect(coverTags('胡萝卜数数大冒险')).toEqual(['新']);
       expect(coverTags('四季里的古诗')).toEqual(['新']);
       expect(coverTags('一起来写日记')).toEqual([]);
@@ -144,7 +146,7 @@ describe('ChildHome', () => {
       await renderChildHome();
 
       const heading = await findMyBooksHeading();
-      expect(screen.getByRole('heading', { level: 2, name: /^我的书\s*，2 本新书$/ })).toBe(
+      expect(screen.getByRole('heading', { level: 2, name: /^我的书\s*，3 本新书$/ })).toBe(
         heading,
       );
       expect(heading.querySelector('[appBadge]')?.getAttribute('aria-hidden')).toBe('true');
@@ -170,7 +172,12 @@ describe('ChildHome', () => {
       const heading = await findMyBooksHeading();
       expect(heading.textContent.trim()).toBe('我的书');
       expect(heading.querySelector('[appBadge]')).toBeNull();
-      expect(titles()).toEqual(['胡萝卜数数大冒险', '形状捉迷藏', '一颗种子的旅行']);
+      expect(titles()).toEqual([
+        '英皇乐理五级精讲',
+        '胡萝卜数数大冒险',
+        '形状捉迷藏',
+        '一颗种子的旅行',
+      ]);
       expect(within(myBooks()).queryByText('新')).toBeNull();
     });
 
@@ -226,10 +233,11 @@ describe('ChildHome', () => {
       await fixture.whenStable();
 
       expect(
-        await screen.findByRole('heading', { level: 2, name: /^我的书\s*，3 本新书$/ }),
+        await screen.findByRole('heading', { level: 2, name: /^我的书\s*，4 本新书$/ }),
       ).toBeTruthy();
       expect(titles()).toEqual([
         '让小机器人走出迷宫',
+        '英皇乐理五级精讲',
         '胡萝卜数数大冒险',
         '四季里的古诗',
         '形状捉迷藏',

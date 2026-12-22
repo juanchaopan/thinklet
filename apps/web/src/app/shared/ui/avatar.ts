@@ -36,6 +36,7 @@ const SIZES = {
   stack: STACKED,
   stackLarge: STACKED_LARGE,
   mark: 'size-7 text-xs',
+  chip: 'size-8 text-xs',
   small: 'size-8 text-sm',
   regular: 'size-9 text-sm',
   large: 'size-10 text-base',
@@ -66,15 +67,16 @@ export class Avatar {
   /**
    * `tiny` goes inside a line of small text, such as the admin of a family
    * found by its code; `stack` is one of the overlapping readers of a book
-   * card, and `stackLarge` one of those of the 谁能读 button on a book page;
-   * `mark` leads a child's entry in a short menu, such as the scope of the
-   * library; `small` heads the parent's group in the sidebar; `large` heads
-   * the parent's menu and the actions of a member or a child, marks the
-   * child a notice is about and leads a child's row of who reads a book;
-   * `list` leads a row of a list of people, such as the family's members or
-   * its children; `bar` is the signed-in child in the top bar of the child's
-   * home page; `greeting` greets the child on the QR login page; `pick` is a
-   * child to tap on the child login of a device that remembers children.
+   * card, and `stackLarge` one of those of a large reader stack; `mark` leads
+   * a child's entry in a short menu, such as the scope of the library; `chip`
+   * sits inside a reader capsule on a book page; `small` heads the parent's
+   * group in the sidebar; `large` heads the parent's menu and the actions of
+   * a member or a child, marks the child a notice is about and leads a
+   * child's row of who reads a book; `list` leads a row of a list of people,
+   * such as the family's members or its children; `bar` is the signed-in
+   * child in the top bar of the child's home page; `greeting` greets the
+   * child on the QR login page; `pick` is a child to tap on the child login
+   * of a device that remembers children.
    */
   readonly size = input<keyof typeof SIZES>('regular');
 
