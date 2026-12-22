@@ -1,0 +1,65 @@
+/* The submit button: a glass pill with a word on it. */
+.st-pill {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--st-text);
+  cursor: pointer;
+  position: relative;
+  height: 52px;
+  min-width: 128px;
+  padding: 0 30px;
+  border-radius: 26px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  white-space: nowrap;
+  transition:
+    transform 0.15s,
+    background 0.3s,
+    box-shadow 0.3s,
+    opacity 0.3s;
+}
+.st-pill:hover:not([disabled]) {
+  background: var(--st-glass-hi);
+}
+.st-pill.st-ready:hover:not([disabled]) {
+  background: radial-gradient(circle at 32% 26%, var(--st-btn-hi), var(--st-btn));
+}
+.st-pill:active:not([disabled]) {
+  transform: scale(0.96);
+}
+.st-pill:focus {
+  outline: none;
+}
+.st-pill:focus-visible {
+  outline: 2.5px solid var(--st-glow);
+  outline-offset: 3px;
+}
+.st-pill[disabled] {
+  opacity: 0.38;
+  cursor: default;
+}
+
+/* The word changes with a short slide. */
+.st-pill-word {
+  display: inline-block;
+  transition:
+    opacity 0.2s,
+    transform 0.3s var(--st-ease);
+}
+.st-pill-word.st-pill-swap {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+@media (max-width: 600px) {
+  .st-pill {
+    height: 46px;
+    min-width: 112px;
+    padding: 0 24px;
+    font-size: 16px;
+  }
+}

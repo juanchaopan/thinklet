@@ -1,0 +1,6 @@
+{
+  "needs": ["sound", "abcjs", "font-cormorant-garamond", "font-caveat"],
+  "implements": [],
+  "scripts": ["teach-paper.js"],
+  "styles": ["teach-paper.css"]
+}

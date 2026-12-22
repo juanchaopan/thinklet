@@ -115,6 +115,13 @@ export async function familyWithXiaomiWithPassword(
   return familyWithXiaomiOn(admin, request);
 }
 
+/** Signs 小米 in with his account on `/child`, landing on `/child/home`. */
+export async function xiaomiSignsIn(page: Page, { family }: FamilyWithChild): Promise<void> {
+  await page.goto('/child');
+  await loginWithAccount(page, { code: family.code, account: 'xiaomi', password: PASSWORD });
+  await expect(page).toHaveURL('/child/home');
+}
+
 /** The row of the child with this nickname on the children page. */
 export function childRow(page: Page, nickname: string): Locator {
   return page.getByRole('listitem').filter({ has: page.getByText(nickname, { exact: true }) });

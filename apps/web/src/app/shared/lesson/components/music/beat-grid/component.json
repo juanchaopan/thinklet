@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "piano"],
+  "implements": ["point", "count", "meter", "set", "play"],
+  "scripts": ["beat-grid.js"],
+  "styles": ["beat-grid.css"]
+}

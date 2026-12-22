@@ -1,10 +1,10 @@
 import { parseArgs } from 'node:util';
-import { parseBranch } from '../src/branch.ts';
+import { CONTENT_BRANCH, parseBranch, type Branch } from '../src/branch.ts';
 import { branchTitleProblems, conventionalTitleProblems } from '../src/commit-message.ts';
 
 // The PR title check: the same title rules as commitlint applies to commit
-// messages, for the kind of the PR's head branch. A PR from a branch of no
-// known kind fails.
+// messages, for the kind of the PR's head branch. A PR from the content
+// branch, which is never merged, or from a branch of no known kind fails.
 //   --title <title> --branch <head branch>
 
 const { values } = parseArgs({
@@ -18,12 +18,25 @@ if (values.title === undefined || values.branch === undefined) {
   process.exit(2);
 }
 
+/** Problems of the head branch itself, which no title can fix. */
+function headBranchProblems(name: string, branch: Branch): string[] {
+  switch (branch.kind) {
+    case 'content':
+      return [`"${CONTENT_BRANCH}" holds only the books' content and is never merged.`];
+    case 'other':
+      return [
+        `"${name}" is not an issue branch (<type>/<number>-<name>), release/<version>, renovate/* or scratch/* branch.`,
+      ];
+    default:
+      return [];
+  }
+}
+
 const branch = parseBranch(values.branch);
+const branchProblems = headBranchProblems(values.branch, branch);
 const problems =
-  branch.kind === 'other'
-    ? [
-        `"${values.branch}" is not an issue branch (<type>/<number>-<name>), release/<version>, renovate/* or scratch/* branch.`,
-      ]
+  branchProblems.length > 0
+    ? branchProblems
     : [...conventionalTitleProblems(values.title), ...branchTitleProblems(values.title, branch)];
 
 if (problems.length > 0) {

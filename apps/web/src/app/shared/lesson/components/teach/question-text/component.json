@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper"],
+  "implements": [],
+  "scripts": ["question-text.js"],
+  "styles": ["question-text.css"]
+}

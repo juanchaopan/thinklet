@@ -1,0 +1,10 @@
+shared:
+  glossary: shared/glossary.yaml
+units:
+  - lecture: rhythm-intro
+    practices:
+      - rhythm-practice-1
+      - rhythm-practice-2
+  - lecture: pitch-intro
+    practices:
+      - pitch-practice-1

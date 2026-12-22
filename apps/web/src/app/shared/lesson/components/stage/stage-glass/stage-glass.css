@@ -1,0 +1,227 @@
+/* The stage glass: the look every stage control is built from. Dark glass
+   that reads on any stage, warm white ink, violet light, round icon
+   buttons with no words on them. Every colour is a theme constant
+   (--th-<name>); the --st-* names are this look's short aliases for them.
+   The glass is a colour laid over the stage, nearly opaque, with no blur
+   of what lies behind it: a graphics card draws the blurred backdrops of
+   two controls side by side into each other, as a dark patch on one. */
+
+.st-ui {
+  --st-glass: var(--th-glass);
+  --st-glass-hi: var(--th-glass-hi);
+  --st-edge: color-mix(in srgb, var(--th-light) 10%, transparent);
+  --st-text: var(--th-glass-ink);
+  --st-soft: color-mix(in srgb, var(--th-glass-ink) 66%, transparent);
+  --st-glow: var(--th-glass-accent);
+  --st-btn: var(--th-button);
+  --st-btn-hi: var(--th-button-hi);
+  /* Pale violet ink for numbers and tags: the glass's accent lifted toward light. */
+  --st-tint: color-mix(in srgb, var(--th-glass-accent) 30%, var(--th-light));
+  --st-hover: color-mix(in srgb, var(--th-light) 8%, transparent);
+  --st-mark: color-mix(in srgb, var(--th-glass-accent) 22%, transparent);
+  --st-ease: cubic-bezier(0.6, 0, 0.25, 1);
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  color: var(--st-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Dark glass: the subtitle's band, and every control's face. */
+.st-glass {
+  background: var(--st-glass);
+  box-shadow:
+    0 14px 32px -16px color-mix(in srgb, var(--th-glass) 81%, transparent),
+    inset 0 0 0 1px var(--st-edge);
+}
+
+/* The round icon button. */
+.st-btn {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--st-text);
+  cursor: pointer;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  transition:
+    transform 0.15s,
+    background 0.3s,
+    box-shadow 0.3s,
+    opacity 0.3s,
+    color 0.3s;
+}
+.st-btn:hover:not([disabled]) {
+  background: var(--st-glass-hi);
+}
+.st-btn:active:not([disabled]) {
+  transform: scale(0.94);
+}
+.st-btn:focus {
+  outline: none;
+}
+.st-btn:focus-visible {
+  outline: 2.5px solid var(--st-glow);
+  outline-offset: 3px;
+}
+.st-btn[disabled] {
+  opacity: 0.32;
+  cursor: default;
+}
+.st-btn svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.st-btn[hidden] {
+  display: none;
+}
+
+/* A button calling to be pressed: the product's violet, a ring breathing out. */
+.st-btn.st-ready,
+.st-pill.st-ready {
+  background: radial-gradient(circle at 32% 26%, var(--st-btn-hi), var(--st-btn));
+  color: var(--th-light);
+  box-shadow:
+    0 14px 28px -12px var(--st-btn),
+    0 0 0 3px color-mix(in srgb, var(--th-light) 18%, transparent);
+}
+.st-btn.st-ready::after,
+.st-pill.st-ready::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  animation: st-ring 2.2s ease-out 1s infinite;
+  pointer-events: none;
+}
+@keyframes st-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--th-glass-accent) 60%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--th-glass-accent) 0%, transparent);
+  }
+}
+
+/* A number in a ring, the way the stage writes which question it is. */
+.st-no {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 1.5px solid var(--st-glow);
+  color: var(--st-tint);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+
+/* A label that reads like a tag, such as (a): the serif italic, its
+   numbers standing on the line at full height so a 1 never reads as an I. */
+.st-tag {
+  font-family: 'Cormorant Garamond', 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+}
+
+/* A layer over the whole screen: the stage dimmed and a glass panel in the
+   middle. It is fixed to the screen, so it covers the whole stage from
+   wherever its control stands. */
+.st-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.st-layer[hidden] {
+  display: none;
+}
+.st-layer-shade {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--th-glass) 72%, transparent);
+}
+.st-layer-panel {
+  position: relative;
+  box-sizing: border-box;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 24px;
+  color: var(--st-text);
+  /* Two layers of the glass, which hardly let the stage show through. */
+  background: linear-gradient(var(--st-glass), var(--st-glass)), var(--st-glass);
+}
+
+/* A row or a list that slides inside its frame when it is longer than the
+   frame: a transform, nothing scrolls; an end with more beyond it fades. */
+.st-slide {
+  overflow: hidden;
+  overflow: clip;
+}
+.st-slide-row {
+  transition: transform 0.45s var(--st-ease);
+}
+.st-slide-row.st-still {
+  transition: none;
+}
+.st-slide[data-axis='x'].st-cut-start {
+  mask-image: linear-gradient(90deg, transparent, #000 28px);
+}
+.st-slide[data-axis='x'].st-cut-end {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+.st-slide[data-axis='x'].st-cut-start.st-cut-end {
+  mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+.st-slide[data-axis='y'].st-cut-start {
+  mask-image: linear-gradient(transparent, #000 32px);
+}
+.st-slide[data-axis='y'].st-cut-end {
+  mask-image: linear-gradient(#000 calc(100% - 32px), transparent);
+}
+.st-slide[data-axis='y'].st-cut-start.st-cut-end {
+  mask-image: linear-gradient(transparent, #000 32px, #000 calc(100% - 32px), transparent);
+}
+
+@media (max-width: 600px) {
+  .st-btn {
+    width: 46px;
+    height: 46px;
+  }
+  .st-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-ui *,
+  .st-ui *::before,
+  .st-ui *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

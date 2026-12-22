@@ -1,0 +1,6 @@
+#!/bin/sh
+# commit-msg hook of the content worktree content/, set up by
+# `task content-worktree`. Git runs it from the worktree's root, where
+# commitlint finds commitlint.config.mjs in the repository root above and
+# reads the checked-out branch, so the content branch's rules apply.
+exec pnpm exec commitlint --edit "$1"

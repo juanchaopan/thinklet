@@ -1,0 +1,72 @@
+# The records jobs of a content publish ("内容发布和导入" in
+# .docs/architecture.md). They read and change the target's database, so they
+# run here, where the database's key stays in GitHub; the commands on a
+# developer machine start them with gh and wait for them:
+#   `task publish-content <环境>` before it uploads anything:
+#     gh workflow run content-records.yml --ref main -f target=staging -f action=check -f items=<JSON>
+#   `task delete-records <环境>` once asked:
+#     gh workflow run content-records.yml --ref main -f target=staging -f action=delete
+# check lists the items and practice parts missing from the new content that
+# still have children's records, with how many children have them, and the
+# items whose workflow's grades leave out their book's grade; delete deletes
+# such records. Only the code on main runs them, as the target's GitHub
+# environment admits main alone. The inputs and the secret reach the command
+# only through the environment, never its command line.
+name: content-records
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Deployment target whose database holds the records
+        type: choice
+        options: [staging]
+        default: staging
+        required: true
+      action:
+        description: check lists the records of what the new content no longer has; delete deletes them
+        type: choice
+        options: [check, delete]
+        default: check
+        required: true
+      items:
+        description: The items and their parts in the new content, as JSON, which check compares the records with
+        type: string
+        required: false
+
+permissions: {}
+
+# One records job per target at a time; a running one is never cancelled, so
+# a deletion is not cut off halfway.
+concurrency:
+  group: content-records-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  content-records:
+    name: content-records
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.target }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A records job builds from a clean install, without a restored cache.
+      - uses: ./.github/actions/setup
+        with:
+          cache: 'false'
+
+      # The task builds the shared packages and the api first, then runs the
+      # job with the same direct database connection as the migrations.
+      - name: Check or delete the records
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          RECORDS_ACTION: ${{ inputs.action }}
+          RECORDS_ITEMS: ${{ inputs.items }}
+        run: pnpm exec task records -- "$RECORDS_ACTION"

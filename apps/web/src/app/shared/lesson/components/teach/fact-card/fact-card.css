@@ -1,0 +1,512 @@
+/* The fact card: warm card stock with grain and a folded corner (the
+   teach paper's sheet), the name in the serif italic, field names in
+   spaced small capitals, values in the serif; the accent for whatever is
+   lit, the wrong colour for a claim that does not hold, dark bubbles for a
+   row's note, a round accent button in the corner that plays the card.
+   Every colour is a theme constant, through the teach paper's aliases. */
+
+.tl-fc {
+  --tl-fc-soft: color-mix(in srgb, var(--th-ink-soft) 85%, var(--th-wood-b));
+  --tl-fc-rule: color-mix(in srgb, var(--th-edge) 22%, transparent);
+  --st-ease: var(--tl-ease);
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.tl-fc-card {
+  padding: 18px 20px 26px;
+  margin: 0 auto;
+  touch-action: manipulation;
+}
+
+.tl-fc-head {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 2px 0 12px;
+  margin-bottom: 4px;
+  border-bottom: 3px double var(--tl-fc-rule);
+  outline: none;
+}
+
+.tl-fc-has-play .tl-fc-head {
+  padding-right: 52px;
+}
+
+.tl-fc-tag {
+  font: 600 12px/1.2 var(--tl-text);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--tl-fc-soft);
+}
+
+.tl-fc-word {
+  position: relative;
+  justify-self: start;
+  font: italic 600 34px/1.1 var(--tl-text);
+  transition:
+    color 0.3s,
+    text-shadow 0.3s;
+}
+
+.tl-fc-head.tl-lit .tl-fc-word {
+  color: var(--tl-glow-ink);
+  text-shadow: 0 0 14px var(--tl-glow-soft);
+}
+
+/* The window shows the rows under the name; the rows move as one inside it. Its padding gives a
+   lit row's wider face room inside the clip. */
+.tl-fc-window {
+  position: relative;
+  margin: 0 -6px 0 -8px;
+  padding: 0 6px 0 8px;
+}
+
+.tl-fc-rows {
+  display: grid;
+}
+
+.tl-fc-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(6.5em, 34%) 1fr;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 46px;
+  padding: 8px 6px 8px 8px;
+  margin: 0 -6px 0 -8px;
+  border-bottom: 1px dotted var(--tl-fc-rule);
+  border-radius: 6px;
+  outline: none;
+  transition:
+    background-color 0.35s,
+    box-shadow 0.35s,
+    opacity 0.45s;
+}
+
+.tl-fc-row:last-child {
+  border-bottom: 0;
+}
+
+.tl-kbd .tl-fc-row:focus-visible {
+  outline: 2.5px solid var(--tl-glow);
+  outline-offset: -2px;
+}
+
+.tl-fc-row.tl-fc-wide {
+  grid-template-columns: 1fr;
+  row-gap: 4px;
+}
+
+.tl-fc-row.tl-lit {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tl-glow) 16%, transparent),
+    color-mix(in srgb, var(--tl-glow) 5%, transparent)
+  );
+  box-shadow:
+    inset 3px 0 0 var(--tl-glow),
+    0 0 18px -6px var(--tl-glow-soft);
+}
+
+.tl-fc-row.tl-down {
+  background-color: color-mix(in srgb, var(--tl-glow) 10%, transparent);
+}
+
+.tl-fc-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 12.5px/1.25 var(--tl-text);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tl-fc-soft);
+}
+
+.tl-fc-row.tl-lit .tl-fc-label,
+.tl-fc-row.tl-lit .tl-fc-val,
+.tl-fc-row.tl-lit .tl-fc-staff,
+.tl-fc-row.tl-lit .tl-fc-name {
+  color: var(--tl-glow-ink);
+}
+
+/* A letter before a field's name, in the teach paper's badge, standing in the line. */
+.tl-fc-badge {
+  position: static;
+  flex: none;
+  letter-spacing: 0;
+}
+
+.tl-fc-cell {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.tl-fc-wide .tl-fc-cell {
+  justify-items: stretch;
+}
+
+.tl-fc-val {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  font: 500 21px/1.2 var(--tl-text);
+}
+
+.tl-fc-text {
+  min-width: 0;
+}
+
+.tl-fc-staff {
+  max-width: 100%;
+  line-height: 0;
+  color: var(--tl-ink);
+}
+
+.tl-fc-staff svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.tl-fc-staff svg path,
+.tl-fc-staff svg text {
+  fill: currentColor;
+}
+
+.tl-fc-staff svg [stroke]:not([stroke='none']) {
+  stroke: currentColor;
+}
+
+/* Words written over a snippet are in the card's serif, not the library's own face. */
+.tl-fc-staff svg text {
+  font-family: var(--tl-serif);
+  font-style: italic;
+  font-weight: 600;
+}
+
+.tl-fc-staff .tl-fc-sounding path,
+.tl-fc-staff path.tl-fc-sounding {
+  fill: var(--tl-glow);
+  filter: drop-shadow(0 0 3px var(--tl-glow-soft));
+}
+
+/* A claim the workflow checks against the card: ticked in the accent when it holds; struck through
+   and crossed in the wrong colour, with a dashed edge, when it does not. */
+.tl-fc-claim {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 4px;
+  border-radius: 9px;
+  font: italic 600 17px/1.15 var(--tl-text);
+}
+
+.tl-fc-mark {
+  display: inline-flex;
+  flex: none;
+}
+
+.tl-fc-mark svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tl-fc-claim.tl-fc-holds {
+  color: var(--tl-glow-ink);
+  background: color-mix(in srgb, var(--tl-glow) 10%, var(--tl-light));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tl-glow) 45%, var(--tl-light));
+}
+
+.tl-fc-claim.tl-fc-fails {
+  color: var(--tl-wrong);
+  background: color-mix(in srgb, var(--tl-wrong) 8%, var(--tl-light));
+  box-shadow: 0 0 0 1.5px var(--tl-wrong) inset;
+  outline: 1.5px dashed color-mix(in srgb, var(--tl-wrong) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.tl-fc-claim.tl-fc-fails s {
+  text-decoration: none;
+  background: linear-gradient(var(--tl-wrong), var(--tl-wrong)) 0 55% / 100% 2px no-repeat;
+  animation: tl-fc-strike 0.45s 0.25s cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+}
+
+.tl-fc-holds .tl-fc-mark svg {
+  stroke: var(--tl-glow);
+}
+
+.tl-fc-fails .tl-fc-mark svg {
+  stroke: var(--tl-wrong);
+}
+
+/* The range strip: a small keyboard from A0 to C8 on one fixed scale, so strips on cards side by
+   side line up note for note. */
+.tl-fc-range {
+  position: relative;
+  padding: 22px 0 16px;
+}
+
+.tl-fc-range > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.tl-fc-wk {
+  fill: var(--tl-ivory);
+  stroke: color-mix(in srgb, var(--tl-shade) 35%, transparent);
+  stroke-width: 0.6;
+}
+
+.tl-fc-bk {
+  fill: var(--tl-ebony);
+}
+
+.tl-fc-wk.tl-fc-in {
+  fill: color-mix(in srgb, var(--tl-glow) 20%, var(--tl-light));
+}
+
+.tl-fc-bk.tl-fc-in {
+  fill: color-mix(in srgb, var(--tl-glow) 75%, var(--tl-dark));
+}
+
+.tl-fc-range .tl-fc-sounding {
+  fill: var(--tl-glow);
+}
+
+.tl-fc-bar {
+  fill: var(--tl-glow);
+}
+
+.tl-fc-bar.tl-fc-glow {
+  opacity: 0.7;
+  filter: blur(2.2px);
+}
+
+.tl-fc-part {
+  fill: color-mix(in srgb, var(--tl-glow) 22%, transparent);
+  stroke: var(--tl-glow);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 3;
+}
+
+.tl-fc-beyond {
+  stroke: var(--tl-wrong);
+  stroke-width: 1.6;
+}
+
+.tl-fc-hatch {
+  fill: color-mix(in srgb, var(--tl-wrong) 16%, transparent);
+}
+
+.tl-fc-hatch-line {
+  stroke: var(--tl-wrong);
+  stroke-width: 2;
+}
+
+.tl-fc-bands > * {
+  animation: tl-fc-fade 0.4s both;
+}
+
+.tl-fc-name {
+  position: absolute;
+  top: 0;
+  font: 600 16px/1 var(--tl-text);
+  white-space: nowrap;
+  color: var(--tl-ink);
+}
+
+/* Every C under the strip, its name drawn here: a mark for the eye, not words of the row. */
+.tl-fc-tick {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  font: italic 500 11px/1 var(--tl-serif);
+  white-space: nowrap;
+  color: var(--tl-fc-soft);
+}
+
+.tl-fc-tick::before {
+  content: attr(data-c);
+}
+
+.tl-fc-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: italic 600 16px/1.2 var(--tl-text);
+  animation: tl-fc-fade 0.4s 0.2s both;
+}
+
+.tl-fc-verdict .tl-fc-mark svg {
+  width: 14px;
+  height: 14px;
+}
+
+.tl-fc-verdict.tl-fc-holds {
+  color: var(--tl-glow-ink);
+}
+
+.tl-fc-verdict.tl-fc-fails {
+  color: var(--tl-wrong);
+}
+
+/* The layer over the card for the ripples of taps and the bubbles of notes. */
+.tl-fc-over {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.tl-fc-bubble {
+  position: absolute;
+  z-index: 6;
+  max-width: calc(100% - 20px);
+  box-sizing: border-box;
+  padding: 7px 12px 8px;
+  border-radius: 12px;
+  background: var(--th-bubble);
+  color: var(--th-bubble-ink);
+  font: italic 500 17px/1.25 var(--tl-text);
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--tl-dark) 50%, transparent);
+  animation: tl-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  transition: opacity 0.5s;
+}
+
+.tl-fc-bubble.tl-fc-out {
+  opacity: 0;
+}
+
+.tl-fc-bubble::after {
+  content: '';
+  position: absolute;
+  left: var(--tl-fc-at, 50%);
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 2px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+
+.tl-fc-bubble.tl-fc-below::after {
+  top: -5px;
+}
+
+.tl-fc-bubble.tl-fc-above::after {
+  bottom: -5px;
+}
+
+/* The play button: a round accent orb lit from the top left, standing off the card on a ring of
+   the card's light. */
+.tl-fc-play {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--tl-light) 35%, var(--tl-glow)),
+    var(--tl-glow)
+  );
+  box-shadow:
+    0 8px 18px -6px var(--tl-glow),
+    0 0 0 3px color-mix(in srgb, var(--tl-light) 70%, transparent);
+  color: var(--tl-light);
+  transition: transform 0.1s;
+}
+
+.tl-fc-play:active {
+  transform: scale(0.94);
+}
+
+.tl-fc-play:focus {
+  outline: none;
+}
+
+.tl-fc-play:focus-visible {
+  outline: 3px solid var(--tl-glow);
+  outline-offset: 3px;
+}
+
+.tl-fc-play svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.tl-fc-caption {
+  margin: 10px 0 0;
+  text-align: center;
+  font: italic 500 18px/1.2 var(--tl-text);
+  color: var(--th-caption);
+}
+
+.tl-fc-compact .tl-fc-card {
+  padding: 12px 16px 18px;
+}
+
+.tl-fc-compact .tl-fc-head {
+  padding-bottom: 8px;
+}
+
+.tl-fc-compact .tl-fc-word {
+  font-size: 25px;
+}
+
+.tl-fc-compact .tl-fc-tag {
+  font-size: 11px;
+}
+
+.tl-fc-compact .tl-fc-row {
+  min-height: 44px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.tl-fc-compact .tl-fc-val {
+  font-size: 19px;
+}
+
+.tl-fc-compact .tl-fc-caption {
+  font-size: 16px;
+}
+
+@keyframes tl-fc-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tl-fc-strike {
+  from {
+    background-size: 0 2px;
+  }
+}

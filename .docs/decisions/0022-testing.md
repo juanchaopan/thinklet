@@ -10,7 +10,7 @@
 
 | 方面                  | 选项                                                                                             |
 | --------------------- | ------------------------------------------------------------------------------------------------ |
-| 单元                  | 三个包都用 Vitest；前端 Vitest、后端 Jest                                                        |
+| 单元                  | 四个包都用 Vitest；前端 Vitest、后端 Jest                                                        |
 | 组件                  | Vitest 浏览器模式加 Testing Library 和 axe；Vitest 加 jsdom                                      |
 | 集成                  | Vitest 加 supertest 和 Testcontainers；用 Docker Compose 提前起好依赖                            |
 | 端到端                | Playwright 加 axe；Cypress 加 axe                                                                |
@@ -71,4 +71,4 @@
 - Authing 的配置出过错，或者建生产环境、接微信和支付宝登录时。
 - Playwright 官方镜像自带了带粗体的中文字体。
 
-Last changed: #14 (2026-11-24)
+Last changed: #20 (2026-12-14)

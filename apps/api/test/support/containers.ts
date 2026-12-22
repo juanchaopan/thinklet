@@ -49,9 +49,6 @@ export const TEST_AUTHING = {
  */
 const UNREACHABLE_AUTHING_ORIGIN = 'http://127.0.0.1:9';
 
-/** The repository's book folders, which every test environment imports the covers from. */
-export const bookContentDirectory = join(repositoryRoot, 'content', 'books');
-
 /** Image references are read from docker-compose.yml so tests and development use the same pinned images. */
 function composeImage(name: string): string {
   const match = new RegExp(`^\\s*image:\\s*['"]?((?:\\S+/)?${name}:\\S+?)['"]?\\s*$`, 'm').exec(
@@ -322,22 +319,27 @@ function commandDatabase(databaseUrl: string): Record<string, string> {
   return { DATABASE_URL: databaseUrl, MIGRATION_DATABASE_URL: databaseUrl };
 }
 
-/** The cover import's environment variables for the given database, storage and book folders. */
+/** The cover import's environment variables for the given database and storage. */
 export function coverImportEnvironment(
   databaseUrl: string,
   storage: StorageAccess,
-  contentDirectory = bookContentDirectory,
 ): Record<string, string> {
-  return {
-    ...commandDatabase(databaseUrl),
-    ...storageEnvironment(storage),
-    BOOK_CONTENT_DIRECTORY: contentDirectory,
-  };
+  return { ...commandDatabase(databaseUrl), ...storageEnvironment(storage) };
 }
 
 /** The data migrations' environment variables for the given database, with the tests' child data key. */
 export function dataMigrationEnvironment(databaseUrl: string): Record<string, string> {
   return { ...commandDatabase(databaseUrl), CHILD_DATA_KEY: testChildDataKey };
+}
+
+/** The content records command's environment: database URL and optional `RECORDS_ITEMS` JSON. */
+export function recordsEnvironment(
+  databaseUrl: string,
+  itemsJson?: string,
+): Record<string, string> {
+  return itemsJson === undefined
+    ? { MIGRATION_DATABASE_URL: databaseUrl }
+    : { MIGRATION_DATABASE_URL: databaseUrl, RECORDS_ITEMS: itemsJson };
 }
 
 const drizzleKit = join(
@@ -367,9 +369,13 @@ export interface BuiltProcess {
  * Runs a built entry point of the api (`dist/<file>`) as a separate process
  * with only the given variables, plus what the OS needs to start it.
  */
-export function spawnBuiltEntry(file: string, environment: Record<string, string>): BuiltProcess {
+export function spawnBuiltEntry(
+  file: string,
+  environment: Record<string, string>,
+  args: readonly string[] = [],
+): BuiltProcess {
   const chunks: Buffer[] = [];
-  const child = spawn(process.execPath, [join(apiDirectory, 'dist', file)], {
+  const child = spawn(process.execPath, [join(apiDirectory, 'dist', file), ...args], {
     cwd: apiDirectory,
     env: {
       PATH: process.env['PATH'] ?? '',
@@ -394,8 +400,9 @@ export interface CommandRun {
 async function runBuiltCommand(
   file: string,
   environment: Record<string, string>,
+  args: readonly string[] = [],
 ): Promise<CommandRun> {
-  const { child, output } = spawnBuiltEntry(file, environment);
+  const { child, output } = spawnBuiltEntry(file, environment, args);
   // 'close' comes after both streams have ended, so the output is whole.
   const [exitCode] = (await once(child, 'close')) as [number | null];
   return { exitCode, output: output() };
@@ -423,14 +430,28 @@ export async function migrate(databaseUrl: string): Promise<void> {
   expectSuccess('data migration', await runBuiltDataMigrations(databaseUrl));
 }
 
-/** Runs the built cover import (dist/rebuild.js), as `task rebuild` does, to its end. */
+/** Runs the built cover and content import (dist/rebuild.js), as `task rebuild` does, to its end. */
 export function runBuiltCoverImport(environment: Record<string, string>): Promise<CommandRun> {
   return runBuiltCommand('rebuild.js', environment);
 }
 
+/** Runs the built content records command (dist/records.js), as `task records -- <action>` does. */
+export function runBuiltRecords(
+  action: string,
+  environment: Record<string, string>,
+): Promise<CommandRun> {
+  return runBuiltCommand('records.js', environment, [action]);
+}
+
+/** Runs the built local content check (dist/check-content.js), as `task content` does, without DB or S3 config. */
+export function runBuiltCheckContent(directory: string): Promise<CommandRun> {
+  return runBuiltCommand('check-content.js', {}, [directory]);
+}
+
 /**
- * Imports the repository's covers into the database and storage with the
- * built cover import, as every environment does after its migrations.
+ * Records the covers and lesson content the storage holds in the database with
+ * the built import, as every environment does after its migrations; the caller
+ * puts the covers and content into storage first.
  */
 export async function importBuiltCovers(
   databaseUrl: string,

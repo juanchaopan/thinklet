@@ -1,0 +1,174 @@
+/* The question title: a heading in ink on the stage, a fold mark after it
+   and the question's text on a glass panel hanging under it. --qt-nk and
+   --qt-tk are how far the title and the text are drawn below their size. */
+.st-qt {
+  --qt-name: 20px;
+  --qt-text: 16px;
+  --qt-nk: 1;
+  --qt-tk: 1;
+  position: relative;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--th-ink);
+}
+.st-qt-head {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+}
+.st-qt-no {
+  flex: none;
+  margin-right: 0.45em;
+  font-size: calc(var(--qt-name) * var(--qt-nk));
+  font-weight: 700;
+  color: var(--th-ink-soft);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.st-qt-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: calc(var(--qt-name) * var(--qt-nk));
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Only looked at: a solid box after the title, in the theme's wood. */
+.st-qt-preview {
+  flex: none;
+  margin-left: 0.55em;
+  padding: 3px 8px 4px;
+  border-radius: 7px;
+  background: var(--th-wood-b);
+  color: var(--th-wood-ink);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.st-qt-preview[hidden] {
+  display: none;
+}
+
+/* Measures the title at its full size inside a box of no size; never seen. */
+.st-qt-rulerbox {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.st-qt-ruler {
+  font-size: var(--qt-name);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* The fold mark: small to the eye, a 44px square to the finger. */
+.st-qt-fold {
+  appearance: none;
+  border: 0;
+  margin: 0 -12px 0 -6px;
+  padding: 0;
+  background: transparent;
+  color: var(--th-ink-soft);
+  cursor: pointer;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  transition: color 0.2s;
+}
+.st-qt-preview:not([hidden]) + .st-qt-fold {
+  margin-left: 0;
+}
+.st-qt-fold svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.26s var(--st-ease);
+}
+.st-qt-fold[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.st-qt-fold:hover {
+  color: var(--th-ink);
+}
+.st-qt-fold:focus {
+  outline: none;
+}
+.st-qt-fold:focus-visible {
+  outline: 2.5px solid var(--th-accent);
+  outline-offset: -4px;
+}
+.st-qt-fold[hidden] {
+  display: none;
+}
+
+/* The unfolded text on a glass panel under the title. */
+.st-qt-more {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 4px);
+  z-index: 1;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 12px 18px 13px;
+  border-radius: 18px;
+  color: var(--st-text);
+  overflow: hidden;
+  transform-origin: 50% 0;
+}
+.st-qt-more[hidden] {
+  display: none;
+}
+.st-qt-text {
+  margin: 0;
+  font-size: calc(var(--qt-text) * var(--qt-tk));
+  line-height: 1.5;
+  font-weight: 600;
+}
+.st-qt-gloss {
+  margin: 3px 0 0;
+  font:
+    italic 500 calc(var(--qt-text) * var(--qt-tk)) / 1.3 'Cormorant Garamond',
+    'Times New Roman',
+    serif;
+  color: var(--st-soft);
+}
+.st-qt.st-qt-terse .st-qt-gloss {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .st-qt {
+    --qt-name: 17px;
+    --qt-text: 15px;
+  }
+  .st-qt-more {
+    padding: 10px 14px 11px;
+  }
+  .st-qt-preview {
+    font-size: 12px;
+    padding: 2px 6px 3px;
+  }
+}

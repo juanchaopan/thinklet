@@ -95,6 +95,17 @@ export default defineConfig(
   },
 
   {
+    // The lesson components are plain scripts that reach the registry and
+    // each other through globals. Their declaration files declare those
+    // globals with `declare var`, the only declaration of a global variable
+    // TypeScript has.
+    files: ['apps/web/src/app/shared/lesson/**/*.d.ts'],
+    rules: {
+      'no-var': 'off',
+    },
+  },
+
+  {
     files: ['apps/web/**/*.ts'],
     extends: [angular.configs.tsRecommended],
     processor: angular.createProcessor(),

@@ -3,6 +3,7 @@ import {
   GetObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   type S3Client,
 } from '@aws-sdk/client-s3';
@@ -40,6 +41,43 @@ describe('StorageService', () => {
     const send = vi.fn().mockRejectedValue(new Error('NotFound'));
 
     await expect(createService(send).checkBucket()).rejects.toThrow('NotFound');
+  });
+
+  it('lists keys across pages with an optional prefix in code-point order', async () => {
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce({
+        Contents: [{ Key: 'books/b/book.yaml' }, { Key: undefined }],
+        IsTruncated: true,
+        NextContinuationToken: 'page-2',
+      })
+      .mockResolvedValueOnce({
+        Contents: [{ Key: 'books/a/book.yaml' }],
+        IsTruncated: false,
+      });
+
+    const keys = await createService(send).listKeys('books/');
+
+    expect(keys).toEqual(['books/a/book.yaml', 'books/b/book.yaml']);
+    const [first] = send.mock.calls[0] as [ListObjectsV2Command];
+    const [second] = send.mock.calls[1] as [ListObjectsV2Command];
+    expect(first).toBeInstanceOf(ListObjectsV2Command);
+    expect(first.input).toEqual({
+      Bucket: 'configured-bucket',
+      Prefix: 'books/',
+      ContinuationToken: undefined,
+    });
+    expect(second.input).toEqual({
+      Bucket: 'configured-bucket',
+      Prefix: 'books/',
+      ContinuationToken: 'page-2',
+    });
+  });
+
+  it('lists an empty bucket as an empty array', async () => {
+    const send = vi.fn().mockResolvedValue({});
+
+    expect(await createService(send).listKeys()).toEqual([]);
   });
 
   it('reads the media type and metadata of an object with HeadObject', async () => {

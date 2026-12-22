@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { PracticePartResult } from '@thinklet/contracts';
 import type { Executor } from '../../infrastructure/database/database.module.js';
 import { AuditRepository, type AuditRow } from './audit.repository.js';
 
@@ -18,7 +19,8 @@ export const BY_SYSTEM: AuditActor = { kind: 'system' };
 /**
  * Every action an audit event records, with the kind of thing it is done
  * to (`.docs/design/data.md`, "audit_events"). A family member is named
- * by their parent id, a book by its book id.
+ * by their parent id, a book by its book id, and a lesson item by
+ * `<bookId>/<itemName>`.
  */
 export const AUDIT_TARGET_KINDS = {
   'parent.created': 'parent',
@@ -46,6 +48,10 @@ export const AUDIT_TARGET_KINDS = {
   'book.acquired': 'book',
   'book.removed': 'book',
   'book.readers_changed': 'book',
+  'book.opened': 'book',
+  'practice.submitted': 'item',
+  'lecture.finished': 'item',
+  'lesson.records_deleted': 'item',
 } as const;
 
 export type AuditAction = keyof typeof AUDIT_TARGET_KINDS;
@@ -69,8 +75,12 @@ export interface AuditDetails {
   'child.password_set': { via: 'account' | 'qr' };
   /** The device, when one was revoked rather than all. */
   'child.devices_revoked': { deviceId?: string };
-  /** The ids of the children the book was assigned to and taken from. */
-  'book.readers_changed': { added: string[]; removed: string[] };
+  /** The ids of children assigned, removed, and removed with study records deleted. */
+  'book.readers_changed': { added: string[]; removed: string[]; recordsDeleted: string[] };
+  /** The part tag submitted and its scored result. */
+  'practice.submitted': { part: string; result: PracticePartResult };
+  /** Affected children count, and removed part tags when only parts of a practice were deleted. */
+  'lesson.records_deleted': { children: number; parts?: string[] };
 }
 
 /**

@@ -1,0 +1,6 @@
+{
+  "needs": [],
+  "implements": [],
+  "scripts": ["demo-kit.js"],
+  "styles": ["demo-kit.css"]
+}

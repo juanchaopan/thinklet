@@ -1,0 +1,6 @@
+{
+  "needs": ["sound"],
+  "implements": [],
+  "scripts": ["stage-glass.js"],
+  "styles": ["stage-glass.css"]
+}

@@ -9,6 +9,10 @@ bazel-out/
 *.tsbuildinfo
 .angular/
 
+# The component index, written by the engine's build from the web app's
+# component catalog and manifests
+packages/engine/src/generated/
+
 # Test output
 coverage/
 test-results/
@@ -21,6 +25,10 @@ testem.log
 # baselines from a native run on another system are never committed.
 __screenshots__/**/*-win32.png
 __screenshots__/**/*-darwin.png
+
+# The content working folder: a git worktree of the content branch, whose
+# commits keep the content's history apart from the code (decision 0047).
+/content/
 
 # Local environment and secrets
 .env

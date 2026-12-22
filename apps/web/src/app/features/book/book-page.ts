@@ -2,6 +2,7 @@ import { ViewportScroller } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  type ElementRef,
   computed,
   effect,
   inject,
@@ -9,60 +10,63 @@ import {
   linkedSignal,
   signal,
   untracked,
+  viewChildren,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import type { BookDetail } from '@thinklet/contracts';
+import type { BookContentItem, BookDetail, BookReader } from '@thinklet/contracts';
 import { whenBackInFront } from '../../core/connectivity';
 import { CurrentFamily } from '../../core/current-family';
 import { FamilyTroubleView } from '../../core/family-pages';
 import { LibraryAddress } from '../../core/library-address';
 import { pageTitle } from '../../core/page-title';
+import { Avatar } from '../../shared/ui/avatar';
+import { BOOK_HERO_PILL, BookObject, CoverGlow } from '../../shared/ui/book-hero';
 import { Button, PRESS } from '../../shared/ui/button';
 import { GradeRange } from '../../shared/ui/grade-range';
 import { LineIcon } from '../../shared/ui/line-icon';
 import { PageProblem } from '../../shared/ui/page-problem';
-import { ReaderAvatars, readersInWords } from '../../shared/ui/reader-avatars';
 import { ReadersDialog } from '../../shared/ui/readers-dialog';
 import { RemoveBookDialog } from '../../shared/ui/remove-book-dialog';
-import { BookObject, CoverGlow } from './book-hero';
+import { UnitProgress, type UnitItemLink } from '../../shared/ui/unit-progress';
+import { WithdrawReadersDialog } from '../../shared/ui/withdraw-readers-dialog';
 import { BookStore } from './book-store';
 
 /** What is open for the book. */
-type BookDialog = 'readers' | 'remove';
+type BookDialog = 'add-readers' | 'withdraw' | 'remove';
 
-/** A white pill above the title: the grades or the subject. */
-const PILL =
-  'rounded-full bg-surface/85 px-3 py-1 text-sm font-bold text-ink-soft ring-1 ring-line';
+/** Arrow-key direction for moving through the reading-child radio group. */
+const READER_KEY_STEP: Readonly<Record<string, number | undefined>> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+};
 
 /** A button that is only text on the page, 44 px high. */
 const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-full text-sm font-bold hover:bg-canvas ${PRESS}`;
 
 /**
- * One book as the current family sees it, at `/books/<id>` (rules.md, 书本
- * 页; look.md, 书本页). A band as wide as the content area, coloured by the
- * cover, holds 返回, the cover drawn as a book, the grades and subject
- * (written as rules.md, 年级的写法 says), the title and the actions: 获取
- * while the family does not have the book; once it does, ✓ 已获取 with the
- * button that opens 谁能读, showing the readers' avatars and names or the
- * dashed plus and 选择谁能读, or, while the family has no children, 还没有
- * 孩子 with 去添加孩子. An inactive book says so above the grades and
- * subject, with a link to the book that replaces it when there is one.
- * What the book is about follows under the band, and 从我家的书里移除 under
- * it while the family has the book and no child reads it, asking first.
+ * One book as the current family sees it, at `/books/<id>` (rules.md, 书本页;
+ * look.md, 书本页). A band as wide as the content area, coloured by the
+ * cover, holds 返回, the cover drawn as a book, the grades and subject, the
+ * title and the actions: 获取 while the family does not have the book; once
+ * it does, ✓ 已获取 followed by a radio group of reading-child capsules and
+ * a dashed + button (or 选择谁能读 while nobody reads it) opening 让谁读, or
+ * 还没有孩子 with 去添加孩子 while the family has no children.
  *
- * 返回 leads to the library with the filters it had (core/library-address).
- * A book that does not exist, or that the family cannot see, is 找不到这本书
- * with 回到书库. The browser title is the book's title. The page stays on
- * the book when the parent switches to another family, and shows it as
- * that family sees it; it is read again whenever the window comes back to
- * the front. Acquiring the book and choosing its readers say nothing: the
- * buttons are the answer.
+ * The full intro follows under the band with no subheading, then the book's
+ * units as progress tiles for the selected child (clicking opens the parent
+ * preview when acquired; non-interactive with 获取以后可以预览每一道题。 when
+ * not acquired), then the bottom action line (不让<昵称>读这本书 for the
+ * selected child, confirming when that child has learning records; otherwise
+ * 从我家的书里移除), and finally the deduplicated component credits footer.
  */
 @Component({
   selector: 'app-book-page',
   providers: [BookStore],
   imports: [
+    Avatar,
     BookObject,
     Button,
     CoverGlow,
@@ -70,10 +74,11 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
     GradeRange,
     LineIcon,
     PageProblem,
-    ReaderAvatars,
     ReadersDialog,
     RemoveBookDialog,
     RouterLink,
+    UnitProgress,
+    WithdrawReadersDialog,
   ],
   template: `
     @if (store.trouble(); as trouble) {
@@ -123,39 +128,84 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
                 <h1 class="mt-4 text-4xl leading-tight font-black tracking-tight sm:text-5xl">
                   {{ book.title }}
                 </h1>
-                <div class="mt-7 w-full sm:w-auto">
-                  @if (book.acquired) {
-                    <div class="flex flex-wrap items-center justify-center gap-3 sm:justify-start">
-                      <span
-                        class="inline-flex min-h-11 items-center gap-1 rounded-full bg-mint px-4 text-sm font-bold whitespace-nowrap text-mint-ink"
-                      >
-                        <app-line-icon name="tick" />已获取
-                      </span>
-                      @if (store.children().length > 0) {
-                        <button
-                          type="button"
-                          aria-haspopup="dialog"
-                          class="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-line-strong bg-surface py-1 pr-3 pl-1.5 text-sm font-bold shadow-card hover:bg-canvas {{
-                            press
-                          }}"
-                          (click)="dialog.set('readers')"
+                @if (book.acquired) {
+                  <div
+                    class="mt-7 flex flex-wrap items-center justify-center gap-2 sm:justify-start"
+                  >
+                    <span
+                      class="inline-flex min-h-11 items-center gap-1 rounded-full bg-mint px-4 text-sm font-bold whitespace-nowrap text-mint-ink"
+                    >
+                      <app-line-icon name="tick" />已获取
+                    </span>
+                    @if (store.children().length === 0) {
+                      <span class="flex flex-wrap items-center justify-center gap-x-1">
+                        <span class="text-sm text-ink-muted">还没有孩子</span>
+                        <a
+                          class="px-2 text-ink underline underline-offset-4 {{ textButton }}"
+                          [routerLink]="childrenLink()"
+                          >去添加孩子</a
                         >
-                          <app-reader-avatars [readers]="book.readers" [large]="true" />
-                          <span class="min-w-0 truncate">{{ readersText() }}</span>
-                          <app-line-icon name="chevron" class="text-ink-muted" />
-                        </button>
-                      } @else {
-                        <span class="flex flex-wrap items-center justify-center gap-x-1">
-                          <span class="text-sm text-ink-muted">还没有孩子</span>
-                          <a
-                            class="px-2 text-ink underline underline-offset-4 {{ textButton }}"
-                            [routerLink]="childrenLink()"
-                            >去添加孩子</a
-                          >
-                        </span>
+                      </span>
+                    } @else {
+                      @if (book.readers.length > 0) {
+                        <div role="radiogroup" aria-label="在读的孩子" class="contents">
+                          @for (reader of book.readers; track reader.childId; let index = $index) {
+                            <button
+                              #readerRadio
+                              type="button"
+                              role="radio"
+                              [attr.aria-checked]="reader.childId === store.selectedChildId()"
+                              [tabIndex]="reader.childId === store.selectedChildId() ? 0 : -1"
+                              [class]="readerChipClasses(reader.childId)"
+                              (click)="store.selectChild(reader.childId)"
+                              (keydown)="onReaderKeydown($event, index)"
+                            >
+                              <app-avatar
+                                [name]="reader.nickname"
+                                [personId]="reader.childId"
+                                size="chip"
+                              />
+                              <span>{{ reader.nickname }}</span>
+                            </button>
+                          }
+                        </div>
                       }
-                    </div>
-                  } @else if (book.status === 'active') {
+                      @if (canAddReaders()) {
+                        @if (book.readers.length > 0) {
+                          <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            [attr.aria-label]="'让更多孩子读《' + book.title + '》'"
+                            class="inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-line-strong bg-surface/80 text-ink-soft hover:bg-canvas {{
+                              press
+                            }}"
+                            (click)="dialog.set('add-readers')"
+                          >
+                            <app-line-icon name="plus" />
+                          </button>
+                        } @else {
+                          <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface py-1 pr-4 pl-1.5 text-sm font-bold shadow-card hover:bg-canvas {{
+                              press
+                            }}"
+                            (click)="dialog.set('add-readers')"
+                          >
+                            <span
+                              aria-hidden="true"
+                              class="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-line-strong text-ink-muted"
+                            >
+                              <app-line-icon name="plus" />
+                            </span>
+                            <span>选择谁能读</span>
+                          </button>
+                        }
+                      }
+                    }
+                  </div>
+                } @else if (book.status === 'active') {
+                  <div class="mt-7 w-full sm:w-auto">
                     <button
                       type="button"
                       appButton
@@ -165,19 +215,38 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
                     >
                       {{ store.busy()?.action === 'acquire' ? '处理中…' : '获取' }}
                     </button>
-                  }
-                </div>
+                  </div>
+                }
               </div>
             </div>
           </div>
         </section>
         <section class="mx-auto w-full max-w-5xl">
-          <div class="max-w-2xl">
-            <h2 class="text-xl font-black">这本书讲什么</h2>
-            <p class="mt-3 text-lg leading-loose text-ink-soft">{{ book.intro }}</p>
-          </div>
-          @if (book.acquired && book.readers.length === 0) {
-            <div class="mt-10 flex justify-end border-t border-line pt-4">
+          <p class="max-w-2xl text-lg leading-loose text-ink-soft">{{ book.intro }}</p>
+        </section>
+        @if (units().length > 0) {
+          <app-unit-progress
+            class="mt-12 block"
+            [units]="units()"
+            size="parent"
+            [locked]="!book.acquired"
+            [showProgress]="book.acquired && book.readers.length > 0"
+            [note]="book.acquired ? '' : '获取以后可以预览每一道题。'"
+            [itemLink]="book.acquired ? previewLink : null"
+          />
+        }
+        @if (book.acquired) {
+          <div class="mx-auto mt-10 flex w-full max-w-5xl justify-end border-t border-line pt-4">
+            @if (selectedReader(); as reader) {
+              <button
+                type="button"
+                class="px-4 text-rose-ink {{ textButton }}"
+                [disabled]="store.busy()?.action === 'readers'"
+                (click)="requestWithdraw(reader)"
+              >
+                不让{{ reader.nickname }}读这本书
+              </button>
+            } @else {
               <button
                 type="button"
                 class="px-4 text-rose-ink {{ textButton }}"
@@ -185,22 +254,43 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
               >
                 从我家的书里移除
               </button>
-            </div>
-          }
-        </section>
+            }
+          </div>
+        }
+        @if (store.credits().length > 0) {
+          <footer class="mx-auto mt-12 w-full max-w-5xl">
+            @for (credit of store.credits(); track credit) {
+              <p class="text-xs leading-relaxed text-ink-muted sm:text-right">
+                @for (piece of creditPieces(credit); track $index; let last = $last) {
+                  <span class="inline-block">{{ piece }}{{ last ? '' : '，' }}</span>
+                }
+              </p>
+            }
+          </footer>
+        }
       </div>
     }
     @if (dialogBook(); as book) {
       <app-readers-dialog
-        [open]="dialog() === 'readers'"
+        [open]="dialog() === 'add-readers'"
+        mode="add"
         [title]="book.title"
         [children]="store.children()"
         [readers]="book.readers"
-        [retired]="book.status === 'inactive'"
         [busy]="store.busy()?.action === 'readers'"
         (confirmed)="saveReaders($event)"
         (dismissed)="close()"
       />
+      @if (withdrawTarget(); as target) {
+        <app-withdraw-readers-dialog
+          [open]="dialog() === 'withdraw'"
+          [title]="book.title"
+          [nicknames]="[target.nickname]"
+          [busy]="store.busy()?.action === 'readers'"
+          (confirmed)="confirmWithdraw()"
+          (dismissed)="close()"
+        />
+      }
       <app-remove-book-dialog
         [open]="dialog() === 'remove'"
         [title]="book.title"
@@ -218,12 +308,13 @@ export class BookPage {
 
   protected readonly store = inject(BookStore);
   protected readonly press = PRESS;
-  protected readonly pill = PILL;
+  protected readonly pill = BOOK_HERO_PILL;
   protected readonly textButton = TEXT_BUTTON;
   private readonly currentFamily = inject(CurrentFamily);
   private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly scroller = inject(ViewportScroller);
+  private readonly readerRadios = viewChildren<ElementRef<HTMLButtonElement>>('readerRadio');
 
   /** The query of the library's address to go back to, with the filters it had. */
   protected readonly libraryQuery = inject(LibraryAddress).query;
@@ -236,6 +327,9 @@ export class BookPage {
   /** What is open now for the book. */
   protected readonly dialog = signal<BookDialog | null>(null);
 
+  /** The reader whose withdrawal is being confirmed; kept while the dialog leaves. */
+  protected readonly withdrawTarget = signal<BookReader | null>(null);
+
   /**
    * The book the dialogs are about: the book shown, or the one shown last,
    * so a dialog keeps its words while it leaves.
@@ -245,10 +339,34 @@ export class BookPage {
     computation: (book, previous) => book ?? previous?.value ?? null,
   });
 
-  /** Who reads the book, in words, as its 谁能读 button says it. */
-  protected readonly readersText = computed(() =>
-    readersInWords(this.store.book()?.readers ?? [], '选择谁能读'),
-  );
+  protected readonly units = computed(() => this.store.contents()?.units ?? []);
+
+  protected readonly selectedReader = computed<BookReader | null>(() => {
+    const book = this.store.book();
+    const selectedId = this.store.selectedChildId();
+    if (!book || selectedId === null) {
+      return null;
+    }
+    return book.readers.find((reader) => reader.childId === selectedId) ?? null;
+  });
+
+  /** Whether more children in the family can be assigned to read this active book. */
+  protected readonly canAddReaders = computed(() => {
+    const book = this.store.book();
+    if (book?.status !== 'active') {
+      return false;
+    }
+    const readerIds = new Set(book.readers.map(({ childId }) => childId));
+    return this.store.children().some(({ id }) => !readerIds.has(id));
+  });
+
+  /** Route builder for previewing an item when the family has acquired the book. */
+  protected readonly previewLink: UnitItemLink = (item: BookContentItem) => [
+    '/books',
+    this.bookId(),
+    'items',
+    item.name,
+  ];
 
   constructor() {
     let bookShown: string | null = null;
@@ -288,6 +406,54 @@ export class BookPage {
     this.dialog.set(null);
   }
 
+  /** Splits a credit line at Chinese commas so names never break mid-piece on narrow screens. */
+  protected creditPieces(credit: string): string[] {
+    return credit.split('，');
+  }
+
+  protected readerChipClasses(childId: string): string {
+    const state =
+      childId === this.store.selectedChildId()
+        ? 'border-violet bg-tint'
+        : 'border-line-strong bg-surface hover:bg-canvas';
+    return `inline-flex min-h-11 items-center gap-2 rounded-full border py-1 pr-4 pl-1.5 text-sm font-bold shadow-card ${PRESS} ${state}`;
+  }
+
+  /** Moves selection and focus across reading-child radio pills with arrow keys. */
+  protected onReaderKeydown(event: KeyboardEvent, index: number): void {
+    const readers = this.store.book()?.readers ?? [];
+    const step = READER_KEY_STEP[event.key];
+    if (step === undefined || readers.length < 2) {
+      return;
+    }
+    event.preventDefault();
+    const nextIndex = (index + step + readers.length) % readers.length;
+    void this.store.selectChild(readers[nextIndex].childId);
+    this.readerRadios().at(nextIndex)?.nativeElement.focus();
+  }
+
+  /**
+   * Takes the book back from the selected child: confirms first when the child
+   * has learning records in this book, otherwise withdraws immediately.
+   */
+  protected requestWithdraw(reader: BookReader): void {
+    if (reader.hasRecords) {
+      this.withdrawTarget.set(reader);
+      this.dialog.set('withdraw');
+      return;
+    }
+    void this.withdraw(reader);
+  }
+
+  /** Withdraws the target reader once confirmed; closes regardless of outcome. */
+  protected async confirmWithdraw(): Promise<void> {
+    const target = this.withdrawTarget();
+    if (target) {
+      await this.withdraw(target);
+    }
+    this.close();
+  }
+
   /** Saves who reads the book; a choice that failed stays open to try again. */
   protected async saveReaders(childIds: readonly string[]): Promise<void> {
     if ((await this.store.setReaders(childIds)) !== 'failed') {
@@ -299,5 +465,16 @@ export class BookPage {
   protected async remove(): Promise<void> {
     await this.store.remove();
     this.close();
+  }
+
+  private async withdraw(reader: BookReader): Promise<void> {
+    const book = this.store.book();
+    if (!book) {
+      return;
+    }
+    const remaining = book.readers
+      .filter(({ childId }) => childId !== reader.childId)
+      .map(({ childId }) => childId);
+    await this.store.setReaders(remaining);
   }
 }

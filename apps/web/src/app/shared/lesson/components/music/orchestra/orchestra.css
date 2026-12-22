@@ -1,0 +1,326 @@
+/* Orchestra map: a top-down stage plan on warm paper with curved seat rows
+   around a wooden podium. Every length inside the plan scales in plan units
+   (--tl-or-u = 0.1cqi, a thousandth of the plan's width), and every colour
+   comes from theme constants (--th-<name>) through teach-paper's --tl-*
+   aliases or --tl-or-* mixes. */
+.tl-or,
+.tl-or-air {
+  --tl-or-ink-strong: var(--th-ink-strong);
+  --tl-or-ink-soft: color-mix(in srgb, var(--th-ink-soft) 85%, var(--th-wood-b));
+  --tl-or-band: color-mix(in srgb, var(--th-paper-back) 42%, transparent);
+  --tl-or-rule: color-mix(in srgb, var(--th-edge) 26%, transparent);
+  --tl-or-spring: cubic-bezier(0.3, 1.45, 0.5, 1);
+  --tl-or-u: 0.1cqi;
+  container-type: inline-size;
+}
+
+.tl-or {
+  margin: 0 auto;
+  border-radius: 8px;
+  color: var(--tl-ink);
+  background-image:
+    radial-gradient(
+      ellipse 70% 80% at 50% 100%,
+      color-mix(in srgb, var(--th-light-warm) 55%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 90% 70% at 25% 0%,
+      color-mix(in srgb, var(--tl-light) 80%, transparent),
+      transparent 70%
+    ),
+    var(--tl-paper-face);
+}
+
+/* The plot clips the zoomed camera view; the view holds the floor and moves as one glide. */
+.tl-or-plot {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.tl-or-view {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  transition: transform 0.9s var(--tl-ease);
+}
+
+/* Floor bands, dashed seat guide rules and podium. */
+.tl-or-floor,
+.tl-or-arrow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tl-or-band {
+  fill: none;
+  stroke: var(--tl-or-band);
+  stroke-width: 52;
+  stroke-linecap: round;
+  transition:
+    stroke 0.45s,
+    opacity 0.35s;
+}
+
+.tl-or-band.tl-or-named {
+  stroke: color-mix(in srgb, var(--tl-glow) 15%, transparent);
+}
+
+.tl-or-band.tl-or-dim {
+  opacity: 0.4;
+}
+
+.tl-or-rule {
+  fill: none;
+  stroke: var(--tl-or-rule);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 7;
+}
+
+.tl-or-podium {
+  fill: color-mix(in srgb, var(--th-wood-a) 70%, var(--th-wood-b));
+  stroke: color-mix(in srgb, var(--th-wood-ink) 45%, transparent);
+  stroke-width: 1.5;
+}
+
+.tl-or-podium-name {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: 600 calc(15 * var(--tl-or-u)) / 1 var(--tl-text);
+  letter-spacing: 0.12em;
+  color: var(--th-wood-ink);
+  white-space: nowrap;
+}
+
+/* Row names and group headings. */
+.tl-or-row-name {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: 600 calc(17 * var(--tl-or-u)) / 1.1 var(--tl-text);
+  letter-spacing: 0.04em;
+  color: var(--tl-or-ink-soft);
+  white-space: nowrap;
+  transition:
+    color 0.35s,
+    opacity 0.35s;
+}
+
+.tl-or-row-name.tl-or-named {
+  color: var(--tl-glow-ink);
+}
+
+.tl-or-group-name {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 26 * var(--tl-or-u)));
+  font: 600 calc(14 * var(--tl-or-u)) / 1 var(--tl-text);
+  letter-spacing: 0.06em;
+  color: var(--tl-or-ink-soft);
+  white-space: nowrap;
+  transition: opacity 0.35s;
+}
+
+.tl-or-row-name.tl-or-dim,
+.tl-or-group-name.tl-or-dim {
+  opacity: 0.4;
+}
+
+/* Seats: dashed outline when empty, paper card when taken, violet glow when lit. */
+.tl-or-seat {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  margin: 0;
+  padding: calc(7 * var(--tl-or-u)) calc(12 * var(--tl-or-u));
+  border: calc(1.6 * var(--tl-or-u)) dashed color-mix(in srgb, var(--tl-ink-soft) 55%, transparent);
+  border-radius: calc(10 * var(--tl-or-u));
+  background: color-mix(in srgb, var(--tl-paper-a) 55%, transparent);
+  color: var(--tl-ink-soft);
+  font: 600 calc(19 * var(--tl-or-u)) / 1.15 var(--tl-text);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background 0.35s,
+    color 0.35s,
+    border-color 0.35s,
+    box-shadow 0.35s,
+    opacity 0.35s;
+}
+
+.tl-or-seat:focus {
+  outline: none;
+}
+
+.tl-or.tl-kbd .tl-or-seat:focus-visible {
+  outline: calc(2.5 * var(--tl-or-u)) solid var(--tl-glow);
+  outline-offset: calc(3 * var(--tl-or-u));
+}
+
+.tl-or-seat-name {
+  display: block;
+}
+
+.tl-or-seat.tl-or-taken,
+.tl-or-seat.tl-or-dropping,
+.tl-or-flyer {
+  border: calc(1.4 * var(--tl-or-u)) solid color-mix(in srgb, var(--tl-edge) 35%, transparent);
+  color: var(--tl-or-ink-strong);
+  background:
+    radial-gradient(
+      90% 70% at 30% 0%,
+      color-mix(in srgb, var(--tl-light) 85%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--th-sheet-a), var(--th-sheet-b));
+  box-shadow:
+    0 calc(2 * var(--tl-or-u)) calc(5 * var(--tl-or-u))
+      color-mix(in srgb, var(--th-shade) 22%, transparent),
+    0 calc(8 * var(--tl-or-u)) calc(16 * var(--tl-or-u)) calc(-6 * var(--tl-or-u))
+      var(--tl-paper-shadow);
+}
+
+.tl-or-seat.tl-or-lit {
+  border-color: var(--tl-glow);
+  color: var(--tl-glow-ink);
+  box-shadow:
+    0 0 0 calc(3 * var(--tl-or-u)) var(--tl-glow-soft),
+    0 0 calc(20 * var(--tl-or-u)) var(--tl-glow-soft);
+}
+
+/* Arrow endpoint seats stay clear while surrounding seats fade under a spotlight. */
+.tl-or-seat.tl-or-dim:not(.tl-or-ended) {
+  opacity: 0.32;
+}
+
+.tl-or-seat.tl-or-landing {
+  animation: tl-or-land 0.5s var(--tl-or-spring);
+}
+
+.tl-or-seat.tl-or-dropping {
+  animation: tl-or-drop 0.52s var(--tl-or-spring) both;
+}
+
+@keyframes tl-or-land {
+  0% {
+    transform: translate(-50%, -50%) scale(1.14);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes tl-or-drop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% - 30 * var(--tl-or-u))) scale(1.25);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* Top-right pin word and centred arrow endpoint tag. */
+.tl-or-pin,
+.tl-or-end {
+  position: absolute;
+  font: 700 calc(14 * var(--tl-or-u)) / 1 var(--tl-text);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    transform 0.35s var(--tl-or-spring);
+}
+
+.tl-or-pin {
+  top: 0;
+  right: 0;
+  transform: translate(45%, -60%) scale(0.4);
+  padding: calc(4 * var(--tl-or-u)) calc(7 * var(--tl-or-u));
+  border-radius: 999px;
+  color: var(--tl-light);
+  background: var(--tl-glow);
+  box-shadow: 0 calc(2 * var(--tl-or-u)) calc(6 * var(--tl-or-u)) var(--tl-glow-soft);
+}
+
+.tl-or-pinned .tl-or-pin {
+  opacity: 1;
+  transform: translate(45%, -60%) scale(1);
+}
+
+.tl-or-end {
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -80%) scale(0.4);
+  padding: calc(4 * var(--tl-or-u)) calc(9 * var(--tl-or-u));
+  border-radius: 999px;
+  color: var(--tl-glow-ink);
+  background: color-mix(in srgb, var(--tl-glow) 10%, var(--tl-light));
+  box-shadow: 0 0 0 calc(1.5 * var(--tl-or-u)) var(--tl-glow);
+}
+
+.tl-or-ended .tl-or-end {
+  opacity: 1;
+  transform: translate(-50%, -115%) scale(1);
+}
+
+/* Arrow along a row: uncovered from start to end via clip-path. */
+.tl-or-arrow {
+  z-index: 1;
+  clip-path: var(--tl-or-hidden, inset(0 100% 0 0));
+  transition: clip-path 0.82s var(--tl-ease);
+}
+
+.tl-or-arrow.tl-or-shown {
+  clip-path: inset(-4%);
+}
+
+.tl-or-arrow path {
+  fill: none;
+  stroke: var(--tl-glow);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px var(--tl-glow-soft));
+}
+
+/* Flying seat card lifted over the stage during seat.take. */
+.tl-or-air {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.tl-or-flyer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+.tl-or-flyer .tl-or-pin,
+.tl-or-flyer .tl-or-end {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-or,
+  .tl-or * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

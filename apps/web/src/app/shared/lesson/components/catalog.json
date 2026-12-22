@@ -1,0 +1,38 @@
+{
+  "stage": [
+    "stage-glass",
+    "close",
+    "question-menu",
+    "question-title",
+    "part-switch",
+    "part-card",
+    "scene-prev",
+    "scene-next",
+    "replay",
+    "narration",
+    "submit-button",
+    "feedback-sound"
+  ],
+  "teach": [
+    "teach-paper",
+    "choice",
+    "fill",
+    "statement",
+    "question-text",
+    "conclusion-stack",
+    "fact-card",
+    "word-card"
+  ],
+  "music": [
+    "piano",
+    "score",
+    "keyboard",
+    "beat-grid",
+    "note-place",
+    "scale-ladder",
+    "contour",
+    "circle-of-fifths",
+    "orchestra"
+  ],
+  "base": ["runtime", "demo-kit", "sound", "abcjs", "font-cormorant-garamond", "font-caveat"]
+}

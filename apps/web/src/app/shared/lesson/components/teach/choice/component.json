@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "piano"],
+  "implements": ["answer", "point", "strike", "positions"],
+  "scripts": ["choice.js"],
+  "styles": ["choice.css"]
+}

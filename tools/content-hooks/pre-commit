@@ -1,0 +1,5 @@
+#!/bin/sh
+# pre-commit hook of the content worktree content/, set up by
+# `task content-worktree`: gitleaks scans the staged changes. Task finds
+# Taskfile.yml in the repository root above the worktree.
+exec pnpm exec task secrets-staged-content

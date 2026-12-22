@@ -34,6 +34,13 @@ export const CHILD_BOOKS_PATH = '/api/child/books';
 export const ACTIVE_BOOK = 'carrot-counting';
 export const INACTIVE_BOOK = 'bunny-counts';
 
+/**
+ * The book with lessons, 英皇乐理五级精讲 of 音乐 for 四年级 to 初二, the
+ * newest in the library. Its cover comes with its content, which the
+ * tests do not publish, so it shows the default cover.
+ */
+export const LESSON_BOOK = 'abrsm-theory-grade-5';
+
 /** The name of every grade and every subject a test writes. */
 export const TEST_GRADE_NAME = '测试年级';
 export const TEST_SUBJECT_NAME = '测试学科';

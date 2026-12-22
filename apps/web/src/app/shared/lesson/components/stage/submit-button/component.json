@@ -1,0 +1,6 @@
+{
+  "needs": ["stage-glass"],
+  "implements": ["submit"],
+  "scripts": ["submit-button.js"],
+  "styles": ["submit-button.css"]
+}

@@ -1,0 +1,275 @@
+/* The fill-in: the question's sentence in the serif with ivory answer boxes
+   set into it, slightly sunk; what the child writes appears in ink in a
+   handwriting, as with a pen on an exam paper; under it the teach paper's
+   tray of ivory keys with ebony keys for delete and next. The accent lights
+   whatever the workflow lights or confirms and writes the right answer
+   beside a box once it is judged; what is wrong gets the wrong colour, a
+   dashed edge and a seal with a cross. The colours are the teach paper's
+   aliases of the theme constants. */
+
+.tl-fi {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  margin: 0 auto;
+  touch-action: manipulation;
+}
+
+/* A sentence to read has a maximum width; a row of boxes under a score spans the score. */
+.tl-fi.tl-fi-is-line {
+  max-width: 640px;
+}
+
+.tl-fi-stem {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 2px;
+  font: 500 21px/1.35 var(--tl-serif);
+}
+
+.tl-fi-stem[hidden],
+.tl-fi-sent[hidden] {
+  display: none;
+}
+
+.tl-fi-is-row .tl-fi-stem {
+  margin-bottom: 6px;
+}
+
+.tl-fi-tag {
+  flex: none;
+  font: italic 600 19px/1.3 var(--tl-serif);
+  color: var(--tl-ink-soft);
+}
+
+.tl-fi-line {
+  min-width: 0;
+}
+
+.tl-fi-term {
+  font-style: italic;
+  font-weight: 600;
+}
+
+/* An answer box keeps the word before it and the stop after it on its line. */
+.tl-fi-glue {
+  white-space: nowrap;
+}
+
+/* Boxes on two lines of a sentence keep enough space between them for the seals and letters on their corners. */
+.tl-fi-field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 6px;
+  margin: 8px 2px;
+  vertical-align: middle;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1.5px solid color-mix(in srgb, var(--tl-ink-soft) 75%, transparent);
+  background: var(--tl-ivory);
+  box-shadow: inset 0 1px 3px color-mix(in srgb, var(--tl-shade) 24%, transparent);
+  outline: 1.5px dashed transparent;
+  outline-offset: 3px;
+  transition:
+    border-color 0.3s,
+    box-shadow 0.35s,
+    opacity 0.45s,
+    outline-color 0.3s,
+    transform 0.15s;
+}
+
+.tl-fi-field:focus {
+  outline-color: transparent;
+}
+
+.tl-fi.tl-kbd .tl-fi-field:focus-visible {
+  outline: 2.5px solid var(--tl-glow);
+}
+
+.tl-fi-field.tl-down {
+  transform: scale(0.96);
+}
+
+/* The box the keys write into: a soft accent edge and a blinking caret. */
+.tl-fi-field.tl-fi-cur {
+  border-color: color-mix(in srgb, var(--tl-glow) 75%, transparent);
+  box-shadow:
+    inset 0 1px 3px color-mix(in srgb, var(--tl-shade) 20%, transparent),
+    0 0 0 3px var(--tl-glow-soft);
+}
+
+.tl-fi-ink {
+  display: inline-flex;
+  align-items: center;
+  font: 600 32px/1 var(--tl-hand);
+  white-space: pre;
+  transform: translateY(1px);
+}
+
+.tl-fi-tok {
+  display: inline-block;
+  transition: opacity 0.18s;
+}
+
+.tl-fi-tok.tl-fi-erase {
+  opacity: 0;
+}
+
+.tl-fi-caret {
+  flex: none;
+  width: 2px;
+  height: 26px;
+  margin-left: 1px;
+  border-radius: 1px;
+  background: var(--tl-glow);
+  opacity: 0;
+}
+
+.tl-fi-cur .tl-fi-caret {
+  opacity: 1;
+  animation: tl-fi-blink 1.1s steps(1) infinite;
+}
+
+.tl-fi-locked .tl-fi-caret {
+  display: none;
+}
+
+.tl-fi-locked .tl-fi-field {
+  cursor: default;
+}
+
+/* A key that does not fit any more: the box flashes a dashed edge in the wrong colour. */
+.tl-fi-field.tl-fi-full {
+  border-color: var(--tl-wrong);
+  outline-color: color-mix(in srgb, var(--tl-wrong) 60%, transparent);
+}
+
+/* Two boxes stacked, as the two numbers of a time signature, far enough apart that the lower one's seal stays clear of the upper one. */
+.tl-fi-stack {
+  display: inline-grid;
+  gap: 14px;
+  justify-items: center;
+  vertical-align: middle;
+  margin: 8px 3px;
+}
+
+.tl-fi-stack .tl-fi-field {
+  margin: 0;
+}
+
+/* Lit by the workflow: an accent ring and glow. */
+.tl-fi-field.tl-lit {
+  border-color: var(--tl-glow);
+  box-shadow:
+    0 0 0 1.5px var(--tl-glow),
+    0 0 20px -2px var(--tl-glow-soft);
+}
+
+/* Confirmed by the workflow: an accent ring and a seal with a tick; or the wrong colour, a dashed edge and a seal with a cross. */
+.tl-fi-field.tl-fi-right {
+  border-color: var(--tl-glow);
+  box-shadow:
+    0 0 0 2px var(--tl-glow),
+    0 0 24px -2px var(--tl-glow-soft);
+}
+
+.tl-fi-field.tl-fi-wrong {
+  border-color: var(--tl-wrong);
+  outline-color: color-mix(in srgb, var(--tl-wrong) 60%, transparent);
+}
+
+/* The right answer the workflow shows once an answer is judged: in the accent, in the handwriting, after its box in a sentence and under its box in a row under a score, where the row grows to hold it. */
+.tl-fi-shown {
+  display: inline-block;
+  margin: 0 6px 0 4px;
+  vertical-align: middle;
+  font: 600 30px/1 var(--tl-hand);
+  color: var(--tl-glow);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tl-fi-strip .tl-fi-shown {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin: 6px 0 0;
+  transform: translateX(-50%);
+  font-size: 26px;
+}
+
+/* A row of boxes under a score: each box stands where the row spreads it. */
+.tl-fi-strip {
+  position: relative;
+  height: 58px;
+}
+
+.tl-fi-strip.tl-fi-shows {
+  height: 92px;
+}
+
+.tl-fi-strip .tl-fi-field {
+  position: absolute;
+  top: 7px;
+  margin: 0;
+}
+
+/* The keys, in rows of the width the tool works out; the tray folds away once the answer is handed in, so the space above it lives inside the folding part. */
+.tl-fi-padwrap {
+  overflow: hidden;
+  padding: 0 2px;
+  margin: 0 -2px;
+}
+
+.tl-fi-pad {
+  display: grid;
+  grid-template-columns: repeat(var(--kc, 6), var(--kw, 48px));
+  justify-content: center;
+  margin: 16px 0 4px;
+}
+
+.tl-fi-key {
+  width: var(--kw, 48px);
+}
+
+/* A key the workflow presses in a lecture glows in the accent, so the child sees which one. */
+.tl-fi-key.tl-fi-flash {
+  box-shadow:
+    inset 0 1px 0 var(--tl-light),
+    0 0 0 2px var(--tl-glow),
+    0 0 18px var(--tl-glow-soft),
+    0 1px 0 var(--tl-key-side);
+}
+
+/* With little room the tray goes compact: a thinner tray, narrower keys closer together in one row, still 44px tall so a finger can press them. */
+.tl-fi-compact .tl-fi-pad {
+  gap: 4px;
+  margin: 8px 0 2px;
+  padding: 6px;
+  border-radius: 11px;
+}
+
+.tl-fi-compact .tl-fi-key {
+  height: 44px;
+  border-radius: 8px;
+  font-size: 20px;
+}
+
+.tl-fi-compact .tl-fi-key svg {
+  width: 19px;
+  height: 19px;
+}
+
+@keyframes tl-fi-blink {
+  0% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0;
+  }
+}

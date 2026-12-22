@@ -30,6 +30,8 @@ export const errorCodeSchema = z.enum([
   'child_not_found',
   // 404: the book does not exist, or it is inactive and the family does not have it.
   'book_not_found',
+  // 404: the item does not exist, its content hash does not match, or the part or kind does not match.
+  'item_not_found',
   // 404: the login link has expired, been used or revoked, does not exist, or its child has been deleted.
   'link_invalid',
   // 409: the parent is already a member of the family.

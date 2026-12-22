@@ -5,13 +5,14 @@
 # A run started by hand deploys only a commit on main (a release tag or a
 # commit of main's history) and stops before any change otherwise.
 # In order: the database migrations (the book data included) followed by the
-# data migrations written in code, the cover import from content/books/ into
-# the target's object storage, the api's runtime variables copied from the
-# target's GitHub environment into its Vercel project, the api, the web's
-# vercel.json generated from API_ORIGIN, the web, then the smoke tests
-# against the target (only the @production-safe ones on production). The
-# cover import runs after the migrations because it looks up every book in
-# the book table, and before the api so the api serves the covers the import
+# data migrations written in code, the cover import, which records in the
+# book table the covers the content publish put into the target's object
+# storage, the api's runtime variables copied from the target's GitHub
+# environment into its Vercel project, the api, the web's vercel.json
+# generated from API_ORIGIN, the web, then the smoke tests against the
+# target (only the @production-safe ones on production). The cover import
+# runs after the migrations because it looks up every book in the book
+# table, and before the api so the api serves the covers the import
 # recorded. Every value comes from the target's GitHub environment; a secret
 # reaches a command only through the environment or standard input, never
 # its command line, and only the steps that need it see it: the Vercel token
@@ -91,7 +92,7 @@ jobs:
       - name: Install the Vercel CLI
         run: npm install --global "vercel@$VERCEL_CLI_VERSION" # zizmor: ignore[adhoc-packages]
 
-      # The task builds the contracts and the api first, applies the
+      # The task builds the shared packages and the api first, applies the
       # migration scripts, then runs the data migrations written in code,
       # which re-encrypt children's data with the target's CHILD_DATA_KEY.
       - name: Apply the database migrations
@@ -100,7 +101,7 @@ jobs:
           CHILD_DATA_KEY: ${{ secrets.CHILD_DATA_KEY }}
         run: pnpm exec task migrate
 
-      # The task builds the contracts and the api first, then runs the
+      # The task builds the shared packages and the api first, then runs the
       # import with the same direct database connection as the migrations
       # and the target's object storage.
       - name: Import the book covers

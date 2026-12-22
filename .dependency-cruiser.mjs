@@ -4,6 +4,7 @@
 const api = '^apps/api/src/';
 const modules = `${api}modules/`;
 const features = '^apps/web/src/app/features/';
+const shared = '^apps/web/src/app/shared/';
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 export default {
@@ -76,15 +77,25 @@ export default {
       to: { path: features },
     },
     {
+      name: 'web-ui-not-to-lesson',
+      comment:
+        'The lessons and practices in shared/lesson may use the display components of shared/ui; shared/ui serves every page and imports nothing from shared/lesson.',
+      severity: 'error',
+      from: { path: `${shared}ui/` },
+      to: { path: `${shared}lesson/` },
+    },
+    {
       name: 'web-not-to-api',
-      comment: 'The web app shares code with the api only through packages/contracts.',
+      comment:
+        'The web app shares code with the api only through packages/contracts and packages/engine.',
       severity: 'error',
       from: { path: '^apps/web/' },
       to: { path: '^apps/api/' },
     },
     {
       name: 'api-not-to-web',
-      comment: 'The api shares code with the web app only through packages/contracts.',
+      comment:
+        'The api shares code with the web app only through packages/contracts and packages/engine.',
       severity: 'error',
       from: { path: '^apps/api/' },
       to: { path: '^apps/web/' },
@@ -96,12 +107,24 @@ export default {
       from: { path: '^packages/contracts/' },
       to: { path: '^apps/' },
     },
+    {
+      name: 'engine-only-to-contracts',
+      comment:
+        'The engine package holds the rules the web app, the api and tools/ share; of the repository it imports only packages/contracts, no app, tools/ or the end-to-end tests.',
+      severity: 'error',
+      from: { path: '^packages/engine/' },
+      to: {
+        path: '^(apps|packages|tools|e2e)/',
+        pathNot: '^packages/(engine|contracts)/',
+      },
+    },
   ],
   options: {
     // Build output is kept as a dependency target, so an import of another
     // package's built files still counts as an import of that package, but
-    // is not cruised itself. Imports of @thinklet/contracts resolve to its
-    // build, so it must be built first.
+    // is not cruised itself. Imports of the workspace packages
+    // (@thinklet/contracts, @thinklet/engine) resolve to their builds, so
+    // they must be built first.
     doNotFollow: { path: ['(^|/)node_modules/', '(^|/)dist/'] },
     exclude: { path: ['(^|/)coverage/', '(^|/)\\.angular/', '(^|/)out-tsc/'] },
     // Workspace packages resolve through the pnpm symlinks to their real

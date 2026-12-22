@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { errorResponseSchema } from '@thinklet/contracts';
 import { expectAccessiblePage } from '../support/accessibility.ts';
 import {
@@ -7,13 +7,16 @@ import {
   BATCH_SIZE,
   BUNNY,
   CARROT,
+  LESSON_BOOK,
   NEWEST_TITLE,
   OLDEST_TITLE,
+  SAMPLE_BOOK_COUNT,
   bookCard,
   bookCards,
   cardCovers,
   cardTitles,
   coverAddress,
+  coversOf,
   expectCoversLoaded,
   filterButton,
   pickFilter,
@@ -30,8 +33,9 @@ import { expect, test } from '../support/fixtures.ts';
 import { newUser, signIn } from '../support/sign-in.ts';
 import { PHONE_SCREEN } from '../support/viewports.ts';
 
-/** The active sample books of 一年级 and 初二, newest first. */
+/** The active books of 一年级 and 初二, newest first. */
 const FIRST_AND_EIGHTH_GRADES = [
+  LESSON_BOOK.title,
   CARROT.title,
   '拼音小火车',
   '一次函数的故事',
@@ -62,6 +66,9 @@ const MATHS_AND_ENGLISH = [
 
 /** The most key presses it may take to reach an element of the library by keyboard. */
 const MOST_PRESSES = 80;
+
+/** A valid 64-hex version query string used by read-only unauthenticated file smoke probes. */
+const DUMMY_CONTENT_VERSION = '0'.repeat(64);
 
 /** 林悦 signed in with a family of her own, on its library. */
 async function openLibrary(page: Page): Promise<void> {
@@ -107,15 +114,27 @@ function isTouchScreen(page: Page): Promise<boolean> {
   return page.evaluate(() => matchMedia('(pointer: coarse)').matches);
 }
 
-// The library at / with the migrations' sample books and the covers the
-// cover import stored, through the mock identity provider
-// (.docs/design/rules.md, 书库, 筛选, 书的卡片, 加载更多, 谁能读, 移除): every
-// active book in batches of 12, by 加载更多 with a mouse and by scrolling to
-// the end on a touch screen; the grade and subject filters, each taking
-// several values, kept in the address; and the whole of it with only a
-// keyboard. A page or dialog is checked with axe once its content is shown.
+/** Checks that an unauthenticated GET returns 401 JSON with error code `unauthenticated`. */
+async function expectUnauthenticatedGet(request: APIRequestContext, url: string): Promise<void> {
+  const response = await request.get(url);
+
+  expect(response.status()).toBe(401);
+  expect(response.headers()['content-type']).toMatch(/^application\/json/);
+  expect(errorResponseSchema.parse(await response.json()).error.code).toBe('unauthenticated');
+}
+
+// The library at / with the migrations' books: the sample books with their
+// sample covers, uploaded into the test's storage and recorded by the cover
+// import, and 英皇乐理五级精讲, the newest, whose cover comes with its
+// content and so shows the default cover here; all through the mock
+// identity provider (.docs/design/rules.md, 书库, 筛选, 书的卡片, 加载更多,
+// 谁能读, 移除): every active book in batches of 12, by 加载更多 with a mouse
+// and by scrolling to the end on a touch screen; the grade and subject
+// filters, each taking several values, kept in the address; and the whole
+// of it with only a keyboard. A page or dialog is checked with axe once
+// its content is shown.
 test.describe('the library', () => {
-  test('shows every active sample book newest first, 12 at a time with 加载更多, each with its cover', async ({
+  test('shows every active book newest first, 12 at a time with 加载更多, the sample books with their covers', async ({
     page,
     hasTouch,
   }) => {
@@ -124,6 +143,8 @@ test.describe('the library', () => {
 
     await expect(page.getByText('欢迎回来，林悦')).toBeVisible();
     await expect(cardTitles(page).first()).toHaveText(NEWEST_TITLE);
+    await expect(coversOf(bookCard(page, LESSON_BOOK.title))).toHaveCount(0);
+    await expect(cardCovers(page)).toHaveCount(BATCH_SIZE - 1);
     await expectCoversLoaded(cardCovers(page));
     await expectAccessiblePage(page);
 
@@ -138,7 +159,7 @@ test.describe('the library', () => {
     await expect(more).toHaveCount(0);
     await expect(cardTitles(page).last()).toHaveText(OLDEST_TITLE);
     await expect(bookCard(page, BUNNY.title)).toHaveCount(0);
-    await expect(cardCovers(page)).toHaveCount(ACTIVE_BOOK_COUNT);
+    await expect(cardCovers(page)).toHaveCount(SAMPLE_BOOK_COUNT);
     await expectCoversLoaded(cardCovers(page));
   });
 
@@ -175,7 +196,7 @@ test.describe('the library', () => {
 
     await filterButton(page, '学科').click();
     const subjects = page.getByRole('dialog', { name: '学科' });
-    await expect(subjects.getByRole('checkbox')).toHaveText(['语文', '数学', '编程']);
+    await expect(subjects.getByRole('checkbox')).toHaveText(['语文', '数学', '编程', '音乐']);
     await expectAccessiblePage(page);
     await subjects.getByRole('checkbox', { name: '数学' }).click();
     await subjects.getByRole('checkbox', { name: '编程' }).click();
@@ -253,19 +274,54 @@ test.describe('the library', () => {
   });
 });
 
-// A cover as a deployed site answers it to someone not signed in, without
-// changing anything, so this also runs as a smoke test on production
-// (.docs/design/interfaces.md, 通用约定: 取封面图要家长或孩子登录).
-test.describe('the covers on a deployed site', () => {
+// Read-only probes against a deployed site without changing anything, so they
+// also run as smoke tests on production (.docs/design/interfaces.md, 通用约定,
+// 题目的文件; .docs/architecture.md, 静态资源).
+test.describe('the covers and lesson assets on a deployed site', () => {
   test(
     'GET a book cover through the web origin without a login answers 401 unauthenticated, never the image',
     { tag: ['@smoke', '@production-safe'] },
     async ({ request }) => {
-      const response = await request.get(await coverAddress(CARROT.id));
+      // A sample book, whose cover hash the repository's sample cover gives.
+      // The cover of a book with real content comes from the content branch,
+      // which the code checkout does not have. Once a content publish has
+      // emptied the sample covers out of a deployed bucket the hash names no
+      // cover there, and the login check still answers first.
+      await expectUnauthenticatedGet(request, await coverAddress(CARROT.id));
+    },
+  );
 
-      expect(response.status()).toBe(401);
-      expect(response.headers()['content-type']).toMatch(/^application\/json/);
-      expect(errorResponseSchema.parse(await response.json()).error.code).toBe('unauthenticated');
+  test(
+    'GET the published lesson component catalog and piano samples through the web origin',
+    { tag: ['@smoke', '@production-safe'] },
+    async ({ request }) => {
+      const catalogResponse = await request.get('/lesson/components/catalog.json');
+      expect(catalogResponse.status()).toBe(200);
+      expect(catalogResponse.headers()['content-type']).toMatch(/^application\/json/);
+      const catalog = (await catalogResponse.json()) as Record<string, unknown>;
+      expect(catalog['stage']).toEqual(expect.arrayContaining(['part-card', 'narration']));
+      expect(catalog['teach']).toEqual(expect.arrayContaining(['choice', 'fill']));
+      expect(catalog['music']).toEqual(expect.arrayContaining(['piano', 'score']));
+      expect(catalog['base']).toEqual(expect.arrayContaining(['runtime', 'sound']));
+
+      const pianoResponse = await request.get('/lesson/components/music/piano/piano.json');
+      expect(pianoResponse.status()).toBe(200);
+      expect(pianoResponse.headers()['content-type']).toMatch(/^application\/json/);
+      const samples = (await pianoResponse.json()) as Record<string, unknown>;
+      expect(Object.keys(samples).length).toBeGreaterThanOrEqual(21);
+      expect(typeof samples['60']).toBe('string');
+      expect((samples['60'] as string).length).toBeGreaterThan(1_000);
+    },
+  );
+
+  test(
+    'GET a lesson item file through the web origin without a login answers 401 unauthenticated',
+    { tag: ['@smoke', '@production-safe'] },
+    async ({ request }) => {
+      await expectUnauthenticatedGet(
+        request,
+        `/api/books/${LESSON_BOOK.id}/items/nonexistent/files/a.mp3?v=${DUMMY_CONTENT_VERSION}`,
+      );
     },
   );
 });

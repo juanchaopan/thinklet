@@ -1,0 +1,307 @@
+/* The note place: a short stave on a sheet of paper, drawn by the score
+   library, so its clef, key and given notes look exactly like the score's;
+   the note the child writes is the same engraved whole note. Under the
+   paper, the teach paper's tray of ivory keys with the accidentals and an
+   ebony key to rub the note out. Every colour is a theme constant
+   (--th-<name>), through the teach paper's --tl-* aliases or mixed here as
+   --tl-np-*. */
+.tl-np {
+  --tl-np-staff: color-mix(in srgb, var(--th-staff) 62%, transparent);
+  --tl-np-notes: var(--th-ink-strong);
+  /* The stage glass's slide moves the stave with this ease. */
+  --st-ease: var(--tl-ease);
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.tl-np-paper {
+  position: relative;
+  border-radius: 14px;
+  padding: 4px 10px;
+  background:
+    radial-gradient(
+      120% 90% at 15% 0%,
+      color-mix(in srgb, var(--tl-light) 90%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(175deg, var(--th-sheet-a), var(--th-sheet-b));
+  box-shadow:
+    inset 0 1px 0 var(--tl-sheen),
+    0 2px 4px color-mix(in srgb, var(--tl-shade) 8%, transparent),
+    0 14px 30px -12px color-mix(in srgb, var(--tl-shade) 30%, transparent);
+  transition: box-shadow 0.3s;
+}
+
+.tl-np.tl-kbd .tl-np-paper:focus-within {
+  box-shadow:
+    inset 0 1px 0 var(--tl-sheen),
+    0 14px 30px -12px color-mix(in srgb, var(--tl-shade) 30%, transparent),
+    0 0 0 3px var(--tl-glow);
+}
+
+/* The small question's number in the paper's top corner, over the clef, where no note goes. */
+.tl-np-tag {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  z-index: 2;
+  font: italic 600 19px/1.2 var(--tl-serif);
+  color: var(--tl-ink-soft);
+  pointer-events: none;
+}
+
+/* The stave: a finger anywhere on it writes the note, and dragging moves it, so the page does not scroll from here. */
+.tl-np-box {
+  position: relative;
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.tl-np-locked .tl-np-box {
+  cursor: default;
+}
+
+.tl-np-locked .tl-np-box:not(.tl-np-sliding) {
+  touch-action: manipulation;
+}
+
+.tl-np-row {
+  position: relative;
+}
+
+.tl-np-drawing svg {
+  display: block;
+  overflow: visible;
+}
+
+/* The score library keeps its drawing in a box of the drawing's proportions; notes go above and below it, into the room the drawing keeps round it. */
+.tl-np-drawing .abcjs-container {
+  display: block !important;
+  overflow: visible !important;
+}
+
+.tl-np-drawing .abcjs-staff,
+.tl-np-drawing .abcjs-bar,
+.tl-np-drawing .abcjs-ledger {
+  fill: var(--tl-np-staff);
+  stroke: var(--tl-np-staff);
+}
+
+.tl-np-drawing .abcjs-note,
+.tl-np-drawing .abcjs-staff-extra,
+.tl-np-drawing .abcjs-clef,
+.tl-np-drawing .abcjs-key-signature {
+  fill: var(--tl-np-notes);
+  transition: fill 0.3s;
+}
+
+.tl-np-drawing .abcjs-note.tl-np-lit,
+.tl-np-drawing .abcjs-note.tl-np-lit path {
+  fill: var(--tl-glow);
+}
+
+.tl-np-drawing .abcjs-note.tl-np-lit {
+  filter: drop-shadow(0 0 2.5px var(--tl-glow-soft));
+}
+
+/* The line or space under the finger while a note is dragged. */
+.tl-np-band {
+  fill: var(--tl-glow-soft);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.tl-np-band.tl-np-on {
+  opacity: 0.8;
+}
+
+.tl-np-ledger {
+  fill: var(--tl-np-staff);
+}
+
+/* A note glides from line to line; while a finger drags it, it follows quickly. */
+.tl-np-note {
+  transition:
+    transform 0.18s var(--tl-ease),
+    opacity 0.2s;
+}
+
+.tl-np-dragging .tl-np-note {
+  transition-duration: 0.06s;
+}
+
+.tl-np-empty .tl-np-note {
+  opacity: 0;
+}
+
+.tl-np-body {
+  fill: var(--tl-ink);
+  transition: fill 0.3s;
+}
+
+.tl-np svg .tl-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tl-np-lit .tl-np-body,
+.tl-np-right .tl-np-body {
+  fill: var(--tl-glow);
+  filter: drop-shadow(0 0 3px var(--tl-glow-soft));
+}
+
+.tl-np-wrong .tl-np-body {
+  fill: var(--tl-wrong);
+}
+
+/* The right note shown beside the child's, in the accent. */
+.tl-np-reveal .tl-np-body {
+  fill: var(--tl-glow);
+  filter: drop-shadow(0 0 3px var(--tl-glow-soft));
+}
+
+.tl-np-reveal .tl-np-ledger {
+  fill: color-mix(in srgb, var(--tl-glow) 70%, transparent);
+}
+
+/* Counting the lines and spaces: a note climbs a step at a time and leaves a dot on each. */
+.tl-np-ghost {
+  transition: transform 0.2s var(--tl-ease);
+}
+
+.tl-np-ghost .tl-np-body {
+  fill: var(--tl-glow);
+  opacity: 0.5;
+}
+
+.tl-np-dot {
+  fill: var(--tl-glow);
+  opacity: 0.6;
+}
+
+.tl-np-num {
+  font: italic 600 8px/1 var(--tl-serif);
+  fill: var(--tl-glow-ink);
+  paint-order: stroke;
+  stroke: color-mix(in srgb, var(--th-sheet-a) 90%, transparent);
+  stroke-width: 2.2px;
+}
+
+/* A key with no note to act on: the column flashes a dashed frame in the wrong colour. */
+.tl-np-flash {
+  fill: none;
+  stroke: var(--tl-wrong);
+  stroke-width: 1.1;
+  stroke-dasharray: 3 2;
+  opacity: 0.85;
+}
+
+.tl-np-ripple {
+  fill: none;
+  stroke: var(--tl-glow);
+  stroke-width: 1.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tl-ripple 0.55s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+}
+
+/* Marks over the stave: seals over notes, discs over columns, the caret under the column in play. */
+.tl-np-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.tl-np-anchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transition: top 0.18s var(--tl-ease);
+}
+
+.tl-np-anchor > .tl-seal {
+  top: auto;
+  right: auto;
+  bottom: 9px;
+  left: -11px;
+}
+
+.tl-np-anchor > .tl-badge {
+  top: -11px;
+  left: -11px;
+}
+
+.tl-np-caret {
+  position: absolute;
+  width: 18px;
+  height: 4px;
+  margin-left: -9px;
+  border-radius: 2px;
+  background: var(--tl-glow);
+  box-shadow: 0 0 8px var(--tl-glow-soft);
+  transition: left 0.3s var(--tl-ease);
+}
+
+/* Words under each column, and the name under the whole stave, in the serif of the exam paper. */
+.tl-np-under {
+  position: relative;
+  height: 24px;
+}
+
+.tl-np-under span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: italic 500 16px/1.3 var(--tl-serif);
+  color: var(--tl-ink);
+}
+
+.tl-np-name {
+  margin-top: 8px;
+  text-align: center;
+  font: italic 600 19px/1.25 var(--tl-serif);
+  color: var(--tl-ink);
+}
+
+/* The tray folds away once the answer is handed in, so the room above it is inside the folding part. */
+.tl-np-padwrap {
+  overflow: hidden;
+  padding: 0 2px;
+  margin: 0 -2px;
+}
+
+.tl-np-pad {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 14px 0 4px;
+}
+
+/* The accidentals' glyphs are drawn larger than a key's figures. */
+.tl-np-key {
+  font-size: 26px;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s,
+    color 0.2s;
+}
+
+/* The accidental the note carries: its key stays pressed in, in the accent's ink. */
+.tl-np-key.tl-np-on {
+  color: var(--tl-glow-ink);
+  transform: translateY(2px);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tl-glow) 8%, var(--tl-light)),
+    color-mix(in srgb, var(--tl-glow) 15%, var(--tl-light))
+  );
+  box-shadow:
+    inset 0 1px 3px color-mix(in srgb, var(--tl-glow-ink) 25%, transparent),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--tl-glow) 70%, transparent),
+    0 1px 0 var(--tl-key-side);
+}

@@ -1,0 +1,6 @@
+{
+  // The build scripts of this package, which Node.js runs directly with its
+  // built-in type stripping.
+  "extends": "../../../tsconfig.node.json",
+  "include": ["*.ts"]
+}

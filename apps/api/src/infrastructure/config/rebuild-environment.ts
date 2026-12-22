@@ -1,9 +1,5 @@
-import { z } from 'zod';
-import {
-  commandDatabaseShape,
-  unsetWhenEmpty,
-  withCommandDatabaseUrl,
-} from './command-environment.js';
+import type { z } from 'zod';
+import { commandDatabaseShape, withCommandDatabaseUrl } from './command-environment.js';
 import { environmentSchema } from './environment.js';
 
 /**
@@ -11,9 +7,7 @@ import { environmentSchema } from './environment.js';
  * those, so it runs where just the database and storage are configured.
  * The database URL is MIGRATION_DATABASE_URL, the direct connection CD
  * migrates through, else DATABASE_URL; either way it reaches the database
- * module as DATABASE_URL. BOOK_CONTENT_DIRECTORY replaces the repository's
- * content/books/ folder, as an absolute path or one relative to the working
- * directory.
+ * module as DATABASE_URL. The covers are read from the configured bucket.
  */
 export const rebuildEnvironmentSchema = environmentSchema
   .pick({
@@ -24,10 +18,7 @@ export const rebuildEnvironmentSchema = environmentSchema
     S3_SECRET_ACCESS_KEY: true,
     S3_FORCE_PATH_STYLE: true,
   })
-  .extend({
-    ...commandDatabaseShape,
-    BOOK_CONTENT_DIRECTORY: unsetWhenEmpty(z.string()),
-  })
+  .extend(commandDatabaseShape)
   .transform(withCommandDatabaseUrl);
 
 export type RebuildEnvironment = z.output<typeof rebuildEnvironmentSchema>;

@@ -1,0 +1,6 @@
+{
+  "needs": ["stage-glass"],
+  "implements": ["forward"],
+  "scripts": ["scene-next.js"],
+  "styles": []
+}

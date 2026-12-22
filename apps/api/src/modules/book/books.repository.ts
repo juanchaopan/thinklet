@@ -1,6 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { BookStatus } from '@thinklet/contracts';
-import { and, asc, desc, eq, exists, gte, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
   DATABASE,
@@ -14,7 +27,17 @@ import {
 } from '../../infrastructure/database/unique-violation.js';
 import type { BookPosition } from './book-cursor.js';
 
-const { books, grades, subjects, familyBooks, bookAssignments } = schema;
+const {
+  books,
+  grades,
+  subjects,
+  familyBooks,
+  familyMembers,
+  bookAssignments,
+  practiceResults,
+  lectureViews,
+  studySessions,
+} = schema;
 
 /** The book that takes an inactive book's place, joined under its own name. */
 const replacements = alias(books, 'replacements');
@@ -103,16 +126,29 @@ export interface ChildBookRecord extends BookRecord {
   openedAt: Date | null;
 }
 
-/** A child who reads one of the family's books. */
+/** A child who reads one of the family's books, and whether they have any study record on it. */
 export interface ReaderRecord {
   bookId: string;
   childId: string;
+  hasRecords: boolean;
 }
 
 /** A book's cover as the cover import recorded it. */
 export interface CoverRecord {
   type: schema.CoverType;
   sha256: string;
+}
+
+/** Whether a book exists and is acquired by a family, for cross-module access checks. */
+export interface FamilyBookAccess {
+  status: BookStatus;
+  acquired: boolean;
+}
+
+/** Outcome of marking a child's assigned book opened inside a transaction. */
+export interface OpenedOutcome {
+  familyId: string;
+  firstOpen: boolean;
 }
 
 /** The columns every view of a book reads, from the books joined to their grades and subject. */
@@ -169,9 +205,24 @@ const subjectOfBook = eq(subjects.id, books.subjectId);
  */
 const createdAtText = sql<string>`to_char(${books.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
-/** Whether the family has the book of the current row. */
+/**
+ * Whether the family has the book of the current row. Explicit table names
+ * prevent Drizzle from stripping prefixes in single-table `select` queries.
+ */
 const acquiredBy = (familyId: string): SQL<boolean> =>
-  sql<boolean>`exists (select 1 from ${familyBooks} where ${familyBooks.familyId} = ${familyId} and ${familyBooks.bookId} = ${books.id})`;
+  sql<boolean>`exists (select 1 from ${familyBooks} where "family_books"."family_id" = ${familyId} and "family_books"."book_id" = "books"."id")`;
+
+/**
+ * Whether the child of the current `book_assignments` row has any study
+ * record on that book (practice results, watched lectures or study sessions).
+ * Explicit table names are required because Drizzle strips table prefixes in
+ * correlated `sql` fragments inside single-table `select` queries.
+ */
+const hasStudyRecords = sql<boolean>`(
+  exists (select 1 from ${practiceResults} where "practice_results"."child_id" = "book_assignments"."child_id" and "practice_results"."book_id" = "book_assignments"."book_id")
+  or exists (select 1 from ${lectureViews} where "lecture_views"."child_id" = "book_assignments"."child_id" and "lecture_views"."book_id" = "book_assignments"."book_id")
+  or exists (select 1 from ${studySessions} where "study_sessions"."child_id" = "book_assignments"."child_id" and "study_sessions"."book_id" = "book_assignments"."book_id")
+)`;
 
 /** The books of the scope: the active books, the family's (inactive too), or the child's (inactive too). */
 function inScope(filter: ScopeFilter): SQL {
@@ -181,7 +232,7 @@ function inScope(filter: ScopeFilter): SQL {
     case 'family':
       return acquiredBy(filter.familyId);
     case 'child':
-      return sql`exists (select 1 from ${bookAssignments} where ${bookAssignments.familyId} = ${filter.familyId} and ${bookAssignments.childId} = ${filter.childId} and ${bookAssignments.bookId} = ${books.id})`;
+      return sql`exists (select 1 from ${bookAssignments} where "book_assignments"."family_id" = ${filter.familyId} and "book_assignments"."child_id" = ${filter.childId} and "book_assignments"."book_id" = "books"."id")`;
   }
 }
 
@@ -322,6 +373,15 @@ export class BookStore {
     };
   }
 
+  /** The book's status and whether the family has acquired it, or undefined when no such book exists. */
+  async findBookAccess(familyId: string, bookId: string): Promise<FamilyBookAccess | undefined> {
+    const rows = await this.executor
+      .select({ status: books.status, acquired: acquiredBy(familyId) })
+      .from(books)
+      .where(eq(books.id, bookId));
+    return rows.at(0);
+  }
+
   /** The book's status, or undefined when there is no such book. */
   async findStatus(bookId: string): Promise<BookStatus | undefined> {
     const rows = await this.executor
@@ -350,6 +410,17 @@ export class BookStore {
       .select({ bookId: familyBooks.bookId })
       .from(familyBooks)
       .where(familyBook(familyId, bookId));
+    return rows.length > 0;
+  }
+
+  /** Whether the parent belongs to any family that has acquired the book. */
+  async hasParentAcquiredBook(parentId: string, bookId: string): Promise<boolean> {
+    const rows = await this.executor
+      .select({ bookId: familyBooks.bookId })
+      .from(familyBooks)
+      .innerJoin(familyMembers, eq(familyMembers.familyId, familyBooks.familyId))
+      .where(and(eq(familyMembers.parentId, parentId), eq(familyBooks.bookId, bookId)))
+      .limit(1);
     return rows.length > 0;
   }
 
@@ -404,17 +475,61 @@ export class BookStore {
     return rows.map((row) => row.childId);
   }
 
-  /** Who reads each of the family's books among those given. */
+  /** Whether the child belongs to the family and is assigned this book. */
+  async isFamilyBookReader(familyId: string, bookId: string, childId: string): Promise<boolean> {
+    const rows = await this.executor
+      .select({ childId: bookAssignments.childId })
+      .from(bookAssignments)
+      .where(and(assignmentsOf(familyId, bookId), eq(bookAssignments.childId, childId)));
+    return rows.length > 0;
+  }
+
+  /** Who reads each of the family's books among those given, with whether they have study records. */
   async listReaders(familyId: string, bookIds: readonly string[]): Promise<ReaderRecord[]> {
     if (bookIds.length === 0) {
       return [];
     }
     return this.executor
-      .select({ bookId: bookAssignments.bookId, childId: bookAssignments.childId })
+      .select({
+        bookId: bookAssignments.bookId,
+        childId: bookAssignments.childId,
+        hasRecords: hasStudyRecords,
+      })
       .from(bookAssignments)
       .where(
         and(eq(bookAssignments.familyId, familyId), inArray(bookAssignments.bookId, [...bookIds])),
       );
+  }
+
+  /**
+   * Locks the given children's assignment rows for the book first, then checks
+   * study-record existence in a second statement so READ COMMITTED takes a
+   * fresh snapshot after every concurrent study write holding a FK key-share
+   * lock has committed.
+   */
+  async readersWithRecords(
+    familyId: string,
+    bookId: string,
+    childIds: readonly string[],
+  ): Promise<string[]> {
+    if (childIds.length === 0) {
+      return [];
+    }
+    const locked = await this.executor
+      .select({ childId: bookAssignments.childId })
+      .from(bookAssignments)
+      .where(and(assignmentsOf(familyId, bookId), inArray(bookAssignments.childId, [...childIds])))
+      .orderBy(asc(bookAssignments.childId))
+      .for('update');
+    if (locked.length === 0) {
+      return [];
+    }
+    const lockedIds = locked.map((row) => row.childId);
+    const rows = await this.executor
+      .select({ childId: bookAssignments.childId, hasRecords: hasStudyRecords })
+      .from(bookAssignments)
+      .where(and(assignmentsOf(familyId, bookId), inArray(bookAssignments.childId, lockedIds)));
+    return rows.filter((row) => row.hasRecords).map((row) => row.childId);
   }
 
   /**
@@ -441,7 +556,7 @@ export class BookStore {
     );
   }
 
-  /** Takes the family's book from the children. */
+  /** Takes the family's book from the children, cascading their study records for it. */
   async deleteAssignments(
     familyId: string,
     bookId: string,
@@ -456,7 +571,19 @@ export class BookStore {
   }
 
   /** The books assigned to the child, latest assignment first, then by id. */
-  async listChildBooks(childId: string): Promise<ChildBookRecord[]> {
+  listChildBooks(childId: string): Promise<ChildBookRecord[]> {
+    return this.selectChildBooks(eq(bookAssignments.childId, childId));
+  }
+
+  /** One book assigned to the child, or undefined when the child is not assigned it. */
+  async findChildBook(childId: string, bookId: string): Promise<ChildBookRecord | undefined> {
+    const rows = await this.selectChildBooks(
+      and(eq(bookAssignments.childId, childId), eq(bookAssignments.bookId, bookId)),
+    );
+    return rows.at(0);
+  }
+
+  private async selectChildBooks(where: SQL | undefined): Promise<ChildBookRecord[]> {
     const rows = await this.executor
       .select({ ...bookColumns, openedAt: bookAssignments.openedAt })
       .from(bookAssignments)
@@ -464,9 +591,52 @@ export class BookStore {
       .innerJoin(minGrades, minGradeOfBook)
       .innerJoin(maxGrades, maxGradeOfBook)
       .innerJoin(subjects, subjectOfBook)
-      .where(eq(bookAssignments.childId, childId))
+      .where(where)
       .orderBy(desc(bookAssignments.assignedAt), asc(books.id));
     return rows.map((row) => ({ ...toBook(row), openedAt: row.openedAt }));
+  }
+
+  /** The family id of a child's assignment to the book, or undefined when not assigned. */
+  async findChildAssignment(
+    childId: string,
+    bookId: string,
+  ): Promise<{ familyId: string } | undefined> {
+    const rows = await this.executor
+      .select({ familyId: bookAssignments.familyId })
+      .from(bookAssignments)
+      .where(and(eq(bookAssignments.childId, childId), eq(bookAssignments.bookId, bookId)));
+    return rows.at(0);
+  }
+
+  /**
+   * Locks the child's assignment for the book and sets `opened_at = now()`
+   * when it is still null. Returns undefined when the book is not assigned
+   * to the child, or whether this call was the first open.
+   */
+  async markOpened(childId: string, bookId: string): Promise<OpenedOutcome | undefined> {
+    const rows = await this.executor
+      .select({ familyId: bookAssignments.familyId, openedAt: bookAssignments.openedAt })
+      .from(bookAssignments)
+      .where(and(eq(bookAssignments.childId, childId), eq(bookAssignments.bookId, bookId)))
+      .for('update');
+    const row = rows.at(0);
+    if (row === undefined) {
+      return undefined;
+    }
+    if (row.openedAt !== null) {
+      return { familyId: row.familyId, firstOpen: false };
+    }
+    await this.executor
+      .update(bookAssignments)
+      .set({ openedAt: sql`now()` })
+      .where(
+        and(
+          eq(bookAssignments.childId, childId),
+          eq(bookAssignments.bookId, bookId),
+          isNull(bookAssignments.openedAt),
+        ),
+      );
+    return { familyId: row.familyId, firstOpen: true };
   }
 }
 

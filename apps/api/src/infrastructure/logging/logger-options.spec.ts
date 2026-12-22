@@ -113,7 +113,7 @@ describe('secretValues', () => {
 });
 
 describe('loggerOptions', () => {
-  it("redacts authorization headers, cookies, Authing's webhook secret, the login redirect and passwords", () => {
+  it("redacts authorization headers, cookies, Authing's webhook secret, the login redirect, passwords and practice answers", () => {
     const { logger, output } = captureLogs([]);
 
     logger.info({
@@ -129,6 +129,8 @@ describe('loggerOptions', () => {
         headers: { 'set-cookie': 'session=cookie-2', location: 'https://idp/?state=state-1' },
       },
       user: { password: 'password-1' },
+      submission: { answers: { a: 'secret-answer-1' } },
+      answers: { b: 'secret-answer-2' },
     });
 
     expect(output()).toContain('[redacted]');
@@ -140,6 +142,8 @@ describe('loggerOptions', () => {
       'password-1',
       'hook-1',
       'hook-2',
+      'secret-answer-1',
+      'secret-answer-2',
     ]) {
       expect(output()).not.toContain(value);
     }

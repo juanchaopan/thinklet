@@ -12,6 +12,7 @@ import {
 } from './commit-message.ts';
 
 const issue = parseBranch('maintenance/1-set-up-the-project');
+const content = parseBranch('content');
 const valid = [
   'chore(scaffold): add the checks (#1)',
   '',
@@ -119,6 +120,14 @@ describe('branchTitleProblems', () => {
     }
   });
 
+  it('asks a content commit for the issue number of its book at the end, of any type', () => {
+    expect(branchTitleProblems('feat(music-theory): add unit 1 (#20)', content)).toEqual([]);
+    expect(branchTitleProblems('fix: correct a recording (#7)', content)).toEqual([]);
+    for (const title of ['feat: add unit 1', 'feat: add (#20) unit 1', 'feat: add unit 1 (20)']) {
+      expect(branchTitleProblems(title, content)).toEqual([expect.stringContaining('(#<number>)')]);
+    }
+  });
+
   it('asks a release branch for its fixed title', () => {
     const release = parseBranch('release/1.4.0');
 
@@ -166,6 +175,7 @@ describe('branchMessageProblems', () => {
     expect(branchMessageProblems('chore(deps): a\n\nStep: implement', renovate)).toHaveLength(1);
     expect(branchMessageProblems('chore(deps): a', renovate)).toEqual([]);
     expect(branchMessageProblems('feat: a', parseBranch('scratch/7-x'))).toEqual([]);
+    expect(branchMessageProblems('feat: a (#20)', content)).toEqual([]);
   });
 });
 

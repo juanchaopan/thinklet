@@ -1,0 +1,6 @@
+{
+  "needs": ["stage-glass", "font-cormorant-garamond"],
+  "implements": ["parts"],
+  "scripts": ["part-switch.js"],
+  "styles": ["part-switch.css"]
+}

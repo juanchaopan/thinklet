@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "stage-glass", "piano"],
+  "implements": ["answer", "point", "count", "positions"],
+  "scripts": ["note-place.js"],
+  "styles": ["note-place.css"]
+}

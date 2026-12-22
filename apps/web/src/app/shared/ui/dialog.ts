@@ -34,16 +34,18 @@ const PANEL_ENTER = 'animate-sheet touch:animate-float mouse:sm:animate-pop';
 const PANEL_LEAVE = 'animate-sheet-out touch:animate-float-out mouse:sm:animate-pop-out';
 
 /**
- * How wide a dialog may grow in the middle of the screen: `small` for a
+ * How wide a dialog may grow in the middle of the screen: `bare` for a short
+ * notice with only a title and actions (fits its content), `small` for a
  * message, `medium` for a list to choose from, `large` for a form. A sheet
  * on a touch screen is always up to 560 px wide.
  */
-export type DialogSize = 'small' | 'medium' | 'large';
+export type DialogSize = 'bare' | 'small' | 'medium' | 'large';
 
 const WIDTHS: Record<DialogSize, string> = {
-  small: 'max-w-sm',
-  medium: 'max-w-md',
-  large: 'max-w-lg',
+  bare: 'w-fit',
+  small: 'w-full max-w-sm',
+  medium: 'w-full max-w-md',
+  large: 'w-full max-w-lg',
 };
 
 /**
@@ -85,7 +87,7 @@ const WIDTHS: Record<DialogSize, string> = {
           [attr.aria-labelledby]="titleId"
           cdkTrapFocus
           [cdkTrapFocusAutoCapture]="true"
-          class="relative w-full rounded-t-sheet bg-surface p-6 shadow-pop outline-none touch:max-w-sheet touch:rounded-sheet mouse:sm:rounded-sheet"
+          class="relative rounded-t-sheet bg-surface p-6 shadow-pop outline-none touch:max-w-sheet touch:rounded-sheet mouse:sm:rounded-sheet"
           [class]="panelClasses()"
           (keydown.escape)="dismissed.emit()"
         >
@@ -103,7 +105,10 @@ const WIDTHS: Record<DialogSize, string> = {
             </span>
           }
           <ng-content />
-          <div class="mt-6 flex flex-col-reverse gap-3 empty:hidden sm:flex-row sm:justify-end">
+          <div
+            class="flex flex-col-reverse gap-3 empty:hidden sm:flex-row sm:justify-end"
+            [class]="size() === 'bare' ? 'mt-4' : 'mt-6'"
+          >
             <ng-content select="[appDialogAction]" />
           </div>
         </div>

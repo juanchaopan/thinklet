@@ -11,16 +11,23 @@ describe('parseBranch', () => {
     expect(parseBranch(name)).toEqual({ kind: 'issue', issueType, issueNumber });
   });
 
-  it('reads scratch, release and dependency update branches', () => {
+  it('reads scratch, content, release and dependency update branches', () => {
     expect(parseBranch('scratch/7-prototype')).toEqual({ kind: 'scratch' });
+    expect(parseBranch('content')).toEqual({ kind: 'content' });
     expect(parseBranch('release/1.4.0')).toEqual({ kind: 'release', version: '1.4.0' });
     expect(parseBranch('renovate/vitest-5.x')).toEqual({ kind: 'dependencies' });
   });
 
-  it.each(['main', '', 'feature/order-filter', 'feature/12', 'ops/5-rotate-keys', 'release/'])(
-    'reads %j as another branch',
-    (name) => {
-      expect(parseBranch(name)).toEqual({ kind: 'other' });
-    },
-  );
+  it.each([
+    'main',
+    '',
+    'feature/order-filter',
+    'feature/12',
+    'ops/5-rotate-keys',
+    'release/',
+    'content/20-music-theory',
+    'contents',
+  ])('reads %j as another branch', (name) => {
+    expect(parseBranch(name)).toEqual({ kind: 'other' });
+  });
 });

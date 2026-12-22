@@ -10,6 +10,7 @@ import {
 import {
   ACTIVE_BOOK,
   INACTIVE_BOOK,
+  LESSON_BOOK,
   TEST_GRADE_NAME,
   TEST_SUBJECT_NAME,
   acquire,
@@ -39,8 +40,11 @@ import {
 
 const COVER_URL = /^\/api\/books\/[a-z0-9-]+\/cover\?v=[0-9a-f]{64}$/;
 
-/** The subjects of the sample books, in their set order. */
-const SAMPLE_SUBJECTS = ['chinese', 'math', 'english', 'science', 'coding'];
+/** The subjects the migrations write, in their set order. */
+const SUBJECTS = ['chinese', 'math', 'english', 'science', 'coding', 'music'];
+
+/** The subject of the book with lessons, which no sample book has. */
+const MUSIC = { id: 'music', name: '音乐' };
 
 type Parameters = Record<string, string | string[] | undefined>;
 
@@ -68,7 +72,9 @@ const cursorOf = (value: unknown) => Buffer.from(JSON.stringify(value)).toString
 // but never the grade it teaches at; the subject options follow the grades
 // and the scope; a book's page shows whether the family has it, who reads
 // it in the order the children were added and, for an inactive book, the
-// active book that replaces it.
+// active book that replaces it. 英皇乐理五级精讲 is in the library for
+// 四年级 to 初二 under 音乐, with the default cover until its content is
+// published, and a parent acquires it and gives it to a child (#20, AC1).
 describe('library', () => {
   const running = useAppWithServices();
   let admin: Parent;
@@ -141,7 +147,11 @@ describe('library', () => {
       expect(batch.nextCursor).toEqual(expect.any(String));
       for (const book of batch.books) {
         expect(book).toMatchObject({ status: 'active', acquired: false, readers: [] });
-        expect(book.coverUrl).toMatch(COVER_URL);
+        // The sample books' covers are in the test storage; the book with
+        // lessons has none until its content is published.
+        expect(book.coverUrl, book.id).toEqual(
+          book.id === LESSON_BOOK ? null : expect.stringMatching(COVER_URL),
+        );
       }
     });
 
@@ -283,8 +293,8 @@ describe('library', () => {
 
       expect(batch.books.map(({ id }) => id).sort()).toEqual([ACTIVE_BOOK, INACTIVE_BOOK].sort());
       expect(batch.books.find(({ id }) => id === ACTIVE_BOOK)?.readers).toEqual([
-        { childId: kid.id, nickname: '小米' },
-        { childId: other.id, nickname: '豆豆' },
+        { childId: kid.id, nickname: '小米', hasRecords: false },
+        { childId: other.id, nickname: '豆豆', hasRecords: false },
       ]);
     });
 
@@ -437,6 +447,64 @@ describe('library', () => {
     });
   });
 
+  describe('英皇乐理五级精讲', () => {
+    it('is the newest book, of 音乐 for 四年级 to 初二, with the default cover', async () => {
+      const [row] = await query<{ title: string; intro: string }>(
+        running.databaseUrl,
+        'select title, intro from books where id = $1',
+        [LESSON_BOOK],
+      );
+
+      const [card] = (await batchOf(family.id)).books;
+
+      expect(card).toEqual({
+        id: LESSON_BOOK,
+        title: '英皇乐理五级精讲',
+        intro: row?.intro,
+        minGrade: { id: 'grade-4', name: '四年级' },
+        maxGrade: { id: 'grade-8', name: '初二' },
+        subject: MUSIC,
+        status: 'active',
+        coverUrl: null,
+        acquired: false,
+        readers: [],
+      });
+    });
+
+    it('is the one book of the subject 音乐, which is offered for the grades of its range only', async () => {
+      expect((await everyBatch(family.id, { subject: MUSIC.id })).ids).toEqual([LESSON_BOOK]);
+      for (const grade of ['grade-4', 'grade-6', 'grade-8']) {
+        expect((await filtersOf(family.id, { grade })).subjects, grade).toContainEqual(MUSIC);
+      }
+      for (const grade of ['grade-3', 'grade-9']) {
+        expect((await filtersOf(family.id, { grade })).subjects, grade).not.toContainEqual(MUSIC);
+      }
+    });
+
+    it('is acquired by a parent and given to a child to read', async () => {
+      const ours = await newFamily();
+      const kid = await addChild(running.server, admin, ours.id, { nickname: '小米' });
+
+      const acquired = await acquire(running.server, member, ours.id, LESSON_BOOK);
+      const read = await setReaders(
+        running.server,
+        member,
+        { familyId: ours.id, bookId: LESSON_BOOK },
+        [kid.id],
+      );
+
+      expect(acquired).toMatchObject({ id: LESSON_BOOK, acquired: true, readers: [] });
+      expect(read).toMatchObject({
+        id: LESSON_BOOK,
+        acquired: true,
+        readers: [{ childId: kid.id, nickname: '小米', hasRecords: false }],
+      });
+      expect((await batchOf(ours.id, { scope: 'child', child: kid.id })).books).toMatchObject([
+        { id: LESSON_BOOK, subject: MUSIC },
+      ]);
+    });
+  });
+
   describe('the filter options', () => {
     it('answers every grade in the set order and the subjects with books', async () => {
       const grades = await query<{ id: string; name: string }>(
@@ -452,9 +520,7 @@ describe('library', () => {
         '一年级',
         '二年级',
       ]);
-      expect(filters.subjects.map(({ id }) => id).slice(0, SAMPLE_SUBJECTS.length)).toEqual(
-        SAMPLE_SUBJECTS,
-      );
+      expect(filters.subjects.map(({ id }) => id).slice(0, SUBJECTS.length)).toEqual(SUBJECTS);
     });
 
     it('answers only the subjects with books of the grades asked for, in the set order', async () => {
@@ -470,7 +536,7 @@ describe('library', () => {
       const filters = await filtersOf(family.id, { grade: ['grade-7', 'grade-9', 'nope'] });
 
       expect(filters.subjects).toEqual(expected);
-      expect(filters.subjects.length).toBeLessThan(SAMPLE_SUBJECTS.length);
+      expect(filters.subjects.length).toBeLessThan(SUBJECTS.length);
     });
 
     it("answers the subjects of the family's books and of a child's books", async () => {
@@ -530,8 +596,8 @@ describe('library', () => {
       expect(bookDetailSchema.parse(response.body)).toMatchObject({
         acquired: true,
         readers: [
-          { childId: xiaomi.id, nickname: '小米' },
-          { childId: doudou.id, nickname: '豆豆' },
+          { childId: xiaomi.id, nickname: '小米', hasRecords: false },
+          { childId: doudou.id, nickname: '豆豆', hasRecords: false },
         ],
       });
     });

@@ -69,7 +69,8 @@ const atAnyDepth = (name: string) => [name, `*.${name}`, `*.*.${name}`];
  * Log fields that are replaced wherever they appear. The request log keeps
  * only the headers of LOGGED_REQUEST_HEADERS; the request header paths here
  * still cover a request logged some other way, Authing's webhook secret
- * headers among them.
+ * headers among them. Practice `answers` are also redacted so child
+ * submissions and answer keys never appear in structured logs.
  */
 export const REDACTED_PATHS = [
   'req.headers.authorization',
@@ -81,6 +82,7 @@ export const REDACTED_PATHS = [
   // The login redirect carries the state, nonce and code challenge.
   'res.headers.location',
   ...atAnyDepth('password'),
+  ...atAnyDepth('answers'),
   ...PERSONAL_FIELDS.flatMap(atAnyDepth),
   ...PERSONAL_NAME_PATHS,
   ...TOKEN_FIELDS.flatMap(atAnyDepth),

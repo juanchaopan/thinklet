@@ -1,0 +1,424 @@
+/* The subtitle band. It is a grid: the portrait, the state tags, the
+   subtitle, the progress line and the buttons. On a wide band the portrait
+   stands on the left and the buttons on the right of everything; on a
+   narrow one the subtitle takes the whole width next to a smaller
+   portrait, the progress line and the buttons share the row under it, and
+   the state tags sit on the band's top edge. --lv is how loud the line is
+   now, from 0 to 1, which the portrait's halo follows. */
+.st-nb {
+  container-type: inline-size;
+  position: relative;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.st-nb-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'face meta ctl'
+    'face lines ctl'
+    'face seek ctl';
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 6px;
+  padding: 12px 14px 12px 12px;
+  border-radius: 22px;
+}
+.st-nb-face {
+  grid-area: face;
+  --lv: 0;
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  flex: none;
+}
+.st-nb-face::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--th-glass-accent) 75%, transparent),
+    color-mix(in srgb, var(--th-glass-accent) 0%, transparent) 70%
+  );
+  opacity: calc(0.15 + var(--lv) * 0.85);
+  transform: scale(calc(0.86 + var(--lv) * 0.22));
+  transition: opacity 0.08s linear;
+}
+.st-nb-face img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--th-glass-photo);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--th-light) 22%, transparent);
+}
+.st-nb[data-state='turn'] .st-nb-face::before {
+  animation: st-nb-breathe 2.4s ease-in-out infinite;
+}
+@keyframes st-nb-breathe {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.08);
+  }
+}
+
+/* The state tags: what the band is doing, and that it is muted. */
+.st-nb-meta {
+  grid-area: meta;
+  display: flex;
+  gap: 8px;
+  min-height: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.st-nb-flag,
+.st-nb-mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--st-mark);
+  color: var(--st-tint);
+}
+.st-nb-flag[hidden],
+.st-nb-mute[hidden] {
+  display: none;
+}
+.st-nb-flag[data-kind='fail'] {
+  background: color-mix(in srgb, var(--th-alert) 25%, transparent);
+  color: var(--th-alert-ink);
+}
+.st-nb-mute svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The subtitle: two rows; a longer line scrolls up and the top edge fades. */
+.st-nb-lines {
+  grid-area: lines;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  overflow: clip;
+  transition: height 0.52s var(--st-ease);
+}
+.st-nb-lines.st-still {
+  transition: none;
+}
+.st-nb-lines.st-nb-rolled {
+  mask-image: linear-gradient(180deg, transparent, #000 40%);
+}
+.st-nb-line {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+  text-wrap: pretty;
+  transition: transform 0.52s var(--st-ease);
+}
+.st-nb-line.st-nb-enter {
+  animation: st-nb-up 0.52s var(--st-ease) both;
+}
+.st-nb-line.st-nb-leave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  animation: st-nb-out 0.34s ease-in both;
+}
+@keyframes st-nb-up {
+  from {
+    translate: 0 14px;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+@keyframes st-nb-out {
+  to {
+    translate: 0 -12px;
+    opacity: 0;
+  }
+}
+
+/* The progress line the child drags to hear part of the line again. */
+.st-nb-seek {
+  grid-area: seek;
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  margin: -10px 0;
+  min-width: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+.st-nb-seek:focus {
+  outline: none;
+}
+.st-nb-seek:focus-visible {
+  outline: 2px solid var(--st-glow);
+  outline-offset: -6px;
+  border-radius: 8px;
+}
+.st-nb-seek[aria-disabled='true'] {
+  pointer-events: none;
+  opacity: 0.45;
+}
+.st-nb-track {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--th-light) 14%, transparent);
+  overflow: hidden;
+  transition: height 0.2s;
+}
+.st-nb-seek:hover .st-nb-track,
+.st-nb-seek.st-nb-drag .st-nb-track {
+  height: 6px;
+}
+.st-nb-fill {
+  display: block;
+  height: 100%;
+  background: var(--st-glow);
+  box-shadow: 0 0 8px var(--st-glow);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.st-nb-knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--st-text);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--th-glass-accent) 45%, transparent),
+    0 2px 6px color-mix(in srgb, var(--th-dark) 40%, transparent);
+  transition: transform 0.2s;
+}
+.st-nb-seek:hover .st-nb-knob,
+.st-nb-seek.st-nb-drag .st-nb-knob {
+  transform: scale(1.35);
+}
+
+/* The buttons: the play button is its own violet disc, so pointing at it
+   brightens the disc and nothing is drawn around it; the speed button is
+   only its number, so pointing at it lights a soft square behind it. */
+.st-nb-ctl {
+  grid-area: ctl;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.st-nb-ctl .st-btn {
+  background: transparent;
+  box-shadow: none;
+  width: 48px;
+  height: 52px;
+  border-radius: 14px;
+}
+.st-nb-ctl .st-btn:hover:not([disabled]) {
+  background: transparent;
+}
+.st-nb-ctl .st-nb-rate:hover:not([disabled]) {
+  background: var(--st-hover);
+}
+.st-nb-disc {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--st-btn-hi), var(--st-btn));
+  box-shadow:
+    0 8px 18px -8px var(--st-btn),
+    inset 0 1px 0 color-mix(in srgb, var(--th-light) 25%, transparent);
+  transition: filter 0.2s;
+}
+.st-nb-disc svg {
+  fill: currentColor;
+  stroke: none;
+}
+.st-nb-main:hover:not([disabled]) .st-nb-disc {
+  filter: brightness(1.14);
+}
+.st-nb-rate b {
+  font-size: 15px;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 22px;
+}
+
+/* The speed: a vertical slider on a glass popup over the speed button. */
+.st-nb-ratebox {
+  position: relative;
+}
+.st-nb-pop {
+  position: absolute;
+  right: -4px;
+  bottom: calc(100% + 12px);
+  z-index: 5;
+  width: 76px;
+  padding: 12px 0;
+  border-radius: 18px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  animation: st-nb-rise 0.32s var(--st-ease) both;
+}
+.st-nb-pop[hidden] {
+  display: none;
+}
+@keyframes st-nb-rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.st-nb-slider {
+  position: relative;
+  width: 44px;
+  height: 168px;
+  touch-action: none;
+  cursor: pointer;
+  border-radius: 12px;
+}
+.st-nb-slider:focus {
+  outline: none;
+}
+.st-nb-slider:focus-visible {
+  outline: 2px solid var(--st-glow);
+  outline-offset: 2px;
+}
+.st-nb-rail {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  bottom: 10px;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--th-light) 14%, transparent);
+}
+.st-nb-railfill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: linear-gradient(0deg, var(--st-btn), var(--st-glow));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--th-glass-accent) 60%, transparent);
+}
+.st-nb-normal {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--th-light) 40%, transparent);
+}
+.st-nb-thumb {
+  position: absolute;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: var(--st-text);
+  box-shadow:
+    0 3px 10px color-mix(in srgb, var(--th-dark) 40%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--th-glass-accent) 35%, transparent);
+}
+.st-nb-value {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+@container (max-width: 560px) {
+  .st-nb-body {
+    column-gap: 10px;
+    padding: 10px;
+  }
+  .st-nb-face {
+    width: 44px;
+    height: 44px;
+  }
+  .st-nb-line {
+    font-size: 16px;
+  }
+  .st-nb-ctl .st-btn {
+    width: 44px;
+    height: 48px;
+  }
+  .st-nb-disc {
+    width: 42px;
+    height: 42px;
+  }
+}
+@container (max-width: 400px) {
+  .st-nb-body {
+    grid-template-areas:
+      'face lines lines'
+      'seek seek ctl';
+    row-gap: 0;
+    column-gap: 8px;
+    padding: 9px 8px 4px 9px;
+    align-items: start;
+  }
+  .st-nb-face {
+    width: 34px;
+    height: 34px;
+    margin-top: 2px;
+  }
+  .st-nb-line {
+    font-size: 15px;
+  }
+  .st-nb-meta {
+    position: absolute;
+    top: -11px;
+    left: 46px;
+    min-height: 0;
+    pointer-events: none;
+  }
+  .st-nb-seek {
+    margin: 0 0 0 4px;
+    height: 44px;
+    align-self: center;
+  }
+  .st-nb-ctl {
+    align-self: center;
+  }
+  .st-nb-ctl .st-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .st-nb-disc {
+    width: 38px;
+    height: 38px;
+  }
+}

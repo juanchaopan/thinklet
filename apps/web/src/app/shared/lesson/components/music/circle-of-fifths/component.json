@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "piano"],
+  "implements": ["point", "count", "mask", "set"],
+  "scripts": ["circle-of-fifths.js"],
+  "styles": ["circle-of-fifths.css"]
+}

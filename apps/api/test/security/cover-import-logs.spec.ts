@@ -1,6 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { PutObjectCommand } from '@aws-sdk/client-s3';
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import {
   coverImportEnvironment,
@@ -10,6 +8,7 @@ import {
   startStorage,
   type StartedStorage,
 } from '../support/containers.js';
+import { bucketClient, uploadSampleCovers } from '../support/sample-covers.js';
 
 // These tests run the built cover import (dist/rebuild.js) as `task rebuild`
 // does in CD, and read everything it writes, as the job's log would show it.
@@ -49,6 +48,7 @@ describe('Cover import logs', () => {
     storage = await startStorage();
     databaseUrl = database.getConnectionUri();
     await migrate(databaseUrl);
+    await uploadSampleCovers(storage);
   });
 
   afterAll(async () => {
@@ -59,21 +59,34 @@ describe('Cover import logs', () => {
     const run = await runBuiltCoverImport(environmentWith());
 
     expect(run.exitCode).toBe(0);
-    expect(run.output).toMatch(/Covers of \d+ books: \d+ uploaded, \d+ unchanged/);
+    expect(run.output).toMatch(
+      /Covers of \d+ books: \d+ found in storage, \d+ without a cover, \d+ labelled with their hash; \d+ recorded/,
+    );
     expectNothingConfigured(run.output);
   });
 
-  it('names each book without a cover and exits with an error', async () => {
-    const empty = await mkdtemp(join(tmpdir(), 'thinklet-no-covers-'));
-    try {
-      const run = await runBuiltCoverImport(environmentWith({ BOOK_CONTENT_DIRECTORY: empty }));
-
-      expect(run.exitCode).toBe(1);
-      expect(run.output).toContain('- book abc-songs: no cover.webp or cover.png');
-      expectNothingConfigured(run.output);
-    } finally {
-      await rm(empty, { recursive: true, force: true });
+  it('names each book whose cover breaks the rules and exits with an error', async () => {
+    if (!storage) {
+      throw new Error('Storage did not start');
     }
+    const s3 = bucketClient(storage);
+    try {
+      await s3.send(
+        new PutObjectCommand({
+          Bucket: storage.bucket,
+          Key: 'books/abc-songs/cover.png',
+          Body: 'not an image',
+        }),
+      );
+    } finally {
+      s3.destroy();
+    }
+
+    const run = await runBuiltCoverImport(environmentWith());
+
+    expect(run.exitCode).toBe(1);
+    expect(run.output).toContain('- book abc-songs: cover.png is not a PNG image');
+    expectNothingConfigured(run.output);
   });
 
   it('leaves the password out when the database refuses it', async () => {

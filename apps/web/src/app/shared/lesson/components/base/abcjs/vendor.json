@@ -1,0 +1,8 @@
+{
+  "package": "abcjs",
+  "files": {
+    "dist/abcjs-basic-min.js": "abcjs-basic-min.js",
+    "dist/abcjs-basic-min.js.LICENSE": "abcjs-basic-min.js.LICENSE",
+    "LICENSE.md": "LICENSE.md"
+  }
+}

@@ -1,11 +1,15 @@
 import type {
   BookCard,
+  BookContentItem,
+  BookContentsResponse,
+  BookContentUnit,
   BookDetail,
   BookFiltersResponse,
   BookListResponse,
   Child,
   GradeRef,
   MeResponse,
+  PracticePartResult,
   SubjectRef,
 } from '@thinklet/contracts';
 import { http, HttpResponse, type HttpHandler } from 'msw';
@@ -14,12 +18,12 @@ import { worker } from './network';
 import { errorBody, LINYUE, LINYUE_FAMILY_ID } from './sample-data';
 
 // The library the design draws, served by a small fake of the api's book
-// routes: the 13 grades, the 5 subjects and the 31 sample books of the
-// migration, newest first, with the covers of the prototype as solid
-// colours, the grade ranges the prototype gives four of them, and what
-// 林悦的家 has done with them. The fake keeps what the tests change, so
-// acquiring, choosing readers and removing a book read back as the api
-// would answer.
+// routes: the 13 grades, the 6 subjects and the 32 sample books of the
+// migrations, newest first, with solid-colour covers, the grade ranges,
+// what 林悦的家 has done with them, and synthetic unit contents + per-child
+// learning records for 英皇乐理五级精讲. The fake keeps what the tests
+// change, so acquiring, choosing readers (with record cascade) and removing
+// a book read back as the api would answer.
 
 /** The grades in their set order: 学前 is `preschool`, the others `grade-<level>`. */
 export const GRADES: readonly GradeRef[] = [
@@ -45,7 +49,11 @@ export const SUBJECTS: readonly SubjectRef[] = Object.entries({
   english: '英语',
   science: '科学',
   coding: '编程',
+  music: '音乐',
 }).map(([id, name]) => ({ id, name }));
+
+/** The music theory book with synthetic units, progress and piano credit. */
+export const ABRSM_BOOK_ID = 'abrsm-theory-grade-5';
 
 /** The grades of a sample book: one grade's id, or the ids of the lowest and highest. */
 type SampleGrades = string | readonly [string, string];
@@ -54,6 +62,22 @@ type SampleGrades = string | readonly [string, string];
 type SampleBook = readonly [string, string, SampleGrades, string, string | null, string];
 
 const SAMPLE_BOOKS: readonly SampleBook[] = [
+  [
+    ABRSM_BOOK_ID,
+    '英皇乐理五级精讲',
+    ['grade-4', 'grade-8'],
+    'music',
+    '#6c1f33',
+    '把英皇五级乐理考试的 24\u00a0个考点浓缩成 24\u00a0个单元：拍号和时值、谱号和调号、音阶和音程、和弦和终止式、术语和乐器，最后读一首完整的谱例。每个单元先看一道讲题，再做三道真题改编的练习。',
+  ],
+  [
+    'moon-phases',
+    '月亮为什么会变脸',
+    'grade-3',
+    'science',
+    '#7f8fd6',
+    '有时圆圆的像盘子，有时弯弯的像小船。我们用一个手电筒和一个皮球，在家里就能做出月亮的样子变化，弄明白月相是怎么回事。最后还有一张月亮观察表，可以连续画一个月。',
+  ],
   [
     'garden-rhymes',
     '花园里的小儿歌',
@@ -77,14 +101,6 @@ const SAMPLE_BOOKS: readonly SampleBook[] = [
     'english',
     null,
     '认识 cat、dog、rabbit 等 30 个动物单词，跟着简单的句子说一说它们住在哪里、爱吃什么。',
-  ],
-  [
-    'moon-phases',
-    '月亮为什么会变脸',
-    'grade-3',
-    'science',
-    '#7f8fd6',
-    '有时圆圆的像盘子，有时弯弯的像小船。我们用一个手电筒和一个皮球，在家里就能做出月亮的样子变化，弄明白月相是怎么回事。最后还有一张月亮观察表，可以连续画一个月。',
   ],
   [
     'robot-maze',
@@ -313,6 +329,147 @@ export const BATCH_SIZE = 12;
 /** The cover version of a cover that cannot be read. */
 const MISSING_COVER = 'missing';
 
+/** A valid 64-char hex content hash for synthetic test items. */
+const ITEM_HASH = 'a'.repeat(64);
+
+/** Compact synthetic units for 英皇乐理五级精讲 exercising every progress bar state. */
+interface SyntheticUnit {
+  readonly number: number;
+  readonly title: string;
+  readonly lecture: string;
+  readonly practices: ReadonlyArray<{ readonly name: string; readonly parts: readonly string[] }>;
+}
+
+const ABRSM_UNITS: readonly SyntheticUnit[] = [
+  {
+    number: 1,
+    title: '基础节拍',
+    lecture: 'rhythm-intro',
+    practices: [
+      { name: 'rhythm-practice-1', parts: ['(a)', '(b)', '(c)'] },
+      { name: 'rhythm-practice-2', parts: ['(a)', '(b)', '(c)'] },
+      { name: 'rhythm-practice-3', parts: ['(a)', '(b)', '(c)'] },
+    ],
+  },
+  {
+    number: 2,
+    title: '拍子改写',
+    lecture: 'rewrite-intro',
+    practices: [
+      { name: 'rewrite-practice-1', parts: ['(a)'] },
+      { name: 'rewrite-practice-2', parts: ['(a)'] },
+      { name: 'rewrite-practice-3', parts: ['(a)'] },
+    ],
+  },
+  {
+    number: 3,
+    title: '数拍子和时值',
+    lecture: 'beats-intro',
+    practices: [
+      { name: 'beats-practice-1', parts: ['(a)', '(b)'] },
+      { name: 'beats-practice-2', parts: ['(a)', '(b)'] },
+      { name: 'beats-practice-3', parts: ['(a)', '(b)'] },
+    ],
+  },
+  {
+    number: 4,
+    title: '谱号与音高',
+    lecture: 'pitch-intro',
+    practices: [
+      { name: 'pitch-practice-1', parts: ['(a)'] },
+      { name: 'pitch-practice-2', parts: ['(a)'] },
+      { name: 'pitch-practice-3', parts: ['(a)'] },
+    ],
+  },
+  {
+    number: 5,
+    title: '综合读谱',
+    lecture: 'reading-intro',
+    practices: [
+      {
+        name: 'reading-practice-1',
+        parts: ['(a)', '(b)', '(c)', '(d)', '(e)', '(f)', '(g)', '(h)', '(i)', '(j)'],
+      },
+      {
+        name: 'reading-practice-2',
+        parts: ['(a)', '(b)', '(c)', '(d)', '(e)', '(f)', '(g)', '(h)', '(i)', '(j)'],
+      },
+      {
+        name: 'reading-practice-3',
+        parts: ['(a)', '(b)', '(c)', '(d)', '(e)', '(f)', '(g)', '(h)', '(i)', '(j)'],
+      },
+    ],
+  },
+];
+
+/** Components declared for the synthetic music book contents (piano carries the credit line). */
+const ABRSM_COMPONENTS: readonly string[] = ['piano', 'sound', 'abcjs'];
+
+/** Per-child progress map: lecture watched (`true`) or practice part codes (`R`/`W`/`-`). */
+export type ChildBookRecord = Readonly<Record<string, boolean | string>>;
+
+const INITIAL_RECORDS: Readonly<Record<string, Readonly<Record<string, ChildBookRecord>>>> = {
+  [ABRSM_BOOK_ID]: {
+    [XIAOMI_ID]: {
+      'rhythm-intro': true,
+      'rhythm-practice-1': 'RRR',
+      'rhythm-practice-2': 'RW-',
+      'rewrite-intro': true,
+      'rewrite-practice-1': 'R',
+      'rewrite-practice-2': 'R',
+      'rewrite-practice-3': 'R',
+      'beats-intro': true,
+      'beats-practice-1': 'RW',
+      'beats-practice-2': 'W',
+      'pitch-practice-1': 'R',
+      'reading-practice-1': 'RRWR-RW---',
+    },
+    [DOUDOU_ID]: {
+      'rhythm-intro': true,
+      'rhythm-practice-1': 'RWR',
+      'rewrite-intro': true,
+      'rewrite-practice-1': 'W',
+      'pitch-intro': true,
+      'pitch-practice-1': 'R',
+      'pitch-practice-2': 'R',
+    },
+  },
+};
+
+function partResultOf(code: string | undefined): PracticePartResult {
+  if (code === 'R') {
+    return 'right';
+  }
+  return code === 'W' ? 'wrong' : 'none';
+}
+
+function buildContentsUnits(record: ChildBookRecord | undefined): BookContentUnit[] {
+  return ABRSM_UNITS.map((unit) => {
+    const lectureWatched = record?.[unit.lecture] === true;
+    const lecture: BookContentItem = {
+      name: unit.lecture,
+      kind: 'lecture',
+      v: ITEM_HASH,
+      watched: lectureWatched,
+    };
+    const practices: BookContentItem[] = unit.practices.map((practice) => {
+      const value = record?.[practice.name];
+      const text = typeof value === 'string' ? value : '';
+      return {
+        name: practice.name,
+        kind: 'practice',
+        v: ITEM_HASH,
+        submitted: text.length > 0,
+        parts: practice.parts.map((tag, index) => ({
+          tag,
+          result: partResultOf(text[index]),
+        })),
+      };
+    });
+    return { number: unit.number, title: unit.title, items: [lecture, ...practices] };
+  });
+}
+
 // Two more children who read 形状捉迷藏, so its card shows how the avatars
 // overflow into a count as the design draws it. The pages do not list them
 // among the family's children.
@@ -321,8 +478,9 @@ const TIANTIAN = childWithPassword('c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e02', '天�
 
 /** The books 林悦的家 has, with the children who read each, as the design draws them. */
 const FAMILY_BOOKS: ReadonlyArray<readonly [string, readonly string[]]> = [
-  ['carrot-counting', [XIAOMI_ID, DOUDOU_ID]],
+  [ABRSM_BOOK_ID, [XIAOMI_ID, DOUDOU_ID]],
   ['moon-phases', []],
+  ['carrot-counting', [XIAOMI_ID, DOUDOU_ID]],
   ['robot-maze', [ALE_ID]],
   ['seasons-poems', [XIAOMI_ID, ALE_ID]],
   ['shape-hide-and-seek', [XIAOMI_ID, DOUDOU_ID, ALE_ID, XIAOYU.id, TIANTIAN.id]],
@@ -408,6 +566,13 @@ interface KeptBook extends Omit<BookCard, 'coverUrl' | 'acquired' | 'readers'> {
 export class FakeLibrary {
   /** The books the family has, each with the ids of the children who read it. */
   readonly owned = new Map(FAMILY_BOOKS.map(([id, readers]) => [id, [...readers]]));
+  /** Per-book, per-child study records; presence marks `hasRecords: true`. */
+  readonly records = new Map<string, Map<string, ChildBookRecord>>(
+    Object.entries(INITIAL_RECORDS).map(([bookId, byChild]) => [
+      bookId,
+      new Map(Object.entries(byChild).map(([childId, record]) => [childId, { ...record }])),
+    ]),
+  );
   /** The family's children in the order they were added; a test may take one away. */
   children: Child[];
   /**
@@ -447,7 +612,11 @@ export class FakeLibrary {
       acquired: this.owned.has(bookId),
       readers: this.readersKnown()
         .filter(({ id }) => readers.includes(id))
-        .map(({ id, nickname }) => ({ childId: id, nickname })),
+        .map(({ id, nickname }) => ({
+          childId: id,
+          nickname,
+          hasRecords: this.records.get(bookId)?.has(id) ?? false,
+        })),
     };
   }
 
@@ -484,11 +653,27 @@ export class FakeLibrary {
 
   /** The answer to a book's details. */
   detail(bookId: unknown): Response {
-    const book = this.kept(bookId);
-    if (!book || (book.status === 'inactive' && !this.owned.has(book.id))) {
+    const book = this.visibleBook(bookId);
+    return book ? HttpResponse.json(this.detailOf(book.id)) : refused('book_not_found', 404);
+  }
+
+  /** The answer to a book's contents, with one reading child's progress when `childId` is given. */
+  contents(bookId: unknown, childId: string | null): Response {
+    const book = this.visibleBook(bookId);
+    if (!book) {
       return refused('book_not_found', 404);
     }
-    return HttpResponse.json(this.detailOf(book.id));
+    if (childId !== null && !this.isReader(book.id, childId)) {
+      return refused('child_not_found', 404);
+    }
+    if (book.id !== ABRSM_BOOK_ID) {
+      return HttpResponse.json({ units: [], components: [] } satisfies BookContentsResponse);
+    }
+    const record = childId ? this.records.get(book.id)?.get(childId) : undefined;
+    return HttpResponse.json({
+      units: buildContentsUnits(record),
+      components: [...ABRSM_COMPONENTS],
+    } satisfies BookContentsResponse);
   }
 
   /** The answer to acquiring a book. */
@@ -519,7 +704,7 @@ export class FakeLibrary {
     return new HttpResponse(null, { status: 204 });
   }
 
-  /** The answer to setting the children who read a book. */
+  /** The answer to setting the children who read a book; withdrawn children lose their records. */
   setReaders(bookId: unknown, childIds: readonly string[]): Response {
     const book = this.kept(bookId);
     const current = book && this.owned.get(book.id);
@@ -533,10 +718,14 @@ export class FakeLibrary {
     if (book.status === 'inactive' && childIds.some((id) => !current.includes(id))) {
       return refused('book_inactive', 409);
     }
-    this.owned.set(
-      book.id,
-      family.filter((id) => childIds.includes(id)),
-    );
+    const next = family.filter((id) => childIds.includes(id));
+    this.owned.set(book.id, next);
+    const bookRecords = this.records.get(book.id);
+    if (bookRecords) {
+      for (const removed of current.filter((id) => !next.includes(id))) {
+        bookRecords.delete(removed);
+      }
+    }
     return HttpResponse.json(this.detailOf(book.id));
   }
 
@@ -548,6 +737,16 @@ export class FakeLibrary {
     }
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="${color}"/></svg>`;
     return new HttpResponse(svg, { headers: { 'Content-Type': 'image/svg+xml' } });
+  }
+
+  private visibleBook(bookId: unknown): KeptBook | undefined {
+    const book = this.kept(bookId);
+    return book && (book.status === 'active' || this.owned.has(book.id)) ? book : undefined;
+  }
+
+  private isReader(bookId: string, childId: string): boolean {
+    const readers = this.owned.get(bookId) ?? [];
+    return readers.includes(childId) && this.readersKnown().some(({ id }) => id === childId);
   }
 
   private kept(bookId: unknown): KeptBook | undefined {
@@ -606,6 +805,9 @@ function libraryRoutes(fake: FakeLibrary): HttpHandler[] {
       fake.filters(search(request)),
     ),
     http.get('/api/families/:familyId/books', ({ request }) => fake.list(search(request))),
+    http.get(`${book}/contents`, ({ params, request }) =>
+      fake.contents(params['bookId'], search(request).get('child')),
+    ),
     http.get(book, ({ params }) => fake.detail(params['bookId'])),
     http.put(`${book}/acquisition`, ({ params }) => fake.acquire(params['bookId'])),
     http.delete(`${book}/acquisition`, ({ params }) => fake.remove(params['bookId'])),
@@ -621,9 +823,9 @@ function libraryRoutes(fake: FakeLibrary): HttpHandler[] {
 
 /**
  * Serves the library of the design for every family: the children, the
- * filter options, the books in batches of 12, a book's details, acquiring
- * and removing a book, setting its readers and the covers, with the api's
- * error codes. Returns the fake, which keeps what the tests change.
+ * filter options, the books in batches of 12, a book's details and contents,
+ * acquiring and removing a book, setting its readers and the covers, with
+ * the api's error codes. Returns the fake, which keeps what the tests change.
  */
 export function stubLibrary(children: readonly Child[] = CHILDREN): FakeLibrary {
   const fake = new FakeLibrary(children);

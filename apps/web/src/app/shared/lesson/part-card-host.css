@@ -1,0 +1,136 @@
+/* Page-hosted appearance for the stage part-card component on light app pages
+   (look.md, 小题卡片（目录页上）). Scoped to .tl-page-part-card so the dark
+   stage glass look inside the full-screen player stays untouched. */
+
+.tl-page-part-card {
+  display: block;
+  --th-light: #ffffff;
+  --th-dark: var(--color-ink);
+  --th-glass: var(--color-surface);
+  --th-glass-hi: var(--color-canvas);
+  --th-glass-ink: var(--color-ink);
+  --th-glass-accent: var(--color-violet);
+  --th-button: var(--color-primary);
+  --th-button-hi: var(--color-primary-hover);
+  --th-glass-right: var(--color-mint-ink);
+  --th-glass-right-ink: #ffffff;
+  --th-glass-wrong: var(--color-rose-ink);
+  --th-glass-wrong-ink: #ffffff;
+}
+
+.tl-page-part-card .st-ui {
+  font-family: var(--font-sans);
+}
+
+.tl-page-part-card .st-pc .st-layer-shade {
+  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+
+.tl-page-part-card .st-pc.st-layer {
+  align-items: flex-end;
+  padding: 0;
+}
+
+.tl-page-part-card .st-pc .st-layer-panel {
+  width: 100%;
+  max-width: 100%;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  padding: 1.5rem;
+  gap: 1.25rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+}
+
+@media (pointer: coarse) {
+  .tl-page-part-card .st-pc.st-layer {
+    padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .tl-page-part-card .st-pc .st-layer-panel {
+    max-width: var(--container-sheet);
+    border-radius: var(--radius-sheet);
+  }
+}
+
+@media (pointer: coarse) and (min-width: 640px) {
+  .tl-page-part-card .st-pc.st-layer {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (pointer: fine) and (min-width: 640px) {
+  .tl-page-part-card .st-pc.st-layer {
+    align-items: center;
+    padding: 1.5rem;
+  }
+
+  .tl-page-part-card .st-pc .st-layer-panel {
+    width: min(
+      100%,
+      calc(var(--st-pc-cols, 3) * 6.5rem + (var(--st-pc-cols, 3) - 1) * 0.75rem + 3rem)
+    );
+    border-radius: var(--radius-sheet);
+  }
+}
+
+.tl-page-part-card .st-pc-head {
+  justify-content: flex-start;
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1.4;
+  color: var(--color-ink);
+}
+
+.tl-page-part-card .st-pc-title {
+  text-align: left;
+}
+
+.tl-page-part-card .st-pc-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .tl-page-part-card .st-pc-grid {
+    grid-template-columns: repeat(var(--st-pc-cols, 3), minmax(0, 1fr));
+  }
+}
+
+.tl-page-part-card .st-pc-chip {
+  min-height: 5rem;
+  padding: 0.5rem;
+  gap: 0.25rem;
+  border-radius: 1rem;
+}
+
+.tl-page-part-card .st-pc-none {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+}
+
+.tl-page-part-card .st-pc-none:hover {
+  background: var(--color-canvas);
+  filter: none;
+}
+
+.tl-page-part-card .st-pc-label,
+.tl-page-part-card .st-pc-label .st-tag {
+  font-family: inherit;
+  font-style: normal;
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.75rem;
+}
+
+.tl-page-part-card .st-pc-sign {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.tl-page-part-card .st-pc-sign svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke-width: 2.4;
+}

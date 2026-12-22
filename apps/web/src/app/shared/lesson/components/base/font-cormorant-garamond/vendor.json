@@ -1,0 +1,16 @@
+{
+  "package": "@fontsource/cormorant-garamond",
+  "files": {
+    "files/cormorant-garamond-latin-500-normal.woff2": "files/cormorant-garamond-latin-500-normal.woff2",
+    "files/cormorant-garamond-latin-ext-500-normal.woff2": "files/cormorant-garamond-latin-ext-500-normal.woff2",
+    "files/cormorant-garamond-latin-600-normal.woff2": "files/cormorant-garamond-latin-600-normal.woff2",
+    "files/cormorant-garamond-latin-ext-600-normal.woff2": "files/cormorant-garamond-latin-ext-600-normal.woff2",
+    "files/cormorant-garamond-latin-700-normal.woff2": "files/cormorant-garamond-latin-700-normal.woff2",
+    "files/cormorant-garamond-latin-ext-700-normal.woff2": "files/cormorant-garamond-latin-ext-700-normal.woff2",
+    "files/cormorant-garamond-latin-500-italic.woff2": "files/cormorant-garamond-latin-500-italic.woff2",
+    "files/cormorant-garamond-latin-ext-500-italic.woff2": "files/cormorant-garamond-latin-ext-500-italic.woff2",
+    "files/cormorant-garamond-latin-600-italic.woff2": "files/cormorant-garamond-latin-600-italic.woff2",
+    "files/cormorant-garamond-latin-ext-600-italic.woff2": "files/cormorant-garamond-latin-ext-600-italic.woff2",
+    "LICENSE": "LICENSE"
+  }
+}

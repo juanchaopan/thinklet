@@ -1,0 +1,12 @@
+{
+  "lines-intro.mp3": {
+    "path": "lines.intro",
+    "text": "一起看看这一小节有几拍。",
+    "hash": "f6b6345f95acafe1"
+  },
+  "lines-finish.mp3": {
+    "path": "lines.finish",
+    "text": "数对了，这就是四四拍。",
+    "hash": "b6fbef6ac29aa1b1"
+  }
+}

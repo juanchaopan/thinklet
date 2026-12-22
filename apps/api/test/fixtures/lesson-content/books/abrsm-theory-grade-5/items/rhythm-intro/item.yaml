@@ -1,0 +1,33 @@
+workflow: sample-lecture
+theme: warm-paper
+components:
+  score: score
+  answer: choice
+params:
+  title:
+    shared: glossary.unit1Title
+  prompt:
+    shared: glossary.rhythmPrompt
+  narration: narration
+  score: |
+    X:1
+    M:4/4
+    L:1/4
+    K:C
+    C D E F |
+  lines:
+    intro: 一起看看这一小节有几拍。
+    finish: 数对了，这就是四四拍。
+  question:
+    shape: list
+    prompt:
+      - text: 这一小节的拍号是？
+    options:
+      - id: '3/4'
+        parts:
+          - text: '3/4'
+      - id: '4/4'
+        parts:
+          - text: '4/4'
+  answer:
+    - '4/4'

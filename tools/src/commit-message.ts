@@ -92,6 +92,10 @@ export function branchTitleProblems(title: string, branch: Branch): string[] {
   switch (branch.kind) {
     case 'issue':
       return issueTitleProblems(title, branch.issueType, branch.issueNumber);
+    case 'content':
+      return ISSUE_REFERENCE.test(title)
+        ? []
+        : ['A content commit\'s title ends with " (#<number>)", the issue of its book.'];
     case 'release':
       return title === `chore(release): ${branch.version}`
         ? []

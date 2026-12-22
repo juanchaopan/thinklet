@@ -141,24 +141,24 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 
 ## books：书本
 
-| 字段                   | 类型                        | 说明                                                                                          |
-| ---------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
-| `id`                   | text，主键                  | 书本编号，小写字母、数字和连字符，1–60 个字符；也是仓库里封面的文件夹名 `content/books/<id>/` |
-| `title`                | text，必填                  | 书名，1–30 个字                                                                               |
-| `intro`                | text，必填                  | 简介，1–200 个字，只是文字，可以换行                                                          |
-| `min_grade_id`         | text，必填                  | 适用的最低年级                                                                                |
-| `min_grade_level`      | integer，必填               | 最低年级的级别数字；和 `min_grade_id` 一起引用 `grades (id, level)`                           |
-| `max_grade_id`         | text，必填                  | 适用的最高年级；只适用一个年级的书和最低年级相同                                              |
-| `max_grade_level`      | integer，必填               | 最高年级的级别数字；和 `max_grade_id` 一起引用 `grades (id, level)`                           |
-| `teaching_grade_id`    | text，必填                  | 教学年级，讲题和练习按它选用教法；家长和孩子的接口都不返回                                    |
-| `teaching_grade_level` | integer，必填               | 教学年级的级别数字；和 `teaching_grade_id` 一起引用 `grades (id, level)`                      |
-| `subject_id`           | text，必填，引用 `subjects` |                                                                                               |
-| `status`               | text，必填                  | `active`（上架）或 `inactive`（下架）                                                         |
-| `replacement_id`       | text，可空，引用 `books`    | 下架后替代它的书；不能是它自己                                                                |
-| `cover_type`           | text，可空                  | 封面的格式，`webp` 或 `png`；封面导入写入                                                     |
-| `cover_sha256`         | text，可空                  | 封面的 SHA-256，写成十六进制；封面导入写入，取封面的地址带着它                                |
-| `created_at`           | timestamptz，必填           | 加进书本表的时间，书库按它从新到旧排，相同时按 `id` 排                                        |
-| `updated_at`           | timestamptz，必填           | 最后一次修改这一行的时间                                                                      |
+| 字段                   | 类型                        | 说明                                                                                    |
+| ---------------------- | --------------------------- | --------------------------------------------------------------------------------------- |
+| `id`                   | text，主键                  | 书本编号，小写字母、数字和连字符，1–60 个字符；也是内容里这本书的文件夹名 `books/<id>/` |
+| `title`                | text，必填                  | 书名，1–30 个字                                                                         |
+| `intro`                | text，必填                  | 简介，1–200 个字，只是文字，可以换行                                                    |
+| `min_grade_id`         | text，必填                  | 适用的最低年级                                                                          |
+| `min_grade_level`      | integer，必填               | 最低年级的级别数字；和 `min_grade_id` 一起引用 `grades (id, level)`                     |
+| `max_grade_id`         | text，必填                  | 适用的最高年级；只适用一个年级的书和最低年级相同                                        |
+| `max_grade_level`      | integer，必填               | 最高年级的级别数字；和 `max_grade_id` 一起引用 `grades (id, level)`                     |
+| `teaching_grade_id`    | text，必填                  | 教学年级，讲题和练习按它选用教法；家长和孩子的接口都不返回                              |
+| `teaching_grade_level` | integer，必填               | 教学年级的级别数字；和 `teaching_grade_id` 一起引用 `grades (id, level)`                |
+| `subject_id`           | text，必填，引用 `subjects` |                                                                                         |
+| `status`               | text，必填                  | `active`（上架）或 `inactive`（下架）                                                   |
+| `replacement_id`       | text，可空，引用 `books`    | 下架后替代它的书；不能是它自己                                                          |
+| `cover_type`           | text，可空                  | 封面的格式，`webp` 或 `png`；封面导入写入                                               |
+| `cover_sha256`         | text，可空                  | 封面的 SHA-256，写成十六进制；封面导入写入，取封面的地址带着它                          |
+| `created_at`           | timestamptz，必填           | 加进书本表的时间，书库按它从新到旧排，相同时按 `id` 排                                  |
+| `updated_at`           | timestamptz，必填           | 最后一次修改这一行的时间                                                                |
 
 - 编号、长度和取值都有数据库约束检查，写错的迁移脚本执行失败。长度在数据库里按 `char_length` 检查。
 - 三个年级都只存年级表的编号和级别，不存年级的名字。编号和级别一起引用年级表，所以级别总和年级表一致。有书在用的年级不能直接改级别：书本表跟着改的半途会违反下面的范围检查，执行失败，数据库不变；要改时，迁移脚本先去掉两条范围检查，改完级别再加回来。
@@ -191,59 +191,135 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 - 主键是 `(child_id, book_id)`。
 - `(child_id, family_id)` 引用 `children (id, family_id)`，跟着孩子删除：书只能分派给本家庭的孩子。
 - `(family_id, book_id)` 引用 `family_books`，有记录时那一行不能删：只能分派家里获取了的书，有孩子在读时不能移除。删除家庭时，孩子和他们的分派先跟着删掉。
-- 撤回就是删掉这一行；再分派是新的一行，`opened_at` 为空，又算新的书。
+- 撤回就是删掉这一行，这个孩子在这本书上的学习记录（`practice_results`、`lecture_views`、`study_sessions`）跟着删掉；再分派是新的一行，`opened_at` 为空，又算新的书，记录从头开始。
+- `opened_at` 在孩子第一次打开这本书的目录页时写入。
 - 只能把上架的书分派给新的孩子，由业务检查。
+
+## lesson_units：书的单元
+
+| 字段      | 类型                                   | 说明                     |
+| --------- | -------------------------------------- | ------------------------ |
+| `book_id` | text，必填，引用 `books`，跟着书本删除 |                          |
+| `number`  | integer，必填                          | 单元号，从 1 起          |
+| `title`   | text，必填                             | 单元名称，比如“判断拍号” |
+
+- 主键是 `(book_id, number)`。
+
+## lesson_items：题目表
+
+| 字段         | 类型          | 说明                                                                                   |
+| ------------ | ------------- | -------------------------------------------------------------------------------------- |
+| `book_id`    | text，必填    |                                                                                        |
+| `name`       | text，必填    | 题目名，也是对象存储里的文件夹名 `books/<书本编号>/items/<题目名>/`                    |
+| `unit`       | integer，必填 | 单元号；`(book_id, unit)` 引用 `lesson_units`                                          |
+| `position`   | integer，必填 | 在单元里的顺序：讲题是 0，练习从 1 起                                                  |
+| `kind`       | text，必填    | `lecture`（讲题）或 `practice`（练习）                                                 |
+| `parts`      | text[]，必填  | 练习的小题标号，按顺序，和题目文件里写的一样；讲题是空的                               |
+| `components` | text[]，必填  | 这道题用到的组件名（题目写的和流程默认的，连同它们 `needs` 的），书本页按它列署名      |
+| `sha256`     | text，必填    | 这道题的内容散列：题目文件夹里的全部文件，加上它用的流程和主题文件；取内容的地址带着它 |
+
+- 主键是 `(book_id, name)`；`(book_id, unit, position)` 唯一。
+- 只由内容导入在一个事务里整个重建（见 `architecture.md` 的“内容发布和导入”），连同 `lesson_units`；书没有内容时这本书没有行。
+- 学习记录按题目名和小题标号存，不用外键引用这张表，所以重建它不动学习记录；内容导入不让删掉还有记录的题目和小题。
+
+## practice_results：练习的小题结果
+
+| 字段           | 类型              | 说明                                                      |
+| -------------- | ----------------- | --------------------------------------------------------- |
+| `child_id`     | uuid，必填        |                                                           |
+| `book_id`      | text，必填        |                                                           |
+| `item`         | text，必填        | 题目名                                                    |
+| `part`         | text，必填        | 小题标号                                                  |
+| `result`       | text，必填        | `right`（对）、`wrong`（错）或 `none`（没做：一处都没答） |
+| `submitted_at` | timestamptz，必填 | 最后一次提交的时间，取数据库的当前时间                    |
+
+- 主键是 `(child_id, book_id, item, part)`：一个小题一行，后提交的覆盖先提交的。从没提交过的小题没有行，算没做。
+- `(child_id, book_id)` 引用 `book_assignments`，跟着分派删除。
+- 不存孩子的答案。
+
+## lecture_views：看完的讲题
+
+| 字段          | 类型              | 说明                     |
+| ------------- | ----------------- | ------------------------ |
+| `child_id`    | uuid，必填        |                          |
+| `book_id`     | text，必填        |                          |
+| `item`        | text，必填        | 题目名                   |
+| `finished_at` | timestamptz，必填 | 第一次讲完最后一幕的时间 |
+
+- 主键是 `(child_id, book_id, item)`；再看完不改。
+- `(child_id, book_id)` 引用 `book_assignments`，跟着分派删除。
+
+## study_sessions：学习时间
+
+| 字段         | 类型                  | 说明                                 |
+| ------------ | --------------------- | ------------------------------------ |
+| `id`         | uuid，主键            |                                      |
+| `child_id`   | uuid，必填            |                                      |
+| `book_id`    | text，必填            |                                      |
+| `item`       | text，必填            | 题目名                               |
+| `started_at` | timestamptz，必填     | 打开这道题的时间，取数据库的当前时间 |
+| `seconds`    | integer，必填，默认 0 | 页面在前台的秒数                     |
+| `updated_at` | timestamptz，必填     | 最后一次更新秒数的时间               |
+
+- 孩子每打开一次一道讲题或练习一行。秒数只增不减，也不超过从 `started_at` 到更新时经过的秒数；超过时按经过的秒数存。
+- `(child_id, book_id)` 引用 `book_assignments`，跟着分派删除；在 `(child_id, book_id)` 上建索引。
+- 家长预览不写这张表。
 
 ## audit_events：审计记录
 
-| 字段            | 类型                   | 说明                                                                                   |
-| --------------- | ---------------------- | -------------------------------------------------------------------------------------- |
-| `id`            | uuid，主键             |                                                                                        |
-| `occurred_at`   | timestamptz，必填      | 发生的时间，取数据库的当前时间                                                         |
-| `actor_kind`    | text，必填             | 做事的是谁：`parent`（家长）、`child`（孩子）或 `system`（本站自己，比如 webhook）     |
-| `actor_id`      | uuid，可空             | 家长或孩子的编号；`system` 时为空                                                      |
-| `actor_issuer`  | text，可空             | 家长的 Authing issuer，只有家长有                                                      |
-| `actor_subject` | text，可空             | 家长的 Authing `sub`，只有家长有                                                       |
-| `action`        | text，必填             | 动作，见下表                                                                           |
-| `target_kind`   | text，必填             | 对象的种类：`parent`、`family`、`member`、`join_request`、`child`、`device`、`book` 等 |
-| `target_id`     | text，必填             | 对象的编号；书本是书本编号，家庭成员是家长编号                                         |
-| `family_id`     | uuid，可空             | 动作所在的家庭；和家庭无关的动作为空                                                   |
-| `details`       | jsonb，必填，默认 `{}` | 动作本身的少量细节，只放编号、版本和取值的种类，不放个人信息                           |
+| 字段            | 类型                   | 说明                                                                                           |
+| --------------- | ---------------------- | ---------------------------------------------------------------------------------------------- |
+| `id`            | uuid，主键             |                                                                                                |
+| `occurred_at`   | timestamptz，必填      | 发生的时间，取数据库的当前时间                                                                 |
+| `actor_kind`    | text，必填             | 做事的是谁：`parent`（家长）、`child`（孩子）或 `system`（本站自己，比如 webhook）             |
+| `actor_id`      | uuid，可空             | 家长或孩子的编号；`system` 时为空                                                              |
+| `actor_issuer`  | text，可空             | 家长的 Authing issuer，只有家长有                                                              |
+| `actor_subject` | text，可空             | 家长的 Authing `sub`，只有家长有                                                               |
+| `action`        | text，必填             | 动作，见下表                                                                                   |
+| `target_kind`   | text，必填             | 对象的种类：`parent`、`family`、`member`、`join_request`、`child`、`device`、`book`、`item` 等 |
+| `target_id`     | text，必填             | 对象的编号；书本是书本编号，家庭成员是家长编号，题目是“<书本编号>/<题目名>”                    |
+| `family_id`     | uuid，可空             | 动作所在的家庭；和家庭无关的动作为空                                                           |
+| `details`       | jsonb，必填，默认 `{}` | 动作本身的少量细节，只放编号、版本和取值的种类，不放个人信息                                   |
 
 - 不引用任何表：家长、家庭、孩子删掉后，这里的编号对不上任何东西，记录照样留着。只增不改不删。
 - 和业务数据写在同一个事务里，一起提交或一起回滚。
 - 不存名字、邮箱、家庭名称、孩子的昵称和账号、设备名称这些内容；改了什么只记改了哪一项，不记改成了什么。
 - 在 `(family_id, occurred_at)` 和 `(target_kind, target_id)` 上建索引。
 
-| 动作                       | 谁              | 对象         | 细节                                    |
-| -------------------------- | --------------- | ------------ | --------------------------------------- |
-| `parent.created`           | 家长            | 家长         | —                                       |
-| `parent.renamed`           | 家长            | 家长         | —                                       |
-| `parent.deleted`           | 家长或 `system` | 家长         | `via`：`self` 或 `webhook`              |
-| `family.created`           | 家长            | 家庭         | —                                       |
-| `family.updated`           | 家长            | 家庭         | `fields`：`["name"]`、`["timezone"]`    |
-| `family.code_changed`      | 家长            | 家庭         | —                                       |
-| `family.deleted`           | 家长或 `system` | 家庭         | `children`、`members`：删掉的数量       |
-| `member.admin_transferred` | 家长或 `system` | 新管理员     | `from`：原管理员的家长编号              |
-| `member.removed`           | 家长            | 被移出的家长 | —                                       |
-| `member.left`              | 家长            | 自己         | —                                       |
-| `join_request.created`     | 家长            | 申请         | —                                       |
-| `join_request.withdrawn`   | 家长            | 申请         | —                                       |
-| `join_request.dismissed`   | 家长            | 申请         | —                                       |
-| `join_request.approved`    | 家长            | 申请         | `parentId`：申请人                      |
-| `join_request.rejected`    | 家长            | 申请         | `parentId`：申请人                      |
-| `child.created`            | 家长            | 孩子         | `consentVersion`：同意文字的版本        |
-| `child.updated`            | 家长或孩子      | 孩子         | `fields`：`["nickname"]`、`["account"]` |
-| `child.deleted`            | 家长            | 孩子         | —                                       |
-| `child.password_reset`     | 家长            | 孩子         | —                                       |
-| `child.password_set`       | 孩子            | 孩子         | `via`：`account` 或 `qr`                |
-| `child.login_link_created` | 家长            | 孩子         | —                                       |
-| `child.devices_revoked`    | 家长            | 孩子         | `deviceId`：撤销一台时带                |
-| `book.acquired`            | 家长            | 书本         | —                                       |
-| `book.removed`             | 家长            | 书本         | —                                       |
-| `book.readers_changed`     | 家长            | 书本         | `added`、`removed`：孩子编号            |
+| 动作                       | 谁              | 对象         | 细节                                                            |
+| -------------------------- | --------------- | ------------ | --------------------------------------------------------------- |
+| `parent.created`           | 家长            | 家长         | —                                                               |
+| `parent.renamed`           | 家长            | 家长         | —                                                               |
+| `parent.deleted`           | 家长或 `system` | 家长         | `via`：`self` 或 `webhook`                                      |
+| `family.created`           | 家长            | 家庭         | —                                                               |
+| `family.updated`           | 家长            | 家庭         | `fields`：`["name"]`、`["timezone"]`                            |
+| `family.code_changed`      | 家长            | 家庭         | —                                                               |
+| `family.deleted`           | 家长或 `system` | 家庭         | `children`、`members`：删掉的数量                               |
+| `member.admin_transferred` | 家长或 `system` | 新管理员     | `from`：原管理员的家长编号                                      |
+| `member.removed`           | 家长            | 被移出的家长 | —                                                               |
+| `member.left`              | 家长            | 自己         | —                                                               |
+| `join_request.created`     | 家长            | 申请         | —                                                               |
+| `join_request.withdrawn`   | 家长            | 申请         | —                                                               |
+| `join_request.dismissed`   | 家长            | 申请         | —                                                               |
+| `join_request.approved`    | 家长            | 申请         | `parentId`：申请人                                              |
+| `join_request.rejected`    | 家长            | 申请         | `parentId`：申请人                                              |
+| `child.created`            | 家长            | 孩子         | `consentVersion`：同意文字的版本                                |
+| `child.updated`            | 家长或孩子      | 孩子         | `fields`：`["nickname"]`、`["account"]`                         |
+| `child.deleted`            | 家长            | 孩子         | —                                                               |
+| `child.password_reset`     | 家长            | 孩子         | —                                                               |
+| `child.password_set`       | 孩子            | 孩子         | `via`：`account` 或 `qr`                                        |
+| `child.login_link_created` | 家长            | 孩子         | —                                                               |
+| `child.devices_revoked`    | 家长            | 孩子         | `deviceId`：撤销一台时带                                        |
+| `book.acquired`            | 家长            | 书本         | —                                                               |
+| `book.removed`             | 家长            | 书本         | —                                                               |
+| `book.readers_changed`     | 家长            | 书本         | `added`、`removed`：孩子编号                                    |
+| `book.opened`              | 孩子            | 书本         | —（只在第一次打开目录页时写）                                   |
+| `practice.submitted`       | 孩子            | 题目         | `part`：小题标号；`result`：`right`、`wrong`、`none`            |
+| `lecture.finished`         | 孩子            | 题目         | —（只在第一次看完时写）                                         |
+| `lesson.records_deleted`   | `system`        | 题目         | `parts`：删掉的小题标号，整道题时不带；`children`：涉及的孩子数 |
 
-- 登录、退出、点头像续期、记住或去掉一台设备、孩子打开一本书这些随登录发生的变化，以及只读的操作，都不记。
+- 登录、退出、点头像续期、记住或去掉一台设备、学习时间的计时这些随登录和使用发生的变化，以及只读的操作，都不记。
+- `book.readers_changed` 的细节加上 `recordsDeleted`：撤回时一起删掉了学习记录的孩子编号。
 - 已有的「是谁做的」由迁移脚本写进这张表：`children` 的监护人同意写成 `child.created`，`join_requests.closed_by` 写成 `join_request.approved` 或 `join_request.rejected`，`family_books.acquired_by` 写成 `book.acquired`，`book_assignments.assigned_by` 写成 `book.readers_changed`；时间用原来那一行的时间。
 
 ## data_migrations：执行过的代码写的数据迁移
@@ -255,6 +331,16 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 | `checksum` | text，必填        | 执行时迁移源文件（`.ts`）的 SHA-256，换行统一成 LF 再算                                           |
 
 - 每个迁移在一个事务里执行，执行完在同一个事务里写一行；有这一行的不再执行。执行前先核对：执行过的迁移文件改过（散列对不上）、执行过的文件不见了、新加的迁移排在执行过的前面，都报错停下，一个也不执行。
+
+## content_migrations：执行过的内容迁移
+
+| 字段       | 类型              | 说明                                                             |
+| ---------- | ----------------- | ---------------------------------------------------------------- |
+| `name`     | text，主键        | 迁移的名字，和 `apps/api/src/content-migrations/` 里的文件名一样 |
+| `ran_at`   | timestamptz，必填 | 执行完的时间                                                     |
+| `checksum` | text，必填        | 执行时迁移源文件（`.ts`）的 SHA-256，换行统一成 LF 再算          |
+
+- 内容迁移把存储桶里旧格式的内容文件改写成新格式，由内容导入在检查之前按名字的顺序执行。每个迁移执行完写一行；有这一行的不再执行。执行前的核对和 `data_migrations` 一样。
 
 ## Redis 里的
 
@@ -291,7 +377,9 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 
 - 一个迁移脚本写入 13 个年级（学前、一年级到六年级、初一到初三、高一到高三）、5 个学科（语文、数学、英语、科学、编程）和 31 本示例书：30 本上架，分布在学前到初三；1 本下架，带替代的书。高中没有示例书。
 - 每本示例书只适用一个年级，最低年级、最高年级和教学年级都是这个年级。
-- 示例书的封面是一张纯色的 600×800 PNG，放在 `content/books/<id>/cover.png`。
+- 示例书的封面是一张纯色的 600×800 PNG，放在测试和本机开发用的示例目录 `apps/api/test/fixtures/sample-covers/<id>/cover.png`；`task dev` 把它们传进本机的存储。测试环境的存储桶第一次按内容的工作文件夹发布后，示例书没有封面，按没有封面的书显示。
 - 测试和设计图里的示例孩子是小米、豆豆、阿乐。
+- 一个迁移脚本写入学科“音乐”（`music`）和书本“英皇乐理五级精讲”（`abrsm-theory-grade-5`）：四年级到初二，教学年级六年级，上架。它的封面（画的，不是纯色，WebP）和内容一起由内容发布上传；发布以前，这本书按没有封面的书显示。
+- 测试和设计图里的学习记录是示例孩子小米、豆豆在这本书上的进度，只在测试和原型里，不写进迁移。
 
-Last changed: #21 (2026-11-25)
+Last changed: #20 (2026-12-14)

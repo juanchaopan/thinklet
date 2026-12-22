@@ -1,0 +1,15 @@
+{
+  // Shared by the workspace packages under packages/, which tsc compiles to
+  // ES modules that the web app, the api and tools/ all import. Each package
+  // extends this, sets its own rootDir and names its own files.
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "ES2023",
+    "strict": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": []
+  }
+}

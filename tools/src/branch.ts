@@ -2,6 +2,7 @@
 export type Branch =
   | { kind: 'issue'; issueType: IssueType; issueNumber: string }
   | { kind: 'scratch' }
+  | { kind: 'content' }
   | { kind: 'release'; version: string }
   | { kind: 'dependencies' }
   | { kind: 'other' };
@@ -16,6 +17,9 @@ export const COMMIT_TYPE: Record<IssueType, string> = {
   maintenance: 'chore',
 };
 
+/** The branch that holds only the books' content, checked out as the worktree content/. */
+export const CONTENT_BRANCH = 'content';
+
 const ISSUE_BRANCH = /^(feature|fix|refactor|maintenance)\/(\d+)-[^/\s]+$/;
 const RELEASE_BRANCH = /^release\/(\S+)$/;
 
@@ -27,6 +31,9 @@ export function parseBranch(name: string): Branch {
   }
   if (name.startsWith('scratch/')) {
     return { kind: 'scratch' };
+  }
+  if (name === CONTENT_BRANCH) {
+    return { kind: 'content' };
   }
   const release = RELEASE_BRANCH.exec(name);
   if (release?.[1]) {

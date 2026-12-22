@@ -1,0 +1,286 @@
+import { withReducedMotion } from '../../../../testing/reduced-motion';
+import type { PartOutcome, PracticeProcess } from './practice';
+import { closeLessons, openPractice, type OpenLesson } from './testing/open-lesson';
+import { testBook } from './testing/test-lessons';
+
+// The test practice's pages, one for each part: 1 with one answer (A),
+// 2 with two points (x and y), 3 with one answer (C).
+
+type Practice = OpenLesson<PracticeProcess>;
+
+interface Submit {
+  mode: string;
+  ready: boolean;
+  enabled: boolean;
+}
+
+interface PartItem {
+  label: string;
+  done: boolean;
+  tick: boolean;
+  mark: string | null;
+}
+
+function submitOf(practice: Practice): Submit {
+  return practice.control('test-submit').last('submit.set') as Submit;
+}
+
+function partsOf(practice: Practice): { current: number; items: PartItem[] } {
+  return practice.control('test-parts').last('parts.set') as {
+    current: number;
+    items: PartItem[];
+  };
+}
+
+function answer(practice: Practice, value: string, item?: number): void {
+  practice.press('test-answer', 'answer.given', item === undefined ? { value } : { item, value });
+}
+
+function hand(practice: Practice): void {
+  practice.press('test-submit', 'submit.press');
+}
+
+/** The backend's result for a part: right when the points' answers all are. */
+function outcome(points: Array<[string, boolean, string]>): PartOutcome {
+  const scored = points.map(([id, right, correct]) => ({ id, right, correct }));
+  const result = scored.every((point) => point.right) ? 'right' : 'wrong';
+  return { result, points: scored };
+}
+
+/** Hands in all three pages: A right, x right and z wrong, nothing on the third. */
+function handAll(practice: Practice): void {
+  answer(practice, 'A');
+  hand(practice);
+  answer(practice, 'x', 0);
+  answer(practice, 'z', 1);
+  hand(practice);
+  hand(practice);
+}
+
+/** The backend's results for handAll. */
+function scoreAll(practice: Practice): void {
+  practice.process.scored('1', outcome([['', true, 'A']]));
+  practice.process.scored(
+    '2',
+    outcome([
+      ['0', true, 'x'],
+      ['1', false, 'y'],
+    ]),
+  );
+  practice.process.scored('3', {
+    result: 'none',
+    points: [{ id: '', right: false, correct: 'C' }],
+  });
+}
+
+function cardOf(practice: Practice): unknown {
+  return practice.control('test-card').last('card.show');
+}
+
+withReducedMotion();
+afterEach(closeLessons);
+
+describe('a practice', () => {
+  it('sends each part as it is handed in and shows nothing until the round is scored (AC8)', async () => {
+    const practice = openPractice();
+    expect(submitOf(practice)).toEqual({ mode: 'submit', ready: false, enabled: true });
+    answer(practice, 'A');
+    expect(submitOf(practice).ready).toBe(true);
+    hand(practice);
+    expect(practice.events).toEqual([{ type: 'submit', part: '1', answers: { '': 'A' } }]);
+    expect(partsOf(practice).current).toBe(1);
+    answer(practice, 'x', 0);
+    expect(submitOf(practice).ready).toBe(false);
+    answer(practice, 'z', 1);
+    expect(submitOf(practice).ready).toBe(true);
+    hand(practice);
+    hand(practice);
+    expect(practice.events.slice(1)).toEqual([
+      { type: 'submit', part: '2', answers: { '0': 'x', '1': 'z' } },
+      { type: 'submit', part: '3', answers: {} },
+    ]);
+    expect(submitOf(practice)).toEqual({ mode: 'score', ready: false, enabled: false });
+    expect(practice.control('test-answer').last('answer.lock')).toBe(true);
+    expect(practice.control('test-card').calls).toEqual([]);
+    scoreAll(practice);
+    expect(practice.control('test-answer').values('answer.reveal')).toEqual([
+      { item: null, value: 'C' },
+    ]);
+    expect(partsOf(practice).items.map((item) => item.mark)).toEqual(['right', 'wrong', null]);
+    expect(partsOf(practice).items.map((item) => item.tick)).toEqual([true, false, false]);
+    await vi.waitFor(() => {
+      expect(cardOf(practice)).toEqual({
+        items: [
+          { label: '1', state: 'right' },
+          { label: '2', state: 'wrong' },
+          { label: '3', state: 'none' },
+        ],
+      });
+    });
+    expect(practice.control('test-feedback').values('feedback.play')).toEqual([
+      { kind: 'wrong' },
+      { kind: 'some' },
+    ]);
+  });
+
+  it('locks a page once it is handed in', () => {
+    const practice = openPractice();
+    answer(practice, 'A');
+    hand(practice);
+    practice.press('test-back', 'back.press');
+    expect(partsOf(practice).current).toBe(0);
+    expect(practice.control('test-answer').last('answer.lock')).toBe(true);
+    expect(submitOf(practice)).toEqual({ mode: 'sent', ready: false, enabled: false });
+    answer(practice, 'B');
+    hand(practice);
+    expect(practice.events).toHaveLength(1);
+    practice.press('test-forward', 'forward.press');
+    expect(partsOf(practice).current).toBe(1);
+    expect(practice.control('test-answer').last('answer.lock')).toBe(false);
+  });
+
+  it('marks each answer of a scored page, and shows the right answer beside a wrong one', () => {
+    const practice = openPractice();
+    handAll(practice);
+    scoreAll(practice);
+    practice.press('test-parts', 'parts.pick', { index: 1 });
+    const page = practice.control('test-answer');
+    const checks = page.calls.filter((call) => call.command === 'answer.check');
+    expect(checks.map((call) => [call.value, call.extra])).toEqual([
+      [{ item: 0, value: 'x' }, true],
+      [{ item: 1, value: 'z' }, false],
+    ]);
+    expect(page.values('answer.reveal')).toEqual([{ item: 1, value: 'y' }]);
+  });
+
+  it('starts a new round from a part picked on the card, with the parts not right blank again', async () => {
+    const practice = openPractice();
+    handAll(practice);
+    scoreAll(practice);
+    await vi.waitFor(() => {
+      expect(cardOf(practice)).toBeDefined();
+    });
+    hand(practice);
+    expect(practice.control('test-card').values('card.show')).toHaveLength(1);
+    const drawn = practice.bench.count('test-answer');
+    practice.press('test-card', 'card.pick', { index: 1 });
+    expect(practice.bench.count('test-answer')).toBe(drawn + 1);
+    expect(partsOf(practice).current).toBe(1);
+    expect(submitOf(practice)).toEqual({ mode: 'submit', ready: false, enabled: true });
+    expect(partsOf(practice).items.map((item) => item.done)).toEqual([false, false, false]);
+    expect(practice.control('test-answer').values('answer.check')).toEqual([]);
+    answer(practice, 'x', 0);
+    answer(practice, 'y', 1);
+    hand(practice);
+    hand(practice);
+    expect(practice.events.slice(3)).toEqual([
+      { type: 'submit', part: '2', answers: { '0': 'x', '1': 'y' } },
+      { type: 'submit', part: '3', answers: {} },
+    ]);
+  });
+
+  it('opens at the part the page asks for, without the card', () => {
+    const practice = openPractice({
+      part: '2',
+      submitted: true,
+      results: { '1': 'right', '2': 'wrong', '3': 'none' },
+    });
+    expect(partsOf(practice).current).toBe(1);
+    expect(practice.control('test-card').calls).toEqual([]);
+  });
+
+  it('opens a practice handed in before with the card over the first part not right', () => {
+    const practice = openPractice({
+      submitted: true,
+      results: { '1': 'right', '2': 'wrong', '3': 'none' },
+    });
+    expect(partsOf(practice).current).toBe(1);
+    expect(partsOf(practice).items.map((item) => item.tick)).toEqual([true, false, false]);
+    expect(cardOf(practice)).toEqual({
+      items: [
+        { label: '1', state: 'right' },
+        { label: '2', state: 'wrong' },
+        { label: '3', state: 'none' },
+      ],
+    });
+    practice.press('test-card', 'card.close');
+    hand(practice);
+    hand(practice);
+    expect(practice.events.map((event) => (event.type === 'submit' ? event.part : ''))).toEqual([
+      '2',
+      '3',
+    ]);
+  });
+
+  it('opens a practice whose every part was handed in blank with the card over its first part', () => {
+    const practice = openPractice({
+      submitted: true,
+      results: { '1': 'none', '2': 'none', '3': 'none' },
+    });
+    expect(partsOf(practice).current).toBe(0);
+    expect(cardOf(practice)).toEqual({
+      items: [
+        { label: '1', state: 'none' },
+        { label: '2', state: 'none' },
+        { label: '3', state: 'none' },
+      ],
+    });
+  });
+
+  it('opens a practice never handed in on its first part, without the card', () => {
+    const practice = openPractice({ results: { '1': 'none', '2': 'none', '3': 'none' } });
+    expect(partsOf(practice).current).toBe(0);
+    expect(practice.control('test-card').calls).toEqual([]);
+  });
+
+  it('says so on the card when the network is down at the end of a round, and asks the page to send again', async () => {
+    const practice = openPractice();
+    practice.process.setOffline(true);
+    handAll(practice);
+    expect(cardOf(practice)).toEqual({ offline: true });
+    expect(submitOf(practice).enabled).toBe(true);
+    practice.press('test-card', 'card.retry');
+    expect(practice.events.at(-1)).toEqual({ type: 'retry' });
+    practice.press('test-card', 'card.close');
+    practice.process.setOffline(false);
+    practice.process.setOffline(true);
+    expect(practice.control('test-card').values('card.show')).toHaveLength(1);
+    hand(practice);
+    expect(practice.control('test-card').values('card.show')).toHaveLength(2);
+    practice.process.setOffline(false);
+    scoreAll(practice);
+    await vi.waitFor(() => {
+      expect(cardOf(practice)).toMatchObject({ items: expect.any(Array) as unknown });
+    });
+  });
+
+  it('lets a parent see every page with its answers locked and shown on asking, sending nothing (AC4)', () => {
+    const practice = openPractice({ role: 'parent' });
+    expect(practice.control('test-answer').last('answer.lock')).toBe(true);
+    expect(submitOf(practice)).toEqual({ mode: 'reveal', ready: false, enabled: true });
+    expect(practice.control('test-title').values('title.set')).toContainEqual({ preview: true });
+    answer(practice, 'B');
+    hand(practice);
+    expect(practice.control('test-answer').values('answer.reveal')).toEqual([
+      { item: null, value: 'A' },
+    ]);
+    expect(submitOf(practice).enabled).toBe(false);
+    practice.press('test-forward', 'forward.press');
+    expect(practice.control('test-answer').values('answer.reveal')).toEqual([
+      { item: 0, value: 'x' },
+      { item: 1, value: 'y' },
+    ]);
+    expect(practice.events).toEqual([]);
+    expect(practice.control('test-card').calls).toEqual([]);
+  });
+
+  it('holds the book with the child’s progress until the round is scored', () => {
+    const practice = openPractice({ book: testBook('new') });
+    practice.process.setBook(testBook('done'));
+    expect(practice.bench.count('test-title')).toBe(1);
+    handAll(practice);
+    expect(practice.bench.count('test-title')).toBe(1);
+    scoreAll(practice);
+    expect(practice.bench.count('test-title')).toBe(2);
+  });
+});

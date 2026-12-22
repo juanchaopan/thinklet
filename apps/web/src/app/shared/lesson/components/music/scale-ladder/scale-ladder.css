@@ -1,0 +1,716 @@
+/* Scale ladder: a wooden ladder on warm paper, its rungs spaced by semitone
+   with ivory name plaques, numerals on the left, technical names or chord
+   columns on the right. Every colour comes from theme constants (--th-<name>)
+   through teach-paper's --tl-* aliases or the ladder's own --tl-sl-* mixes. */
+.tl-sl {
+  --tl-sl-ivory-low: color-mix(in srgb, var(--th-paper-b) 80%, var(--th-ivory));
+  /* Wood of the rails, dowels and chord rods, from the dark edge to the lit middle. */
+  --tl-sl-wood-dark: color-mix(in srgb, var(--th-wood-ink) 75%, var(--th-wood-b));
+  --tl-sl-wood-low: color-mix(in srgb, var(--th-wood-ink) 70%, var(--th-wood-b));
+  --tl-sl-wood-deep: color-mix(in srgb, var(--th-wood-ink) 63%, var(--th-wood-b));
+  --tl-sl-wood-mid: color-mix(in srgb, var(--th-wood-b) 85%, var(--th-wood-ink));
+  --tl-sl-wood-warm: color-mix(in srgb, var(--th-wood-b) 88%, var(--th-wood-ink));
+  --tl-sl-wood-hi: color-mix(in srgb, var(--th-wood-a) 60%, var(--th-wood-b));
+  --tl-sl-wood-top: var(--th-wood-a);
+  /* A lit dowel or chord rod glows in the accent from top to bottom. */
+  --tl-sl-glow-pale: color-mix(in srgb, var(--th-accent) 20%, var(--th-light));
+  --tl-sl-glow-mid: color-mix(in srgb, var(--th-accent) 65%, var(--th-light));
+  --tl-sl-glow-deep: color-mix(in srgb, var(--th-accent-ink) 75%, var(--th-accent));
+  /* Accent orbs shared by badges, step marks, lit chord dots and the play button. */
+  --tl-sl-orb: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--tl-glow) 65%, var(--tl-light)),
+    var(--tl-glow)
+  );
+  --tl-sl-hit-orb: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--tl-glow) 60%, var(--tl-light)),
+    var(--tl-glow)
+  );
+  --st-ease: var(--tl-ease);
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.tl-sl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.tl-sl-case {
+  position: relative;
+  border-radius: 16px;
+  padding: 16px 12px;
+  overflow: hidden;
+  touch-action: manipulation;
+  color: var(--tl-ink);
+  background:
+    radial-gradient(
+      80% 50% at 50% 0%,
+      color-mix(in srgb, var(--tl-light) 75%, transparent),
+      transparent 70%
+    ),
+    var(--tl-paper-face);
+  box-shadow:
+    inset 0 1px 0 var(--tl-sheen),
+    0 2px 4px color-mix(in srgb, var(--th-shade) 8%, transparent),
+    0 18px 40px -12px var(--tl-paper-shadow);
+}
+
+.tl-sl-narrow.tl-sl-playable .tl-sl-case,
+.tl-sl-compact.tl-sl-playable .tl-sl-case {
+  padding-top: 62px;
+}
+
+/* The window shows the ladder; the frame holds the rungs and every mark on them, and moves as one. */
+.tl-sl-window {
+  position: relative;
+  z-index: 1;
+}
+
+.tl-sl-frame {
+  position: relative;
+  z-index: 1;
+  margin: 0 auto;
+  transition:
+    height 0.6s cubic-bezier(0.3, 0.9, 0.3, 1),
+    transform 0.52s var(--tl-ease);
+}
+
+.tl-sl-frame.st-still {
+  transition: height 0.6s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+/* A ladder taller than its view slides up and down inside the window; its edges fade via stage-glass. */
+.tl-sl-sliding .tl-sl-window.st-slide {
+  overflow-x: visible;
+  overflow-y: clip;
+  touch-action: pan-x;
+}
+
+.tl-sl-rail {
+  position: absolute;
+  width: 9px;
+  border-radius: 5px;
+  transition:
+    top 0.6s cubic-bezier(0.3, 0.9, 0.3, 1),
+    height 0.6s cubic-bezier(0.3, 0.9, 0.3, 1);
+  background:
+    repeating-linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--th-wood-ink) 16%, transparent) 0 3px,
+      transparent 3px 11px,
+      color-mix(in srgb, var(--th-light-warm) 10%, transparent) 11px 13px,
+      transparent 13px 23px
+    ),
+    linear-gradient(
+      90deg,
+      var(--tl-sl-wood-dark) 0%,
+      var(--tl-sl-wood-mid) 30%,
+      var(--tl-sl-wood-hi) 50%,
+      var(--tl-sl-wood-warm) 68%,
+      var(--tl-sl-wood-low) 100%
+    );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--th-wood-ink) 25%, transparent),
+    4px 6px 10px color-mix(in srgb, var(--th-shade) 30%, transparent);
+}
+
+.tl-sl-rung {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    top 0.6s cubic-bezier(0.3, 0.9, 0.3, 1),
+    opacity 0.45s,
+    filter 0.45s;
+}
+
+.tl-sl-rung:focus {
+  outline: none;
+}
+
+.tl-sl.tl-kbd .tl-sl-rung:focus-visible .tl-sl-card {
+  box-shadow:
+    0 0 0 3px var(--tl-glow),
+    0 4px 8px -2px color-mix(in srgb, var(--th-shade) 40%, transparent);
+}
+
+.tl-sl-rung.tl-sl-dim {
+  opacity: 0.35;
+  filter: saturate(0.5);
+}
+
+.tl-sl-dowel {
+  position: absolute;
+  top: 50%;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 4px;
+  transition:
+    box-shadow 0.3s,
+    background 0.3s;
+  background: linear-gradient(
+    180deg,
+    var(--tl-sl-wood-top) 0%,
+    var(--tl-sl-wood-warm) 45%,
+    var(--tl-sl-wood-deep) 100%
+  );
+  box-shadow: 0 3px 4px color-mix(in srgb, var(--th-shade) 35%, transparent);
+}
+
+/* Name cards are ivory plaques hung on the rungs. */
+.tl-sl-card {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  transform: translateX(-50%);
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  color: var(--tl-ink);
+  z-index: 1;
+  background: linear-gradient(180deg, var(--tl-ivory) 0%, var(--tl-sl-ivory-low) 100%);
+  box-shadow:
+    inset 0 1px 0 var(--tl-light),
+    inset 0 -2px 0 color-mix(in srgb, var(--th-edge) 22%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--th-shade) 32%, transparent),
+    0 5px 9px -3px var(--tl-paper-shadow);
+  transition:
+    transform 0.12s,
+    box-shadow 0.3s,
+    background 0.3s;
+}
+
+.tl-sl-tonic .tl-sl-card {
+  box-shadow:
+    inset 0 1px 0 var(--tl-light),
+    inset 0 -2px 0 color-mix(in srgb, var(--th-edge) 22%, transparent),
+    0 0 0 1.5px var(--tl-ink-soft),
+    0 5px 9px -3px var(--tl-paper-shadow);
+}
+
+.tl-sl-rung.tl-sl-down .tl-sl-card {
+  transform: translateX(-50%) translateY(1px) scale(0.96);
+}
+
+.tl-sl-rung.tl-sl-lit .tl-sl-card {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tl-glow) 14%, var(--tl-light)) 0%,
+    color-mix(in srgb, var(--tl-glow) 30%, var(--tl-light)) 100%
+  );
+  box-shadow:
+    0 0 0 2px var(--tl-glow),
+    0 0 18px 4px var(--tl-glow-soft),
+    0 5px 9px -3px var(--tl-paper-shadow);
+}
+
+.tl-sl-rung.tl-sl-lit .tl-sl-dowel {
+  background: linear-gradient(
+    180deg,
+    var(--tl-sl-glow-pale) 0%,
+    var(--tl-sl-glow-mid) 45%,
+    var(--tl-sl-glow-deep) 100%
+  );
+  box-shadow: 0 0 12px 2px var(--tl-glow-soft);
+}
+
+/* inline-block, not flex: the accidental glyph is placed with vertical-align, which flex items ignore. */
+.tl-sl-name {
+  display: inline-block;
+  white-space: nowrap;
+  font: 600 var(--tl-sl-name-size, 20px) / 1 var(--tl-serif);
+  letter-spacing: 0.01em;
+}
+
+.tl-sl-num {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font: 600 17px/1 var(--tl-serif);
+  color: var(--tl-ink-soft);
+  letter-spacing: 0.03em;
+  transition:
+    color 0.3s,
+    text-shadow 0.3s;
+}
+
+.tl-sl-tech {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  font: italic 500 18px/1 var(--tl-serif);
+  color: var(--tl-ink);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.tl-sl-narrow .tl-sl-num {
+  font-size: 15px;
+}
+
+.tl-sl-narrow .tl-sl-tech {
+  font-size: 16px;
+}
+
+.tl-sl-rung.tl-sl-lit .tl-sl-num,
+.tl-sl-rung.tl-sl-lit .tl-sl-tech {
+  color: var(--tl-glow-ink);
+  text-shadow: 0 0 12px var(--tl-glow-soft);
+}
+
+.tl-sl-ink {
+  animation: tl-inked 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+/* A hidden answer is a dashed empty box with a question mark: missing by shape, not only by colour. */
+.tl-sl-q {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 30px;
+  height: 80%;
+  padding: 0 6px;
+  border: 1.5px dashed currentColor;
+  border-radius: 6px;
+  font: italic 600 16px/1 var(--tl-serif);
+}
+
+.tl-sl-card.tl-sl-masked {
+  background: color-mix(in srgb, var(--tl-ivory) 55%, transparent);
+  color: var(--tl-ink-soft);
+  box-shadow: none;
+}
+
+.tl-sl-card.tl-sl-masked .tl-sl-q {
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tl-sl-rung.tl-sl-lit .tl-sl-card.tl-sl-masked {
+  color: var(--tl-glow-ink);
+}
+
+/* Marks pinned to a rung move with it when the key or the form changes. */
+.tl-sl-badge {
+  position: absolute;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 600 15px/1 var(--tl-serif);
+  font-variant-numeric: lining-nums;
+  color: var(--tl-light);
+  pointer-events: none;
+  z-index: 2;
+  background: var(--tl-sl-orb);
+  box-shadow:
+    0 4px 10px -2px var(--tl-glow-soft),
+    0 0 0 2px var(--tl-sheen-soft);
+  animation: tl-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.tl-sl-count {
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  margin: -10px 0 0 -10px;
+  text-align: center;
+  font: 600 20px/1 var(--tl-serif);
+  font-variant-numeric: lining-nums;
+  color: var(--tl-glow-ink);
+  text-shadow: 0 0 12px var(--tl-glow-soft);
+  pointer-events: none;
+  z-index: 2;
+  animation: tl-sl-rise 0.5s cubic-bezier(0.1, 0.9, 0.2, 1) both;
+}
+
+/* Chord columns: a wooden rod per chord beside the ladder, ink dots on the rungs that hold its notes, and its numeral under it. */
+.tl-sl-col {
+  position: absolute;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 3px;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  background: linear-gradient(
+    90deg,
+    var(--tl-sl-wood-dark) 0%,
+    var(--tl-sl-wood-hi) 50%,
+    var(--tl-sl-wood-low) 100%
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--th-wood-ink) 22%, transparent),
+    2px 4px 6px color-mix(in srgb, var(--th-shade) 25%, transparent);
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1),
+    opacity 0.4s,
+    background 0.3s,
+    box-shadow 0.3s,
+    top 0.6s cubic-bezier(0.3, 0.9, 0.3, 1),
+    height 0.6s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.tl-sl-col.tl-sl-off {
+  opacity: 0;
+  transform: scaleY(0);
+}
+
+.tl-sl-col.tl-sl-lit,
+.tl-sl-col.tl-sl-sound {
+  background: linear-gradient(
+    90deg,
+    var(--tl-sl-glow-deep) 0%,
+    var(--tl-sl-glow-mid) 50%,
+    var(--tl-sl-glow-deep) 100%
+  );
+  box-shadow: 0 0 14px 3px var(--tl-glow-soft);
+}
+
+.tl-sl-colhead {
+  position: absolute;
+  transform: translateX(-50%);
+  font: 600 17px/1 var(--tl-serif);
+  letter-spacing: 0.02em;
+  color: var(--tl-ink);
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    color 0.3s,
+    text-shadow 0.3s,
+    opacity 0.4s,
+    top 0.6s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.tl-sl-narrow .tl-sl-colhead,
+.tl-sl-compact .tl-sl-colhead {
+  font-size: 15px;
+}
+
+.tl-sl-colhead.tl-sl-off {
+  opacity: 0;
+}
+
+.tl-sl-colhead.tl-sl-lit,
+.tl-sl-colhead.tl-sl-sound {
+  color: var(--tl-glow-ink);
+  text-shadow: 0 0 12px var(--tl-glow-soft);
+}
+
+.tl-sl-dot {
+  position: absolute;
+  z-index: 2;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--tl-ink-soft) 70%, var(--tl-light)),
+    var(--tl-ink)
+  );
+  box-shadow: 0 0 0 2px var(--tl-sheen-soft);
+  transition:
+    transform 0.25s,
+    opacity 0.4s,
+    background 0.3s,
+    box-shadow 0.3s,
+    top 0.6s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.tl-sl-dot.tl-sl-root {
+  width: 17px;
+  height: 17px;
+  margin: -8.5px 0 0 -8.5px;
+}
+
+.tl-sl-narrow .tl-sl-dot.tl-sl-root,
+.tl-sl-compact .tl-sl-dot.tl-sl-root {
+  width: 15px;
+  height: 15px;
+  margin: -7.5px 0 0 -7.5px;
+}
+
+.tl-sl-dot.tl-sl-off {
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.tl-sl-dot.tl-sl-come {
+  animation: tl-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.tl-sl-dot.tl-sl-hit {
+  background: var(--tl-sl-hit-orb);
+  box-shadow:
+    0 0 0 2px var(--tl-sheen-soft),
+    0 0 12px var(--tl-glow-soft);
+  transform: scale(1.18);
+}
+
+.tl-sl-col.tl-sl-dim,
+.tl-sl-colhead.tl-sl-dim,
+.tl-sl-dot.tl-sl-dim {
+  opacity: 0.28;
+}
+
+/* A voiced chord: each dot carries its role tag beside the column; the lowest note wears a violet ring and filled tag. */
+.tl-sl-role {
+  position: absolute;
+  z-index: 4;
+  transform: translateY(-50%);
+  padding: 2px 5px 3px;
+  border-radius: 7px;
+  font: 600 12px/1.1 var(--tl-text);
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--tl-glow-ink);
+  background: color-mix(in srgb, var(--tl-light) 92%, var(--tl-glow));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--tl-glow) 40%, var(--tl-light)),
+    0 3px 6px -2px var(--tl-paper-shadow);
+  transition: top 0.6s cubic-bezier(0.3, 0.9, 0.3, 1);
+  animation: tl-sl-tag 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.tl-sl-role[hidden] {
+  display: none;
+}
+
+.tl-sl-role.tl-sl-low {
+  color: var(--tl-light);
+  background: var(--tl-glow);
+  box-shadow:
+    0 0 0 1px var(--tl-glow),
+    0 0 10px var(--tl-glow-soft);
+}
+
+.tl-sl-dot.tl-sl-low {
+  box-shadow:
+    0 0 0 2px var(--tl-light),
+    0 0 0 4.5px var(--tl-glow),
+    0 0 14px var(--tl-glow-soft);
+}
+
+/* A beam from a rung across the columns: a line of violet light drawn out from the ladder. */
+.tl-sl-beam {
+  position: absolute;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  transform-origin: 0 50%;
+  background: linear-gradient(
+    90deg,
+    var(--tl-glow),
+    color-mix(in srgb, var(--tl-glow) 35%, transparent)
+  );
+  box-shadow: 0 0 10px var(--tl-glow-soft);
+  animation: tl-sl-beam 0.45s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+
+.tl-sl-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.tl-sl-overlay svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tl-sl-brace {
+  fill: none;
+  stroke: color-mix(in srgb, var(--tl-glow) 70%, var(--tl-light));
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px var(--tl-glow-soft));
+  stroke-dasharray: var(--tl-sl-len);
+  stroke-dashoffset: var(--tl-sl-len);
+  animation: tl-draw 0.5s cubic-bezier(0.3, 0.8, 0.3, 1) forwards;
+}
+
+/* Step marks are centred on the midpoint between two rungs, and their pop keeps that centring. */
+.tl-sl-step {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font: italic 600 14px/1 var(--tl-serif);
+  white-space: nowrap;
+  color: var(--tl-light);
+  background: var(--tl-sl-orb);
+  box-shadow:
+    0 0 0 2px var(--tl-sheen-soft),
+    0 0 12px var(--tl-glow-soft);
+  animation: tl-sl-pop-centred 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.tl-sl-spot {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 40px;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    color-mix(in srgb, var(--tl-glow) 20%, transparent),
+    transparent 75%
+  );
+  opacity: 0;
+  transition: opacity 0.45s;
+}
+
+.tl-sl-spot.tl-sl-on {
+  opacity: 1;
+}
+
+.tl-sl-play {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: var(--tl-light);
+  background: var(--tl-sl-orb);
+  box-shadow:
+    0 8px 18px -6px var(--tl-glow),
+    0 0 0 3px color-mix(in srgb, var(--tl-light) 70%, transparent);
+  transition: transform 0.1s;
+}
+
+.tl-sl-play:active {
+  transform: scale(0.94);
+}
+
+.tl-sl-play:focus {
+  outline: none;
+}
+
+.tl-sl.tl-kbd .tl-sl-play:focus-visible {
+  outline: 3px solid var(--tl-glow);
+  outline-offset: 3px;
+}
+
+.tl-sl-play svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.tl-sl-caption {
+  margin: 10px 0 0;
+  text-align: center;
+  font: italic 500 18px/1.2 var(--tl-serif);
+  color: var(--th-caption);
+}
+
+.tl-sl-compact .tl-sl-case {
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 10px;
+}
+
+.tl-sl-compact .tl-sl-play {
+  top: 8px;
+  right: 8px;
+}
+
+.tl-sl-compact .tl-sl-caption {
+  font-size: 16px;
+}
+
+@keyframes tl-sl-pop-centred {
+  from {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes tl-sl-tag {
+  from {
+    transform: translateY(-50%) scale(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(-50%) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes tl-sl-rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes tl-sl-beam {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-sl-frame {
+    transition: none;
+  }
+}

@@ -1,0 +1,443 @@
+/* The teach paper: the look every teach tool is built from. Warm paper
+   with grain, ivory boxes, ink in a serif and in a handwriting, the accent
+   for whatever the workflow lights or confirms, the wrong colour for what
+   is wrong. Every colour is a theme constant (--th-<name>); the --tl-*
+   names are this look's short aliases for them, and a shade between two
+   constants is a mix of the two. */
+
+.tl-ui {
+  --tl-light: var(--th-light);
+  --tl-shade: var(--th-shade);
+  --tl-edge: var(--th-edge);
+  --tl-dark: var(--th-dark);
+  --tl-paper-a: var(--th-paper-a);
+  --tl-paper-b: var(--th-paper-b);
+  --tl-paper-back: var(--th-paper-back);
+  --tl-paper-shadow: color-mix(in srgb, var(--th-shade) 45%, transparent);
+  /* The face of a sheet or a tile, warmer at the foot, and the faint rim round its edge. */
+  --tl-paper-face: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
+  --tl-paper-rim: inset 0 0 0 1px color-mix(in srgb, var(--th-edge) 12%, transparent);
+  /* The underside of card stock, seen in a folded corner and on the cover over what is hidden. */
+  --tl-stock-under: color-mix(in srgb, var(--th-light-warm) 30%, var(--th-paper-back));
+  --tl-ink: var(--th-ink);
+  --tl-ink-soft: var(--th-ink-soft);
+  --tl-glow: var(--th-accent);
+  --tl-glow-soft: color-mix(in srgb, var(--th-accent) 28%, transparent);
+  --tl-glow-ink: var(--th-accent-ink);
+  --tl-wrong: var(--th-wrong);
+  --tl-ivory: var(--th-ivory);
+  --tl-ebony: var(--th-ebony);
+  /* The lit top edge of paper and the light ring round a seal or a letter. */
+  --tl-sheen: color-mix(in srgb, var(--th-light) 90%, transparent);
+  --tl-sheen-soft: color-mix(in srgb, var(--th-light) 85%, transparent);
+  /* A tray of keys: its lit top edge, an ivory key's side, and an ebony key's top, foot and side. */
+  --tl-tray-top: color-mix(in srgb, var(--th-paper-b) 60%, var(--th-paper-back));
+  --tl-key-side: color-mix(in srgb, var(--th-paper-back) 80%, var(--th-edge));
+  --tl-ebony-top: color-mix(in srgb, var(--th-ebony) 92%, var(--th-light));
+  --tl-ebony-foot: color-mix(in srgb, var(--th-ebony) 70%, var(--th-dark));
+  --tl-ebony-side: color-mix(in srgb, var(--th-ebony) 30%, var(--th-dark));
+  /* Paper grain: same-origin SVG noise used as a mask, so its colour is a theme constant and img-src 'self' holds. */
+  --tl-grain: url('grain.svg');
+  --tl-serif: 'Cormorant Garamond', 'Times New Roman', 'Songti SC', serif;
+  /* Chinese words beside the serif's Latin ones. */
+  --tl-text:
+    'Cormorant Garamond', 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+  --tl-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  --tl-ease: cubic-bezier(0.6, 0, 0.25, 1);
+  --tl-pen: cubic-bezier(0.35, 0.1, 0.3, 1);
+  color: var(--tl-ink);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Drawing a state at once (a step back, a state set again): nothing glides or draws itself. */
+.tl-still,
+.tl-still * {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* An accidental in words, drawn as the score library draws it, in the colour of the words; it
+   stands in the line of words, whatever a page's own rules say of drawings. */
+.tl-acc {
+  display: inline-block;
+  margin: 0 1px;
+  fill: currentColor;
+}
+
+/* Paper grain laid over a sheet or a tile, in the edge colour. */
+.tl-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.6;
+  mix-blend-mode: multiply;
+  border-radius: inherit;
+  background: var(--tl-edge);
+  -webkit-mask-image: var(--tl-grain);
+  mask-image: var(--tl-grain);
+}
+
+/* A strip of warm paper, lit from the top left, standing a little off the stage. */
+.tl-sheet {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border-radius: 7px;
+  background:
+    radial-gradient(
+      90% 70% at 25% 0%,
+      color-mix(in srgb, var(--tl-light) 80%, transparent),
+      transparent 70%
+    ),
+    var(--tl-paper-face);
+  box-shadow:
+    inset 0 1px 0 var(--tl-sheen),
+    var(--tl-paper-rim),
+    0 2px 4px color-mix(in srgb, var(--tl-shade) 10%, transparent),
+    0 22px 40px -14px var(--tl-paper-shadow);
+}
+
+/* A folded bottom-right corner, its underside showing: the sheet is a real card. */
+.tl-fold::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: var(--tl-fold, 22px);
+  height: var(--tl-fold, 22px);
+  border-radius: 0 0 7px 0;
+  pointer-events: none;
+  background: linear-gradient(
+    315deg,
+    transparent 50%,
+    var(--tl-stock-under) 50%,
+    var(--tl-paper-b) 72%,
+    color-mix(in srgb, var(--th-light-warm) 25%, var(--tl-paper-a)) 100%
+  );
+  box-shadow: -2px -2px 5px -2px color-mix(in srgb, var(--tl-shade) 30%, transparent);
+}
+
+/* What the workflow spotlights stands out: the rest dims. */
+.tl-dim {
+  opacity: 0.32;
+}
+
+/* What is hidden lies under a cover with a dashed question box: missing by shape, not only by
+   colour. A tool sets the cover's face (--tl-cover-face) and the question box's ink (--tl-q). */
+.tl-hidden {
+  position: relative;
+}
+
+.tl-hidden > :not(.tl-cover) {
+  visibility: hidden;
+}
+
+.tl-cover {
+  position: absolute;
+  inset: -3px -6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding-left: 6px;
+  border-radius: 4px;
+  background: var(
+    --tl-cover-face,
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--th-paper-b) 90%, var(--th-wood-b)),
+      var(--tl-stock-under)
+    )
+  );
+  box-shadow: var(
+    --tl-cover-edge,
+    inset 0 1px 0 var(--tl-sheen),
+    0 3px 6px -2px color-mix(in srgb, var(--tl-shade) 35%, transparent)
+  );
+  transform: var(--tl-cover-tilt, rotate(-0.6deg));
+  transition:
+    transform 0.45s cubic-bezier(0.3, 0.8, 0.3, 1),
+    opacity 0.45s;
+}
+
+.tl-cover.tl-off {
+  transform: translateX(40%) rotate(4deg);
+  opacity: 0;
+}
+
+.tl-q {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.2em;
+  height: 1.2em;
+  padding: 0 0.3em;
+  border: 1.5px dashed var(--tl-q, var(--tl-ink-soft));
+  border-radius: 5px;
+  font: italic 600 18px/1 var(--tl-serif);
+  color: var(--tl-q, var(--tl-ink-soft));
+}
+
+/* What a cover lifted off, or a blank filled, inks in. */
+.tl-inked {
+  animation: tl-inked 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+/* A seal on a corner: an accent disc with a tick, or a disc in the wrong colour with a cross. */
+.tl-seal {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  z-index: 3;
+  width: var(--tl-seal, 22px);
+  height: var(--tl-seal, 22px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  box-shadow:
+    0 4px 10px -2px var(--tl-glow-soft),
+    0 0 0 2px var(--tl-sheen);
+}
+
+.tl-seal svg {
+  width: var(--tl-seal-mark, 13px);
+  height: var(--tl-seal-mark, 13px);
+  fill: none;
+  stroke: var(--tl-light);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tl-seal-right {
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--tl-glow) 60%, var(--tl-light)),
+    var(--tl-glow)
+  );
+}
+
+.tl-seal-wrong {
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--tl-wrong) 60%, var(--tl-light)),
+    var(--tl-wrong)
+  );
+  box-shadow:
+    0 4px 10px -2px color-mix(in srgb, var(--tl-wrong) 35%, transparent),
+    0 0 0 2px var(--tl-sheen);
+}
+
+/* A letter or number the workflow sticks on a corner, covering nothing; numbers in lining figures, so a 1 never reads as an I. */
+.tl-badge {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  z-index: 3;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: normal 600 14px/1 var(--tl-serif);
+  font-variant-numeric: lining-nums;
+  color: var(--tl-light);
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--tl-glow) 65%, var(--tl-light)),
+    var(--tl-glow)
+  );
+  box-shadow:
+    0 4px 10px -2px var(--tl-glow-soft),
+    0 0 0 2px var(--tl-sheen-soft);
+}
+
+/* A seal or a letter pops in. */
+.tl-pop {
+  animation: tl-pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+/* A pen stroke draws itself; a second stroke follows the first. */
+.tl-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tl-draw 0.3s var(--tl-pen) forwards;
+}
+
+.tl-draw + .tl-draw {
+  animation-delay: 0.17s;
+}
+
+/* Handwriting appears from the left as the pen writes it. */
+.tl-write {
+  animation: tl-write 0.3s var(--tl-pen) both;
+}
+
+/* A sunken tray of keys under a tool: ivory keys to answer with, ebony keys for the rest (rub out,
+   next). A tool lays its keys out in the tray and sizes them; numbers on keys are lining figures,
+   all one height. */
+.tl-tray {
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--tl-tray-top), var(--tl-paper-back));
+  box-shadow:
+    inset 0 1px 3px color-mix(in srgb, var(--tl-shade) 30%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--tl-edge) 16%, transparent),
+    0 1px 0 color-mix(in srgb, var(--tl-light) 60%, transparent);
+}
+
+.tl-key {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font: 600 23px/1 var(--tl-serif);
+  font-variant-numeric: lining-nums;
+  color: var(--tl-ebony);
+  background: linear-gradient(180deg, var(--tl-ivory), var(--tl-paper-b));
+  box-shadow:
+    inset 0 1px 0 var(--tl-light),
+    inset 0 0 0 1px color-mix(in srgb, var(--tl-edge) 16%, transparent),
+    0 3px 0 var(--tl-key-side),
+    0 7px 10px -6px var(--tl-paper-shadow);
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+
+.tl-key.tl-ebony {
+  color: var(--tl-ivory);
+  background: linear-gradient(180deg, var(--tl-ebony-top), var(--tl-ebony-foot));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--tl-light) 14%, transparent),
+    0 3px 0 var(--tl-ebony-side),
+    0 7px 10px -6px color-mix(in srgb, var(--tl-dark) 60%, transparent);
+}
+
+.tl-key svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A key pressed sinks onto its side. */
+.tl-key.tl-down {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 var(--tl-light),
+    inset 0 0 0 1px color-mix(in srgb, var(--tl-edge) 16%, transparent),
+    0 1px 0 var(--tl-key-side),
+    0 3px 6px -4px var(--tl-paper-shadow);
+}
+
+.tl-key.tl-ebony.tl-down {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--tl-light) 14%, transparent),
+    0 1px 0 var(--tl-ebony-side),
+    0 3px 6px -4px color-mix(in srgb, var(--tl-dark) 60%, transparent);
+}
+
+.tl-key:focus {
+  outline: none;
+}
+
+.tl-kbd .tl-key:focus-visible {
+  outline: 2.5px solid var(--tl-glow);
+  outline-offset: 3px;
+}
+
+/* The layer laid over a tool for the ripples of presses. */
+.tl-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.tl-ripple {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  border: 2px solid var(--tl-glow);
+  animation: tl-ripple 0.55s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+}
+
+@keyframes tl-pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes tl-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tl-write {
+  from {
+    clip-path: inset(-30% 100% -30% -10%);
+  }
+  to {
+    clip-path: inset(-30% -20% -30% -10%);
+  }
+}
+
+@keyframes tl-inked {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: scale(1.12);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+@keyframes tl-ripple {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+/* Under reduced motion everything settles within 100 ms and nothing repeats. */
+@media (prefers-reduced-motion: reduce) {
+  .tl-ui,
+  .tl-ui * {
+    transition-duration: 0.1s !important;
+    animation-duration: 0.1s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+}

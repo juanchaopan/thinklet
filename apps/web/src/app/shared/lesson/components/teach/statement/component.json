@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper"],
+  "implements": ["point", "positions"],
+  "scripts": ["statement.js"],
+  "styles": ["statement.css"]
+}

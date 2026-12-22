@@ -1,0 +1,428 @@
+/* The beat grid: a bar of rhythm on a card of warm paper, each note over a
+   ribbon as long as it lasts, over a ruler of light maple marked in beats.
+   Every colour is a theme constant (--th-<name>), through the teach
+   paper's --tl-* aliases or mixed here as --tl-bg-*. */
+.tl-bg {
+  --tl-bg-line: color-mix(in srgb, var(--th-ink) 62%, transparent);
+  --tl-bg-guide: color-mix(in srgb, var(--th-ink) 22%, transparent);
+  --tl-bg-ribbon: var(--th-ink-soft);
+  --tl-bg-ribbon-hi: color-mix(in srgb, var(--th-light-warm) 55%, transparent);
+  --tl-bg-warn-soft: color-mix(in srgb, var(--th-wrong) 16%, transparent);
+  --tl-bg-cell: color-mix(in srgb, var(--th-wood-ink) 10%, transparent);
+  --tl-bg-wood-ink: var(--th-wood-ink);
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.tl-bg-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 16px;
+  padding: 10px 10px 14px;
+  outline: none;
+  touch-action: manipulation;
+  background:
+    radial-gradient(
+      120% 90% at 20% 0%,
+      color-mix(in srgb, var(--tl-light) 70%, transparent),
+      transparent 60%
+    ),
+    var(--tl-paper-face);
+  box-shadow:
+    inset 0 1px 0 var(--tl-sheen),
+    var(--tl-paper-rim),
+    0 2px 3px color-mix(in srgb, var(--tl-shade) 18%, transparent),
+    0 24px 44px -20px var(--tl-paper-shadow);
+}
+
+.tl-bg.tl-kbd .tl-bg-card:focus-visible {
+  box-shadow:
+    0 0 0 3px var(--tl-glow),
+    0 24px 44px -20px var(--tl-paper-shadow);
+}
+
+/* Room on the right for the play button, so it covers no note. */
+.tl-bg-card.tl-bg-playable {
+  padding-right: 54px;
+}
+
+.tl-bg-rows {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.tl-bg-row {
+  position: relative;
+}
+
+.tl-bg-row svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.tl-bg svg text {
+  font-family: var(--tl-serif);
+}
+
+/* The ruler under each row: light maple with engraved ticks. */
+.tl-bg-ruler {
+  position: absolute;
+  border-radius: 4px;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--th-light-warm) 55%, transparent),
+      transparent 40%,
+      color-mix(in srgb, var(--th-shade) 12%, transparent)
+    ),
+    repeating-linear-gradient(
+      92deg,
+      color-mix(in srgb, var(--th-edge) 8%, transparent) 0 1px,
+      transparent 1px 5px,
+      color-mix(in srgb, var(--th-light-warm) 10%, transparent) 5px 6px,
+      transparent 6px 11px
+    ),
+    linear-gradient(180deg, var(--th-wood-a), var(--th-wood-b));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--th-light-warm) 80%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--th-shade) 35%, transparent),
+    0 2px 4px color-mix(in srgb, var(--th-shade) 25%, transparent);
+}
+
+.tl-bg-glyph,
+.tl-bg-stem,
+.tl-bg-beam {
+  fill: var(--tl-ink);
+  transition: fill 0.2s;
+}
+
+.tl-bg-tie,
+.tl-bg-bracket {
+  fill: none;
+  stroke: var(--tl-ink);
+  stroke-width: 1.2;
+}
+
+.tl-bg-staff {
+  stroke: var(--tl-bg-line);
+  stroke-width: 1.2;
+}
+
+.tl-bg-barline {
+  stroke: var(--tl-ink);
+  stroke-width: 1.8;
+}
+
+/* Where the meter says the bar ends, when the notes run past it. */
+.tl-bg-barline.tl-bg-warn {
+  stroke: var(--tl-wrong);
+  stroke-width: 2.4;
+  stroke-dasharray: 5 3;
+}
+
+.tl-bg-guide {
+  stroke: var(--tl-bg-guide);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+/* Each note's length as a ribbon under it, in soft ink; a rest's is only outlined. */
+.tl-bg-ribbon {
+  fill: var(--tl-bg-ribbon);
+  opacity: 0.78;
+  transition:
+    fill 0.2s,
+    opacity 0.3s;
+}
+
+.tl-bg-ribbon-hi {
+  fill: var(--tl-bg-ribbon-hi);
+}
+
+.tl-bg-rest .tl-bg-ribbon {
+  fill: transparent;
+  stroke: var(--tl-bg-ribbon);
+  stroke-width: 1.3;
+  stroke-dasharray: 3 3;
+}
+
+.tl-bg-rest .tl-bg-ribbon-hi {
+  display: none;
+}
+
+.tl-bg-part {
+  transition:
+    opacity 0.35s,
+    filter 0.2s;
+}
+
+.tl-bg-part.tl-bg-lit {
+  filter: drop-shadow(0 0 5px var(--tl-glow-soft));
+}
+
+.tl-bg-part.tl-bg-lit .tl-bg-glyph,
+.tl-bg-part.tl-bg-lit .tl-bg-stem {
+  fill: var(--tl-glow);
+}
+
+.tl-bg-part.tl-bg-lit .tl-bg-ribbon {
+  fill: var(--tl-glow);
+  opacity: 0.9;
+}
+
+.tl-bg-rest.tl-bg-lit .tl-bg-ribbon {
+  fill: var(--tl-glow-soft);
+  stroke: var(--tl-glow);
+}
+
+/* Time past the meter's bar, in the wrong colour. */
+.tl-bg-part.tl-bg-over .tl-bg-glyph,
+.tl-bg-part.tl-bg-over .tl-bg-stem {
+  fill: var(--tl-wrong);
+}
+
+.tl-bg-part.tl-bg-over .tl-bg-ribbon {
+  fill: var(--tl-wrong);
+  opacity: 0.55;
+}
+
+.tl-bg-rest.tl-bg-over .tl-bg-ribbon {
+  fill: var(--tl-bg-warn-soft);
+  stroke: var(--tl-wrong);
+}
+
+/* Time the bar is missing against its meter. */
+.tl-bg-missing {
+  fill: var(--tl-bg-warn-soft);
+  stroke: var(--tl-wrong);
+  stroke-width: 1.3;
+  stroke-dasharray: 4 3;
+}
+
+.tl-bg-part.tl-bg-dim {
+  opacity: 0.22;
+}
+
+.tl-bg-cell {
+  fill: var(--tl-bg-cell);
+  transition: fill 0.2s;
+}
+
+.tl-bg-cell.tl-bg-odd {
+  fill: color-mix(in srgb, var(--th-wood-ink) 4%, transparent);
+}
+
+.tl-bg-cell.tl-bg-lit {
+  fill: color-mix(in srgb, var(--tl-glow) 35%, transparent);
+}
+
+.tl-bg-cell.tl-bg-pulse {
+  animation: tl-bg-pulse 0.45s ease-out;
+}
+
+.tl-bg-tick {
+  stroke: var(--tl-bg-wood-ink);
+  stroke-width: 1;
+  opacity: 0.5;
+}
+
+.tl-bg-tick.tl-bg-beat {
+  stroke-width: 1.6;
+  opacity: 0.85;
+}
+
+.tl-bg-tick.tl-bg-sub {
+  stroke: var(--tl-glow);
+  stroke-width: 1.4;
+  opacity: 0.9;
+}
+
+.tl-bg-beatno {
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 600;
+  fill: var(--tl-bg-wood-ink);
+}
+
+.tl-bg-sig {
+  font-weight: 700;
+  fill: var(--tl-ink);
+}
+
+/* A meter still to find. */
+.tl-bg-sig[data-unknown] {
+  fill: var(--tl-glow);
+}
+
+.tl-bg-tupno {
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 600;
+  fill: var(--tl-ink);
+}
+
+/* One unit counted: its cell lights on the ruler with its number. */
+.tl-bg-unit {
+  fill: color-mix(in srgb, var(--tl-glow) 30%, transparent);
+  stroke: var(--tl-glow);
+  stroke-width: 1.2;
+}
+
+.tl-bg-countno {
+  font-size: 17px;
+  font-weight: 700;
+  fill: var(--tl-light);
+  paint-order: stroke;
+  stroke: var(--tl-glow);
+  stroke-width: 3px;
+}
+
+.tl-bg svg .tl-pop,
+.tl-bg svg .tl-inked {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Marks over the whole grid: labels, the spotlight and the ripples of taps. */
+.tl-bg-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* A label is the teach paper's corner letter, centred over the note it names. */
+.tl-bg-overlay > .tl-bg-badge {
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  font-size: 15px;
+}
+
+.tl-bg-spot {
+  position: absolute;
+  border-radius: 12px;
+  background: radial-gradient(
+    70% 90% at 50% 40%,
+    color-mix(in srgb, var(--tl-glow) 18%, transparent),
+    transparent 75%
+  );
+}
+
+.tl-bg-ripple {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  border: 2px solid var(--tl-glow);
+  animation: tl-ripple 0.55s cubic-bezier(0.1, 0.9, 0.2, 1) forwards;
+}
+
+/* The playhead sweeping a row while the bar plays. */
+.tl-bg-head {
+  position: absolute;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--tl-glow);
+  box-shadow:
+    0 0 10px 2px var(--tl-glow-soft),
+    0 0 3px var(--tl-glow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.tl-bg-head.tl-bg-on {
+  opacity: 1;
+}
+
+.tl-bg-play {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: var(--tl-light);
+  box-shadow:
+    0 6px 16px -6px var(--tl-glow),
+    0 0 0 3px var(--tl-sheen-soft);
+  background: radial-gradient(
+    circle at 30% 25%,
+    color-mix(in srgb, var(--tl-glow) 60%, var(--tl-light)),
+    var(--tl-glow) 70%
+  );
+  transition: transform 0.1s;
+}
+
+.tl-bg-play:active {
+  transform: scale(0.94);
+}
+
+.tl-bg-play:focus {
+  outline: none;
+}
+
+.tl-bg.tl-kbd .tl-bg-play:focus-visible {
+  outline: 3px solid var(--tl-glow);
+  outline-offset: 3px;
+}
+
+.tl-bg-play svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.tl-bg-caption {
+  margin: 10px 0 0;
+  text-align: center;
+  font: italic 500 18px/1.2 var(--tl-serif);
+  color: var(--th-caption);
+}
+
+/* Smaller, beside another grid. */
+.tl-bg-compact .tl-bg-card {
+  padding: 6px 8px 10px;
+}
+
+/* Folded for a low view: the words go (labels, beat numbers, the caption); the blocks, notes and beat lines stay, closer together. */
+.tl-bg-tight .tl-bg-card {
+  padding: 6px 8px 8px;
+}
+
+.tl-bg-tight .tl-bg-card.tl-bg-playable {
+  padding-right: 54px;
+}
+
+.tl-bg-tight .tl-bg-rows {
+  gap: 6px;
+}
+
+.tl-bg-tight .tl-bg-badge,
+.tl-bg-tight .tl-bg-beatno,
+.tl-bg-tight .tl-bg-caption {
+  display: none;
+}
+
+@keyframes tl-bg-pulse {
+  from {
+    fill: color-mix(in srgb, var(--tl-glow) 55%, transparent);
+  }
+}

@@ -1,0 +1,428 @@
+/* The score: music drawn by the score library on a printed sheet with
+   grain, notes in strong ink, the accent for whatever is lit, played or
+   counted. Every colour is a theme constant (--th-<name>); the --tl-sc-*
+   names are the score's short aliases for them. Class names start with
+   tl-sc-, so nothing here touches another component on the stage. */
+
+.tl-sc {
+  --tl-sc-sheet-a: var(--th-sheet-a);
+  --tl-sc-sheet-b: var(--th-sheet-b);
+  --tl-sc-light: var(--th-light);
+  --tl-sc-shadow:
+    0 1px 0 color-mix(in srgb, var(--th-light) 90%, transparent) inset,
+    0 2px 4px color-mix(in srgb, var(--th-shade) 8%, transparent),
+    0 18px 40px -12px color-mix(in srgb, var(--th-shade) 30%, transparent),
+    0 40px 80px -30px color-mix(in srgb, var(--th-shade) 35%, transparent);
+  /* Paper grain: a theme colour shown through a same-origin SVG noise mask, so the grain follows the theme and stays within img-src 'self'. */
+  --tl-sc-grain: color-mix(in srgb, var(--th-edge) 55%, var(--th-light));
+  --tl-sc-grain-mask: url('grain.svg');
+  --tl-sc-staff: color-mix(in srgb, var(--th-staff) 62%, transparent);
+  --tl-sc-notes: var(--th-ink-strong);
+  --tl-sc-glow: var(--th-accent);
+  --tl-sc-glow-soft: color-mix(in srgb, var(--th-accent) 16%, transparent);
+  --tl-sc-caption: var(--th-caption);
+  --tl-sc-serif: 'Cormorant Garamond', 'Times New Roman', 'Songti SC', serif;
+  --tl-sc-ease: cubic-bezier(0.6, 0, 0.25, 1);
+  --tl-sc-spring: cubic-bezier(0.1, 0.9, 0.2, 1);
+  /* How far an edge with more music beyond it fades. */
+  --tl-sc-fade: 26px;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The paper's height is set and eased while a focus draws other music into it, so it is sized with its padding. */
+.tl-sc-paper {
+  position: relative;
+  box-sizing: border-box;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  border-radius: 18px;
+  padding: 14px 14px 6px;
+  background:
+    radial-gradient(
+      120% 90% at 15% 0%,
+      color-mix(in srgb, var(--tl-sc-light) 90%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(175deg, var(--tl-sc-sheet-a), var(--tl-sc-sheet-b));
+  box-shadow: var(--tl-sc-shadow);
+}
+
+.tl-sc-paper::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.55;
+  mix-blend-mode: multiply;
+  background: var(--tl-sc-grain);
+  -webkit-mask-image: var(--tl-sc-grain-mask);
+  mask-image: var(--tl-sc-grain-mask);
+}
+
+.tl-sc-compact .tl-sc-paper {
+  padding: 8px 8px 4px;
+  border-radius: 14px;
+  min-height: 104px;
+}
+
+/* The window the music shows through; with less room than the music, it holds whole lines and the sheet moves behind it. */
+.tl-sc-window {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+/* A window holding fewer lines than the music fades each edge that has more music beyond it. */
+.tl-sc-window.tl-sc-rolled {
+  --tl-sc-fade-top: 0px;
+  --tl-sc-fade-bottom: 0px;
+  --tl-sc-edges: linear-gradient(
+    180deg,
+    transparent 0,
+    #000 var(--tl-sc-fade-top),
+    #000 calc(100% - var(--tl-sc-fade-bottom)),
+    transparent 100%
+  );
+  overflow: hidden;
+  overflow: clip;
+  -webkit-mask-image: var(--tl-sc-edges);
+  mask-image: var(--tl-sc-edges);
+}
+
+.tl-sc-window.tl-sc-more-up {
+  --tl-sc-fade-top: var(--tl-sc-fade);
+}
+
+.tl-sc-window.tl-sc-more-down {
+  --tl-sc-fade-bottom: var(--tl-sc-fade);
+}
+
+/* The score library draws the music in an inline block, so the sheet centres it: a focus on a few bars stands at its own width in the middle of the paper. */
+.tl-sc-sheet {
+  position: relative;
+  width: 100%;
+  text-align: center;
+  transition: transform 0.52s var(--tl-sc-ease);
+}
+
+.tl-sc-box {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: left;
+  touch-action: manipulation;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tl-sc-box svg {
+  display: block;
+  overflow: visible;
+}
+
+.tl-sc-box svg:focus,
+.tl-sc-box svg:focus-visible {
+  outline: none;
+}
+
+/* Music drawn again for a focus comes up out of a slight blur of scale and light. */
+.tl-sc-sheet.tl-sc-refocus .tl-sc-box {
+  animation: tl-sc-refocus 0.45s var(--tl-sc-spring) both;
+}
+
+/* The keyboard's ring round the paper while the music has the keyboard's focus. */
+.tl-sc.tl-kbd .tl-sc-paper:has(.tl-sc-box svg:focus) {
+  box-shadow:
+    var(--tl-sc-shadow),
+    0 0 0 3px var(--tl-sc-glow);
+}
+
+.tl-sc-box .abcjs-staff,
+.tl-sc-box .abcjs-bar,
+.tl-sc-box .abcjs-ledger {
+  fill: var(--tl-sc-staff);
+  stroke: var(--tl-sc-staff);
+}
+
+.tl-sc-box .abcjs-note,
+.tl-sc-box .abcjs-rest,
+.tl-sc-box .abcjs-clef,
+.tl-sc-box .abcjs-key-signature,
+.tl-sc-box .abcjs-time-signature,
+.tl-sc-box .abcjs-beam-elem,
+.tl-sc-box .abcjs-tuplet,
+.tl-sc-box .abcjs-decoration,
+.tl-sc-box .abcjs-dynamics,
+.tl-sc-box .abcjs-slur,
+.tl-sc-box .abcjs-brace,
+.tl-sc-box .abcjs-staff-extra,
+.tl-sc-box .abcjs-measure-number {
+  fill: var(--tl-sc-notes);
+  transition:
+    fill 0.6s,
+    opacity 0.35s;
+}
+
+.tl-sc-box text.abcjs-tempo,
+.tl-sc-box .abcjs-tempo text,
+.tl-sc-box .abcjs-staff-extra text,
+.tl-sc-box text.abcjs-annotation {
+  font-family: var(--tl-sc-serif) !important;
+  font-style: italic;
+  fill: var(--tl-sc-notes);
+}
+
+/* A line's first bar number, as an exam paper prints it: small upright serif over the left end of the top staff. */
+.tl-sc-box .tl-sc-barno {
+  font: 600 13px var(--tl-sc-serif);
+  font-variant-numeric: lining-nums;
+  fill: var(--tl-sc-notes);
+}
+
+.tl-sc-box .tl-sc-dim {
+  opacity: 0.28;
+}
+
+.tl-sc-box .tl-sc-lit,
+.tl-sc-box .tl-sc-lit path,
+.tl-sc-box .tl-sc-lit text {
+  fill: var(--tl-sc-glow);
+  stroke: var(--tl-sc-glow);
+  transition: fill 0.15s;
+}
+
+/* A word of the music lit: the word takes the accent, without an outline round its letters. */
+.tl-sc-box text.tl-sc-lit-text {
+  fill: var(--tl-sc-glow);
+  stroke: none;
+}
+
+.tl-sc-box .tl-sc-spot {
+  stroke: none;
+  opacity: 0;
+  transition: opacity 0.45s var(--tl-sc-spring);
+}
+
+.tl-sc-box .tl-sc-spot.tl-sc-on {
+  opacity: 1;
+}
+
+.tl-sc-box .tl-sc-ripple {
+  fill: none;
+  stroke: var(--tl-sc-glow);
+  stroke-width: 2;
+  opacity: 0.8;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tl-sc-ripple 0.55s var(--tl-sc-spring) forwards;
+}
+
+/* A line or space being counted between two notes: a soft head in the accent, drawn in dashes so it reads as a place, not a note. */
+.tl-sc-box .tl-sc-ghost {
+  fill: var(--tl-sc-glow-soft);
+  stroke: var(--tl-sc-glow);
+  stroke-width: 1.3;
+  stroke-dasharray: 2.2 1.8;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tl-sc-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+/* A bracket printed under a bar where an answer box goes: a thin ink line with its number in the serif under it; it takes the accent while its bar's notes are lit, the line staying a line. */
+.tl-sc-box .tl-sc-bracket path {
+  fill: none;
+  stroke: var(--tl-sc-notes);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  transition: stroke 0.3s;
+}
+
+.tl-sc-box .tl-sc-bracket .tl-sc-bracket-no {
+  font: 600 16px var(--tl-sc-serif);
+  font-variant-numeric: lining-nums;
+  text-anchor: middle;
+  fill: var(--tl-sc-notes);
+  stroke: none;
+  transition: fill 0.3s;
+}
+
+.tl-sc-box .tl-sc-bracket.tl-sc-lit path {
+  fill: none;
+  stroke: var(--tl-sc-glow);
+  stroke-width: 1.8;
+}
+
+.tl-sc-box .tl-sc-bracket.tl-sc-lit .tl-sc-bracket-no {
+  fill: var(--tl-sc-glow);
+  stroke: none;
+}
+
+/* HTML marks laid over the sheet, so they move with the music. */
+.tl-sc-over {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  text-align: left;
+}
+
+/* Words over notes and the numbers of a count: written in the accent with a halo of the paper's light and no disc round them, so notes standing close keep their marks apart; each rises into place. */
+.tl-sc-label,
+.tl-sc-step {
+  position: absolute;
+  color: var(--tl-sc-glow);
+  text-shadow:
+    0 0 6px var(--tl-sc-light),
+    0 0 10px var(--tl-sc-light);
+  animation: tl-sc-rise 0.45s var(--tl-sc-spring) both;
+}
+
+/* A word over a note, centred on its point with `translate`, which the rising entrance (a transform) leaves alone. */
+.tl-sc-label {
+  translate: -50% -50%;
+  white-space: nowrap;
+  font: 700 19px/1 var(--tl-sc-serif);
+  font-variant-numeric: lining-nums;
+}
+
+/* The number of a line or space counted, just over its place. */
+.tl-sc-step {
+  margin: -10px 0 0 -11px;
+  width: 22px;
+  text-align: center;
+  font: 700 18px/1 var(--tl-sc-serif);
+}
+
+/* The playhead: a glowing line over the whole system, walking with the notes as they sound. */
+.tl-sc-playhead {
+  position: absolute;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 3px;
+  background: linear-gradient(
+    var(--tl-sc-glow),
+    color-mix(in srgb, var(--tl-sc-glow) 40%, transparent)
+  );
+  box-shadow:
+    0 0 14px 2px var(--tl-sc-glow-soft),
+    0 0 4px var(--tl-sc-glow);
+  opacity: 0;
+  transition:
+    left 0.12s linear,
+    top 0.2s,
+    opacity 0.2s;
+}
+
+.tl-sc-playhead.tl-sc-on {
+  opacity: 1;
+}
+
+.tl-sc-play {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: var(--tl-sc-light);
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--tl-sc-glow) 65%, var(--tl-sc-light)),
+    var(--tl-sc-glow)
+  );
+  box-shadow:
+    0 8px 18px -6px var(--tl-sc-glow),
+    0 0 0 4px color-mix(in srgb, var(--tl-sc-light) 70%, transparent);
+  transition: transform 0.1s;
+}
+
+.tl-sc-play:active {
+  transform: scale(0.94);
+}
+
+.tl-sc-play:focus {
+  outline: none;
+}
+
+.tl-sc-play:focus-visible {
+  outline: 3px solid var(--tl-sc-glow);
+  outline-offset: 3px;
+}
+
+.tl-sc-play svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.tl-sc-caption {
+  margin: 8px 0 0;
+  text-align: center;
+  font: italic 500 18px/1.2 var(--tl-sc-serif);
+  color: var(--tl-sc-caption);
+}
+
+@keyframes tl-sc-refocus {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tl-sc-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes tl-sc-rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes tl-sc-ripple {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-sc-sheet {
+    transition: none;
+  }
+  .tl-sc-sheet.tl-sc-refocus .tl-sc-box {
+    animation: none;
+  }
+}

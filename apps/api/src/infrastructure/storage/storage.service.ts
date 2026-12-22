@@ -3,6 +3,7 @@ import {
   GetObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -59,6 +60,31 @@ export class StorageService {
     await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }), {
       abortSignal: signal,
     });
+  }
+
+  /** Every key in the bucket, or only those under `prefix`, in code-point order. */
+  async listKeys(prefix?: string): Promise<string[]> {
+    const keys: string[] = [];
+    let continuationToken: string | undefined;
+    for (;;) {
+      const page = await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucket,
+          Prefix: prefix,
+          ContinuationToken: continuationToken,
+        }),
+      );
+      for (const item of page.Contents ?? []) {
+        if (item.Key !== undefined) {
+          keys.push(item.Key);
+        }
+      }
+      if (!page.IsTruncated || page.NextContinuationToken === undefined) {
+        break;
+      }
+      continuationToken = page.NextContinuationToken;
+    }
+    return keys.sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
   }
 
   /** The object's media type and metadata, or undefined when there is no object at the key. */

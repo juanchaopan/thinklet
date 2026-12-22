@@ -1,6 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { page } from 'vitest/browser';
+import '../app/shared/lesson/components/base/runtime/runtime';
 import { stubChildShelf } from './child-books';
 import { useFixedClock } from './clock';
 import { stubLibrary } from './library';
@@ -20,6 +21,12 @@ import { VIEWPORTS } from './viewports';
 // their way, so every test starts with the design's library, children and
 // 小米's books served (testing/library.ts, testing/child-books.ts); a test's
 // own stubs come later and win.
+//
+// The lesson component scripts register with the global LessonComponents
+// as soon as they run. A test file imports them as modules, and the bundler
+// may run a module shared by several test files before any other, so the
+// runtime component, whose script sets that global in the app too, is put
+// on the page here, before any test file is imported.
 //
 // Test files are not isolated: several run one after another on the same
 // browser page, in an order that depends on how many workers share them out.
@@ -79,14 +86,17 @@ async function appSettled(): Promise<void> {
 // hook that fails skips the ones after it. The teardown is therefore done
 // here, and every check comes after it.
 afterEach(async () => {
-  // A test may have faked the timers that Angular's change detection and the
-  // settle timeout run on.
+  // Restore real timers so Angular's change detection and the settle timeout
+  // run normally, while keeping `Date` fixed at `FIXED_NOW` through teardown
+  // so `onDestroy` hooks measuring elapsed wall time do not see a clock jump.
   vi.useRealTimers();
+  useFixedClock();
   let unhandled: string[];
   try {
     await appSettled();
   } finally {
     TestBed.resetTestingModule();
+    vi.useRealTimers();
     worker.resetHandlers();
     unhandled = takeUnhandledApiRequests();
   }

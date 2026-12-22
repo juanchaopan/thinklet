@@ -1,24 +1,34 @@
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { bookDetailSchema, type BookDetail } from '@thinklet/contracts';
 import { query } from '../../apps/api/test/support/database.ts';
+import { readSampleCover } from '../../apps/api/test/support/sample-covers.ts';
 import { sentFrom } from './children.ts';
 
 // The library, the book pages and the books of a family in the end-to-end
-// tests: the sample books the migrations write, the cards, filters and
-// dialogs as a parent finds them, books acquired and assigned straight
-// through the api where a test is not about doing it, and what the site no
-// longer lets a family do, written into the database.
+// tests: the books the migrations write, the cards, filters and dialogs as
+// a parent finds them, books acquired and assigned straight through the
+// api where a test is not about doing it, and what the site no longer lets
+// a family do, written into the database.
 
 /** How many books the library shows at a time (rules.md, 加载更多). */
 export const BATCH_SIZE = 12;
 
-/** How many of the sample books are in the library. */
-export const ACTIVE_BOOK_COUNT = 30;
+/**
+ * The book with lessons, 英皇乐理五级精讲, the newest in the library. The
+ * test environment uploads its fixed lesson fixtures (2 units, 5 items)
+ * without a cover image, so its card shows the default cover.
+ */
+export const LESSON_BOOK = { id: 'abrsm-theory-grade-5', title: '英皇乐理五级精讲' };
 
-/** The newest and the oldest active sample books, which open and end the library. */
-export const NEWEST_TITLE = '花园里的小儿歌';
+/** How many active sample books the library has, each with its sample cover. */
+export const SAMPLE_BOOK_COUNT = 30;
+
+/** How many books are in the library: the active sample books and the book with lessons. */
+export const ACTIVE_BOOK_COUNT = SAMPLE_BOOK_COUNT + 1;
+
+/** The newest and the oldest active books, which open and end the library. */
+export const NEWEST_TITLE = LESSON_BOOK.title;
 export const OLDEST_TITLE = '成语小故事';
 
 /** An active sample book of 一年级 · 数学. */
@@ -42,13 +52,12 @@ function bookApi(familyId: string, bookId: string): string {
 
 /**
  * The address of the sample book's cover as the site serves it, carrying
- * the SHA-256 of the cover in the repository's content/books/, as the cover
- * import records it.
+ * the SHA-256 of the sample cover the test environment uploads, as the
+ * cover import records it.
  */
 export async function coverAddress(bookId: string): Promise<string> {
-  const file = new URL(`../../content/books/${bookId}/cover.png`, import.meta.url);
   const hash = createHash('sha256')
-    .update(await readFile(file))
+    .update(await readSampleCover(bookId))
     .digest('hex');
   return `/api/books/${bookId}/cover?v=${hash}`;
 }
@@ -68,9 +77,14 @@ export function cardTitles(page: Page): Locator {
   return bookCards(page).getByRole('heading', { level: 3 });
 }
 
+/** The cover images the cards hold; a card with the default cover holds none. */
+export function coversOf(cards: Locator): Locator {
+  return cards.locator('app-book-cover img');
+}
+
 /** The cover images the page's cards show; a card with the default cover shows none. */
 export function cardCovers(page: Page): Locator {
-  return bookCards(page).locator('app-book-cover img');
+  return coversOf(bookCards(page));
 }
 
 /** The button of a library card that opens 谁能读, with the readers' avatars or the dashed plus. */
@@ -78,9 +92,21 @@ export function readersOnCard(card: Locator, title: string): Locator {
   return card.getByRole('button', { name: `管理谁能读《${title}》` });
 }
 
-/** The 谁能读 dialog of the book with this title. */
+/** The library's 谁能读 dialog of the book with this title. */
 export function readersDialog(page: Page, title: string): Locator {
   return page.getByRole('dialog', { name: `谁能读《${title}》` });
+}
+
+/** The book page's 让谁读 dialog of the book with this title. */
+export function addReadersDialog(page: Page, title: string): Locator {
+  return page.getByRole('dialog', { name: `让谁读《${title}》` });
+}
+
+/** One reading child's radio pill in the book page's 在读的孩子 radio group. */
+export function readerRadio(page: Page, nickname: string): Locator {
+  return page
+    .getByRole('radiogroup', { name: '在读的孩子' })
+    .getByRole('radio', { name: nickname });
 }
 
 /** The question asked before the book with this title leaves the family's books. */
@@ -88,7 +114,7 @@ export function removeDialog(page: Page, title: string): Locator {
   return page.getByRole('dialog', { name: `从我家的书里移除《${title}》？` });
 }
 
-/** The child's row in a 谁能读 dialog, which ticks or unticks the child. */
+/** The child's row in a 谁能读 or 让谁读 dialog, which ticks or unticks the child. */
 export function readerRow(dialog: Locator, nickname: string): Locator {
   return dialog.getByRole('checkbox', { name: nickname });
 }

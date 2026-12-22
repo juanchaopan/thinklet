@@ -1,0 +1,27 @@
+{
+  "name": "@thinklet/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "26.13.1"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "pnpm run component-index && tsc -p tsconfig.build.json",
+    "component-index": "node scripts/write-component-index.ts ../../apps/web/src/app/shared/lesson/components src/generated/component-index.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p scripts/tsconfig.json",
+    "test:unit": "vitest run"
+  },
+  "dependencies": {
+    "@thinklet/contracts": "workspace:*"
+  }
+}
