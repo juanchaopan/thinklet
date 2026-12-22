@@ -389,6 +389,28 @@ export const componentManifestSchema = z.strictObject({
 });
 export type ComponentManifest = z.infer<typeof componentManifestSchema>;
 
+/** A versioned component folder prefix under the components root, e.g. `v/a1b2c3d4e5f6/`. */
+const COMPONENT_VERSION_PREFIX_PATTERN = /^v\/[a-f0-9]{8,64}\/$/;
+
+/** One component entry inside the build-generated `manifests.json` index. */
+export const componentManifestEntrySchema = z.strictObject({
+  category: contentNameSchema,
+  ...componentManifestSchema.shape,
+});
+export type ComponentManifestEntry = z.infer<typeof componentManifestEntrySchema>;
+
+/**
+ * `components/manifests.json`: the build-generated index combining the
+ * versioned static folder prefix (`v/<hash>/`) with every published
+ * component's category and manifest so the registry loads metadata in one
+ * request.
+ */
+export const componentManifestsIndexSchema = z.strictObject({
+  version: z.string().regex(COMPONENT_VERSION_PREFIX_PATTERN),
+  components: z.record(contentNameSchema, componentManifestEntrySchema),
+});
+export type ComponentManifestsIndex = z.infer<typeof componentManifestsIndexSchema>;
+
 /** `components/catalog.json`: the components of each category; a component belongs to one category only. */
 export const componentCatalogSchema = z
   .record(contentNameSchema, z.array(contentNameSchema))

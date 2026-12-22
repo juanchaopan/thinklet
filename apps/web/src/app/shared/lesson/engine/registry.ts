@@ -1,8 +1,10 @@
 import {
   componentCatalogSchema,
   componentManifestSchema,
+  componentManifestsIndexSchema,
   isFolderPath,
   type ComponentManifest,
+  type ComponentManifestsIndex,
 } from '@thinklet/contracts';
 import { withNeeds } from '@thinklet/engine';
 
@@ -120,9 +122,34 @@ function parseManifest(name: string, raw: unknown): ComponentManifest {
   throw new Error(`组件 ${name} 的 component.json 不符合清单的格式`);
 }
 
+function outsideInIndex(raw: unknown): { name: string; paths: string[] } | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const components = (raw as { components?: unknown }).components;
+  if (typeof components !== 'object' || components === null) return null;
+  for (const [name, entry] of Object.entries(components)) {
+    const paths = outsidePaths(entry);
+    if (paths.length > 0) return { name, paths };
+  }
+  return null;
+}
+
+/** The build-generated manifests index; throws when it does not hold. */
+function parseManifestsIndex(raw: unknown): ComponentManifestsIndex {
+  const parsed = componentManifestsIndexSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  const outside = outsideInIndex(raw);
+  if (outside !== null) {
+    throw new Error(
+      `组件 ${outside.name} 的 manifests.json 清单写了文件夹以外的地址：${outside.paths.join('、')}。要用的文件都放进组件自己的文件夹；外面的库和字体做成组件，写在 needs 里`,
+    );
+  }
+  throw new Error('组件清单索引 manifests.json 不符合清单的格式');
+}
+
 /** A component registry; the page has one, `lessonComponents`. */
 export class ComponentRegistry implements LessonComponentRegistry {
   private readonly manifests = new Map<string, ReadManifest>();
+  private readonly indices = new Map<string, Promise<Map<string, ReadManifest> | null>>();
   private readonly catalogs = new Map<string, Promise<Map<string, string>>>();
   private readonly reading = new Map<string, Promise<ReadManifest>>();
   private readonly files = new Map<string, Promise<void>>();
@@ -156,6 +183,14 @@ export class ComponentRegistry implements LessonComponentRegistry {
 
   categoryOf(name: string): string | null {
     return this.manifests.get(name)?.category ?? null;
+  }
+
+  /**
+   * Starts fetching `manifests.json` under `base` so a subsequent `load`
+   * reuses the same in-flight or resolved index request.
+   */
+  async warmIndex(base: string = COMPONENTS_FOLDER): Promise<void> {
+    await this.index(new URL(base, document.baseURI).href);
   }
 
   /**
@@ -230,6 +265,49 @@ export class ComponentRegistry implements LessonComponentRegistry {
     return runtime;
   }
 
+  /**
+   * Fetches and validates `manifests.json` under `base`, returning all
+   * manifests with versioned folder URLs, or null on HTTP 404 so the caller
+   * falls back to `catalog.json` and per-component `component.json`.
+   */
+  private index(base: string): Promise<Map<string, ReadManifest> | null> {
+    return remember(this.indices, base, async () => {
+      const response = await fetch(new URL('manifests.json', base).href);
+      if (response.status === 404) return null;
+      if (!response.ok) {
+        throw new Error(`组件清单索引 manifests.json 没有加载出来（${response.status}）`);
+      }
+      const parsed = parseManifestsIndex((await response.json()) as unknown);
+      return new Map(
+        Object.entries(parsed.components).map(([name, entry]): [string, ReadManifest] => {
+          const { category, ...manifest } = entry;
+          const folder = new URL(`${parsed.version}${category}/${name}/`, base).href;
+          return [name, { ...manifest, category, folder }];
+        }),
+      );
+    });
+  }
+
+  /** Resolves `names` and all transitive `needs` from `manifests.json` into `this.manifests`. */
+  private requireFromIndex(
+    names: readonly string[],
+    indexed: ReadonlyMap<string, ReadManifest>,
+  ): void {
+    const seen = new Set<string>();
+    const queue = [...names];
+    while (queue.length > 0) {
+      const name = queue.shift();
+      if (name === undefined || seen.has(name)) continue;
+      seen.add(name);
+      const manifest = indexed.get(name);
+      if (manifest === undefined) {
+        throw new Error(`组件 ${name} 不在组件清单索引 manifests.json 里`);
+      }
+      this.manifests.set(name, manifest);
+      queue.push(...manifest.needs);
+    }
+  }
+
   /** Each component of the catalog under a base, with its category. */
   private catalog(base: string): Promise<Map<string, string>> {
     return remember(this.catalogs, base, async () => {
@@ -267,8 +345,17 @@ export class ComponentRegistry implements LessonComponentRegistry {
     });
   }
 
-  /** Reads the manifests of components and, wave by wave, of every component they need. */
+  /**
+   * Reads the manifests of components and every component they need, preferring
+   * the single-request `manifests.json` index and falling back to wave-by-wave
+   * `catalog.json` + `component.json` when `manifests.json` is absent (404).
+   */
   private async readWithNeeds(names: readonly string[], base: string): Promise<void> {
+    const indexed = await this.index(base);
+    if (indexed !== null) {
+      this.requireFromIndex(names, indexed);
+      return;
+    }
     const seen = new Set<string>();
     let wave = [...names];
     while (wave.length > 0) {
@@ -299,17 +386,37 @@ export class ComponentRegistry implements LessonComponentRegistry {
     });
   }
 
-  private script(url: string): Promise<void> {
+  private script(url: string, elements: Map<string, HTMLScriptElement>): Promise<void> {
     return remember(this.files, url, () => {
       const script = document.createElement('script');
       script.src = url;
       script.async = false;
+      elements.set(url, script);
       return attach(script, url);
     });
   }
 
+  /**
+   * Attaches all scripts at once with `async = false` so the browser downloads
+   * them in parallel and executes them strictly in dependency order.
+   */
   private async runInOrder(urls: readonly string[]): Promise<void> {
-    for (const url of urls) await this.script(url);
+    const fresh = urls.map((url) => !this.files.has(url));
+    const elements = new Map<string, HTMLScriptElement>();
+    const promises = urls.map((url) => this.script(url, elements));
+    const results = await Promise.allSettled(promises);
+    const failedAt = results.findIndex((result) => result.status === 'rejected');
+    if (failedAt === -1) return;
+    // Scripts after a failed dependency may have executed without it; drop
+    // freshly attached ones so a retry runs them again after the dependency.
+    for (let index = failedAt + 1; index < urls.length; index += 1) {
+      const url = urls[index];
+      if (!fresh[index] || this.files.get(url) !== promises[index]) continue;
+      this.files.delete(url);
+      elements.get(url)?.remove();
+    }
+    const failed = results[failedAt];
+    if (failed.status === 'rejected') throw failed.reason;
   }
 
   /** A loaded component registered itself, with the interfaces its manifest names. */

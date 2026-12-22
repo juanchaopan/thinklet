@@ -111,6 +111,12 @@ interface LessonComponentRegistry extends LessonRuntime {
   /** The category a loaded component stands in, or null. */
   categoryOf(name: string): string | null;
   /**
+   * Starts fetching the build-generated `manifests.json` index under `base`
+   * (the site's published components folder by default) so a subsequent `load`
+   * reuses the same request.
+   */
+  warmIndex(base?: string): Promise<void>;
+  /**
    * Loads components and every component they need, each after what it
    * needs and each file once, from the published components folder `base`
    * (the site's own by default); resolves with them in loading order.

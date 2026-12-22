@@ -5,7 +5,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WEB_SECURITY_HEADERS } from './security-headers.ts';
+import {
+  COMPONENT_IMMUTABLE_CACHE_CONTROL,
+  COMPONENT_REVALIDATE_CACHE_CONTROL,
+  WEB_SECURITY_HEADERS,
+} from './security-headers.ts';
 import { main, OUTSIDE_API_SOURCE, parseApiOrigin, vercelConfig } from './write-vercel-config.ts';
 
 /**
@@ -51,13 +55,27 @@ describe('vercelConfig', () => {
     ]);
   });
 
-  it('sends every web security header, and only those, outside /api', () => {
-    expect(config.headers.map((entry) => entry.source)).toEqual([OUTSIDE_API_SOURCE]);
-    const sent = config.headers.flatMap((entry) => entry.headers);
-    expect(sent).toHaveLength(Object.keys(WEB_SECURITY_HEADERS).length);
-    expect(Object.fromEntries(sent.map(({ key, value }) => [key, value]))).toEqual(
-      WEB_SECURITY_HEADERS,
-    );
+  it('sends every web security header outside /api and cache headers for lesson components', () => {
+    expect(config.headers.map((entry) => entry.source)).toEqual([
+      OUTSIDE_API_SOURCE,
+      '/lesson/components/v/:path*',
+      '/lesson/components/manifests.json',
+      '/lesson/components/catalog.json',
+    ]);
+    const [security, versioned, manifests, catalog] = config.headers;
+    expect(security?.headers).toHaveLength(Object.keys(WEB_SECURITY_HEADERS).length);
+    expect(
+      Object.fromEntries((security?.headers ?? []).map(({ key, value }) => [key, value])),
+    ).toEqual(WEB_SECURITY_HEADERS);
+    expect(versioned?.headers).toEqual([
+      { key: 'Cache-Control', value: COMPONENT_IMMUTABLE_CACHE_CONTROL },
+    ]);
+    expect(manifests?.headers).toEqual([
+      { key: 'Cache-Control', value: COMPONENT_REVALIDATE_CACHE_CONTROL },
+    ]);
+    expect(catalog?.headers).toEqual([
+      { key: 'Cache-Control', value: COMPONENT_REVALIDATE_CACHE_CONTROL },
+    ]);
   });
 });
 
