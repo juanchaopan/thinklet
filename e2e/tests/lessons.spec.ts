@@ -298,6 +298,9 @@ async function completeFillPracticeAndRedoViaContents(page: Page): Promise<void>
 // via on-screen keypad and physical keyboard, `part-card`, and redo (AC8,
 // AC10); and identical progress on the parent's book page (AC5).
 test.describe('music theory lessons', () => {
+  // Multi-actor journeys load audio, exercise multiple players, and run axe on every screen.
+  test.slow();
+
   test('parent finds, acquires, assigns 英皇乐理五级精讲, and previews items without creating any records', async ({
     openParentPage,
   }) => {
