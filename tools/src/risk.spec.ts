@@ -81,6 +81,28 @@ describe('parseRiskRules', () => {
   ])('puts %s at high risk in the repository rules', (file) => {
     expect(riskTier([file], issue, repositoryRules())).toBe('high');
   });
+
+  // Agent configs and instruction files are high risk at any depth, taking
+  // precedence over the low-risk **/*.md catch-all.
+  it.each([
+    '.claude/settings.json',
+    '.codex/config.toml',
+    '.codex/agents/reviewer.toml',
+    '.agents/rules/style.md',
+    '.agents/skills/check/SKILL.md',
+    'AGENTS.md',
+    'CLAUDE.md',
+    'GEMINI.md',
+    'apps/web/AGENTS.md',
+    'apps/api/src/CLAUDE.md',
+    'packages/engine/GEMINI.md',
+  ])('puts agent config or rule file %s at high risk in the repository rules', (file) => {
+    expect(riskTier([file], issue, repositoryRules())).toBe('high');
+  });
+
+  it('keeps ordinary nested Markdown files at low risk in the repository rules', () => {
+    expect(riskTier(['apps/web/README.md'], issue, repositoryRules())).toBe('low');
+  });
 });
 
 describe('matchesPattern', () => {
@@ -94,6 +116,8 @@ describe('matchesPattern', () => {
     ['tsconfig.node.json', '**/tsconfig*.json'],
     ['apps/web/tsconfig.app.json', '**/tsconfig*.json'],
     ['eslint.config.mjs', 'eslint.config.*'],
+    ['AGENTS.md', '**/AGENTS.md'],
+    ['apps/web/AGENTS.md', '**/AGENTS.md'],
   ])('matches %s with %s', (file, pattern) => {
     expect(matchesPattern(file, pattern)).toBe(true);
   });
@@ -103,6 +127,7 @@ describe('matchesPattern', () => {
     ['apps/web/src/main.ts', '**/*.md'],
     ['apps/api/src/modules/a.ts', 'apps/api/src/infrastructure/**'],
     ['docs/a.md', '.docs/**'],
+    ['apps/web/README.md', '**/AGENTS.md'],
   ])('does not match %s with %s', (file, pattern) => {
     expect(matchesPattern(file, pattern)).toBe(false);
   });
