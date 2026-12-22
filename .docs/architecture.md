@@ -516,8 +516,12 @@ GitHub 上的公开仓库在标准机器上跑 CI 不限分钟数。如果仓库
 lefthook.yml
 .claude/**
 .codex/**
-.agents/**
+**/.agents/**
+**/.agent/**
+**/_agents/**
+**/_agent/**
 **/AGENTS.md
+**/AGENTS.override.md
 **/CLAUDE.md
 **/GEMINI.md
 REVIEW.md
