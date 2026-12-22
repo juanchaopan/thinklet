@@ -169,6 +169,68 @@ describe('a lecture', () => {
     expect(checks.map((call) => call.extra)).toEqual([false, false, true]);
   });
 
+  it('keeps the answer control interactive and wired to check, clear and demo when redrawn during a turn', async () => {
+    const bench = new TestBench();
+    bench.registry.register('test-answer', {
+      ...bench.registry.get('test-answer'),
+      fluid: false,
+    });
+    const baseStage = testLectureWorkflow.layouts['stage'];
+    const workflow = {
+      ...testLectureWorkflow,
+      layouts: {
+        stage: {
+          ...baseStage,
+          place: { ...baseStage.place, side: null, answer: 'answer' },
+          regions: {
+            ...baseStage.regions,
+            side: { regions: ['answer'], flow: 'column' as const, fit: 'contain' as const },
+          },
+          variants: [
+            {
+              columns: ['auto', 'minmax(0, 1fr)', 'minmax(0, 1fr)'],
+              rows: ['auto', 'minmax(0, 1fr)', 'auto'],
+              areas: ['tabs title close', 'prev main side', 'foot foot next'],
+            },
+          ],
+        },
+      },
+    };
+    const lecture = openLecture({ workflow }, bench);
+    bench.instant = true;
+    await toTheQuestion(lecture);
+
+    const beforeRedraw = lecture.control('test-answer');
+    const stage = beforeRedraw.element.closest<HTMLElement>('.lx-stage');
+    if (!stage) throw new Error('No stage found');
+    const countBeforeResize = bench.count('test-answer');
+    stage.style.width = '500px';
+
+    await vi.waitFor(() => {
+      expect(bench.count('test-answer')).toBeGreaterThan(countBeforeResize);
+    });
+
+    const redrawn = lecture.control('test-answer');
+    expect(redrawn).not.toBe(beforeRedraw);
+    expect(inert(lecture, 'test-answer')).toBe(false);
+
+    // First wrong answer triggers check and clear on the redrawn instance.
+    lecture.press('test-answer', 'answer.given', { value: '1' });
+    await vi.waitFor(() => {
+      expect(redrawn.values('answer.clear')).toHaveLength(1);
+    });
+    // Second wrong answer triggers check, clear, demo and final check on the redrawn instance.
+    lecture.press('test-answer', 'answer.given', { value: '2' });
+    await vi.waitFor(() => {
+      expect(forwardOf(lecture).ready).toBe(true);
+    });
+
+    const checks = redrawn.calls.filter((call) => call.command === 'answer.check');
+    expect(checks.map((call) => call.extra)).toEqual([false, false, true]);
+    expect(redrawn.values('answer.demo')).toEqual([{ item: null, value: '3' }]);
+    expect(beforeRedraw.calls.filter((call) => call.command === 'answer.check')).toEqual([]);
+  });
+
   it('brings in the replay after the last scene and tells the page once that it was watched, and nothing else (AC7)', async () => {
     const lecture = openLecture();
     lecture.bench.instant = true;

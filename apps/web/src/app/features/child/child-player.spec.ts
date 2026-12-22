@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { screen, within } from '@testing-library/angular';
+import { http, HttpResponse } from 'msw';
 import type { MockInstance } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { expectNoAxeViolations } from '../../../testing/accessibility';
@@ -16,14 +17,17 @@ import {
   PRACTICE_ITEM_2,
   resetFeedbackSoundMute,
   stubLessonBackend,
+  stubSecondBookPractice,
   waitForImages,
 } from '../../../testing/lesson-player';
 import { ABRSM_BOOK_ID, stubLibrary } from '../../../testing/library';
+import { worker } from '../../../testing/network';
 import { moveMouseOffPage } from '../../../testing/pointer';
-import { ERROR_NUMBER, stubError, stubVisitor } from '../../../testing/sample-data';
+import { ERROR_NUMBER, errorBody, stubError, stubVisitor } from '../../../testing/sample-data';
 import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 
 const BOOK_ID = ABRSM_BOOK_ID;
+const SECOND_BOOK_ID = 'carrot-counting';
 const LOAD_TIMEOUT = { timeout: 10_000 };
 
 /** Opens the child player route as 小米 with no parent signed in. */
@@ -241,6 +245,27 @@ describe('ChildPlayer', () => {
       const hiddenCard = document.querySelector<HTMLElement>('.st-pc');
       expect(hiddenCard?.hidden).toBe(true);
     });
+
+    it('reloads and submits to the new book when navigating to another book with the same item name', async () => {
+      const second = stubSecondBookPractice(SECOND_BOOK_ID, 'child');
+
+      const { router } = await openChildPlayer(PRACTICE_ITEM_1);
+      await clickStart();
+      expect(await screen.findByRole('radio', { name: '6/8' }, LOAD_TIMEOUT)).toBeTruthy();
+
+      await router.navigate(['/child/books', SECOND_BOOK_ID, 'items', PRACTICE_ITEM_1]);
+
+      expect(await screen.findByRole('radio', { name: '9/8' }, LOAD_TIMEOUT)).toBeTruthy();
+      expect(document.title).toBe('练习 1-1 · 第二册拍号 - 好奇星球');
+
+      await userEvent.click(optionRadio('9/8'));
+      await userEvent.click(screen.getByRole('button', { name: '提交' }));
+
+      await vi.waitFor(() => {
+        expect(second.submissions).toEqual(['(a)']);
+      });
+      expect(backend.submissions).toEqual([]);
+    });
   });
 
   describe('offline queue and recovery', () => {
@@ -276,6 +301,29 @@ describe('ChildPlayer', () => {
         expect(within(cardDialog).getByRole('button', { name: '(b)，做对了' })).toBeTruthy();
         expect(within(cardDialog).getByRole('button', { name: '(c)，做对了' })).toBeTruthy();
       });
+    });
+
+    it('shows the missing-item dialog instead of deadlocking when submission returns item_not_found', async () => {
+      const { router } = await openChildPlayer(PRACTICE_ITEM_1);
+      await clickStart();
+      await screen.findByRole('button', { name: '提交' }, LOAD_TIMEOUT);
+
+      worker.use(
+        http.post(
+          `/api/child/books/${BOOK_ID}/items/${PRACTICE_ITEM_1}/parts/:tag/submission`,
+          () => HttpResponse.json(errorBody('item_not_found'), { status: 404 }),
+        ),
+      );
+
+      await userEvent.click(optionRadio('6/8'));
+      await userEvent.click(screen.getByRole('button', { name: '提交' }));
+
+      await confirmDialogAndExpectUrl(
+        '找不到这道题',
+        '返回目录',
+        router,
+        `/child/books/${BOOK_ID}`,
+      );
     });
   });
 

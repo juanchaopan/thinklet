@@ -3,6 +3,7 @@ import { deferred } from '../../../testing/lesson-player';
 import { ApiError } from '../../core/api';
 import {
   PracticeSubmissionQueue,
+  type InvalidSubmissionCode,
   type QueuedPracticeSubmission,
 } from './practice-submission-queue';
 
@@ -20,13 +21,15 @@ function createHarness(
   const scored: string[] = [];
   const offlineChanges: boolean[] = [];
   const onBookGone = vi.fn();
+  const invalid: Array<{ part: string; code: InvalidSubmissionCode }> = [];
   const queue = new PracticeSubmissionQueue({
     send,
     onScored: (item) => scored.push(item.part),
     onOfflineChange: (offline) => offlineChanges.push(offline),
     onBookGone,
+    onItemInvalid: (item, code) => invalid.push({ part: item.part, code }),
   });
-  return { queue, scored, offlineChanges, onBookGone };
+  return { queue, scored, offlineChanges, onBookGone, invalid };
 }
 
 describe('PracticeSubmissionQueue', () => {
@@ -98,11 +101,12 @@ describe('PracticeSubmissionQueue', () => {
     queue.destroy();
   });
 
-  it('drops invalid entries without stalling and ignores stale responses after reset', async () => {
-    const first = deferred<PracticeSubmissionResponse>();
-    const { queue, scored } = createHarness((item) => {
-      if (item.part === '(a)') {
-        return first.promise;
+  it('notifies onItemInvalid and clears remaining submissions on item_not_found and invalid_request', async () => {
+    const sent: string[] = [];
+    const { queue, scored, invalid } = createHarness((item) => {
+      sent.push(item.part);
+      if (item.part === '(missing)') {
+        return Promise.reject(new ApiError(404, 'item_not_found'));
       }
       if (item.part === '(bad)') {
         return Promise.reject(new ApiError(400, 'invalid_request'));
@@ -110,17 +114,52 @@ describe('PracticeSubmissionQueue', () => {
       return Promise.resolve(okResponse());
     });
 
-    queue.enqueue(entry('(a)'));
-    queue.reset();
-    first.resolve(okResponse());
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    queue.enqueue(entry('(missing)'));
+    queue.enqueue(entry('(after-missing)'));
+    await vi.waitFor(() => {
+      expect(invalid).toEqual([{ part: '(missing)', code: 'item_not_found' }]);
+    });
+    expect(queue.pendingCount).toBe(0);
+    expect(sent).toEqual(['(missing)']);
     expect(scored).toEqual([]);
 
     queue.enqueue(entry('(bad)'));
-    queue.enqueue(entry('(c)'));
+    queue.enqueue(entry('(after-bad)'));
     await vi.waitFor(() => {
-      expect(scored).toEqual(['(c)']);
+      expect(invalid).toEqual([
+        { part: '(missing)', code: 'item_not_found' },
+        { part: '(bad)', code: 'invalid_request' },
+      ]);
     });
+    expect(queue.pendingCount).toBe(0);
+    expect(sent).toEqual(['(missing)', '(bad)']);
+    expect(scored).toEqual([]);
+    queue.destroy();
+  });
+
+  it('unblocks new submissions immediately after reset() while an old request is still hung', async () => {
+    const hung = deferred<PracticeSubmissionResponse>();
+    const { queue, scored } = createHarness((item) => {
+      if (item.part === '(hung)') {
+        return hung.promise;
+      }
+      return Promise.resolve(okResponse());
+    });
+
+    queue.enqueue(entry('(hung)'));
+    queue.reset();
+
+    // A new submission must flush immediately without waiting for the hung request from the old epoch.
+    queue.enqueue(entry('(fresh)'));
+    await vi.waitFor(() => {
+      expect(scored).toEqual(['(fresh)']);
+    });
+
+    // When the hung request eventually resolves, it must be ignored.
+    hung.resolve(okResponse());
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(scored).toEqual(['(fresh)']);
+    expect(queue.pendingCount).toBe(0);
     queue.destroy();
   });
 });

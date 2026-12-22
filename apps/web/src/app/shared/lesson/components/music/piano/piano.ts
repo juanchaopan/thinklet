@@ -79,9 +79,11 @@
 
     preload(progress: LessonProgress = () => undefined): Promise<void> {
       if (this.preloading !== null) {
-        void this.preloading.then(() => {
-          progress(1, '');
-        });
+        void this.preloading
+          .then(() => {
+            progress(1, '');
+          })
+          .catch(() => undefined);
         return this.preloading;
       }
       const audio = Sound.context();

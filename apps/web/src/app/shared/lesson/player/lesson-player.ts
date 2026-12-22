@@ -25,6 +25,7 @@ import {
   type LectureProcess,
   type LessonRole,
   type PartOutcome,
+  type PreparationTask,
   type ProcessEvent,
 } from '../engine';
 import {
@@ -47,6 +48,14 @@ export interface SubmittedPart {
   readonly answers: Record<string, unknown>;
 }
 
+/** Identifies the scoped item opening request passed between loading and mounting. */
+interface OpenTarget {
+  readonly scope: string;
+  readonly name: string;
+  readonly part: string | undefined;
+  readonly role: LessonRole;
+}
+
 /** Scales progress updates into the sub-range `[from, to]`. */
 function shareProgress(progress: LessonProgress, from: number, to: number): LessonProgress {
   return (fraction, text) => {
@@ -54,9 +63,9 @@ function shareProgress(progress: LessonProgress, from: number, to: number): Less
   };
 }
 
-/** Cache key combining an item's name and content hash so stale versions re-prepare cleanly. */
-function resourceKey(name: string, version: string): string {
-  return `${name}\0${version}`;
+/** Cache key combining scope, item name and content hash so cross-book items and new versions prepare cleanly. */
+function resourceKey(scope: string, name: string, version: string): string {
+  return `${scope}\0${name}\0${version}`;
 }
 
 /**
@@ -105,6 +114,8 @@ function resourceKey(name: string, version: string): string {
 export class LessonPlayer {
   /** Who is viewing the stage (`child` or `parent`). Named `viewer` to avoid the HTML ARIA `role` attribute. */
   readonly viewer = input.required<LessonRole>();
+  /** Scope identifying the active book so switching books reloads even matching item names. */
+  readonly scope = input.required<string>();
   /** Name of the item to show. */
   readonly itemName = input.required<string>();
   /** Optional part tag to start a practice at, skipping its opening part card. */
@@ -141,11 +152,13 @@ export class LessonPlayer {
   private readonly stageRef = viewChild.required<ElementRef<HTMLDivElement>>('stage');
   private readonly loadingHostRef = viewChild.required<ElementRef<HTMLDivElement>>('loadingHost');
 
-  private readonly loadedItems = new Map<string, LoadedLessonItem>();
+  /** Short-lived handoff between `prepareActive` and `prepareResource`, cleared in `finally`. */
+  private readonly handoff = new Map<string, LoadedLessonItem>();
   private readonly resourcePreparations: ItemPreparations;
   private loading: LoadingScreen | null = null;
   private process: LectureProcess | PracticeProcess | null = null;
   private unsubscribe: (() => void) | null = null;
+  private activeScope: string | null = null;
   private activeItemName: string | null = null;
   private started = false;
   private generation = 0;
@@ -157,11 +170,14 @@ export class LessonPlayer {
     );
 
     effect(() => {
-      const name = this.itemName();
-      const part = this.part();
-      const role = this.viewer();
+      const target: OpenTarget = {
+        scope: this.scope(),
+        name: this.itemName(),
+        part: this.part(),
+        role: this.viewer(),
+      };
       untracked(() => {
-        void this.openItem(name, part, role);
+        void this.openItem(target);
       });
     });
 
@@ -187,6 +203,7 @@ export class LessonPlayer {
       this.destroyed = true;
       this.generation += 1;
       this.resourcePreparations.cancel();
+      this.handoff.clear();
       this.teardownProcess();
       this.loading?.destroy();
       this.loading = null;
@@ -196,7 +213,11 @@ export class LessonPlayer {
 
   /** Delivers a backend scoring outcome to the active practice process. */
   scored(itemName: string, part: string, outcome: PartOutcome): void {
-    if (this.activeItemName !== itemName || !(this.process instanceof PracticeProcess)) {
+    if (
+      this.activeScope !== this.scope() ||
+      this.activeItemName !== itemName ||
+      !(this.process instanceof PracticeProcess)
+    ) {
       return;
     }
     this.process.scored(part, outcome);
@@ -207,50 +228,71 @@ export class LessonPlayer {
     return this.loading;
   }
 
-  private async openItem(name: string, part: string | undefined, role: LessonRole): Promise<void> {
+  private async openItem(target: OpenTarget): Promise<void> {
     const run = ++this.generation;
+    this.resourcePreparations.cancel();
     const screen = this.ensureLoadingScreen();
+    const result: { loaded: LoadedLessonItem | null } = { loaded: null };
+    const task: PreparationTask = async (progress) => {
+      result.loaded = await this.prepareActive(run, target.scope, target.name, progress);
+    };
     if (!this.started) {
-      await screen.open([(progress) => this.prepareActive(name, progress)], () => {
-        if (this.destroyed || run !== this.generation) {
+      await screen.open([task], () => {
+        if (this.destroyed || run !== this.generation || result.loaded === null) {
           return;
         }
         this.started = true;
         requestFullscreenSafely(this.document.documentElement);
-        this.mount(run, name, part, role);
+        this.mount(run, result.loaded, target);
       });
       return;
     }
-    await screen.cover((progress) => this.prepareActive(name, progress));
-    if (!this.destroyed && run === this.generation) {
-      this.mount(run, name, part, role);
+    await screen.cover(task);
+    if (!this.destroyed && run === this.generation && result.loaded !== null) {
+      this.mount(run, result.loaded, target);
     }
   }
 
   /** Fetches the active item and prepares its components and recordings under the loading screen. */
-  private async prepareActive(name: string, progress: LessonProgress): Promise<void> {
+  private async prepareActive(
+    run: number,
+    scope: string,
+    name: string,
+    progress: LessonProgress,
+  ): Promise<LoadedLessonItem | null> {
     progress(0.05, '读取题目');
     const loaded = await this.loadItem()(name, { ahead: false });
     if (loaded === null) {
       // The hosting page took over with a fatal error and is unmounting the player.
-      return new Promise<void>(() => undefined);
+      return new Promise<LoadedLessonItem | null>(() => undefined);
     }
-    const key = resourceKey(loaded.name, loaded.v);
-    this.loadedItems.set(key, loaded);
-    await this.resourcePreparations.prepare(key, shareProgress(progress, 0.05, 1));
+    if (this.destroyed || run !== this.generation) {
+      return null;
+    }
+    const key = resourceKey(scope, loaded.name, loaded.v);
+    this.handoff.set(key, loaded);
+    try {
+      await this.resourcePreparations.prepare(key, shareProgress(progress, 0.05, 1));
+    } finally {
+      if (this.handoff.get(key) === loaded) {
+        this.handoff.delete(key);
+      }
+    }
+    return loaded;
   }
 
-  /** Loads and preloads an item's components and process resources (recordings) once per version. */
+  /** Loads and preloads an item's components and process resources (recordings) once per scoped version. */
   private async prepareResource(key: string, progress: LessonProgress): Promise<void> {
-    const sep = key.indexOf('\0');
-    const name = sep >= 0 ? key.slice(0, sep) : key;
-    let loaded = this.loadedItems.get(key) ?? null;
+    const [keyScope = '', name = ''] = key.split('\0');
+    let loaded = this.handoff.get(key) ?? null;
     if (loaded === null) {
+      if (keyScope !== this.scope()) {
+        return;
+      }
       loaded = await this.loadItem()(name, { ahead: true });
       if (loaded === null) {
         return;
       }
-      this.loadedItems.set(key, loaded);
     }
     progress(0.1, '加载组件');
     const names = itemComponents(loaded.payload.workflow, loaded.payload.item);
@@ -267,19 +309,15 @@ export class LessonPlayer {
   }
 
   /** Instantiates and starts the prepared item on stage, then schedules quiet preloading of the next item. */
-  private mount(run: number, name: string, part: string | undefined, role: LessonRole): void {
+  private mount(run: number, loaded: LoadedLessonItem, target: OpenTarget): void {
     if (this.destroyed || run !== this.generation) {
-      return;
-    }
-    const loaded = this.latestLoaded(name);
-    if (loaded === null) {
       return;
     }
     this.teardownProcess();
     this.stageProblem.set(null);
     const stage = this.stageRef().nativeElement;
     stage.replaceChildren();
-    const process = this.makeProcess(loaded, role, part);
+    const process = this.makeProcess(loaded, target.role, target.part);
     if (process.problems.length > 0) {
       const message = `题目文件对不上流程：${process.problems.join('；')}`;
       this.stageProblem.set(message);
@@ -288,6 +326,7 @@ export class LessonPlayer {
       return;
     }
     this.process = process;
+    this.activeScope = target.scope;
     this.activeItemName = loaded.name;
     this.unsubscribe = process.on((event) => {
       this.handleProcessEvent(loaded.name, event);
@@ -298,17 +337,7 @@ export class LessonPlayer {
     process.start(stage);
     this.opened.emit(loaded);
     const next = loaded.located.nextItem;
-    this.resourcePreparations.ahead(next ? resourceKey(next.name, next.v) : null);
-  }
-
-  private latestLoaded(name: string): LoadedLessonItem | null {
-    let found: LoadedLessonItem | null = null;
-    for (const loaded of this.loadedItems.values()) {
-      if (loaded.name === name) {
-        found = loaded;
-      }
-    }
-    return found;
+    this.resourcePreparations.ahead(next ? resourceKey(target.scope, next.name, next.v) : null);
   }
 
   private makeProcess(
@@ -360,6 +389,7 @@ export class LessonPlayer {
     this.unsubscribe = null;
     this.process?.destroy();
     this.process = null;
+    this.activeScope = null;
     this.activeItemName = null;
   }
 }

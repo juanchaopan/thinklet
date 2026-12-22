@@ -15,6 +15,7 @@ import { Router } from '@angular/router';
 import type { BookContentsResponse } from '@thinklet/contracts';
 import { CHILD_HOME_PATH, ChildSession } from '../../core/child-session';
 import { asApiError, isSignedOut } from '../../core/failures';
+import { FreshReads } from '../../core/fresh-reads';
 import { PublicLayout } from '../../core/layout/public-layout';
 import { pageTitle } from '../../core/page-title';
 import {
@@ -53,6 +54,7 @@ import { StudySessionTimer } from './study-session-timer';
       @if (!gone() && !itemMissing()) {
         <app-lesson-player
           viewer="child"
+          [scope]="bookId()"
           [itemName]="name()"
           [part]="part()"
           [loadItem]="loader.loadItem"
@@ -111,6 +113,7 @@ export class ChildPlayer {
   private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly player = viewChild(LessonPlayer);
+  private readonly contentsReads = new FreshReads();
 
   private readonly contents = signal<BookContentsResponse | null>(null);
   protected readonly offline = signal(false);
@@ -140,14 +143,23 @@ export class ChildPlayer {
     this.queue = new PracticeSubmissionQueue({
       send: (entry) => this.books.submitPart(entry.bookId, entry.item, entry.part, entry.answers),
       onScored: (entry, outcome) => {
+        if (entry.bookId !== this.bookId()) {
+          return;
+        }
         this.player()?.scored(entry.item, entry.part, outcome);
-        void this.refreshContents();
+        void this.refreshContents(entry.bookId);
       },
       onOfflineChange: (offline) => {
         this.offline.set(offline);
       },
       onBookGone: () => {
         this.showGone();
+      },
+      onItemInvalid: (entry) => {
+        if (entry.bookId !== this.bookId() || entry.item !== this.name()) {
+          return;
+        }
+        this.showItemMissing();
       },
     });
 
@@ -181,7 +193,6 @@ export class ChildPlayer {
   }
 
   protected onOpened(loaded: LoadedLessonItem): void {
-    this.title.setTitle(pageTitle(lessonPageTitle(loaded.located)));
     if (this.activeItem !== loaded.name) {
       this.queue.reset();
     }
@@ -235,18 +246,23 @@ export class ChildPlayer {
   }
 
   private async fetchContents(bookId: string): Promise<BookContentsResponse> {
+    const fresh = this.contentsReads.start();
     const fetched = await this.books.contents(bookId);
-    if (bookId === this.bookId()) {
+    if (fresh() && bookId === this.bookId()) {
       this.contents.set(fetched);
     }
     return fetched;
   }
 
-  private async refreshContents(): Promise<void> {
+  private async refreshContents(bookId: string = this.bookId()): Promise<void> {
     try {
-      await this.fetchContents(this.bookId());
+      await this.fetchContents(bookId);
     } catch (error) {
-      if (!isSignedOut(error) && asApiError(error).code === 'book_not_found') {
+      if (
+        bookId === this.bookId() &&
+        !isSignedOut(error) &&
+        asApiError(error).code === 'book_not_found'
+      ) {
         this.showGone();
       }
     }
@@ -256,10 +272,14 @@ export class ChildPlayer {
     try {
       await this.books.markWatched(bookId, itemName);
       if (bookId === this.bookId()) {
-        await this.refreshContents();
+        await this.refreshContents(bookId);
       }
     } catch (error) {
-      if (!isSignedOut(error) && asApiError(error).code === 'book_not_found') {
+      if (
+        bookId === this.bookId() &&
+        !isSignedOut(error) &&
+        asApiError(error).code === 'book_not_found'
+      ) {
         this.showGone();
       }
     }
@@ -270,8 +290,7 @@ export class ChildPlayer {
       return null;
     }
     if (isItemNotFoundError(error)) {
-      this.timer.stop();
-      this.itemMissing.set(true);
+      this.showItemMissing();
       return null;
     }
     if (asApiError(error).code === 'book_not_found') {
@@ -279,6 +298,13 @@ export class ChildPlayer {
       return null;
     }
     throw error;
+  }
+
+  private showItemMissing(): void {
+    this.timer.stop();
+    this.queue.reset();
+    this.gone.set(false);
+    this.itemMissing.set(true);
   }
 
   private showGone(): void {
@@ -289,6 +315,7 @@ export class ChildPlayer {
   }
 
   private resetForBook(): void {
+    this.contentsReads.wrote();
     this.timer.stop();
     this.queue.reset();
     this.loader.clear();

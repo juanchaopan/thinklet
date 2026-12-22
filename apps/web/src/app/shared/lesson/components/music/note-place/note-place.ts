@@ -563,8 +563,9 @@
       return this.answers.includes(id) ? id : null;
     }
 
+    /** Single-column staves emit null; multi-column staves emit each column's id so every point matches. */
     private itemOf(id: string): string | null {
-      return id === this.answers.at(0) ? null : id;
+      return this.answers.length === 1 ? null : id;
     }
 
     /** The columns a list names that the stave has, given notes included. */

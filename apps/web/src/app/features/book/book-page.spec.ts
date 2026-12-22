@@ -440,13 +440,22 @@ describe('BookPage', () => {
       });
     });
 
-    it('shows a toast when switching child fails with a server error', async () => {
+    it('rolls back the selected child on server error and retries cleanly when clicked again', async () => {
       await renderBook(ABRSM_BOOK_ID);
       failNext('get', bookPath(ABRSM_BOOK_ID, '/contents'), 500);
 
       await userEvent.click(readerRadio('豆豆'));
 
       await expectToast('出了点问题，请稍后再试');
+      expect(readerRadio('小米').getAttribute('aria-checked')).toBe('true');
+      expect(readerRadio('豆豆').getAttribute('aria-checked')).toBe('false');
+
+      // Clicking 豆豆 again retries and succeeds.
+      await userEvent.click(readerRadio('豆豆'));
+      await settled();
+
+      expect(readerRadio('豆豆').getAttribute('aria-checked')).toBe('true');
+      expect(unitLinks('第 1 单元 · 基础节拍')[1].textContent).toContain('2/3');
     });
 
     it('re-reads the book when the chosen child was withdrawn meanwhile', async () => {
@@ -571,6 +580,17 @@ describe('BookPage', () => {
 
       expect(readerRadio('小米').getAttribute('aria-checked')).toBe('true');
       expect(screen.getByRole('button', { name: '不让小米读这本书' })).toBeTruthy();
+    });
+
+    it('commits the saved reader change and closes the dialog even when follow-up contents refresh fails', async () => {
+      await renderBook(ABRSM_BOOK_ID);
+      failNext('get', bookPath(ABRSM_BOOK_ID, '/contents'), 500);
+
+      await addChildReader(ABRSM, '阿乐');
+      await dialogGone(`让谁读《${ABRSM}》`);
+
+      expect(readerRadio('阿乐')).toBeTruthy();
+      await expectToast('出了点问题，请稍后再试');
     });
 
     it('says 这个孩子已经被删除了 for a child deleted meanwhile, and reads the book again', async () => {

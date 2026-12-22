@@ -64,6 +64,7 @@ function partsOf(loading: LoadingScreen) {
     bar: () => part('.pl-bar'),
     fill: () => part('.pl-fill'),
     button: () => loading.element.querySelector<HTMLButtonElement>('.pl-start'),
+    buttons: () => [...loading.element.querySelectorAll<HTMLButtonElement>('.pl-start')],
     press: async () => {
       await userEvent.click(part('.pl-start'));
     },
@@ -144,6 +145,38 @@ describe('the loading screen of the first item', () => {
     await opened;
     expect(start).toHaveBeenCalledOnce();
   });
+
+  it('cancels a superseded open() without duplicating 开始 buttons or letting stale failures show', async () => {
+    const report = vi.fn<(error: unknown) => void>();
+    const loading = loadingScreen(report);
+    const parts = partsOf(loading);
+    const stale = heldTask();
+    const fresh = heldTask();
+    const staleStart = vi.fn<() => void>();
+    const freshStart = vi.fn<() => void>();
+
+    const firstOpen = loading.open([stale.task], staleStart);
+    const secondOpen = loading.open([fresh.task], freshStart);
+    await firstOpen;
+
+    // Stale progress and failure must not mutate the screen or invoke report.
+    stale.report(0.9, '旧任务');
+    expect(parts.note()).toBe('');
+    stale.done.reject(new Error('stale failure'));
+    await settle();
+    expect(report).not.toHaveBeenCalled();
+    expect(parts.title()).toBe('正在准备这道题');
+
+    fresh.done.resolve();
+    await vi.waitFor(() => {
+      expect(parts.buttons()).toHaveLength(1);
+    });
+    expect(parts.button()?.textContent).toBe('开始');
+    await parts.press();
+    await secondOpen;
+    expect(staleStart).not.toHaveBeenCalled();
+    expect(freshStart).toHaveBeenCalledOnce();
+  });
 });
 
 describe('the loading screen of a later item', () => {
@@ -197,6 +230,47 @@ describe('the loading screen of a later item', () => {
 
     expect(loading.shown).toBe(false);
     expect(tries).toBe(2);
+  });
+
+  it('cancels a superseded cover() timer and ignores stale failures after a newer item succeeds', async () => {
+    const report = vi.fn<(error: unknown) => void>();
+    const loading = loadingScreen(report);
+    const slow = heldTask();
+    const fast = heldTask();
+
+    const first = loading.cover(slow.task);
+    vi.advanceTimersByTime(COVER_AFTER_MS - 50);
+
+    const second = loading.cover(fast.task);
+    await first;
+    fast.done.resolve();
+    await second;
+
+    // Advancing past the superseded timer and rejecting the stale task must leave the stage uncovered.
+    vi.advanceTimersByTime(COVER_AFTER_MS);
+    slow.done.reject(new Error('stale cover failed'));
+    await settle();
+
+    expect(loading.shown).toBe(false);
+    expect(report).not.toHaveBeenCalled();
+    expect(partsOf(loading).button()).toBeNull();
+  });
+
+  it('clears the pending cover timer and ignores rejections after destroy()', async () => {
+    const report = vi.fn<(error: unknown) => void>();
+    const loading = loadingScreen(report);
+    const slow = heldTask();
+
+    const covered = loading.cover(slow.task);
+    loading.destroy();
+    await covered;
+
+    vi.advanceTimersByTime(COVER_AFTER_MS + 100);
+    slow.done.reject(new Error('late rejection'));
+    await settle();
+
+    expect(loading.shown).toBe(false);
+    expect(report).not.toHaveBeenCalled();
   });
 });
 

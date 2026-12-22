@@ -9,6 +9,7 @@ function setVisibility(state: DocumentVisibilityState): void {
 
 function createTimerHarness(
   openSession: (bookId: string, item: string) => Promise<{ id: string }>,
+  onPeriodic?: (id: string, seconds: number) => Promise<void>,
 ) {
   let clock = 0;
   const periodic: Array<{ id: string; seconds: number }> = [];
@@ -17,6 +18,9 @@ function createTimerHarness(
     openSession,
     updatePeriodic: async (id, seconds) => {
       periodic.push({ id, seconds });
+      if (onPeriodic) {
+        return onPeriodic(id, seconds);
+      }
       return Promise.resolve();
     },
     sendKeepalive: async (id, seconds) => {
@@ -77,6 +81,27 @@ describe('StudySessionTimer', () => {
       { id: 'session-1', seconds: 100 },
     ]);
 
+    timer.destroy();
+  });
+
+  it('retries the duration on the next keepalive flush when a periodic heartbeat fails', async () => {
+    vi.useFakeTimers();
+    const openSession = vi.fn().mockResolvedValue({ id: 'session-retry' });
+    const { timer, periodic, keepalives, advanceClock } = createTimerHarness(openSession, () =>
+      Promise.reject(new Error('network error')),
+    );
+
+    timer.start('abrsm', 'rhythm-intro');
+    await Promise.resolve();
+
+    // 60s periodic heartbeat fails, so lastSentSeconds stays at 0.
+    advanceClock(STUDY_SESSION_INTERVAL_MS);
+    await vi.advanceTimersByTimeAsync(STUDY_SESSION_INTERVAL_MS);
+    expect(periodic).toEqual([{ id: 'session-retry', seconds: 60 }]);
+
+    // Stopping without further time elapsed flushes those 60 seconds via keepalive.
+    timer.stop();
+    expect(keepalives).toEqual([{ id: 'session-retry', seconds: 60 }]);
     timer.destroy();
   });
 

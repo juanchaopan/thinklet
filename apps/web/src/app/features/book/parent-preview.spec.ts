@@ -14,6 +14,7 @@ import {
   PRACTICE_ITEM_1,
   resetFeedbackSoundMute,
   stubLessonBackend,
+  stubSecondBookPractice,
   waitForImages,
 } from '../../../testing/lesson-player';
 import { ABRSM_BOOK_ID, stubLibrary } from '../../../testing/library';
@@ -29,6 +30,7 @@ import {
 import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 
 const BOOK_ID = ABRSM_BOOK_ID;
+const SECOND_BOOK_ID = 'carrot-counting';
 const LOAD_TIMEOUT = { timeout: 10_000 };
 
 /** Opens the parent preview route as signed-in parent 林悦. */
@@ -108,6 +110,20 @@ describe('ParentPreview', () => {
     expect(backend.watchedItems).toEqual([]);
     expect(backend.submissions).toEqual([]);
     expect(backend.sessions).toEqual([]);
+  });
+
+  it('reloads cleanly when navigating to another book with the same item name', async () => {
+    stubSecondBookPractice(SECOND_BOOK_ID, 'parent');
+
+    const { router } = await openParentPreview(PRACTICE_ITEM_1);
+    await clickStart();
+    expect(await screen.findByRole('radio', { name: '6/8' }, LOAD_TIMEOUT)).toBeTruthy();
+
+    await router.navigate(['/books', SECOND_BOOK_ID, 'items', PRACTICE_ITEM_1]);
+
+    expect(await screen.findByRole('radio', { name: '9/8' }, LOAD_TIMEOUT)).toBeTruthy();
+    expect(document.title).toBe('练习 1-1 · 第二册拍号 - 好奇星球');
+    expect(backend.writes).toEqual([]);
   });
 
   it('refreshes contents and retries on stale 404 item_not_found', async () => {

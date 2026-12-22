@@ -110,17 +110,19 @@ export class BookStore {
     await this.read();
   }
 
-  /** Switches the selected reading child and reads that child's progress. */
+  /** Switches the selected reading child and reads that child's progress, rolling back on failure. */
   async selectChild(childId: string): Promise<void> {
     const book = this.shownBook();
+    const previous = this.shownSelectedChildId();
     if (
       !book ||
-      childId === this.shownSelectedChildId() ||
+      childId === previous ||
       !book.readers.some((reader) => reader.childId === childId)
     ) {
       return;
     }
     const { familyId, bookId } = this;
+    this.reads.wrote();
     this.shownSelectedChildId.set(childId);
     const fresh = this.progressReads.start();
     try {
@@ -130,6 +132,7 @@ export class BookStore {
       }
     } catch (error) {
       if (fresh() && this.shows(familyId, bookId)) {
+        this.shownSelectedChildId.set(previous);
         this.progressFailed(error, familyId, bookId);
       }
     }
@@ -142,13 +145,13 @@ export class BookStore {
     });
   }
 
-  /** Sets the children who read the book, without a word, and refreshes the selected child's progress. */
+  /** Sets the children who read the book, commits the updated detail, then refreshes contents and credits. */
   setReaders(childIds: readonly string[]): Promise<BookOutcome> {
     return this.change('readers', async (familyId, book) => {
       const updated = await this.books.setReaders(familyId, book.id, childIds);
       const selectedChildId = chosenReaderId(updated, this.shownSelectedChildId());
-      const contents = await this.readContents(familyId, book.id, selectedChildId);
-      this.show(familyId, book.id, updated, { selectedChildId, contents });
+      this.show(familyId, book.id, updated, { selectedChildId });
+      await this.refreshProgress(familyId, book.id, selectedChildId);
     });
   }
 
@@ -211,6 +214,30 @@ export class BookStore {
     } catch (error) {
       if (fresh()) {
         this.readFailed(error);
+      }
+    }
+  }
+
+  /** Refreshes contents and credits after a committed reader change; failures toast without rolling back. */
+  private async refreshProgress(
+    familyId: string,
+    bookId: string,
+    childId: string | null,
+  ): Promise<void> {
+    if (!this.shows(familyId, bookId)) {
+      return;
+    }
+    const fresh = this.progressReads.start();
+    try {
+      const contents = await this.readContents(familyId, bookId, childId);
+      const credits = await this.readCredits(contents.components);
+      if (fresh() && this.shows(familyId, bookId)) {
+        this.shownContents.set(contents);
+        this.shownCredits.set(credits);
+      }
+    } catch (error) {
+      if (fresh() && this.shows(familyId, bookId)) {
+        this.progressFailed(error, familyId, bookId);
       }
     }
   }

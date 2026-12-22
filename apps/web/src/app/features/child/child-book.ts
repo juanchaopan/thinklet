@@ -282,6 +282,7 @@ export class ChildBook {
   }
 
   private resetForBook(): void {
+    this.reads.wrote();
     this.book.set(null);
     this.contents.set(null);
     this.failure.set(null);
@@ -296,7 +297,7 @@ export class ChildBook {
         this.books.book(bookId),
         this.books.contents(bookId),
       ]);
-      if (!fresh()) {
+      if (!fresh() || bookId !== this.bookId()) {
         return;
       }
       this.book.set(book);
@@ -308,18 +309,22 @@ export class ChildBook {
         void this.markOpened(bookId);
       }
     } catch (error) {
-      if (fresh()) {
+      if (fresh() && bookId === this.bookId()) {
         this.handleReadFailure(error);
       }
     }
   }
 
-  /** Marks the book opened once; a failure never breaks the page unless the book was revoked. */
+  /** Marks the book opened once; a failure never breaks the page unless the current book was revoked. */
   private async markOpened(bookId: string): Promise<void> {
     try {
       await this.books.markOpened(bookId);
     } catch (error) {
-      if (!isSignedOut(error) && asApiError(error).code === 'book_not_found') {
+      if (
+        bookId === this.bookId() &&
+        !isSignedOut(error) &&
+        asApiError(error).code === 'book_not_found'
+      ) {
         this.showGone();
       }
     }

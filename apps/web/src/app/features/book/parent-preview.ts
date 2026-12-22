@@ -23,7 +23,6 @@ import {
   isItemNotFoundError,
   lessonPageTitle,
   locateBookItemIn,
-  type LoadedLessonItem,
 } from '../../shared/lesson/player/lesson-book';
 import { LessonPlayer } from '../../shared/lesson/player/lesson-player';
 import { Button } from '../../shared/ui/button';
@@ -51,10 +50,10 @@ import { PageProblem } from '../../shared/ui/page-problem';
       @if (familyId() !== null && !notAcquired() && !itemMissing()) {
         <app-lesson-player
           viewer="parent"
+          [scope]="bookId()"
           [itemName]="name()"
           [loadItem]="loader.loadItem"
           [book]="bookUnits()"
-          (opened)="onOpened($event)"
           (leave)="toBook()"
           (pick)="onPick($event)"
         />
@@ -138,10 +137,6 @@ export class ParentPreview {
         this.title.setTitle(pageTitle('找不到这本书'));
       }
     });
-  }
-
-  protected onOpened(loaded: LoadedLessonItem): void {
-    this.title.setTitle(pageTitle(lessonPageTitle(loaded.located)));
   }
 
   protected onPick(nextItem: string): void {

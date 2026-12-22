@@ -189,8 +189,12 @@ export class StudySessionTimer {
     }
     const seconds = Math.floor(state.accumulatedMs / 1000);
     if (state.sessionId !== null && seconds > state.lastSentSeconds) {
-      state.lastSentSeconds = seconds;
-      void this.options.updatePeriodic(state.sessionId, seconds).catch(() => undefined);
+      void this.options
+        .updatePeriodic(state.sessionId, seconds)
+        .then(() => {
+          state.lastSentSeconds = Math.max(state.lastSentSeconds, seconds);
+        })
+        .catch(() => undefined);
     }
     this.schedulePeriodic(state);
   }

@@ -751,6 +751,86 @@ export function stubLessonBackend(backend = new FakeLessonBackend()): FakeLesson
   return backend;
 }
 
+function secondBookFixture(
+  bookId: string,
+  role: 'child' | 'parent',
+): { contents: BookContentsResponse; payload: LessonItemResponse } {
+  return {
+    contents: {
+      units: [
+        {
+          number: 1,
+          title: '第二册拍号',
+          items: [
+            {
+              name: PRACTICE_ITEM_1,
+              kind: 'practice',
+              v: TEST_HASH_A,
+              submitted: false,
+              parts: [{ tag: '(a)', result: 'none' }],
+            },
+          ],
+        },
+      ],
+      components: ['sound', 'abcjs'],
+    },
+    payload: {
+      item: {
+        workflow: 'answer-sheet',
+        theme: 'etude',
+        params: {
+          title: '第二册拍号',
+          prompt: '选出第二册的拍号。',
+          parts: [
+            {
+              tag: '(a)',
+              material: 'X:1\nL:1/8\nK:C\nCDE FGA BCD|',
+              options: choiceInput(['9/8', '12/8']),
+              ...(role === 'parent' ? { answer: '9/8' } : {}),
+            },
+          ],
+        },
+      },
+      workflow: PRACTICE_WORKFLOW,
+      theme: ETUDE_THEME,
+      files: `/api/books/${bookId}/items/${PRACTICE_ITEM_1}/files/`,
+    },
+  };
+}
+
+/** Registers MSW handlers for a second book containing `PRACTICE_ITEM_1` with distinct title and options. */
+export function stubSecondBookPractice(
+  bookId: string,
+  role: 'child' | 'parent',
+): { readonly submissions: string[] } {
+  const submissions: string[] = [];
+  const prefix =
+    role === 'child'
+      ? `/api/child/books/${bookId}`
+      : `/api/families/${LINYUE_FAMILY_ID}/books/${bookId}`;
+  const { contents, payload } = secondBookFixture(bookId, role);
+  const handlers: HttpHandler[] = [
+    http.get(`${prefix}/contents`, () => HttpResponse.json(contents)),
+    http.get(`${prefix}/items/${PRACTICE_ITEM_1}`, () => HttpResponse.json(payload)),
+  ];
+  if (role === 'child') {
+    handlers.push(
+      http.post(`${prefix}/items/${PRACTICE_ITEM_1}/parts/:tag/submission`, ({ params }) => {
+        submissions.push(String(params['tag']));
+        return HttpResponse.json({
+          result: 'right',
+          points: [{ id: '', right: true, correct: '9/8' }],
+        });
+      }),
+      http.post(`${prefix}/items/:name/sessions`, () =>
+        HttpResponse.json({ id: '00000000-0000-4000-8000-000000000099' }, { status: 201 }),
+      ),
+    );
+  }
+  worker.use(...handlers);
+  return { submissions };
+}
+
 /** Creates a manually resolvable promise for deterministic async unit tests. */
 export function deferred<T>(): {
   readonly promise: Promise<T>;

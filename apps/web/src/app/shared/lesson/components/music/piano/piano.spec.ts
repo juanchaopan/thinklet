@@ -81,12 +81,18 @@ describe('piano', () => {
     expect(Piano.status().phase).toBe('idle');
   });
 
-  it('fails a download that fails, and downloads afresh the next time', async () => {
+  it('fails a download that fails, handles concurrent callers cleanly, and downloads afresh the next time', async () => {
     serveSamples(500);
     const phases = new Set<string>();
     Piano.watch((status) => phases.add(status.phase));
+    const joinedProgress = vi.fn<LessonProgress>();
 
-    await expect(Piano.preload()).rejects.toThrow('HTTP 500');
+    const first = Piano.preload();
+    const joined = Piano.preload(joinedProgress);
+
+    await expect(first).rejects.toThrow('HTTP 500');
+    await expect(joined).rejects.toThrow('HTTP 500');
+    expect(joinedProgress).not.toHaveBeenCalled();
 
     expect(Piano.status()).toMatchObject({
       phase: 'failed',

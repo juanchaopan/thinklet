@@ -50,11 +50,10 @@ interface Waiting {
   resolve(event: LessonComponentEvent): void;
 }
 
-/** One `await` step as it runs. */
+/** One `await` step as it runs; resolves the control's live drawn instance by name so redraws stay wired. */
 interface Turn {
   readonly spec: AwaitStep['await'];
   readonly name: string;
-  readonly drawn: Drawn;
   readonly scene: ExpandedScene;
   readonly run: Run;
   readonly item: unknown;
@@ -112,7 +111,7 @@ export class LectureProcess extends LessonProcess {
   protected override dressed(name: string, drawn: Drawn): void {
     super.dressed(name, drawn);
     const slot = this.stageLayout().slot(name);
-    if (slot && this.waitedOn.has(name)) slot.inert = true;
+    if (slot && this.waitedOn.has(name)) slot.inert = this.waiting?.control !== name;
   }
 
   protected override stopScene(): void {
@@ -182,7 +181,6 @@ export class LectureProcess extends LessonProcess {
     const turn: Turn = {
       spec,
       name,
-      drawn,
       scene,
       run,
       item: spec.item === undefined ? null : valueOf(spec.item, scene.scope),
@@ -341,8 +339,8 @@ export class LectureProcess extends LessonProcess {
 
   /** The child's turn: the control can be touched until it reports the event the step waits for. */
   private async childTurn(turn: Turn): Promise<LessonComponentEvent> {
-    const slot = this.stageLayout().slot(turn.name);
     const live = (on: boolean) => {
+      const slot = this.stageLayout().slot(turn.name);
       if (slot) slot.inert = !on;
       this.updateNav();
     };
@@ -364,14 +362,17 @@ export class LectureProcess extends LessonProcess {
     void this.narrate('turn', false);
     const value = event['value'];
     const right = turn.accept.includes(textOf(value));
-    turn.drawn.instance.call('answer.check', { item: turn.item, value }, { hurry: false }, right);
+    this.drawn
+      .get(turn.name)
+      ?.instance.call('answer.check', { item: turn.item, value }, { hurry: false }, right);
     if (right) {
       await this.runSteps(turn.spec.right, turn.scene, turn.run);
       return;
     }
     const wrong = turn.spec.wrong ?? [];
     const entry = wrong.at(Math.min(attempts + 1, wrong.length) - 1) ?? { then: 'show' };
-    const clear = () => turn.drawn.instance.call('answer.clear', { item: turn.item, value });
+    const clear = () =>
+      this.drawn.get(turn.name)?.instance.call('answer.clear', { item: turn.item, value });
     if (entry.then === 'retry') {
       await this.runSteps(entry.steps, turn.scene, turn.run);
       clear();
@@ -388,7 +389,7 @@ export class LectureProcess extends LessonProcess {
   private async demonstrate(turn: Turn, hurry: boolean): Promise<void> {
     const context = { hurry };
     const point = { item: turn.item, value: turn.shown };
-    await turn.run.guard(turn.drawn.instance.call('answer.demo', point, context));
-    turn.drawn.instance.call('answer.check', point, context, true);
+    await turn.run.guard(this.drawn.get(turn.name)?.instance.call('answer.demo', point, context));
+    this.drawn.get(turn.name)?.instance.call('answer.check', point, context, true);
   }
 }

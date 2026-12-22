@@ -116,6 +116,9 @@ export class LoadingScreen {
   private readonly fill: HTMLElement;
   private readonly note: HTMLElement;
   private readonly action: HTMLElement;
+  private run = 0;
+  private coverTimer: ReturnType<typeof setTimeout> | undefined;
+  private cancelWait: (() => void) | null = null;
 
   /** `report` hears why a try failed; the screen itself only offers to try again. */
   constructor(
@@ -151,11 +154,24 @@ export class LoadingScreen {
    * settles the promise.
    */
   async open(tasks: readonly PreparationTask[], start: () => void): Promise<void> {
+    const run = this.startRun();
     this.show(true);
-    await this.prepare(tasks);
+    const ready = await this.prepare(tasks, run);
+    if (!ready || run !== this.run) return;
     this.title.textContent = READY;
     return new Promise((resolve) => {
+      const cancel = () => {
+        if (this.cancelWait === cancel) this.cancelWait = null;
+        resolve();
+      };
+      this.cancelWait = cancel;
       this.button('开始', () => {
+        if (run !== this.run) {
+          resolve();
+          return;
+        }
+        if (this.cancelWait === cancel) this.cancelWait = null;
+        this.action.replaceChildren();
         this.show(false);
         start();
         resolve();
@@ -168,54 +184,98 @@ export class LoadingScreen {
    * takes longer than COVER_AFTER_MS; the screen goes by itself when done.
    */
   async cover(task: PreparationTask): Promise<void> {
-    const timer = setTimeout(() => {
-      this.show(true);
+    const run = this.startRun();
+    this.coverTimer = setTimeout(() => {
+      if (run === this.run) this.show(true);
     }, COVER_AFTER_MS);
-    try {
-      await this.prepare([task]);
-    } finally {
-      clearTimeout(timer);
-    }
+    const ready = await this.prepare([task], run);
+    if (!ready || run !== this.run) return;
+    clearTimeout(this.coverTimer);
+    this.coverTimer = undefined;
     this.action.replaceChildren();
     this.show(false);
   }
 
-  /** Takes the screen off the page. */
+  /** Takes the screen off the page and cancels any active preparation run. */
   destroy(): void {
+    this.startRun();
     this.element.remove();
   }
 
+  /** Advances the generation counter, clears any pending cover timer, and cancels any waiting promise. */
+  private startRun(): number {
+    clearTimeout(this.coverTimer);
+    this.coverTimer = undefined;
+    this.run += 1;
+    const cancel = this.cancelWait;
+    this.cancelWait = null;
+    cancel?.();
+    return this.run;
+  }
+
   /** Runs the tasks, then the fonts; on failure offers to try again and waits for a try that succeeds. */
-  private prepare(tasks: readonly PreparationTask[]): Promise<void> {
+  private prepare(tasks: readonly PreparationTask[], run: number): Promise<boolean> {
     return new Promise((resolve) => {
-      const attempt = () => {
-        this.action.replaceChildren();
-        this.title.textContent = PREPARING;
-        this.note.textContent = '';
-        this.progress(null, '');
-        runSharing(tasks, (fraction, text) => {
-          this.progress(fraction, text);
-        })
-          .then(() => {
-            this.note.textContent = '准备字体';
-            return loadPageFonts();
-          })
-          .then(
-            () => {
-              this.progress(1, READY);
-              resolve();
-            },
-            (error: unknown) => {
-              this.report(error);
-              this.show(true);
-              this.title.textContent = '没有准备好';
-              this.progress(0, '网络可能断了，请再试一次');
-              this.button('再试一次', attempt);
-            },
-          );
+      let settled = false;
+      const finish = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        if (this.cancelWait === cancel) this.cancelWait = null;
+        resolve(ok);
       };
-      attempt();
+      const cancel = () => {
+        finish(false);
+      };
+      this.cancelWait = cancel;
+      this.runAttempt(tasks, run, finish);
     });
+  }
+
+  /** Runs one preparation attempt for `run`, ignoring callbacks if a newer run supersedes it. */
+  private runAttempt(
+    tasks: readonly PreparationTask[],
+    run: number,
+    finish: (ok: boolean) => void,
+  ): void {
+    if (run !== this.run) {
+      finish(false);
+      return;
+    }
+    this.action.replaceChildren();
+    this.title.textContent = PREPARING;
+    this.note.textContent = '';
+    this.progress(null, '');
+    runSharing(tasks, (fraction, text) => {
+      if (run === this.run) this.progress(fraction, text);
+    })
+      .then(() => {
+        if (run !== this.run) return;
+        this.note.textContent = '准备字体';
+        return loadPageFonts();
+      })
+      .then(
+        () => {
+          if (run !== this.run) {
+            finish(false);
+            return;
+          }
+          this.progress(1, READY);
+          finish(true);
+        },
+        (error: unknown) => {
+          if (run !== this.run) {
+            finish(false);
+            return;
+          }
+          this.report(error);
+          this.show(true);
+          this.title.textContent = '没有准备好';
+          this.progress(0, '网络可能断了，请再试一次');
+          this.button('再试一次', () => {
+            this.runAttempt(tasks, run, finish);
+          });
+        },
+      );
   }
 
   /** Shows how far it is: a fraction from 0 to 1, or a bar that slides while it is unknown, and what it is doing. */
@@ -234,6 +294,7 @@ export class LoadingScreen {
   }
 
   private button(word: string, press: () => void): void {
+    this.action.replaceChildren();
     const button = element('button', 'pl-start', this.action);
     button.type = 'button';
     button.textContent = word;

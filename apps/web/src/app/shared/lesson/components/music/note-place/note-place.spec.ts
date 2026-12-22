@@ -204,15 +204,23 @@ describe('note place', () => {
     ]);
   });
 
-  it('walks the columns, giving each column by its id and the first by null', async () => {
+  it('walks the columns, giving every column by its id including the first on both given and taken', async () => {
     const control = drawControl('note-place', ROW, 'top');
     part(control.host, '.tl-np-box').focus();
 
     await userEvent.keyboard('{ArrowUp}{ArrowRight}{ArrowUp}{ArrowUp}');
     control.instance.call('answer.focus', 'z');
     write(control, F4, 'z');
-    expect(control.events.map((event) => event['item'])).toEqual([null, 'y', 'y', 'z']);
-    expect(notes(control)).toEqual({ x: 'C4', y: 'D4', z: 'F4' });
+    control.instance.call('answer.focus', 'x');
+    press(key(control, 'erase'));
+    expect(control.events).toEqual([
+      { name: 'answer.given', item: 'x', value: 'C4' },
+      { name: 'answer.given', item: 'y', value: 'C4' },
+      { name: 'answer.given', item: 'y', value: 'D4' },
+      { name: 'answer.given', item: 'z', value: 'F4' },
+      { name: 'answer.taken', item: 'x', value: null },
+    ]);
+    expect(notes(control)).toEqual({ y: 'D4', z: 'F4' });
     expect(control.host.querySelectorAll('.tl-np-caret')).toHaveLength(1);
   });
 

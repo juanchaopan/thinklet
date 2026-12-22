@@ -162,6 +162,41 @@ describe('narration', () => {
     expect(progress).toHaveBeenLastCalledWith(1, '旁白 2 / 2');
   });
 
+  it('revokes created blob URLs when preparing a folder partially fails', async () => {
+    const manifest = Object.fromEntries(
+      LINES.map(({ file, path, text }) => [file, { path, text, hash: 'test' }]),
+    );
+    worker.use(
+      http.get('*/narration-partial-fail/manifest.json', () => HttpResponse.json(manifest)),
+      http.get('*/narration-partial-fail/test-first.wav', () =>
+        HttpResponse.arrayBuffer(tone(1), { headers: { 'Content-Type': 'audio/wav' } }),
+      ),
+      http.get('*/narration-partial-fail/test-second.wav', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    const created: string[] = [];
+    const origCreate = URL.createObjectURL.bind(URL);
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((obj) => {
+      const url = origCreate(obj);
+      created.push(url);
+      return url;
+    });
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL');
+    const prepare = lessonComponents.get('narration')?.prepare;
+
+    await expect(prepare?.({ folder: 'narration-partial-fail/' }, () => undefined)).rejects.toThrow(
+      /500/,
+    );
+    await vi.waitFor(() => {
+      expect(created.length).toBeGreaterThan(0);
+      for (const url of created) {
+        expect(revokeSpy).toHaveBeenCalledWith(url);
+      }
+    });
+  });
+
   it('says a line by its path, shows its words, and settles when it ends', async () => {
     const control = await band('narration-say');
 

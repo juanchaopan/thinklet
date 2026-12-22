@@ -221,8 +221,8 @@
     const response = await download(url);
     const bytes = await response.arrayBuffer();
     const type = response.headers.get('Content-Type') ?? '';
-    const playable = URL.createObjectURL(new Blob([bytes], { type }));
     const buffer = await context.decodeAudioData(bytes.slice(0));
+    const playable = URL.createObjectURL(new Blob([bytes], { type }));
     return {
       id: entry.path,
       text: entry.text,
@@ -232,21 +232,34 @@
     };
   };
 
-  /** Every recording a folder's manifest names, measured, telling progress as each is done. */
+  /** Every recording a folder's manifest names, measured, revoking created blob URLs on failure. */
   const measureFolder = async (folder: string, progress: LessonProgress): Promise<Line[]> => {
     const response = await download(fileUrl(folder, MANIFEST));
     const manifest = (await response.json()) as Record<string, { path: string; text: string }>;
     const files = Object.entries(manifest);
     const context = new OfflineAudioContext(1, 2, 44100);
+    const created: string[] = [];
+    let aborted = false;
     let done = 0;
-    return Promise.all(
-      files.map(async ([file, entry]) => {
-        const line = await measure(context, fileUrl(folder, file), entry);
-        done += 1;
-        progress(done / files.length, `旁白 ${done} / ${files.length}`);
-        return line;
-      }),
-    );
+    try {
+      return await Promise.all(
+        files.map(async ([file, entry]) => {
+          const line = await measure(context, fileUrl(folder, file), entry);
+          if (aborted) {
+            URL.revokeObjectURL(line.url);
+            return line;
+          }
+          created.push(line.url);
+          done += 1;
+          progress(done / files.length, `旁白 ${done} / ${files.length}`);
+          return line;
+        }),
+      );
+    } catch (error) {
+      aborted = true;
+      for (const url of created) URL.revokeObjectURL(url);
+      throw error;
+    }
   };
 
   const folderOf = (input: unknown): string =>

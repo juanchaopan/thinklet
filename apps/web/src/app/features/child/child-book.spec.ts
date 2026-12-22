@@ -5,7 +5,7 @@ import type {
   PracticeContentItem,
   PracticePartResult,
 } from '@thinklet/contracts';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { page, userEvent } from 'vitest/browser';
 import { expectNoAxeViolations, heardText, seenText } from '../../../testing/accessibility';
 import { renderApp } from '../../../testing/app';
@@ -24,10 +24,11 @@ import {
 import { XIAOMI_ID } from '../../../testing/children';
 import { backToFront } from '../../../testing/family-page';
 import { gradeHolder } from '../../../testing/grades';
+import { deferred } from '../../../testing/lesson-player';
 import { ABRSM_BOOK_ID, stubLibrary, type FakeLibrary } from '../../../testing/library';
 import { worker } from '../../../testing/network';
 import { moveMouseOffPage } from '../../../testing/pointer';
-import { ERROR_NUMBER, stubError, stubVisitor } from '../../../testing/sample-data';
+import { ERROR_NUMBER, errorBody, stubError, stubVisitor } from '../../../testing/sample-data';
 import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 
 const ABRSM = '英皇乐理五级精讲';
@@ -202,6 +203,27 @@ describe('ChildBook', () => {
 
       expect(screen.getByRole('heading', { level: 1, name: ABRSM })).toBeTruthy();
       expect(screen.queryByRole('heading', { name: '页面没能打开' })).toBeNull();
+    });
+
+    it('ignores a stale book_not_found from PUT opened after navigating to another book', async () => {
+      const delayedOpened = deferred<Response>();
+      const { router, fixture } = await renderChildBook('carrot-counting');
+      expect(screen.getByRole('heading', { level: 1, name: '胡萝卜数数大冒险' })).toBeTruthy();
+
+      worker.use(http.put(`/api/child/books/${ABRSM_BOOK_ID}/opened`, () => delayedOpened.promise));
+      await router.navigate(['/child/books', ABRSM_BOOK_ID]);
+      expect(await screen.findByRole('heading', { level: 1, name: ABRSM })).toBeTruthy();
+
+      await router.navigate(['/child/books', 'carrot-counting']);
+      expect(
+        await screen.findByRole('heading', { level: 1, name: '胡萝卜数数大冒险' }),
+      ).toBeTruthy();
+
+      // The previous book's PUT /opened finally rejects with book_not_found; the current book must stay open.
+      delayedOpened.resolve(HttpResponse.json(errorBody('book_not_found'), { status: 404 }));
+      await fixture.whenStable();
+      expect(screen.queryByRole('dialog', { name: '这本书不在你的书里了' })).toBeNull();
+      expect(screen.getByRole('heading', { level: 1, name: '胡萝卜数数大冒险' })).toBeTruthy();
     });
   });
 

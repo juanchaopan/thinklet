@@ -10,12 +10,16 @@ export interface QueuedPracticeSubmission {
   readonly answers: Record<string, unknown>;
 }
 
+/** Terminal rejection codes indicating the submitted practice item or payload is invalid. */
+export type InvalidSubmissionCode = 'item_not_found' | 'invalid_request';
+
 /** Callbacks wiring the submission queue to the child player page and network events. */
 export interface PracticeSubmissionQueueOptions {
   readonly send: (entry: QueuedPracticeSubmission) => Promise<PracticeSubmissionResponse>;
   readonly onScored: (entry: QueuedPracticeSubmission, outcome: PartOutcome) => void;
   readonly onOfflineChange: (offline: boolean) => void;
   readonly onBookGone: () => void;
+  readonly onItemInvalid: (entry: QueuedPracticeSubmission, code: InvalidSubmissionCode) => void;
   readonly windowRef?: Window | null;
 }
 
@@ -25,12 +29,14 @@ export interface PracticeSubmissionQueueOptions {
  * Sends submitted parts in order. When a network or transient server failure
  * blocks delivery, keeps the part queued, marks the player offline so the
  * offline card can show at round end, and flushes automatically when the
- * browser emits `online` or the child taps 再试一次.
+ * browser emits `online` or the child taps 再试一次. Terminal rejections
+ * (`book_not_found`, `item_not_found`, `invalid_request`) clear the queue and
+ * notify the page so the practice round never stalls waiting for a score.
  */
 export class PracticeSubmissionQueue {
   private readonly queue: QueuedPracticeSubmission[] = [];
   private readonly windowRef: Window | null;
-  private flushing = false;
+  private flushingEpoch: number | null = null;
   private flushAgain = false;
   private offline = false;
   private epoch = 0;
@@ -86,30 +92,32 @@ export class PracticeSubmissionQueue {
     this.options.onOfflineChange(next);
   }
 
-  private needsAnotherPass(): boolean {
-    return this.flushAgain && this.queue.length > 0;
+  private needsAnotherPass(runEpoch: number): boolean {
+    return runEpoch === this.epoch && this.flushAgain && this.queue.length > 0;
   }
 
   private async flush(): Promise<void> {
-    if (this.flushing) {
+    const runEpoch = this.epoch;
+    if (this.flushingEpoch === runEpoch) {
       this.flushAgain = true;
       return;
     }
-    this.flushing = true;
+    this.flushingEpoch = runEpoch;
     try {
       do {
         this.flushAgain = false;
-        await this.drain();
-      } while (this.needsAnotherPass());
+        await this.drain(runEpoch);
+      } while (this.needsAnotherPass(runEpoch));
     } finally {
-      this.flushing = false;
+      if (this.flushingEpoch === runEpoch) {
+        this.flushingEpoch = null;
+      }
     }
   }
 
-  private async drain(): Promise<void> {
-    while (this.queue.length > 0) {
+  private async drain(runEpoch: number): Promise<void> {
+    while (runEpoch === this.epoch && this.queue.length > 0) {
       const entry = this.queue[0];
-      const runEpoch = this.epoch;
       try {
         const response = await this.options.send(entry);
         if (runEpoch !== this.epoch) {
@@ -121,34 +129,35 @@ export class PracticeSubmissionQueue {
         if (runEpoch !== this.epoch) {
           return;
         }
-        if (this.handleError(error)) {
-          continue;
-        }
+        this.handleError(entry, error);
         return;
       }
     }
-    this.setOffline(false);
+    if (runEpoch === this.epoch) {
+      this.setOffline(false);
+    }
   }
 
-  /** Handles a failed submission; returns true when the entry was dropped and draining can continue. */
-  private handleError(error: unknown): boolean {
+  /** Handles a failed submission: terminal errors clear the queue and notify; transient errors mark offline. */
+  private handleError(entry: QueuedPracticeSubmission, error: unknown): void {
     if (isSignedOut(error)) {
       this.queue.length = 0;
       this.setOffline(false);
-      return false;
+      return;
     }
     const code = asApiError(error).code;
     if (code === 'book_not_found') {
       this.queue.length = 0;
       this.setOffline(false);
       this.options.onBookGone();
-      return false;
+      return;
     }
     if (code === 'item_not_found' || code === 'invalid_request') {
-      this.queue.shift();
-      return true;
+      this.queue.length = 0;
+      this.setOffline(false);
+      this.options.onItemInvalid(entry, code);
+      return;
     }
     this.setOffline(true);
-    return false;
   }
 }
