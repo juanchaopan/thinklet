@@ -90,10 +90,20 @@ describe('parseRiskRules', () => {
     '.codex/agents/reviewer.toml',
     '.agents/rules/style.md',
     '.agents/skills/check/SKILL.md',
+    '.agent/rules/style.md',
+    '_agents/rules/style.md',
+    '_agent/skills/check/SKILL.md',
+    'apps/web/.agents/rules/style.md',
+    'apps/web/.agents/skills/check/SKILL.md',
+    'apps/web/.agent/rules/style.md',
+    'apps/web/_agents/hooks.json',
+    'apps/web/_agent/rules/style.md',
     'AGENTS.md',
+    'AGENTS.override.md',
     'CLAUDE.md',
     'GEMINI.md',
     'apps/web/AGENTS.md',
+    'apps/api/AGENTS.override.md',
     'apps/api/src/CLAUDE.md',
     'packages/engine/GEMINI.md',
   ])('puts agent config or rule file %s at high risk in the repository rules', (file) => {
@@ -118,6 +128,12 @@ describe('matchesPattern', () => {
     ['eslint.config.mjs', 'eslint.config.*'],
     ['AGENTS.md', '**/AGENTS.md'],
     ['apps/web/AGENTS.md', '**/AGENTS.md'],
+    ['AGENTS.override.md', '**/AGENTS.override.md'],
+    ['apps/api/AGENTS.override.md', '**/AGENTS.override.md'],
+    ['.agents/rules/style.md', '**/.agents/**'],
+    ['apps/web/.agents/rules/style.md', '**/.agents/**'],
+    ['_agent/skills/check/SKILL.md', '**/_agent/**'],
+    ['apps/web/_agent/rules/style.md', '**/_agent/**'],
   ])('matches %s with %s', (file, pattern) => {
     expect(matchesPattern(file, pattern)).toBe(true);
   });
