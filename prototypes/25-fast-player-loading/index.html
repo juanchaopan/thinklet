@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>播放器加载与中途等待原型 (#25)</title>
+    <style>
+      :root {
+        --th-light: #ffffff;
+        --th-light-warm: #ffeccd;
+        --th-shade: #46301a;
+        --th-edge: #7a5836;
+        --th-dark: #000000;
+        --th-paper-a: #fffaf1;
+        --th-paper-b: #f2e6d1;
+        --th-paper-back: #dcc8a6;
+        --th-sheet-a: #fffdf7;
+        --th-sheet-b: #f7efdf;
+        --th-ivory: #fffdf8;
+        --th-ink: #241a12;
+        --th-ink-soft: #6b5238;
+        --th-ink-strong: #1d1710;
+        --th-staff: #3a2e22;
+        --th-caption: #2a2118;
+        --th-accent: #7b4dff;
+        --th-accent-ink: #4b23c9;
+        --th-wrong: #c8452f;
+        --th-wood-a: #e9c98f;
+        --th-wood-b: #cfa264;
+        --th-wood-ink: #4a3016;
+        --th-glass: rgba(24, 18, 44, 0.86);
+        --th-glass-hi: rgba(44, 34, 76, 0.92);
+        --th-glass-ink: #fbf8f3;
+        --th-glass-accent: #a98bff;
+        --th-button: #6d3cf0;
+        --th-button-hi: #9a7bff;
+        --th-alert: #e86e5a;
+        --th-alert-ink: #ffd9d0;
+        --th-backdrop-a: #4a3628;
+        --th-backdrop-b: #241a14;
+        --th-backdrop-c: #160f0b;
+        --th-frame: #f6efe4;
+        --th-frame-glow-a: #ffc496;
+        --th-frame-glow-b: #c4b0ff;
+        --th-frame-glow-c: #ffe2be;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+      }
+
+      /* Fullscreen loading curtain (no ready/start button) */
+      .pl-curtain {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background:
+          radial-gradient(
+            70% 60% at 18% 8%,
+            color-mix(in srgb, var(--th-frame-glow-a) 60%, transparent),
+            transparent 70%
+          ),
+          radial-gradient(
+            60% 55% at 88% 12%,
+            color-mix(in srgb, var(--th-frame-glow-b) 50%, transparent),
+            transparent 70%
+          ),
+          radial-gradient(
+            90% 70% at 50% 110%,
+            color-mix(in srgb, var(--th-frame-glow-c) 75%, transparent),
+            transparent 70%
+          ),
+          var(--th-frame);
+        color: var(--th-caption);
+      }
+
+      .pl-curtain[hidden] {
+        display: none;
+      }
+
+      .pl-box {
+        width: min(100%, 360px);
+        display: grid;
+        gap: 16px;
+        justify-items: center;
+        text-align: center;
+      }
+
+      .pl-title {
+        font-size: 22px;
+        font-weight: 800;
+        margin: 0;
+      }
+
+      .pl-bar {
+        width: 100%;
+        height: 10px;
+        border-radius: 5px;
+        background: color-mix(in srgb, var(--th-shade) 12%, transparent);
+        overflow: hidden;
+        box-shadow: inset 0 1px 2px color-mix(in srgb, var(--th-shade) 20%, transparent);
+      }
+
+      .pl-fill {
+        height: 100%;
+        border-radius: 5px;
+        background: linear-gradient(90deg, var(--th-glass-accent), var(--th-accent));
+        box-shadow: 0 0 12px color-mix(in srgb, var(--th-accent) 60%, transparent);
+      }
+
+      .pl-note {
+        font-size: 14px;
+        color: var(--th-ink-soft);
+        min-height: 1.6em;
+        margin: 0;
+      }
+
+      .pl-retry {
+        font: inherit;
+        font-size: 18px;
+        font-weight: 800;
+        min-width: 160px;
+        min-height: 56px;
+        padding: 0 28px;
+        border: 0;
+        border-radius: 999px;
+        cursor: pointer;
+        color: var(--th-light);
+        background: radial-gradient(circle at 35% 30%, var(--th-glass-accent), var(--th-accent));
+        box-shadow:
+          0 12px 26px -10px var(--th-accent),
+          0 0 0 4px color-mix(in srgb, var(--th-frame-glow-c) 50%, transparent);
+      }
+
+      /* Stage context for mid-playback pill */
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        padding: 16px;
+        gap: 14px;
+        background:
+          radial-gradient(
+            62% 52% at 18% 8%,
+            color-mix(in srgb, var(--th-frame-glow-a) 48%, transparent),
+            transparent 70%
+          ),
+          radial-gradient(
+            54% 48% at 86% 12%,
+            color-mix(in srgb, var(--th-frame-glow-b) 42%, transparent),
+            transparent 70%
+          ),
+          radial-gradient(
+            85% 65% at 50% 108%,
+            color-mix(in srgb, var(--th-frame-glow-c) 62%, transparent),
+            transparent 70%
+          ),
+          var(--th-frame);
+      }
+
+      .stage[hidden] {
+        display: none;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .glass {
+        background: var(--th-glass);
+        color: var(--th-glass-ink);
+        box-shadow:
+          0 14px 32px -16px color-mix(in srgb, var(--th-glass) 81%, transparent),
+          inset 0 0 0 1px color-mix(in srgb, var(--th-light) 10%, transparent);
+      }
+
+      .seg-bar {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 999px;
+      }
+
+      .seg-item {
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 14px;
+        font-weight: 700;
+        color: color-mix(in srgb, var(--th-glass-ink) 74%, transparent);
+      }
+
+      .seg-item.active {
+        background: color-mix(in srgb, var(--th-glass-accent) 26%, transparent);
+        color: var(--th-glass-ink);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--th-glass-accent) 55%, transparent);
+      }
+
+      .title-pill {
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        font-size: 15px;
+        font-weight: 800;
+      }
+
+      .title-no {
+        display: inline-grid;
+        place-items: center;
+        min-width: 24px;
+        height: 24px;
+        padding: 0 6px;
+        border-radius: 12px;
+        border: 1.5px solid var(--th-glass-accent);
+        color: color-mix(in srgb, var(--th-glass-accent) 30%, var(--th-light));
+        font-size: 13px;
+      }
+
+      .round-btn {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 18px;
+        font-weight: 700;
+      }
+
+      .stage-mid {
+        position: relative;
+        display: grid;
+        place-items: center;
+        padding: 12px;
+      }
+
+      .paper-card {
+        width: min(100%, 720px);
+        background: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
+        border-radius: 22px;
+        padding: 28px 32px;
+        box-shadow:
+          0 24px 48px -28px color-mix(in srgb, var(--th-shade) 42%, transparent),
+          inset 0 0 0 1px color-mix(in srgb, var(--th-edge) 18%, transparent);
+        color: var(--th-ink);
+      }
+
+      .paper-card h2 {
+        margin: 0 0 14px;
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--th-ink-strong);
+      }
+
+      .staff-mock {
+        height: 92px;
+        border-radius: 14px;
+        background: var(--th-sheet-a);
+        border: 1px solid color-mix(in srgb, var(--th-edge) 18%, transparent);
+        display: grid;
+        place-items: center;
+        color: var(--th-ink-soft);
+        font-size: 15px;
+      }
+
+      .bottombar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: center;
+      }
+
+      .narration-bar {
+        flex: 1;
+        max-width: 720px;
+        padding: 12px 18px;
+        border-radius: 24px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #3a2f5c;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 800;
+        flex: none;
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--th-glass-accent) 45%, transparent);
+      }
+
+      .narration-text {
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--th-glass-ink);
+      }
+
+      /* NEW: Mid-playback lightweight glass pill (appears > 350ms, below topbar so nav stays clickable) */
+      .pl-scene-pill-wrap {
+        position: fixed;
+        top: 76px;
+        left: 0;
+        right: 0;
+        z-index: 800;
+        display: flex;
+        justify-content: center;
+        padding: 0 16px;
+        pointer-events: none;
+      }
+
+      @media (max-width: 600px) {
+        .topbar {
+          gap: 8px;
+        }
+        .seg-bar {
+          order: 4;
+          width: 100%;
+          justify-content: center;
+        }
+        .title-pill {
+          margin-left: 0;
+          margin-right: auto;
+        }
+        .pl-scene-pill-wrap {
+          top: 126px;
+        }
+      }
+
+      .pl-scene-pill {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        border: 0;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--th-glass-ink);
+        background: var(--th-glass);
+        box-shadow:
+          0 14px 32px -12px color-mix(in srgb, var(--th-glass) 88%, transparent),
+          inset 0 0 0 1px color-mix(in srgb, var(--th-light) 14%, transparent);
+      }
+
+      .pl-scene-spinner {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2.5px solid color-mix(in srgb, var(--th-glass-accent) 28%, transparent);
+        border-top-color: var(--th-glass-accent);
+        flex: none;
+      }
+
+      .pl-scene-pill.pl-scene-failed {
+        cursor: pointer;
+        color: var(--th-alert-ink);
+        box-shadow:
+          0 14px 32px -12px color-mix(in srgb, var(--th-glass) 88%, transparent),
+          inset 0 0 0 1.5px color-mix(in srgb, var(--th-alert) 72%, transparent);
+      }
+
+      .pl-scene-pill.pl-scene-failed:focus-visible {
+        outline: 2.5px solid var(--th-glass-accent);
+        outline-offset: 3px;
+      }
+
+      .pl-scene-alert-icon {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--th-alert);
+        color: var(--th-light);
+        display: inline-grid;
+        place-items: center;
+        font-size: 12px;
+        font-weight: 900;
+        flex: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="curtain" class="pl-curtain" hidden>
+      <div class="pl-box">
+        <p id="c-title" class="pl-title">正在准备这道题</p>
+        <div class="pl-bar">
+          <div id="c-fill" class="pl-fill" style="width: 55%"></div>
+        </div>
+        <p id="c-note" class="pl-note">准备首幕旁白</p>
+        <div id="c-action"></div>
+      </div>
+    </div>
+
+    <div id="stage" class="stage" hidden>
+      <div class="topbar">
+        <div class="seg-bar glass">
+          <span class="seg-item">读题</span>
+          <span class="seg-item">(a)</span>
+          <span class="seg-item active">(b)</span>
+          <span class="seg-item">(c)</span>
+        </div>
+        <div class="title-pill glass">
+          <span class="title-no">1</span>
+          <span>判断拍号</span>
+        </div>
+        <div class="round-btn glass" aria-label="换题">☰</div>
+        <div class="round-btn glass" aria-label="关闭">✕</div>
+      </div>
+
+      <div class="stage-mid">
+        <div class="paper-card">
+          <h2>(b) 低音谱号 · 判断拍号</h2>
+          <div class="staff-mock">乐谱与拍尺演示区域（当前舞台画面保持可见）</div>
+        </div>
+      </div>
+
+      <div class="bottombar">
+        <div class="round-btn glass" aria-label="上一幕">‹</div>
+        <div class="narration-bar glass">
+          <div class="avatar">小兔</div>
+          <div class="narration-text">接下来看看第 (b) 小节的节奏，先数一数一共有几个八分音符。</div>
+        </div>
+        <div class="round-btn glass" aria-label="下一幕">›</div>
+      </div>
+
+      <div id="pill-wrap" class="pl-scene-pill-wrap"></div>
+    </div>
+
+    <script>
+      const state = new URLSearchParams(location.search).get('state') || 'loading-progress';
+      const curtain = document.getElementById('curtain');
+      const stage = document.getElementById('stage');
+      const title = document.getElementById('c-title');
+      const fill = document.getElementById('c-fill');
+      const note = document.getElementById('c-note');
+      const action = document.getElementById('c-action');
+      const pillWrap = document.getElementById('pill-wrap');
+
+      if (state === 'loading-progress') {
+        curtain.hidden = false;
+        title.textContent = '正在准备这道题';
+        fill.style.width = '58%';
+        note.textContent = '准备首幕旁白';
+      } else if (state === 'loading-failed') {
+        curtain.hidden = false;
+        title.textContent = '没有准备好';
+        fill.style.width = '0%';
+        note.textContent = '网络可能断了，请再试一次';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pl-retry';
+        btn.textContent = '再试一次';
+        action.append(btn);
+      } else if (state === 'scene-loading-pill') {
+        stage.hidden = false;
+        const pill = document.createElement('div');
+        pill.className = 'pl-scene-pill';
+        pill.setAttribute('role', 'status');
+        pill.innerHTML = '<span class="pl-scene-spinner"></span><span>正在加载这一幕…</span>';
+        pillWrap.append(pill);
+      } else if (state === 'scene-loading-pill-failed') {
+        stage.hidden = false;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pl-scene-pill pl-scene-failed';
+        btn.innerHTML = '<span class="pl-scene-alert-icon">!</span><span>没加载出来，点此重试</span>';
+        pillWrap.append(btn);
+      }
+    </script>
+  </body>
+</html>
