@@ -352,3 +352,11 @@ All 32 prototype components are now ported and registered in `apps/web/src/app/s
 - **Parent Preview (`apps/web/src/app/features/book/parent-preview.ts`)**: `viewer="parent"` (`预览` pill, locked answers, `看答案`, no `part-card`, zero write requests).
 - **`engine/layout.ts`**: rewritten whole (resolving `layout.ts` in `pre-pr-todo.md`); `StageLayout.fit()` re-arranges when viewport crosses `screens` breakpoints.
 - **UI labels for E2E (Unit 21)**: `开始`, `换一道题`, `回到书本`, `下一幕`, `上一幕`, `从头再讲一遍`, `关掉提示音`/`打开提示音`, `提交`, `看答案`, `role="radio"` on choice options.
+
+## Unit 21 — E2E lesson journey & deployed asset smoke tests (`5a86c93`)
+- **Throwaway E2E environment (`e2e/support/environment.ts`, `e2e/support/web-server.ts`, `apps/api/test/support/lesson-content.ts`)**: uploads `apps/api/test/fixtures/lesson-content/` into SeaweedFS alongside sample covers before `dist/rebuild.js`, and serves `.mp3`/`.wav` static audio with full `WEB_SECURITY_HEADERS` (`media-src 'self' blob:`).
+- **Lesson E2E (`e2e/tests/lessons.spec.ts`, `e2e/support/lessons.ts`)**: 3 tests covering AC1, AC4, AC5, AC6, AC7, AC8, AC9, AC10, AC13 — parent acquire/assign/preview (zero writes), child clearing `新` + lecture playback/speed/nav/replay/study-session `POST`+`PATCH`, choice & fill practices (on-screen keypad + physical keyboard + `part-card` + `?part=(b)` redo) and identical parent progress, plus zero third-party requests, no CSS-transformed ancestors on fixed stage layers, zero CSP/console errors, and `axe` on every visited page.
+- **Smoke tests (`e2e/tests/library.spec.ts`, `@smoke` `@production-safe`)**:
+  1. `GET /lesson/components/catalog.json` & `GET /lesson/components/music/piano/piano.json` serve valid JSON component catalog and FluidR3_GM piano samples (`200`).
+  2. Unauthenticated `GET /api/books/abrsm-theory-grade-5/items/nonexistent/files/a.mp3?v=<64-hex>` returns `401 unauthenticated` JSON.
+- **Real issues resolved during E2E**: replaced `data:image/svg+xml` grain masks in `score.css` and `teach-paper.css` with same-origin `grain.svg` files (`img-src 'self'` CSP clean); replaced 417-byte dummy fixture `.mp3`s with valid 0.15s silent MP3s; ordered `work` before `bar` in fixture workflow `regions:`.
