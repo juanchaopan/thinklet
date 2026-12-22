@@ -22,11 +22,12 @@ import {
   LESSON_UNITS,
   childBookPage,
   childItemPage,
+  expectLessonStarted,
   expectNoTransformedAncestors,
   parentPreviewPage,
   pressFillKey,
-  startLesson,
   trackApiWrites,
+  trackComponentResponses,
   trackThirdPartyRequests,
   unitCard,
 } from '../support/lessons.ts';
@@ -94,7 +95,7 @@ async function verifyParentPreview(admin: Page): Promise<void> {
   const u1 = unitCard(admin, LESSON_UNITS.unit1);
   await u1.getByRole('link', { name: /练习 1/ }).click();
   await expect(admin).toHaveURL(parentPreviewPage(LESSON_BOOK.id, LESSON_ITEMS.rhythmPractice1));
-  await startLesson(admin);
+  await expectLessonStarted(admin);
 
   await expect(admin.getByText('预览', { exact: true })).toBeVisible();
   await expectNoTransformedAncestors(admin, ['.lx-stage', '.st-pc', '.st-layer', '.st-qt-more']);
@@ -108,11 +109,12 @@ async function verifyParentPreview(admin: Page): Promise<void> {
   await expect(admin.getByRole('dialog', { name: '1-1 拍号选择' })).toHaveCount(0);
   await expectAccessiblePage(admin);
 
-  // Switch to the unit's lecture via question-menu with no second 开始 click.
+  // Switch to the unit's lecture via question-menu with no 开始 or 准备好了 curtain.
   await admin.getByRole('button', { name: '换一道题' }).click();
   await admin.getByRole('button', { name: /基础节拍 讲题/ }).click();
   await expect(admin).toHaveURL(parentPreviewPage(LESSON_BOOK.id, LESSON_ITEMS.rhythmIntro));
-  await expect(admin.getByRole('button', { name: '开始' })).toHaveCount(0);
+  await expect(admin.getByRole('button', { name: '下一幕' })).toBeVisible({ timeout: 20_000 });
+  await expectLessonStarted(admin);
   await expect(admin.getByText('预览', { exact: true })).toBeVisible();
 
   await admin.getByRole('button', { name: '回到书本' }).click();
@@ -136,7 +138,7 @@ async function watchLectureAndLeave(page: Page): Promise<void> {
 
   await unitCard(page, LESSON_UNITS.unit1).getByRole('link', { name: '讲题', exact: true }).click();
   await expect(page).toHaveURL(childItemPage(LESSON_BOOK.id, LESSON_ITEMS.rhythmIntro));
-  await startLesson(page);
+  await expectLessonStarted(page);
 
   const sessionResponse = await sessionOpened;
   expect(sessionResponse.status()).toBe(201);
@@ -204,7 +206,7 @@ async function completeChoicePracticeAndSwitch(page: Page): Promise<void> {
     .getByRole('link', { name: /练习 1/ })
     .click();
   await expect(page).toHaveURL(childItemPage(LESSON_BOOK.id, LESSON_ITEMS.rhythmPractice1));
-  await startLesson(page);
+  await expectLessonStarted(page);
   await expectAccessiblePage(page);
 
   // Part (a) right (`3/4`), Part (b) wrong (`4/4`; right is `2/4`).
@@ -224,13 +226,14 @@ async function completeChoicePracticeAndSwitch(page: Page): Promise<void> {
   await page.getByRole('button', { name: '提交' }).click();
   await expectTwoPartCard(card, '做对了', '做对了');
 
-  // Dismiss part-card and switch to practice 2 via question-menu without a second 开始 click.
+  // Dismiss part-card and switch to practice 2 via question-menu without 开始 or 准备好了.
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();
   await page.getByRole('button', { name: '换一道题' }).click();
   await page.getByRole('button', { name: /基础节拍 练习 2/ }).click();
   await expect(page).toHaveURL(childItemPage(LESSON_BOOK.id, LESSON_ITEMS.rhythmPractice2));
-  await expect(page.getByRole('button', { name: '开始' })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: '分子：空' })).toBeVisible({ timeout: 20_000 });
+  await expectLessonStarted(page);
 }
 
 /** Completes `rhythm-practice-2` (fill) using on-screen keypad + physical keyboard, then redoes via `?part=(b)`. */
@@ -277,7 +280,7 @@ async function completeFillPracticeAndRedoViaContents(page: Page): Promise<void>
       `${childItemPage(LESSON_BOOK.id, LESSON_ITEMS.rhythmPractice2)}\\?part=(?:\\(b\\)|%28b%29)$`,
     ),
   );
-  await startLesson(page);
+  await expectLessonStarted(page);
   await expect(card).toBeHidden();
 
   // Fix part (b) with physical keyboard (`3`) and submit.
@@ -424,5 +427,153 @@ test.describe('music theory lessons', () => {
     expect(childThirdParty).toEqual([]);
     expect(childProblems).toEqual([]);
     expect(parentProblems).toEqual([]);
+  });
+
+  test('player loads components via manifests.json and versioned immutable paths, attempts fullscreen on entry click, and degrades cleanly on reload and direct URL', async ({
+    page,
+    openParentPage,
+    request,
+  }) => {
+    const { childProblems, childThirdParty } = await setupAssignedLessonBook(
+      page,
+      openParentPage,
+      request,
+    );
+    const componentResponses = trackComponentResponses(page);
+
+    await page.goto(childBookPage(LESSON_BOOK.id));
+    await expect(unitCard(page, LESSON_UNITS.unit1)).toBeVisible();
+
+    // Spy on documentElement.requestFullscreen on the book page to verify the entry click triggers it.
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      const original = root.requestFullscreen?.bind(root);
+      const win = window as unknown as { __fullscreenAttempts?: number };
+      win.__fullscreenAttempts = 0;
+      root.requestFullscreen = () => {
+        win.__fullscreenAttempts = (win.__fullscreenAttempts ?? 0) + 1;
+        return original ? original() : Promise.reject(new DOMException('Unsupported'));
+      };
+    });
+
+    await unitCard(page, LESSON_UNITS.unit1)
+      .getByRole('link', { name: '讲题', exact: true })
+      .click();
+    await expect(page).toHaveURL(childItemPage(LESSON_BOOK.id, LESSON_ITEMS.rhythmIntro));
+    await expectLessonStarted(page);
+
+    const fullscreenAttempts = await page.evaluate(
+      () => (window as unknown as { __fullscreenAttempts?: number }).__fullscreenAttempts ?? 0,
+    );
+    expect(fullscreenAttempts).toBe(1);
+
+    // Component loading uses the single manifests.json index and build-hashed immutable assets only.
+    const manifestsResponses = componentResponses.filter(
+      (entry) => entry.pathname === '/lesson/components/manifests.json',
+    );
+    expect(manifestsResponses.length).toBeGreaterThanOrEqual(1);
+    for (const entry of manifestsResponses) {
+      expect(entry.status).toBe(200);
+      expect(entry.cacheControl).toBe('public, max-age=0, must-revalidate');
+    }
+    expect(
+      componentResponses.filter((entry) => entry.pathname.endsWith('/component.json')),
+    ).toEqual([]);
+    expect(
+      componentResponses.filter((entry) => entry.pathname === '/lesson/components/catalog.json'),
+    ).toEqual([]);
+
+    const assetResponses = componentResponses.filter(
+      (entry) => entry.pathname !== '/lesson/components/manifests.json',
+    );
+    expect(assetResponses.length).toBeGreaterThan(0);
+    for (const entry of assetResponses) {
+      expect(entry.pathname).toMatch(/^\/lesson\/components\/v\/[a-f0-9]+\//);
+      expect(entry.status).toBe(200);
+      expect(entry.cacheControl).toBe('public, max-age=31536000, immutable');
+    }
+
+    // Reloading and navigating directly to an item URL open without click gestures or page errors.
+    await page.reload();
+    await expectLessonStarted(page);
+    await expect(page.getByRole('button', { name: '下一幕' })).toBeVisible();
+
+    await page.goto(childItemPage(LESSON_BOOK.id, LESSON_ITEMS.rhythmPractice1));
+    await expectLessonStarted(page);
+    await expect(page.getByRole('radio', { name: '3/4' })).toBeVisible();
+
+    expect(childThirdParty).toEqual([]);
+    expect(childProblems).toEqual([]);
+  });
+
+  test('tiered loading opens without blocking on later scenes and recovers via mid-scene wait and retry pill', async ({
+    page,
+    openParentPage,
+    request,
+  }) => {
+    const { childProblems, childThirdParty } = await setupAssignedLessonBook(
+      page,
+      openParentPage,
+      request,
+    );
+
+    let finishAttempts = 0;
+    let releaseFirstFinish!: () => void;
+    const firstFinishGate = new Promise<void>((resolve) => {
+      releaseFirstFinish = resolve;
+    });
+    await page.route('**/lines-finish.mp3*', async (route) => {
+      finishAttempts += 1;
+      if (finishAttempts === 1) {
+        await firstFinishGate;
+        await route.fulfill({ status: 503, contentType: 'text/plain', body: 'unavailable' });
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.goto(childBookPage(LESSON_BOOK.id));
+    await unitCard(page, LESSON_UNITS.unit1)
+      .getByRole('link', { name: '讲题', exact: true })
+      .click();
+    await expect(page).toHaveURL(childItemPage(LESSON_BOOK.id, LESSON_ITEMS.rhythmIntro));
+
+    // Stage opens immediately even while scene 2's narration MP3 is still held.
+    await expectLessonStarted(page);
+
+    const next = page.getByRole('button', { name: '下一幕' });
+    await expect(next).toHaveClass(/st-ready/, { timeout: 10_000 });
+    await next.click();
+
+    // Waiting past 350 ms shows the mid-scene glass pill while top bar navigation stays enabled.
+    const waitPill = page.getByRole('status').filter({ hasText: '正在加载这一幕…' });
+    await expect(waitPill).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole('button', { name: '回到书本' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: '换一道题' })).toBeEnabled();
+
+    // Failing the held fetch switches the pill immediately to the retry button.
+    releaseFirstFinish();
+    const retryPill = page.getByRole('button', { name: '没加载出来，点此重试' });
+    await expect(retryPill).toBeVisible({ timeout: 5_000 });
+    await expect(waitPill).toBeHidden();
+
+    // Clicking retry re-fetches scene 2's narration, hides the pill, and lets the lecture finish.
+    await retryPill.click();
+    await expect(retryPill).toBeHidden({ timeout: 10_000 });
+    await expect(waitPill).toBeHidden();
+    expect(finishAttempts).toBe(2);
+
+    await page.getByRole('radio', { name: '4/4' }).click();
+    await expect(page.getByRole('button', { name: '从头再讲一遍' })).toBeVisible({
+      timeout: 10_000,
+    });
+
+    await page.unroute('**/lines-finish.mp3*');
+    expect(childThirdParty).toEqual([]);
+    const unexpectedProblems = childProblems.filter(
+      (problem) =>
+        !problem.includes('Failed to load resource: the server responded with a status of 503'),
+    );
+    expect(unexpectedProblems).toEqual([]);
   });
 });

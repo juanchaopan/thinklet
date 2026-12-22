@@ -32,6 +32,13 @@ export interface RecordedWrite {
   readonly pathname: string;
 }
 
+/** One HTTP response served under `/lesson/components/`. */
+export interface RecordedComponentResponse {
+  readonly pathname: string;
+  readonly status: number;
+  readonly cacheControl: string | undefined;
+}
+
 /** The child's book contents route. */
 export function childBookPage(bookId: string): string {
   return `/child/books/${bookId}`;
@@ -90,18 +97,33 @@ export function trackApiWrites(page: Page): RecordedWrite[] {
   return writes;
 }
 
+/** Records every response served under `/lesson/components/` for index and cache verification. */
+export function trackComponentResponses(page: Page): RecordedComponentResponse[] {
+  const responses: RecordedComponentResponse[] = [];
+  page.on('response', (response) => {
+    const { pathname } = new URL(response.url());
+    if (!pathname.startsWith('/lesson/components/')) {
+      return;
+    }
+    responses.push({
+      pathname,
+      status: response.status(),
+      cacheControl: response.headers()['cache-control'],
+    });
+  });
+  return responses;
+}
+
 /**
- * Waits for the loading screen's progress bar and `开始` button, verifies
- * the loading screen reached ready state, clicks `开始`, and waits for the
- * curtain to fade away.
+ * Verifies the player entered the stage automatically without showing `准备好了`
+ * or a `开始` button, waiting for the loading curtain to hide if it appeared
+ * briefly.
  */
-export async function startLesson(page: Page): Promise<void> {
-  const dialog = page.getByRole('dialog', { name: '正在准备' });
-  await expect(dialog.getByRole('progressbar', { name: '准备的进度' })).toBeAttached();
-  const start = dialog.getByRole('button', { name: '开始' });
-  await expect(start).toBeVisible({ timeout: 20_000 });
-  await start.click();
-  await expect(dialog).toBeHidden();
+export async function expectLessonStarted(page: Page): Promise<void> {
+  await expect(page.locator('.lx-stage')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('dialog', { name: '正在准备' })).toBeHidden({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: '开始' })).toHaveCount(0);
+  await expect(page.getByText('准备好了')).toHaveCount(0);
 }
 
 /** Presses one button on the fill component's on-screen keypad (`0`–`9`, `退格`, `下一格`). */
