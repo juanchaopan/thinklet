@@ -182,6 +182,7 @@ function tilesOf(
                     <a
                       [routerLink]="tile.link"
                       class="{{ interactiveClasses(tile.progress.full) }}"
+                      (click)="linkActivated.emit({ unit: entry.unit, item: tile.item })"
                     >
                       <ng-container
                         [ngTemplateOutlet]="tileFace"
@@ -226,6 +227,8 @@ export class UnitProgress {
 
   /** Emits when an interactive tile without a link is pressed. */
   readonly itemPicked = output<PickedUnitItem>();
+  /** Emits synchronously when an interactive link tile is activated. */
+  readonly linkActivated = output<PickedUnitItem>();
 
   protected readonly headingId = `app-unit-progress-${String(nextSectionId++)}`;
   protected readonly tokens = computed(() => SIZE_TOKENS[this.size()]);

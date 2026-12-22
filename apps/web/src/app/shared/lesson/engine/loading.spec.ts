@@ -1,5 +1,7 @@
 import { userEvent } from 'vitest/browser';
 import { expectNoAxeViolations } from '../../../../testing/accessibility';
+import { ETUDE_THEME } from '../../../../testing/lesson-player';
+import { moveMouseOffPage } from '../../../../testing/pointer';
 import { expectScreenshotsAtEverySize } from '../../../../testing/screenshots';
 import {
   AHEAD_AFTER_MS,
@@ -12,6 +14,7 @@ import {
   type PreparationTask,
   type SceneWaitMode,
 } from './loading';
+import { applyTheme } from './theme';
 
 /** A promise the test settles. */
 interface Deferred {
@@ -49,15 +52,32 @@ function heldTask(): { task: PreparationTask; done: Deferred; report: LessonProg
 
 let screen: LoadingScreen | undefined;
 let waitOverlay: SceneWaitOverlay | undefined;
+let stageBackdrop: HTMLElement | undefined;
 
 function loadingScreen(report?: (error: unknown) => void): LoadingScreen {
   screen = new LoadingScreen(document.body, report);
   return screen;
 }
 
-function sceneWaitOverlay(mode: SceneWaitMode = 'lecture'): SceneWaitOverlay {
-  waitOverlay = new SceneWaitOverlay(mode, document.body);
+function sceneWaitOverlay(
+  mode: SceneWaitMode = 'lecture',
+  parent: HTMLElement = document.body,
+): SceneWaitOverlay {
+  waitOverlay = new SceneWaitOverlay(mode, parent);
   return waitOverlay;
+}
+
+/** Creates a full-viewport backdrop with `etude` theme variables for mid-scene pill screenshots. */
+function themedStageBackdrop(): HTMLElement {
+  const backdrop = document.createElement('div');
+  applyTheme(backdrop, ETUDE_THEME);
+  backdrop.style.position = 'fixed';
+  backdrop.style.inset = '0';
+  backdrop.style.background =
+    'radial-gradient(70% 60% at 18% 8%, color-mix(in srgb, var(--th-frame-glow-a) 60%, transparent), transparent 70%), radial-gradient(60% 55% at 88% 12%, color-mix(in srgb, var(--th-frame-glow-b) 50%, transparent), transparent 70%), radial-gradient(90% 70% at 50% 110%, color-mix(in srgb, var(--th-frame-glow-c) 75%, transparent), transparent 70%), var(--th-frame)';
+  document.body.append(backdrop);
+  stageBackdrop = backdrop;
+  return backdrop;
 }
 
 function partsOf(loading: LoadingScreen) {
@@ -90,6 +110,8 @@ afterEach(() => {
   screen = undefined;
   waitOverlay?.destroy();
   waitOverlay = undefined;
+  stageBackdrop?.remove();
+  stageBackdrop = undefined;
 });
 
 describe('LoadingScreen unified cover()', () => {
@@ -501,17 +523,25 @@ describe('how the loading curtain and wait pill look', () => {
     await expectScreenshotsAtEverySize('loading-failed');
   });
 
-  it('mid-scene wait pill passes accessibility checks in loading and failed states', async () => {
-    const overlay = sceneWaitOverlay('lecture');
+  it('mid-scene wait pill while loading, over a themed stage backdrop', async () => {
+    const backdrop = themedStageBackdrop();
+    const overlay = sceneWaitOverlay('lecture', backdrop);
     const held = deferred();
     const controller = new AbortController();
     void overlay.waitFor(() => held.promise, controller.signal);
     await vi.waitFor(() => {
       expect(overlay.status).toBe('loading');
     });
-    await expectNoAxeViolations(overlay.element);
-    controller.abort();
 
+    await moveMouseOffPage();
+    await expectNoAxeViolations(backdrop);
+    await expectScreenshotsAtEverySize('scene-wait-loading');
+    controller.abort();
+  });
+
+  it('mid-scene wait pill on failure, with retry button', async () => {
+    const backdrop = themedStageBackdrop();
+    const overlay = sceneWaitOverlay('lecture', backdrop);
     const failController = new AbortController();
     void overlay.waitFor(() => Promise.reject(new Error('offline')), failController.signal);
     await vi.waitFor(() => {
@@ -522,7 +552,10 @@ describe('how the loading curtain and wait pill look', () => {
     if (retryButton) {
       expect(retryButton.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     }
-    await expectNoAxeViolations(overlay.element);
+
+    await moveMouseOffPage();
+    await expectNoAxeViolations(backdrop);
+    await expectScreenshotsAtEverySize('scene-wait-failed');
     failController.abort();
   });
 });

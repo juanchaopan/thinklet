@@ -303,6 +303,12 @@ export abstract class LessonProcess {
     }
   }
 
+  /** Aborts any in-flight background preparation for this process. */
+  cancelBackground(): void {
+    this.backgroundAbort?.abort();
+    this.backgroundAbort = null;
+  }
+
   /** Lays the stage out in the item's theme, begins the course, and kicks off background preparation. */
   start(stage: HTMLElement): void {
     if (this.problems.length > 0) throw new Error(`这道题打不开：${this.problems.join('；')}`);
@@ -328,8 +334,7 @@ export abstract class LessonProcess {
   /** Stops everything, aborts background and scene-wait work, and takes the stage away. */
   destroy(): void {
     this.destroyed = true;
-    this.backgroundAbort?.abort();
-    this.backgroundAbort = null;
+    this.cancelBackground();
     this.run?.abort();
     this.sceneWait?.destroy();
     this.sceneWait = null;

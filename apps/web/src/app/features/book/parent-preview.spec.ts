@@ -7,6 +7,7 @@ import { renderApp } from '../../../testing/app';
 import {
   cleanupLessonPlayerTest,
   confirmDialogAndExpectUrl,
+  expectNoStartScreen,
   expectNoTransformedAncestor,
   expectStaleRefreshToPractice1,
   FakeLessonBackend,
@@ -15,10 +16,11 @@ import {
   stubLessonBackend,
   stubRequestFullscreen,
   stubSecondBookPractice,
+  waitForStageRelayout,
 } from '../../../testing/lesson-player';
 import { ABRSM_BOOK_ID, stubLibrary } from '../../../testing/library';
 import { worker } from '../../../testing/network';
-import { moveMouseOffPage, nextFrames } from '../../../testing/pointer';
+import { moveMouseOffPage } from '../../../testing/pointer';
 import {
   LINYUE,
   LINYUE_FAMILY_ID,
@@ -31,24 +33,11 @@ import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 const BOOK_ID = ABRSM_BOOK_ID;
 const SECOND_BOOK_ID = 'carrot-counting';
 const LOAD_TIMEOUT = { timeout: 10_000 };
-const STAGE_RELAYOUT_SETTLE_MS = 260;
 
 /** Opens the parent preview route as signed-in parent 林悦. */
 async function openParentPreview(itemName: string, bookId = BOOK_ID) {
   stubSignedIn();
   return renderApp(`/books/${bookId}/items/${itemName}`);
-}
-
-async function clickStart(): Promise<void> {
-  await userEvent.click(await screen.findByRole('button', { name: '开始' }, LOAD_TIMEOUT));
-}
-
-/** Waits past StageLayout's 220ms resize relayout timer before capturing a viewport. */
-async function waitForStageRelayout(): Promise<void> {
-  await nextFrames();
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, STAGE_RELAYOUT_SETTLE_MS);
-  });
 }
 
 describe('ParentPreview', () => {
@@ -65,13 +54,13 @@ describe('ParentPreview', () => {
     await cleanupLessonPlayerTest(requestFullscreenSpy);
   });
 
-  it('previews a practice with 预览 badge, locked answers, 看答案 reveal, no part-card, and ZERO write requests (AC4)', async () => {
+  it('previews a practice with 预览 badge, locked answers, 看答案 reveal, no part-card, no start screen, and ZERO write requests (AC4)', async () => {
     const { router } = await openParentPreview(PRACTICE_ITEM_1);
-    await clickStart();
 
+    const revealButton = await screen.findByRole('button', { name: '看答案' }, LOAD_TIMEOUT);
+    expectNoStartScreen();
     expect(document.title).toBe('练习 1-1 · 判断拍号 - 好奇星球');
     expect(screen.getByText('预览')).toBeTruthy();
-    const revealButton = await screen.findByRole('button', { name: '看答案' }, LOAD_TIMEOUT);
 
     // No transformed ancestor on stage or fixed layers.
     const stage = document.querySelector<HTMLElement>('.lx-stage');
@@ -94,13 +83,14 @@ describe('ParentPreview', () => {
       prepare: waitForStageRelayout,
     });
 
-    // Switch to lecture via question-menu with no second 开始 click and no progress shown.
+    // Switch to lecture via question-menu directly with no start screen and no progress shown.
     await userEvent.click(screen.getByRole('button', { name: '换一道题' }));
     await userEvent.click(screen.getByRole('button', { name: /讲题/ }));
     await vi.waitFor(() => {
       expect(router.url).toBe(`/books/${BOOK_ID}/items/${LECTURE_ITEM}`);
     });
-    expect(screen.queryByRole('button', { name: '开始' })).toBeNull();
+    expect(await screen.findByRole('button', { name: '下一幕' }, LOAD_TIMEOUT)).toBeTruthy();
+    expectNoStartScreen();
     expect(document.title).toBe('讲题 1 · 判断拍号 - 好奇星球');
     expect(screen.getByText('预览')).toBeTruthy();
 
@@ -121,19 +111,19 @@ describe('ParentPreview', () => {
     stubSecondBookPractice(SECOND_BOOK_ID, 'parent');
 
     const { router } = await openParentPreview(PRACTICE_ITEM_1);
-    await clickStart();
     expect(await screen.findByRole('radio', { name: '6/8' }, LOAD_TIMEOUT)).toBeTruthy();
+    expectNoStartScreen();
 
     await router.navigate(['/books', SECOND_BOOK_ID, 'items', PRACTICE_ITEM_1]);
 
     expect(await screen.findByRole('radio', { name: '9/8' }, LOAD_TIMEOUT)).toBeTruthy();
+    expectNoStartScreen();
     expect(document.title).toBe('练习 1-1 · 第二册拍号 - 好奇星球');
     expect(backend.writes).toEqual([]);
   });
 
   it('refreshes contents and retries on stale 404 item_not_found', async () => {
     await openParentPreview(LECTURE_ITEM);
-    await clickStart();
     await screen.findByRole('button', { name: '下一幕' }, LOAD_TIMEOUT);
 
     await expectStaleRefreshToPractice1(backend, 'parent', '看答案');

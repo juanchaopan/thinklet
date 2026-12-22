@@ -9,6 +9,7 @@ import { expectChildLogin, stubChildSignedIn, stubRemembered } from '../../../te
 import {
   cleanupLessonPlayerTest,
   confirmDialogAndExpectUrl,
+  expectNoStartScreen,
   expectNoTransformedAncestor,
   expectStaleRefreshToPractice1,
   FakeLessonBackend,
@@ -18,42 +19,23 @@ import {
   stubLessonBackend,
   stubRequestFullscreen,
   stubSecondBookPractice,
+  waitForStageRelayout,
 } from '../../../testing/lesson-player';
 import { ABRSM_BOOK_ID, stubLibrary } from '../../../testing/library';
 import { worker } from '../../../testing/network';
-import {
-  moveMouseOffPage,
-  nextFrames,
-  resetFocusModality,
-  useKeyboardFocusModality,
-} from '../../../testing/pointer';
+import { moveMouseOffPage, resetFocusModality } from '../../../testing/pointer';
 import { ERROR_NUMBER, errorBody, stubError, stubVisitor } from '../../../testing/sample-data';
 import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 
 const BOOK_ID = ABRSM_BOOK_ID;
 const SECOND_BOOK_ID = 'carrot-counting';
 const LOAD_TIMEOUT = { timeout: 10_000 };
-const STAGE_RELAYOUT_SETTLE_MS = 260;
 
 /** Opens the child player route as 小米 with no parent signed in. */
 async function openChildPlayer(itemName: string, query = '') {
   stubVisitor();
   stubChildSignedIn();
   return renderApp(`/child/books/${BOOK_ID}/items/${itemName}${query}`);
-}
-
-/** Waits for the loading screen's 开始 button and clicks it. */
-async function clickStart(): Promise<void> {
-  const start = await screen.findByRole('button', { name: '开始' }, LOAD_TIMEOUT);
-  await userEvent.click(start);
-}
-
-/** Waits past StageLayout's 220ms resize relayout timer before capturing a viewport. */
-async function waitForStageRelayout(): Promise<void> {
-  await nextFrames();
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, STAGE_RELAYOUT_SETTLE_MS);
-  });
 }
 
 /** Captures the current player screen across phone, tablet and desktop after axe checks. */
@@ -85,25 +67,14 @@ describe('ChildPlayer', () => {
     await cleanupLessonPlayerTest(requestFullscreenSpy);
   });
 
-  describe('loading screen, fullscreen and lecture playback (AC6, AC7, AC9)', () => {
-    it('shows the loading screen, starts lecture on 开始, records watched once, sends zero requests on lecture answer, and tracks study time', async () => {
-      // Match a fresh page's focus modality so LoadingScreen's programmatic
-      // focus on 开始 paints its `:focus-visible` ring consistently across
-      // shared-page spec runs.
-      await useKeyboardFocusModality();
+  describe('loading screen and lecture playback (AC6, AC7, AC9)', () => {
+    it('enters the lecture stage directly without 准备好了 or 开始, records watched once, sends zero requests on lecture answer, and tracks study time', async () => {
       const { router } = await openChildPlayer(LECTURE_ITEM);
 
-      const start = await screen.findByRole('button', { name: '开始' }, LOAD_TIMEOUT);
-      expect(screen.getAllByText('准备好了').length).toBeGreaterThan(0);
-      expect(backend.sessions).toHaveLength(0);
-      await expectPlayerScreenshots('player-loading');
-
-      await userEvent.click(start);
-      expect(requestFullscreenSpy).toHaveBeenCalledTimes(1);
-      expect(document.title).toBe('讲题 1 · 判断拍号 - 好奇星球');
-
-      // Scene 1 finishes speaking its short silent clip and lights up 下一幕.
+      // Scene 1 opens directly on stage, finishes speaking its short silent clip and lights up 下一幕.
       const nextButton = await screen.findByRole('button', { name: '下一幕' }, LOAD_TIMEOUT);
+      expectNoStartScreen();
+      expect(document.title).toBe('讲题 1 · 判断拍号 - 好奇星球');
       await vi.waitFor(() => {
         expect(nextButton.classList.contains('st-ready')).toBe(true);
       });
@@ -152,7 +123,7 @@ describe('ChildPlayer', () => {
       });
     });
 
-    it('offers 再试一次 on load failure and recovers when retried', async () => {
+    it('offers 再试一次 on load failure and enters the stage directly without 准备好了 or 开始 once retried', async () => {
       backend.failNextItemLoad = true;
       await openChildPlayer(LECTURE_ITEM);
 
@@ -160,12 +131,12 @@ describe('ChildPlayer', () => {
       expect(screen.getByText('网络可能断了，请再试一次')).toBeTruthy();
       await userEvent.click(retry);
 
-      expect(await screen.findByRole('button', { name: '开始' }, LOAD_TIMEOUT)).toBeTruthy();
+      expect(await screen.findByRole('button', { name: '下一幕' }, LOAD_TIMEOUT)).toBeTruthy();
+      expectNoStartScreen();
     });
 
     it('refreshes contents and retries with the fresh hash on stale 404 item_not_found', async () => {
       await openChildPlayer(LECTURE_ITEM);
-      await clickStart();
       await screen.findByRole('button', { name: '下一幕' }, LOAD_TIMEOUT);
 
       await expectStaleRefreshToPractice1(backend, 'child', '提交');
@@ -175,10 +146,10 @@ describe('ChildPlayer', () => {
   describe('practice flow, part-card, redo, ?part and mute persistence (AC8)', () => {
     it('submits each page, shows part-card at round end, supports redo, and preserves mute across item switch', async () => {
       const { router } = await openChildPlayer(PRACTICE_ITEM_1);
-      await clickStart();
 
-      expect(document.title).toBe('练习 1-1 · 判断拍号 - 好奇星球');
       const submit = await screen.findByRole('button', { name: '提交' }, LOAD_TIMEOUT);
+      expectNoStartScreen();
+      expect(document.title).toBe('练习 1-1 · 判断拍号 - 好奇星球');
       await expectPlayerScreenshots('player-practice');
 
       // Part (a): answer right.
@@ -224,20 +195,20 @@ describe('ChildPlayer', () => {
       await vi.waitFor(() => {
         expect(router.url).toBe(`/child/books/${BOOK_ID}/items/${PRACTICE_ITEM_2}`);
       });
-      expect(screen.queryByRole('button', { name: '开始' })).toBeNull();
+      expectNoStartScreen();
       expect(document.title).toBe('练习 1-2 · 判断拍号 - 好奇星球');
       expect(
         (await screen.findByRole('button', { name: '打开提示音' })).getAttribute('aria-pressed'),
       ).toBe('true');
-    });
+    }, 30_000);
 
     it('opens part-card first for a previously submitted practice', async () => {
       backend.submitted.set(PRACTICE_ITEM_1, true);
       backend.results.set(PRACTICE_ITEM_1, { '(a)': 'right', '(b)': 'wrong', '(c)': 'none' });
 
       await openChildPlayer(PRACTICE_ITEM_1);
-      await clickStart();
       const card = await screen.findByRole('dialog', { name: '1-1 判断拍号' }, LOAD_TIMEOUT);
+      expectNoStartScreen();
       expect(card.hidden).toBe(false);
     });
 
@@ -246,11 +217,11 @@ describe('ChildPlayer', () => {
       backend.results.set(PRACTICE_ITEM_1, { '(a)': 'right', '(b)': 'wrong', '(c)': 'none' });
 
       const { router } = await openChildPlayer(PRACTICE_ITEM_1, '?part=(b)');
-      await clickStart();
       await vi.waitFor(() => {
         expect(router.url).toContain('part=');
       });
-      expect(await screen.findByRole('radio', { name: '4/4' })).toBeTruthy();
+      expect(await screen.findByRole('radio', { name: '4/4' }, LOAD_TIMEOUT)).toBeTruthy();
+      expectNoStartScreen();
       const hiddenCard = document.querySelector<HTMLElement>('.st-pc');
       expect(hiddenCard?.hidden).toBe(true);
     });
@@ -259,12 +230,12 @@ describe('ChildPlayer', () => {
       const second = stubSecondBookPractice(SECOND_BOOK_ID, 'child');
 
       const { router } = await openChildPlayer(PRACTICE_ITEM_1);
-      await clickStart();
       expect(await screen.findByRole('radio', { name: '6/8' }, LOAD_TIMEOUT)).toBeTruthy();
 
       await router.navigate(['/child/books', SECOND_BOOK_ID, 'items', PRACTICE_ITEM_1]);
 
       expect(await screen.findByRole('radio', { name: '9/8' }, LOAD_TIMEOUT)).toBeTruthy();
+      expectNoStartScreen();
       expect(document.title).toBe('练习 1-1 · 第二册拍号 - 好奇星球');
 
       await userEvent.click(optionRadio('9/8'));
@@ -281,10 +252,9 @@ describe('ChildPlayer', () => {
     it('queues failed submissions, shows offline card, and resends via 再试一次 and online event', async () => {
       backend.offlineSubmissions = true;
       await openChildPlayer(PRACTICE_ITEM_1);
-      await clickStart();
 
       // Submit all 3 parts while offline.
-      await userEvent.click(await screen.findByRole('radio', { name: '6/8' }));
+      await userEvent.click(await screen.findByRole('radio', { name: '6/8' }, LOAD_TIMEOUT));
       await userEvent.click(screen.getByRole('button', { name: '提交' }));
       await userEvent.click(await screen.findByRole('radio', { name: '3/4' }));
       await userEvent.click(screen.getByRole('button', { name: '提交' }));
@@ -314,7 +284,6 @@ describe('ChildPlayer', () => {
 
     it('shows the missing-item dialog instead of deadlocking when submission returns item_not_found', async () => {
       const { router } = await openChildPlayer(PRACTICE_ITEM_1);
-      await clickStart();
       await screen.findByRole('button', { name: '提交' }, LOAD_TIMEOUT);
 
       worker.use(
@@ -367,7 +336,8 @@ describe('ChildPlayer', () => {
       expect(screen.getByText(`错误编号 ${ERROR_NUMBER}`)).toBeTruthy();
       stubChildSignedIn();
       await userEvent.click(screen.getByRole('button', { name: '重试' }));
-      expect(await screen.findByRole('button', { name: '开始' }, LOAD_TIMEOUT)).toBeTruthy();
+      expect(await screen.findByRole('button', { name: '下一幕' }, LOAD_TIMEOUT)).toBeTruthy();
+      expectNoStartScreen();
     });
   });
 });

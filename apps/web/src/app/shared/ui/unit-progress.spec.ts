@@ -44,14 +44,18 @@ const SAMPLE_UNITS: readonly BookContentUnit[] = [
 ];
 
 describe('UnitProgress', () => {
-  it('draws progress bars, counts, clip-path shares and spoken progress for links', async () => {
+  it('draws progress bars, counts, clip-path shares, spoken progress, and emits linkActivated on click', async () => {
+    const activated: PickedUnitItem[] = [];
     const link: UnitItemLink = (item) => ['/books/sample/items', item.name];
     await render(UnitProgress, {
-      providers: [provideRouter([])],
+      providers: [provideRouter([{ path: '**', children: [] }])],
       inputs: {
         units: SAMPLE_UNITS,
         showProgress: true,
         itemLink: link,
+      },
+      on: {
+        linkActivated: (event: PickedUnitItem) => activated.push(event),
       },
     });
 
@@ -91,6 +95,9 @@ describe('UnitProgress', () => {
 
     expect(links[4].querySelector('[aria-hidden="true"]')).toBeNull();
     expect(links[5].textContent).toContain('0/0');
+
+    await userEvent.click(links[0]);
+    expect(activated).toEqual([{ unit: SAMPLE_UNITS[0], item: SAMPLE_UNITS[0].items[0] }]);
     await expectNoAxeViolations();
   });
 

@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/angular';
 import { http, HttpResponse } from 'msw';
+import type { MockInstance } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { expectNoAxeViolations, heardText, seenText } from '../../../testing/accessibility';
 import {
@@ -19,6 +20,12 @@ import { ALE, DOUDOU, DOUDOU_ID, XIAOMI, XIAOMI_ID } from '../../../testing/chil
 import { holdOverlaysAt } from '../../../testing/families';
 import { backToFront, dialogGone, expectToast } from '../../../testing/family-page';
 import { gradeHolder } from '../../../testing/grades';
+import {
+  clickEntryAndExpectBoot,
+  expectFullscreenDegradesSilently,
+  resetPlaybackBoot,
+  stubRequestFullscreen,
+} from '../../../testing/lesson-player';
 import { ABRSM_BOOK_ID, bookPath, stubLibrary, type FakeLibrary } from '../../../testing/library';
 import { worker } from '../../../testing/network';
 import { moveMouseOffPage } from '../../../testing/pointer';
@@ -152,9 +159,16 @@ async function expectNotFoundWithoutAWord(): Promise<void> {
 
 describe('BookPage', () => {
   let fake: FakeLibrary;
+  let requestFullscreenSpy: MockInstance<() => Promise<void>>;
 
   beforeEach(() => {
     fake = stubLibrary();
+    requestFullscreenSpy = stubRequestFullscreen();
+  });
+
+  afterEach(() => {
+    requestFullscreenSpy.mockRestore();
+    resetPlaybackBoot();
   });
 
   describe('what the page shows', () => {
@@ -318,16 +332,27 @@ describe('BookPage', () => {
       expect(within(retiredNote()).queryByRole('link')).toBeNull();
     });
 
-    it('navigates to the preview URL when clicking a progress tile on an acquired book', async () => {
+    it('navigates to the preview URL and unlocks audio and fullscreen synchronously when clicking a progress tile', async () => {
       const { router } = await renderBook(ABRSM_BOOK_ID);
       const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
       const lectureLink = within(contentsRegion()).getAllByRole('link')[0];
-      await userEvent.click(lectureLink);
+      await clickEntryAndExpectBoot(lectureLink, requestFullscreenSpy, 1);
 
       expect(navigateSpy).toHaveBeenCalled();
       expect(String(navigateSpy.mock.calls[0][0])).toBe(
         `/books/${ABRSM_BOOK_ID}/items/rhythm-intro`,
+      );
+    });
+
+    it('degrades silently when requestFullscreen is unavailable or rejects on preview link click', async () => {
+      const { router } = await renderBook(ABRSM_BOOK_ID);
+      vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+      const lectureLink = within(contentsRegion()).getAllByRole('link')[0];
+
+      requestFullscreenSpy = await expectFullscreenDegradesSilently(
+        lectureLink,
+        requestFullscreenSpy,
       );
     });
 
