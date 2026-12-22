@@ -7,6 +7,7 @@ import {
   bookIdSchema,
   bookListQuerySchema,
   bookListResponseSchema,
+  bookReaderSchema,
   childBooksResponseSchema,
   setBookReadersRequestSchema,
 } from './books.js';
@@ -33,7 +34,11 @@ const book = {
 };
 
 /** The book as a family's parents see it in the library. */
-const card = { ...book, acquired: true, readers: [{ childId, nickname: '小米' }] };
+const card = {
+  ...book,
+  acquired: true,
+  readers: [{ childId, nickname: '小米', hasRecords: true }],
+};
 
 /** A list response of the one book. */
 const listOf = (listed: object) => ({ books: [listed], nextCursor: null });
@@ -56,6 +61,20 @@ describe('bookIdSchema', () => {
     ]) {
       expect(bookIdSchema.safeParse(id).success, id).toBe(false);
     }
+  });
+});
+
+describe('bookReaderSchema', () => {
+  it('requires hasRecords as a boolean alongside childId and nickname', () => {
+    expect(bookReaderSchema.parse({ childId, nickname: '小米', hasRecords: false })).toEqual({
+      childId,
+      nickname: '小米',
+      hasRecords: false,
+    });
+    expect(bookReaderSchema.safeParse({ childId, nickname: '小米' }).success).toBe(false);
+    expect(
+      bookReaderSchema.safeParse({ childId, nickname: '小米', hasRecords: 'yes' }).success,
+    ).toBe(false);
   });
 });
 

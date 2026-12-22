@@ -28,10 +28,11 @@ export const bookStatusSchema = z.enum(['active', 'inactive']);
 /** Where the library lists books from: the whole library, the family's books or one child's. */
 export const bookScopeSchema = z.enum(['library', 'family', 'child']);
 
-/** A child of the family who reads a book. */
+/** A child of the family who reads a book; `hasRecords` is true when the child has any study record on it. */
 export const bookReaderSchema = z.strictObject({
   childId: z.uuid(),
   nickname: z.string(),
+  hasRecords: z.boolean(),
 });
 
 /**

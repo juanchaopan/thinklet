@@ -124,21 +124,30 @@ export function planReaders(
   return changes;
 }
 
-/** Each book's readers, in the order the family's children were added. */
+/** Each book's readers, in the order the family's children were added, with their record flags. */
 export function readersByBook(
   readers: readonly ReaderRecord[],
   children: readonly FamilyChild[],
 ): Map<string, BookReader[]> {
-  const childIdsByBook = new Map<string, Set<string>>();
-  for (const { bookId, childId } of readers) {
-    childIdsByBook.set(bookId, (childIdsByBook.get(bookId) ?? new Set()).add(childId));
+  const byBook = new Map<string, Map<string, boolean>>();
+  for (const { bookId, childId, hasRecords } of readers) {
+    let map = byBook.get(bookId);
+    if (map === undefined) {
+      map = new Map();
+      byBook.set(bookId, map);
+    }
+    map.set(childId, hasRecords);
   }
   return new Map(
-    [...childIdsByBook].map(([bookId, childIds]) => [
+    [...byBook].map(([bookId, recordsByChild]) => [
       bookId,
       children
-        .filter(({ id }) => childIds.has(id))
-        .map(({ id, nickname }) => ({ childId: id, nickname })),
+        .filter(({ id }) => recordsByChild.has(id))
+        .map(({ id, nickname }) => ({
+          childId: id,
+          nickname,
+          hasRecords: recordsByChild.get(id) ?? false,
+        })),
     ]),
   );
 }
@@ -308,11 +317,13 @@ export class LibraryService {
    * Sets the children who read the family's book, in one transaction under
    * the family's book's lock, so the last change saved wins and none is
    * lost: new children are assigned the book, children left out have it
-   * taken away, and children who read it already are not touched. A book
-   * the family does not have is 409 `book_not_acquired`; a child who is
-   * not the family's, or was deleted meanwhile, is 404 `child_not_found`
-   * and nothing changes. The audit event names the children added and
-   * taken away; setting the readers a book has already changes nothing.
+   * taken away (cascading their study records for it), and children who
+   * read it already are not touched. A book the family does not have is
+   * 409 `book_not_acquired`; a child who is not the family's, or was
+   * deleted meanwhile, is 404 `child_not_found` and nothing changes. The
+   * audit event names the children added, taken away, and those whose
+   * study records were deleted; setting the readers a book has already
+   * changes nothing.
    */
   async setReaders(
     parentId: string,
@@ -334,6 +345,8 @@ export class LibraryService {
       if (added.length === 0 && removed.length === 0) {
         return;
       }
+      const withRecords = new Set(await store.readersWithRecords(familyId, bookId, removed));
+      const recordsDeleted = removed.filter((id) => withRecords.has(id));
       await store.deleteAssignments(familyId, bookId, removed);
       try {
         await store.insertAssignments(familyId, bookId, added);
@@ -345,7 +358,7 @@ export class LibraryService {
         action: 'book.readers_changed',
         targetId: bookId,
         familyId,
-        details: { added, removed },
+        details: { added, removed, recordsDeleted },
       });
     });
     return this.pageOf(familyId, bookId, () => Promise.resolve(children));

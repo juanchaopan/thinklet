@@ -73,8 +73,14 @@ describe('errorCodeSchema', () => {
     }
   });
 
-  it('has the codes of the library and its books', () => {
-    for (const code of ['book_not_found', 'book_in_use', 'book_not_acquired', 'book_inactive']) {
+  it('has the codes of the library, books and lessons', () => {
+    for (const code of [
+      'book_not_found',
+      'item_not_found',
+      'book_in_use',
+      'book_not_acquired',
+      'book_inactive',
+    ]) {
       expect(errorCodeSchema.safeParse(code).success, code).toBe(true);
     }
   });

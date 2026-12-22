@@ -447,7 +447,7 @@ export class FakeLibrary {
       acquired: this.owned.has(bookId),
       readers: this.readersKnown()
         .filter(({ id }) => readers.includes(id))
-        .map(({ id, nickname }) => ({ childId: id, nickname })),
+        .map(({ id, nickname }) => ({ childId: id, nickname, hasRecords: false })),
     };
   }
 

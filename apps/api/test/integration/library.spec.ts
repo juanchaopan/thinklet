@@ -293,8 +293,8 @@ describe('library', () => {
 
       expect(batch.books.map(({ id }) => id).sort()).toEqual([ACTIVE_BOOK, INACTIVE_BOOK].sort());
       expect(batch.books.find(({ id }) => id === ACTIVE_BOOK)?.readers).toEqual([
-        { childId: kid.id, nickname: '小米' },
-        { childId: other.id, nickname: '豆豆' },
+        { childId: kid.id, nickname: '小米', hasRecords: false },
+        { childId: other.id, nickname: '豆豆', hasRecords: false },
       ]);
     });
 
@@ -497,7 +497,7 @@ describe('library', () => {
       expect(read).toMatchObject({
         id: LESSON_BOOK,
         acquired: true,
-        readers: [{ childId: kid.id, nickname: '小米' }],
+        readers: [{ childId: kid.id, nickname: '小米', hasRecords: false }],
       });
       expect((await batchOf(ours.id, { scope: 'child', child: kid.id })).books).toMatchObject([
         { id: LESSON_BOOK, subject: MUSIC },
@@ -596,8 +596,8 @@ describe('library', () => {
       expect(bookDetailSchema.parse(response.body)).toMatchObject({
         acquired: true,
         readers: [
-          { childId: xiaomi.id, nickname: '小米' },
-          { childId: doudou.id, nickname: '豆豆' },
+          { childId: xiaomi.id, nickname: '小米', hasRecords: false },
+          { childId: doudou.id, nickname: '豆豆', hasRecords: false },
         ],
       });
     });

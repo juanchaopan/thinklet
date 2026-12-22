@@ -209,24 +209,26 @@ describe('planReaders', () => {
 });
 
 describe('readersByBook', () => {
-  it("answers each book's readers in the order the children were added", () => {
+  it("answers each book's readers in the order the children were added, carrying hasRecords", () => {
     const readers: ReaderRecord[] = [
-      { bookId: 'b', childId: DOUDOU.id },
-      { bookId: 'a', childId: DOUDOU.id },
-      { bookId: 'a', childId: XIAOMI.id },
+      { bookId: 'b', childId: DOUDOU.id, hasRecords: true },
+      { bookId: 'a', childId: DOUDOU.id, hasRecords: false },
+      { bookId: 'a', childId: XIAOMI.id, hasRecords: true },
     ];
 
     expect(Object.fromEntries(readersByBook(readers, [XIAOMI, DOUDOU]))).toEqual({
       a: [
-        { childId: XIAOMI.id, nickname: '小米' },
-        { childId: DOUDOU.id, nickname: '豆豆' },
+        { childId: XIAOMI.id, nickname: '小米', hasRecords: true },
+        { childId: DOUDOU.id, nickname: '豆豆', hasRecords: false },
       ],
-      b: [{ childId: DOUDOU.id, nickname: '豆豆' }],
+      b: [{ childId: DOUDOU.id, nickname: '豆豆', hasRecords: true }],
     });
   });
 
   it('leaves out a reader who is no longer one of the children', () => {
-    expect(readersByBook([{ bookId: 'a', childId: 'gone' }], [XIAOMI]).get('a')).toEqual([]);
+    expect(
+      readersByBook([{ bookId: 'a', childId: 'gone', hasRecords: true }], [XIAOMI]).get('a'),
+    ).toEqual([]);
   });
 });
 
@@ -264,10 +266,12 @@ function createService(
     status?: 'active' | 'inactive' | undefined;
     acquired?: boolean;
     readers?: string[];
+    readersWithRecords?: string[];
     detail?: BookDetailRecord | undefined;
   } = {},
 ) {
   const calls: string[] = [];
+  const recordedSet = new Set(options.readersWithRecords ?? []);
   const store = {
     listGrades: vi.fn(() => Promise.resolve(GRADES)),
     listSubjects: vi.fn(() => Promise.resolve(SUBJECTS)),
@@ -280,7 +284,11 @@ function createService(
     listReaders: vi.fn((_familyId: string, bookIds: readonly string[]): Promise<ReaderRecord[]> =>
       Promise.resolve(
         bookIds.flatMap((bookId) =>
-          (options.readers ?? []).map((childId) => ({ bookId, childId })),
+          (options.readers ?? []).map((childId) => ({
+            bookId,
+            childId,
+            hasRecords: recordedSet.has(childId),
+          })),
         ),
       ),
     ),
@@ -296,6 +304,10 @@ function createService(
       return Promise.resolve(options.acquired ?? true);
     }),
     readerIds: vi.fn(() => Promise.resolve(options.readers ?? [])),
+    readersWithRecords: vi.fn((_familyId: string, _bookId: string, childIds: readonly string[]) => {
+      calls.push(`readersWithRecords ${childIds.join(',')}`);
+      return Promise.resolve(childIds.filter((id) => recordedSet.has(id)));
+    }),
     deleteFamilyBook: vi.fn(() => {
       calls.push('deleteFamilyBook');
       return Promise.resolve();
@@ -425,6 +437,7 @@ describe('LibraryService', () => {
       const { service, store } = createService({
         rows: [listed(0, true), listed(1)],
         readers: [DOUDOU.id, XIAOMI.id],
+        readersWithRecords: [XIAOMI.id],
       });
 
       const { books } = await service.list(FAMILY_ID, query());
@@ -442,8 +455,8 @@ describe('LibraryService', () => {
           coverUrl: `/api/books/book-00/cover?v=${'a'.repeat(64)}`,
           acquired: true,
           readers: [
-            { childId: XIAOMI.id, nickname: '小米' },
-            { childId: DOUDOU.id, nickname: '豆豆' },
+            { childId: XIAOMI.id, nickname: '小米', hasRecords: true },
+            { childId: DOUDOU.id, nickname: '豆豆', hasRecords: false },
           ],
         },
         expect.objectContaining({ id: 'book-01', coverUrl: null, acquired: false, readers: [] }),
@@ -472,13 +485,16 @@ describe('LibraryService', () => {
 
   describe('detail', () => {
     it('answers the book with its range of grades, its readers and its replacement', async () => {
-      const { service } = createService({ readers: [XIAOMI.id] });
+      const { service } = createService({
+        readers: [XIAOMI.id],
+        readersWithRecords: [XIAOMI.id],
+      });
 
       expect(await service.detail(FAMILY_ID, 'carrot-counting')).toMatchObject({
         minGrade: FIRST_GRADE,
         maxGrade: FIRST_GRADE,
         acquired: true,
-        readers: [{ childId: XIAOMI.id, nickname: '小米' }],
+        readers: [{ childId: XIAOMI.id, nickname: '小米', hasRecords: true }],
         replacement: null,
       });
     });
@@ -609,14 +625,18 @@ describe('LibraryService', () => {
   });
 
   describe('setReaders', () => {
-    it("takes the book away and assigns it under the family book's lock, records both, then answers it", async () => {
-      const { service, audit, calls, store } = createService({ readers: [XIAOMI.id] });
+    it("takes the book away and assigns it under the family book's lock, records recordsDeleted, then answers it", async () => {
+      const { service, audit, calls, store } = createService({
+        readers: [XIAOMI.id],
+        readersWithRecords: [XIAOMI.id],
+      });
 
       await service.setReaders(PARENT_ID, FAMILY_ID, 'carrot-counting', [DOUDOU.id]);
 
       expect(calls).toEqual([
         'transaction',
         'lockFamilyBook',
+        `readersWithRecords ${XIAOMI.id}`,
         `deleteAssignments ${XIAOMI.id}`,
         `insertAssignments ${DOUDOU.id}`,
         'audit book.readers_changed',
@@ -627,9 +647,21 @@ describe('LibraryService', () => {
       expect(audit.record).toHaveBeenCalledWith(TRANSACTION, {
         ...ON_CARROT_COUNTING,
         action: 'book.readers_changed',
-        details: { added: [DOUDOU.id], removed: [XIAOMI.id] },
+        details: { added: [DOUDOU.id], removed: [XIAOMI.id], recordsDeleted: [XIAOMI.id] },
       });
       expect(store.findBook).toHaveBeenCalled();
+    });
+
+    it('records an empty recordsDeleted list when removed readers have no study records', async () => {
+      const { service, audit } = createService({ readers: [XIAOMI.id] });
+
+      await service.setReaders(PARENT_ID, FAMILY_ID, 'carrot-counting', []);
+
+      expect(audit.record).toHaveBeenCalledWith(TRANSACTION, {
+        ...ON_CARROT_COUNTING,
+        action: 'book.readers_changed',
+        details: { added: [], removed: [XIAOMI.id], recordsDeleted: [] },
+      });
     });
 
     it('writes and records nothing when the readers are as wanted already', async () => {

@@ -720,7 +720,7 @@ export const AUDIT_CASES: AuditCase[] = [
             target_kind: 'book',
             target_id: ACTIVE_BOOK,
             family_id: family.id,
-            details: { added: [other.id], removed: [child.id] },
+            details: { added: [other.id], removed: [child.id], recordsDeleted: [] },
           }),
       };
     },

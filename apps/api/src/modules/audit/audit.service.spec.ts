@@ -45,6 +45,26 @@ describe('toAuditRow', () => {
     ).toMatchObject({ actorKind: 'child', actorId: CHILD_ID, targetKind: 'child' });
   });
 
+  it('stores lesson item events targeting an item by book and item name', () => {
+    expect(
+      toAuditRow({
+        actor: byChild(CHILD_ID),
+        action: 'practice.submitted',
+        targetId: 'abrsm-theory-grade-5/rhythm-practice-1',
+        familyId: FAMILY_ID,
+        details: { part: '(a)', result: 'right' },
+      }),
+    ).toEqual({
+      actorKind: 'child',
+      actorId: CHILD_ID,
+      action: 'practice.submitted',
+      targetKind: 'item',
+      targetId: 'abrsm-theory-grade-5/rhythm-practice-1',
+      familyId: FAMILY_ID,
+      details: { part: '(a)', result: 'right' },
+    });
+  });
+
   it('stores the site itself without an id', () => {
     expect(
       toAuditRow({
@@ -71,6 +91,8 @@ describe('toAuditRow', () => {
   it('names a family member by the parent and a book by its id', () => {
     expect(AUDIT_TARGET_KINDS['member.removed']).toBe('member');
     expect(AUDIT_TARGET_KINDS['book.readers_changed']).toBe('book');
+    expect(AUDIT_TARGET_KINDS['book.opened']).toBe('book');
+    expect(AUDIT_TARGET_KINDS['lecture.finished']).toBe('item');
   });
 
   it('gives every action a target kind of the design', () => {
@@ -79,6 +101,7 @@ describe('toAuditRow', () => {
       'book',
       'child',
       'family',
+      'item',
       'join_request',
       'member',
       'parent',

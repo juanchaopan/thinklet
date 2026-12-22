@@ -31,6 +31,7 @@ import {
   useAppWithServices,
   type Parent,
 } from '../support/families.js';
+import { studyRecordCounts } from '../support/lessons.js';
 
 /** How many times a test of two requests at the same time sends them, to meet their interleavings. */
 const RACE_ROUNDS = 10;
@@ -52,12 +53,11 @@ const statusesOf = (responses: request.Response[]) => responses.map(({ status })
 // books and removes it again while no child reads it, both safe to repeat;
 // an inactive book cannot be acquired; a parent sets the children who read
 // a family's book, adding and taking it away in one change that keeps the
-// children who read it already as they were; who acquired a book and who
-// assigned it are in the audit events; only the family's own children, only
-// books the family has, and only active books for new readers; deleting a
-// child takes its books with it; the outcomes of two parents doing these at
-// the same time (`.docs/design/rules.md`, "同时操作"); every change is seen
-// by the next read.
+// children who read it already as they were; readers report hasRecords and
+// revoking a reader cascades their study records while auditing recordsDeleted;
+// only the family's own children, only books the family has, and only active
+// books for new readers; deleting a child takes its books with it; concurrent
+// operations leave consistent state.
 describe("the family's books", () => {
   const running = useAppWithServices();
   let admin: Parent;
@@ -315,8 +315,8 @@ describe("the family's books", () => {
 
       expect(response.status).toBe(200);
       expect(bookDetailSchema.parse(response.body).readers).toEqual([
-        { childId: ours.xiaomi.id, nickname: '小米' },
-        { childId: ours.doudou.id, nickname: '豆豆' },
+        { childId: ours.xiaomi.id, nickname: '小米', hasRecords: false },
+        { childId: ours.doudou.id, nickname: '豆豆', hasRecords: false },
       ]);
       const rows = await rowsOf(ours);
       expect(rows).toHaveLength(2);
@@ -326,8 +326,60 @@ describe("the family's books", () => {
       expect((await bookEventsOf(ours.family.id, ACTIVE_BOOK)).at(-1)).toEqual({
         action: 'book.readers_changed',
         actor_id: member.id,
-        details: { added: [ours.doudou.id, ours.xiaomi.id], removed: [] },
+        details: { added: [ours.doudou.id, ours.xiaomi.id], removed: [], recordsDeleted: [] },
       });
+    });
+
+    it('reports hasRecords for readers with study records and cascades & audits recordsDeleted on removal', async () => {
+      const ours = await withBook(({ xiaomi, doudou }) => [xiaomi, doudou]);
+      await query(
+        running.databaseUrl,
+        `insert into practice_results (child_id, book_id, item, part, result)
+         values ($1, $2, 'sample-practice', '(a)', 'right')`,
+        [ours.xiaomi.id, ACTIVE_BOOK],
+      );
+      await query(
+        running.databaseUrl,
+        `insert into lecture_views (child_id, book_id, item)
+         values ($1, $2, 'sample-lecture')`,
+        [ours.xiaomi.id, ACTIVE_BOOK],
+      );
+      await query(
+        running.databaseUrl,
+        `insert into study_sessions (child_id, book_id, item, seconds)
+         values ($1, $2, 'sample-lecture', 45)`,
+        [ours.xiaomi.id, ACTIVE_BOOK],
+      );
+
+      const page = bookDetailSchema.parse(
+        (await asMember().get(bookPath(ours.family.id, ACTIVE_BOOK))).body,
+      );
+      const list = bookListResponseSchema.parse(
+        (await asMember().get(`${booksPath(ours.family.id)}?scope=family`)).body,
+      );
+
+      expect(page.readers).toEqual([
+        { childId: ours.xiaomi.id, nickname: '小米', hasRecords: true },
+        { childId: ours.doudou.id, nickname: '豆豆', hasRecords: false },
+      ]);
+      expect(list.books.find(({ id }) => id === ACTIVE_BOOK)?.readers).toEqual(page.readers);
+
+      await setReaders(running.server, member, bookOf(ours), []);
+
+      expect(await studyRecordCounts(running.databaseUrl, ours.xiaomi.id, ACTIVE_BOOK)).toEqual({
+        practiceResults: 0,
+        lectureViews: 0,
+        studySessions: 0,
+      });
+      const lastEvent = (await bookEventsOf(ours.family.id, ACTIVE_BOOK)).at(-1);
+      expect(lastEvent?.action).toBe('book.readers_changed');
+      expect(lastEvent?.details).toMatchObject({
+        added: [],
+        recordsDeleted: [ours.xiaomi.id],
+      });
+      expect((lastEvent?.details['removed'] as string[]).sort()).toEqual(
+        [ours.xiaomi.id, ours.doudou.id].sort(),
+      );
     });
 
     it('takes the book from the children left out and leaves those kept as they were', async () => {
@@ -337,7 +389,9 @@ describe("the family's books", () => {
 
       const detail = await setReaders(running.server, member, bookOf(ours), [ours.doudou.id]);
 
-      expect(detail.readers).toEqual([{ childId: ours.doudou.id, nickname: '豆豆' }]);
+      expect(detail.readers).toEqual([
+        { childId: ours.doudou.id, nickname: '豆豆', hasRecords: false },
+      ]);
       expect(await rowsOf(ours)).toEqual([kept]);
       expect(kept?.opened_at).not.toBeNull();
     });
@@ -348,7 +402,9 @@ describe("the family's books", () => {
 
       const detail = await setReaders(running.server, member, bookOf(ours), [ours.xiaomi.id]);
 
-      expect(detail.readers).toEqual([{ childId: ours.xiaomi.id, nickname: '小米' }]);
+      expect(detail.readers).toEqual([
+        { childId: ours.xiaomi.id, nickname: '小米', hasRecords: false },
+      ]);
       expect(await rowsOf(ours)).toEqual(before);
     });
 
@@ -452,7 +508,7 @@ describe("the family's books", () => {
       expect(await readerIdsOf(ours)).toEqual([ours.doudou.id]);
       const page = await asMember().get(bookPath(ours.family.id, ACTIVE_BOOK)).expect(200);
       expect(bookDetailSchema.parse(page.body).readers).toEqual([
-        { childId: ours.doudou.id, nickname: '豆豆' },
+        { childId: ours.doudou.id, nickname: '豆豆', hasRecords: false },
       ]);
     });
 

@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { rebuildEnvironmentSchema } from './infrastructure/config/rebuild-environment.js';
 import { CoverImportModule } from './modules/book/cover-import.module.js';
-import { LessonModule } from './modules/lesson/lesson.module.js';
+import { LessonImportModule } from './modules/lesson/lesson-import.module.js';
 
 /**
  * What the cover and content import command runs on: its own configuration,
@@ -19,7 +19,7 @@ import { LessonModule } from './modules/lesson/lesson.module.js';
       validationSchema: rebuildEnvironmentSchema,
     }),
     CoverImportModule,
-    LessonModule,
+    LessonImportModule,
   ],
 })
 export class RebuildModule {}
