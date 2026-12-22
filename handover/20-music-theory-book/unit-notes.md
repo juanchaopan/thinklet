@@ -338,3 +338,17 @@ All 32 prototype components are now ported and registered in `apps/web/src/app/s
 - **`PartCardHost`** (`apps/web/src/app/shared/lesson/part-card-host.ts`, selector `app-part-card-host`, display-only): hosts real `part-card` stage component with light styles scoped to `.tl-page-part-card` (leaving dark stage glass untouched for Unit 20); mount outside any transformed ancestor.
 - **Shared UI**: `BookObject`, `CoverGlow`, `BOOK_HERO_PILL` moved to `apps/web/src/app/shared/ui/book-hero.ts`; `Dialog` adds `size="bare"`.
 - **Test helpers**: `FakeChildShelf` / `stubChildShelf` serve `GET /api/child/books/:bookId`, `PUT .../opened`, and `GET .../contents`; `shownAbovePage()` in `testing/screenshots.ts` detects `.st-layer:not([hidden])`.
+
+## Unit 20 — Lesson Player Host, Child Player & Parent Preview (`849cd1a`)
+
+- **Routes (`apps/web/src/app/app.routes.ts`)**:
+  - `/child/books/:bookId/items/:name` (optional `?part=<tag>`, `requireChild`, lazy `ChildPlayer`).
+  - `/books/:bookId/items/:name` (`requireParent` + `requireFamily`, lazy `ParentPreview`).
+  - Top-level outside `AppShell` so no ancestor has CSS `transform`/`filter`/`perspective`/`will-change: transform`.
+- **Player Host (`apps/web/src/app/shared/lesson/player/`)**:
+  - `LessonPlayer` (`app-lesson-player`, display/runtime-only, input `viewer: 'child' | 'parent'`), wires `LoadingScreen` (`open` + `cover` + `再试一次`), `ItemPreparations` (`prepare` + 1.5s `ahead`), `createProcess`, `itemComponents`, `scored()`, `setBook()`, `setOffline()`, fullscreen enter/exit. Mute in `feedback-sound` persists across item switches.
+  - `lesson-book.ts`: `itemFileAddress` (attaches `?v=<sha256>`), `lessonPageTitle`, `loadVersionedLessonItem` (retries once on stale `404 item_not_found`), `createScopedLessonLoader`.
+- **Child Player (`apps/web/src/app/features/child/`)**: `ChildPlayer`, `PracticeSubmissionQueue` (serial offline-aware queue with auto-retry on `online` and `再试一次`), `StudySessionTimer` (foreground-only timer, 60s `PATCH`, `keepalive` `PATCH` on hide/pagehide/switch/destroy), `PUT .../watched` once per lecture.
+- **Parent Preview (`apps/web/src/app/features/book/parent-preview.ts`)**: `viewer="parent"` (`预览` pill, locked answers, `看答案`, no `part-card`, zero write requests).
+- **`engine/layout.ts`**: rewritten whole (resolving `layout.ts` in `pre-pr-todo.md`); `StageLayout.fit()` re-arranges when viewport crosses `screens` breakpoints.
+- **UI labels for E2E (Unit 21)**: `开始`, `换一道题`, `回到书本`, `下一幕`, `上一幕`, `从头再讲一遍`, `关掉提示音`/`打开提示音`, `提交`, `看答案`, `role="radio"` on choice options.
