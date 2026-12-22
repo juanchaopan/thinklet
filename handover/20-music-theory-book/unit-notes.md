@@ -295,3 +295,23 @@ All 32 prototype components are now ported and registered in `apps/web/src/app/s
 - **Shared files**: `GET /api/books/:bookId/items/:name/files/*path?v=<sha256>` (parent who acquired OR assigned child; checks `v`, rejects traversal and `item.yaml` with `404`, sets immutable `Cache-Control`).
 - **Logging**: `answers` added to Pino `REDACTED_PATHS` at any depth.
 - **Test support**: `RunningApp.storage` in `apps/api/test/support/families.ts`; `apps/api/test/support/lessons.ts` (`asChild`, `loadLessonFixtures`, `setupAssignedLessonHousehold`, route builders, `itemHashOf`, `studyRecordCounts`).
+
+## Unit 17 — Content records, publish, delete-records & narration CLIs (`2f24f27`)
+
+### `RECORDS_ITEMS` JSON contract (`@thinklet/contracts` `recordsItemsSchema`)
+- Passed as the `items` input to `.github/workflows/content-records.yml` (`RECORDS_ITEMS`):
+  `{ workflows: Record<name, { from, to }>, books: [{ id, items: [{ name, kind, workflow, parts? }] }] }`.
+- Every item's `workflow` must exist in `workflows`; required for both `check` and `delete`.
+
+### Backend `task records` (`apps/api/src/records.ts`, `RecordsModule`, `LessonRecordsModule`)
+- Minimal NestJS context (`DatabaseModule` + `AuditModule` only; reads `MIGRATION_DATABASE_URL` else `DATABASE_URL`).
+- `pnpm exec task records -- check`: logs workflow `grades` hints (`formatGradeNotice`), lists removed items/parts with distinct child counts (`findMissingRecordsFromAllowed`), exits `1` if orphaned child records exist.
+- `pnpm exec task records -- delete`: deletes only orphaned rows in `practice_results`, `lecture_views`, `study_sessions` in one transaction and writes `lesson.records_deleted` audit events (`actor_kind: 'system'`, `target_kind: 'item'`, `target_id: '<bookId>/<item>'`, `details: { children, parts? }`).
+
+### Content publish & delete-records CLIs (`tools/bin/publish-content.ts`, `tools/bin/delete-records.ts`, `tools/src/publish-content.ts`)
+- Credentials file: uncommitted `.env.publish.<target>` at repo root (`S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE`; overrideable via `CONTENT_PUBLISH_ENV_FILE`).
+- `pnpm exec task publish-content -- <target>`: refuses if `content/` is dirty, runs `task content`, triggers & watches `content-records.yml` (`action=check`), mirrors `content/` to S3 (uploads new/changed first, then deletes extras), then triggers & watches `content-import.yml`.
+- `pnpm exec task delete-records -- <target>`: verifies clean `content/`, runs `task content`, prompts user to type `<target>` to confirm, then triggers & watches `content-records.yml` (`action=delete`, `items=<JSON>`).
+
+### Narration recording CLI (`tools/bin/narrate.ts`, `tools/src/narration.ts`)
+- `pnpm exec task narrate [-- <book> [<item>] | <book>/<item>]`: resolves `{ shared: ... }`, finds narration folders & lines via `@thinklet/engine`, records only missing/changed lines via `uvx --python 3.12 edge-tts==7.3.1 --voice zh-CN-XiaoxiaoNeural`, reuses moved hashes, cleans stale `.mp3`s, and writes `manifest.json`.
