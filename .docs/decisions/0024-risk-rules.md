@@ -15,7 +15,7 @@
 
 用常见的起点，改成本项目的路径，写在仓库根目录的 `risk-rules.yml` 里。具体路径见 `architecture.md` 的“风险规则”一节。
 
-- 高风险：流程和检查本身（含 Claude Code、Codex、Antigravity 的配置目录 `.claude/**`、`.codex/**`、`**/.agents/**`、`**/.agent/**`、`**/_agents/**`、`**/_agent/**`，以及根目录和任意子目录下的 `**/AGENTS.md`、`**/AGENTS.override.md`、`**/CLAUDE.md`、`**/GEMINI.md`）、截图基准图、登录认证、存家长和孩子数据的后端模块、迁移脚本、环境文件、部署配置、`apps/api/src/infrastructure/**`。
+- 高风险：流程和检查本身（含 Claude Code、Codex、Antigravity 的配置目录 `**/.claude/**`、`**/.codex/**`、`**/.agents/**`、`**/.agent/**`、`**/_agents/**`、`**/_agent/**`，以及根目录和任意子目录下的 `**/AGENTS.md`、`**/AGENTS.override.md`、`**/CLAUDE.md`、`**/CLAUDE.local.md`、`**/GEMINI.md`）、截图基准图、登录认证、存家长和孩子数据的后端模块、迁移脚本、环境文件、部署配置、`apps/api/src/infrastructure/**`。
 - 存家长和孩子数据的后端模块逐个列出：`auth` 由 `**/auth/**` 覆盖，`family` 是 `apps/api/src/modules/family/**`，`child` 是 `apps/api/src/modules/child/**`，`book` 是 `apps/api/src/modules/book/**`。以后新加这类模块的 issue，把它的路径加进来。
 - 代码写的数据迁移会改孩子的密文：`apps/api/src/data-migrations/**` 和入口 `apps/api/src/migrate-data.ts` 是高风险。
 - 名字里带 Dockerfile 的文件（`**/*Dockerfile*`）是高风险：组件测试的镜像决定截图的渲染环境。
