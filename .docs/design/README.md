@@ -44,8 +44,8 @@
 ## 原型源码和插画
 
 - 原型源码在 scratch 分支 `scratch/20-music-theory-book` 的 `prototypes/20-book-pages/`，由 `scratch/21-grade-range` 的 `prototypes/21-grade-range/` 复制过来再改：手写 HTML 加 Tailwind，`render.mjs` 按三种尺寸截图（手机和平板模拟触屏，整页截图先把屏幕拉到页面的高度），`strip.mjs` 把关键帧拼成一张图，`contact.mjs` 把一个状态的三种尺寸拼成一张图；二维码用 `qrcode` 生成。书库在 `src/pages-library.mjs`，书本页在 `src/pages-book.mjs`，书的单元、进度格子和小题卡片在 `src/contents.mjs`（单元和题目读自讲题原型的内容文件，`src/book-contents.mjs`），书的卡片、封面、年级的写法和「谁能读」弹框在 `src/books.mjs`，示例书和示例的学习记录在 `src/sample-books.mjs`；孩子页在 `src/pages-children.mjs`，孩子登录、扫码登录、孩子首页、孩子的目录页和孩子的个人设置在 `src/pages-child.mjs`，个人设置和删除账号在 `src/pages-profile.mjs`，家庭管理和删除家庭在 `src/pages-family.mjs`。
-- 讲题和练习的原型在 scratch 分支 `scratch/20-music-theory-book` 的 `prototypes/20-music-theory-book/`，见 `lessons.md` 的“原型”一节。
+- 讲题和练习的原型在 scratch 分支 `scratch/20-music-theory-book` 的 `prototypes/20-music-theory-book/`，播放器无中转加载页与中途等待胶囊的原型在 scratch 分支 `scratch/25-fast-player-loading` 的 `prototypes/25-fast-player-loading/`，见 `lessons.md` 的“原型”一节。
 - 示例书的封面由 `covers.mjs` 生成，每本一张纯色的 600×800 PNG，放在 `covers/<书本编号>/cover.png`；英皇乐理五级精讲的封面是画的，由 `cover-abrsm.html` 和 `cover-abrsm.mjs` 生成。实现时示例书的封面复制到测试和本机开发用的示例目录 `apps/api/test/fixtures/sample-covers/`；英皇乐理五级精讲的封面转成不超过 300 KB 的 WebP，放进内容的工作文件夹 `content/books/abrsm-theory-grade-5/`，和这本书的内容一起发布。
 - 插画和图标都在同一目录的 `art/` 里。小兔老师的全身图 `rabbit.webp` 来自参考项目；其余由 OpenAI Images API（`gpt-image-2.5-sunburst`）生成，每张的提示词写在 `src/art-list.mjs`，生成脚本是 `generate.mjs`。线条图标（复制、分享、二维码、显示密码、设备、书本）是 `src/ui.mjs` 里手写的 SVG。实现时把用到的文件复制进前端的静态资源。
 
-Last changed: #20 (2026-12-14)
+Last changed: #25 (2026-12-22)
