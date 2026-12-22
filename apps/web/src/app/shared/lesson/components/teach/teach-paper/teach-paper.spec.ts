@@ -26,6 +26,18 @@ function sheet(seal: TeachSeal | null): Drawn {
   return { host };
 }
 
+/** A sample note on A5 (MIDI 81) with diatonic neighbours B5 (83) and G5 (79). */
+function sampleNote(overrides: Partial<TeachPlayable> = {}): TeachPlayable {
+  return {
+    midis: [81],
+    up: 83,
+    down: 79,
+    ornament: null,
+    graces: [],
+    ...overrides,
+  };
+}
+
 beforeAll(async () => {
   await useTeachTools();
 });
@@ -44,6 +56,156 @@ describe('teach-paper', () => {
     expect(into.querySelectorAll('svg.tl-acc')).toHaveLength(5);
     expect(into.textContent).toBe('C D E F G and A#');
     into.remove();
+  });
+
+  it('resolves key signatures, bar accidentals, pitch names, graces and ornaments', () => {
+    const signs = TeachPaper.signsOf({
+      accidentals: [
+        { note: 'f', acc: 'sharp' },
+        { note: 'c', acc: 'natural' },
+      ],
+    });
+    expect(signs).toEqual({ F: 'sharp' });
+
+    const bar: TeachSigns = {};
+    expect(TeachPaper.pitchOf({ pitch: 3 }, signs, bar)).toEqual({
+      step: 3,
+      midi: 66,
+      name: 'F♯4',
+    });
+    expect(TeachPaper.pitchOf({ pitch: 3, accidental: 'natural' }, signs, bar)).toEqual({
+      step: 3,
+      midi: 65,
+      name: 'F♮4',
+    });
+    expect(TeachPaper.midiOf({ pitch: 3 }, bar, signs)).toBe(65);
+    expect(TeachPaper.pitchOf({ pitch: -1 }, signs)).toEqual({ step: -1, midi: 59, name: 'B3' });
+
+    expect(TeachPaper.midiOfName('C5')).toBe(72);
+    expect(TeachPaper.midiOfName('B♭3')).toBe(58);
+    expect(TeachPaper.midiOfName('Bb3')).toBe(58);
+    expect(TeachPaper.midiOfName('F#2')).toBe(42);
+    expect(TeachPaper.midiOfName('not-a-note')).toBeNull();
+
+    const item = {
+      decoration: ['staccato', 'uppermordent'],
+      gracenotes: [
+        { pitch: 4, acciaccatura: true },
+        { pitch: 3, accidental: 'natural' },
+      ],
+    };
+    expect(TeachPaper.ornamentOf(item)).toBe('uppermordent');
+    expect(TeachPaper.ornamentOf({ decoration: ['staccato'] })).toBeNull();
+    expect(TeachPaper.gracesOf(item, signs)).toEqual([
+      { midi: 67, crushed: true },
+      { midi: 65, crushed: false },
+    ]);
+  });
+
+  it('expands ornaments and grace notes in semiquaver mode', () => {
+    const timing = { mode: 'semiquaver' as const, at: 0.5, length: 1, beat: 0.5 };
+
+    const trill = TeachPaper.playSteps(sampleNote({ ornament: 'trill' }), timing);
+    expect(trill.length).toBeGreaterThan(4);
+    expect(trill[0]?.midis).toEqual([81]);
+    expect(trill[1]?.midis).toEqual([83]);
+
+    const turn = TeachPaper.playSteps(sampleNote({ ornament: 'turn' }), timing);
+    expect(turn.map((step) => step.midis)).toEqual([[83], [81], [79], [81]]);
+
+    const upper = TeachPaper.playSteps(sampleNote({ ornament: 'pralltriller' }), timing);
+    expect(upper.map((step) => step.midis)).toEqual([[81], [83], [81]]);
+
+    const lower = TeachPaper.playSteps(sampleNote({ ornament: 'mordent' }), timing);
+    expect(lower.map((step) => step.midis)).toEqual([[81], [79], [81]]);
+
+    const crushed = TeachPaper.playSteps(
+      sampleNote({ graces: [{ midi: 80, crushed: true }] }),
+      timing,
+    );
+    expect(crushed).toEqual([
+      { midis: [80], at: 0.44, length: 0.06 },
+      { midis: [81], at: 0.5, length: 1 },
+    ]);
+
+    const leaned = TeachPaper.playSteps(
+      sampleNote({ graces: [{ midi: 80, crushed: false }] }),
+      timing,
+    );
+    expect(leaned).toEqual([
+      { midis: [80], at: 0.5, length: 0.5 },
+      { midis: [81], at: 1, length: 0.5 },
+    ]);
+
+    expect(TeachPaper.playSteps(sampleNote({ midis: [60, 64] }), timing)).toEqual([
+      { midis: [60, 64], at: 0.5, length: 1 },
+    ]);
+  });
+
+  it('expands ornaments and grace notes in fit mode, unconstrained and compressed to host length', () => {
+    const trill = TeachPaper.playSteps(sampleNote({ ornament: 'trill' }), {
+      mode: 'fit',
+      at: 0,
+      length: null,
+    });
+    expect(trill).toHaveLength(13);
+    expect(trill[1]?.at).toBeCloseTo(0.085, 5);
+    expect(trill[12]?.length).toBe(0.7);
+
+    const fittedTrill = TeachPaper.playSteps(sampleNote({ ornament: 'trill' }), {
+      mode: 'fit',
+      at: 1,
+      length: 0.8,
+    });
+    const last = fittedTrill[12];
+    expect((last?.at ?? 0) + (last?.length ?? 0)).toBeCloseTo(1.8, 5);
+
+    const turn = TeachPaper.playSteps(sampleNote({ ornament: 'turn' }), {
+      mode: 'fit',
+      at: 0,
+      length: null,
+    });
+    expect(turn.map((step) => step.midis)).toEqual([[83], [81], [79], [81]]);
+
+    const mordent = TeachPaper.playSteps(sampleNote({ ornament: 'lowermordent' }), {
+      mode: 'fit',
+      at: 0,
+      length: null,
+    });
+    expect(mordent.map((step) => step.midis)).toEqual([[81], [79], [81]]);
+
+    const leaned = TeachPaper.playSteps(sampleNote({ graces: [{ midi: 80, crushed: false }] }), {
+      mode: 'fit',
+      at: 0,
+      length: null,
+    });
+    expect(leaned).toEqual([
+      { midis: [80], at: 0, length: 0.45 },
+      { midis: [81], at: 0.45, length: 0.45 },
+    ]);
+
+    const plain = TeachPaper.playSteps(sampleNote({ midis: [60, 64] }), {
+      mode: 'fit',
+      at: 0.5,
+      length: null,
+    });
+    expect(plain).toEqual([{ midis: [60, 64], at: 0.5, length: 0.9 }]);
+  });
+
+  it('draws a short stave with parsed notes and a signs-only stave without notes', () => {
+    const holder = TeachPaper.element('div');
+    document.body.append(holder);
+
+    const full = TeachPaper.staff(holder, 'K:D\n!trill!d2 {/e}f2 |');
+    expect(full).not.toBeNull();
+    expect(full?.notes).toHaveLength(2);
+    expect(full?.notes[0]?.ornament).toBe('trill');
+    expect(full?.notes[1]?.graces).toEqual([{ midi: 76, crushed: true }]);
+
+    const signsOnly = TeachPaper.staff(holder, 'K:D\nd2 |', true);
+    expect(signsOnly?.notes).toEqual([]);
+    expect(signsOnly?.svg.querySelector('.abcjs-notehead')).toBeNull();
+    holder.remove();
   });
 
   it('puts one seal and one letter on a corner, the new in place of the old', () => {

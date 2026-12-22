@@ -70,7 +70,6 @@
   type Tune = ReturnType<typeof ABCJS.renderAbc>[number];
   type VoiceItem = import('abcjs').VoiceItem;
   type VoiceItemNote = import('abcjs').VoiceItemNote;
-  type Signs = Partial<Record<string, string>>;
 
   /** A chord of the music: its bar and its place in the bar. */
   interface ChordPlace {
@@ -104,19 +103,6 @@
     readonly bars: readonly [number, number] | null;
   }
 
-  /** A pitch: its steps from middle C, its MIDI number and its written name with its octave. */
-  interface Pitch {
-    readonly step: number;
-    readonly midi: number;
-    readonly name: string;
-  }
-
-  /** A grace note: its pitch, and whether it is crushed in (an acciaccatura) rather than leaned on. */
-  interface Grace {
-    readonly midi: number;
-    readonly crushed: boolean;
-  }
-
   /**
    * A pitched note as drawn: its bar (from 0, as the music numbers it), its
    * place among its voice's notes in the bar, the library's voice number on
@@ -138,10 +124,10 @@
     readonly at: number;
     readonly start: number;
     readonly length: number;
-    readonly pitches: readonly Pitch[];
+    readonly pitches: readonly TeachResolvedPitch[];
     readonly ornament: string | null;
-    readonly graces: readonly Grace[];
-    readonly key: Readonly<Signs>;
+    readonly graces: readonly TeachGrace[];
+    readonly key: Readonly<TeachSigns>;
   }
 
   /** What reading the notes of a tune keeps as it goes: the notes, each voice's clock, and how many notes each voice has in each bar. */
@@ -155,8 +141,8 @@
   /** One voice being read: its id, key, the accidentals of the bar, where it is in the bar and in the music. */
   interface Run {
     readonly vid: string;
-    key: Signs;
-    bar: Signs;
+    key: TeachSigns;
+    bar: TeachSigns;
     at: number;
     clock: number;
   }
@@ -191,28 +177,9 @@
     steps: unknown;
   }
 
-  /** One sound of a note played out: its MIDI number and its length in seconds. */
-  type Sounding = readonly [number, number];
-
-  /** How an ornament is played out, from its note and the notes a step above and below it in the key. */
-  type Outline = (main: number, up: number, down: number) => Sounding[];
-
   const SVG = 'http://www.w3.org/2000/svg';
-  /** The letters of the notes from C, and how many semitones each stands above C. */
-  const LETTERS = 'CDEFGAB';
-  const SEMITONES: readonly number[] = [0, 2, 4, 5, 7, 9, 11];
-  /** Each accidental by the library's name: how many semitones it moves a note, and how it is written. */
-  const ACCIDENTALS: Readonly<Record<string, readonly [number, string] | undefined>> = {
-    sharp: [1, '♯'],
-    flat: [-1, '♭'],
-    natural: [0, '♮'],
-    dblsharp: [2, '𝄪'],
-    dblflat: [-2, '𝄫'],
-  };
   /** The element types the score library gives a key change written inside a line. */
   const KEY_CHANGES = new Set(['key', 'keySignature']);
-  /** The library's names of the ornaments a note is played out with. */
-  const ORNAMENT = /trill|turn|mordent|pralltriller/;
   const BAR_LINE = /(:\|\]|\|\]|\|\||:\||\|:|\|)/;
   const CHANGE = /\[([KML]):[^\]]*\]/g;
   const VOICE_LINE = /^\[V:\s*([^\]\s]+)\s*\]\s?(.*)$/;
@@ -258,10 +225,6 @@
   const WHOLE_S = (4 * 60) / 84;
   const PLAY_VELOCITY = 0.75;
   const STEP_VELOCITY = 0.6;
-  const NOTE_S = 0.9;
-  const SHAKE_S = 0.085;
-  /** The shortest sound a note played out ends on. */
-  const LEAST_S = 0.05;
   const PLAY = '<path d="M6 3.5v13l11-6.5z"/>';
   const PAUSE = '<path d="M5 4h4v12H5zM11 4h4v12h-4z"/>';
   const DRAWN =
@@ -390,58 +353,11 @@
 
   // ---------- The notes ----------
 
-  /** The accidentals a key signature gives each letter; the naturals a key change prints are not part of it. */
-  const keyOf = (signature: unknown): Signs => {
-    const key: Signs = {};
-    for (const sign of util.list<unknown>(record(signature)['accidentals'])) {
-      const { note, acc } = record(sign);
-      if (acc !== 'natural') key[text(note).toUpperCase()] = text(acc);
-    }
-    return key;
-  };
-
-  /**
-   * A pitch the library gives (steps from middle C, an accidental written
-   * on it) in a key; an accidental written on it holds for the rest of the
-   * bar when the bar's accidentals are given.
-   */
-  const pitchOf = (
-    step: number,
-    written: string | undefined,
-    key: Readonly<Signs>,
-    bar: Signs | null,
-  ): Pitch => {
-    const degree = ((step % 7) + 7) % 7;
-    const letter = LETTERS.charAt(degree);
-    const slot = `${letter}${String(step)}`;
-    if (bar !== null && written !== undefined) bar[slot] = written;
-    const [shift, sign] = ACCIDENTALS[written ?? bar?.[slot] ?? key[letter] ?? ''] ?? [0, ''];
-    const octave = Math.floor(step / 7);
-    const midi = 60 + 12 * octave + (SEMITONES.at(degree) ?? 0) + shift;
-    return { step, midi, name: `${letter}${sign}${String(4 + octave)}` };
-  };
-
   /** What the library drew of a note. */
   const drawnOf = (item: unknown): SVGGraphicsElement[] =>
     util
       .list<unknown>(record(record(item)['abselem'])['elemset'])
       .filter((shape): shape is SVGGraphicsElement => shape instanceof SVGGraphicsElement);
-
-  /** A note's grace notes, each in the key with no accidental kept for the bar. */
-  const gracesOf = (item: unknown, key: Readonly<Signs>): Grace[] =>
-    util.list<unknown>(record(item)['gracenotes']).map((one) => {
-      const grace = record(one);
-      const written = grace['accidental'];
-      const crushed = grace['acciaccatura'] === true;
-      const sign = typeof written === 'string' ? written : undefined;
-      return { crushed, midi: pitchOf(Number(grace['pitch']) || 0, sign, key, null).midi };
-    });
-
-  /** A note's ornament by the library's name, or none. */
-  const ornamentOf = (item: unknown): string | null => {
-    const decorations = util.list<unknown>(record(item)['decoration']).map(text);
-    return decorations.find((name) => ORNAMENT.test(name)) ?? null;
-  };
 
   /** A number the library writes into a class name, as abcjs-mm3. */
   const classNumber = (classes: string, prefix: string): number => {
@@ -485,9 +401,9 @@
       at: Math.round(run.at * 10000),
       start: run.clock,
       length: item.duration,
-      pitches: written.map((one) => pitchOf(one.pitch, one.accidental, run.key, run.bar)),
-      ornament: ornamentOf(item),
-      graces: gracesOf(item, run.key),
+      pitches: written.map((one) => TeachPaper.pitchOf(one, run.key, run.bar)),
+      ornament: TeachPaper.ornamentOf(item),
+      graces: TeachPaper.gracesOf(item, run.key),
       key: run.key,
     };
   };
@@ -500,7 +416,7 @@
       return;
     }
     if (KEY_CHANGES.has(item.el_type)) {
-      run.key = keyOf(item);
+      run.key = TeachPaper.signsOf(item);
       return;
     }
     if (item.el_type !== 'note') return;
@@ -514,7 +430,7 @@
   const readVoice = (
     items: readonly VoiceItem[],
     vid: string,
-    key: Signs,
+    key: TeachSigns,
     reading: Reading,
   ): void => {
     const run: Run = { vid, key, bar: {}, at: 0, clock: reading.clocks.get(vid) ?? 0 };
@@ -522,24 +438,14 @@
     reading.clocks.set(vid, run.clock);
   };
 
-  /** The key signature a tune starts in. */
-  const tuneKeyOf = (tune: Tune): Signs => {
-    try {
-      return keyOf(tune.getKeySignature());
-    } catch {
-      // A tune without a key signature leaves every letter as it is.
-      return {};
-    }
-  };
-
   /** Every pitched note of a drawn tune in reading order: line by line, staff by staff, voice by voice. */
   const collect = (tune: Tune, ids: readonly string[], base: number): Note[] => {
-    const tuneKey = tuneKeyOf(tune);
+    const tuneKey = TeachPaper.keyOf(tune);
     const reading: Reading = { notes: [], clocks: new Map(), places: new Map(), base };
     for (const line of tune.lines) {
       let number = 0;
       for (const staff of line.staff ?? []) {
-        const key = staff.key?.accidentals === undefined ? tuneKey : keyOf(staff.key);
+        const key = staff.key?.accidentals === undefined ? tuneKey : TeachPaper.signsOf(staff.key);
         for (const items of staff.voices ?? []) {
           readVoice(items, ids.at(number) ?? String(number), key, reading);
           number++;
@@ -636,69 +542,6 @@
     made.setAttribute('class', className);
     for (const [name, value] of Object.entries(attributes)) made.setAttribute(name, String(value));
     return made;
-  };
-
-  const mordent =
-    (to: 'up' | 'down'): Outline =>
-    (main, up, down) => [
-      [main, SHAKE_S],
-      [to === 'up' ? up : down, SHAKE_S],
-      [main, NOTE_S],
-    ];
-
-  /** How each ornament is played out, by the library's name for it. */
-  const OUTLINES: Readonly<Record<string, Outline | undefined>> = {
-    trill: (main, up) => [
-      ...Array.from({ length: 12 }, (_, i): Sounding => [i % 2 === 1 ? up : main, SHAKE_S]),
-      [main, 0.7],
-    ],
-    turn: (main, up, down) => [
-      [up, 0.14],
-      [main, 0.14],
-      [down, 0.14],
-      [main, 0.8],
-    ],
-    uppermordent: mordent('up'),
-    pralltriller: mordent('up'),
-    lowermordent: mordent('down'),
-    mordent: mordent('down'),
-  };
-
-  /**
-   * How a note sounds played out: an ornament or a grace note as it is
-   * played, so a child hears what the sign means (a grace note leans on the
-   * note for half of it, or is crushed in just before it); none for a plain
-   * note.
-   */
-  const realise = (note: Note): Sounding[] | null => {
-    const first = note.pitches.at(0) ?? { step: 0, midi: 0 };
-    const outline = OUTLINES[note.ornament ?? ''];
-    if (outline !== undefined) {
-      const up = pitchOf(first.step + 1, undefined, note.key, null).midi;
-      const down = pitchOf(first.step - 1, undefined, note.key, null).midi;
-      return outline(first.midi, up, down);
-    }
-    const grace = note.graces.at(0);
-    if (grace === undefined) return null;
-    const lean: Sounding[] = [
-      [grace.midi, 0.45],
-      [first.midi, 0.45],
-    ];
-    const crush: Sounding[] = [
-      [grace.midi, 0.06],
-      [first.midi, NOTE_S],
-    ];
-    return grace.crushed ? crush : lean;
-  };
-
-  /** Sounds played out within a note's length: quicker when they take longer, the last held to the note's end. */
-  const fitted = (played: readonly Sounding[], length: number): Sounding[] => {
-    const total = played.reduce((sum, [, one]) => sum + one, 0);
-    const scale = Math.min(1, length / total);
-    const before = played.slice(0, -1).map(([midi, one]): Sounding => [midi, one * scale]);
-    const used = before.reduce((sum, [, one]) => sum + one, 0);
-    const last = played.at(-1);
-    return last === undefined ? before : [...before, [last[0], Math.max(LEAST_S, length - used)]];
   };
 
   class Score extends LessonComponents.Base implements LessonComponentInstance {
@@ -1416,17 +1259,16 @@
      * for its length, or a moment.
      */
     private sound(note: Note, at: number, length: number | null): void {
-      const played = realise(note);
-      if (played === null) {
-        for (const pitch of note.pitches) {
-          this.strike(pitch.midi, at, length ?? NOTE_S, PLAY_VELOCITY);
-        }
-        return;
-      }
-      let time = at;
-      for (const [midi, one] of length === null ? played : fitted(played, length)) {
-        this.strike(midi, time, one, PLAY_VELOCITY);
-        time += one;
+      const first = note.pitches.at(0) ?? { step: 0, midi: 0 };
+      const playable: TeachPlayable = {
+        midis: note.pitches.map((pitch) => pitch.midi),
+        up: TeachPaper.pitchOf({ pitch: first.step + 1 }, note.key).midi,
+        down: TeachPaper.pitchOf({ pitch: first.step - 1 }, note.key).midi,
+        ornament: note.ornament,
+        graces: note.graces,
+      };
+      for (const step of TeachPaper.playSteps(playable, { mode: 'fit', at, length })) {
+        for (const midi of step.midis) this.strike(midi, step.at, step.length, PLAY_VELOCITY);
       }
     }
 
@@ -1671,7 +1513,7 @@
       }
       const gap = TeachPaper.still() ? STEP_STILL_MS : STEP_MS;
       for (let k = 0; k < total; k++) {
-        const pitch = pitchOf(low + Math.sign(high - low) * k, undefined, from.key, null);
+        const pitch = TeachPaper.pitchOf({ pitch: low + Math.sign(high - low) * k }, from.key);
         this.timers.push(
           setTimeout(() => {
             this.stepAt(from, to, k, total);

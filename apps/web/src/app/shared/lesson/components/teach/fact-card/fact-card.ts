@@ -2,7 +2,7 @@
 // A category tag, a name in italic, and rows of fields; a row's value is
 // words, a short stave (drawn by the teach paper; tapped, it sounds with
 // its ornaments played out), or a range drawn on a small keyboard from A0
-// to C8 on one fixed scale, so ranges on different cards line up note for
+// to C8 on one shared scale, so ranges on different cards line up note for
 // note. The card is warm card stock with grain and a folded corner; what
 // the workflow lights is in the accent, what does not hold is in the wrong
 // colour, struck through and crossed. Every colour is a theme constant.
@@ -117,14 +117,9 @@
   }
 
   /** One sound of a row: the notes struck, when and for how long in seconds, and what to light. */
-  interface Step {
-    readonly midis: readonly number[];
-    readonly at: number;
-    readonly length: number;
+  interface Step extends TeachSoundStep {
     readonly shapes: readonly Element[];
   }
-
-  type StepOf = (midis: readonly number[], start: number, span: number) => Step;
 
   /** The keyboard of a range strip: A0 to C8, a white key this many strip units wide. */
   const LOW = 21;
@@ -133,16 +128,6 @@
   const BLACK = new Set([1, 3, 6, 8, 10]);
   /** The lanes of a range strip, in strip units from the top: the range's bar, a part's band, the keys. */
   const LANE = { bar: 3, barH: 7, band: 14, bandH: 11, keys: 30, height: 74, blackH: 27 };
-  const STEPS: Readonly<Record<string, number | undefined>> = {
-    C: 0,
-    D: 2,
-    E: 4,
-    F: 5,
-    G: 7,
-    A: 9,
-    B: 11,
-  };
-  const NAME = /^([A-Ga-g])(#|b|♯|♭)?(-?\d)$/;
   const TAP_MS = 2000;
   const BUBBLE_OUT_MS = 600;
   const LABEL_MS = 400;
@@ -179,15 +164,6 @@
   const { element, text, record, shape } = TeachPaper;
   let cards = 0;
 
-  /** A note's name, as B♭3, Bb3 or F#2, as its MIDI number; none for anything else. */
-  const midiOf = (name: string): number | null => {
-    const found = NAME.exec(name.trim());
-    if (found === null) return null;
-    const [, letter = '', sign = '', octave = ''] = found;
-    const shift = sign === '#' || sign === '♯' ? 1 : sign === 'b' || sign === '♭' ? -1 : 0;
-    return 12 * (Number(octave) + 1) + (STEPS[letter.toUpperCase()] ?? 0) + shift;
-  };
-
   /** A note's name as the card writes it, with ♯ and ♭. */
   const pretty = (name: string): string =>
     name.replace(/^([A-Ga-g])#/, '$1♯').replace(/^([A-Ga-g])b(?=-?\d)/, '$1♭');
@@ -207,7 +183,9 @@
     const ends = util.list(value).map(text);
     const low = ends.at(0) ?? '';
     const high = ends.at(1) ?? '';
-    return midiOf(low) === null || midiOf(high) === null ? null : [low, high];
+    return TeachPaper.midiOfName(low) === null || TeachPaper.midiOfName(high) === null
+      ? null
+      : [low, high];
   };
 
   const textOrNone = (value: unknown): string | null => {
@@ -257,60 +235,6 @@
     if (row.text !== null) return row.text;
     if (row.range !== null) return `${pretty(row.range[0])} 到 ${pretty(row.range[1])}`;
     return '一段谱';
-  };
-
-  /** A grace note leans on its note for half of it, or is crushed in just before it. */
-  const graceSteps = (note: TeachNote, at: number, length: number, step: StepOf): Step[] => {
-    const grace = note.graces.at(0);
-    if (grace === undefined) return [step(note.midis, at, length)];
-    if (grace.crushed) {
-      return [step([grace.midi], Math.max(0, at - 0.06), 0.06), step(note.midis, at, length)];
-    }
-    return [step([grace.midi], at, length / 2), step(note.midis, at + length / 2, length / 2)];
-  };
-
-  /**
-   * How a note sounds, written out the way the ornament cards write it: a
-   * trill shakes with the note above, a turn goes above, on, below, on, a
-   * mordent flicks to its neighbour, a grace note leans on or is crushed
-   * into the note; each in a semiquaver of the beat at most.
-   */
-  const stepsOf = (note: TeachNote, beat: number): Step[] => {
-    const at = note.at * 4 * beat;
-    const length = note.length * 4 * beat;
-    const unit = Math.min(beat / 4, length / 4);
-    const main = note.midis;
-    const first = main.at(0) ?? 0;
-    const step: StepOf = (midis, start, span) => ({
-      midis,
-      at: start,
-      length: Math.max(0.06, span),
-      shapes: note.shapes,
-    });
-    const ornament = note.ornament ?? '';
-    if (ornament === 'trill') {
-      const half = unit / 2;
-      const shakes = Math.max(0, Math.floor((length - unit) / half));
-      const steps = Array.from({ length: shakes }, (_, i) =>
-        step([i % 2 === 1 ? note.up : first], at + i * half, half),
-      );
-      return [...steps, step(main, at + shakes * half, length - shakes * half)];
-    }
-    if (ornament === 'turn') {
-      const quarter = length / 4;
-      return [note.up, first, note.down]
-        .map((midi, i) => step([midi], at + i * quarter, quarter))
-        .concat(step(main, at + 3 * quarter, quarter));
-    }
-    if (/mordent|pralltriller/.test(ornament)) {
-      const other = /upper|prall/.test(ornament) ? note.up : note.down;
-      return [
-        step([first], at, unit),
-        step([other], at + unit, unit),
-        step(main, at + 2 * unit, length - 2 * unit),
-      ];
-    }
-    return graceSteps(note, at, length, step);
   };
 
   class FactCard extends LessonComponents.Base implements LessonComponentInstance {
@@ -451,7 +375,11 @@
       const high = text(value['high']);
       if (low === '' && high === '') {
         this.state.claims[field] = { text: text(value['text']), holds: value['holds'] === true };
-      } else if (this.strips.has(field) && midiOf(low) !== null && midiOf(high) !== null) {
+      } else if (
+        this.strips.has(field) &&
+        TeachPaper.midiOfName(low) !== null &&
+        TeachPaper.midiOfName(high) !== null
+      ) {
         this.state.spans[field] = { low, high };
       } else {
         return false;
@@ -543,8 +471,8 @@
      * the eye; the row's description says the range to a screen reader.
      */
     private drawRange(field: string, range: readonly [string, string], value: HTMLElement): void {
-      const low = midiOf(range[0]) ?? LOW;
-      const high = midiOf(range[1]) ?? HIGH;
+      const low = TeachPaper.midiOfName(range[0]) ?? LOW;
+      const high = TeachPaper.midiOfName(range[1]) ?? HIGH;
       const hatch = `${this.id}-${String(this.strips.size)}-hatch`;
       const wrap = element('div', 'tl-fc-range');
       const svg = shape('svg', { viewBox: `0 0 ${String(STRIP_W)} ${String(LANE.height)}` });
@@ -792,8 +720,8 @@
       old?.remove();
       strip.band.replaceChildren();
       if (span === null) return;
-      const low = midiOf(span.low) ?? strip.low;
-      const high = midiOf(span.high) ?? strip.high;
+      const low = TeachPaper.midiOfName(span.low) ?? strip.low;
+      const high = TeachPaper.midiOfName(span.high) ?? strip.high;
       strip.band.append(...this.band(strip, low, high));
       cell.append(this.verdict(span, low < strip.low, high > strip.high));
     }
@@ -997,7 +925,15 @@
       const beat = 60 / this.input.tempo;
       let end = 0;
       for (const note of this.staves.get(row.field)?.notes ?? []) {
-        for (const step of stepsOf(note, beat)) this.strike({ ...step, at: delay + step.at });
+        const timing = {
+          mode: 'semiquaver' as const,
+          at: note.at * 4 * beat,
+          length: note.length * 4 * beat,
+          beat,
+        };
+        for (const step of TeachPaper.playSteps(note, timing)) {
+          this.strike({ ...step, at: delay + step.at, shapes: note.shapes });
+        }
         end = Math.max(end, (note.at + note.length) * 4 * beat);
       }
       return end + 0.3;

@@ -31,11 +31,52 @@ interface TeachPitch {
   readonly accidental?: string;
 }
 
+/** A resolved pitch: steps from middle C, its MIDI number, and its printed name with octave. */
+interface TeachResolvedPitch {
+  readonly step: number;
+  readonly midi: number;
+  readonly name: string;
+}
+
 /** A grace note before a note: its pitch, and whether it is crushed in (an acciaccatura) rather than leaned on. */
 interface TeachGrace {
   readonly midi: number;
   readonly crushed: boolean;
 }
+
+/** What a note needs to expand its ornament or grace note into sounded steps. */
+interface TeachPlayable {
+  readonly midis: readonly number[];
+  readonly up: number;
+  readonly down: number;
+  readonly ornament: string | null;
+  readonly graces: readonly TeachGrace[];
+}
+
+/** One sounded step of an expanded note: the MIDI pitches struck, onset offset in seconds, and duration in seconds. */
+interface TeachSoundStep {
+  readonly midis: readonly number[];
+  readonly at: number;
+  readonly length: number;
+}
+
+/**
+ * How ornaments and grace notes are timed when expanding a note:
+ * - `semiquaver`: ornaments play in regular semiquavers of `beat`, with crushed graces preceding `at`.
+ * - `fit`: ornaments and graces follow a standard outline, compressed to stay within `length` when given.
+ */
+type TeachPlayTiming =
+  | {
+      readonly mode: 'semiquaver';
+      readonly at: number;
+      readonly length: number;
+      readonly beat: number;
+    }
+  | {
+      readonly mode: 'fit';
+      readonly at: number;
+      readonly length: number | null;
+    };
 
 /**
  * A note of a stave: its onset and length in whole notes, what the score
@@ -44,15 +85,10 @@ interface TeachGrace {
  * key, its grace notes, and its ornament (a trill, a turn, a mordent) by
  * the library's name, or none.
  */
-interface TeachNote {
+interface TeachNote extends TeachPlayable {
   readonly at: number;
   readonly length: number;
   readonly shapes: readonly Element[];
-  readonly midis: readonly number[];
-  readonly up: number;
-  readonly down: number;
-  readonly graces: readonly TeachGrace[];
-  readonly ornament: string | null;
 }
 
 /**
@@ -117,14 +153,34 @@ interface TeachPaperLook {
    * library draws nothing.
    */
   readonly staff: (holder: HTMLElement, abc: string, signs?: boolean) => TeachStaff | null;
+  /** The accidentals a key signature object gives each letter, omitting cancellation naturals. */
+  readonly signsOf: (signature: unknown) => TeachSigns;
   /** The accidentals a tune's key signature gives each letter; none for a tune without one. */
   readonly keyOf: (tune: TeachTune) => TeachSigns;
+  /**
+   * Resolves a score-library pitch in a key into its step, MIDI number, and
+   * printed name; when `bar` is given, any written accidental persists for
+   * subsequent notes on that same diatonic step within the bar.
+   */
+  readonly pitchOf: (
+    pitch: TeachPitch,
+    key: Readonly<TeachSigns>,
+    bar?: TeachSigns,
+  ) => TeachResolvedPitch;
   /**
    * A pitch as a MIDI number: its own accidental, else the one written
    * earlier in the bar on that line or space, else the key signature's; an
    * accidental it carries is kept in `bar` for the notes after it.
    */
   readonly midiOf: (pitch: TeachPitch, bar: TeachSigns, key: Readonly<TeachSigns>) => number;
+  /** Parses a written note name such as B♭3, Bb3, or F#2 into its MIDI number, or null when invalid. */
+  readonly midiOfName: (name: string) => number | null;
+  /** Reads a voice item's grace notes in `key` without mutating any bar accidentals. */
+  readonly gracesOf: (item: unknown, key: Readonly<TeachSigns>) => TeachGrace[];
+  /** Reads a voice item's recognised ornament decoration name, or null when absent. */
+  readonly ornamentOf: (item: unknown) => string | null;
+  /** Expands a note with its ornament or grace notes into timed sounded steps under the chosen timing mode. */
+  readonly playSteps: (note: TeachPlayable, timing: TeachPlayTiming) => TeachSoundStep[];
   /** Lays a cover with a dashed question box over what an element shows, or lifts it off, what was under it inking in when animated. */
   readonly cover: (on: HTMLElement, hidden: boolean, animated: boolean) => void;
   /** Whether the system asks for reduced motion. */

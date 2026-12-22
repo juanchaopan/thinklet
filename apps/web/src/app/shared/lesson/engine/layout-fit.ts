@@ -2,80 +2,88 @@ import type { RegionSettings } from '@thinklet/contracts';
 import { FIT_GAP } from './stage-styles';
 import { unturned, type Wheel } from './wheel';
 
-// How a scaled region shares out its room. Its controls stand in a box,
-// one after another in a row or a column: each drawn at its own region's
-// `width` (no wider than the container's, unless its region keeps its
-// width), the box as wide as the widest of them. The region measures the
-// row or column they make and scales all of it by one factor to fit, so
-// along the flow each control takes room in proportion to its own length
-// (two controls 100 and 80 tall in a column get 50 and 40 of 90) and
-// across it each keeps its shape; one factor also keeps controls that must
-// line up lined up.
+// How a scaled region distributes its available room. Its controls stand in a
+// box, one after another in a row or column: each is drawn at its own region's
+// width (capped at the container's unless its region keeps its width), with the
+// box as wide as the widest item. The region measures the resulting row or
+// column and scales the whole group by one factor so each item takes space in
+// proportion to its own length along the flow while keeping its shape across
+// it; a single factor also keeps aligned controls lined up.
 //
-//   fit contain  scaled as a whole to fit the width and the height, at
-//                most the largest zoom
-//   fit width    scaled to fill the width, between the zoom bounds; a
-//                control taller than the region at that scale fits its view
+//   fit contain  scaled as a whole to fit both width and height, up to the
+//                largest zoom
+//   fit width    scaled to fill the width within the zoom bounds; a control
+//                taller than the region at that scale adapts to its view
 //   fit height   scaled to fill the height, drawn as wide as the region
-//                allows at that scale
+//                permits at that scale
 //
-// A control alone in a scaled region is given the room it has at the
-// smallest zoom (at the zoom that fills the width, for fit width). Several
-// controls that fit together are given no view. When they do not fit at
-// the smallest zoom and the region says `overflow: wheel`, they turn as a
-// wheel, which shows them one at a time, and each is given the room it has
-// alone, so the wheel never shows one smaller than that. The region stays
-// a wheel while it holds the same controls in the same room, since a
-// control laid out for its view may then make them fit together and lose
-// its view again; new content (StageLayout.anew) decides again.
+// A lone control in a scaled region receives the room available at the smallest
+// zoom (or at the width-filling zoom for fit width). Multiple controls that fit
+// together receive no view. When they overflow at the smallest zoom and the
+// region sets `overflow: wheel`, they turn as a wheel showing one item at a
+// time, each given the room it has alone. The region stays in wheel mode while
+// holding the same controls in the same room, because adapting to individual
+// views could otherwise let them fit together and drop the wheel; fresh content
+// (StageLayout.anew) resets this choice.
 
-/** Region settings by region name. */
+/** Region settings keyed by region name. */
 export type RegionSettingsMap = Readonly<Partial<Record<string, RegionSettings>>>;
 
-/** A scaled region of the area map and the box its controls stand in. */
+/** A scaled area-map region and the inner box that holds its controls. */
 export interface ContainerFit {
   readonly name: string;
   readonly region: HTMLElement;
   readonly box: HTMLElement;
   readonly wheel: Wheel;
-  /** What the region held, and in how much room, when it last turned as a wheel; empty when it stands still. */
+  /** Signature of the controls and room size during active wheel mode; empty while static. */
   held: string;
-  /** The control a wheel turns to. */
+  /** The control a wheel turns to when active. */
   focused: string | null;
-  /** The factor the box is scaled by now. */
+  /** The current scale factor applied to the box. */
   scale: number;
 }
 
-/** What fitting a region asks of the stage. */
+/** Stage callbacks used while fitting a scaled region. */
 export interface FitHooks {
-  /** Gives a control its view, or none. */
+  /** Assigns a control its available view, or null when unconstrained. */
   give(control: string, view: LessonSize | null): void;
-  /** Tells the width a control is drawn at in the box. */
+  /** Reports the CSS width at which a control is drawn inside the box. */
   drawnAt(control: string, width: number): void;
-  /** What a wheel turns for a control. */
+  /** Returns the wheel item element representing a control. */
   itemOf(control: string): HTMLElement | null;
 }
 
-/** A scaled region's room and settings, as one fit sees them. */
+/** Resolved geometry and settings for one scaled region fit pass. */
 interface Room {
-  settings: RegionSettings;
-  all: RegionSettingsMap;
-  mode: 'contain' | 'width' | 'height';
-  width: number;
-  height: number;
-  min: number;
-  max: number;
-  row: boolean;
-  split: boolean;
+  readonly settings: RegionSettings;
+  readonly all: RegionSettingsMap;
+  readonly mode: 'contain' | 'width' | 'height';
+  readonly width: number;
+  readonly height: number;
+  readonly min: number;
+  readonly max: number;
+  readonly row: boolean;
+  readonly split: boolean;
 }
 
-/** The size of a row or a column of items, gaps included. */
+/** Measured bounding extent of a row or column of items, including gaps. */
 interface Extent {
-  width: number;
-  height: number;
+  readonly width: number;
+  readonly height: number;
 }
 
-const FLEX: Readonly<Partial<Record<string, string>>> = {
+type WidthOf = (item: HTMLElement) => number;
+
+/** Shared state for placing the visible items of one scaled container. */
+interface FitSession {
+  readonly room: Room;
+  readonly container: ContainerFit;
+  readonly items: readonly HTMLElement[];
+  readonly own: WidthOf;
+  readonly hooks: FitHooks;
+}
+
+const FLEX_ALIGN: Readonly<Partial<Record<string, string>>> = {
   start: 'flex-start',
   center: 'center',
   end: 'flex-end',
@@ -85,18 +93,18 @@ function isShown(element: Element): boolean {
   return getComputedStyle(element).display !== 'none';
 }
 
-/** Where a length stands in the room it has: at the start, in the middle or at the end. */
-function offset(room: number, length: number, at: RegionSettings['align']): number {
-  if (at === 'start') return 0;
-  if (at === 'end') return room - length;
+/** Computes the start offset of a length inside available room for an alignment mode. */
+function offset(room: number, length: number, align: RegionSettings['align']): number {
+  if (align === 'start') return 0;
+  if (align === 'end') return room - length;
   return (room - length) / 2;
 }
 
-function clamp(room: Room, scale: number): number {
+function clampScale(room: Room, scale: number): number {
   return Math.max(room.min, Math.min(room.max, scale));
 }
 
-/** The control an item holds: an item is a control's slot, or a region holding one. */
+/** Extracts the control name from an item (either a slot itself or a sub-region holding one). */
 function controlOf(item: HTMLElement): string | null {
   const slot = item.classList.contains('lx-slot')
     ? item
@@ -104,18 +112,18 @@ function controlOf(item: HTMLElement): string | null {
   return slot?.dataset['ctl'] ?? null;
 }
 
-/** The size of the row or column the items make. */
+/** Measures the combined width and height of visible items along the container's flow axis. */
 function extent(items: readonly HTMLElement[], row: boolean): Extent {
-  const sum = (lengths: number[]) =>
+  const totalAlong = (lengths: readonly number[]) =>
     lengths.reduce((total, length) => total + length, 0) + FIT_GAP * (lengths.length - 1);
   const widths = items.map((item) => item.offsetWidth);
   const heights = items.map((item) => item.offsetHeight);
   return row
-    ? { width: sum(widths), height: Math.max(...heights) }
-    : { width: Math.max(...widths), height: sum(heights) };
+    ? { width: totalAlong(widths), height: Math.max(...heights) }
+    : { width: Math.max(...widths), height: totalAlong(heights) };
 }
 
-/** The room a region has, or null when it has none or is not scaled. */
+/** Resolves a container's measurable room and scaling settings, or null when unscaled or hidden. */
 function roomOf(container: ContainerFit, all: RegionSettingsMap): Room | null {
   const settings = all[container.name] ?? {};
   const mode = settings.fit;
@@ -132,20 +140,17 @@ function roomOf(container: ContainerFit, all: RegionSettingsMap): Room | null {
 }
 
 /**
- * The width the region draws its controls at, and the width each item is
- * drawn at: its region's, at most the container's unless its region keeps
- * its width.
+ * Computes the base drawing width for a region and a lookup for each item's
+ * own width (its sub-region width, capped at the base width unless keepWidth
+ * is set).
  */
-function widthsOf(
-  room: Room,
-  items: readonly HTMLElement[],
-): { width: number; own: (item: HTMLElement) => number } {
+function widthsOf(room: Room, items: readonly HTMLElement[]): { width: number; own: WidthOf } {
   let width = Math.round(Math.min(room.width, room.settings.width ?? room.width));
   if (room.mode === 'height' && items.length > 0) {
-    const scale = clamp(room, room.height / Math.max(1, extent(items, room.row).height));
+    const scale = clampScale(room, room.height / Math.max(1, extent(items, room.row).height));
     width = Math.round(Math.min(room.settings.width ?? Infinity, room.width / scale));
   }
-  const own = (item: HTMLElement) => {
+  const own: WidthOf = (item) => {
     const settings = room.split ? (room.all[item.dataset['region'] ?? ''] ?? {}) : {};
     if (settings.keepWidth && settings.width) return Math.round(settings.width);
     return Math.round(Math.min(width, settings.width ?? width));
@@ -153,20 +158,21 @@ function widthsOf(
   return { width, own };
 }
 
-/** A region inside a container narrower than the widest one stands where the container aligns it. */
+/** Sizes a sub-region inside a split container and aligns narrower items across a column. */
 function sizePart(room: Room, item: HTMLElement, width: number, widest: number): void {
   const narrower = width < widest;
   item.style.width = room.row || narrower ? `${width}px` : '';
-  item.style.alignSelf = narrower && !room.row ? (FLEX[room.settings.align ?? ''] ?? 'center') : '';
+  item.style.alignSelf =
+    narrower && !room.row ? (FLEX_ALIGN[room.settings.align ?? ''] ?? 'center') : '';
 }
 
-/** Draws the box as wide as the widest item and each item at its width, and tells the stage those widths. */
+/** Applies box and item widths and notifies the stage of each control's drawn width. */
 function drawWidths(
   room: Room,
   box: HTMLElement,
   items: readonly HTMLElement[],
   hooks: FitHooks,
-): (item: HTMLElement) => number {
+): WidthOf {
   const { width, own } = widthsOf(room, items);
   const widest = Math.max(width, ...items.map(own));
   box.style.width = room.row ? '' : `${widest}px`;
@@ -179,41 +185,38 @@ function drawWidths(
   return own;
 }
 
-/** Gives a control the room it has alone in the region, at the smallest zoom (or the zoom that fills the width). */
+/** Grants a control the view available to it alone at the smallest zoom (or width-filling zoom). */
 function giveAlone(room: Room, item: HTMLElement, width: number, hooks: FitHooks): void {
   const control = controlOf(item);
   if (control === null) return;
-  const zoom = room.mode === 'width' ? clamp(room, room.width / width) : room.min;
+  const zoom = room.mode === 'width' ? clampScale(room, room.width / width) : room.min;
   hooks.give(control, { width, height: Math.floor(room.height / zoom) });
 }
 
-/** The factor that fits the row or column into the region by its mode. */
+/** Computes the static scale factor for the measured extent according to the region's fit mode. */
 function scaleFor(room: Room, size: Extent): number {
   const across = room.width / size.width;
-  if (room.mode === 'width') return Math.min(clamp(room, across), across);
-  if (room.mode === 'height') return Math.min(clamp(room, room.height / size.height), across);
+  if (room.mode === 'width') return Math.min(clampScale(room, across), across);
+  if (room.mode === 'height') return Math.min(clampScale(room, room.height / size.height), across);
   return Math.min(room.max, across, room.height / size.height);
 }
 
-/** Turns the items as a wheel, each laid out for the room it has alone; returns the scale. */
-function turn(
-  room: Room,
-  container: ContainerFit,
-  items: readonly HTMLElement[],
-  hooks: FitHooks & { own: (item: HTMLElement) => number },
-): number {
-  for (const item of items) giveAlone(room, item, hooks.own(item), hooks);
+/** Builds the identity key that keeps a wheel active while controls and room stay unchanged. */
+function heldKey(items: readonly HTMLElement[], room: Room): string {
+  return `${items.map(controlOf).join(',')}@${room.width}x${room.height}`;
+}
+
+/** Activates wheel mode, giving each item its lone view and returning the resulting scale. */
+function turnAsWheel({ room, container, items, own, hooks }: FitSession): number {
+  for (const item of items) giveAlone(room, item, own(item), hooks);
   const size = extent(items, room.row);
   const lengths = items.map((item) => (room.row ? item.offsetWidth : item.offsetHeight));
-  const scale = Math.min(
-    room.max,
-    room.row ? room.height / size.height : room.width / size.width,
-    (room.row ? room.width : room.height) / Math.max(1, ...lengths),
-  );
+  const cross = room.row ? room.height / size.height : room.width / size.width;
+  const along = (room.row ? room.width : room.height) / Math.max(1, ...lengths);
+  const scale = Math.min(room.max, cross, along);
   const x = offset(room.width, size.width * scale, room.settings.align);
-  const box = container.box;
-  box.style.height = `${(room.height / scale).toFixed(1)}px`;
-  box.style.transform = `translate(${x.toFixed(1)}px,0) scale(${scale.toFixed(4)})`;
+  container.box.style.height = `${(room.height / scale).toFixed(1)}px`;
+  container.box.style.transform = `translate(${x.toFixed(1)}px,0) scale(${scale.toFixed(4)})`;
   container.wheel.on(true);
   const focused = container.focused === null ? null : hooks.itemOf(container.focused);
   const index = focused ? items.indexOf(focused) : -1;
@@ -221,8 +224,8 @@ function turn(
   return scale;
 }
 
-/** Stands the items still in their flow, the box scaled and placed by the region's alignment. */
-function stand(room: Room, container: ContainerFit, size: Extent, scale: number): void {
+/** Places items statically in their flow, disabling any wheel transform and aligning the box. */
+function standStill(room: Room, container: ContainerFit, size: Extent, scale: number): void {
   container.wheel.on(false);
   for (const child of container.box.children) unturned(child as HTMLElement);
   const x = offset(room.width, size.width * scale, room.settings.align);
@@ -231,7 +234,7 @@ function stand(room: Room, container: ContainerFit, size: Extent, scale: number)
   container.box.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${scale.toFixed(4)})`;
 }
 
-/** Sizes one scaled region by its settings and what it holds now. */
+/** Sizes one scaled region from its settings and visible items. */
 export function fitContainer(
   container: ContainerFit,
   all: RegionSettingsMap,
@@ -248,15 +251,16 @@ export function fitContainer(
     return;
   }
   if (items.length === 1) giveAlone(room, items[0], own(items[0]), hooks);
-  let scale = scaleFor(room, extent(items, room.row));
-  const held = `${items.map(controlOf).join(',')}@${room.width}x${room.height}`;
-  const wheel = items.length > 1 && room.settings.overflow === 'wheel';
-  if (wheel && (scale < room.min || container.held === held)) {
+  const size = extent(items, room.row);
+  let scale = scaleFor(room, size);
+  const held = heldKey(items, room);
+  const asWheel = items.length > 1 && room.settings.overflow === 'wheel';
+  if (asWheel && (scale < room.min || container.held === held)) {
     container.held = held;
-    scale = turn(room, container, items, { ...hooks, own });
+    scale = turnAsWheel({ room, container, items, own, hooks });
   } else {
     container.held = '';
-    stand(room, container, extent(items, room.row), scale);
+    standStill(room, container, size, scale);
   }
   container.scale = scale;
   container.box.dataset['scale'] = scale.toFixed(3);
