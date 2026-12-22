@@ -19,9 +19,9 @@ import {
  * The child's pages need no parent and have no parent menus: the child login
  * `/child` (a signed-in child goes on to `/child/home`; a signed-in parent
  * sees it as it is), the QR login `/child/qr/<token>`, shown whoever is
- * signed in, and the child's home page `/child/home` and own settings
- * `/child/profile`, which need a signed-in child (without one they are the
- * child login).
+ * signed in, and the child's home page `/child/home`, book contents page
+ * `/child/books/<id>` and own settings `/child/profile`, which need a
+ * signed-in child (without one they are the child login).
  *
  * Every other page needs a signed-in parent; a visitor is sent to `/`, and
  * an unknown address goes to `/`. The family pages need a family (a parent
@@ -36,8 +36,8 @@ import {
  * where 等你处理 lists the requests waiting, without a word (rules.md,
  * 导航). Route titles become the browser title "<title> - 好奇星球"
  * (core/page-title); the library and the child's home page carry the
- * product name alone, and a book's page sets the book's title itself once
- * the book is read.
+ * product name alone, and a book's page and child contents page set the
+ * book's title themselves once the book is read.
  *
  * Every page is loaded when it is first opened, and so is the signed-in
  * frame with its menus: a visitor's first page loads neither.
@@ -59,6 +59,11 @@ export const routes: Routes = [
     path: 'child/home',
     canActivate: [requireChild],
     loadComponent: () => import('./features/child/child-home').then((module) => module.ChildHome),
+  },
+  {
+    path: 'child/books/:bookId',
+    canActivate: [requireChild],
+    loadComponent: () => import('./features/child/child-book').then((module) => module.ChildBook),
   },
   {
     path: 'child/profile',

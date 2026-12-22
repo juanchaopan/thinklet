@@ -51,13 +51,16 @@ async function picturesReady(): Promise<void> {
 
 /**
  * Whether something is shown above the page: a dialog, a sheet or a menu on
- * the CDK overlay, or a toast.
+ * the CDK overlay, a stage component layer (such as `part-card`), or a toast.
  */
 function shownAbovePage(): boolean {
   const layers = Array.from(document.querySelectorAll('.cdk-overlay-pane'));
+  const stageLayers = Array.from(document.querySelectorAll<HTMLElement>('.st-layer'));
   const toasts = document.querySelector('app-toast-outlet');
   return (
-    layers.some((layer) => layer.childElementCount > 0) || (toasts?.childElementCount ?? 0) > 0
+    layers.some((layer) => layer.childElementCount > 0) ||
+    stageLayers.some((layer) => !layer.hidden) ||
+    (toasts?.childElementCount ?? 0) > 0
   );
 }
 

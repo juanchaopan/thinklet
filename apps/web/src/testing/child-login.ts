@@ -1,3 +1,4 @@
+import type { Router } from '@angular/router';
 import { screen } from '@testing-library/angular';
 import type {
   ChildLoginLinkInfo,
@@ -165,6 +166,14 @@ export async function fillLoginForm(
  */
 export function findSettingsLink(): Promise<HTMLElement> {
   return screen.findByRole('link', { name: /的个人设置$/ });
+}
+
+/** Waits until the app has gone to the child login page. */
+export async function expectChildLogin(router: Router): Promise<void> {
+  await vi.waitFor(() => {
+    expect(router.url).toBe('/child');
+  });
+  expect(await screen.findByRole('heading', { level: 1, name: '孩子登录' })).toBeTruthy();
 }
 
 /**

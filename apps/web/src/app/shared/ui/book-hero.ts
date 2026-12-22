@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, linkedSignal } from '@angular/core';
-import { BookCover } from '../../shared/ui/book-tile';
+import { BookCover } from './book-tile';
+
+/** A white pill above a book page's title: the grades or the subject. */
+export const BOOK_HERO_PILL =
+  'rounded-full bg-surface/85 px-3 py-1 text-sm font-bold text-ink-soft ring-1 ring-line';
 
 /**
  * A book's cover drawn as a book (look.md, 书本页): the corners at the spine

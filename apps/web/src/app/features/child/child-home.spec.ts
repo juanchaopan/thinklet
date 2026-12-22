@@ -1,11 +1,16 @@
-import type { Router } from '@angular/router';
 import { screen, within } from '@testing-library/angular';
 import { userEvent } from 'vitest/browser';
 import { expectNoAxeViolations, heardText, seenText } from '../../../testing/accessibility';
 import { renderApp } from '../../../testing/app';
-import { NO_BOOKS, stubChildBooks, stubChildShelf } from '../../../testing/child-books';
+import {
+  NO_BOOKS,
+  recordApiPaths,
+  stubChildBooks,
+  stubChildShelf,
+} from '../../../testing/child-books';
 import {
   expectChildHome,
+  expectChildLogin,
   findSettingsLink,
   stubChildSignedIn,
   stubRemembered,
@@ -13,8 +18,7 @@ import {
 import { DOUDOU_ID, XIAOMI_ID } from '../../../testing/children';
 import { backToFront } from '../../../testing/family-page';
 import { gradeHolder } from '../../../testing/grades';
-import { stubLibrary, type FakeLibrary } from '../../../testing/library';
-import { worker } from '../../../testing/network';
+import { ABRSM_BOOK_ID, stubLibrary, type FakeLibrary } from '../../../testing/library';
 import { ERROR_NUMBER, stubError, stubNoChild, stubVisitor } from '../../../testing/sample-data';
 import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 
@@ -78,35 +82,11 @@ function coverTags(title: string): string[] {
   return Array.from(cover?.querySelectorAll('span') ?? [], (tag) => tag.textContent.trim());
 }
 
-/** Records the path of every api request from now on until the test ends. */
-function recordApiPaths(): string[] {
-  const paths: string[] = [];
-  const started = ({ request }: { request: Request }) => {
-    const { pathname } = new URL(request.url);
-    if (pathname.startsWith('/api/')) {
-      paths.push(pathname);
-    }
-  };
-  worker.events.on('request:start', started);
-  onTestFinished(() => {
-    worker.events.removeListener('request:start', started);
-  });
-  return paths;
-}
-
 /** Serves the books from a fresh fake library and returns it, for a test that changes what is assigned. */
 function freshLibrary(): FakeLibrary {
   const library = stubLibrary();
   stubChildShelf(library);
   return library;
-}
-
-/** Waits until the app has gone to the child login. */
-async function expectChildLogin(router: Router): Promise<void> {
-  await vi.waitFor(() => {
-    expect(router.url).toBe('/child');
-  });
-  expect(await screen.findByRole('heading', { level: 1, name: '孩子登录' })).toBeTruthy();
 }
 
 describe('ChildHome', () => {
@@ -181,20 +161,29 @@ describe('ChildHome', () => {
       expect(within(myBooks()).queryByText('新')).toBeNull();
     });
 
-    it('leaves the cards unopenable: no link, no button, no focus and no lift under the mouse', async () => {
-      await renderChildHome();
+    it('opens the child book contents page when a book card is clicked and clears 新 on return', async () => {
+      const { router } = await renderChildHome();
       await findMyBooksHeading();
 
-      expect(within(myBooks()).queryAllByRole('link')).toEqual([]);
-      expect(within(myBooks()).queryAllByRole('button')).toEqual([]);
-      const article = card('胡萝卜数数大冒险');
-      await userEvent.hover(article);
-      expect(getComputedStyle(article).cursor).toBe('auto');
-      expect(getComputedStyle(article).transform).toBe('none');
+      const bookLink = within(myBooks()).getByRole('link', { name: '英皇乐理五级精讲' });
+      expect(bookLink.getAttribute('href')).toBe(`/child/books/${ABRSM_BOOK_ID}`);
 
-      (await findSettingsLink()).focus();
-      await userEvent.tab();
-      expect(myBooks().contains(document.activeElement)).toBe(false);
+      await userEvent.click(bookLink);
+      await vi.waitFor(() => {
+        expect(router.url).toBe(`/child/books/${ABRSM_BOOK_ID}`);
+      });
+      expect(
+        await screen.findByRole('heading', { level: 1, name: '英皇乐理五级精讲' }),
+      ).toBeTruthy();
+
+      await userEvent.click(screen.getByRole('link', { name: '返回' }));
+      await vi.waitFor(() => {
+        expect(router.url).toBe('/child/home');
+      });
+      expect(
+        await screen.findByRole('heading', { level: 2, name: /^我的书\s*，2 本新书$/ }),
+      ).toBeTruthy();
+      expect(coverTags('英皇乐理五级精讲')).toEqual([]);
     });
 
     it('asks only the child’s own api, never the parents’', async () => {

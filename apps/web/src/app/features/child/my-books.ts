@@ -8,13 +8,12 @@ import { Badge, Card } from '../../shared/ui/card';
 /**
  * 我的书 on the child's home page (rules.md, 孩子首页): the books assigned to
  * the child, latest assignment first and all at once, as cards like the
- * library's without the footer. A book the child has not opened yet carries
- * 新 over its cover, and the red count beside the heading says how many
- * such books there are; an inactive book carries 已下架.
+ * library's without the footer. Each card opens the book's contents page at
+ * `/child/books/<id>`. A book the child has not opened yet carries 新 over
+ * its cover, and the red count beside the heading says how many such books
+ * there are; an inactive book carries 已下架.
  *
- * Books cannot be opened yet, so the cards lead nowhere: they are neither
- * links nor buttons, take no focus and do not lift under the mouse. The
- * count is only a mark; screen readers hear it as part of the heading,
+ * The count is only a mark; screen readers hear it as part of the heading,
  * "我的书，2 本新书". Without books it says 还没有书 with the seedling.
  */
 @Component({
@@ -33,7 +32,7 @@ import { Badge, Card } from '../../shared/ui/card';
         </h2>
         <app-book-grid>
           @for (book of shelf().books; track book.id) {
-            <app-book-tile [book]="book" [isNew]="book.isNew" />
+            <app-book-tile [book]="book" [isNew]="book.isNew" [link]="'/child/books/' + book.id" />
           }
         </app-book-grid>
       </section>

@@ -21,6 +21,7 @@ import { FamilyTroubleView } from '../../core/family-pages';
 import { LibraryAddress } from '../../core/library-address';
 import { pageTitle } from '../../core/page-title';
 import { Avatar } from '../../shared/ui/avatar';
+import { BOOK_HERO_PILL, BookObject, CoverGlow } from '../../shared/ui/book-hero';
 import { Button, PRESS } from '../../shared/ui/button';
 import { GradeRange } from '../../shared/ui/grade-range';
 import { LineIcon } from '../../shared/ui/line-icon';
@@ -29,7 +30,6 @@ import { ReadersDialog } from '../../shared/ui/readers-dialog';
 import { RemoveBookDialog } from '../../shared/ui/remove-book-dialog';
 import { UnitProgress, type UnitItemLink } from '../../shared/ui/unit-progress';
 import { WithdrawReadersDialog } from '../../shared/ui/withdraw-readers-dialog';
-import { BookObject, CoverGlow } from './book-hero';
 import { BookStore } from './book-store';
 
 /** What is open for the book. */
@@ -42,10 +42,6 @@ const READER_KEY_STEP: Readonly<Record<string, number | undefined>> = {
   ArrowLeft: -1,
   ArrowUp: -1,
 };
-
-/** A white pill above the title: the grades or the subject. */
-const PILL =
-  'rounded-full bg-surface/85 px-3 py-1 text-sm font-bold text-ink-soft ring-1 ring-line';
 
 /** A button that is only text on the page, 44 px high. */
 const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-full text-sm font-bold hover:bg-canvas ${PRESS}`;
@@ -312,7 +308,7 @@ export class BookPage {
 
   protected readonly store = inject(BookStore);
   protected readonly press = PRESS;
-  protected readonly pill = PILL;
+  protected readonly pill = BOOK_HERO_PILL;
   protected readonly textButton = TEXT_BUTTON;
   private readonly currentFamily = inject(CurrentFamily);
   private readonly router = inject(Router);

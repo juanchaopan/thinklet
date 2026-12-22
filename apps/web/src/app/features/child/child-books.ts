@@ -1,16 +1,29 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { childBooksResponseSchema, type ChildBooksResponse } from '@thinklet/contracts';
+import {
+  bookContentsResponseSchema,
+  childBookSchema,
+  childBooksResponseSchema,
+  type BookContentsResponse,
+  type ChildBook,
+  type ChildBooksResponse,
+} from '@thinklet/contracts';
 import { Api, type ApiError } from '../../core/api';
 import { asApiError, isSignedOut } from '../../core/failures';
 import { FreshReads } from '../../core/fresh-reads';
 
+/** The address of one of the signed-in child's books in the api, with what follows it. */
+export function childBookPath(bookId: string, suffix = ''): string {
+  return `/api/child/books/${encodeURIComponent(bookId)}${suffix}`;
+}
+
 /**
- * The books assigned to the signed-in child, latest assignment first, with
- * how many of them the child has not opened yet (`GET /api/child/books`,
- * interfaces.md, 孩子（孩子登录后）). It goes through the child's own api
- * only, so a login that has ended sends the child to the child login.
+ * The books assigned to the signed-in child and each book's details and
+ * contents (`GET /api/child/books`, `GET /api/child/books/:bookId`,
+ * `GET /api/child/books/:bookId/contents`, `PUT /api/child/books/:bookId/opened`,
+ * interfaces.md, 孩子（孩子登录后）). Every call goes through the child's own
+ * api only, so a login that has ended sends the child to the child login.
  *
- * Provide it on the page that shows the books.
+ * Provide it on the page that shows the child's books or a book's contents.
  */
 @Injectable()
 export class ChildBooks {
@@ -52,5 +65,20 @@ export class ChildBooks {
     if (this.shownShelf() !== null) {
       await this.load();
     }
+  }
+
+  /** Reads one book assigned to the signed-in child. */
+  book(bookId: string): Promise<ChildBook> {
+    return this.api.get(childBookPath(bookId), childBookSchema);
+  }
+
+  /** Reads the units and the signed-in child's own progress for one book. */
+  contents(bookId: string): Promise<BookContentsResponse> {
+    return this.api.get(childBookPath(bookId, '/contents'), bookContentsResponseSchema);
+  }
+
+  /** Records that the signed-in child has opened the book, clearing its 新 badge. */
+  markOpened(bookId: string): Promise<void> {
+    return this.api.sendWithoutContent('PUT', childBookPath(bookId, '/opened'));
   }
 }
