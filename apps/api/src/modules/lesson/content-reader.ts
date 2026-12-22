@@ -122,7 +122,7 @@ export async function checkLocalContent(directory: string): Promise<ContentRepor
 /** Content read from object storage, keeping raw bytes of already-fetched documents for hashing. */
 export interface BucketContent {
   readonly content: ContentFiles;
-  readonly cachedBytes: Map<string, Uint8Array>;
+  readonly cachedBytes: ReadonlyMap<string, Uint8Array>;
 }
 
 /** Whether a bucket key belongs to the global library or one of the known books. */
@@ -236,10 +236,10 @@ export function itemContentPaths(options: {
   return sortPaths([...files]);
 }
 
-/** Reads bytes from the in-memory cache first, falling back to object storage for binary assets. */
+/** Reads bytes from the document cache first, fetching one-shot binary assets directly from storage without retaining them in memory. */
 async function readBytes(
   path: string,
-  cachedBytes: Map<string, Uint8Array>,
+  cachedBytes: ReadonlyMap<string, Uint8Array>,
   storage: StorageService,
 ): Promise<Uint8Array> {
   const cached = cachedBytes.get(path);
@@ -250,7 +250,6 @@ async function readBytes(
   if (stored === undefined) {
     throw new Error(`Object ${path} vanished during content import`);
   }
-  cachedBytes.set(path, stored.body);
   return stored.body;
 }
 

@@ -5,6 +5,17 @@ import type { CheckedBook } from './content.js';
 // when content is published and imported, and is not a problem. Grades
 // are compared by the levels the grades table gives them.
 
+/** Minimal item shape needed to check whether a workflow's grades cover a book's teaching grade. */
+export interface GradeCheckItem {
+  readonly name: string;
+  readonly workflow: string;
+  readonly grades: { readonly from: string; readonly to: string };
+}
+
+/** A book whose items are checked for workflow grade notices: either a `CheckedBook` or a flat item list. */
+export type GradeCheckBook =
+  CheckedBook | { readonly id: string; readonly items: readonly GradeCheckItem[] };
+
 /** An item whose workflow's grades do not include its book's teaching grade. */
 export interface GradeNotice {
   book: string;
@@ -21,13 +32,14 @@ export interface GradeNotice {
  * level; a grade it does not know never includes the teaching grade.
  */
 export function gradeNotices(
-  book: CheckedBook,
+  book: GradeCheckBook,
   teaching: string,
   levels: Readonly<Record<string, number>>,
 ): GradeNotice[] {
   const level = (grade: string) => (Object.hasOwn(levels, grade) ? levels[grade] : undefined);
   const at = level(teaching);
-  const items = book.units.flatMap((unit) => [unit.lecture, ...unit.practices]);
+  const items: readonly GradeCheckItem[] =
+    'items' in book ? book.items : book.units.flatMap((unit) => [unit.lecture, ...unit.practices]);
   return items.flatMap((item) => {
     const from = level(item.grades.from);
     const to = level(item.grades.to);

@@ -22,7 +22,13 @@ export {
   type ContentFiles,
   type Folder,
 } from './check/files.js';
-export { formatGradeNotice, gradeNotices, type GradeNotice } from './check/grades.js';
+export {
+  formatGradeNotice,
+  gradeNotices,
+  type GradeCheckBook,
+  type GradeCheckItem,
+  type GradeNotice,
+} from './check/grades.js';
 export {
   ANSWER_INTERFACE,
   checkItem,

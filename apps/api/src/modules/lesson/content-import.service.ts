@@ -9,6 +9,7 @@ import {
   type CheckedBook,
   type CheckedItem,
   type ContentProblem,
+  type GradeCheckBook,
   type GradeNotice,
 } from '@thinklet/engine';
 import { StorageService } from '../../infrastructure/storage/storage.service.js';
@@ -102,6 +103,34 @@ export interface AllowedItem {
 /** Map of book id to item name to allowed item specification. */
 export type AllowedByBook = Map<string, Map<string, AllowedItem>>;
 
+/** One child study record whose book, item, item kind, or practice part is absent from the allowed content. */
+export type OrphanedRecord =
+  | {
+      readonly kind: 'lecture-view';
+      readonly bookId: string;
+      readonly item: string;
+      readonly childId: string;
+    }
+  | {
+      readonly kind: 'study-session';
+      readonly bookId: string;
+      readonly item: string;
+      readonly childId: string;
+    }
+  | {
+      readonly kind: 'practice-item';
+      readonly bookId: string;
+      readonly item: string;
+      readonly childId: string;
+    }
+  | {
+      readonly kind: 'practice-part';
+      readonly bookId: string;
+      readonly item: string;
+      readonly part: string;
+      readonly childId: string;
+    };
+
 interface MissingBucket {
   readonly bookId: string;
   readonly item: string;
@@ -125,6 +154,49 @@ function allowedItemsByBook(checkedBooks: readonly CheckedBook[]): AllowedByBook
   return byBook;
 }
 
+function visitOrphanedPracticeResults(
+  allowed: AllowedByBook,
+  rows: RecordedChildren['practiceResults'],
+  visit: (record: OrphanedRecord) => void,
+): void {
+  for (const row of rows) {
+    const found = allowed.get(row.bookId)?.get(row.item);
+    if (found?.kind !== 'practice') {
+      visit({ kind: 'practice-item', bookId: row.bookId, item: row.item, childId: row.childId });
+    } else if (!found.parts.has(row.part)) {
+      visit({
+        kind: 'practice-part',
+        bookId: row.bookId,
+        item: row.item,
+        part: row.part,
+        childId: row.childId,
+      });
+    }
+  }
+}
+
+/**
+ * Visits every child study record whose book, item, item kind, or practice part
+ * is absent from `allowed`.
+ */
+export function forEachOrphanedRecord(
+  allowed: AllowedByBook,
+  recorded: RecordedChildren,
+  visit: (record: OrphanedRecord) => void,
+): void {
+  for (const row of recorded.lectureViews) {
+    if (allowed.get(row.bookId)?.get(row.item)?.kind !== 'lecture') {
+      visit({ kind: 'lecture-view', bookId: row.bookId, item: row.item, childId: row.childId });
+    }
+  }
+  for (const row of recorded.studySessions) {
+    if (allowed.get(row.bookId)?.get(row.item) === undefined) {
+      visit({ kind: 'study-session', bookId: row.bookId, item: row.item, childId: row.childId });
+    }
+  }
+  visitOrphanedPracticeResults(allowed, recorded.practiceResults, visit);
+}
+
 /** Adds `childId` into the bucket for `(bookId, item, part?)`. */
 function recordChild(
   buckets: Map<string, MissingBucket>,
@@ -141,22 +213,6 @@ function recordChild(
     return;
   }
   buckets.set(key, { ...target, children: new Set([childId]) });
-}
-
-/** Collects missing practice items and missing practice parts from `practice_results` rows. */
-function collectPracticeMissing(
-  allowed: AllowedByBook,
-  buckets: Map<string, MissingBucket>,
-  rows: RecordedChildren['practiceResults'],
-): void {
-  for (const row of rows) {
-    const found = allowed.get(row.bookId)?.get(row.item);
-    if (found?.kind !== 'practice') {
-      recordChild(buckets, { bookId: row.bookId, item: row.item }, row.childId);
-    } else if (!found.parts.has(row.part)) {
-      recordChild(buckets, { bookId: row.bookId, item: row.item, part: row.part }, row.childId);
-    }
-  }
 }
 
 /** Sorts missing-record entries deterministically by book, item and optional part. */
@@ -178,17 +234,13 @@ export function findMissingRecordsFromAllowed(
 ): MissingItemRecord[] {
   const buckets = new Map<string, MissingBucket>();
 
-  for (const row of recorded.lectureViews) {
-    if (allowed.get(row.bookId)?.get(row.item)?.kind !== 'lecture') {
-      recordChild(buckets, { bookId: row.bookId, item: row.item }, row.childId);
-    }
-  }
-  for (const row of recorded.studySessions) {
-    if (allowed.get(row.bookId)?.get(row.item) === undefined) {
-      recordChild(buckets, { bookId: row.bookId, item: row.item }, row.childId);
-    }
-  }
-  collectPracticeMissing(allowed, buckets, recorded.practiceResults);
+  forEachOrphanedRecord(allowed, recorded, (record) => {
+    const target =
+      record.kind === 'practice-part'
+        ? { bookId: record.bookId, item: record.item, part: record.part }
+        : { bookId: record.bookId, item: record.item };
+    recordChild(buckets, target, record.childId);
+  });
 
   return [...buckets.values()]
     .map(({ bookId, item, part, children }) =>
@@ -251,7 +303,7 @@ export function buildLessonRows(
 
 /** Collects non-fatal notices for items whose workflow grade range omits their book's teaching grade. */
 export function collectGradeNotices(
-  checkedBooks: readonly CheckedBook[],
+  checkedBooks: readonly GradeCheckBook[],
   books: readonly BookForContentImport[],
   levels: Readonly<Record<string, number>>,
 ): GradeNotice[] {

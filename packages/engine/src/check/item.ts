@@ -1,4 +1,9 @@
-import type { ItemFile, WorkflowFile } from '@thinklet/contracts';
+import {
+  lessonInputsSchema,
+  type ItemFile,
+  type SceneSpec,
+  type WorkflowFile,
+} from '@thinklet/contracts';
 import {
   componentEntry,
   implementsInterface,
@@ -9,20 +14,21 @@ import { narrationFolders, spokenLines } from '../narration.js';
 import { own } from '../own.js';
 import { checkParams, valuesOfType } from '../params.js';
 import { relaxDeclarations } from '../redaction.js';
-import { resolveInputs, valueOf } from '../references.js';
+import { resolveInputs, valueOf, type Scope } from '../references.js';
 import { pagePoints, pointsOf } from '../scoring.js';
 import { expandSequence, itemScope, type Expansion, type ItemContext } from '../sequence.js';
 import type { Folder } from './files.js';
 import { checkNarration } from './narration.js';
-import { inFile, type ContentProblem } from './problems.js';
+import { inFile, parseWith, type ContentProblem } from './problems.js';
 import { nameCandidates, workflowUses } from './uses.js';
 import { placementsOf } from './workflow.js';
 
 // An item checked against its workflow and the components: the
 // placeholders it chooses components for, its parameters, the components
 // of every placeholder that comes on stage and the interfaces they
-// implement, a practice's parts and their answer points, the files and
-// folders it names, the values a caller's parsers read, and its narration.
+// implement, each component's resolved inputs against its schema, a
+// practice's parts and their answer points, the files and folders it
+// names, the values a caller's parsers read, and its narration.
 
 /** Whether an item is a unit's lecture or one of its practices. */
 export type ItemKind = 'lecture' | 'practice';
@@ -119,6 +125,46 @@ function onStage(workflow: WorkflowFile, expansion: Expansion): Set<string> {
     if (typeof answered === 'string') names.add(answered);
   }
   return names;
+}
+
+/** Placeholder names referenced by placements or `answer` in one expanded scene. */
+function sceneControlNames(workflow: WorkflowFile, scene: SceneSpec, scope: Scope): Set<string> {
+  const names = new Set<string>();
+  for (const written of Object.values(placementsOf(workflow, scene)).flat()) {
+    const name = valueOf(written, scope);
+    if (typeof name === 'string') names.add(name);
+  }
+  const answered = scene.answer && valueOf(scene.answer.control, scope);
+  if (typeof answered === 'string') names.add(answered);
+  return names;
+}
+
+/** Validates one placeholder's resolved inputs against its component's schema, if any. */
+function controlInputProblems(check: ItemCheck, name: string, scope: Scope): string[] {
+  const control = own(check.workflow.controls, name);
+  if (control === undefined) return [];
+  const resolved = resolveInputs(control.inputs, scope);
+  if (resolved.absent) return [];
+  const component = componentOf(check, name);
+  const schema = component === undefined ? null : lessonInputsSchema(component);
+  if (schema === null) return [];
+  const parsed = parseWith(schema, resolved.value, '输入');
+  if (parsed.ok) return [];
+  return parsed.problems.map(
+    (problem) => `占位 ${name}（组件 ${component}）的输入不对：${problem}`,
+  );
+}
+
+/**
+ * Checks each mounted placeholder's resolved inputs against its component's
+ * input schema from `@thinklet/contracts` in every expanded scene.
+ */
+function inputProblems(check: ItemCheck, expansion: Expansion): string[] {
+  return expansion.scenes.flatMap(({ scene, scope }) =>
+    [...sceneControlNames(check.workflow, scene, scope)].flatMap((name) =>
+      controlInputProblems(check, name, scope),
+    ),
+  );
 }
 
 function stageProblems(check: ItemCheck, used: ReadonlySet<string>): string[] {
@@ -251,6 +297,7 @@ export function checkItem(check: ItemCheck): ItemReport {
     ...chosenProblems(check),
     ...paramProblems(check),
     ...stageProblems(check, used),
+    ...inputProblems(check, expansion),
     ...answerProblems(check, expansion),
     ...positionProblems(check),
     ...(check.kind === 'practice' ? partProblems(check, expansion) : []),

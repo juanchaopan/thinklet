@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CheckedBook, CheckedItem } from './content.js';
-import { formatGradeNotice, gradeNotices } from './grades.js';
+import { formatGradeNotice, gradeNotices, type GradeCheckBook } from './grades.js';
 
 const item = (name: string, from: string, to: string): CheckedItem => ({
   name,
@@ -48,5 +48,25 @@ describe('gradeNotices', () => {
   it('lists nothing when every workflow covers the teaching grade', () => {
     const covering = { ...levels, 'grade-x': 1, 'grade-1': 5, 'grade-2': 7 };
     expect(gradeNotices(book, 'grade-6', covering)).toEqual([]);
+  });
+
+  it('accepts a minimal flat item list without unit wrappers', () => {
+    const flat: GradeCheckBook = {
+      id: 'flat-book',
+      items: [
+        { name: 'lec', workflow: 'lec-flow', grades: { from: 'grade-4', to: 'grade-6' } },
+        { name: 'prac', workflow: 'prac-flow', grades: { from: 'grade-1', to: 'grade-2' } },
+      ],
+    };
+    expect(gradeNotices(flat, 'grade-6', levels)).toEqual([
+      {
+        book: 'flat-book',
+        item: 'prac',
+        workflow: 'prac-flow',
+        from: 'grade-1',
+        to: 'grade-2',
+        teaching: 'grade-6',
+      },
+    ]);
   });
 });

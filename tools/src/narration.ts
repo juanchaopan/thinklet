@@ -3,8 +3,11 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
+  rmSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -272,20 +275,38 @@ function narrateFolder(
   const existingMp3s = new Set(readdirSync(dir).filter((file) => file.endsWith('.mp3')));
   const plan = planNarrationFolder(lines, oldManifest, existingMp3s);
 
-  // Copy moved recordings before deleting stale files so a moved source stays intact until copied.
-  for (const move of plan.reused) {
-    copyFileSync(join(dir, move.from), join(dir, move.to));
-    log(`reused ${move.from} as ${move.to}`);
+  // Stage reused copies and fresh recordings inside a sibling temp folder before
+  // moving them into place so shifted/swapped targets never clobber unread sources
+  // and mid-run synthesis failures leave the folder consistent with its manifest.
+  const needsStaging = plan.reused.length > 0 || plan.toRecord.length > 0;
+  const stageDir = needsStaging ? mkdtempSync(join(dir, '.narrate-stage-')) : undefined;
+  try {
+    const stagedFiles: string[] = [];
+    if (stageDir !== undefined) {
+      for (const move of plan.reused) {
+        copyFileSync(join(dir, move.from), join(stageDir, move.to));
+        stagedFiles.push(move.to);
+        log(`reused ${move.from} as ${move.to}`);
+      }
+      for (const line of plan.toRecord) {
+        recordLine(line.say ?? line.text, join(stageDir, line.file), voice);
+        stagedFiles.push(line.file);
+        log(`recorded ${line.file}  ${line.text}`);
+      }
+      for (const file of stagedFiles) {
+        renameSync(join(stageDir, file), join(dir, file));
+      }
+    }
+    for (const stale of plan.toRemove) {
+      unlinkSync(join(dir, stale));
+      log(`removed ${stale}`);
+    }
+    writeFileSync(manifestFile, `${JSON.stringify(plan.manifest, null, 2)}\n`, 'utf8');
+  } finally {
+    if (stageDir !== undefined) {
+      rmSync(stageDir, { recursive: true, force: true });
+    }
   }
-  for (const line of plan.toRecord) {
-    recordLine(line.say ?? line.text, join(dir, line.file), voice);
-    log(`recorded ${line.file}  ${line.text}`);
-  }
-  for (const stale of plan.toRemove) {
-    unlinkSync(join(dir, stale));
-    log(`removed ${stale}`);
-  }
-  writeFileSync(manifestFile, `${JSON.stringify(plan.manifest, null, 2)}\n`, 'utf8');
 
   return {
     kept: plan.kept.length,

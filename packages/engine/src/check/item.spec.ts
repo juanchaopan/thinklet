@@ -1,5 +1,6 @@
 import type { ItemFile, WorkflowFile } from '@thinklet/contracts';
 import { describe, expect, it } from 'vitest';
+import type { ComponentIndex } from '../component-index.js';
 import { answerPages, answerParams } from '../fixtures/answer-pages.js';
 import { testComponents } from '../fixtures/components.js';
 import { contentOf, sampleFiles, sampleItems } from '../fixtures/content.js';
@@ -45,6 +46,83 @@ function messagesOf(check: Partial<ItemCheck>): string[] {
 
 const asPractice = (item: Partial<ItemFile>, workflow: WorkflowFile = answerPages) =>
   messagesOf({ kind: 'practice', item: { ...practice, ...item }, workflow });
+
+const catalogComponents: ComponentIndex = {
+  ...testComponents,
+  'question-menu': { category: 'stage', implements: ['questions'], needs: [] },
+  'question-title': { category: 'stage', implements: ['title'], needs: [] },
+  score: { category: 'music', implements: ['point'], needs: [] },
+  choice: { category: 'teach', implements: ['answer', 'point'], needs: [] },
+};
+
+const realInputWorkflow: WorkflowFile = {
+  summary: '校验组件输入的测试练习流程',
+  grades: { from: 'grade-4', to: 'grade-8' },
+  params: {
+    title: { type: 'text', required: true },
+    parts: {
+      type: 'list',
+      required: true,
+      each: {
+        tag: { type: 'text', required: true },
+        score: { type: 'abc' },
+        brackets: {},
+        input: { required: true },
+        answer: { type: 'answers', required: true },
+      },
+    },
+  },
+  controls: {
+    menu: {
+      needs: ['questions'],
+      component: 'question-menu',
+      inputs: { units: '$book.units', current: '$item.name' },
+    },
+    title: {
+      needs: ['title'],
+      component: 'question-title',
+      inputs: { no: '$item.no', title: '$title' },
+    },
+    submit: { needs: ['submit'], component: 'hand-in' },
+    card: { needs: ['card'], component: 'tally' },
+    score: {
+      needs: ['point'],
+      component: 'score',
+      inputs: { abc: '$part.score', brackets: '$part.brackets' },
+    },
+    answer: {
+      needs: ['answer'],
+      component: 'choice',
+      inputs: '$part.input',
+    },
+  },
+  layouts: {
+    page: {
+      place: {
+        menu: 'menu',
+        title: 'title',
+        top: 'score',
+        bottom: 'answer',
+        submit: 'submit',
+        card: 'card',
+      },
+      variants: [
+        {
+          columns: ['1fr'],
+          rows: ['auto', 'auto', 'auto', 'auto', 'auto', 'auto'],
+          areas: ['menu', 'title', 'top', 'bottom', 'submit', 'card'],
+        },
+      ],
+    },
+  },
+  scenes: {
+    page: {
+      layout: 'page',
+      answer: { control: 'answer', accept: '$part.answer' },
+    },
+  },
+  sequence: [{ for: '$parts', as: 'part', segment: '$part.tag', sequence: ['page'] }],
+};
 
 describe('checkItem', () => {
   it('finds nothing wrong in a lecture and a practice, and lists their components and parts', () => {
@@ -138,6 +216,99 @@ describe('checkItem', () => {
     const parsers = { sketch: (value: unknown) => [`${String(value)} 读不懂`] };
     const check = { kind: 'practice' as const, item: practice, workflow: answerPages, parsers };
     expect(messagesOf(check)).toEqual(['参数 parts.0.sheet 读不出来：one-two 读不懂']);
+  });
+
+  it('validates resolved component inputs against LESSON_INPUTS, including $book.units and redacted mode', () => {
+    const validItem: ItemFile = {
+      workflow: 'real-input',
+      theme: 'plain',
+      params: {
+        title: '拍号练习',
+        parts: [
+          {
+            tag: '(a)',
+            score: 'X:1\nM:4/4\nK:C\nC D E F |',
+            brackets: [{ bar: 1, label: 'a' }],
+            input: {
+              shape: 'list',
+              options: [{ id: '4/4', parts: [{ text: '4/4' }] }],
+            },
+            answer: ['4/4'],
+          },
+          {
+            tag: '(b)',
+            input: {
+              shape: 'list',
+              options: [{ id: '3/4', parts: [{ text: '3/4' }] }],
+            },
+            answer: ['3/4'],
+          },
+        ],
+      },
+    };
+    const context = {
+      name: 'p1',
+      book: [
+        {
+          no: '1',
+          title: undefined,
+          items: [
+            { name: 'l1', kind: 'lecture' as const, no: '1', title: '第一讲' },
+            { name: 'p1', kind: 'practice' as const, no: '1-1', progress: { got: 1, total: 2 } },
+          ],
+        },
+      ],
+    };
+
+    expect(
+      messagesOf({
+        kind: 'practice',
+        item: validItem,
+        workflow: realInputWorkflow,
+        components: catalogComponents,
+        context,
+      }),
+    ).toEqual([]);
+    expect(
+      messagesOf({
+        kind: 'practice',
+        item: redactItem(realInputWorkflow.params, validItem),
+        workflow: realInputWorkflow,
+        components: catalogComponents,
+        context,
+        redacted: true,
+      }),
+    ).toEqual([]);
+  });
+
+  it('rejects malformed resolved component inputs in checkItem', () => {
+    const malformedItem: ItemFile = {
+      workflow: 'real-input',
+      theme: 'plain',
+      params: {
+        title: '拍号练习',
+        parts: [
+          {
+            tag: '(a)',
+            score: 'X:1\nM:4/4\nK:C\nC D E F |',
+            brackets: [{ bar: 0 }],
+            input: { shape: 'bogus' },
+            answer: ['4/4'],
+          },
+        ],
+      },
+    };
+
+    const messages = messagesOf({
+      kind: 'practice',
+      item: malformedItem,
+      workflow: realInputWorkflow,
+      components: catalogComponents,
+    });
+    expect(messages).toContain('占位 score（组件 score）的输入不对：brackets.0.bar 不能小于 0');
+    expect(messages).toContain(
+      '占位 answer（组件 choice）的输入不对：shape 应该是 list、marks 之一',
+    );
   });
 });
 

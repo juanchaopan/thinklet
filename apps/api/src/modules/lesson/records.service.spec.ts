@@ -114,6 +114,38 @@ describe('planRecordDeletions', () => {
     ]);
   });
 
+  it('keeps deleteParts when a kept practice has both stale lecture_views and removed practice parts', () => {
+    const mixedRecords: RecordedChildren = {
+      lectureViews: [{ bookId: 'theory-book', item: 'drill-one', childId: 'kid-1' }],
+      studySessions: [{ bookId: 'theory-book', item: 'drill-one', childId: 'kid-1' }],
+      practiceResults: [
+        { bookId: 'theory-book', item: 'drill-one', part: 'p1', childId: 'kid-1' },
+        { bookId: 'theory-book', item: 'drill-one', part: 'p2', childId: 'kid-2' },
+      ],
+    };
+
+    const plans = planRecordDeletions(allowedFromRecordsItems(bookPayload), mixedRecords);
+
+    expect(plans).toEqual([
+      {
+        deletion: {
+          bookId: 'theory-book',
+          item: 'drill-one',
+          deleteLectureViews: true,
+          deleteStudySessions: false,
+          deleteAllPracticeResults: false,
+          deleteParts: ['p2'],
+        },
+        summary: {
+          bookId: 'theory-book',
+          item: 'drill-one',
+          parts: ['p2'],
+          children: 2,
+        },
+      },
+    ]);
+  });
+
   it('formats deleted record summaries and missing record errors cleanly', () => {
     expect(formatDeletedRecord({ bookId: 'b1', item: 'i1', children: 2 })).toContain('2 个孩子');
     expect(

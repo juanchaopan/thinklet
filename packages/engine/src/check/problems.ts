@@ -52,9 +52,10 @@ const KINDS: Readonly<Record<string, string>> = {
   array: '列表',
 };
 
-/** Where an issue is: the checked file's value, and the full path of the issue in it. */
+/** Where an issue is: the checked value, the label for its root, and the full path of the issue in it. */
 interface At {
   root: unknown;
+  rootLabel: string;
   path: readonly PropertyKey[];
   where: string;
 }
@@ -98,21 +99,28 @@ const MESSAGES: Readonly<Record<string, (issue: SchemaIssue, at: At) => string[]
   too_small: tooSmall,
   too_big: (issue, at) => [`${at.where} 不能超过 ${String(issue.maximum)}`],
   invalid_union: (issue, at) =>
-    furthest(issue.errors ?? []).flatMap((inner) => describe(inner, at.root, at.path)),
+    furthest(issue.errors ?? []).flatMap((inner) =>
+      describe(inner, at.root, at.path, at.rootLabel),
+    ),
   custom,
 };
 
-function describe(issue: SchemaIssue, root: unknown, prefix: readonly PropertyKey[]): string[] {
+function describe(
+  issue: SchemaIssue,
+  root: unknown,
+  prefix: readonly PropertyKey[],
+  rootLabel: string,
+): string[] {
   const path = [...prefix, ...issue.path];
-  const at = { root, path, where: path.length === 0 ? '整个文件' : pathOf(path) };
+  const at = { root, rootLabel, path, where: path.length === 0 ? rootLabel : pathOf(path) };
   const message = Object.hasOwn(MESSAGES, issue.code) ? MESSAGES[issue.code] : undefined;
   return message ? message(issue, at) : [`${at.where} 的写法不对`];
 }
 
 /** A value checked against a schema, with what does not fit said path by path. */
-export function parseWith<T>(schema: Schema<T>, value: unknown): Parsed<T> {
+export function parseWith<T>(schema: Schema<T>, value: unknown, rootLabel = '整个文件'): Parsed<T> {
   const result = schema.safeParse(value);
   if (result.success) return { ok: true, value: result.data };
-  const problems = result.error.issues.flatMap((issue) => describe(issue, value, []));
+  const problems = result.error.issues.flatMap((issue) => describe(issue, value, [], rootLabel));
   return { ok: false, problems: [...new Set(problems)] };
 }

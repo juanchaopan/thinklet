@@ -1,7 +1,9 @@
 import {
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   unlinkSync,
@@ -230,6 +232,117 @@ describe('listTargetItems and narrateItem', () => {
       log: () => {},
     });
     expect(reRecorded).toMatchObject({ folders: 1, kept: 1, recorded: 1, reused: 0, removed: 0 });
+  });
+
+  it('reuses shifted (0->1, 1->2) and swapped (0<->1) lines without clobbering, and preserves disk on synthesis failure', () => {
+    const workflowYaml = [
+      'summary: 测试列表旁白的流程',
+      'grades:',
+      '  from: grade-4',
+      '  to: grade-8',
+      'params:',
+      '  title:',
+      '    type: text',
+      '    required: true',
+      '  narration:',
+      '    type: folder',
+      '    required: true',
+      '  lines:',
+      '    type: list',
+      '    required: true',
+      '    each:',
+      '      line:',
+      '        type: speech',
+      'controls:',
+      '  narrator:',
+      '    needs: [narrate]',
+      '    component: narration',
+      '    inputs:',
+      '      folder: $narration',
+      'layouts:',
+      '  stage:',
+      '    place:',
+      '      main: narrator',
+      '    variants:',
+      '      - columns: [1fr]',
+      '        rows: [auto]',
+      '        areas: [main]',
+      'scenes:',
+      '  s:',
+      '    layout: stage',
+      'sequence: [s]',
+    ].join('\n');
+    writeFileSync(join(tempDir, 'workflows', 'list-speech.yaml'), workflowYaml, 'utf8');
+
+    const itemDir = join(tempDir, 'books', 'abrsm-theory-grade-5', 'items', 'shift-test');
+    const narrationDir = join(itemDir, 'narration');
+    mkdirSync(narrationDir, { recursive: true });
+    const itemYamlPath = join(itemDir, 'item.yaml');
+
+    const writeLines = (lines: readonly string[]) => {
+      writeFileSync(
+        itemYamlPath,
+        [
+          'workflow: list-speech',
+          'theme: warm-paper',
+          'params:',
+          '  title: 移位测试',
+          '  narration: narration',
+          '  lines:',
+          ...lines.map((line) => `    - line: ${line}`),
+        ].join('\n'),
+        'utf8',
+      );
+    };
+    const readLines = (count: number) =>
+      Array.from({ length: count }, (_, index) =>
+        readFileSync(join(narrationDir, `lines-${index}-line.mp3`), 'utf8'),
+      );
+    const runItem = (recorder: (spoken: string, outputPath: string) => void) =>
+      narrateItem({
+        contentDir: tempDir,
+        bookId: 'abrsm-theory-grade-5',
+        itemName: 'shift-test',
+        recordLine: recorder,
+        log: () => {},
+      });
+
+    const recordLine = vi.fn((spoken: string, outputPath: string) => {
+      writeFileSync(outputPath, `audio:${spoken}`, 'utf8');
+    });
+
+    // Initial recording: 0=A, 1=B.
+    writeLines(['第一句', '第二句']);
+    expect(runItem(recordLine)).toMatchObject({ kept: 0, reused: 0, recorded: 2, removed: 0 });
+    expect(readLines(2)).toEqual(['audio:第一句', 'audio:第二句']);
+
+    // Shift forward: insert new line at 0 so 0->1 and 1->2.
+    recordLine.mockClear();
+    writeLines(['新开头', '第一句', '第二句']);
+    expect(runItem(recordLine)).toMatchObject({ kept: 0, reused: 2, recorded: 1, removed: 0 });
+    expect(recordLine).toHaveBeenCalledTimes(1);
+    expect(readLines(3)).toEqual(['audio:新开头', 'audio:第一句', 'audio:第二句']);
+
+    // Swap 0<->1 while keeping index 2.
+    recordLine.mockClear();
+    writeLines(['第一句', '新开头', '第二句']);
+    expect(runItem(recordLine)).toMatchObject({ kept: 1, reused: 2, recorded: 0, removed: 0 });
+    expect(recordLine).not.toHaveBeenCalled();
+    expect(readLines(3)).toEqual(['audio:第一句', 'audio:新开头', 'audio:第二句']);
+
+    // Failing synthesis leaves existing MP3s and manifest intact and cleans up temp staging dir.
+    const manifestBefore = readFileSync(join(narrationDir, NARRATION_MANIFEST), 'utf8');
+    writeLines(['新开头', '第一句', '会失败的新句子']);
+    expect(() =>
+      runItem(() => {
+        throw new Error('edge-tts failed');
+      }),
+    ).toThrow(/edge-tts failed/);
+    expect(readLines(3)).toEqual(['audio:第一句', 'audio:新开头', 'audio:第二句']);
+    expect(readFileSync(join(narrationDir, NARRATION_MANIFEST), 'utf8')).toBe(manifestBefore);
+    expect(
+      readdirSync(narrationDir).filter((entry) => entry.startsWith('.narrate-stage-')),
+    ).toEqual([]);
   });
 
   it('skips practice items that have no narration folder cleanly', () => {

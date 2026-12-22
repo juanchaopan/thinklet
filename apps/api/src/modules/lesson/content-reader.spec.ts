@@ -141,7 +141,7 @@ describe('content-reader', () => {
       ).toEqual(['glossary', 'orchestra']);
     });
 
-    it('hashes item folder files, workflow, theme and referenced shared files deterministically', async () => {
+    it('hashes item folder files, workflow, theme and referenced shared files without caching binary assets', async () => {
       const book: BookFile = {
         units: [{ lecture: 'l1', practices: [] }],
         shared: {
@@ -199,6 +199,7 @@ describe('content-reader', () => {
       });
 
       expect(first).toMatch(/^[0-9a-f]{64}$/);
+      expect(cachedBytes.has('books/b1/items/l1/narration/a.mp3')).toBe(false);
       // Changing an unrelated file does not affect the item's hash; changing its order does not either.
       const reordered = hashContentFiles([
         { path: 'workflows/w1.yaml', bytes: Buffer.from('workflow') },

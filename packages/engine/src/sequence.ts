@@ -169,7 +169,9 @@ class Expander {
       const path = list.path === null ? null : `${list.path}.${index}`;
       const inner = { ...scope, [entry.as ?? 'each']: { value: element, path } };
       const own = entry.segment === undefined ? segment : this.newSegment(entry.segment, inner);
-      this.visit(entry.sequence, inner, own, entry.start?.length ? entry.start : pending);
+      // Outer pending start steps run before the inner element's own start steps on its first scene.
+      const combined = [...(pending ?? []), ...(entry.start ?? [])];
+      this.visit(entry.sequence, inner, own, combined.length > 0 ? combined : null);
       pending = null;
     });
     return pending;
@@ -180,7 +182,6 @@ class Expander {
       ? this.workflow.scenes[entry.scene]
       : undefined;
     if (scene === undefined) return start;
-    const own = entry.segment === undefined ? segment : this.newSegment(entry.segment, scope);
     const inner: Record<string, Binding> = { ...scope };
     for (const [name, param] of Object.entries(scene.params ?? {})) {
       inner[name] = { value: param.default, path: null };
@@ -189,6 +190,7 @@ class Expander {
       inner[name] = resolve(value, scope);
     }
     if (!holds(scene.when, inner)) return start;
+    const own = entry.segment === undefined ? segment : this.newSegment(entry.segment, scope);
     this.scenes.push({
       index: this.scenes.length,
       name: entry.scene,

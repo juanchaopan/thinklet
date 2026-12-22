@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { asc } from 'drizzle-orm';
+import { asc, sql } from 'drizzle-orm';
 import {
   DATABASE,
   type Database,
@@ -104,7 +104,9 @@ export class ContentImportRepository {
 
   /**
    * Rebuilds `lesson_units` and `lesson_items` in a single transaction after
-   * running `verify` against the transactional snapshot of child records.
+   * locking lesson and study-record tables in SHARE ROW EXCLUSIVE mode so
+   * concurrent imports, record deletions, and child study writes serialize
+   * cleanly while read-only SELECT queries stay unblocked.
    */
   async replaceAll(
     units: readonly LessonUnitRow[],
@@ -112,6 +114,9 @@ export class ContentImportRepository {
     verify: (recorded: RecordedChildren) => void,
   ): Promise<void> {
     await this.database.transaction(async (transaction) => {
+      await transaction.execute(
+        sql`lock table ${lessonUnits}, ${lessonItems}, ${practiceResults}, ${lectureViews}, ${studySessions} in share row exclusive mode`,
+      );
       const recorded = await this.listRecordedChildren(transaction);
       verify(recorded);
       await transaction.delete(lessonItems);

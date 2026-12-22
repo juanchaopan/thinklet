@@ -23,6 +23,7 @@ import {
   planBucketMirror,
   readLocalMirrorFiles,
   recordsWorkflowArgs,
+  runLocalContentCheck,
   validateTarget,
   watchRunArgs,
   type GhRunner,
@@ -104,7 +105,7 @@ describe('target validation and credentials loading', () => {
   });
 });
 
-describe('clean content worktree guard', () => {
+describe('clean content worktree guard and local content check', () => {
   let tempDir: string;
 
   beforeEach(() => {
@@ -123,6 +124,26 @@ describe('clean content worktree guard', () => {
     expect(() => assertCleanContentWorktree(join(tempDir, 'missing'), () => '')).toThrow(
       /does not exist/i,
     );
+  });
+
+  it('passes explicit content directories with spaces via CONTENT_DIR env instead of shell CLI args', () => {
+    const spacedPath = 'C:\\Users\\demo\\AI Projects\\thinklet\\content';
+    const spawnMock = vi.fn(() => ({ status: 0 }));
+
+    runLocalContentCheck(tempDir, spacedPath, spawnMock);
+
+    expect(spawnMock).toHaveBeenCalledWith(
+      'pnpm',
+      ['exec', 'task', 'content'],
+      expect.objectContaining({
+        cwd: tempDir,
+        stdio: 'inherit',
+        env: expect.objectContaining({ CONTENT_DIR: spacedPath }),
+      }),
+    );
+
+    const failingSpawn = vi.fn(() => ({ status: 1 }));
+    expect(() => runLocalContentCheck(tempDir, undefined, failingSpawn)).toThrow(/exit code 1/);
   });
 });
 
@@ -285,6 +306,55 @@ describe('bucket mirror planning and upload-before-delete execution', () => {
       'delete:books/abrsm-theory-grade-5/cover.png',
       'delete:books/sample-book-1/cover.png',
     ]);
+  });
+
+  it('bounds concurrent uploads and deletes while keeping every upload ahead of every delete', async () => {
+    const localFiles: LocalMirrorFile[] = Array.from({ length: 7 }, (_, index) => ({
+      key: `books/b1/items/i1/narration/line-${index}.mp3`,
+      fullPath: `/local/line-${index}.mp3`,
+      size: 4,
+      md5: md5Of(`mp3${index}`),
+    }));
+    const remoteObjects: RemoteMirrorObject[] = Array.from({ length: 5 }, (_, index) => ({
+      key: `books/b1/items/i1/narration/old-${index}.mp3`,
+      size: 4,
+      etag: '"0000"',
+    }));
+
+    let inFlightPuts = 0;
+    let peakPuts = 0;
+    let finishedPuts = 0;
+    let inFlightDeletes = 0;
+    let peakDeletes = 0;
+    let deleteSawIncompletePuts = false;
+
+    const tick = () => new Promise<void>((resolvePromise) => setTimeout(resolvePromise, 5));
+    const store: MirrorStore = {
+      listObjects: () => Promise.resolve(remoteObjects),
+      putObject: async () => {
+        inFlightPuts += 1;
+        peakPuts = Math.max(peakPuts, inFlightPuts);
+        await tick();
+        inFlightPuts -= 1;
+        finishedPuts += 1;
+      },
+      deleteObject: async () => {
+        if (finishedPuts !== localFiles.length) {
+          deleteSawIncompletePuts = true;
+        }
+        inFlightDeletes += 1;
+        peakDeletes = Math.max(peakDeletes, inFlightDeletes);
+        await tick();
+        inFlightDeletes -= 1;
+      },
+    };
+
+    const summary = await executeBucketMirror(store, localFiles, () => Buffer.from('mp3!'), 3);
+
+    expect(summary).toEqual({ uploaded: 7, skipped: 0, deleted: 5 });
+    expect(peakPuts).toBe(3);
+    expect(peakDeletes).toBe(3);
+    expect(deleteSawIncompletePuts).toBe(false);
   });
 
   it('reads local mirror files skipping .git and resolves media types and ETags', () => {

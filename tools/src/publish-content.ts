@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync, type SpawnSyncOptions } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -31,6 +31,9 @@ export const CONTENT_IMPORT_WORKFLOW = 'content-import.yml';
 
 /** Maximum character length GitHub Actions allows for a `workflow_dispatch` string input. */
 export const MAX_WORKFLOW_INPUT_BYTES = 65_535;
+
+/** Maximum concurrent uploads or deletes during bucket mirroring. */
+export const MIRROR_CONCURRENCY = 8;
 
 const TARGET_PATTERN = /^[a-z0-9-]+$/;
 
@@ -103,6 +106,13 @@ export interface GhRunner {
   inherit(args: readonly string[]): void;
 }
 
+/** Injectable synchronous command runner for `runLocalContentCheck`. */
+export type ContentCheckSpawn = (
+  command: string,
+  args: readonly string[],
+  options: SpawnSyncOptions,
+) => { readonly status: number | null };
+
 /** Resolved inputs prepared before triggering content-records or content-import workflows. */
 export interface PreparedPublishContext {
   readonly target: string;
@@ -113,6 +123,27 @@ export interface PreparedPublishContext {
 /** Code-point ascending comparator so plans and payloads never depend on host locale. */
 function compareCodePoints(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
+}
+
+/** Runs `worker` across `items` with at most `limit` in flight, resolving only when every item finishes. */
+async function runWithConcurrency<T>(
+  items: readonly T[],
+  limit: number,
+  worker: (item: T) => Promise<void>,
+): Promise<void> {
+  if (items.length === 0) return;
+  const workerCount = Math.max(1, Math.min(limit, items.length));
+  let nextIndex = 0;
+  const runWorker = async (): Promise<void> => {
+    while (nextIndex < items.length) {
+      const item = items[nextIndex];
+      nextIndex += 1;
+      if (item !== undefined) {
+        await worker(item);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
 }
 
 /** Validates a deployment target name (e.g. `staging`) so it cannot escape local file paths. */
@@ -217,14 +248,23 @@ export function assertCleanContentWorktree(
   }
 }
 
-/** Runs `pnpm exec task content` (optionally on an explicit directory) and throws if it fails. */
-export function runLocalContentCheck(repoRoot: string, explicitContentDir?: string): void {
-  const args =
+/**
+ * Runs `pnpm exec task content` and throws on failure. Passes an explicit
+ * directory through `CONTENT_DIR` in the child environment so paths containing
+ * spaces are not split by the Windows command shell.
+ */
+export function runLocalContentCheck(
+  repoRoot: string,
+  explicitContentDir?: string,
+  run: ContentCheckSpawn = spawnSync,
+): void {
+  const env =
     explicitContentDir === undefined
-      ? ['exec', 'task', 'content']
-      : ['exec', 'task', 'content', '--', explicitContentDir];
-  const result = spawnSync('pnpm', args, {
+      ? process.env
+      : { ...process.env, CONTENT_DIR: explicitContentDir };
+  const result = run('pnpm', ['exec', 'task', 'content'], {
     cwd: repoRoot,
+    env,
     stdio: 'inherit',
     shell: process.platform === 'win32',
   });
@@ -408,24 +448,26 @@ export function planBucketMirror(
 }
 
 /**
- * Executes a bucket mirror: uploads every new and changed file FIRST so
- * format changes such as `cover.png` -> `cover.webp` never leave a book
- * without a cover, then deletes obsolete remote keys.
+ * Executes a bucket mirror in two strict phases with bounded concurrency:
+ * every new and changed file upload finishes BEFORE any obsolete remote key
+ * delete begins, so format changes such as `cover.png` -> `cover.webp` never
+ * leave a book without a cover.
  */
 export async function executeBucketMirror(
   store: MirrorStore,
   localFiles: readonly LocalMirrorFile[],
   readBytes: (fullPath: string) => Buffer = (fullPath) => readFileSync(fullPath),
+  concurrency = MIRROR_CONCURRENCY,
 ): Promise<MirrorSummary> {
   const remoteObjects = await store.listObjects();
   const plan = planBucketMirror(localFiles, remoteObjects);
 
-  for (const file of plan.upload) {
+  await runWithConcurrency(plan.upload, concurrency, async (file) => {
     await store.putObject(file.key, readBytes(file.fullPath), mediaTypeForKey(file.key));
-  }
-  for (const key of plan.deleteKeys) {
+  });
+  await runWithConcurrency(plan.deleteKeys, concurrency, async (key) => {
     await store.deleteObject(key);
-  }
+  });
 
   return {
     uploaded: plan.upload.length,

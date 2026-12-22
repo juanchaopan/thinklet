@@ -123,6 +123,53 @@ describe('expandSequence', () => {
     expect(expansion.scenes.map((scene) => scene.start.length)).toEqual([0, 1, 0, 0, 0, 1, 1]);
   });
 
+  it('preserves outer pending start steps ahead of inner for start steps on nested loops', () => {
+    const outerStart = { do: { control: 'board', call: 'board.reset' } };
+    const innerStart = { do: { control: 'board', call: 'board.mark', with: '$entry.id' } };
+    const workflow: WorkflowFile = {
+      ...countGroups,
+      sequence: [
+        {
+          for: '$groups',
+          as: 'group',
+          start: [outerStart],
+          sequence: [
+            {
+              for: '$group.items',
+              as: 'entry',
+              start: [innerStart],
+              sequence: ['item'],
+            },
+          ],
+        },
+      ],
+    };
+    // Group (a) has 2 items (outer+inner on first, inner on second); (b) has 0; (c) has 1 (outer+inner).
+    const nested = expandSequence(workflow, scope);
+    expect(nested.scenes.map((scene) => scene.start)).toEqual([
+      [outerStart, innerStart],
+      [innerStart],
+      [outerStart, innerStart],
+    ]);
+  });
+
+  it('does not create a segment when a scene entry is skipped by its own scene.when', () => {
+    const workflow: WorkflowFile = {
+      ...countGroups,
+      scenes: {
+        ...countGroups.scenes,
+        gated: { layout: 'stage', params: { show: { default: false } }, when: { $show: true } },
+      },
+      sequence: [
+        { scene: 'gated', segment: 'skipped' },
+        { scene: 'gated', segment: 'shown', with: { show: true } },
+      ],
+    };
+    const result = expandSequence(workflow, scope);
+    expect(result.segments).toEqual([{ label: 'shown' }]);
+    expect(result.scenes.map((scene) => `${scene.name}:${scene.segment}`)).toEqual(['gated:0']);
+  });
+
   it('takes a scene’s parameters from `with`, constants or references', () => {
     const workflow: WorkflowFile = {
       ...countGroups,

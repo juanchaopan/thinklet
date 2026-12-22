@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { recordsItemsSchema, type RecordsItemsPayload } from '@thinklet/contracts';
-import type { CheckedBook, CheckedItem, GradeNotice } from '@thinklet/engine';
+import type { GradeCheckBook, GradeNotice } from '@thinklet/engine';
 import { AuditService, BY_SYSTEM } from '../audit/audit.service.js';
 import { ContentImportRepository, type RecordedChildren } from './content-import.repository.js';
 import {
   collectGradeNotices,
   findMissingRecordsFromAllowed,
+  forEachOrphanedRecord,
   formatMissingRecord,
   type AllowedByBook,
   type AllowedItem,
@@ -94,30 +95,19 @@ export function allowedFromRecordsItems(payload: RecordsItemsPayload): AllowedBy
   return byBook;
 }
 
-/**
- * Projects a `RECORDS_ITEMS` payload into `CheckedBook[]` for `collectGradeNotices`,
- * placing each item into its own unit slot so workflow grade spans are checked
- * identically for both lectures and practices.
- */
-function checkedBooksForGrades(payload: RecordsItemsPayload): CheckedBook[] {
+/** Projects a `RECORDS_ITEMS` payload into flat `GradeCheckBook[]` for `collectGradeNotices`. */
+function gradeCheckBooks(payload: RecordsItemsPayload): GradeCheckBook[] {
   return payload.books.map((book) => ({
     id: book.id,
-    units: book.items.map((item, index) => {
+    items: book.items.map((item) => {
       if (!Object.hasOwn(payload.workflows, item.workflow)) {
         throw new RecordsError(`Unknown workflow ${item.workflow}`);
       }
-      const checked: CheckedItem = {
+      return {
         name: item.name,
-        kind: item.kind,
-        no: String(index + 1),
-        title: '',
         workflow: item.workflow,
-        theme: '',
         grades: payload.workflows[item.workflow],
-        components: [],
-        parts: item.kind === 'practice' ? [...item.parts] : [],
       };
-      return { no: String(index + 1), title: '', lecture: checked, practices: [] };
     }),
   }));
 }
@@ -161,33 +151,17 @@ function getOrCreateBucket(
   return created;
 }
 
-function collectOrphanedPracticeRows(
-  allowed: AllowedByBook,
-  buckets: Map<string, ItemDeletionBucket>,
-  rows: RecordedChildren['practiceResults'],
-): void {
-  for (const row of rows) {
-    const found = allowed.get(row.bookId)?.get(row.item);
-    if (found?.kind !== 'practice') {
-      const bucket = getOrCreateBucket(buckets, row.bookId, row.item);
-      bucket.deleteAllPracticeResults = true;
-      bucket.children.add(row.childId);
-    } else if (!found.parts.has(row.part)) {
-      const bucket = getOrCreateBucket(buckets, row.bookId, row.item);
-      bucket.deleteParts.add(row.part);
-      bucket.children.add(row.childId);
-    }
-  }
-}
-
 function compareText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
 function finalizeBucket(bucket: ItemDeletionBucket): PlannedItemDeletion {
   const parts = [...bucket.deleteParts].sort(compareText);
-  const wholeItem =
-    bucket.deleteLectureViews || bucket.deleteStudySessions || bucket.deleteAllPracticeResults;
+  // Only drop per-part filters when every practice_results row for the item is deleted;
+  // stale lecture_views on a kept practice still require deleting its removed practice parts.
+  const deleteParts = bucket.deleteAllPracticeResults ? [] : parts;
+  const includeParts =
+    deleteParts.length > 0 && !bucket.deleteStudySessions && !bucket.deleteAllPracticeResults;
   return {
     deletion: {
       bookId: bucket.bookId,
@@ -195,11 +169,16 @@ function finalizeBucket(bucket: ItemDeletionBucket): PlannedItemDeletion {
       deleteLectureViews: bucket.deleteLectureViews,
       deleteStudySessions: bucket.deleteStudySessions,
       deleteAllPracticeResults: bucket.deleteAllPracticeResults,
-      deleteParts: wholeItem ? [] : parts,
+      deleteParts,
     },
-    summary: wholeItem
-      ? { bookId: bucket.bookId, item: bucket.item, children: bucket.children.size }
-      : { bookId: bucket.bookId, item: bucket.item, parts, children: bucket.children.size },
+    summary: includeParts
+      ? {
+          bookId: bucket.bookId,
+          item: bucket.item,
+          parts: deleteParts,
+          children: bucket.children.size,
+        }
+      : { bookId: bucket.bookId, item: bucket.item, children: bucket.children.size },
   };
 }
 
@@ -213,21 +192,24 @@ export function planRecordDeletions(
 ): PlannedItemDeletion[] {
   const buckets = new Map<string, ItemDeletionBucket>();
 
-  for (const row of recorded.lectureViews) {
-    if (allowed.get(row.bookId)?.get(row.item)?.kind !== 'lecture') {
-      const bucket = getOrCreateBucket(buckets, row.bookId, row.item);
-      bucket.deleteLectureViews = true;
-      bucket.children.add(row.childId);
+  forEachOrphanedRecord(allowed, recorded, (record) => {
+    const bucket = getOrCreateBucket(buckets, record.bookId, record.item);
+    bucket.children.add(record.childId);
+    switch (record.kind) {
+      case 'lecture-view':
+        bucket.deleteLectureViews = true;
+        break;
+      case 'study-session':
+        bucket.deleteStudySessions = true;
+        break;
+      case 'practice-item':
+        bucket.deleteAllPracticeResults = true;
+        break;
+      case 'practice-part':
+        bucket.deleteParts.add(record.part);
+        break;
     }
-  }
-  for (const row of recorded.studySessions) {
-    if (allowed.get(row.bookId)?.get(row.item) === undefined) {
-      const bucket = getOrCreateBucket(buckets, row.bookId, row.item);
-      bucket.deleteStudySessions = true;
-      bucket.children.add(row.childId);
-    }
-  }
-  collectOrphanedPracticeRows(allowed, buckets, recorded.practiceResults);
+  });
 
   return [...buckets.values()]
     .map(finalizeBucket)
@@ -270,7 +252,7 @@ export class RecordsService {
     ]);
     return {
       missingRecords: findMissingRecordsFromAllowed(allowedFromRecordsItems(payload), recorded),
-      gradeNotices: collectGradeNotices(checkedBooksForGrades(payload), books, levels),
+      gradeNotices: collectGradeNotices(gradeCheckBooks(payload), books, levels),
     };
   }
 

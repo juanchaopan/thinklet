@@ -43,23 +43,38 @@ describe('the stage components’ inputs', () => {
     expect(accepts(noInputsSchema, { label: '下一幕' })).toBe(false);
   });
 
-  it('takes the book’s units for the menu, with the progress the contents give', () => {
+  it('takes the book’s units for the menu, with optional titles, numbers and progress', () => {
     const units = [
       {
         no: 1,
         title: '音符和休止符',
         items: [
-          { id: 'u1-lecture', kind: 'lecture', progress: { done: true } },
-          { id: 'u1-practice-1', kind: 'practice', progress: { got: 2, total: 5 } },
+          {
+            id: 'u1-lecture',
+            kind: 'lecture',
+            no: '1',
+            title: '音符和休止符',
+            progress: { done: true },
+          },
+          { id: 'u1-practice-1', kind: 'practice', no: '1-1', progress: { got: 2, total: 5 } },
           { id: 'u1-practice-2', kind: 'practice', progress: null },
         ],
       },
-      { no: '2', title: '拍号', items: [] },
+      {
+        no: '2',
+        title: undefined,
+        items: [{ id: 'u2-lecture', kind: 'lecture', title: undefined }],
+      },
     ];
     expect(accepts(questionMenuInputsSchema, { units, current: 'u1-lecture' })).toBe(true);
     expect(
       accepts(questionMenuInputsSchema, {
-        units: [{ ...units[1], items: [{ id: 'x', kind: 'quiz' }] }],
+        units: [{ no: '2', title: '拍号', items: [{ id: 'x', kind: 'quiz' }] }],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(questionMenuInputsSchema, {
+        units: [{ no: '2', items: [{ id: 'x', kind: 'lecture', extra: true }] }],
       }),
     ).toBe(false);
     expect(accepts(questionMenuInputsSchema, { current: 'u1-lecture' })).toBe(false);

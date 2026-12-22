@@ -23,11 +23,13 @@ export const questionMenuInputsSchema = z.strictObject({
   units: z.array(
     z.strictObject({
       no: numberTextSchema,
-      title: z.string(),
+      title: z.string().optional(),
       items: z.array(
         z.strictObject({
           id: z.string().min(1),
           kind: z.enum(['lecture', 'practice']),
+          no: numberTextSchema.optional(),
+          title: z.string().optional(),
           progress: questionProgressSchema.nullable().optional(),
         }),
       ),

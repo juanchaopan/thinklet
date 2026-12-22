@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
   DATABASE,
   type Database,
@@ -7,6 +7,8 @@ import {
 } from '../../infrastructure/database/database.module.js';
 import {
   lectureViews,
+  lessonItems,
+  lessonUnits,
   practiceResults,
   studySessions,
 } from '../../infrastructure/database/schema.js';
@@ -25,9 +27,19 @@ export interface ItemRecordDeletion {
 export class RecordsRepository {
   constructor(@Inject(DATABASE) private readonly database: Database) {}
 
-  /** Executes `work` inside one database transaction. */
+  /**
+   * Executes `work` inside one database transaction after locking lesson and
+   * study-record tables in SHARE ROW EXCLUSIVE mode, matching the lock order
+   * of content import so concurrent rebuilds, record deletions, and child
+   * study writes serialize cleanly while read-only SELECT queries stay unblocked.
+   */
   runInTransaction<T>(work: (transaction: Executor) => Promise<T>): Promise<T> {
-    return this.database.transaction((transaction) => work(transaction));
+    return this.database.transaction(async (transaction) => {
+      await transaction.execute(
+        sql`lock table ${lessonUnits}, ${lessonItems}, ${practiceResults}, ${lectureViews}, ${studySessions} in share row exclusive mode`,
+      );
+      return work(transaction);
+    });
   }
 
   /** Deletes only the specified orphaned study records for one `(bookId, item)`. */

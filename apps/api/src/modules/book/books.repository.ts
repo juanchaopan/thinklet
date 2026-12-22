@@ -502,9 +502,10 @@ export class BookStore {
   }
 
   /**
-   * Locks the given children's assignment rows for the book and returns the
-   * subset that have study records, so cascading deletion and its audit
-   * event observe a consistent set of deleted records.
+   * Locks the given children's assignment rows for the book first, then checks
+   * study-record existence in a second statement so READ COMMITTED takes a
+   * fresh snapshot after every concurrent study write holding a FK key-share
+   * lock has committed.
    */
   async readersWithRecords(
     familyId: string,
@@ -514,11 +515,20 @@ export class BookStore {
     if (childIds.length === 0) {
       return [];
     }
+    const locked = await this.executor
+      .select({ childId: bookAssignments.childId })
+      .from(bookAssignments)
+      .where(and(assignmentsOf(familyId, bookId), inArray(bookAssignments.childId, [...childIds])))
+      .orderBy(asc(bookAssignments.childId))
+      .for('update');
+    if (locked.length === 0) {
+      return [];
+    }
+    const lockedIds = locked.map((row) => row.childId);
     const rows = await this.executor
       .select({ childId: bookAssignments.childId, hasRecords: hasStudyRecords })
       .from(bookAssignments)
-      .where(and(assignmentsOf(familyId, bookId), inArray(bookAssignments.childId, [...childIds])))
-      .for('update');
+      .where(and(assignmentsOf(familyId, bookId), inArray(bookAssignments.childId, lockedIds)));
     return rows.filter((row) => row.hasRecords).map((row) => row.childId);
   }
 
