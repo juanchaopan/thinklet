@@ -9,8 +9,9 @@ export interface StudySessionTimerOptions {
   readonly openSession: (bookId: string, itemName: string) => Promise<StudySessionResponse>;
   readonly updatePeriodic: (sessionId: string, seconds: number) => Promise<void>;
   readonly sendKeepalive?: (sessionId: string, seconds: number) => Promise<void>;
-  readonly documentRef?: Document;
-  readonly windowRef?: Window | null;
+  readonly documentTarget?: EventTarget;
+  readonly windowTarget?: EventTarget;
+  readonly isVisible?: () => boolean;
   readonly now?: () => number;
   readonly intervalMs?: number;
 }
@@ -48,8 +49,9 @@ function defaultKeepalive(sessionId: string, seconds: number): Promise<void> {
  * switch, leave or destroy.
  */
 export class StudySessionTimer {
-  private readonly documentRef: Document;
-  private readonly windowRef: Window | null;
+  private readonly documentRef: EventTarget | null;
+  private readonly windowRef: EventTarget | null;
+  private readonly isVisible: () => boolean;
   private readonly now: () => number;
   private readonly intervalMs: number;
   private readonly sendKeepalive: (sessionId: string, seconds: number) => Promise<void>;
@@ -63,7 +65,7 @@ export class StudySessionTimer {
     if (state === null || state.closed) {
       return;
     }
-    if (this.isVisible()) {
+    if (this.isDocumentVisible()) {
       this.resume(state);
     } else {
       this.pause(state);
@@ -81,8 +83,9 @@ export class StudySessionTimer {
   };
 
   constructor(private readonly options: StudySessionTimerOptions) {
-    this.documentRef = options.documentRef ?? globalThis.document;
-    this.windowRef = options.windowRef === undefined ? globalThis.window : options.windowRef;
+    this.documentRef = options.documentTarget ?? document;
+    this.windowRef = options.windowTarget ?? (typeof window === 'undefined' ? null : window);
+    this.isVisible = options.isVisible ?? (() => document.visibilityState === 'visible');
     this.now = options.now ?? (() => Date.now());
     this.intervalMs = options.intervalMs ?? STUDY_SESSION_INTERVAL_MS;
     this.sendKeepalive = options.sendKeepalive ?? defaultKeepalive;
@@ -95,7 +98,7 @@ export class StudySessionTimer {
     const state: SessionState = {
       sessionId: null,
       accumulatedMs: 0,
-      visibleSince: this.isVisible() ? this.now() : null,
+      visibleSince: this.isDocumentVisible() ? this.now() : null,
       lastSentSeconds: 0,
       closed: false,
       pendingKeepalive: false,
@@ -126,7 +129,7 @@ export class StudySessionTimer {
       return;
     }
     this.listening = false;
-    this.documentRef.removeEventListener('visibilitychange', this.handleVisibility);
+    this.documentRef?.removeEventListener('visibilitychange', this.handleVisibility);
     this.windowRef?.removeEventListener('pagehide', this.handlePageHide);
   }
 
@@ -147,12 +150,12 @@ export class StudySessionTimer {
       return;
     }
     this.listening = true;
-    this.documentRef.addEventListener('visibilitychange', this.handleVisibility);
+    this.documentRef?.addEventListener('visibilitychange', this.handleVisibility);
     this.windowRef?.addEventListener('pagehide', this.handlePageHide);
   }
 
-  private isVisible(): boolean {
-    return this.documentRef.visibilityState === 'visible';
+  private isDocumentVisible(): boolean {
+    return this.isVisible();
   }
 
   private pause(state: SessionState): void {
@@ -180,7 +183,7 @@ export class StudySessionTimer {
   }
 
   private tick(state: SessionState): void {
-    if (state !== this.active || state.closed || !this.isVisible()) {
+    if (state !== this.active || state.closed || !this.isDocumentVisible()) {
       return;
     }
     if (state.visibleSince !== null) {

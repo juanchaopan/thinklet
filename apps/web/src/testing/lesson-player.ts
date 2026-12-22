@@ -13,6 +13,7 @@ import type {
   WorkflowFile,
 } from '@thinklet/contracts';
 import { http, HttpResponse, type HttpHandler } from 'msw';
+import type { MockInstance } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { lessonComponents } from '../app/shared/lesson/engine';
 import { ABRSM_BOOK_ID } from './library';
@@ -920,4 +921,18 @@ export function expectNoTransformedAncestor(element: HTMLElement): void {
 /** Waits for any `<img>` elements on the page to finish loading before MSW handlers reset. */
 export async function waitForImages(): Promise<void> {
   await Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined)));
+}
+
+/** Prevents headless Chromium from entering OS fullscreen so viewport resizing for screenshots stays allowed. */
+export function stubRequestFullscreen(): MockInstance<() => Promise<void>> {
+  return vi.spyOn(document.documentElement, 'requestFullscreen').mockResolvedValue(undefined);
+}
+
+/** Restores the fullscreen spy, clears `feedback-sound` mute state, and waits for images to decode. */
+export async function cleanupLessonPlayerTest(
+  requestFullscreenSpy: MockInstance<() => Promise<void>>,
+): Promise<void> {
+  requestFullscreenSpy.mockRestore();
+  resetFeedbackSoundMute();
+  await waitForImages();
 }

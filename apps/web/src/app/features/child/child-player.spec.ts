@@ -1,4 +1,3 @@
-import { TestBed } from '@angular/core/testing';
 import { screen, within } from '@testing-library/angular';
 import { http, HttpResponse } from 'msw';
 import type { MockInstance } from 'vitest';
@@ -8,6 +7,7 @@ import { renderApp } from '../../../testing/app';
 import { stubChildShelf } from '../../../testing/child-books';
 import { expectChildLogin, stubChildSignedIn, stubRemembered } from '../../../testing/child-login';
 import {
+  cleanupLessonPlayerTest,
   confirmDialogAndExpectUrl,
   expectNoTransformedAncestor,
   expectStaleRefreshToPractice1,
@@ -15,14 +15,17 @@ import {
   LECTURE_ITEM,
   PRACTICE_ITEM_1,
   PRACTICE_ITEM_2,
-  resetFeedbackSoundMute,
   stubLessonBackend,
+  stubRequestFullscreen,
   stubSecondBookPractice,
-  waitForImages,
 } from '../../../testing/lesson-player';
 import { ABRSM_BOOK_ID, stubLibrary } from '../../../testing/library';
 import { worker } from '../../../testing/network';
-import { moveMouseOffPage } from '../../../testing/pointer';
+import {
+  moveMouseOffPage,
+  resetFocusModality,
+  useKeyboardFocusModality,
+} from '../../../testing/pointer';
 import { ERROR_NUMBER, errorBody, stubError, stubVisitor } from '../../../testing/sample-data';
 import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 
@@ -59,29 +62,25 @@ describe('ChildPlayer', () => {
   let backend: FakeLessonBackend;
   let requestFullscreenSpy: MockInstance<() => Promise<void>>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await resetFocusModality();
+    await moveMouseOffPage();
     const library = stubLibrary();
     stubChildShelf(library);
     backend = stubLessonBackend();
-    // Prevent headless Chromium from entering OS fullscreen so viewport resizing
-    // for 3-size screenshots remains allowed, while still verifying the call.
-    requestFullscreenSpy = vi
-      .spyOn(document.documentElement, 'requestFullscreen')
-      .mockResolvedValue(undefined);
+    requestFullscreenSpy = stubRequestFullscreen();
   });
 
   afterEach(async () => {
-    requestFullscreenSpy.mockRestore();
-    resetFeedbackSoundMute();
-    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
-    await waitForImages();
-    TestBed.resetTestingModule();
-    // Allow teardown keepalive study-session fetches to hit MSW while handlers are still active.
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    await cleanupLessonPlayerTest(requestFullscreenSpy);
   });
 
   describe('loading screen, fullscreen and lecture playback (AC6, AC7, AC9)', () => {
     it('shows the loading screen, starts lecture on 开始, records watched once, sends zero requests on lecture answer, and tracks study time', async () => {
+      // Match a fresh page's focus modality so LoadingScreen's programmatic
+      // focus on 开始 paints its `:focus-visible` ring consistently across
+      // shared-page spec runs.
+      await useKeyboardFocusModality();
       const { router } = await openChildPlayer(LECTURE_ITEM);
 
       const start = await screen.findByRole('button', { name: '开始' }, LOAD_TIMEOUT);

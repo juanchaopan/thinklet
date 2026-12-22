@@ -1,5 +1,7 @@
 import { cdp } from 'vitest/browser';
 
+export { resetFocusModality, useKeyboardFocusModality } from './focus';
+
 /** Resolves after the browser has painted two more frames, once media query changes have been seen. */
 export function nextFrames(): Promise<void> {
   return new Promise((resolve) => {

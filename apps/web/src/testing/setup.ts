@@ -86,14 +86,17 @@ async function appSettled(): Promise<void> {
 // hook that fails skips the ones after it. The teardown is therefore done
 // here, and every check comes after it.
 afterEach(async () => {
-  // A test may have faked the timers that Angular's change detection and the
-  // settle timeout run on.
+  // Restore real timers so Angular's change detection and the settle timeout
+  // run normally, while keeping `Date` fixed at `FIXED_NOW` through teardown
+  // so `onDestroy` hooks measuring elapsed wall time do not see a clock jump.
   vi.useRealTimers();
+  useFixedClock();
   let unhandled: string[];
   try {
     await appSettled();
   } finally {
     TestBed.resetTestingModule();
+    vi.useRealTimers();
     worker.resetHandlers();
     unhandled = takeUnhandledApiRequests();
   }

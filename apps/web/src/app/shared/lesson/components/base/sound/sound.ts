@@ -15,7 +15,9 @@
 // the context is made, so the silent switch does not mute the page.
 //
 // The script's top level is the page's global scope, so everything it
-// declares stays inside this block.
+// declares stays inside this block. A page that already has Sound keeps it,
+// so loading the script again does not attach a second set of document
+// gesture listeners.
 {
   // The click: two bursts of noise heard as one, a bright tick over a
   // short, lower body (a band around hz, gone in length seconds); quiet, so
@@ -191,16 +193,20 @@
     }
   }
 
-  const sound = new SoundOutput();
-  for (const gesture of GESTURES) {
-    document.addEventListener(
-      gesture,
-      () => {
-        sound.unlock();
-      },
-      { capture: true, passive: true },
-    );
+  if (!('Sound' in globalThis)) {
+    const sound = new SoundOutput();
+    for (const gesture of GESTURES) {
+      document.addEventListener(
+        gesture,
+        () => {
+          sound.unlock();
+        },
+        { capture: true, passive: true },
+      );
+    }
+    globalThis.Sound = sound;
   }
-  globalThis.Sound = sound;
-  LessonComponents.register('sound', {});
+  if (LessonComponents.get('sound') === null) {
+    LessonComponents.register('sound', {});
+  }
 }

@@ -1,5 +1,5 @@
 import type { ThemeFile } from '@thinklet/contracts';
-import { userEvent } from 'vitest/browser';
+import { resetFocusModality } from '../../../../../testing/focus';
 import { COMPONENTS_FOLDER, lessonComponents } from '../registry';
 import { applyTheme } from '../theme';
 import { TEST_THEME } from './test-stage';
@@ -101,19 +101,6 @@ export function publishedFile(path: string): string {
   return `/${COMPONENTS_FOLDER}${path}`;
 }
 
-/** Presses the mouse on a spot that takes focus, then takes the spot away, so the page's last focus came from a press. */
-async function pressMouse(): Promise<void> {
-  const spot = document.createElement('div');
-  spot.tabIndex = -1;
-  spot.style.cssText = 'position: fixed; top: 0; left: 0; width: 8px; height: 8px';
-  document.body.append(spot);
-  try {
-    await userEvent.click(spot);
-  } finally {
-    spot.remove();
-  }
-}
-
 /** Puts published stylesheets on the page, each once, and resolves when they apply, the page in mouse mode. */
 export async function useComponentStyles(...paths: string[]): Promise<void> {
   await Promise.all(
@@ -135,7 +122,7 @@ export async function useComponentStyles(...paths: string[]): Promise<void> {
       return loaded;
     }),
   );
-  await pressMouse();
+  await resetFocusModality();
 }
 
 /** A stage that fills the screen, painted in the control theme. */
@@ -199,7 +186,7 @@ export function drawLectureControl(
 export async function removeStages(): Promise<void> {
   for (const instance of drawn.splice(0)) instance.stop();
   for (const stage of stages.splice(0)) stage.remove();
-  await pressMouse();
+  await resetFocusModality();
 }
 
 /** The names of the events a control sent, in order. */

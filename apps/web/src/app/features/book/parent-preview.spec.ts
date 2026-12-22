@@ -1,4 +1,3 @@
-import { TestBed } from '@angular/core/testing';
 import { screen } from '@testing-library/angular';
 import { http, HttpResponse } from 'msw';
 import type { MockInstance } from 'vitest';
@@ -6,16 +5,16 @@ import { userEvent } from 'vitest/browser';
 import { expectNoAxeViolations } from '../../../testing/accessibility';
 import { renderApp } from '../../../testing/app';
 import {
+  cleanupLessonPlayerTest,
   confirmDialogAndExpectUrl,
   expectNoTransformedAncestor,
   expectStaleRefreshToPractice1,
   FakeLessonBackend,
   LECTURE_ITEM,
   PRACTICE_ITEM_1,
-  resetFeedbackSoundMute,
   stubLessonBackend,
+  stubRequestFullscreen,
   stubSecondBookPractice,
-  waitForImages,
 } from '../../../testing/lesson-player';
 import { ABRSM_BOOK_ID, stubLibrary } from '../../../testing/library';
 import { worker } from '../../../testing/network';
@@ -50,16 +49,11 @@ describe('ParentPreview', () => {
   beforeEach(() => {
     stubLibrary();
     backend = stubLessonBackend();
-    requestFullscreenSpy = vi
-      .spyOn(document.documentElement, 'requestFullscreen')
-      .mockResolvedValue(undefined);
+    requestFullscreenSpy = stubRequestFullscreen();
   });
 
   afterEach(async () => {
-    requestFullscreenSpy.mockRestore();
-    resetFeedbackSoundMute();
-    await waitForImages();
-    TestBed.resetTestingModule();
+    await cleanupLessonPlayerTest(requestFullscreenSpy);
   });
 
   it('previews a practice with 预览 badge, locked answers, 看答案 reveal, no part-card, and ZERO write requests (AC4)', async () => {

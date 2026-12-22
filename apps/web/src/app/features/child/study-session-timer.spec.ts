@@ -1,17 +1,14 @@
 import { deferred } from '../../../testing/lesson-player';
 import { STUDY_SESSION_INTERVAL_MS, StudySessionTimer } from './study-session-timer';
 
-/** Sets `document.visibilityState` for a test and dispatches `visibilitychange`. */
-function setVisibility(state: DocumentVisibilityState): void {
-  Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
-  document.dispatchEvent(new Event('visibilitychange'));
-}
-
 function createTimerHarness(
   openSession: (bookId: string, item: string) => Promise<{ id: string }>,
   onPeriodic?: (id: string, seconds: number) => Promise<void>,
 ) {
   let clock = 0;
+  let visible = true;
+  const documentTarget = new EventTarget();
+  const windowTarget = new EventTarget();
   const periodic: Array<{ id: string; seconds: number }> = [];
   const keepalives: Array<{ id: string; seconds: number }> = [];
   const timer = new StudySessionTimer({
@@ -27,6 +24,9 @@ function createTimerHarness(
       keepalives.push({ id, seconds });
       return Promise.resolve();
     },
+    documentTarget,
+    windowTarget,
+    isVisible: () => visible,
     now: () => clock,
   });
   return {
@@ -36,19 +36,26 @@ function createTimerHarness(
     advanceClock: (ms: number) => {
       clock += ms;
     },
+    setVisibility: (state: DocumentVisibilityState) => {
+      visible = state === 'visible';
+      documentTarget.dispatchEvent(new Event('visibilitychange'));
+    },
+    dispatchPageHide: () => {
+      windowTarget.dispatchEvent(new Event('pagehide'));
+    },
   };
 }
 
 describe('StudySessionTimer', () => {
   afterEach(() => {
     vi.useRealTimers();
-    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
   });
 
   it('counts only foreground time, sends periodic 60s PATCH, pauses when hidden, and flushes keepalive on hide/leave (AC9)', async () => {
     vi.useFakeTimers();
     const openSession = vi.fn().mockResolvedValue({ id: 'session-1' });
-    const { timer, periodic, keepalives, advanceClock } = createTimerHarness(openSession);
+    const { timer, periodic, keepalives, advanceClock, setVisibility } =
+      createTimerHarness(openSession);
 
     timer.start('abrsm', 'rhythm-intro');
     await Promise.resolve();
@@ -108,11 +115,13 @@ describe('StudySessionTimer', () => {
   it('sends a keepalive PATCH on pagehide and flushes pending keepalive once POST sessions resolves', async () => {
     vi.useFakeTimers();
     const opened = deferred<{ id: string }>();
-    const { timer, keepalives, advanceClock } = createTimerHarness(() => opened.promise);
+    const { timer, keepalives, advanceClock, dispatchPageHide } = createTimerHarness(
+      () => opened.promise,
+    );
 
     timer.start('abrsm', 'rhythm-intro');
     advanceClock(12_000);
-    window.dispatchEvent(new Event('pagehide'));
+    dispatchPageHide();
     expect(keepalives).toEqual([]);
 
     opened.resolve({ id: 'session-delayed' });
