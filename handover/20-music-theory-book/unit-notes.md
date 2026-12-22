@@ -266,3 +266,32 @@ All 32 prototype components are now ported and registered in `apps/web/src/app/s
 ### Reusable lesson fixtures & test helpers (for Units 16, 17, 21)
 - **Fixtures** (`apps/api/test/fixtures/lesson-content/`): original 2-unit content for `abrsm-theory-grade-5` (Unit 1 `基础节拍`: lecture `rhythm-intro`, practices `rhythm-practice-1` [choice, parts `(a)`/`(b)`], `rhythm-practice-2` [fill, parts `(a)`/`(b)`]; Unit 2 `基础音高`: lecture `pitch-intro`, practice `pitch-practice-1` [choice, parts `(a)`/`(b)`]), using real components, theme `warm-paper`, workflows `sample-lecture` / `sample-practice`, shared `glossary.yaml`, and 417-byte silent MP3s + `manifest.json`.
 - **Helpers**: `apps/api/test/support/lesson-content.ts` (`lessonContentDirectory`, `uploadLessonContent`), `apps/api/test/support/app.ts` (`importLessonContent`), `apps/api/test/support/containers.ts` (`runBuiltCheckContent`).
+
+## Unit 16 — Backend Lesson APIs & Contracts (`8a105b2`)
+
+### Contracts (`@thinklet/contracts`)
+- **`packages/contracts/src/errors.ts`**: added `'item_not_found'` to `ERROR_CODES` (HTTP 404).
+- **`packages/contracts/src/books.ts`**: `bookReaderSchema` / `BookReader` gains `hasRecords: boolean`; `childBookSchema` / `ChildBook` is also the response for `GET /api/child/books/:bookId`.
+- **`packages/contracts/src/lessons.ts`** (re-exported from `index.ts`):
+  - `contentHashSchema`, `practicePartResultSchema` (`'right' | 'wrong' | 'none'`), `practicePartProgressSchema` (`{ tag, result }`)
+  - `lectureContentItemSchema` (`{ name, kind: 'lecture', v, watched }`), `practiceContentItemSchema` (`{ name, kind: 'practice', v, submitted, parts }`), `bookContentItemSchema`, `bookContentUnitSchema` (`{ number, title, items }`), `bookContentsResponseSchema` (`{ units, components }`)
+  - `lessonItemResponseSchema` (`{ item, workflow, theme, files }` where `files` is `/api/books/{bookId}/items/{name}/files/`)
+  - `practiceSubmissionRequestSchema` (`{ answers: Record<string, string | number | boolean> }`), `scoredPointSchema` (`{ id, right, correct }`), `practiceSubmissionResponseSchema` (`{ result, points }`)
+  - `studySessionResponseSchema` (`{ id }`), `updateStudySessionRequestSchema` (`{ seconds }`).
+
+### Backend Modules & Endpoints (`apps/api`)
+- **Module split**: `LessonImportModule` (`DatabaseModule` + `StorageModule` only, used by `RebuildModule`); `LessonModule` (wired in `AppModule`); `BookAccessService` exported by `BookModule`.
+- **Book module**: `readers[].hasRecords` populated on family book list & detail; `PUT .../readers` cascades study records and logs `recordsDeleted: string[]` in `book.readers_changed` audit details.
+- **Child books**: `GET /api/child/books/:bookId` (`200 ChildBook`), `PUT /api/child/books/:bookId/opened` (`204`, sets `opened_at` + `book.opened` audit once).
+- **Parent lesson endpoints**:
+  - `GET /api/families/:familyId/books/:bookId/contents[?child=<childId>]` (`200 BookContentsResponse`; without `child`, `watched: false`, `submitted: false`, all parts `'none'`).
+  - `GET /api/families/:familyId/books/:bookId/items/:name?v=<sha256>` (`200 LessonItemResponse`, unredacted, `{ shared: ... }` resolved, `409 book_not_acquired`, never writes study records).
+- **Child lesson endpoints**:
+  - `GET /api/child/books/:bookId/contents` (`200 BookContentsResponse`).
+  - `GET /api/child/books/:bookId/items/:name?v=<sha256>` (`200 LessonItemResponse`, practices redacted via `redactItem`, lectures keep interactive answers).
+  - `POST /api/child/books/:bookId/items/:name/parts/:tag/submission` (`200 PracticeSubmissionResponse`, scores via `scorePart`, upserts `practice_results`, audits `practice.submitted`).
+  - `PUT /api/child/books/:bookId/items/:name/watched` (`204`, idempotent, audits `lecture.finished` once).
+  - `POST /api/child/books/:bookId/items/:name/sessions` (`201 { id }`), `PATCH /api/child/study-sessions/:id` (`204`, monotonic clamped to DB elapsed seconds, no audit).
+- **Shared files**: `GET /api/books/:bookId/items/:name/files/*path?v=<sha256>` (parent who acquired OR assigned child; checks `v`, rejects traversal and `item.yaml` with `404`, sets immutable `Cache-Control`).
+- **Logging**: `answers` added to Pino `REDACTED_PATHS` at any depth.
+- **Test support**: `RunningApp.storage` in `apps/api/test/support/families.ts`; `apps/api/test/support/lessons.ts` (`asChild`, `loadLessonFixtures`, `setupAssignedLessonHousehold`, route builders, `itemHashOf`, `studyRecordCounts`).
