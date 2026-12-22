@@ -361,4 +361,37 @@ describe('a practice', () => {
       expect(document.querySelector('.pl-scene-pill')).toBeNull();
     });
   });
+
+  it('skips prepareScene on initial start and calls prepareScene when moving to subsequent pages', async () => {
+    const bench = new TestBench();
+    const preparedScenes: number[] = [];
+    bench.registry.register('test-answer', {
+      ...bench.registry.get('test-answer'),
+      prepareScene: (_input, scene) => {
+        preparedScenes.push(scene.index);
+        return Promise.resolve();
+      },
+    });
+
+    const practice = openPractice({}, bench);
+    await vi.waitFor(() => {
+      expect(submitOf(practice)).toEqual({ mode: 'submit', ready: false, enabled: true });
+    });
+    expect(preparedScenes).toEqual([]);
+
+    practice.press('test-forward', 'forward.press');
+    await vi.waitFor(() => {
+      expect(preparedScenes).toEqual([1]);
+    });
+
+    practice.press('test-parts', 'parts.pick', { index: 2 });
+    await vi.waitFor(() => {
+      expect(preparedScenes).toEqual([1, 2]);
+    });
+
+    practice.press('test-back', 'back.press');
+    await vi.waitFor(() => {
+      expect(preparedScenes).toEqual([1, 2, 1]);
+    });
+  });
 });

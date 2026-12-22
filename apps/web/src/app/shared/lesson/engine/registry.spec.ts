@@ -452,9 +452,15 @@ describe('ComponentRegistry.load', () => {
     expect(testWindow.registryTestRuns).toEqual(['beep', 'board']);
   });
 
-  it('recovers when a dependency script fails while a later script in the batch returns 200', async () => {
-    const version = 'v/665544332211/';
-    let failBeep = true;
+  /** Serves beep + board (needing beep) where beep fails while `shouldFailBeep()` is true. */
+  function serveFlakyBoard(
+    version: string,
+    options: {
+      shouldFailBeep: () => boolean;
+      onBeepRequest?: () => void;
+      onBoardRequest?: () => Promise<void> | void;
+    },
+  ): void {
     worker.use(
       http.get(`${base}manifests.json`, () =>
         HttpResponse.json({
@@ -465,23 +471,74 @@ describe('ComponentRegistry.load', () => {
           },
         }),
       ),
-      http.get(`${base}${version}base/beep/beep.js`, () =>
-        failBeep
+      http.get(`${base}${version}base/beep/beep.js`, () => {
+        options.onBeepRequest?.();
+        return options.shouldFailBeep()
           ? new HttpResponse(null, { status: 500 })
           : new HttpResponse(registering('beep'), {
               headers: { 'Content-Type': 'text/javascript' },
-            }),
-      ),
-      http.get(`${base}${version}teach/board/board.js`, () => {
+            });
+      }),
+      http.get(`${base}${version}teach/board/board.js`, async () => {
+        await options.onBoardRequest?.();
         const script = `if (LessonComponents.get("beep")) { ${registering('board', ['show'])} }`;
         return new HttpResponse(script, { headers: { 'Content-Type': 'text/javascript' } });
       }),
     );
+  }
+
+  it('recovers when a dependency script fails while a later script in the batch returns 200', async () => {
+    let failBeep = true;
+    serveFlakyBoard('v/665544332211/', { shouldFailBeep: () => failBeep });
 
     await expect(registry.load(['board'], base)).rejects.toThrow('没有加载出来：');
     expect(registry.get('board')).toBeNull();
 
     failBeep = false;
+    await expect(registry.load(['board'], base)).resolves.toEqual(['beep', 'board']);
+    expect(testWindow.registryTestRuns).toEqual(['beep', 'board']);
+  });
+
+  it('prevents a concurrent load() during a dependency failure window from appending scripts out of order', async () => {
+    let failBeep = true;
+    let releaseBoard!: () => void;
+    const boardHeld = new Promise<void>((resolve) => {
+      releaseBoard = resolve;
+    });
+    let beepRequests = 0;
+    let boardRequests = 0;
+    let beepFailed = false;
+
+    serveFlakyBoard('v/776655443322/', {
+      shouldFailBeep: () => failBeep,
+      onBeepRequest: () => {
+        beepRequests += 1;
+        if (failBeep) beepFailed = true;
+      },
+      onBoardRequest: async () => {
+        boardRequests += 1;
+        if (boardRequests === 1) await boardHeld;
+      },
+    });
+
+    const first = registry.load(['board'], base);
+    await vi.waitFor(() => {
+      expect(beepFailed).toBe(true);
+      expect(boardRequests).toBe(1);
+    });
+    // Even if beep.js would now return 200, a concurrent load() while board.js is still pending
+    // must NOT append a new beep.js <script> after the pending board.js <script>.
+    failBeep = false;
+    const concurrent = registry.load(['board'], base);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(beepRequests).toBe(1);
+
+    releaseBoard();
+    await expect(first).rejects.toThrow('没有加载出来：');
+    await expect(concurrent).rejects.toThrow('没有加载出来：');
+    expect(registry.get('board')).toBeNull();
+
+    // Once both overlapping batches settle and evict the tainted entries, a retry loads in strict order.
     await expect(registry.load(['board'], base)).resolves.toEqual(['beep', 'board']);
     expect(testWindow.registryTestRuns).toEqual(['beep', 'board']);
   });

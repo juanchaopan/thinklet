@@ -29,6 +29,7 @@ import { StageLayout, type Placement, type StageLayoutOptions } from './layout';
 import {
   componentOf,
   contextOf,
+  itemComponents,
   lessonProblems,
   type LessonRole,
   type ProcessOptions,
@@ -260,7 +261,10 @@ export abstract class LessonProcess {
     const effectiveSignal = signal ?? new AbortController().signal;
     const startScene = this.startSceneIndex();
     const tasks: PreparationTask[] = [];
-    for (const participant of this.tieredParticipants(startScene)) {
+    for (const participant of this.tieredParticipants(
+      startScene,
+      (definition) => definition.prepareInitial !== undefined,
+    )) {
       const hook = participant.definition.prepareInitial;
       if (!hook) continue;
       const context = this.prepareContext(startScene, participant.controls, effectiveSignal);
@@ -289,7 +293,10 @@ export abstract class LessonProcess {
     const controller = new AbortController();
     this.backgroundAbort = controller;
     const startScene = this.startSceneIndex();
-    for (const participant of this.tieredParticipants(startScene)) {
+    for (const participant of this.tieredParticipants(
+      startScene,
+      (definition) => definition.prepareBackground !== undefined,
+    )) {
       const hook = participant.definition.prepareBackground;
       if (!hook) continue;
       const context = this.prepareContext(startScene, participant.controls, controller.signal);
@@ -316,7 +323,7 @@ export abstract class LessonProcess {
     applyTheme(stage, this.options.theme);
     this.layout = new StageLayout(stage, this.layoutOptions());
     for (const name of Object.keys(this.workflow.controls)) this.layout.addSlot(name);
-    this.sceneWait = new SceneWaitOverlay(this.kind, stage);
+    this.sceneWait = new SceneWaitOverlay(this.kind, this.layout.frame);
     this.begin();
     this.startBackground();
   }
@@ -367,8 +374,9 @@ export abstract class LessonProcess {
       for (const participant of participants) {
         const hook = participant.definition.prepareScene;
         if (!hook) continue;
-        const plan = this.scenePlan(scene, participant.controls);
         const context = this.prepareContext(scene.index, participant.controls, signal);
+        const plan = context.scenes.at(0);
+        if (plan === undefined) continue;
         tasks.push((report) => hook(participant.input, plan, report, context));
       }
       await runSharing(tasks, () => undefined);
@@ -798,6 +806,10 @@ export abstract class LessonProcess {
     filterControls: ReadonlySet<string> | null,
     out: LessonStepCall[],
   ): void {
+    const target = this.nameOf(turn.control, scope);
+    if (target !== null && (filterControls === null || filterControls.has(target))) {
+      out.push({ call: 'answer.demo', value: undefined, ref: null });
+    }
     this.collectCalls(turn.right, scope, filterControls, out);
     for (const wrong of turn.wrong ?? []) {
       this.collectCalls(wrong.steps, scope, filterControls, out);
@@ -828,10 +840,15 @@ export abstract class LessonProcess {
     return { index: scene.index, calls };
   }
 
+  /** Clamps a scene index into `[0, scenes.length - 1]`, returning 0 when there are no scenes. */
+  private clampScene(index: number): number {
+    return this.scenes.length === 0 ? 0 : Math.max(0, Math.min(index, this.scenes.length - 1));
+  }
+
   /** Scenes ordered starting from `startScene` and wrapping around so upcoming playback comes first. */
   private orderedScenes(startScene: number): ExpandedScene[] {
     if (this.scenes.length === 0) return [];
-    const start = Math.max(0, Math.min(startScene, this.scenes.length - 1));
+    const start = this.clampScene(startScene);
     return [...this.scenes.slice(start), ...this.scenes.slice(0, start)];
   }
 
@@ -841,8 +858,7 @@ export abstract class LessonProcess {
     controls: readonly string[] | null,
     signal: AbortSignal,
   ): LessonPrepareContext {
-    const clampedStart =
-      this.scenes.length === 0 ? 0 : Math.max(0, Math.min(startScene, this.scenes.length - 1));
+    const clampedStart = this.clampScene(startScene);
     const ordered = this.orderedScenes(clampedStart);
     return {
       mode: this.kind,
@@ -860,8 +876,7 @@ export abstract class LessonProcess {
    */
   private collectParticipants(
     resolveControl: (name: string) => { value: unknown; absent: boolean } | null,
-    includeControl: (definition: LessonComponentDefinition) => boolean,
-    includeNeed: (definition: LessonComponentDefinition) => boolean,
+    include: (definition: LessonComponentDefinition) => boolean,
   ): TieredParticipant[] {
     const controlComponents = new Set<string>();
     const byKey = new Map<string, TieredParticipant & { controls: string[] }>();
@@ -873,7 +888,7 @@ export abstract class LessonProcess {
       if (component === undefined || resolved === null || resolved.absent) continue;
       controlComponents.add(component);
       const definition = this.registry.get(component);
-      if (!definition || !includeControl(definition)) continue;
+      if (!definition || !include(definition)) continue;
       this.addGroupedControl(byKey, entriesByComponent, {
         component,
         definition,
@@ -882,7 +897,7 @@ export abstract class LessonProcess {
       });
     }
 
-    return this.orderParticipants(controlComponents, entriesByComponent, includeNeed);
+    return this.orderParticipants(controlComponents, entriesByComponent, include);
   }
 
   private addGroupedControl(
@@ -933,24 +948,23 @@ export abstract class LessonProcess {
   }
 
   /**
-   * Collects all tiered participants for opening and background preparation in
-   * dependency order: workflow controls (using their input at `startScene` or
-   * first present scene, deduplicated by component+input) plus transitive `needs`
-   * components (with `input: undefined` and `controls: null`).
+   * Collects tiered participants matching `include` for opening or background
+   * preparation in dependency order: workflow controls (using their input at
+   * `startScene` or first present scene, deduplicated by component+input) plus
+   * transitive `needs` components (with `input: undefined` and `controls: null`).
    */
-  private tieredParticipants(startScene: number): TieredParticipant[] {
+  private tieredParticipants(
+    startScene: number,
+    include: (definition: LessonComponentDefinition) => boolean,
+  ): TieredParticipant[] {
     const ordered = this.orderedScenes(startScene);
-    return this.collectParticipants(
-      (name) => {
-        for (const scene of ordered) {
-          const inputs = this.inputsOf(name, scene.scope);
-          if (!inputs.absent) return inputs;
-        }
-        return null;
-      },
-      isTiered,
-      isTiered,
-    );
+    return this.collectParticipants((name) => {
+      for (const scene of ordered) {
+        const inputs = this.inputsOf(name, scene.scope);
+        if (!inputs.absent) return inputs;
+      }
+      return null;
+    }, include);
   }
 
   /**
@@ -958,12 +972,9 @@ export abstract class LessonProcess {
    * transitive `needs`) that implement `prepareScene`, in dependency order.
    */
   private sceneParticipants(scene: ExpandedScene): TieredParticipant[] {
-    const hasSceneHook = (definition: LessonComponentDefinition) =>
-      definition.prepareScene !== undefined;
     return this.collectParticipants(
       (name) => this.inputsOf(name, scene.scope),
-      hasSceneHook,
-      hasSceneHook,
+      (definition) => definition.prepareScene !== undefined,
     );
   }
 
@@ -973,11 +984,8 @@ export abstract class LessonProcess {
   }
 
   private legacyPreloadTasks(): PreparationTask[] {
-    const controlNames = Object.keys(this.workflow.controls).flatMap(
-      (name) => componentOf(this.workflow, this.item, name) ?? [],
-    );
     const tasks: PreparationTask[] = [];
-    for (const component of this.registry.expandNames(controlNames)) {
+    for (const component of this.registry.expandNames(itemComponents(this.workflow, this.item))) {
       const definition = this.registry.get(component);
       if (!definition || isTiered(definition) || !definition.preload) continue;
       const preload = definition.preload;

@@ -192,8 +192,12 @@
   const existingStore = (folder: string): FolderStore | undefined =>
     folder === '' ? undefined : stores.get(folder);
 
-  /** Joins a shared abortable operation; aborts the underlying fetch only if all waiters abort. */
-  const joinInflight = <T>(inflight: Inflight<T>, signal?: AbortSignal): Promise<T> => {
+  /** Joins a shared abortable operation; evicts and aborts only if all waiters abort. */
+  const joinInflight = <T>(
+    inflight: Inflight<T>,
+    signal?: AbortSignal,
+    onEvict?: () => void,
+  ): Promise<T> => {
     if (signal?.aborted) return Promise.reject(abortError(signal));
     inflight.waiters += 1;
     let active = true;
@@ -206,7 +210,10 @@
     const aborted = new Promise<never>((_resolve, reject) => {
       const onAbort = (): void => {
         leave();
-        if (inflight.waiters === 0) inflight.controller.abort(abortError(signal));
+        if (inflight.waiters === 0) {
+          onEvict?.();
+          inflight.controller.abort(abortError(signal));
+        }
         reject(abortError(signal));
       };
       signal.addEventListener('abort', onAbort, { once: true });
@@ -267,8 +274,13 @@
     }
   };
 
-  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
-    document.addEventListener(type, ready, { capture: true, passive: true });
+  const NARRATION_LISTENERS = Symbol.for('thinklet.narration.listeners');
+  const narrationGlobals = globalThis as Record<symbol, unknown>;
+  if (!narrationGlobals[NARRATION_LISTENERS]) {
+    narrationGlobals[NARRATION_LISTENERS] = true;
+    for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
+      document.addEventListener(type, ready, { capture: true, passive: true });
+    }
   }
 
   /** Loudness every ENV_STEP_S seconds, from 0 to 1, scaled so the loud parts of the line reach about 1. */
@@ -305,7 +317,7 @@
     if (signal?.aborted) return Promise.reject(abortError(signal));
     const store = storeOf(folder);
     if (store.resolvedManifest !== null) return Promise.resolve(store.resolvedManifest);
-    if (store.manifest === null) {
+    if (store.manifest === null || store.manifest.controller.signal.aborted) {
       const controller = new AbortController();
       const promise = (async (): Promise<FolderManifest> => {
         const response = await download(fileUrl(folder, MANIFEST), controller.signal);
@@ -330,10 +342,13 @@
       };
       promise.then(cleanup, cleanup);
     }
-    return joinInflight(store.manifest, signal);
+    const current = store.manifest;
+    return joinInflight(current, signal, () => {
+      if (store.manifest === current) store.manifest = null;
+    });
   };
 
-  /** Downloads and decodes one recording, revoking its blob URL if aborted before completion. */
+  /** Downloads and decodes one recording, aborting before creating a blob URL if cancelled. */
   const measureEntry = async (
     folder: string,
     entry: ManifestEntry,
@@ -346,10 +361,6 @@
     const buffer = await getDecoder().decodeAudioData(bytes.slice(0));
     throwIfAborted(signal);
     const playable = URL.createObjectURL(new Blob([bytes], { type }));
-    if (isAborted(signal)) {
-      URL.revokeObjectURL(playable);
-      throw abortError(signal);
-    }
     return {
       id: entry.path,
       text: entry.text,
@@ -370,12 +381,20 @@
     const cached = store.lines.get(lineId);
     if (cached !== undefined) return cached;
     const manifest = await ensureManifest(folder, signal);
+    if (signal !== undefined) throwIfAborted(signal);
+    const cachedAfterManifest = store.lines.get(lineId);
+    if (cachedAfterManifest !== undefined) return cachedAfterManifest;
     const entry = manifest.byId.get(lineId);
     if (entry === undefined) throw new Error(`旁白 ${lineId} 不在清单里`);
     let inflight = store.inflight.get(lineId);
-    if (inflight === undefined) {
+    if (inflight === undefined || inflight.controller.signal.aborted) {
       const controller = new AbortController();
       const promise = measureEntry(folder, entry, controller.signal).then((line) => {
+        const existing = store.lines.get(lineId);
+        if (existing !== undefined) {
+          URL.revokeObjectURL(line.url);
+          return existing;
+        }
         store.lines.set(lineId, line);
         return line;
       });
@@ -387,7 +406,10 @@
       };
       promise.then(cleanup, cleanup);
     }
-    return joinInflight(inflight, signal);
+    const current = inflight;
+    return joinInflight(current, signal, () => {
+      if (store.inflight.get(lineId) === current) store.inflight.delete(lineId);
+    });
   };
 
   /** Extracts distinct manifest line IDs referenced by `scene.calls` in playback order. */
@@ -865,6 +887,7 @@
     private muted: boolean;
     private waiters: Array<() => void> = [];
     private token = 0;
+    private fetchController: AbortController | null = null;
     private timer: ReturnType<typeof setTimeout> | undefined;
     private frame = 0;
     private level = 0;
@@ -1089,6 +1112,7 @@
     /** Plays a line from a point in seconds, fetching it on demand if not yet cached. */
     private startLine(id: string, animated: boolean, from = 0): void {
       const line = this.cachedLine(id);
+      this.abortFetch();
       clearTimeout(this.timer);
       this.token += 1;
       const token = this.token;
@@ -1101,14 +1125,22 @@
         this.playLoadedLine(line, from);
         return;
       }
+      this.audio.pause();
       this.seek.fill(0);
       this.source = '';
       if (!this.mayExistInFolder(id)) {
         this.fail('missing');
         return;
       }
+      const controller = new AbortController();
+      this.fetchController = controller;
       this.render(false);
-      void this.loadAndPlay(id, token, from);
+      void this.loadAndPlay(id, token, from, controller.signal);
+    }
+
+    private abortFetch(): void {
+      this.fetchController?.abort();
+      this.fetchController = null;
     }
 
     private mayExistInFolder(id: string): boolean {
@@ -1117,26 +1149,33 @@
       return manifest === undefined || manifest === null || manifest.byId.has(id);
     }
 
-    private isCurrent(token: number): boolean {
-      return token === this.token && this.active;
+    private isActiveLoad(token: number, signal: AbortSignal): boolean {
+      return !isAborted(signal) && token === this.token && this.active;
     }
 
-    private async loadAndPlay(id: string, token: number, from: number): Promise<void> {
+    private async loadAndPlay(
+      id: string,
+      token: number,
+      from: number,
+      signal: AbortSignal,
+    ): Promise<void> {
       try {
-        const manifest = await ensureManifest(this.options.folder);
-        if (!this.isCurrent(token)) return;
+        const manifest = await ensureManifest(this.options.folder, signal);
+        if (!this.isActiveLoad(token, signal)) return;
         const entry = manifest.byId.get(id);
         if (entry === undefined) {
           this.fail('missing');
           return;
         }
         this.subtitle.show(entry.text, false);
-        const line = await ensureLine(this.options.folder, id);
-        if (!this.isCurrent(token)) return;
+        const line = await ensureLine(this.options.folder, id, signal);
+        if (!this.isActiveLoad(token, signal)) return;
         this.playLoadedLine(line, from);
       } catch {
-        if (!this.isCurrent(token)) return;
+        if (!this.isActiveLoad(token, signal)) return;
         this.fail('error');
+      } finally {
+        if (this.fetchController?.signal === signal) this.fetchController = null;
       }
     }
 
@@ -1166,6 +1205,7 @@
     }
 
     private halt(): void {
+      this.abortFetch();
       clearTimeout(this.timer);
       this.token += 1;
       this.active = false;
@@ -1445,13 +1485,15 @@
     }
   }
 
-  LessonComponents.register('narration', {
-    interfaces: ['narrate'],
-    fluid: true,
-    prepare,
-    prepareInitial,
-    prepareBackground,
-    prepareScene,
-    create: (host, input) => new Narration(host, input),
-  });
+  if (LessonComponents.get('narration') === null) {
+    LessonComponents.register('narration', {
+      interfaces: ['narrate'],
+      fluid: true,
+      prepare,
+      prepareInitial,
+      prepareBackground,
+      prepareScene,
+      create: (host, input) => new Narration(host, input),
+    });
+  }
 }

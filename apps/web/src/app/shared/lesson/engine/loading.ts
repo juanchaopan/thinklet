@@ -49,8 +49,8 @@ const CSS = [
   '.pl-retry:active{transform:scale(.96)}',
   '.pl-retry:focus{outline:none}.pl-retry:focus-visible{outline:3px solid var(--th-accent,#7b4dff);outline-offset:4px}',
   '@keyframes pl-pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}',
-  '.pl-scene-pill-wrap{position:fixed;top:76px;left:0;right:0;z-index:800;display:flex;justify-content:center;padding:0 16px;pointer-events:none;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;transition:opacity .2s,visibility .2s}',
-  '.pl-scene-pill-wrap.pl-gone{opacity:0;visibility:hidden}',
+  '.pl-scene-pill-wrap{position:fixed;top:76px;left:0;right:0;z-index:40;display:flex;justify-content:center;padding:0 16px;pointer-events:none;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif}',
+  '.pl-scene-pill-wrap.pl-gone{display:none}',
   '@media (max-width:600px){.pl-scene-pill-wrap{top:126px}}',
   '.pl-scene-pill{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:8px 18px;border-radius:999px;border:0;font:inherit;font-size:14px;font-weight:700;color:var(--th-glass-ink,#fbf8f3);background:var(--th-glass,rgba(24,18,44,.86));',
   'box-shadow:0 14px 32px -12px color-mix(in srgb,var(--th-glass,rgba(24,18,44,.86)) 88%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--th-light,#fff) 14%,transparent)}',
@@ -541,23 +541,26 @@ export class ItemPreparations {
     }, AHEAD_AFTER_MS);
   }
 
-  /** Stops the ahead timer and aborts any in-flight ahead preparations (except `exceptKey`). */
-  cancelAhead(exceptKey?: string): void {
+  /** Stops the pending ahead timer without aborting any already in-flight preparations. */
+  clearAheadTimer(): void {
     clearTimeout(this.timer);
     this.timer = undefined;
-    for (const [key, entry] of [...this.items]) {
-      if (key === exceptKey || !entry.ahead || entry.done) continue;
-      this.items.delete(key);
-      entry.controller.abort();
-    }
+  }
+
+  /** Stops the ahead timer and aborts any in-flight ahead preparations (except `exceptKey`). */
+  cancelAhead(exceptKey?: string): void {
+    this.abortPending(true, exceptKey);
   }
 
   /** Stops the ahead timer and aborts all in-flight preparations (except `exceptKey`). */
   cancel(exceptKey?: string): void {
-    clearTimeout(this.timer);
-    this.timer = undefined;
+    this.abortPending(false, exceptKey);
+  }
+
+  private abortPending(aheadOnly: boolean, exceptKey?: string): void {
+    this.clearAheadTimer();
     for (const [key, entry] of [...this.items]) {
-      if (key === exceptKey || entry.done) continue;
+      if (key === exceptKey || entry.done || (aheadOnly && !entry.ahead)) continue;
       this.items.delete(key);
       entry.controller.abort();
     }

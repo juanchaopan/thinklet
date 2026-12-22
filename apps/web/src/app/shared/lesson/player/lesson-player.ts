@@ -56,6 +56,14 @@ interface PreparationHandoff {
   readonly part: string | undefined;
 }
 
+/** Thrown when preparation cannot proceed (e.g., ahead fetch skipped) so `ItemPreparations` evicts the key. */
+class PreparationSkippedError extends Error {
+  constructor() {
+    super('Preparation skipped');
+    this.name = 'PreparationSkippedError';
+  }
+}
+
 /** Reads `signal.aborted` without TypeScript narrowing it across `await` points. */
 function isAborted(signal: AbortSignal): boolean {
   return signal.aborted;
@@ -233,7 +241,7 @@ export class LessonPlayer {
   private async openItem(target: OpenTarget): Promise<void> {
     const run = ++this.generation;
     this.process?.cancelBackground();
-    this.resourcePreparations.cancel();
+    this.resourcePreparations.clearAheadTimer();
     const screen = this.ensureLoadingScreen();
     const result: { loaded: LoadedLessonItem | null } = { loaded: null };
     const task: PreparationTask = async (progress) => {
@@ -268,9 +276,13 @@ export class LessonPlayer {
       return null;
     }
     const key = resourceKey(target.scope, loaded.name, loaded.v, target.part);
+    this.resourcePreparations.cancel(key);
     const entry: PreparationHandoff = { loaded, part: target.part };
     this.handoff.set(key, entry);
     try {
+      await this.resourcePreparations.prepare(key, shareProgress(progress, 0.05, 1));
+    } catch (error: unknown) {
+      if (!(error instanceof PreparationSkippedError)) throw error;
       await this.resourcePreparations.prepare(key, shareProgress(progress, 0.05, 1));
     } finally {
       if (this.handoff.get(key) === entry) {
@@ -301,8 +313,11 @@ export class LessonPlayer {
     signal: AbortSignal,
   ): Promise<void> {
     const entry = await this.resolvePreparedEntry(key);
-    if (entry === null || isAborted(signal)) {
+    if (isAborted(signal)) {
       return;
+    }
+    if (entry === null) {
+      throw new PreparationSkippedError();
     }
     progress(0.1, '加载组件');
     const names = itemComponents(entry.loaded.payload.workflow, entry.loaded.payload.item);

@@ -1,5 +1,6 @@
 import { userEvent } from 'vitest/browser';
 import { expectNoAxeViolations } from '../../../../testing/accessibility';
+import { useKeyboardFocusModality } from '../../../../testing/focus';
 import { ETUDE_THEME } from '../../../../testing/lesson-player';
 import { moveMouseOffPage } from '../../../../testing/pointer';
 import { expectScreenshotsAtEverySize } from '../../../../testing/screenshots';
@@ -513,6 +514,7 @@ describe('how the loading curtain and wait pill look', () => {
   });
 
   it('failed, with 再试一次', async () => {
+    await useKeyboardFocusModality();
     const loading = loadingScreen();
     void loading.cover([() => Promise.reject(new Error('offline'))]);
     await vi.waitFor(() => {

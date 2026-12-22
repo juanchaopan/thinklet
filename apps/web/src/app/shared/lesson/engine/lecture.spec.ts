@@ -407,4 +407,41 @@ describe('mid-scene on-demand preparation', () => {
     });
     expect(lecture.events).toEqual([]);
   });
+
+  it('skips prepareScene on initial start while running prepareBackground, and calls prepareScene on subsequent moves', async () => {
+    const bench = new TestBench();
+    bench.instant = true;
+    const preparedScenes: number[] = [];
+    const bgStarted = vi.fn(() => Promise.resolve());
+    bench.registry.register('test-board', {
+      ...bench.registry.get('test-board'),
+      prepareBackground: bgStarted,
+      prepareScene: (_input, scene) => {
+        preparedScenes.push(scene.index);
+        return Promise.resolve();
+      },
+    });
+
+    const lecture = openLecture({}, bench);
+    await vi.waitFor(() => {
+      expect(forwardOf(lecture).ready).toBe(true);
+    });
+    // Initial scene 0 must play immediately without invoking prepareScene; background prefetch starts on mount.
+    expect(bgStarted).toHaveBeenCalledOnce();
+    expect(preparedScenes).toEqual([]);
+
+    // Moving to subsequent scenes via next, jump, and back invokes prepareScene.
+    await goOn(lecture);
+    expect(preparedScenes).toEqual([1]);
+
+    lecture.press('test-parts', 'parts.pick', { index: 2 });
+    await vi.waitFor(() => {
+      expect(preparedScenes).toEqual([1, 2]);
+    });
+
+    lecture.press('test-back', 'back.press');
+    await vi.waitFor(() => {
+      expect(preparedScenes).toEqual([1, 2, 1]);
+    });
+  });
 });

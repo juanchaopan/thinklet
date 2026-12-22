@@ -579,4 +579,163 @@ describe('narration', () => {
       Reflect.deleteProperty(globalThis, 'LessonPlaybackBoot');
     }
   });
+
+  it('evicts an aborted line decode immediately so a subsequent caller succeeds without AbortError', async () => {
+    serveFolder('narration-abort-decode-retry');
+    const origDecode = Reflect.get<OfflineAudioContext, 'decodeAudioData'>(
+      OfflineAudioContext.prototype,
+      'decodeAudioData',
+    );
+    let firstDecodeReject: ((error: Error) => void) | undefined;
+    let decodeCalls = 0;
+    vi.spyOn(OfflineAudioContext.prototype, 'decodeAudioData').mockImplementation(function (
+      this: OfflineAudioContext,
+      data: ArrayBuffer,
+    ) {
+      decodeCalls += 1;
+      if (decodeCalls === 1) {
+        return new Promise<AudioBuffer>((_resolve, reject) => {
+          firstDecodeReject = reject;
+        });
+      }
+      return origDecode.call(this, data);
+    });
+
+    const def = lessonComponents.get('narration');
+    const scene: LessonScenePlan = {
+      index: 0,
+      calls: [{ call: 'narrate.say', value: 'test.first', ref: null }],
+    };
+    const controller1 = new AbortController();
+    const caller1 = def?.prepareScene?.(
+      { folder: 'narration-abort-decode-retry/' },
+      scene,
+      () => undefined,
+      lectureContext([scene], controller1.signal),
+    );
+
+    await vi.waitFor(() => expect(firstDecodeReject).toBeDefined());
+
+    // Caller 1 aborts mid-decode; caller 2 immediately requests the same line and succeeds.
+    controller1.abort();
+    const caller2 = def?.prepareScene?.(
+      { folder: 'narration-abort-decode-retry/' },
+      scene,
+      () => undefined,
+      lectureContext([scene]),
+    );
+
+    await expect(caller1).rejects.toThrow();
+    await expect(caller2).resolves.toBeUndefined();
+
+    // Settling caller 1's late decode must not disrupt the cached line.
+    firstDecodeReject?.(new Error('late decode rejection'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+
+  it('aborts right after ensureManifest resolves without starting an orphan audio fetch', async () => {
+    const manifest = testManifest();
+    const audioRequests: string[] = [];
+    let releaseManifest: (() => void) | undefined;
+    worker.use(
+      http.get('*/narration-abort-after-manifest/manifest.json', async () => {
+        await new Promise<void>((resolve) => {
+          releaseManifest = resolve;
+        });
+        return HttpResponse.json(manifest);
+      }),
+      http.get('*/narration-abort-after-manifest/:file', ({ params }) => {
+        audioRequests.push(String(params['file']));
+        return HttpResponse.arrayBuffer(tone(1), { headers: { 'Content-Type': 'audio/wav' } });
+      }),
+    );
+
+    const def = lessonComponents.get('narration');
+    const scene: LessonScenePlan = {
+      index: 0,
+      calls: [{ call: 'narrate.say', value: 'test.first', ref: null }],
+    };
+    const controller = new AbortController();
+    const caller = def?.prepareScene?.(
+      { folder: 'narration-abort-after-manifest/' },
+      scene,
+      () => undefined,
+      lectureContext([scene], controller.signal),
+    );
+
+    await vi.waitFor(() => expect(releaseManifest).toBeDefined());
+    // Keep another waiter on manifest.json (an empty scene needs no audio) so ensureManifest resolves,
+    // then abort `caller` right as manifest resolves before audio download starts.
+    const emptyScene: LessonScenePlan = { index: 0, calls: [] };
+    const manifestKeepAlive = def?.prepareScene?.(
+      { folder: 'narration-abort-after-manifest/' },
+      emptyScene,
+      () => undefined,
+      lectureContext([emptyScene]),
+    );
+    controller.abort();
+    releaseManifest?.();
+
+    await expect(caller).rejects.toThrow();
+    await expect(manifestKeepAlive).resolves.toBeUndefined();
+    expect(audioRequests).toEqual([]);
+  });
+
+  it('pauses the previous line immediately when say() fetches an uncached line, and stop() aborts the fetch', async () => {
+    const manifest = testManifest();
+    let secondSignal: AbortSignal | undefined;
+    let fetchSecondStarted = false;
+    worker.use(
+      http.get('*/narration-ondemand-pause/manifest.json', () => HttpResponse.json(manifest)),
+      http.get('*/narration-ondemand-pause/test-first.wav', () =>
+        HttpResponse.arrayBuffer(tone(1), { headers: { 'Content-Type': 'audio/wav' } }),
+      ),
+    );
+    const origFetch = globalThis.fetch.bind(globalThis);
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes('narration-ondemand-pause/test-second.wav')) {
+        fetchSecondStarted = true;
+        secondSignal = init?.signal ?? undefined;
+        return new Promise<Response>((_resolve, reject) => {
+          secondSignal?.addEventListener('abort', () => {
+            reject(new DOMException('Aborted', 'AbortError'));
+          });
+        });
+      }
+      return origFetch(input, init);
+    });
+    silentAudio();
+    const def = lessonComponents.get('narration');
+    await def?.prepareInitial?.(
+      { folder: 'narration-ondemand-pause/' },
+      () => undefined,
+      lectureContext([
+        { index: 0, calls: [{ call: 'narrate.say', value: 'test.first', ref: null }] },
+      ]),
+    );
+
+    const control = drawControl(
+      'narration',
+      { folder: 'narration-ondemand-pause/', portrait: PORTRAIT },
+      'bottom',
+    );
+    await nextFrames();
+
+    const { audio } = say(control, 'test.first');
+    const pauseSpy = vi.spyOn(audio, 'pause');
+
+    // Saying uncached `test.second` must immediately pause the old line's audio while fetching.
+    const secondSaid = control.instance.call('narrate.say', 'test.second');
+    expect(pauseSpy).toHaveBeenCalledTimes(1);
+
+    await vi.waitFor(() => expect(fetchSecondStarted).toBe(true));
+    expect(secondSignal?.aborted).toBe(false);
+
+    // Stopping narration must abort the in-flight on-demand fetch without emitting a failure event.
+    control.instance.stop();
+    await expect(secondSaid).resolves.toEqual({ id: 'test.second', by: 'stop' });
+    await vi.waitFor(() => expect(secondSignal?.aborted).toBe(true));
+    expect(control.events.filter((event) => event.name === 'narrate.lineFail')).toEqual([]);
+  });
 });

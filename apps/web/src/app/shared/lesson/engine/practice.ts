@@ -152,23 +152,28 @@ export class PracticeProcess extends LessonProcess {
     if (this.scenes.length === 0) return 0;
     if (this.openAt !== null) return Math.max(0, this.firstOf(this.openAt));
     if (this.role === 'parent') return 0;
-    const first = this.scenes.findIndex((scene) => this.results.get(scene.segment) !== 'right');
-    return first >= 0 ? first : 0;
+    const first = this.scenes.findIndex(
+      (scene) => scene.segment >= 0 && this.results.get(scene.segment) !== 'right',
+    );
+    if (first >= 0) return first;
+    return Math.max(
+      0,
+      this.scenes.findIndex((scene) => scene.segment >= 0),
+    );
   }
 
   protected begin(): void {
-    const start = this.openAt;
     if (this.role === 'parent') {
-      this.go(start === null ? 0 : Math.max(0, this.firstOf(start)), 'start');
+      this.go(this.startSceneIndex(), 'start');
       return;
     }
     this.newRound();
-    if (start !== null) {
-      this.enter(start);
-      this.go(Math.max(0, this.firstOf(start)), 'start');
+    if (this.openAt !== null) {
+      this.enter(this.openAt);
+      this.go(this.startSceneIndex(), 'start');
       return;
     }
-    this.go(this.firstPage(), 'start');
+    this.go(this.startSceneIndex(), 'start');
     if (this.handed) this.showCard('parts');
   }
 
@@ -279,14 +284,6 @@ export class PracticeProcess extends LessonProcess {
   private partSent(segment: number): boolean {
     const pages = this.pagesOf(segment);
     return pages.length > 0 && pages.every((page) => this.sent.has(page));
-  }
-
-  /** The first page of the round. */
-  private firstPage(): number {
-    return Math.max(
-      0,
-      this.scenes.findIndex((scene) => this.todo.has(scene.segment)),
-    );
   }
 
   /** The next page after one in the round and not yet handed in, going round; null when there is none. */
@@ -568,7 +565,8 @@ export class PracticeProcess extends LessonProcess {
     this.stopScene();
     if (this.shown === 'parts') this.showCard(null);
     this.showPage(index, how);
-    this.ensureScene(index, run)
+    const ready = how === 'start' ? Promise.resolve() : this.ensureScene(index, run);
+    ready
       .then(() => this.runSteps(scene.scene.steps, scene, run))
       .then(() => {
         this.pageReady(index);

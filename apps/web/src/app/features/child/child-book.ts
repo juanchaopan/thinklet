@@ -2,7 +2,6 @@ import { ViewportScroller } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DOCUMENT,
   computed,
   effect,
   inject,
@@ -172,7 +171,6 @@ export class ChildBook {
 
   protected readonly childSession = inject(ChildSession);
   private readonly books = inject(ChildBooks);
-  private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly scroller = inject(ViewportScroller);
@@ -244,7 +242,7 @@ export class ChildBook {
 
   /** Unlocks audio and requests fullscreen synchronously inside the entry click gesture. */
   protected preparePlayback(): void {
-    preparePlaybackFromGesture(this.document.documentElement);
+    preparePlaybackFromGesture();
   }
 
   /** Opens the `part-card` overlay for a submitted practice. */

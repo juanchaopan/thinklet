@@ -2,7 +2,6 @@ import { ViewportScroller } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DOCUMENT,
   type ElementRef,
   computed,
   effect,
@@ -314,7 +313,6 @@ export class BookPage {
   protected readonly pill = BOOK_HERO_PILL;
   protected readonly textButton = TEXT_BUTTON;
   private readonly currentFamily = inject(CurrentFamily);
-  private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly title = inject(Title);
   private readonly scroller = inject(ViewportScroller);
@@ -403,7 +401,7 @@ export class BookPage {
 
   /** Unlocks audio and requests fullscreen synchronously inside the entry click gesture. */
   protected preparePlayback(): void {
-    preparePlaybackFromGesture(this.document.documentElement);
+    preparePlaybackFromGesture();
   }
 
   /** 回到书库: the library, with the filters it had. */

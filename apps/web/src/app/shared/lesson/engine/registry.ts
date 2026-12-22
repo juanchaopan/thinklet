@@ -6,7 +6,6 @@ import {
   type ComponentManifest,
   type ComponentManifestsIndex,
 } from '@thinklet/contracts';
-import { withNeeds } from '@thinklet/engine';
 
 // The component registry and loader. A component is one folder that holds
 // everything it needs and its manifest, component.json: the components it
@@ -146,6 +145,20 @@ function parseManifestsIndex(raw: unknown): ComponentManifestsIndex {
   throw new Error('组件清单索引 manifests.json 不符合清单的格式');
 }
 
+/** A tracked `<script>` element shared across overlapping `runInOrder` batches. */
+interface TrackedScript {
+  readonly element: HTMLScriptElement;
+  readonly promise: Promise<void>;
+  batches: number;
+  tainted: boolean;
+}
+
+interface AttachedScript {
+  readonly url: string;
+  readonly entry: TrackedScript;
+  readonly fresh: boolean;
+}
+
 /** A component registry; the page has one, `lessonComponents`. */
 export class ComponentRegistry implements LessonComponentRegistry {
   private readonly manifests = new Map<string, ReadManifest>();
@@ -153,6 +166,7 @@ export class ComponentRegistry implements LessonComponentRegistry {
   private readonly catalogs = new Map<string, Promise<Map<string, string>>>();
   private readonly reading = new Map<string, Promise<ReadManifest>>();
   private readonly files = new Map<string, Promise<void>>();
+  private readonly scripts = new Map<string, TrackedScript>();
 
   /** Stands on its own runtime, or on the page's once the runtime's script has run. */
   constructor(private readonly own?: LessonRuntime) {}
@@ -182,18 +196,17 @@ export class ComponentRegistry implements LessonComponentRegistry {
   }
 
   expandNames(names: readonly string[]): string[] {
-    const all = new Set([...this.manifests.keys(), ...this.names(), ...names]);
-    const index = Object.fromEntries(
-      [...all].map((name) => [
-        name,
-        {
-          category: this.categoryOf(name) ?? '',
-          implements: this.get(name)?.interfaces ?? [],
-          needs: this.needsOf(name),
-        },
-      ]),
-    );
-    return withNeeds(index, names);
+    const out: string[] = [];
+    const seen = new Set<string>();
+    for (const name of names) this.visitName(name, seen, out);
+    return out;
+  }
+
+  private visitName(name: string, seen: Set<string>, out: string[]): void {
+    if (seen.has(name)) return;
+    seen.add(name);
+    for (const need of this.needsOf(name)) this.visitName(need, seen, out);
+    out.push(name);
   }
 
   categoryOf(name: string): string | null {
@@ -218,7 +231,7 @@ export class ComponentRegistry implements LessonComponentRegistry {
   ): Promise<readonly ComponentManifest[]> {
     if (names.length === 0) return [];
     await this.readWithNeeds(names, new URL(base, document.baseURI).href);
-    return this.order(names).map((name) => this.manifest(name));
+    return this.expandNames(names).map((name) => this.manifest(name));
   }
 
   /**
@@ -229,7 +242,7 @@ export class ComponentRegistry implements LessonComponentRegistry {
   async load(names: readonly string[], base: string = COMPONENTS_FOLDER): Promise<string[]> {
     const wanted = this.runtime() === null ? [RUNTIME_COMPONENT, ...names] : names;
     await this.readWithNeeds(wanted, new URL(base, document.baseURI).href);
-    const loading = this.order(wanted);
+    const loading = this.expandNames(wanted);
     const styles: Array<Promise<void>> = [];
     const scripts: string[] = [];
     for (const name of loading) {
@@ -247,7 +260,7 @@ export class ComponentRegistry implements LessonComponentRegistry {
     names: readonly string[],
     progress: LessonProgress = () => undefined,
   ): Promise<void> {
-    const preloads = this.order(names).flatMap((name) => {
+    const preloads = this.expandNames(names).flatMap((name) => {
       const preload = this.get(name)?.preload;
       return preload === undefined ? [] : [preload];
     });
@@ -381,11 +394,6 @@ export class ComponentRegistry implements LessonComponentRegistry {
     }
   }
 
-  /** The components named and all they need, each after what it needs, by the manifests read so far. */
-  private order(names: readonly string[]): string[] {
-    return withNeeds(Object.fromEntries(this.manifests), names);
-  }
-
   private manifest(name: string): ReadManifest {
     const manifest = this.manifests.get(name);
     if (manifest === undefined) throw new Error(`组件 ${name} 的 component.json 还没有读`);
@@ -401,37 +409,58 @@ export class ComponentRegistry implements LessonComponentRegistry {
     });
   }
 
-  private script(url: string, elements: Map<string, HTMLScriptElement>): Promise<void> {
-    return remember(this.files, url, () => {
-      const script = document.createElement('script');
-      script.src = url;
-      script.async = false;
-      elements.set(url, script);
-      return attach(script, url);
-    });
+  private script(url: string): { readonly entry: TrackedScript; readonly fresh: boolean } {
+    const known = this.scripts.get(url);
+    if (known !== undefined) return { entry: known, fresh: false };
+    const element = document.createElement('script');
+    element.src = url;
+    element.async = false;
+    const entry: TrackedScript = {
+      element,
+      promise: attach(element, url),
+      batches: 0,
+      tainted: false,
+    };
+    this.scripts.set(url, entry);
+    return { entry, fresh: true };
   }
 
   /**
    * Attaches all scripts at once with `async = false` so the browser downloads
    * them in parallel and executes them strictly in dependency order.
+   *
+   * On failure, failed and freshly attached downstream scripts remain tracked
+   * until all overlapping batches referencing them have settled, then are
+   * evicted together so a concurrent `load()` cannot append a retried
+   * dependency after a still-pending downstream script in DOM order.
    */
   private async runInOrder(urls: readonly string[]): Promise<void> {
-    const fresh = urls.map((url) => !this.files.has(url));
-    const elements = new Map<string, HTMLScriptElement>();
-    const promises = urls.map((url) => this.script(url, elements));
-    const results = await Promise.allSettled(promises);
+    const attached = [...new Set(urls)].map((url) => {
+      const { entry, fresh } = this.script(url);
+      entry.batches += 1;
+      return { url, entry, fresh };
+    });
+    const results = await Promise.allSettled(attached.map(({ entry }) => entry.promise));
     const failedAt = results.findIndex((result) => result.status === 'rejected');
-    if (failedAt === -1) return;
-    // Scripts after a failed dependency may have executed without it; drop
-    // freshly attached ones so a retry runs them again after the dependency.
-    for (let index = failedAt + 1; index < urls.length; index += 1) {
-      const url = urls[index];
-      if (!fresh[index] || this.files.get(url) !== promises[index]) continue;
-      this.files.delete(url);
-      elements.get(url)?.remove();
+    this.releaseScripts(attached, failedAt);
+    const failed = failedAt === -1 ? undefined : results[failedAt];
+    if (failed?.status === 'rejected') throw failed.reason;
+  }
+
+  private releaseScripts(attached: readonly AttachedScript[], failedAt: number): void {
+    if (failedAt !== -1) {
+      for (let index = failedAt; index < attached.length; index += 1) {
+        const item = attached[index];
+        if (index === failedAt || item.fresh) item.entry.tainted = true;
+      }
     }
-    const failed = results[failedAt];
-    if (failed.status === 'rejected') throw failed.reason;
+    for (const { url, entry } of attached) {
+      entry.batches -= 1;
+      if (entry.tainted && entry.batches === 0 && this.scripts.get(url) === entry) {
+        this.scripts.delete(url);
+        entry.element.remove();
+      }
+    }
   }
 
   /** A loaded component registered itself, with the interfaces its manifest names. */

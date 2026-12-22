@@ -125,6 +125,13 @@ async function verifyParentPreview(admin: Page): Promise<void> {
   expect(thirdParty).toEqual([]);
 }
 
+/** Clicks unit 1's lecture tile from the child book page and waits for the stage to open. */
+async function openUnit1Lecture(page: Page): Promise<void> {
+  await unitCard(page, LESSON_UNITS.unit1).getByRole('link', { name: '讲题', exact: true }).click();
+  await expect(page).toHaveURL(childItemPage(LESSON_BOOK.id, LESSON_ITEMS.rhythmIntro));
+  await expectLessonStarted(page);
+}
+
 /** Exercises the child lecture player: loading screen, speed, next/prev, answer, watched, replay, study session. */
 async function watchLectureAndLeave(page: Page): Promise<void> {
   const writes = trackApiWrites(page);
@@ -136,9 +143,7 @@ async function watchLectureAndLeave(page: Page): Promise<void> {
         `/api/child/books/${LESSON_BOOK.id}/items/${LESSON_ITEMS.rhythmIntro}/sessions`,
   );
 
-  await unitCard(page, LESSON_UNITS.unit1).getByRole('link', { name: '讲题', exact: true }).click();
-  await expect(page).toHaveURL(childItemPage(LESSON_BOOK.id, LESSON_ITEMS.rhythmIntro));
-  await expectLessonStarted(page);
+  await openUnit1Lecture(page);
 
   const sessionResponse = await sessionOpened;
   expect(sessionResponse.status()).toBe(201);
@@ -456,11 +461,7 @@ test.describe('music theory lessons', () => {
       };
     });
 
-    await unitCard(page, LESSON_UNITS.unit1)
-      .getByRole('link', { name: '讲题', exact: true })
-      .click();
-    await expect(page).toHaveURL(childItemPage(LESSON_BOOK.id, LESSON_ITEMS.rhythmIntro));
-    await expectLessonStarted(page);
+    await openUnit1Lecture(page);
 
     const fullscreenAttempts = await page.evaluate(
       () => (window as unknown as { __fullscreenAttempts?: number }).__fullscreenAttempts ?? 0,
@@ -533,13 +534,8 @@ test.describe('music theory lessons', () => {
     });
 
     await page.goto(childBookPage(LESSON_BOOK.id));
-    await unitCard(page, LESSON_UNITS.unit1)
-      .getByRole('link', { name: '讲题', exact: true })
-      .click();
-    await expect(page).toHaveURL(childItemPage(LESSON_BOOK.id, LESSON_ITEMS.rhythmIntro));
-
     // Stage opens immediately even while scene 2's narration MP3 is still held.
-    await expectLessonStarted(page);
+    await openUnit1Lecture(page);
 
     const next = page.getByRole('button', { name: '下一幕' });
     await expect(next).toHaveClass(/st-ready/, { timeout: 10_000 });

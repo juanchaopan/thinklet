@@ -201,6 +201,38 @@ describe('tiered preparation contract', () => {
       { call: 'narrate.say', value: '先画甲', ref: 'marks.0.line' },
       { call: 'show.mark', value: '甲', ref: 'marks.0.id' },
     ]);
+    // Scene 3 (ask) records `answer.demo` for the awaited control so transitive needs (e.g. piano) detect it.
+    expect(helperContext.scenes[3].calls).toContainEqual({
+      call: 'answer.demo',
+      value: undefined,
+      ref: null,
+    });
+  });
+
+  it('records answer.demo in LessonScenePlan.calls for the awaited control itself', async () => {
+    const bench = new TestBench();
+    let answerContext: LessonPrepareContext | undefined;
+    bench.registry.register('test-answer', {
+      ...bench.registry.get('test-answer'),
+      prepareInitial: (_input, progress, context) => {
+        answerContext = context;
+        progress(1, '');
+        return Promise.resolve();
+      },
+    });
+
+    const lecture = createProcess('lecture', {
+      item: testLecture,
+      workflow: testLectureWorkflow,
+      theme: TEST_THEME,
+      name: 'test-lecture',
+      registry: bench.registry,
+    });
+    await lecture.prepareInitial();
+
+    expect(answerContext?.scenes[3].calls).toEqual([
+      { call: 'answer.demo', value: undefined, ref: null },
+    ]);
   });
 
   it('skips legacy preload/prepare when a component implements tiered hooks, while keeping legacy components working', async () => {

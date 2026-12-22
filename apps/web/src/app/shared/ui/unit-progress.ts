@@ -182,7 +182,7 @@ function tilesOf(
                     <a
                       [routerLink]="tile.link"
                       class="{{ interactiveClasses(tile.progress.full) }}"
-                      (click)="linkActivated.emit({ unit: entry.unit, item: tile.item })"
+                      (click)="onLinkClick($event, entry.unit, tile.item)"
                     >
                       <ng-container
                         [ngTemplateOutlet]="tileFace"
@@ -242,6 +242,13 @@ export class UnitProgress {
       tiles: tilesOf(unit, showProgress, locked, itemLink),
     }));
   });
+
+  protected onLinkClick(event: MouseEvent, unit: BookContentUnit, item: BookContentItem): void {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    this.linkActivated.emit({ unit, item });
+  }
 
   protected interactiveClasses(full: boolean): string {
     const border = full ? 'border-mint-ink' : 'border-line';
