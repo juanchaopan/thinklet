@@ -86,8 +86,13 @@ describe('parseRiskRules', () => {
   // precedence over the low-risk **/*.md catch-all.
   it.each([
     '.claude/settings.json',
+    'apps/web/.claude/settings.json',
+    'apps/web/.claude/skills/check/SKILL.md',
+    'apps/web/.claude/rules/style.md',
     '.codex/config.toml',
     '.codex/agents/reviewer.toml',
+    'apps/api/.codex/config.toml',
+    'apps/api/.codex/skills/check/SKILL.md',
     '.agents/rules/style.md',
     '.agents/skills/check/SKILL.md',
     '.agent/rules/style.md',
@@ -101,10 +106,12 @@ describe('parseRiskRules', () => {
     'AGENTS.md',
     'AGENTS.override.md',
     'CLAUDE.md',
+    'CLAUDE.local.md',
     'GEMINI.md',
     'apps/web/AGENTS.md',
     'apps/api/AGENTS.override.md',
     'apps/api/src/CLAUDE.md',
+    'apps/web/CLAUDE.local.md',
     'packages/engine/GEMINI.md',
   ])('puts agent config or rule file %s at high risk in the repository rules', (file) => {
     expect(riskTier([file], issue, repositoryRules())).toBe('high');
@@ -130,6 +137,12 @@ describe('matchesPattern', () => {
     ['apps/web/AGENTS.md', '**/AGENTS.md'],
     ['AGENTS.override.md', '**/AGENTS.override.md'],
     ['apps/api/AGENTS.override.md', '**/AGENTS.override.md'],
+    ['CLAUDE.local.md', '**/CLAUDE.local.md'],
+    ['apps/web/CLAUDE.local.md', '**/CLAUDE.local.md'],
+    ['.claude/settings.json', '**/.claude/**'],
+    ['apps/web/.claude/rules/style.md', '**/.claude/**'],
+    ['.codex/config.toml', '**/.codex/**'],
+    ['apps/api/.codex/skills/check/SKILL.md', '**/.codex/**'],
     ['.agents/rules/style.md', '**/.agents/**'],
     ['apps/web/.agents/rules/style.md', '**/.agents/**'],
     ['_agent/skills/check/SKILL.md', '**/_agent/**'],
@@ -144,6 +157,9 @@ describe('matchesPattern', () => {
     ['apps/api/src/modules/a.ts', 'apps/api/src/infrastructure/**'],
     ['docs/a.md', '.docs/**'],
     ['apps/web/README.md', '**/AGENTS.md'],
+    ['foo.claude/a.md', '**/.claude/**'],
+    ['foo.codex/config.toml', '**/.codex/**'],
+    ['apps/web/CLAUDE.md', '**/CLAUDE.local.md'],
   ])('does not match %s with %s', (file, pattern) => {
     expect(matchesPattern(file, pattern)).toBe(false);
   });

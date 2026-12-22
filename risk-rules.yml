@@ -10,8 +10,8 @@
 high:
   - '.github/**'
   - 'lefthook.yml'
-  - '.claude/**'
-  - '.codex/**'
+  - '**/.claude/**'
+  - '**/.codex/**'
   - '**/.agents/**'
   - '**/.agent/**'
   - '**/_agents/**'
@@ -19,6 +19,7 @@ high:
   - '**/AGENTS.md'
   - '**/AGENTS.override.md'
   - '**/CLAUDE.md'
+  - '**/CLAUDE.local.md'
   - '**/GEMINI.md'
   - 'REVIEW.md'
   - 'risk-rules.yml'
