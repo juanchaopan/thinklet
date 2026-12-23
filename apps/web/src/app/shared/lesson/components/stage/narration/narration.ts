@@ -90,7 +90,10 @@
 
   const SCRIPT =
     document.currentScript instanceof HTMLScriptElement ? document.currentScript.src : '';
-  const PORTRAIT = SCRIPT === '' ? 'teacher.webp' : new URL('teacher.webp', SCRIPT).href;
+  const PORTRAIT =
+    SCRIPT === ''
+      ? '/lesson/components/stage/narration/teacher.webp'
+      : new URL('teacher.webp', SCRIPT).href;
   const MANIFEST = 'manifest.json';
   const RATE_MIN = 0.6;
   const RATE_MAX = 1.4;

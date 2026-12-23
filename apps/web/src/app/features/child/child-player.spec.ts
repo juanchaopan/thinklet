@@ -23,7 +23,7 @@ import {
 } from '../../../testing/lesson-player';
 import { ABRSM_BOOK_ID, stubLibrary } from '../../../testing/library';
 import { worker } from '../../../testing/network';
-import { moveMouseOffPage, resetFocusModality } from '../../../testing/pointer';
+import { moveMouseOffPage, nextFrames, resetFocusModality } from '../../../testing/pointer';
 import { ERROR_NUMBER, errorBody, stubError, stubVisitor } from '../../../testing/sample-data';
 import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 
@@ -41,7 +41,15 @@ async function openChildPlayer(itemName: string, query = '') {
 /** Captures the current player screen across phone, tablet and desktop after axe checks. */
 async function expectPlayerScreenshots(name: string): Promise<void> {
   await moveMouseOffPage();
+  // Let TeachPaper.sink (.tl-down, 180 ms timer) finish before axe settles transitions so the
+  // clicked option tile does not stay promoted across the phone viewport resize and trigger
+  // partial-tile re-rasterization when it demotes.
+  await vi.waitFor(() => {
+    expect(document.querySelector('.tl-down')).toBeNull();
+  });
+  await nextFrames();
   await expectNoAxeViolations();
+  await nextFrames();
   await expectScreenshotsAtEverySize(name, undefined, { prepare: waitForStageRelayout });
 }
 

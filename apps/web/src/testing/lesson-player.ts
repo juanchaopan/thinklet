@@ -937,13 +937,25 @@ export function expectNoStartScreen(): void {
 
 const STAGE_RELAYOUT_SETTLE_MS = 350;
 
-/** Waits past StageLayout's 220ms resize relayout timer before capturing a viewport. */
+/**
+ * Waits past StageLayout's 220 ms resize relayout timer, then triggers a clean
+ * full-stage paint pass so deferred non-fluid control redraws (such as `choice`
+ * replacing a transformed option tile) do not leave Chromium's software
+ * compositor with a partial-tile rasterization diff against full-frame baselines.
+ */
 export async function waitForStageRelayout(): Promise<void> {
   await nextFrames();
   await new Promise<void>((resolve) => {
     setTimeout(resolve, STAGE_RELAYOUT_SETTLE_MS);
   });
   await nextFrames();
+  const stage = document.querySelector<HTMLElement>('.lx-stage');
+  if (stage !== null) {
+    stage.style.visibility = 'hidden';
+    await nextFrames();
+    stage.style.visibility = '';
+    await nextFrames();
+  }
 }
 
 /**
