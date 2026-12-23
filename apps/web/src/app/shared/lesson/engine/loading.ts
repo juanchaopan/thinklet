@@ -335,6 +335,7 @@ export class SceneWaitOverlay {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private state: SceneWaitStatus = 'hidden';
   private generation = 0;
+  private cancelRetry: (() => void) | null = null;
 
   constructor(
     private readonly mode: SceneWaitMode,
@@ -364,7 +365,7 @@ export class SceneWaitOverlay {
     work: (signal: AbortSignal) => Promise<void>,
     signal?: AbortSignal,
   ): Promise<boolean> {
-    const token = ++this.generation;
+    const token = this.startWait();
     const effectiveSignal = signal ?? new AbortController().signal;
     let delayMs = COVER_AFTER_MS;
 
@@ -420,9 +421,20 @@ export class SceneWaitOverlay {
 
   /** Cancels active waits and removes the overlay from the DOM. */
   destroy(): void {
-    this.generation += 1;
+    this.startWait();
     this.hide();
     this.element.remove();
+  }
+
+  /** Advances the generation, clears any pending timer, and settles any waiting retry prompt as false. */
+  private startWait(): number {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.generation += 1;
+    const cancel = this.cancelRetry;
+    this.cancelRetry = null;
+    cancel?.();
+    return this.generation;
   }
 
   private scheduleLoading(token: number, delayMs: number): void {
@@ -461,7 +473,11 @@ export class SceneWaitOverlay {
         if (settled) return;
         settled = true;
         signal?.removeEventListener('abort', onAbort);
+        if (this.cancelRetry === cancel) this.cancelRetry = null;
         resolve(retry);
+      };
+      const cancel = () => {
+        done(false);
       };
       const onAbort = () => {
         if (token === this.generation) this.hide();
@@ -471,6 +487,7 @@ export class SceneWaitOverlay {
         done(false);
         return;
       }
+      this.cancelRetry = cancel;
       signal?.addEventListener('abort', onAbort, { once: true });
       this.state = 'failed';
       this.element.replaceChildren();

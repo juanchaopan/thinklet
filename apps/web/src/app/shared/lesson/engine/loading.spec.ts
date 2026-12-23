@@ -356,6 +356,28 @@ describe('SceneWaitOverlay', () => {
     await expect(second).resolves.toBe(true);
     expect(overlay.shown).toBe(false);
   });
+
+  it('resolves awaitRetry to false without hanging when superseded or destroyed without a signal', async () => {
+    const overlay = sceneWaitOverlay('lecture');
+    const held = deferred();
+
+    const superseded = overlay.waitFor(() => Promise.reject(new Error('offline')));
+    await settle();
+    expect(overlay.status).toBe('failed');
+
+    const replacement = overlay.waitFor(() => held.promise);
+    await expect(superseded).resolves.toBe(false);
+
+    held.resolve();
+    await expect(replacement).resolves.toBe(true);
+
+    const destroyedWait = overlay.waitFor(() => Promise.reject(new Error('offline')));
+    await settle();
+    expect(overlay.status).toBe('failed');
+
+    overlay.destroy();
+    await expect(destroyedWait).resolves.toBe(false);
+  });
 });
 
 describe('ItemPreparations', () => {

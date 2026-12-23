@@ -30,6 +30,10 @@ const CSS = [
   '.lx-region[data-fit="fill"] > .lx-slot,.lx-region[data-fit="fill"] .lx-mover,.lx-region[data-fit="fill"] .lx-host{height:100%;min-height:0}',
   '.lx-region[data-scaled]{display:block}',
   '.lx-region[hidden]{display:none}',
+  // Elevate regions hosting an open title dropdown or modal layer above the
+  // mid-scene wait pill (z-index: 40) while preserving normal region isolation.
+  '.lx-region:has(.st-qt-more:not([hidden])){z-index:45!important}',
+  '.lx-region:has(.st-layer:not([hidden])){z-index:50!important}',
   // A region inside a container: as long as its control, gone when empty;
   // scaled together, each keeps its whole length. In a container that is
   // not scaled and too short for all of them, the one that shrinks gives

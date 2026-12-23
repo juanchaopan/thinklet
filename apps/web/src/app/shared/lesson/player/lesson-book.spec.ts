@@ -4,6 +4,7 @@ import type {
   LessonItemResponse,
 } from '@thinklet/contracts';
 import {
+  effectiveStartPart,
   exitFullscreenSafely,
   itemFileAddress,
   lessonPageTitle,
@@ -120,12 +121,12 @@ describe('lesson-book helpers', () => {
   it('locates items, computes next items across units, and formats page titles', () => {
     const lecture = locateBookItem(UNITS, 'rhythm-intro');
     expect(lecture?.practiceIndex).toBe(0);
-    expect(lecture?.nextItem).toEqual({ name: 'rhythm-practice-1', v: V1 });
+    expect(lecture?.nextItem).toEqual(UNITS[0].items[1]);
     expect(lecture ? lessonPageTitle(lecture) : '').toBe('讲题 1 · 判断拍号');
 
     const practice2 = locateBookItem(UNITS, 'rhythm-practice-2');
     expect(practice2?.practiceIndex).toBe(2);
-    expect(practice2?.nextItem).toEqual({ name: 'compound-intro', v: V1 });
+    expect(practice2?.nextItem).toEqual(UNITS[1].items[0]);
     expect(practice2 ? lessonPageTitle(practice2) : '').toBe('练习 1-2 · 判断拍号');
 
     const last = locateBookItem(UNITS, 'compound-intro');
@@ -138,6 +139,29 @@ describe('lesson-book helpers', () => {
       '(b)': 'wrong',
       '(c)': 'none',
     });
+  });
+
+  it('computes effectiveStartPart matching PracticeProcess.startSceneIndex()', () => {
+    const lecture = UNITS[0].items[0];
+    const partialPractice = UNITS[0].items[1];
+    const freshPractice = UNITS[0].items[2];
+    const allRightPractice = {
+      name: 'all-right',
+      kind: 'practice' as const,
+      v: V1,
+      submitted: true,
+      parts: [
+        { tag: '(a)', result: 'right' as const },
+        { tag: '(b)', result: 'right' as const },
+      ],
+    };
+
+    expect(effectiveStartPart(lecture, 'child')).toBe('');
+    expect(effectiveStartPart(partialPractice, 'parent')).toBe('');
+    expect(effectiveStartPart(partialPractice, 'child')).toBe('(b)');
+    expect(effectiveStartPart(partialPractice, 'child', '(c)')).toBe('(c)');
+    expect(effectiveStartPart(freshPractice, 'child')).toBe('(a)');
+    expect(effectiveStartPart(allRightPractice, 'child')).toBe('(a)');
   });
 
   it('refreshes contents once and retries when item fetch answers stale 404 item_not_found', async () => {

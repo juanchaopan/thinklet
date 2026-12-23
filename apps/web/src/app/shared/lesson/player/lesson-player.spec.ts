@@ -1,4 +1,5 @@
 import { render } from '@testing-library/angular';
+import type { BookContentItem, PracticePartResult } from '@thinklet/contracts';
 import { AHEAD_AFTER_MS } from '../engine';
 import { TestBench } from '../engine/testing/test-components';
 import {
@@ -38,7 +39,7 @@ function deferredSignal(): { readonly promise: Promise<void>; readonly resolve: 
 function makeLoadedLecture(
   name: string,
   version: string,
-  nextItem: { readonly name: string; readonly v: string } | null = null,
+  nextItem: BookContentItem | null = null,
 ): LoadedLessonItem {
   return {
     name,
@@ -65,12 +66,12 @@ function makeLoadedLecture(
   };
 }
 
-function makeLoadedPractice(name: string, version: string): LoadedLessonItem {
-  const parts = [
-    { tag: '1', result: 'none' as const },
-    { tag: '2', result: 'none' as const },
-    { tag: '3', result: 'none' as const },
-  ];
+function makeLoadedPractice(
+  name: string,
+  version: string,
+  results: Readonly<Record<string, PracticePartResult>> = { '1': 'none', '2': 'none', '3': 'none' },
+): LoadedLessonItem {
+  const parts = Object.entries(results).map(([tag, result]) => ({ tag, result }));
   return {
     name,
     kind: 'practice',
@@ -93,7 +94,7 @@ function makeLoadedPractice(name: string, version: string): LoadedLessonItem {
       nextItem: null,
     },
     submitted: false,
-    results: { '1': 'none', '2': 'none', '3': 'none' },
+    results,
   };
 }
 
@@ -128,6 +129,15 @@ async function mountPlayer(options: {
   return { ...rendered, opened };
 }
 
+function hangBackground(bgSignals: AbortSignal[]): Partial<LessonComponentDefinition> {
+  return {
+    prepareBackground: (_input, _progress, context) => {
+      bgSignals.push(context.signal);
+      return new Promise<void>(() => undefined);
+    },
+  };
+}
+
 function registerHeldAheadBoard(bench: TestBench, trackBackground = false) {
   const initialSignals: AbortSignal[] = [];
   const bgSignals: AbortSignal[] = [];
@@ -141,14 +151,7 @@ function registerHeldAheadBoard(bench: TestBench, trackBackground = false) {
       progress(1, 'init');
       return initialCount === 2 ? aheadHold.promise : Promise.resolve();
     },
-    ...(trackBackground
-      ? {
-          prepareBackground: (_input, _progress, context) => {
-            bgSignals.push(context.signal);
-            return new Promise<void>(() => undefined);
-          },
-        }
-      : {}),
+    ...(trackBackground ? hangBackground(bgSignals) : {}),
   });
   return {
     initialSignals,
@@ -156,6 +159,22 @@ function registerHeldAheadBoard(bench: TestBench, trackBackground = false) {
     aheadHold,
     initialCount: () => initialCount,
   };
+}
+
+function registerStartSceneTracker(bench: TestBench, trackBackground = false) {
+  const startScenes: number[] = [];
+  const bgSignals: AbortSignal[] = [];
+  // Register on test-submit (used only by practices) so lecture openings do not mix into counts.
+  bench.registry.register('test-submit', {
+    ...bench.registry.get('test-submit'),
+    prepareInitial: (_input, progress, context) => {
+      startScenes.push(context.startScene);
+      progress(1, 'ready');
+      return Promise.resolve();
+    },
+    ...(trackBackground ? hangBackground(bgSignals) : {}),
+  });
+  return { startScenes, bgSignals };
 }
 
 describe('LessonPlayer orchestration and cancellation', () => {
@@ -196,8 +215,8 @@ describe('LessonPlayer orchestration and cancellation', () => {
     const bench = createBench();
     const { bgSignals, initialSignals, aheadHold } = registerHeldAheadBoard(bench, true);
 
-    const itemA = makeLoadedLecture('item-a', 'v1', { name: 'item-next', v: 'v-next' });
     const itemNext = makeLoadedLecture('item-next', 'v-next');
+    const itemA = makeLoadedLecture('item-a', 'v1', itemNext.located.item);
     const itemB = makeLoadedLecture('item-b', 'v2');
     const itemBDeferred = deferred<LoadedLessonItem | null>();
 
@@ -252,8 +271,8 @@ describe('LessonPlayer orchestration and cancellation', () => {
     const bench = createBench();
     const { initialSignals, aheadHold, initialCount } = registerHeldAheadBoard(bench);
 
-    const itemA = makeLoadedLecture('item-a', 'v1', { name: 'item-next', v: 'v-next' });
     const itemNext = makeLoadedLecture('item-next', 'v-next');
+    const itemA = makeLoadedLecture('item-a', 'v1', itemNext.located.item);
     const loadItem = vi.fn<LessonItemLoader>((name) =>
       Promise.resolve(name === 'item-a' ? itemA : itemNext),
     );
@@ -291,8 +310,8 @@ describe('LessonPlayer orchestration and cancellation', () => {
       prepareInitial,
     });
 
-    const itemA = makeLoadedLecture('item-a', 'v1', { name: 'item-next', v: 'v-next' });
     const itemNext = makeLoadedLecture('item-next', 'v-next');
+    const itemA = makeLoadedLecture('item-a', 'v1', itemNext.located.item);
     const loadItem = vi.fn<LessonItemLoader>((name, { ahead }) => {
       if (name === 'item-a') return Promise.resolve(itemA);
       if (name === 'item-next') return Promise.resolve(ahead ? null : itemNext);
@@ -320,15 +339,7 @@ describe('LessonPlayer orchestration and cancellation', () => {
 
   it('passes the requested part to prepareInitial so startScene matches the requested part', async () => {
     const bench = createBench();
-    const startScenes: number[] = [];
-    bench.registry.register('test-answer', {
-      ...bench.registry.get('test-answer'),
-      prepareInitial: (_input, progress, context) => {
-        startScenes.push(context.startScene);
-        progress(1, 'ready');
-        return Promise.resolve();
-      },
-    });
+    const { startScenes } = registerStartSceneTracker(bench);
 
     const { opened } = await mountPlayer({
       bench,
@@ -340,6 +351,71 @@ describe('LessonPlayer orchestration and cancellation', () => {
     await vi.waitFor(() => {
       expect(opened).toEqual(['practice-1']);
     });
+    expect(startScenes).toEqual([1]);
+  });
+
+  it('re-prepares a practice when its effective starting part advances after progress updates', async () => {
+    const bench = createBench();
+    const { startScenes, bgSignals } = registerStartSceneTracker(bench, true);
+
+    let practiceResults: Record<string, PracticePartResult> = {
+      '1': 'none',
+      '2': 'none',
+      '3': 'none',
+    };
+    const lecture = makeLoadedLecture('lecture-1', 'v1');
+    const loadItem = vi.fn<LessonItemLoader>((name) =>
+      Promise.resolve(
+        name === 'practice-1' ? makeLoadedPractice('practice-1', 'v1', practiceResults) : lecture,
+      ),
+    );
+
+    const { fixture, opened } = await mountPlayer({ bench, itemName: 'practice-1', loadItem });
+    await vi.waitFor(() => expect(opened).toEqual(['practice-1']));
+    expect(startScenes).toEqual([0]);
+    expect(bgSignals).toHaveLength(1);
+
+    // Switch away before background finishes part 2.
+    fixture.componentRef.setInput('itemName', 'lecture-1');
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(opened).toEqual(['practice-1', 'lecture-1']));
+    expect(bgSignals[0].aborted).toBe(true);
+
+    // Update book progress so part 1 is right and effective start advances to part 2 (scene 1).
+    practiceResults = { '1': 'right', '2': 'none', '3': 'none' };
+    fixture.componentRef.setInput('itemName', 'practice-1');
+    fixture.detectChanges();
+
+    await vi.waitFor(() => expect(opened).toEqual(['practice-1', 'lecture-1', 'practice-1']));
+    expect(startScenes).toEqual([0, 1]);
+  });
+
+  it('preloads a following practice under its effective starting part key so switching reuses it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const bench = createBench();
+    const { startScenes } = registerStartSceneTracker(bench);
+
+    const practiceNext = makeLoadedPractice('practice-1', 'v1', {
+      '1': 'right',
+      '2': 'none',
+      '3': 'none',
+    });
+    const lecture = makeLoadedLecture('lecture-1', 'v1', practiceNext.located.item);
+    const loadItem = vi.fn<LessonItemLoader>((name) =>
+      Promise.resolve(name === 'lecture-1' ? lecture : practiceNext),
+    );
+
+    const { fixture, opened } = await mountPlayer({ bench, itemName: 'lecture-1', loadItem });
+    await vi.waitFor(() => expect(opened).toEqual(['lecture-1']));
+
+    // Quiet ahead preparation prepares practice-1 at effective start scene 1 (part 2).
+    vi.advanceTimersByTime(AHEAD_AFTER_MS);
+    await vi.waitFor(() => expect(startScenes).toEqual([1]));
+
+    // Opening practice-1 without ?part= reuses the completed ahead preparation without re-running it.
+    fixture.componentRef.setInput('itemName', 'practice-1');
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(opened).toEqual(['lecture-1', 'practice-1']));
     expect(startScenes).toEqual([1]);
   });
 

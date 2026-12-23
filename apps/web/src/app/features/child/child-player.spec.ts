@@ -149,6 +149,64 @@ describe('ChildPlayer', () => {
 
       await expectStaleRefreshToPractice1(backend, 'child', '提交');
     });
+
+    it('stacks expanded question-title (.st-qt-more) and question-menu (.st-layer) strictly above the mid-scene wait pill', async () => {
+      // Use a fresh version hash so narration's module cache cannot reuse finish.wav from earlier tests.
+      backend.versions.set(LECTURE_ITEM, 'd'.repeat(64));
+      worker.use(
+        http.get(`/api/books/${BOOK_ID}/items/${LECTURE_ITEM}/files/narration/finish.wav`, () =>
+          HttpResponse.error(),
+        ),
+      );
+
+      await openChildPlayer(LECTURE_ITEM);
+      const nextButton = await screen.findByRole('button', { name: '下一幕' }, LOAD_TIMEOUT);
+      await userEvent.click(nextButton);
+
+      const pill = await vi.waitFor(() => {
+        const el = document.querySelector<HTMLButtonElement>(
+          'button.pl-scene-pill.pl-scene-failed',
+        );
+        expect(el?.textContent).toContain('没加载出来，点此重试');
+        return el;
+      });
+      if (!pill) throw new Error('Expected scene wait pill to be rendered');
+
+      const pillRect = pill.getBoundingClientRect();
+      const pillX = pillRect.left + pillRect.width / 2;
+      const pillY = pillRect.top + pillRect.height / 2;
+
+      // Expand question-title: .st-qt-more hangs directly below the title over the pill and must stack above it.
+      await userEvent.click(screen.getByRole('button', { name: '展开题目' }));
+      const titleMore = await vi.waitFor(() => {
+        const el = document.querySelector<HTMLElement>('.st-qt-more');
+        expect(el).not.toBeNull();
+        expect(el?.hidden).toBe(false);
+        return el;
+      });
+      if (!titleMore) throw new Error('Expected .st-qt-more to be visible');
+      const titleHits = document.elementsFromPoint(pillX, pillY);
+      const titleMoreIndex = titleHits.findIndex((el) => titleMore.contains(el));
+      const pillIndexUnderTitle = titleHits.findIndex((el) => pill.contains(el));
+      expect(titleMoreIndex).toBeGreaterThanOrEqual(0);
+      expect(pillIndexUnderTitle).toBeGreaterThan(titleMoreIndex);
+
+      // Open question-menu: .st-layer covers the stage and must stack above the pill and stay clickable.
+      await userEvent.click(screen.getByRole('button', { name: '换一道题' }));
+      const menuDialog = await screen.findByRole('dialog', { name: '换一道题' });
+      expect(menuDialog.hidden).toBe(false);
+      const menuHits = document.elementsFromPoint(pillX, pillY);
+      const menuLayerIndex = menuHits.findIndex((el) => menuDialog.contains(el));
+      const pillIndexUnderMenu = menuHits.findIndex((el) => pill.contains(el));
+      expect(menuLayerIndex).toBeGreaterThanOrEqual(0);
+      expect(pillIndexUnderMenu).toBeGreaterThan(menuLayerIndex);
+
+      // Closing the menu dialog via its close button succeeds without hitting the wait pill beneath it.
+      await userEvent.click(within(menuDialog).getByRole('button', { name: '关上' }));
+      await vi.waitFor(() => {
+        expect(menuDialog.hidden).toBe(true);
+      });
+    });
   });
 
   describe('practice flow, part-card, redo, ?part and mute persistence (AC8)', () => {

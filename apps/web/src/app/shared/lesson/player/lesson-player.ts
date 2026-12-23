@@ -27,7 +27,12 @@ import {
   type PreparationTask,
   type ProcessEvent,
 } from '../engine';
-import { exitFullscreenSafely, itemFileAddress, type LoadedLessonItem } from './lesson-book';
+import {
+  effectiveStartPart,
+  exitFullscreenSafely,
+  itemFileAddress,
+  type LoadedLessonItem,
+} from './lesson-book';
 
 /** Callback provided by a feature page to fetch one item's payload and metadata. */
 export type LessonItemLoader = (
@@ -275,7 +280,8 @@ export class LessonPlayer {
     if (this.destroyed || run !== this.generation) {
       return null;
     }
-    const key = resourceKey(target.scope, loaded.name, loaded.v, target.part);
+    const startPart = effectiveStartPart(loaded.located.item, target.role, target.part);
+    const key = resourceKey(target.scope, loaded.name, loaded.v, startPart);
     this.resourcePreparations.cancel(key);
     const entry: PreparationHandoff = { loaded, part: target.part };
     this.handoff.set(key, entry);
@@ -298,12 +304,18 @@ export class LessonPlayer {
     if (entry !== undefined) {
       return entry;
     }
-    const [keyScope = '', name = ''] = key.split('\0');
+    const [keyScope = '', name = '', keyVersion = '', keyPart = ''] = key.split('\0');
     if (keyScope !== this.scope()) {
       return null;
     }
     const loaded = await this.loadItem()(name, { ahead: true });
-    return loaded === null ? null : { loaded, part: undefined };
+    if (
+      loaded?.v !== keyVersion ||
+      effectiveStartPart(loaded.located.item, this.viewer()) !== keyPart
+    ) {
+      return null;
+    }
+    return { loaded, part: undefined };
   }
 
   /** Loads an item's components and runs opening preparation once per scoped version. */
@@ -363,7 +375,11 @@ export class LessonPlayer {
     process.start(stage);
     this.opened.emit(loaded);
     const next = loaded.located.nextItem;
-    this.resourcePreparations.ahead(next ? resourceKey(target.scope, next.name, next.v) : null);
+    this.resourcePreparations.ahead(
+      next
+        ? resourceKey(target.scope, next.name, next.v, effectiveStartPart(next, target.role))
+        : null,
+    );
   }
 
   private makeProcess(
