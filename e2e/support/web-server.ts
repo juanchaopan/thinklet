@@ -12,9 +12,12 @@ import {
 } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
-import { extname, join, normalize, sep } from 'node:path';
+import { extname, join, normalize, relative, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { WEB_SECURITY_HEADERS } from '../../apps/web/scripts/security-headers.ts';
+import {
+  componentCacheControl,
+  WEB_SECURITY_HEADERS,
+} from '../../apps/web/scripts/security-headers.ts';
 import type { TlsCredentials } from './certificate.ts';
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -160,15 +163,19 @@ async function serveFile(path: string, outgoing: ServerResponse, root: string): 
     return;
   }
   const found = await stat(file).catch(() => undefined);
-  if (!found?.isFile()) {
+  const isFallback = !found?.isFile();
+  if (isFallback) {
     file = join(root, 'index.html');
   }
   // The file is opened before the status is written, so a file that cannot
   // be read still gets an error status.
   const content = createReadStream(file);
   await once(content, 'open');
+  const servedPath = `/${relative(root, file).replaceAll(sep, '/')}`;
+  const cacheControl = isFallback ? null : componentCacheControl(servedPath);
   outgoing.writeHead(200, {
     'content-type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',
+    ...(cacheControl === null ? {} : { 'cache-control': cacheControl }),
   });
   await pipeline(content, outgoing);
 }

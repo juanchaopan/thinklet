@@ -4,6 +4,7 @@ import {
   bookFileSchema,
   componentCatalogSchema,
   componentManifestSchema,
+  componentManifestsIndexSchema,
   conditionSchema,
   isFolderPath,
   itemFileSchema,
@@ -322,6 +323,85 @@ describe('componentManifestSchema', () => {
 
   it('rejects a manifest that leaves out what it implements', () => {
     expect(accepts(componentManifestSchema, without(manifest, 'implements'))).toBe(false);
+  });
+});
+
+describe('componentManifestsIndexSchema', () => {
+  const index = {
+    version: 'v/0123456789ab/',
+    components: {
+      sound: {
+        category: 'base',
+        needs: [],
+        implements: [],
+        scripts: ['sound.js'],
+        styles: [],
+      },
+      piano: {
+        category: 'music',
+        needs: ['sound'],
+        implements: ['play'],
+        scripts: ['piano.js'],
+        styles: ['piano.css'],
+        credit: '钢琴音色：某某，CC BY 3.0',
+      },
+    },
+  };
+
+  it('accepts a valid build hash version prefix and component entries', () => {
+    expect(accepts(componentManifestsIndexSchema, index)).toBe(true);
+    expect(
+      accepts(componentManifestsIndexSchema, { ...index, version: `v/${'a'.repeat(64)}/` }),
+    ).toBe(true);
+    expect(accepts(componentManifestsIndexSchema, { version: 'v/deadbeef/', components: {} })).toBe(
+      true,
+    );
+  });
+
+  it('rejects a version prefix that is not a safe v/<hex>/ folder', () => {
+    for (const version of [
+      '',
+      'v/',
+      'v/0123456/',
+      'v/0123456789ab',
+      'v/0123456789AB/',
+      `v/${'a'.repeat(65)}/`,
+      '/v/0123456789ab/',
+      '../v/0123456789ab/',
+      'h/0123456789ab/',
+      'https://cdn.example.com/v/0123456789ab/',
+    ]) {
+      expect(accepts(componentManifestsIndexSchema, { ...index, version }), version).toBe(false);
+    }
+  });
+
+  it('rejects unknown keys, missing categories, bad names and outside-folder paths', () => {
+    expect(accepts(componentManifestsIndexSchema, { ...index, extra: true })).toBe(false);
+    expect(accepts(componentManifestsIndexSchema, without(index, 'version'))).toBe(false);
+    expect(
+      accepts(componentManifestsIndexSchema, {
+        ...index,
+        components: { sound: without(index.components.sound, 'category') },
+      }),
+    ).toBe(false);
+    expect(
+      accepts(componentManifestsIndexSchema, {
+        ...index,
+        components: { sound: { ...index.components.sound, extra: 1 } },
+      }),
+    ).toBe(false);
+    expect(
+      accepts(componentManifestsIndexSchema, {
+        ...index,
+        components: { BadName: index.components.sound },
+      }),
+    ).toBe(false);
+    expect(
+      accepts(componentManifestsIndexSchema, {
+        ...index,
+        components: { sound: { ...index.components.sound, scripts: ['../escape.js'] } },
+      }),
+    ).toBe(false);
   });
 });
 

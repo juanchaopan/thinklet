@@ -30,6 +30,9 @@ const API_HEADERS = {
 /** An invitation address: the family code in it must not leave the page in a Referer. */
 const INVITATION_PATH = '/join/7KQ4MZ';
 
+const COMPONENT_REVALIDATE_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
+const COMPONENT_IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
 /**
  * The security headers of a response, each name present even when the
  * response lacks it, so a missing header and a wrong value both show up in
@@ -79,4 +82,35 @@ test.describe('security response headers', () => {
     const headers = await (await apiRequest).allHeaders();
     expect(headers['referer']).toBeUndefined();
   });
+
+  test(
+    'published lesson component index and versioned assets carry web security and cache headers',
+    { tag: ['@smoke', '@production-safe'] },
+    async ({ request }) => {
+      const manifestsResponse = await request.get('/lesson/components/manifests.json');
+      expect(manifestsResponse.ok()).toBe(true);
+      expect(securityHeaders(manifestsResponse.headers())).toEqual(WEB_HEADERS);
+      expect(manifestsResponse.headers()['cache-control']).toBe(COMPONENT_REVALIDATE_CACHE_CONTROL);
+
+      const manifests = (await manifestsResponse.json()) as {
+        version: string;
+        components: Record<string, { category: string; scripts: string[] }>;
+      };
+      expect(manifests.version).toMatch(/^v\/[a-f0-9]+\/$/);
+      const runtime = manifests.components['runtime'];
+      expect(runtime).toBeDefined();
+      expect(runtime?.scripts.length).toBeGreaterThan(0);
+
+      const assetPath = `/lesson/components/${manifests.version}${runtime.category}/runtime/${runtime.scripts[0]}`;
+      const assetResponse = await request.get(assetPath);
+      expect(assetResponse.ok()).toBe(true);
+      expect(securityHeaders(assetResponse.headers())).toEqual(WEB_HEADERS);
+      expect(assetResponse.headers()['cache-control']).toBe(COMPONENT_IMMUTABLE_CACHE_CONTROL);
+
+      const catalogResponse = await request.get('/lesson/components/catalog.json');
+      expect(catalogResponse.ok()).toBe(true);
+      expect(securityHeaders(catalogResponse.headers())).toEqual(WEB_HEADERS);
+      expect(catalogResponse.headers()['cache-control']).toBe(COMPONENT_REVALIDATE_CACHE_CONTROL);
+    },
+  );
 });

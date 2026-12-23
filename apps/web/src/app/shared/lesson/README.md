@@ -2,7 +2,7 @@
 
 这份手册面向开发者与 AI 代理，说明如何在 thinklet 里制作一本新书：书、题目、流程、主题和组件分别是什么、放在哪里、有哪些约定，什么时候复用、扩展或新建，使用 `/change` 和 `/issue` 加书时的工作流与确认节点，以及校验、录旁白、本地预览、内容分支、发布和删除学习记录的完整操作。
 
-文件的底层约定与引擎原理见 `.docs/architecture.md` 的「讲题和练习的内容」和 `.docs/decisions/`（决策 0043、0044、0047、0048）；代码评审标准见 `REVIEW.md`。本手册聚焦面向作者与开发者的通用实践，书本专属细节记录在对应书的 issue 与内容文件中。
+文件的底层约定与引擎原理见 `.docs/architecture.md` 的「讲题和练习的内容」和 `.docs/decisions/`（决策 0043、0044、0047、0048、0049）；代码评审标准见 `REVIEW.md`。本手册聚焦面向作者与开发者的通用实践，书本专属细节记录在对应书的 issue 与内容文件中。
 
 ## 整体结构与分工
 
@@ -18,7 +18,8 @@
 **引擎分两层：**
 
 - **`packages/engine`**：只放纯规则，不画界面、不读文件、不连网络，仅依赖 `packages/contracts`。负责展开流程的 `sequence`、解析 `$` 引用与路径、求值条件、展开书的 `shared` 共用资料、内容检查、剥离仅后端可见的答案参数、收集旁白台词并计算散列，以及练习判分。前端引擎、后端（内容检查、内容导入、判分）和录旁白工具共用同一套规则，保证检查、播放与判分完全一致。
-- **`apps/web/src/app/shared/lesson/engine/`**：基于 `packages/engine` 实现浏览器端舞台，包括组件注册表、排版与自适应缩放、切幕动画与飞行层、溢出转盘、主题渲染、加载页，以及讲题进程（`LectureProcess`）与练习进程（`PracticeProcess`）。
+- **`apps/web/src/app/shared/lesson/engine/`**：基于 `packages/engine` 实现浏览器端舞台，包括组件注册表、排版与自适应缩放、切幕动画与飞行层、溢出转盘、主题渲染、统一加载遮罩与切幕等待胶囊（`LoadingScreen`、`SceneWaitOverlay`）、分级资源准备调度，以及讲题进程（`LectureProcess`）与练习进程（`PracticeProcess`）。
+- **`apps/web/src/app/shared/lesson/player/`**：播放器宿主（`LessonPlayer`）与入口手势启动桥接（`preparePlaybackFromGesture`）。首次打开与播放器内换题统一采用 0.35 秒加载遮罩阈值（0.35 秒内就绪不显示遮罩，超时淡入进度页、完成后自动进入舞台，不再有「准备好了 + 开始」中转页）；从书本页、目录页或小题卡片点击进入题目时，借原始点击手势同步请求自动全屏并解锁共享 `AudioContext` / 预热静默 `<audio>` 交由 `sound` 和 `narration` 认领。
 
 引擎代码保持完全通用，不出现任何流程名、题目名或组件名。若某流程需要引擎尚不具备的能力，应抽象成对所有流程都成立的通用词汇，规则部分写入 `packages/engine` 并附单元测试，呈现部分写入前端引擎，并同步更新架构文档；不把某个组件的命令做成引擎简写。
 
@@ -53,10 +54,16 @@
 }
 ```
 
-- `needs`：依赖的其他组件名列表，注册表按拓扑顺序加载，每个文件只加载一次。
+- `needs`：依赖的其他组件名列表，注册表按拓扑顺序一次性并行挂入样式并给脚本设置 `async = false`（浏览器并行下载、严格按依赖顺序执行），每个文件只加载一次。
 - `implements`：实现的接口名列表，必须与脚本调用 `LessonComponents.register(...)` 时声明的 `interfaces` 完全一致。
 - `scripts` 与 `styles`：按加载顺序排列的文件路径，必须是组件目录内的相对路径（`scripts` 写编译后的 `.js`）。凡出现网址、根路径或 `..`，注册表一律拒绝加载。
 - `credit`（可选）：组件内含第三方素材且许可证要求署名时填写一行中文署名（如 `music/piano` 的采样署名），家长端书本页底部会自动汇总展示本书用到的组件署名。
+
+**组件构建版本化缓存与汇总索引（`manifests.json` + `v/<构建哈希>/`）**：
+
+- `apps/web/scripts/build-components.ts` 在编译并拷贝所有组件发布文件后，计算整批内容哈希 `<构建哈希>`，输出版本目录 `v/<构建哈希>/<类别>/<组件名>/`（不含 `demo.html` / `demo.js`），并在输出根目录写入由 `packages/contracts` 校验的汇总索引 `manifests.json`（记录 `version` 与全部组件清单）。未哈希的原路径 `<类别>/<组件名>/` 与 `catalog.json` 照常保留，供 `demo.html` 演示页以及无 `manifests.json` 环境使用。
+- 静态缓存头策略（`apps/web/scripts/write-vercel-config.ts` 与端到端静态服务器）：`/lesson/components/v/:path*` 配置 `Cache-Control: public, max-age=31536000, immutable`；`/lesson/components/manifests.json` 与 `/lesson/components/catalog.json` 配置 `Cache-Control: public, max-age=0, must-revalidate`。组件 CSS 中的相对 `url(...)` 与 JS 中的 `new URL(..., script.src)` 自动落入版本目录，享受一年不可变缓存与发版自动失效。
+- `ComponentRegistry` 优先以单次请求读取 `manifests.json`（播放器在打开题目时与读取题目接口并行预热 `warmIndex`），仅当 `manifests.json` 返回 404 时回退到 `catalog.json` 并按依赖分波读取 `component.json`。
 
 **引入第三方库与字体（`vendor.json`）**：将库或字体以固定版本加入 `apps/web/package.json`，在组件目录下放 `vendor.json` 指定要从 `node_modules` 拷出的文件（连同许可证文件一并拷出）：
 
@@ -76,8 +83,12 @@
 ### 脚本编译、注册与索引生成
 
 - **经典脚本格式**：组件脚本是浏览器直接加载的经典脚本，整个文件包在一对裸 `{ ... }` 块中，防止顶层标识符泄漏到全局作用域。若组件需向依赖它的组件暴露全局对象（如 `StageGlass`、`TeachPaper`），通过 `globalThis` 挂载，并在同级编写 `*-api.d.ts` 使用 `declare var` 声明类型。
-- **编译与发布**：组件受严格模式 TypeScript、ESLint 与测试覆盖率约束，由 `apps/web/tsconfig.components.json` 单独编译，并由 `apps/web/scripts/build-components.ts`（`pnpm --filter web run components`）打包输出到 `apps/web/dist/lesson-components/`，由 Angular 发布在 `/lesson/components/`。
-- **注册约定**：脚本末尾调用 `LessonComponents.register(name, { interfaces?, fluid?, create?, preload?, prepare? })`（契约见 `apps/web/src/app/shared/lesson/engine/component-contract.d.ts`）。`fluid: true` 表示组件能随宽度自适应重排，否则宽度变化时引擎会重建组件并用 `setState` 还原状态；`preload(progress)` 预加载与题目无关的公共资源（采样、字体）；`prepare(input, progress)` 预加载随题目输入变化的资源（如旁白录音）。
+- **编译与发布**：组件受严格模式 TypeScript、ESLint 与测试覆盖率约束，由 `apps/web/tsconfig.components.json` 单独编译，并由 `apps/web/scripts/build-components.ts`（`pnpm --filter web run components`）打包输出到 `apps/web/dist/lesson-components/`（包含 `manifests.json`、`v/<构建哈希>/` 版本目录以及供演示页和回退使用的原目录），由 Angular 发布在 `/lesson/components/`。
+- **注册与分级准备约定**：脚本末尾调用 `LessonComponents.register(name, { interfaces?, fluid?, create?, prepareInitial?, prepareBackground?, prepareScene?, preload?, prepare? })`（契约见 `apps/web/src/app/shared/lesson/engine/component-contract.d.ts`）。`fluid: true` 表示组件能随宽度自适应重排，否则宽度变化时引擎会重建组件并用 `setState` 还原状态。资源准备采用全学科通用的三级钩子（引擎对流程 `controls` 中的占位组件传入解析后的 `input`，对经 `needs` 间接依赖的无界面组件传入 `input: undefined`）：
+  - `prepareInitial(input, progress, context)`：开场阻塞阶段调用，只准备首幕/首页必需的资源（例如 `narration` 只拉取清单并准备首幕第 1 句；`piano` 不阻塞开场）。
+  - `prepareBackground(input, progress, context)`：舞台打开后在后台非阻塞调用，按 `context.scenes` 顺序渐进预取剩余资源并响应 `context.signal` 中止（切换题目或关闭播放器时立即中止；后台静默失败不打断当前播放）。
+  - `prepareScene(input, scene, progress, context)`：切幕、换页或中途跳转前调用，按需等待目标幕/页所需资源；若耗时超过 0.35 秒，引擎通过 `SceneWaitOverlay` 在顶栏下方弹出深色玻璃胶囊（讲题「正在加载这一幕…」、练习「正在加载这一页…」），失败时就地变为「没加载出来，点此重试」按钮，且不遮挡顶栏导航。
+  - 向后兼容：未实现上述任一分级钩子的组件仍可使用原有 `preload(progress)` / `prepare(input, progress)`，引擎会在开场阻塞阶段执行它们（如字体组件 `font-caveat`、`font-cormorant-garamond`，确保排版测量前字重全部就绪）。
 - **输入 Schema**：凡接受输入参数的组件，均在 `packages/contracts/src/lesson-inputs/`（按类别分在 `stage.ts`、`teach.ts`、`music.ts`，汇总于 `index.ts` 的 `LESSON_INPUTS`）中定义严格的 Zod schema，供本机检查、后端导入和前端引擎共用。
 - **组件索引生成**：`packages/engine/scripts/write-component-index.ts`（`pnpm --filter @thinklet/engine run component-index`，在 `pnpm exec task build` 时自动运行）会读取 `catalog.json` 与每个 `component.json`，生成被 git 忽略的 `packages/engine/src/generated/component-index.ts`（导出 `COMPONENT_INDEX`）。后端内容检查靠它校验组件与接口匹配，不依赖 `apps/web`。增删组件或修改 `implements`/`needs` 后，须重新构建再跑 `task content`。
 

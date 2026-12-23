@@ -1,3 +1,4 @@
+import { componentManifestsIndexSchema } from '@thinklet/contracts';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -10,7 +11,10 @@ import {
   copyComponentFiles,
   copyVendorFiles,
   filesUnder,
+  MANIFESTS_FILE,
   missingFiles,
+  publishVersionedComponents,
+  VERSIONED_PREFIX,
   WEB_ROOT,
 } from './build-components.ts';
 
@@ -79,6 +83,38 @@ describe('buildComponents', () => {
     expect(readFileSync(join(output, 'base/abcjs/LICENSE.md'), 'utf8')).toContain('MIT');
     expect(readFileSync(join(output, 'base/font-caveat/LICENSE'), 'utf8')).toContain(
       'SIL OPEN FONT LICENSE',
+    );
+  });
+
+  it('writes manifests.json and copies published component files without demos into v/<hash>/', () => {
+    const index = componentManifestsIndexSchema.parse(
+      JSON.parse(readFileSync(join(output, MANIFESTS_FILE), 'utf8')),
+    );
+    expect(index.version).toMatch(new RegExp(`^${VERSIONED_PREFIX}[a-f0-9]{12}/$`));
+    expect(index.components['piano']).toMatchObject({
+      category: 'music',
+      needs: expect.arrayContaining(['sound']),
+      scripts: ['piano.js'],
+    });
+    expect(index.components['runtime']).toMatchObject({
+      category: 'base',
+      scripts: ['runtime.js'],
+    });
+
+    expect(published).toEqual(
+      expect.arrayContaining([
+        MANIFESTS_FILE,
+        `${index.version}base/runtime/runtime.js`,
+        `${index.version}base/abcjs/abcjs-basic-min.js`,
+        `${index.version}base/font-caveat/files/caveat-latin-600-normal.woff2`,
+        `${index.version}music/piano/piano.json`,
+      ]),
+    );
+    const versionedFiles = published.filter((path) => path.startsWith(VERSIONED_PREFIX));
+    expect(versionedFiles.filter((path) => /(?:^|\/)demo\.(?:html|js)$/.test(path))).toEqual([]);
+    // Unhashed demos and catalog remain intact alongside the versioned output.
+    expect(published).toEqual(
+      expect.arrayContaining(['catalog.json', 'music/piano/demo.html', 'music/piano/demo.js']),
     );
   });
 
@@ -187,5 +223,38 @@ describe('copying', () => {
     });
     put(join(output, 'base/beep/beep.css'), '');
     expect(missingFiles(output)).toEqual(['base/beep/beep.js']);
+  });
+
+  it('produces a deterministic build hash that changes when a published file changes and ignores demos', () => {
+    const seed = (target: string, scriptBody: string, demoBody: string) => {
+      put(join(target, 'catalog.json'), { base: ['beep'] });
+      put(join(target, 'base/beep/component.json'), {
+        needs: [],
+        implements: ['show'],
+        scripts: ['beep.js'],
+        styles: ['beep.css'],
+      });
+      put(join(target, 'base/beep/beep.js'), scriptBody);
+      put(join(target, 'base/beep/beep.css'), '.beep {}');
+      put(join(target, 'base/beep/demo.html'), demoBody);
+      put(join(target, 'base/beep/demo.js'), demoBody);
+    };
+
+    const firstOut = join(folder, 'out-1');
+    const secondOut = join(folder, 'out-2');
+    const changedOut = join(folder, 'out-3');
+    seed(firstOut, 'console.log(1);', '<p>demo 1</p>');
+    seed(secondOut, 'console.log(1);', '<p>demo 2</p>');
+    seed(changedOut, 'console.log(2);', '<p>demo 1</p>');
+
+    const first = publishVersionedComponents(firstOut);
+    const second = publishVersionedComponents(secondOut);
+    const changed = publishVersionedComponents(changedOut);
+
+    expect(first.version).toBe(second.version);
+    expect(changed.version).not.toBe(first.version);
+    expect(existsSync(join(firstOut, first.version, 'base/beep/beep.js'))).toBe(true);
+    expect(existsSync(join(firstOut, first.version, 'base/beep/demo.html'))).toBe(false);
+    expect(existsSync(join(firstOut, first.version, 'base/beep/demo.js'))).toBe(false);
   });
 });

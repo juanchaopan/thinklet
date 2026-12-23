@@ -45,24 +45,94 @@ let base: string;
 let requested: string[];
 let runs = 0;
 
-/** Serves a catalog and components under the test's own base. */
+/** Answers a component file request from the served component map. */
+function respondFile(
+  components: Record<string, ServedComponent>,
+  params: Record<string, string | readonly string[] | undefined>,
+  allowManifest: boolean,
+): Response {
+  const component = components[String(params['name'])];
+  if (component?.category !== params['category']) {
+    return new HttpResponse(null, { status: 404 });
+  }
+  const file = String(params['file']);
+  if (allowManifest && file === 'component.json') {
+    return HttpResponse.json(component.manifest as object);
+  }
+  const content = component.files?.[file];
+  if (content === undefined) return new HttpResponse(null, { status: 404 });
+  const type = file.endsWith('.css') ? 'text/css' : 'text/javascript';
+  return new HttpResponse(content, { headers: { 'Content-Type': type } });
+}
+
+/** Serves a catalog and components without manifests.json (fallback mode) under the test's own base. */
 function serve(catalog: unknown, components: Record<string, ServedComponent>): void {
   worker.use(
+    http.get(`${base}manifests.json`, () => new HttpResponse(null, { status: 404 })),
     http.get(`${base}catalog.json`, () => HttpResponse.json(catalog as Record<string, string[]>)),
     http.get(`${base}:category/:name/:file`, ({ params, request }) => {
       requested.push(new URL(request.url).pathname.slice(base.length));
-      const component = components[String(params['name'])];
-      if (component?.category !== params['category']) {
-        return new HttpResponse(null, { status: 404 });
-      }
-      const file = String(params['file']);
-      if (file === 'component.json') return HttpResponse.json(component.manifest as object);
-      const content = component.files?.[file];
-      if (content === undefined) return new HttpResponse(null, { status: 404 });
-      const type = file.endsWith('.css') ? 'text/css' : 'text/javascript';
-      return new HttpResponse(content, { headers: { 'Content-Type': type } });
+      return respondFile(components, params, true);
     }),
   );
+}
+
+/** Serves a build-generated manifests.json index and versioned files under `v/<hash>/`. */
+function serveIndexed(
+  version: string,
+  components: Record<string, ServedComponent>,
+  options?: {
+    indexOverride?: Record<string, unknown>;
+    onRequest?: (path: string) => Promise<void> | void;
+  },
+): void {
+  const indexBody = options?.indexOverride ?? {
+    version,
+    components: Object.fromEntries(
+      Object.entries(components).map(([name, entry]) => [
+        name,
+        { category: entry.category, ...(entry.manifest as object) },
+      ]),
+    ),
+  };
+  worker.use(
+    http.get(`${base}manifests.json`, () => {
+      requested.push('manifests.json');
+      return HttpResponse.json(indexBody);
+    }),
+    http.get(`${base}catalog.json`, () => {
+      requested.push('catalog.json');
+      return new HttpResponse(null, { status: 500 });
+    }),
+    http.get(`${base}v/:hash/:category/:name/:file`, async ({ params, request }) => {
+      const path = new URL(request.url).pathname.slice(base.length);
+      requested.push(path);
+      await options?.onRequest?.(path);
+      if (`v/${String(params['hash'])}/` !== version) {
+        return new HttpResponse(null, { status: 404 });
+      }
+      return respondFile(components, params, false);
+    }),
+  );
+}
+
+/** A reusable two-component fixture: board needs beep and ships a stylesheet. */
+function beepAndBoard(color = 'red'): Record<string, ServedComponent> {
+  return {
+    beep: {
+      category: 'base',
+      manifest: manifestOf(['beep.js']),
+      files: { 'beep.js': registering('beep') },
+    },
+    board: {
+      category: 'teach',
+      manifest: { ...manifestOf(['board.js'], ['beep'], ['show']), styles: ['board.css'] },
+      files: {
+        'board.js': registering('board', ['show']),
+        'board.css': `.board { color: ${color}; }`,
+      },
+    },
+  };
 }
 
 /** One component in the base category with one script. */
@@ -84,19 +154,7 @@ function serveTrio(): void {
   serve(
     { base: ['beep'], teach: ['picker', 'board'] },
     {
-      beep: {
-        category: 'base',
-        manifest: manifestOf(['beep.js']),
-        files: { 'beep.js': registering('beep') },
-      },
-      board: {
-        category: 'teach',
-        manifest: { ...manifestOf(['board.js'], ['beep'], ['show']), styles: ['board.css'] },
-        files: {
-          'board.js': registering('board', ['show']),
-          'board.css': '.board { color: red; }',
-        },
-      },
+      ...beepAndBoard(),
       picker: {
         category: 'teach',
         manifest: manifestOf(['picker-a.js', 'picker-b.js'], ['board', 'beep'], ['answer']),
@@ -156,6 +214,7 @@ describe('ComponentRegistry.load', () => {
     expect(registry.categoryOf('nothing')).toBeNull();
     expect(registry.needsOf('picker')).toEqual(['board', 'beep']);
     expect(registry.needsOf('nothing')).toEqual([]);
+    expect(registry.expandNames(['picker'])).toEqual(['beep', 'board', 'picker']);
     expect(registry.get('picker')).toEqual({ interfaces: ['answer'] });
     expect(registry.get('nothing')).toBeNull();
     expect(registry.names().sort()).toEqual(['beep', 'board', 'picker']);
@@ -171,7 +230,7 @@ describe('ComponentRegistry.load', () => {
 
     await expect(registry.load([])).resolves.toEqual(['runtime']);
 
-    const script = `script[src$="${COMPONENTS_FOLDER}base/runtime/runtime.js"]`;
+    const script = `script[src*="${COMPONENTS_FOLDER}v/"][src$="/base/runtime/runtime.js"]`;
     expect(document.head.querySelector(script)).not.toBeNull();
     expect(runtimeNow()).toBeDefined();
     expect(runtimeNow()).not.toBe(pageRuntime);
@@ -222,7 +281,10 @@ describe('ComponentRegistry.load', () => {
   });
 
   it('fails without a catalog or a manifest', async () => {
-    worker.use(http.get(`${base}catalog.json`, () => new HttpResponse(null, { status: 404 })));
+    worker.use(
+      http.get(`${base}manifests.json`, () => new HttpResponse(null, { status: 404 })),
+      http.get(`${base}catalog.json`, () => new HttpResponse(null, { status: 404 })),
+    );
     await expect(registry.load(['beep'], base)).rejects.toThrow(
       '组件目录 catalog.json 没有加载出来（404）',
     );
@@ -257,9 +319,228 @@ describe('ComponentRegistry.load', () => {
   });
 
   it('reads from the published components folder by default', async () => {
-    worker.use(http.get(`*/${COMPONENTS_FOLDER}catalog.json`, () => HttpResponse.json({})));
+    worker.use(
+      http.get(`*/${COMPONENTS_FOLDER}manifests.json`, () =>
+        HttpResponse.json({ version: 'v/0123456789ab/', components: {} }),
+      ),
+    );
 
-    await expect(registry.load(['drum'])).rejects.toThrow('组件 drum 不在组件目录');
+    await expect(registry.load(['drum'])).rejects.toThrow('组件 drum 不在组件清单索引');
+  });
+
+  it('loads metadata from manifests.json in one request using versioned asset URLs', async () => {
+    const version = 'v/0123456789ab/';
+    serveIndexed(version, beepAndBoard('green'));
+
+    await expect(registry.load(['board'], base)).resolves.toEqual(['beep', 'board']);
+    expect(testWindow.registryTestRuns).toEqual(['beep', 'board']);
+    expect(requested).not.toContain('catalog.json');
+    expect(requested.filter((path) => path.endsWith('component.json'))).toEqual([]);
+    expect(requested.filter((path) => path === 'manifests.json')).toHaveLength(1);
+    expect(
+      document.head.querySelector(`link[href$="${base}${version}teach/board/board.css"]`),
+    ).not.toBeNull();
+    expect(
+      document.head.querySelector(`script[src$="${base}${version}base/beep/beep.js"]`),
+    ).not.toBeNull();
+    expect(
+      document.head.querySelector(`script[src$="${base}${version}teach/board/board.js"]`),
+    ).not.toBeNull();
+  });
+
+  it('reuses warmIndex across concurrent load calls and forgets non-404 index failures for retry', async () => {
+    let attempts = 0;
+    worker.use(
+      http.get(`${base}manifests.json`, () => {
+        attempts += 1;
+        if (attempts === 1) return new HttpResponse(null, { status: 500 });
+        return HttpResponse.json({
+          version: 'v/abcdef012345/',
+          components: {
+            beep: { category: 'base', ...manifestOf(['beep.js']) },
+          },
+        });
+      }),
+      http.get(`${base}v/abcdef012345/base/beep/beep.js`, () => {
+        return new HttpResponse(registering('beep'), {
+          headers: { 'Content-Type': 'text/javascript' },
+        });
+      }),
+    );
+
+    await expect(registry.warmIndex(base)).rejects.toThrow(
+      '组件清单索引 manifests.json 没有加载出来（500）',
+    );
+    await expect(
+      Promise.all([registry.warmIndex(base), registry.load(['beep'], base)]),
+    ).resolves.toEqual([undefined, ['beep']]);
+    expect(attempts).toBe(2);
+  });
+
+  it('rejects an invalid manifests.json index or one with outside-folder paths', async () => {
+    serveIndexed(
+      'v/0123456789ab/',
+      {},
+      { indexOverride: { version: '../escape/', components: {} } },
+    );
+    await expect(registry.load(['beep'], base)).rejects.toThrow(
+      '组件清单索引 manifests.json 不符合清单的格式',
+    );
+
+    serveIndexed(
+      'v/0123456789ab/',
+      {},
+      {
+        indexOverride: {
+          version: 'v/0123456789ab/',
+          components: {
+            beep: { category: 'base', ...manifestOf(['../escape.js']) },
+          },
+        },
+      },
+    );
+    await expect(registry.load(['beep'], base)).rejects.toThrow(
+      '组件 beep 的 manifests.json 清单写了文件夹以外的地址：../escape.js',
+    );
+  });
+
+  it('downloads scripts in parallel while executing them strictly in dependency order', async () => {
+    const version = 'v/112233445566/';
+    let releaseBeep!: () => void;
+    const beepHeld = new Promise<void>((resolve) => {
+      releaseBeep = resolve;
+    });
+    let boardRequested!: () => void;
+    const boardStarted = new Promise<void>((resolve) => {
+      boardRequested = resolve;
+    });
+
+    serveIndexed(
+      version,
+      {
+        beep: {
+          category: 'base',
+          manifest: manifestOf(['beep.js']),
+          files: { 'beep.js': registering('beep') },
+        },
+        board: {
+          category: 'teach',
+          manifest: manifestOf(['board.js'], ['beep'], ['show']),
+          files: { 'board.js': registering('board', ['show']) },
+        },
+      },
+      {
+        onRequest: async (path) => {
+          if (path.endsWith('/beep.js')) {
+            // Hold beep until board's network request has already started in parallel.
+            await boardStarted;
+            await beepHeld;
+          }
+          if (path.endsWith('/board.js')) {
+            boardRequested();
+          }
+        },
+      },
+    );
+
+    const loading = registry.load(['board'], base);
+    // If scripts were sequential, board.js would never be requested while beep.js is held.
+    await boardStarted;
+    releaseBeep();
+
+    await expect(loading).resolves.toEqual(['beep', 'board']);
+    expect(testWindow.registryTestRuns).toEqual(['beep', 'board']);
+  });
+
+  /** Serves beep + board (needing beep) where beep fails while `shouldFailBeep()` is true. */
+  function serveFlakyBoard(
+    version: string,
+    options: {
+      shouldFailBeep: () => boolean;
+      onBeepRequest?: () => void;
+      onBoardRequest?: () => Promise<void> | void;
+    },
+  ): void {
+    worker.use(
+      http.get(`${base}manifests.json`, () =>
+        HttpResponse.json({
+          version,
+          components: {
+            beep: { category: 'base', ...manifestOf(['beep.js']) },
+            board: { category: 'teach', ...manifestOf(['board.js'], ['beep'], ['show']) },
+          },
+        }),
+      ),
+      http.get(`${base}${version}base/beep/beep.js`, () => {
+        options.onBeepRequest?.();
+        return options.shouldFailBeep()
+          ? new HttpResponse(null, { status: 500 })
+          : new HttpResponse(registering('beep'), {
+              headers: { 'Content-Type': 'text/javascript' },
+            });
+      }),
+      http.get(`${base}${version}teach/board/board.js`, async () => {
+        await options.onBoardRequest?.();
+        const script = `if (LessonComponents.get("beep")) { ${registering('board', ['show'])} }`;
+        return new HttpResponse(script, { headers: { 'Content-Type': 'text/javascript' } });
+      }),
+    );
+  }
+
+  it('recovers when a dependency script fails while a later script in the batch returns 200', async () => {
+    let failBeep = true;
+    serveFlakyBoard('v/665544332211/', { shouldFailBeep: () => failBeep });
+
+    await expect(registry.load(['board'], base)).rejects.toThrow('没有加载出来：');
+    expect(registry.get('board')).toBeNull();
+
+    failBeep = false;
+    await expect(registry.load(['board'], base)).resolves.toEqual(['beep', 'board']);
+    expect(testWindow.registryTestRuns).toEqual(['beep', 'board']);
+  });
+
+  it('prevents a concurrent load() during a dependency failure window from appending scripts out of order', async () => {
+    let failBeep = true;
+    let releaseBoard!: () => void;
+    const boardHeld = new Promise<void>((resolve) => {
+      releaseBoard = resolve;
+    });
+    let beepRequests = 0;
+    let boardRequests = 0;
+    let beepFailed = false;
+
+    serveFlakyBoard('v/776655443322/', {
+      shouldFailBeep: () => failBeep,
+      onBeepRequest: () => {
+        beepRequests += 1;
+        if (failBeep) beepFailed = true;
+      },
+      onBoardRequest: async () => {
+        boardRequests += 1;
+        if (boardRequests === 1) await boardHeld;
+      },
+    });
+
+    const first = registry.load(['board'], base);
+    await vi.waitFor(() => {
+      expect(beepFailed).toBe(true);
+      expect(boardRequests).toBe(1);
+    });
+    // Even if beep.js would now return 200, a concurrent load() while board.js is still pending
+    // must NOT append a new beep.js <script> after the pending board.js <script>.
+    failBeep = false;
+    const concurrent = registry.load(['board'], base);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(beepRequests).toBe(1);
+
+    releaseBoard();
+    await expect(first).rejects.toThrow('没有加载出来：');
+    await expect(concurrent).rejects.toThrow('没有加载出来：');
+    expect(registry.get('board')).toBeNull();
+
+    // Once both overlapping batches settle and evict the tainted entries, a retry loads in strict order.
+    await expect(registry.load(['board'], base)).resolves.toEqual(['beep', 'board']);
+    expect(testWindow.registryTestRuns).toEqual(['beep', 'board']);
   });
 });
 

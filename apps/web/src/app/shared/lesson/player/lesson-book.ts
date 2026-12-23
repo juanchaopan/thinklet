@@ -36,7 +36,7 @@ export interface LocatedBookItem {
   readonly item: BookContentItem;
   /** 1-based practice index within the unit; 0 for lectures. */
   readonly practiceIndex: number;
-  readonly nextItem: { readonly name: string; readonly v: string } | null;
+  readonly nextItem: BookContentItem | null;
 }
 
 /** Everything the player host needs to prepare and run one item. */
@@ -165,7 +165,7 @@ export function locateBookItem(
     unit: match.unit,
     item: match.item,
     practiceIndex: match.practiceIndex,
-    nextItem: following ? { name: following.name, v: following.v } : null,
+    nextItem: following ?? null,
   };
 }
 
@@ -193,6 +193,26 @@ export function practiceResultsMap(
     return undefined;
   }
   return Object.fromEntries(item.parts.map((part) => [part.tag, part.result]));
+}
+
+/**
+ * Computes the effective starting part tag for preparation caching, matching
+ * `PracticeProcess.startSceneIndex()` so returning to a practice after progress
+ * changes prepares the new starting page rather than hitting a stale entry.
+ */
+export function effectiveStartPart(
+  item: BookContentItem,
+  role: LessonRole,
+  explicitPart?: string,
+): string {
+  if (explicitPart !== undefined) {
+    return explicitPart;
+  }
+  if (item.kind !== 'practice' || role !== 'child') {
+    return '';
+  }
+  const firstOpen = item.parts.find((part) => part.result !== 'right');
+  return firstOpen?.tag ?? item.parts.at(0)?.tag ?? '';
 }
 
 /** Assembles a `LoadedLessonItem` from resolved book contents and item payload. */

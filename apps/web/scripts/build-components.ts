@@ -1,9 +1,25 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { componentCatalogSchema, componentManifestSchema, isFolderPath } from '@thinklet/contracts';
+import {
+  componentCatalogSchema,
+  componentManifestSchema,
+  componentManifestsIndexSchema,
+  isFolderPath,
+  type ComponentManifestEntry,
+  type ComponentManifestsIndex,
+} from '@thinklet/contracts';
 
 // Publishes the lesson components (architecture: "组件"). They are plain
 // scripts the component registry puts on the page, so they are not part of
@@ -30,12 +46,32 @@ export const COMPONENTS_OUTPUT = 'dist/lesson-components';
 export const COMPONENTS_URL_PATH = 'lesson/components';
 /** A component's list of files to take from an npm package; it is not published. */
 export const VENDOR_FILE = 'vendor.json';
+/** The build-generated manifests index at the root of the published components folder. */
+export const MANIFESTS_FILE = 'manifests.json';
+/** Directory prefix holding the build-hashed immutable copy of published component files. */
+export const VERSIONED_PREFIX = 'v/';
+
+const BUILD_HASH_LENGTH = 12;
+const DEMO_FILES = new Set(['demo.html', 'demo.js']);
+const INDEX_FILES = new Set(['catalog.json', MANIFESTS_FILE]);
 
 /** Folders that hold test output, never published. */
 const SKIPPED_FOLDERS = new Set(['__screenshots__']);
 
 /** Whether a path is a component's vendor.json. */
 const isVendorFile = (path: string): boolean => path.split('/').at(-1) === VENDOR_FILE;
+
+/** Whether a published output path belongs in the build-hashed version directory. */
+function isVersionedComponentFile(path: string): boolean {
+  if (path.startsWith(VERSIONED_PREFIX) || INDEX_FILES.has(path) || !path.includes('/')) {
+    return false;
+  }
+  return !DEMO_FILES.has(path.split('/').at(-1) ?? '');
+}
+
+function compareCodePoints(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
 
 /** Every file under a folder, as paths relative to it with forward slashes. */
 export function filesUnder(folder: string, prefix = ''): string[] {
@@ -134,6 +170,50 @@ export function missingFiles(output: string): string[] {
   );
 }
 
+/** Deterministic 12-character SHA-256 hex digest over sorted relative paths and file bytes. */
+export function computeComponentsHash(output: string, files: readonly string[]): string {
+  const hash = createHash('sha256');
+  for (const path of [...files].sort(compareCodePoints)) {
+    const bytes = readFileSync(join(output, path));
+    hash.update(path);
+    hash.update('\0');
+    hash.update(String(bytes.length));
+    hash.update('\0');
+    hash.update(bytes);
+    hash.update('\0');
+  }
+  return hash.digest('hex').slice(0, BUILD_HASH_LENGTH);
+}
+
+/**
+ * Copies published component files (excluding `demo.html` and `demo.js`) into
+ * `v/<hash>/` and writes the validated `manifests.json` index at `output`'s
+ * root, leaving unhashed paths and `catalog.json` intact for demos and
+ * no-index fallback.
+ */
+export function publishVersionedComponents(output: string): ComponentManifestsIndex {
+  const files = filesUnder(output).filter(isVersionedComponentFile).sort(compareCodePoints);
+  const version = `${VERSIONED_PREFIX}${computeComponentsHash(output, files)}/`;
+  for (const path of files) {
+    copy(join(output, path), join(output, version, path));
+  }
+  const catalog = componentCatalogSchema.parse(
+    JSON.parse(readFileSync(join(output, 'catalog.json'), 'utf8')),
+  );
+  const components: Record<string, ComponentManifestEntry> = {};
+  for (const [category, names] of Object.entries(catalog)) {
+    for (const name of names) {
+      const manifest = componentManifestSchema.parse(
+        JSON.parse(readFileSync(join(output, category, name, 'component.json'), 'utf8')),
+      );
+      components[name] = { category, ...manifest };
+    }
+  }
+  const index = componentManifestsIndexSchema.parse({ version, components });
+  writeFileSync(join(output, MANIFESTS_FILE), `${JSON.stringify(index, null, 2)}\n`);
+  return index;
+}
+
 /** Publishes the components of a web app's folder into an output folder; returns the files written. */
 export function buildComponents(
   webRoot: string = WEB_ROOT,
@@ -148,6 +228,7 @@ export function buildComponents(
   if (missing.length > 0) {
     throw new Error(`Files the component manifests name were not published: ${missing.join(', ')}`);
   }
+  publishVersionedComponents(output);
   return filesUnder(output);
 }
 

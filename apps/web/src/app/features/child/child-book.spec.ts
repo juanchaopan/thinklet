@@ -6,9 +6,11 @@ import type {
   PracticePartResult,
 } from '@thinklet/contracts';
 import { http, HttpResponse } from 'msw';
+import type { MockInstance } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { expectNoAxeViolations, heardText, seenText } from '../../../testing/accessibility';
 import { renderApp } from '../../../testing/app';
+import { pageAtTop } from '../../../testing/books';
 import {
   recordApiPaths,
   stubChildBookContents,
@@ -24,7 +26,13 @@ import {
 import { XIAOMI_ID } from '../../../testing/children';
 import { backToFront } from '../../../testing/family-page';
 import { gradeHolder } from '../../../testing/grades';
-import { deferred } from '../../../testing/lesson-player';
+import {
+  clickEntryAndExpectBoot,
+  deferred,
+  expectFullscreenDegradesSilently,
+  resetPlaybackBoot,
+  stubRequestFullscreen,
+} from '../../../testing/lesson-player';
 import { ABRSM_BOOK_ID, stubLibrary, type FakeLibrary } from '../../../testing/library';
 import { worker } from '../../../testing/network';
 import { moveMouseOffPage } from '../../../testing/pointer';
@@ -61,7 +69,7 @@ function unitCard(heading: string): HTMLElement {
 async function expectPageAtEverySize(name: string): Promise<void> {
   await moveMouseOffPage();
   await expectNoAxeViolations();
-  await expectScreenshotsAtEverySize(name);
+  await expectScreenshotsAtEverySize(name, undefined, { prepare: pageAtTop });
 }
 
 /** Creates a synthetic 3-part practice item for wrapping layout tests. */
@@ -112,10 +120,17 @@ async function acknowledgeGone(router: Router): Promise<void> {
 describe('ChildBook', () => {
   let library: FakeLibrary;
   let shelf: FakeChildShelf;
+  let requestFullscreenSpy: MockInstance<() => Promise<void>>;
 
   beforeEach(() => {
     library = stubLibrary();
     shelf = stubChildShelf(library);
+    requestFullscreenSpy = stubRequestFullscreen();
+  });
+
+  afterEach(() => {
+    requestFullscreenSpy.mockRestore();
+    resetPlaybackBoot();
   });
 
   describe('what the page shows', () => {
@@ -228,25 +243,33 @@ describe('ChildBook', () => {
   });
 
   describe('opening items and part-card', () => {
-    it('navigates straight to the player when clicking a lecture or an unsubmitted practice', async () => {
+    it('navigates straight to the player and triggers fullscreen and audio unlock on lecture or unsubmitted practice click', async () => {
       const { router } = await renderChildBook();
       const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
       const unit1 = unitCard('第 1 单元 · 基础节拍');
-      await userEvent.click(within(unit1).getByRole('link', { name: /讲题/ }));
+      await clickEntryAndExpectBoot(
+        within(unit1).getByRole('link', { name: /讲题/ }),
+        requestFullscreenSpy,
+        1,
+      );
       expect(String(navigateSpy.mock.calls[0][0])).toBe(
         `/child/books/${ABRSM_BOOK_ID}/items/rhythm-intro`,
       );
       expect(screen.queryByRole('dialog')).toBeNull();
 
-      await userEvent.click(within(unit1).getByRole('link', { name: /练习 3/ }));
+      await clickEntryAndExpectBoot(
+        within(unit1).getByRole('link', { name: /练习 3/ }),
+        requestFullscreenSpy,
+        2,
+      );
       expect(String(navigateSpy.mock.calls[1][0])).toBe(
         `/child/books/${ABRSM_BOOK_ID}/items/rhythm-practice-3`,
       );
       expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('opens part-card for a submitted practice, navigates with ?part, and dismisses cleanly', async () => {
+    it('opens part-card for a submitted practice, triggers fullscreen and audio unlock on part chip click, and dismisses cleanly', async () => {
       const { router } = await renderChildBook();
       const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
@@ -261,7 +284,11 @@ describe('ChildBook', () => {
       expect(screen.getByRole('button', { name: '(c)，没做' })).toBeTruthy();
       await expectPageAtEverySize('child-book-parts');
 
-      await userEvent.click(screen.getByRole('button', { name: '(b)，做错了' }));
+      await clickEntryAndExpectBoot(
+        screen.getByRole('button', { name: '(b)，做错了' }),
+        requestFullscreenSpy,
+        1,
+      );
       expect(navigateSpy).toHaveBeenCalledTimes(1);
       expect(decodeURIComponent(String(navigateSpy.mock.calls[0][0]))).toBe(
         `/child/books/${ABRSM_BOOK_ID}/items/rhythm-practice-2?part=(b)`,
@@ -282,6 +309,18 @@ describe('ChildBook', () => {
       shade.click();
       expect(navigateSpy).toHaveBeenCalledTimes(1);
       expect(document.activeElement).toBe(trigger);
+    });
+
+    it('degrades silently when requestFullscreen is unavailable or rejects on entry clicks', async () => {
+      const { router } = await renderChildBook();
+      vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+      const unit1 = unitCard('第 1 单元 · 基础节拍');
+      const lectureLink = within(unit1).getByRole('link', { name: /讲题/ });
+
+      requestFullscreenSpy = await expectFullscreenDegradesSilently(
+        lectureLink,
+        requestFullscreenSpy,
+      );
     });
 
     it('opens part-card for a blank-submitted practice whose parts are all none', async () => {

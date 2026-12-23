@@ -44,3 +44,47 @@ export const WEB_SECURITY_HEADERS: Readonly<Record<string, string>> = Object.fre
   // leaves the page in a Referer.
   'Referrer-Policy': 'no-referrer',
 });
+
+/** Immutable one-year cache header for build-hashed lesson component assets. */
+export const COMPONENT_IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
+/** Revalidation cache header for lesson component index files (`manifests.json`, `catalog.json`). */
+export const COMPONENT_REVALIDATE_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
+
+const COMPONENT_VERSIONED_PREFIX = '/lesson/components/v/';
+const COMPONENT_INDEX_PATHS: readonly string[] = Object.freeze([
+  '/lesson/components/manifests.json',
+  '/lesson/components/catalog.json',
+]);
+
+/**
+ * Cache-Control rules for published lesson component files
+ * (`.docs/design/interfaces.md`, "前端静态组件缓存头"), shared by the
+ * generated vercel.json and the end-to-end static server.
+ */
+export const COMPONENT_CACHE_HEADER_RULES: ReadonlyArray<{
+  readonly source: string;
+  readonly cacheControl: string;
+}> = Object.freeze([
+  Object.freeze({
+    source: `${COMPONENT_VERSIONED_PREFIX}:path*`,
+    cacheControl: COMPONENT_IMMUTABLE_CACHE_CONTROL,
+  }),
+  ...COMPONENT_INDEX_PATHS.map((source) =>
+    Object.freeze({ source, cacheControl: COMPONENT_REVALIDATE_CACHE_CONTROL }),
+  ),
+]);
+
+/** Returns the Cache-Control header value for a published lesson component path, or null. */
+export function componentCacheControl(pathname: string): string | null {
+  if (
+    pathname.startsWith(COMPONENT_VERSIONED_PREFIX) &&
+    pathname.length > COMPONENT_VERSIONED_PREFIX.length
+  ) {
+    return COMPONENT_IMMUTABLE_CACHE_CONTROL;
+  }
+  if (COMPONENT_INDEX_PATHS.includes(pathname)) {
+    return COMPONENT_REVALIDATE_CACHE_CONTROL;
+  }
+  return null;
+}

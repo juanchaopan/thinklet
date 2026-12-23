@@ -57,6 +57,28 @@ interface LessonComponentInstance extends Omit<LessonComponentBase, 'emit'> {
   call(name: string, value?: unknown, context?: unknown, extra?: unknown): unknown;
 }
 
+/** A single step call targeting a component, with resolved argument value and source path. */
+interface LessonStepCall {
+  readonly call: string;
+  readonly value: unknown;
+  readonly ref: string | null;
+}
+
+/** Generic plan of calls targeting a component (or any control) within one expanded scene. */
+interface LessonScenePlan {
+  readonly index: number;
+  readonly calls: readonly LessonStepCall[];
+}
+
+/** Generic playback context supplied to a component's tiered preparation hooks. */
+interface LessonPrepareContext {
+  readonly mode: 'lecture' | 'practice';
+  readonly role: 'child' | 'parent';
+  readonly startScene: number;
+  readonly scenes: readonly LessonScenePlan[];
+  readonly signal: AbortSignal;
+}
+
 /** What a component registers under its name. */
 interface LessonComponentDefinition {
   /** The interfaces it implements; its manifest's `implements` names the same. */
@@ -69,10 +91,29 @@ interface LessonComponentDefinition {
     input: unknown,
     environment: LessonComponentEnvironment,
   ) => LessonComponentInstance;
-  /** Downloads what it needs whatever it is given (samples, every face of a font). */
+  /** Legacy opening hook: downloads what it needs whatever it is given (e.g. every face of a font). */
   readonly preload?: (progress: LessonProgress) => Promise<void>;
-  /** Downloads what one input names (an item's recordings), kept for when it is created with it. */
+  /** Legacy opening hook: downloads what one input names, kept for when it is created with it. */
   readonly prepare?: (input: unknown, progress: LessonProgress) => Promise<void>;
+  /** Blocking opening hook: prepares only what the starting scene needs. */
+  readonly prepareInitial?: (
+    input: unknown,
+    progress: LessonProgress,
+    context: LessonPrepareContext,
+  ) => Promise<void>;
+  /** Non-blocking background hook started after the stage opens, following `context.scenes` order. */
+  readonly prepareBackground?: (
+    input: unknown,
+    progress: LessonProgress,
+    context: LessonPrepareContext,
+  ) => Promise<void>;
+  /** On-demand hook called before a scene runs so its required resources are ready. */
+  readonly prepareScene?: (
+    input: unknown,
+    scene: LessonScenePlan,
+    progress: LessonProgress,
+    context: LessonPrepareContext,
+  ) => Promise<void>;
 }
 
 /** Small helpers the components share. */
@@ -108,8 +149,19 @@ interface LessonRuntime {
 interface LessonComponentRegistry extends LessonRuntime {
   /** The components a loaded component needs. */
   needsOf(name: string): readonly string[];
+  /**
+   * Expands `names` with every transitive dependency named in `needs`, in
+   * dependency order (each component after what it needs), each name once.
+   */
+  expandNames(names: readonly string[]): string[];
   /** The category a loaded component stands in, or null. */
   categoryOf(name: string): string | null;
+  /**
+   * Starts fetching the build-generated `manifests.json` index under `base`
+   * (the site's published components folder by default) so a subsequent `load`
+   * reuses the same request.
+   */
+  warmIndex(base?: string): Promise<void>;
   /**
    * Loads components and every component they need, each after what it
    * needs and each file once, from the published components folder `base`
@@ -120,8 +172,25 @@ interface LessonComponentRegistry extends LessonRuntime {
   preload(names: readonly string[], progress?: LessonProgress): Promise<void>;
 }
 
+/**
+ * Pre-unlocked audio resources created synchronously inside an entry click
+ * gesture before `sound` and `narration` load, then claimed and reused by
+ * those components on cold start.
+ */
+interface LessonPlaybackBoot {
+  /** Shared audio context created and resumed inside the gesture, or null once claimed. */
+  context: AudioContext | null;
+  /** Looping silent `<audio>` element started inside the gesture, or null once claimed. */
+  media: HTMLAudioElement | null;
+  /** Pre-warmed spare `<audio>` elements for `narration` to adopt on cold start. */
+  spares: HTMLAudioElement[];
+}
+
 /** The page's runtime, set by the runtime component's script before any other component runs. */
 declare var LessonComponents: LessonRuntime;
 
 /** Makes a runtime of its own, apart from the page's: a registry kept apart, as a test bench keeps one. */
 declare var LessonRuntime: new () => LessonRuntime;
+
+/** Pre-unlocked audio handoff slot populated on entry click before `sound` and `narration` load. */
+declare var LessonPlaybackBoot: LessonPlaybackBoot | undefined;

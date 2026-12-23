@@ -18,6 +18,7 @@ import { userEvent } from 'vitest/browser';
 import { lessonComponents } from '../app/shared/lesson/engine';
 import { ABRSM_BOOK_ID } from './library';
 import { worker } from './network';
+import { nextFrames } from './pointer';
 import { errorBody, LINYUE_FAMILY_ID } from './sample-data';
 
 // Synthetic, self-contained lesson fixtures and MSW backend for player
@@ -928,11 +929,113 @@ export function stubRequestFullscreen(): MockInstance<() => Promise<void>> {
   return vi.spyOn(document.documentElement, 'requestFullscreen').mockResolvedValue(undefined);
 }
 
-/** Restores the fullscreen spy, clears `feedback-sound` mute state, and waits for images to decode. */
+/** Asserts the retired 准备好了 / 开始 interstitial never appears. */
+export function expectNoStartScreen(): void {
+  expect(screen.queryByText('准备好了')).toBeNull();
+  expect(screen.queryByRole('button', { name: '开始' })).toBeNull();
+}
+
+const STAGE_RELAYOUT_SETTLE_MS = 350;
+
+/**
+ * Waits past StageLayout's 220 ms resize relayout timer, then triggers a clean
+ * full-stage paint pass so deferred non-fluid control redraws (such as `choice`
+ * replacing a transformed option tile) do not leave Chromium's software
+ * compositor with a partial-tile rasterization diff against full-frame baselines.
+ */
+export async function waitForStageRelayout(): Promise<void> {
+  await nextFrames();
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, STAGE_RELAYOUT_SETTLE_MS);
+  });
+  await nextFrames();
+  const stage = document.querySelector<HTMLElement>('.lx-stage');
+  if (stage !== null) {
+    stage.style.visibility = 'hidden';
+    await nextFrames();
+    stage.style.visibility = '';
+    await nextFrames();
+  }
+}
+
+/**
+ * Clicks `target` and verifies synchronous fullscreen request + audio unlock
+ * (either via `Sound.unlock()` if loaded, or via `LessonPlaybackBoot.context`).
+ */
+export async function clickEntryAndExpectBoot(
+  target: HTMLElement,
+  requestFullscreenSpy: MockInstance<() => Promise<void>>,
+  expectedFullscreenCalls: number,
+): Promise<void> {
+  const globals = globalThis as {
+    Sound?: { unlock: () => void };
+    LessonPlaybackBoot?: LessonPlaybackBoot;
+  };
+  const soundUnlockSpy =
+    typeof globals.Sound?.unlock === 'function' ? vi.spyOn(globals.Sound, 'unlock') : null;
+  await userEvent.click(target);
+  expect(requestFullscreenSpy).toHaveBeenCalledTimes(expectedFullscreenCalls);
+  if (soundUnlockSpy !== null) {
+    expect(soundUnlockSpy).toHaveBeenCalled();
+    soundUnlockSpy.mockRestore();
+  } else {
+    expect(globals.LessonPlaybackBoot?.context).toBeInstanceOf(AudioContext);
+  }
+}
+
+/**
+ * Verifies clicking `target` degrades silently when `requestFullscreen`
+ * rejects or is absent (e.g. iOS Safari), restoring `requestFullscreenSpy`.
+ */
+export async function expectFullscreenDegradesSilently(
+  target: HTMLElement,
+  requestFullscreenSpy: MockInstance<() => Promise<void>>,
+): Promise<MockInstance<() => Promise<void>>> {
+  requestFullscreenSpy.mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
+  await expect(userEvent.click(target)).resolves.toBeUndefined();
+
+  requestFullscreenSpy.mockRestore();
+  const originalDescriptor = Object.getOwnPropertyDescriptor(
+    document.documentElement,
+    'requestFullscreen',
+  );
+  Object.defineProperty(document.documentElement, 'requestFullscreen', {
+    value: undefined,
+    configurable: true,
+  });
+  try {
+    await expect(userEvent.click(target)).resolves.toBeUndefined();
+  } finally {
+    if (originalDescriptor) {
+      Object.defineProperty(document.documentElement, 'requestFullscreen', originalDescriptor);
+    } else {
+      Reflect.deleteProperty(document.documentElement, 'requestFullscreen');
+    }
+  }
+  return stubRequestFullscreen();
+}
+
+/** Pauses any silent boot audio and clears `globalThis.LessonPlaybackBoot` between tests. */
+export function resetPlaybackBoot(): void {
+  const globals = globalThis as { LessonPlaybackBoot?: LessonPlaybackBoot };
+  const boot = globals.LessonPlaybackBoot;
+  if (boot === undefined) {
+    return;
+  }
+  boot.media?.pause();
+  for (const spare of boot.spares) {
+    spare.pause();
+  }
+  void boot.context?.close().catch(() => undefined);
+  delete globals.LessonPlaybackBoot;
+}
+
+/** Restores the fullscreen spy, clears playback boot and `feedback-sound` mute state, and waits for images to decode. */
 export async function cleanupLessonPlayerTest(
   requestFullscreenSpy: MockInstance<() => Promise<void>>,
 ): Promise<void> {
   requestFullscreenSpy.mockRestore();
+  resetPlaybackBoot();
   resetFeedbackSoundMute();
   await waitForImages();
 }

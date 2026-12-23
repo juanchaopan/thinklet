@@ -1,4 +1,3 @@
-import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,9 +28,9 @@ import {
   type ProcessEvent,
 } from '../engine';
 import {
+  effectiveStartPart,
   exitFullscreenSafely,
   itemFileAddress,
-  requestFullscreenSafely,
   type LoadedLessonItem,
 } from './lesson-book';
 
@@ -56,6 +55,25 @@ interface OpenTarget {
   readonly role: LessonRole;
 }
 
+/** Short-lived handoff between `prepareActive` and `prepareResource`. */
+interface PreparationHandoff {
+  readonly loaded: LoadedLessonItem;
+  readonly part: string | undefined;
+}
+
+/** Thrown when preparation cannot proceed (e.g., ahead fetch skipped) so `ItemPreparations` evicts the key. */
+class PreparationSkippedError extends Error {
+  constructor() {
+    super('Preparation skipped');
+    this.name = 'PreparationSkippedError';
+  }
+}
+
+/** Reads `signal.aborted` without TypeScript narrowing it across `await` points. */
+function isAborted(signal: AbortSignal): boolean {
+  return signal.aborted;
+}
+
 /** Scales progress updates into the sub-range `[from, to]`. */
 function shareProgress(progress: LessonProgress, from: number, to: number): LessonProgress {
   return (fraction, text) => {
@@ -63,9 +81,9 @@ function shareProgress(progress: LessonProgress, from: number, to: number): Less
   };
 }
 
-/** Cache key combining scope, item name and content hash so cross-book items and new versions prepare cleanly. */
-function resourceKey(scope: string, name: string, version: string): string {
-  return `${scope}\0${name}\0${version}`;
+/** Cache key combining scope, item name, content hash and optional starting part. */
+function resourceKey(scope: string, name: string, version: string, part?: string): string {
+  return `${scope}\0${name}\0${version}\0${part ?? ''}`;
 }
 
 /**
@@ -75,9 +93,8 @@ function resourceKey(scope: string, name: string, version: string): string {
  * Display and runtime host only: receives item data via the `loadItem`
  * callback and emits player events, never calling HTTP APIs itself.
  * Coordinates `LoadingScreen`, `ItemPreparations` (including quiet background
- * preloading of the next item 1.5 s after opening), fullscreen entry on the
- * initial 开始 tap, smooth item switching via `LoadingScreen.cover()` without
- * a second 开始 click, and stage teardown. Keeps no CSS transforms on any
+ * preloading of the next item 1.5 s after opening), unified loading via
+ * `LoadingScreen.cover()`, and stage teardown. Keeps no CSS transforms on any
  * ancestor of the stage so fixed overlays (`part-card`, `question-menu`,
  * `question-title` panel) anchor to the viewport.
  */
@@ -148,25 +165,23 @@ export class LessonPlayer {
 
   protected readonly stageProblem = signal<string | null>(null);
 
-  private readonly document = inject(DOCUMENT);
   private readonly stageRef = viewChild.required<ElementRef<HTMLDivElement>>('stage');
   private readonly loadingHostRef = viewChild.required<ElementRef<HTMLDivElement>>('loadingHost');
 
   /** Short-lived handoff between `prepareActive` and `prepareResource`, cleared in `finally`. */
-  private readonly handoff = new Map<string, LoadedLessonItem>();
+  private readonly handoff = new Map<string, PreparationHandoff>();
   private readonly resourcePreparations: ItemPreparations;
   private loading: LoadingScreen | null = null;
   private process: LectureProcess | PracticeProcess | null = null;
   private unsubscribe: (() => void) | null = null;
   private activeScope: string | null = null;
   private activeItemName: string | null = null;
-  private started = false;
   private generation = 0;
   private destroyed = false;
 
   constructor() {
-    this.resourcePreparations = new ItemPreparations((key, progress) =>
-      this.prepareResource(key, progress),
+    this.resourcePreparations = new ItemPreparations((key, progress, signal) =>
+      this.prepareResource(key, progress, signal),
     );
 
     effect(() => {
@@ -230,38 +245,34 @@ export class LessonPlayer {
 
   private async openItem(target: OpenTarget): Promise<void> {
     const run = ++this.generation;
-    this.resourcePreparations.cancel();
+    this.process?.cancelBackground();
+    this.resourcePreparations.clearAheadTimer();
     const screen = this.ensureLoadingScreen();
     const result: { loaded: LoadedLessonItem | null } = { loaded: null };
     const task: PreparationTask = async (progress) => {
-      result.loaded = await this.prepareActive(run, target.scope, target.name, progress);
+      result.loaded = await this.prepareActive(run, target, progress);
     };
-    if (!this.started) {
-      await screen.open([task], () => {
-        if (this.destroyed || run !== this.generation || result.loaded === null) {
-          return;
-        }
-        this.started = true;
-        requestFullscreenSafely(this.document.documentElement);
-        this.mount(run, result.loaded, target);
-      });
+    const ready = await screen.cover(task);
+    if (!ready || this.destroyed || run !== this.generation || result.loaded === null) {
       return;
     }
-    await screen.cover(task);
-    if (!this.destroyed && run === this.generation && result.loaded !== null) {
-      this.mount(run, result.loaded, target);
-    }
+    this.mount(run, result.loaded, target);
   }
 
-  /** Fetches the active item and prepares its components and recordings under the loading screen. */
+  /** Fetches the active item in parallel with `manifests.json` pre-warming, then prepares opening resources. */
   private async prepareActive(
     run: number,
-    scope: string,
-    name: string,
+    target: OpenTarget,
     progress: LessonProgress,
   ): Promise<LoadedLessonItem | null> {
     progress(0.05, '读取题目');
-    const loaded = await this.loadItem()(name, { ahead: false });
+    // Pre-warm `manifests.json` in parallel with `loadItem`; swallow pre-warm
+    // errors here so `registry.load()` retries and surfaces any real failure
+    // cleanly to `LoadingScreen.cover()`.
+    void this.registry()
+      .warmIndex(this.componentsBase())
+      .catch(() => undefined);
+    const loaded = await this.loadItem()(target.name, { ahead: false });
     if (loaded === null) {
       // The hosting page took over with a fatal error and is unmounting the player.
       return new Promise<LoadedLessonItem | null>(() => undefined);
@@ -269,40 +280,67 @@ export class LessonPlayer {
     if (this.destroyed || run !== this.generation) {
       return null;
     }
-    const key = resourceKey(scope, loaded.name, loaded.v);
-    this.handoff.set(key, loaded);
+    const startPart = effectiveStartPart(loaded.located.item, target.role, target.part);
+    const key = resourceKey(target.scope, loaded.name, loaded.v, startPart);
+    this.resourcePreparations.cancel(key);
+    const entry: PreparationHandoff = { loaded, part: target.part };
+    this.handoff.set(key, entry);
     try {
       await this.resourcePreparations.prepare(key, shareProgress(progress, 0.05, 1));
+    } catch (error: unknown) {
+      if (!(error instanceof PreparationSkippedError)) throw error;
+      await this.resourcePreparations.prepare(key, shareProgress(progress, 0.05, 1));
     } finally {
-      if (this.handoff.get(key) === loaded) {
+      if (this.handoff.get(key) === entry) {
         this.handoff.delete(key);
       }
     }
     return loaded;
   }
 
-  /** Loads and preloads an item's components and process resources (recordings) once per scoped version. */
-  private async prepareResource(key: string, progress: LessonProgress): Promise<void> {
-    const [keyScope = '', name = ''] = key.split('\0');
-    let loaded = this.handoff.get(key) ?? null;
-    if (loaded === null) {
-      if (keyScope !== this.scope()) {
-        return;
-      }
-      loaded = await this.loadItem()(name, { ahead: true });
-      if (loaded === null) {
-        return;
-      }
+  /** Resolves the item payload and optional starting part for `prepareResource`, loading ahead if needed. */
+  private async resolvePreparedEntry(key: string): Promise<PreparationHandoff | null> {
+    const entry = this.handoff.get(key);
+    if (entry !== undefined) {
+      return entry;
+    }
+    const [keyScope = '', name = '', keyVersion = '', keyPart = ''] = key.split('\0');
+    if (keyScope !== this.scope()) {
+      return null;
+    }
+    const loaded = await this.loadItem()(name, { ahead: true });
+    if (
+      loaded?.v !== keyVersion ||
+      effectiveStartPart(loaded.located.item, this.viewer()) !== keyPart
+    ) {
+      return null;
+    }
+    return { loaded, part: undefined };
+  }
+
+  /** Loads an item's components and runs opening preparation once per scoped version. */
+  private async prepareResource(
+    key: string,
+    progress: LessonProgress,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const entry = await this.resolvePreparedEntry(key);
+    if (isAborted(signal)) {
+      return;
+    }
+    if (entry === null) {
+      throw new PreparationSkippedError();
     }
     progress(0.1, '加载组件');
-    const names = itemComponents(loaded.payload.workflow, loaded.payload.item);
-    const registry = this.registry();
-    await registry.load(names, this.componentsBase());
-    await registry.preload(names, shareProgress(progress, 0.1, 0.55));
-    progress(0.55, '准备题目要用的录音');
-    const probe = this.makeProcess(loaded, this.viewer(), undefined);
+    const names = itemComponents(entry.loaded.payload.workflow, entry.loaded.payload.item);
+    await this.registry().load(names, this.componentsBase());
+    if (isAborted(signal)) {
+      return;
+    }
+    progress(0.25, '准备题目资源');
+    const probe = this.makeProcess(entry.loaded, this.viewer(), entry.part);
     try {
-      await probe.prepare(shareProgress(progress, 0.55, 1));
+      await probe.prepareInitial(shareProgress(progress, 0.25, 1), signal);
     } finally {
       probe.destroy();
     }
@@ -337,7 +375,11 @@ export class LessonPlayer {
     process.start(stage);
     this.opened.emit(loaded);
     const next = loaded.located.nextItem;
-    this.resourcePreparations.ahead(next ? resourceKey(target.scope, next.name, next.v) : null);
+    this.resourcePreparations.ahead(
+      next
+        ? resourceKey(target.scope, next.name, next.v, effectiveStartPart(next, target.role))
+        : null,
+    );
   }
 
   private makeProcess(

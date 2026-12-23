@@ -1,6 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import { WEB_SECURITY_HEADERS } from './security-headers.ts';
+import {
+  COMPONENT_CACHE_HEADER_RULES,
+  COMPONENT_IMMUTABLE_CACHE_CONTROL,
+  COMPONENT_REVALIDATE_CACHE_CONTROL,
+  componentCacheControl,
+  WEB_SECURITY_HEADERS,
+} from './security-headers.ts';
 
 interface AngularJson {
   projects: Record<string, { architect: { serve: { options: { headers?: unknown } } } }>;
@@ -31,5 +37,39 @@ describe('WEB_SECURITY_HEADERS', () => {
     expect(angularJson.projects['web']?.architect.serve.options.headers).toEqual(
       WEB_SECURITY_HEADERS,
     );
+  });
+});
+
+describe('componentCacheControl', () => {
+  it('defines immutable caching for versioned component files and revalidation for index files', () => {
+    expect(COMPONENT_CACHE_HEADER_RULES).toEqual([
+      {
+        source: '/lesson/components/v/:path*',
+        cacheControl: COMPONENT_IMMUTABLE_CACHE_CONTROL,
+      },
+      {
+        source: '/lesson/components/manifests.json',
+        cacheControl: COMPONENT_REVALIDATE_CACHE_CONTROL,
+      },
+      {
+        source: '/lesson/components/catalog.json',
+        cacheControl: COMPONENT_REVALIDATE_CACHE_CONTROL,
+      },
+    ]);
+  });
+
+  it('matches versioned component paths and index files only', () => {
+    expect(componentCacheControl('/lesson/components/v/0123456789ab/music/piano/piano.json')).toBe(
+      'public, max-age=31536000, immutable',
+    );
+    expect(componentCacheControl('/lesson/components/manifests.json')).toBe(
+      'public, max-age=0, must-revalidate',
+    );
+    expect(componentCacheControl('/lesson/components/catalog.json')).toBe(
+      'public, max-age=0, must-revalidate',
+    );
+    expect(componentCacheControl('/lesson/components/v/')).toBeNull();
+    expect(componentCacheControl('/lesson/components/music/piano/piano.json')).toBeNull();
+    expect(componentCacheControl('/index.html')).toBeNull();
   });
 });

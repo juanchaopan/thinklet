@@ -26,6 +26,15 @@
 - 跳到 Authing 和从 Authing 回来都是整页跳转，不受 CSP 限制；所以前端不用放开 Authing 的域名。
 - `Referrer-Policy: no-referrer`：任何请求都不带 Referer，地址里的家庭码（`/join/<家庭码>`）和扫码登录的令牌（`/child/qr/<令牌>`）不会随它传出去。
 
+### 前端静态组件缓存头
+
+播放器发布的静态组件资源同时带上述前端安全响应头，并在测试环境（生成的 `vercel.json`）与本机端到端测试服务器上附加以下缓存头：
+
+| 路径                                                                   | `Cache-Control`                       | 说明                                                                                                     |
+| ---------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `/lesson/components/v/*`                                               | `public, max-age=31536000, immutable` | 带整批构建哈希的组件脚本、样式、字体、纹理、采样等静态资源，长期不可变缓存，发版后路径随构建哈希自动失效 |
+| `/lesson/components/manifests.json`、`/lesson/components/catalog.json` | `public, max-age=0, must-revalidate`  | 组件汇总清单索引与目录，每次校验更新以指向最新构建哈希目录                                               |
+
 ### 后端
 
 `/api/*` 的每个响应：
@@ -617,4 +626,4 @@ Authing 在用户被删除后发来的 webhook。不用登录，不查 `Origin`�
 
 - `book_in_use`、`book_not_acquired`、`book_inactive` 都显示在顶部提示条里，然后刷新这本书。
 
-Last changed: #20 (2026-12-15)
+Last changed: #25 (2026-12-22)

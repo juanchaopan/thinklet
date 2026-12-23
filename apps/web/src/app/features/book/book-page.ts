@@ -20,6 +20,7 @@ import { CurrentFamily } from '../../core/current-family';
 import { FamilyTroubleView } from '../../core/family-pages';
 import { LibraryAddress } from '../../core/library-address';
 import { pageTitle } from '../../core/page-title';
+import { preparePlaybackFromGesture } from '../../shared/lesson/player/playback-boot';
 import { Avatar } from '../../shared/ui/avatar';
 import { BOOK_HERO_PILL, BookObject, CoverGlow } from '../../shared/ui/book-hero';
 import { Button, PRESS } from '../../shared/ui/button';
@@ -233,6 +234,7 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
             [showProgress]="book.acquired && book.readers.length > 0"
             [note]="book.acquired ? '' : '获取以后可以预览每一道题。'"
             [itemLink]="book.acquired ? previewLink : null"
+            (linkActivated)="preparePlayback()"
           />
         }
         @if (book.acquired) {
@@ -395,6 +397,11 @@ export class BookPage {
       }
     });
     whenBackInFront(() => void this.store.load());
+  }
+
+  /** Unlocks audio and requests fullscreen synchronously inside the entry click gesture. */
+  protected preparePlayback(): void {
+    preparePlaybackFromGesture();
   }
 
   /** 回到书库: the library, with the filters it had. */

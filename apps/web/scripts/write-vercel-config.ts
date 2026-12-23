@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { WEB_SECURITY_HEADERS } from './security-headers.ts';
+import { COMPONENT_CACHE_HEADER_RULES, WEB_SECURITY_HEADERS } from './security-headers.ts';
 
 // Writes apps/web/vercel.json for the `thinklet-web` Vercel project before it
 // is built and deployed: the static Angular output, `/api/*` forwarded to the
@@ -62,6 +62,10 @@ export function vercelConfig(apiOrigin: string) {
         source: OUTSIDE_API_SOURCE,
         headers: Object.entries(WEB_SECURITY_HEADERS).map(([key, value]) => ({ key, value })),
       },
+      ...COMPONENT_CACHE_HEADER_RULES.map(({ source, cacheControl }) => ({
+        source,
+        headers: [{ key: 'Cache-Control', value: cacheControl }],
+      })),
     ],
   };
 }

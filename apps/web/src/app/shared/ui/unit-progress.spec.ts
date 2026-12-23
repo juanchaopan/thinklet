@@ -43,17 +43,26 @@ const SAMPLE_UNITS: readonly BookContentUnit[] = [
   },
 ];
 
+async function renderLinkedProgress(): Promise<PickedUnitItem[]> {
+  const activated: PickedUnitItem[] = [];
+  const link: UnitItemLink = (item) => ['/books/sample/items', item.name];
+  await render(UnitProgress, {
+    providers: [provideRouter([{ path: '**', children: [] }])],
+    inputs: {
+      units: SAMPLE_UNITS,
+      showProgress: true,
+      itemLink: link,
+    },
+    on: {
+      linkActivated: (event: PickedUnitItem) => activated.push(event),
+    },
+  });
+  return activated;
+}
+
 describe('UnitProgress', () => {
-  it('draws progress bars, counts, clip-path shares and spoken progress for links', async () => {
-    const link: UnitItemLink = (item) => ['/books/sample/items', item.name];
-    await render(UnitProgress, {
-      providers: [provideRouter([])],
-      inputs: {
-        units: SAMPLE_UNITS,
-        showProgress: true,
-        itemLink: link,
-      },
-    });
+  it('draws progress bars, counts, clip-path shares, spoken progress, and emits linkActivated on click', async () => {
+    const activated = await renderLinkedProgress();
 
     const section = screen.getByRole('region', { name: '目录' });
     expect(
@@ -91,7 +100,30 @@ describe('UnitProgress', () => {
 
     expect(links[4].querySelector('[aria-hidden="true"]')).toBeNull();
     expect(links[5].textContent).toContain('0/0');
+
+    await userEvent.click(links[0]);
+    expect(activated).toEqual([{ unit: SAMPLE_UNITS[0], item: SAMPLE_UNITS[0].items[0] }]);
     await expectNoAxeViolations();
+  });
+
+  it('does not emit linkActivated on modified or non-primary clicks', async () => {
+    const activated = await renderLinkedProgress();
+
+    const firstLink = screen.getAllByRole('link')[0];
+    const modifiedEvents: MouseEventInit[] = [
+      { button: 0, ctrlKey: true, cancelable: true, bubbles: true },
+      { button: 0, metaKey: true, cancelable: true, bubbles: true },
+      { button: 0, shiftKey: true, cancelable: true, bubbles: true },
+      { button: 0, altKey: true, cancelable: true, bubbles: true },
+      { button: 1, cancelable: true, bubbles: true },
+    ];
+    for (const init of modifiedEvents) {
+      const event = new MouseEvent('click', init);
+      event.preventDefault();
+      firstLink.dispatchEvent(event);
+    }
+
+    expect(activated).toEqual([]);
   });
 
   it('omits counts and fills when showProgress is false', async () => {

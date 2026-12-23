@@ -1,6 +1,7 @@
 import { withReducedMotion } from '../../../../testing/reduced-motion';
 import type { PartOutcome, PracticeProcess } from './practice';
 import { closeLessons, openPractice, type OpenLesson } from './testing/open-lesson';
+import { TestBench } from './testing/test-components';
 import { testBook } from './testing/test-lessons';
 
 // The test practice's pages, one for each part: 1 with one answer (A),
@@ -282,5 +283,115 @@ describe('a practice', () => {
     expect(practice.bench.count('test-title')).toBe(1);
     scoreAll(practice);
     expect(practice.bench.count('test-title')).toBe(2);
+  });
+
+  it('orders scenes starting from the opening part in tiered preparation context', async () => {
+    const bench = new TestBench();
+    let seenContext: LessonPrepareContext | undefined;
+    bench.registry.register('test-answer', {
+      ...bench.registry.get('test-answer'),
+      prepareInitial: (_input, progress, context) => {
+        seenContext = context;
+        progress(1, '');
+        return Promise.resolve();
+      },
+    });
+
+    const practice = openPractice(
+      { part: '2', submitted: true, results: { '1': 'right', '2': 'wrong', '3': 'none' } },
+      bench,
+    );
+    await practice.process.prepareInitial();
+
+    expect(seenContext?.mode).toBe('practice');
+    expect(seenContext?.startScene).toBe(1);
+    expect(seenContext?.scenes.map((scene) => scene.index)).toEqual([1, 2, 0]);
+  });
+
+  it('shows 正在加载这一页… on slow page jump, retries on failure, and aborts cleanly on switch', async () => {
+    const bench = new TestBench();
+    let page2Tries = 0;
+    let releasePage2: (() => void) | undefined;
+    let page3Signal: AbortSignal | undefined;
+    bench.registry.register('test-answer', {
+      ...bench.registry.get('test-answer'),
+      prepareScene: (_input, scene, _progress, context) => {
+        if (scene.index === 1) {
+          page2Tries += 1;
+          if (page2Tries === 1) return Promise.reject(new Error('offline'));
+          return new Promise<void>((resolve) => {
+            releasePage2 = resolve;
+          });
+        }
+        if (scene.index === 2) {
+          page3Signal = context.signal;
+          return new Promise<void>(() => undefined);
+        }
+        return Promise.resolve();
+      },
+    });
+
+    const practice = openPractice({}, bench);
+    practice.press('test-parts', 'parts.pick', { index: 1 });
+
+    await vi.waitFor(() => {
+      const btn = document.querySelector<HTMLButtonElement>('.pl-scene-failed');
+      expect(btn?.textContent).toContain('没加载出来，点此重试');
+      btn?.click();
+    });
+    await vi.waitFor(() => {
+      expect(document.querySelector('.pl-scene-pill')?.textContent).toContain('正在加载这一页…');
+    });
+
+    releasePage2?.();
+    await vi.waitFor(() => {
+      expect(document.querySelector('.pl-scene-pill')).toBeNull();
+    });
+
+    // Jumping to page 3 and switching back aborts page 3's wait cleanly.
+    practice.press('test-parts', 'parts.pick', { index: 2 });
+    await vi.waitFor(() => {
+      expect(document.querySelector('.pl-scene-pill')?.textContent).toContain('正在加载这一页…');
+    });
+    expect(page3Signal?.aborted).toBe(false);
+
+    practice.press('test-parts', 'parts.pick', { index: 0 });
+    expect(page3Signal?.aborted).toBe(true);
+    await vi.waitFor(() => {
+      expect(document.querySelector('.pl-scene-pill')).toBeNull();
+    });
+  });
+
+  it('skips prepareScene on initial start and calls prepareScene when moving to subsequent pages', async () => {
+    const bench = new TestBench();
+    const preparedScenes: number[] = [];
+    bench.registry.register('test-answer', {
+      ...bench.registry.get('test-answer'),
+      prepareScene: (_input, scene) => {
+        preparedScenes.push(scene.index);
+        return Promise.resolve();
+      },
+    });
+
+    const practice = openPractice({}, bench);
+    await vi.waitFor(() => {
+      expect(submitOf(practice)).toEqual({ mode: 'submit', ready: false, enabled: true });
+    });
+    expect(preparedScenes).toEqual([]);
+
+    practice.press('test-forward', 'forward.press');
+    await vi.waitFor(() => {
+      expect(preparedScenes).toEqual([1]);
+    });
+
+    practice.press('test-parts', 'parts.pick', { index: 2 });
+    await vi.waitFor(() => {
+      expect(preparedScenes).toEqual([1, 2]);
+    });
+
+    practice.press('test-back', 'back.press');
+    await vi.waitFor(() => {
+      expect(preparedScenes).toEqual([1, 2, 1]);
+    });
   });
 });

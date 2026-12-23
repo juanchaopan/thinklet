@@ -296,6 +296,7 @@ export class LectureProcess extends LessonProcess {
 
   /** Runs a scene's steps, waits for 下一幕 unless it goes on by itself, runs its leave steps and goes on. */
   private async play(scene: ExpandedScene, how: Move, run: Run): Promise<void> {
+    if (how !== 'skip' && how !== 'start') await this.ensureScene(scene.index, run);
     const opening = how === 'start' && !run.hurry && !stillMotion();
     await run.guard(sleep(opening ? MOVE_MS : 0));
     await this.runSteps(scene.start, scene, run);

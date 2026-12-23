@@ -26,6 +26,7 @@ import { FreshReads } from '../../core/fresh-reads';
 import { PublicLayout } from '../../core/layout/public-layout';
 import { pageTitle } from '../../core/page-title';
 import { PartCardHost } from '../../shared/lesson/part-card-host';
+import { preparePlaybackFromGesture } from '../../shared/lesson/player/playback-boot';
 import { BOOK_HERO_PILL, BookObject, CoverGlow } from '../../shared/ui/book-hero';
 import { Button } from '../../shared/ui/button';
 import { Dialog } from '../../shared/ui/dialog';
@@ -127,6 +128,7 @@ interface ActivePracticeCard {
                   [showProgress]="true"
                   [itemLink]="itemLink"
                   (itemPicked)="openPartCard($event)"
+                  (linkActivated)="preparePlayback()"
                 />
               }
             </div>
@@ -238,6 +240,11 @@ export class ChildBook {
     });
   }
 
+  /** Unlocks audio and requests fullscreen synchronously inside the entry click gesture. */
+  protected preparePlayback(): void {
+    preparePlaybackFromGesture();
+  }
+
   /** Opens the `part-card` overlay for a submitted practice. */
   protected openPartCard({ unit, item }: PickedUnitItem): void {
     if (item.kind !== 'practice') {
@@ -258,6 +265,7 @@ export class ChildBook {
     if (!practice) {
       return;
     }
+    this.preparePlayback();
     void this.router.navigate(['/child/books', this.bookId(), 'items', practice.itemName], {
       queryParams: { part: tag },
     });

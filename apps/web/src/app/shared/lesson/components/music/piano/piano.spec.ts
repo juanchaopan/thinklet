@@ -61,15 +61,78 @@ function timing(notes: ScheduledNote[], index: number) {
   return { start: note.start, stop, rate: note.node.playbackRate.value };
 }
 
+function serveDeferredSamples(): {
+  readonly downloads: () => number;
+  readonly signal: () => AbortSignal | undefined;
+  readonly respond: (response: Response) => void;
+  readonly ready: () => boolean;
+} {
+  let downloads = 0;
+  let requestSignal: AbortSignal | undefined;
+  let resolveResponse: ((response: Response) => void) | undefined;
+  worker.use(
+    http.get('*/piano.json', ({ request }) => {
+      downloads += 1;
+      requestSignal = request.signal;
+      return new Promise<Response>((resolve) => {
+        resolveResponse = resolve;
+      });
+    }),
+  );
+  return {
+    downloads: () => downloads,
+    signal: () => requestSignal,
+    respond: (response) => resolveResponse?.(response),
+    ready: () => resolveResponse !== undefined,
+  };
+}
+
+function pianoContext(
+  scenes: readonly LessonScenePlan[],
+  signal = new AbortController().signal,
+  mode: 'lecture' | 'practice' = 'lecture',
+): LessonPrepareContext {
+  return { mode, role: 'child', startScene: 0, scenes, signal };
+}
+
+/** Starts a background download + sounding scene wait, aborts the background caller, and verifies the shared fetch stays alive. */
+async function startSharedAndAbortBackground(scene: LessonScenePlan): Promise<{
+  readonly deferred: ReturnType<typeof serveDeferredSamples>;
+  readonly sceneWait: Promise<void> | undefined;
+}> {
+  const deferred = serveDeferredSamples();
+  const def = lessonComponents.get('piano');
+  const bgController = new AbortController();
+  const bg = def?.prepareBackground?.(
+    undefined,
+    () => undefined,
+    pianoContext([scene], bgController.signal),
+  );
+  const sceneWait = def?.prepareScene?.(undefined, scene, () => undefined, pianoContext([scene]));
+
+  await vi.waitFor(() => expect(deferred.ready()).toBe(true));
+  expect(deferred.downloads()).toBe(1);
+
+  bgController.abort();
+  await expect(bg).resolves.toBeUndefined();
+  expect(deferred.signal()?.aborted).toBe(false);
+  return { deferred, sceneWait };
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 // The piano is one per page, so these tests run in order: before its
-// samples are loaded, a failed download, the download, then the notes.
+// samples are loaded, tiered hooks, a failed download, the download, then the notes.
 describe('piano', () => {
-  it('registers as a component that draws nothing and preloads its samples', () => {
-    expect(Object.keys(lessonComponents.get('piano') ?? {})).toEqual(['preload']);
+  it('registers as a component that draws nothing with preload and tiered preparation hooks', () => {
+    expect(Object.keys(lessonComponents.get('piano') ?? {})).toEqual([
+      'preload',
+      'prepareInitial',
+      'prepareBackground',
+      'prepareScene',
+    ]);
   });
 
   it('makes no sound before its samples are loaded', () => {
@@ -79,6 +142,89 @@ describe('piano', () => {
 
     expect(notes).toEqual([]);
     expect(Piano.status().phase).toBe('idle');
+  });
+
+  it('prepareInitial resolves immediately without fetching piano.json', async () => {
+    const served = serveSamples();
+    const def = lessonComponents.get('piano');
+
+    await def?.prepareInitial?.(undefined, () => undefined, {
+      mode: 'lecture',
+      role: 'child',
+      startScene: 0,
+      scenes: [{ index: 0, calls: [{ call: 'play.run', value: undefined, ref: null }] }],
+      signal: new AbortController().signal,
+    });
+
+    expect(served.downloads).toBe(0);
+    expect(Piano.status().phase).toBe('idle');
+  });
+
+  it('prepareScene skips waiting in practice mode and in silent lecture scenes', async () => {
+    const served = serveSamples();
+    const def = lessonComponents.get('piano');
+    const soundingScene: LessonScenePlan = {
+      index: 0,
+      calls: [{ call: 'play.run', value: undefined, ref: null }],
+    };
+    const silentScene: LessonScenePlan = {
+      index: 0,
+      calls: [
+        { call: 'narrate.say', value: 'read', ref: 'read' },
+        { call: 'point.highlight', value: 1, ref: null },
+        { call: 'play.stop', value: undefined, ref: null },
+      ],
+    };
+
+    await def?.prepareScene?.(undefined, soundingScene, () => undefined, {
+      mode: 'practice',
+      role: 'child',
+      startScene: 0,
+      scenes: [soundingScene],
+      signal: new AbortController().signal,
+    });
+    await def?.prepareScene?.(undefined, silentScene, () => undefined, {
+      mode: 'lecture',
+      role: 'child',
+      startScene: 0,
+      scenes: [silentScene],
+      signal: new AbortController().signal,
+    });
+
+    expect(served.downloads).toBe(0);
+    expect(Piano.status().phase).toBe('idle');
+  });
+
+  it('prepareBackground aborts fetch when the sole caller aborts and resets cleanly', async () => {
+    let capturedSignal: AbortSignal | undefined;
+    let downloads = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) => {
+      downloads += 1;
+      capturedSignal = init?.signal ?? undefined;
+      return new Promise<Response>((_resolve, reject) => {
+        capturedSignal?.addEventListener('abort', () => {
+          reject(new DOMException('Aborted', 'AbortError'));
+        });
+      });
+    });
+    const def = lessonComponents.get('piano');
+    const controller = new AbortController();
+
+    const bg = def?.prepareBackground?.(undefined, () => undefined, {
+      mode: 'lecture',
+      role: 'child',
+      startScene: 0,
+      scenes: [],
+      signal: controller.signal,
+    });
+    await vi.waitFor(() => expect(downloads).toBe(1));
+    controller.abort();
+    await expect(bg).resolves.toBeUndefined();
+
+    await vi.waitFor(() => {
+      expect(capturedSignal?.aborted).toBe(true);
+      expect(Piano.status().phase).toBe('idle');
+    });
   });
 
   it('fails a download that fails, handles concurrent callers cleanly, and downloads afresh the next time', async () => {
@@ -101,14 +247,129 @@ describe('piano', () => {
     expect([...phases]).toEqual(['idle', 'loading', 'failed']);
   });
 
-  it('downloads and decodes every sample once, telling its progress', async () => {
-    const served = serveSamples();
-    const told: Array<[number | null, string]> = [];
+  it('prepareScene shares an in-flight download, keeps it alive when another caller aborts, and propagates failure for retry', async () => {
+    const { deferred, sceneWait } = await startSharedAndAbortBackground({
+      index: 1,
+      calls: [{ call: 'count.run', value: { from: 1, to: 3 }, ref: null }],
+    });
 
-    await lessonComponents.preload(['piano'], (fraction, text) => told.push([fraction, text]));
+    deferred.respond(new HttpResponse(null, { status: 500 }));
+    await expect(sceneWait).rejects.toThrow('HTTP 500');
+    expect(Piano.status().phase).toBe('failed');
+  });
+
+  it('evicts an aborted mid-decode download immediately so a new caller does not get AbortError and late decodes cannot commit', async () => {
+    const origDecode = Reflect.get<AudioContext, 'decodeAudioData'>(
+      AudioContext.prototype,
+      'decodeAudioData',
+    );
+    const caller1Decodes: Array<(buffer: AudioBuffer) => void> = [];
+    let requests = 0;
+    worker.use(
+      http.get('*/piano.json', () => {
+        requests += 1;
+        return requests === 1
+          ? HttpResponse.json(SAMPLES)
+          : new HttpResponse(null, { status: 503 });
+      }),
+    );
+    vi.spyOn(AudioContext.prototype, 'decodeAudioData').mockImplementation(function (
+      this: AudioContext,
+      data: ArrayBuffer,
+    ) {
+      if (caller1Decodes.length < 3) {
+        return new Promise<AudioBuffer>((resolve) => {
+          caller1Decodes.push(resolve);
+        });
+      }
+      return origDecode.call(this, data);
+    });
+
+    const def = lessonComponents.get('piano');
+    const scene: LessonScenePlan = {
+      index: 1,
+      calls: [{ call: 'play.run', value: undefined, ref: null }],
+    };
+    const controller1 = new AbortController();
+    const caller1 = def?.prepareScene?.(
+      undefined,
+      scene,
+      () => undefined,
+      pianoContext([scene], controller1.signal),
+    );
+    await vi.waitFor(() => expect(caller1Decodes).toHaveLength(3));
+
+    // Caller 1 aborts mid-decode; caller 2 starts immediately and hits a fresh fetch (503, not AbortError).
+    controller1.abort();
+    const caller2 = def?.prepareScene?.(undefined, scene, () => undefined, pianoContext([scene]));
+
+    await expect(caller1).rejects.toThrow();
+    await expect(caller2).rejects.toThrow('HTTP 503');
+    expect(requests).toBe(2);
+
+    // Resolving caller 1's stale decode promises late must not mark Piano ready or populate buffers.
+    const audio = Sound.context();
+    if (audio !== null) {
+      const fakeBuffer = audio.createBuffer(1, 8, audio.sampleRate);
+      for (const resolve of caller1Decodes) resolve(fakeBuffer);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(Piano.status().phase).toBe('failed');
+  });
+
+  it('downloads and decodes every sample once, telling its progress and keeping shared downloads alive across a caller abort or prior mid-decode abort', async () => {
+    const origDecode = Reflect.get<AudioContext, 'decodeAudioData'>(
+      AudioContext.prototype,
+      'decodeAudioData',
+    );
+    const staleDecodes: Array<(error: Error) => void> = [];
+    serveSamples(200);
+    vi.spyOn(AudioContext.prototype, 'decodeAudioData').mockImplementation(function (
+      this: AudioContext,
+      data: ArrayBuffer,
+    ) {
+      if (staleDecodes.length < 3) {
+        return new Promise<AudioBuffer>((_resolve, reject) => {
+          staleDecodes.push(reject);
+        });
+      }
+      return origDecode.call(this, data);
+    });
+    const def = lessonComponents.get('piano');
+    const staleScene: LessonScenePlan = {
+      index: 1,
+      calls: [{ call: 'play.run', value: undefined, ref: null }],
+    };
+    const staleController = new AbortController();
+    const staleCaller = def?.prepareScene?.(
+      undefined,
+      staleScene,
+      () => undefined,
+      pianoContext([staleScene], staleController.signal),
+    );
+    await vi.waitFor(() => expect(staleDecodes).toHaveLength(3));
+    staleController.abort();
+    await expect(staleCaller).rejects.toThrow();
+
+    // Immediately after staleCaller aborted mid-decode, caller 2 starts and succeeds without AbortError.
+    const told: Array<[number | null, string]> = [];
+    const { deferred, sceneWait } = await startSharedAndAbortBackground({
+      index: 2,
+      calls: [{ call: 'chord.play', value: ['I', 'V'], ref: null }],
+    });
+    const preloaded = lessonComponents.preload(['piano'], (fraction, text) =>
+      told.push([fraction, text]),
+    );
+
+    deferred.respond(HttpResponse.json(SAMPLES));
+    await Promise.all([preloaded, sceneWait]);
     await Piano.preload((fraction, text) => told.push([fraction, text]));
 
-    expect(served.downloads).toBe(1);
+    // Settling the stale mid-decode rejections late must NOT wipe the ready buffers or state.
+    for (const reject of staleDecodes) reject(new Error('late stale decode failure'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(deferred.downloads()).toBe(1);
     expect(Piano.status()).toMatchObject({ phase: 'ready', detail: '3 个采样' });
     expect(told.at(-2)).toEqual([1, '准备钢琴声音 3 / 3']);
     expect(told.at(-1)).toEqual([1, '']);
