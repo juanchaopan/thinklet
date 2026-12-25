@@ -197,13 +197,14 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 
 ## lesson_units：书的单元
 
-| 字段      | 类型                                   | 说明                     |
-| --------- | -------------------------------------- | ------------------------ |
-| `book_id` | text，必填，引用 `books`，跟着书本删除 |                          |
-| `number`  | integer，必填                          | 单元号，从 1 起          |
-| `title`   | text，必填                             | 单元名称，比如“判断拍号” |
+| 字段      | 类型                                   | 说明                                                            |
+| --------- | -------------------------------------- | --------------------------------------------------------------- |
+| `book_id` | text，必填，引用 `books`，跟着书本删除 |                                                                 |
+| `number`  | integer，必填                          | 单元号，从 1 起                                                 |
+| `title`   | text，必填                             | 单元名称，比如“判断拍号”                                        |
+| `free`    | boolean，必填，默认 `true`             | `true` 表示所有家庭免费开放，`false` 表示家庭需永久解锁后才可用 |
 
-- 主键是 `(book_id, number)`。
+- 主键是 `(book_id, number)`。`free` 由 `task rebuild` 从 `book.yaml` 同步，省略时默认为 `true`。
 
 ## lesson_items：题目表
 
@@ -265,6 +266,63 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 - `(child_id, book_id)` 引用 `book_assignments`，跟着分派删除；在 `(child_id, book_id)` 上建索引。
 - 家长预览不写这张表。
 
+## family_book_unlocks：家庭书本永久解锁授权
+
+| 字段            | 类型                                         | 说明                                                                                                                                         |
+| --------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `family_id`     | uuid，必填，引用 `families`，跟着家庭删除    | 获得解锁授权的家庭                                                                                                                           |
+| `book_id`       | text，必填，引用 `books`，有记录时书不能删除 | 解锁的书本                                                                                                                                   |
+| `status`        | text，必填                                   | `active`（生效）或 `revoked`（已撤销），二态模型                                                                                             |
+| `unlocked_at`   | timestamptz，必填                            | 最近一次解锁生效的时间                                                                                                                       |
+| `expires_at`    | timestamptz，可空                            | 预留的失效时间：`null` 表示永久解锁（当前 `#31` 全部为 `null`）；未来支持限时钥匙时，判权同时检查 `expires_at is null or expires_at > now()` |
+| `revoked_at`    | timestamptz，可空                            | 撤销时间；`active` 时为空                                                                                                                    |
+| `revoke_reason` | text，可空                                   | 撤销原因代码：`refund`、`slot_rental`、`account_sharing`、`reissue`、`other`；`active` 时为空                                                |
+| `created_at`    | timestamptz，必填                            |                                                                                                                                              |
+| `updated_at`    | timestamptz，必填                            |                                                                                                                                              |
+
+- 主键是 `(family_id, book_id)`；不引用 `family_books`，因此家庭移除书后再重新获取时，已解锁状态仍然保留。
+- 数据库约束检查 `(status = 'active') = (revoked_at is null)`。
+- 预留续期规则：永久解锁（`expires_at is null`）状态下不可再消耗新钥匙；限时解锁且未过期（`expires_at > now()`）时，领取限时钥匙在原 `expires_at` 基础上顺延 `duration_days` 天，领取永久钥匙直接将 `expires_at` 置为 `null` 升级为永久解锁；已过期或已撤销时从当前数据库时间重新起算。
+
+## unlock_keys：一次性解锁钥匙
+
+| 字段                     | 类型                                         | 说明                                                                                                                                        |
+| ------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | uuid，主键                                   | 钥匙编号                                                                                                                                    |
+| `book_id`                | text，必填，引用 `books`，有记录时书不能删除 | 严格绑定的书本                                                                                                                              |
+| `batch_id`               | text，必填                                   | 批次号（1–60 字符），用于按批次批量作废与对账                                                                                               |
+| `code_hash`              | text，可空，唯一                             | 归一化 16 位兑换码的 SHA-256 十六进制；直达链接/导出钥匙必填，站内消息直投钥匙可为空                                                        |
+| `code_hint`              | text，可空                                   | 兑换码末尾 4 位，仅用于客服对账识别，数据库永不存明文兑换码                                                                                 |
+| `status`                 | text，必填                                   | `available`（待领取）、`claimed`（已领取）或 `voided`（已作废）                                                                             |
+| `duration_days`          | integer，可空                                | 预留的有效时长（天）：`null` 表示永久解锁（当前 `#31` 全部为 `null`）；有值时数据库约束 `> 0`，未来领取时在未过期的 `expires_at` 上顺延叠加 |
+| `delivered_to_parent_id` | uuid，可空，引用 `parents`，删除家长时置空   | 通过「消息」直接投递给某家长时填写；仅该家长可按消息领取                                                                                    |
+| `claimed_family_id`      | uuid，可空，引用 `families`，删除家庭时置空  | 领取的目标家庭；删除家庭时置空，但 `status` 永久保持 `claimed`，钥匙绝不复活                                                                |
+| `claimed_by_parent_id`   | uuid，可空，引用 `parents`，删除家长时置空   | 执行领取的家长                                                                                                                              |
+| `claimed_at`             | timestamptz，可空                            | 领取时间                                                                                                                                    |
+| `voided_at`              | timestamptz，可空                            | 作废时间                                                                                                                                    |
+| `note`                   | text，可空                                   | 运维备注，最多 200 字符，不向家长展示                                                                                                       |
+| `created_at`             | timestamptz，必填                            |                                                                                                                                             |
+
+- 索引：`(book_id, status)`、`(batch_id)`、`(claimed_family_id, book_id)`。
+- 兑换码在日志中一律遮挡，只在生成时随运维接口响应一次性返回并写入本机已忽略的导出文件。
+
+## inbox_messages：家长消息
+
+| 字段            | 类型                                                 | 说明                                                                                              |
+| --------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `id`            | uuid，主键                                           | 消息编号                                                                                          |
+| `parent_id`     | uuid，必填，引用 `parents`，跟着家长删除             | 接收家长                                                                                          |
+| `kind`          | text，必填                                           | `notice`（系统通知/解锁回执）、`warning`（使用警告/授权撤销）、`unlock_key`（待领取解锁钥匙卡片） |
+| `title`         | text，必填                                           | 标题，1–60 字                                                                                     |
+| `body`          | text，必填                                           | 正文，1–500 字                                                                                    |
+| `unlock_key_id` | uuid，可空，唯一，引用 `unlock_keys`，有消息时不能删 | 仅 `kind = 'unlock_key'` 时必填，直接关联投递给该家长的钥匙                                       |
+| `book_id`       | text，可空，引用 `books`                             | 关联书本（用于展示书名或跳转）                                                                    |
+| `read_at`       | timestamptz，可空                                    | 已读时间；为空表示未读                                                                            |
+| `created_at`    | timestamptz，必填                                    | 发送时间，列表按 `(created_at DESC, id)` 游标分批                                                 |
+
+- 索引：`(parent_id, created_at DESC, id)`，以及未读计数部分索引 `(parent_id) WHERE read_at IS NULL`。
+- 数据库约束检查 `(kind = 'unlock_key') = (unlock_key_id is not null)`。
+
 ## audit_events：审计记录
 
 | 字段            | 类型                   | 说明                                                                                           |
@@ -317,6 +375,13 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 | `practice.submitted`       | 孩子            | 题目         | `part`：小题标号；`result`：`right`、`wrong`、`none`            |
 | `lecture.finished`         | 孩子            | 题目         | —（只在第一次看完时写）                                         |
 | `lesson.records_deleted`   | `system`        | 题目         | `parts`：删掉的小题标号，整道题时不带；`children`：涉及的孩子数 |
+| `unlock_key.batch_created` | `system`        | 书本         | `batchId`、`count`                                              |
+| `unlock_key.delivered`     | `system`        | 钥匙         | `bookId`、`parentId`、`messageId`、`batchId`                    |
+| `unlock_key.voided`        | `system`        | 钥匙或书本   | `batchId`（按批时）、`count`、`reason`                          |
+| `book.unlocked`            | 家长            | 书本         | `keyId`、`via`（`code` 或 `inbox`）、`autoAcquired`             |
+| `book.unlock_revoked`      | `system`        | 书本         | `reason`、`keyId`（按钥匙撤销时）                               |
+| `book.unlock_reissued`     | `system`        | 钥匙         | `oldFamilyId`、`bookId`、`newKeyId`、`recipientParentId`        |
+| `inbox.message_sent`       | `system`        | 消息         | `parentId`、`kind`、`bookId`                                    |
 
 - 登录、退出、点头像续期、记住或去掉一台设备、学习时间的计时这些随登录和使用发生的变化，以及只读的操作，都不记。
 - `book.readers_changed` 的细节加上 `recordsDeleted`：撤回时一起删掉了学习记录的孩子编号。
@@ -354,6 +419,9 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 | `rate:child-login:<来源>:<孩子>` | 这个窗口里的失败次数，加上正在进行的检查   | 15 分钟（从第一次尝试算起） | 同一个来源对同一个孩子的登录失败                                                                    |
 | `rate:child-login:<来源>`        | 这个窗口里的失败次数，加上正在进行的检查   | 15 分钟                     | 同一个来源的孩子登录失败合计                                                                        |
 | `rate:family-code:<来源>`        | 这个窗口里查不到的次数，加上正在进行的检查 | 1 小时                      | 同一个来源查家庭码查不到的次数                                                                      |
+| `rate:unlock-key:<来源>`         | 这个窗口里输错解锁码的次数，含进行中       | 1 小时                      | 同一个来源查询或兑换解锁码失败次数（上限 20 次）                                                    |
+| `rate:unlock-key-parent:<家长>`  | 这个窗口里输错解锁码的次数，含进行中       | 15 分钟                     | 同一个家长查询或兑换解锁码失败次数（上限 10 次）                                                    |
+| `rate:ops-auth:<来源>`           | 这个窗口里运维密钥认证失败的次数           | 15 分钟                     | 同一个来源调用 `/api/ops/*` 认证失败次数（上限 10 次）                                              |
 
 - `<来源>` 是来源 IP 的 HMAC-SHA256，写成十六进制，不存 IP 原文。`<孩子>` 是孩子编号；家庭码和账号对不上任何孩子时，用输入的家庭码和账号的 HMAC-SHA256 代替。
 - 删除孩子和删除家庭时，删掉这些孩子的 `child-login-link`、它指向的 `login-link` 和 `login-link-status`。Redis 连不上时，删除孩子和删除家庭照常完成，记下错误日志；留下的键用不了（每次使用都先查数据库里的孩子），10 分钟内自己过期。
@@ -382,4 +450,4 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 - 一个迁移脚本写入学科“音乐”（`music`）和书本“英皇乐理五级精讲”（`abrsm-theory-grade-5`）：四年级到初二，教学年级六年级，上架。它的封面（画的，不是纯色，WebP）和内容一起由内容发布上传；发布以前，这本书按没有封面的书显示。
 - 测试和设计图里的学习记录是示例孩子小米、豆豆在这本书上的进度，只在测试和原型里，不写进迁移。
 
-Last changed: #20 (2026-12-14)
+Last changed: #31 (2026-12-25)
