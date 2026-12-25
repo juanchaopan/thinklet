@@ -342,6 +342,12 @@ tasks:
     cmds:
       - node tools/bin/delete-records.ts {{if .TARGET}}{{.TARGET}}{{else}}{{.CLI_ARGS}}{{end}}
 
+  ops:
+    desc: Run a platform ops command against a target environment using credentials from .env.ops.<target>; e.g. `task ops -- staging audit-report` (pass `-- --help` for subcommands)
+    deps: [build-packages]
+    cmds:
+      - node tools/bin/ops.ts {{.CLI_ARGS}}
+
   narrate:
     desc: Record missing or changed narration lines in content/ (or `<book>` / `<book> <item>` after `--`) with uvx edge-tts==7.3.1 (Xiaoxiao, default rate and pitch) and write each narration folder's manifest.json
     deps: [build-packages]
