@@ -8,7 +8,7 @@ import {
   type FamilyDetail,
 } from '@thinklet/contracts';
 import request from 'supertest';
-import { startAppWithServices, type AppWithServices } from './app.js';
+import { startAppWithServices, type AppWithServices, type StartAppOptions } from './app.js';
 import type { AuthingStub } from './authing-stub.js';
 import { TEST_APP_ORIGIN, type StorageAccess } from './containers.js';
 import { query } from './database.js';
@@ -37,7 +37,7 @@ export interface RunningApp {
  * the enclosing block and stops it after them. Its fields can be read once
  * the block's first hook has run, so inside hooks and tests.
  */
-export function useAppWithServices(): RunningApp {
+export function useAppWithServices(options?: StartAppOptions): RunningApp {
   let started: AppWithServices | undefined;
   const current = (): AppWithServices => {
     if (started === undefined) {
@@ -46,7 +46,7 @@ export function useAppWithServices(): RunningApp {
     return started;
   };
   beforeAll(async () => {
-    started = await startAppWithServices();
+    started = await startAppWithServices(options);
   });
   afterAll(async () => {
     await started?.stop();

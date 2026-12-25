@@ -22,6 +22,7 @@ const settings: SecretSettings = {
   CHILD_DATA_KEY: Buffer.from('child-data-key-for-logger-tests!'),
   AUTHING_USER_POOL_SECRET: 'user-pool-secret',
   AUTHING_WEBHOOK_SECRET: 'webhook-secret-for-logger-tests',
+  OPS_API_KEY: 'ops-api-key-for-logger-tests',
 };
 
 /** The child data key of `settings` in base64, as the environment holds it, and in hex. */
@@ -95,7 +96,15 @@ describe('secretValues', () => {
       childDataKeyHex,
       'user-pool-secret',
       'webhook-secret-for-logger-tests',
+      'ops-api-key-for-logger-tests',
     ]);
+  });
+
+  it('omits OPS_API_KEY when it is unset', () => {
+    const withoutOpsKey: SecretSettings = { ...settings, OPS_API_KEY: undefined };
+
+    expect(secretValues(withoutOpsKey)).not.toContain('ops-api-key-for-logger-tests');
+    expect(secretValues(withoutOpsKey)).not.toContain(undefined);
   });
 
   it('keeps a password whose percent escape cannot be decoded as written', () => {
@@ -210,11 +219,14 @@ describe('loggerOptions', () => {
       request: { cookies: { thinklet_session: 'token-8' } },
       link: { token: 'token-9' },
       remembered: { deviceToken: 'token-10', child: { familyCode: 'token-11' } },
+      unlock: { unlockCode: 'token-12' },
+      error: { code: 'unit_locked' },
     });
 
-    for (const value of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => `token-${n}"`)) {
+    for (const value of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `token-${n}"`)) {
       expect(output()).not.toContain(value);
     }
+    expect(output()).toContain('unit_locked');
   });
 
   it('redacts fields named after secret variables', () => {
@@ -230,6 +242,7 @@ describe('loggerOptions', () => {
         CHILD_DATA_KEY: 'key-3',
         AUTHING_USER_POOL_SECRET: 'secret-2',
         AUTHING_WEBHOOK_SECRET: 'secret-3',
+        OPS_API_KEY: 'secret-4',
       },
       CHILD_DATA_KEY: 'key-4',
     });
@@ -244,6 +257,7 @@ describe('loggerOptions', () => {
       'key-4',
       'secret-2',
       'secret-3',
+      'secret-4',
     ]) {
       expect(output()).not.toContain(value);
     }
@@ -258,6 +272,7 @@ describe('loggerOptions', () => {
         redis: `${settings.REDIS_URL} with redis!word`,
         key: `${childDataKeyBase64} or ${childDataKeyHex}`,
         authing: 'user-pool-secret and webhook-secret-for-logger-tests',
+        ops: 'ops-api-key-for-logger-tests',
       },
       'using secret-access-key with access-key-id and oidc-client-secret',
     );

@@ -20,6 +20,7 @@ import { httpLoggerOptions, secretValues } from './logger-options.js';
             CHILD_DATA_KEY: config.get('CHILD_DATA_KEY', { infer: true }),
             AUTHING_USER_POOL_SECRET: config.get('AUTHING_USER_POOL_SECRET', { infer: true }),
             AUTHING_WEBHOOK_SECRET: config.get('AUTHING_WEBHOOK_SECRET', { infer: true }),
+            OPS_API_KEY: config.get('OPS_API_KEY', { infer: true }),
           }),
         ),
       }),

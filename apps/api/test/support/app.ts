@@ -110,6 +110,11 @@ export interface AppWithServices {
   stop: () => Promise<void>;
 }
 
+export interface StartAppOptions {
+  /** Enables `/api/ops/*` routes with this Bearer secret when set. */
+  opsApiKey?: string;
+}
+
 /**
  * Starts the throwaway database, storage, Redis and OIDC provider and the
  * Authing stand-in, migrates the database, uploads the sample covers into
@@ -117,7 +122,9 @@ export interface AppWithServices {
  * The application listens on the loopback, so the stand-in can call its
  * webhook as Authing would.
  */
-export async function startAppWithServices(): Promise<AppWithServices> {
+export async function startAppWithServices(
+  options: StartAppOptions = {},
+): Promise<AppWithServices> {
   const services = await startServices();
   let authing: AuthingStub | undefined;
   try {
@@ -126,7 +133,11 @@ export async function startAppWithServices(): Promise<AppWithServices> {
     await migrate(databaseUrl);
     await uploadSampleCovers(services.storage);
     await importCovers(databaseUrl, services.storage);
-    const app = await startApp(apiEnvironment(accessTo(services, authing.origin)));
+    const access = {
+      ...accessTo(services, authing.origin),
+      ...(options.opsApiKey === undefined ? {} : { opsApiKey: options.opsApiKey }),
+    };
+    const app = await startApp(apiEnvironment(access));
     await app.listen(0, '127.0.0.1');
     authing.reportTo(`${await app.getUrl()}${WEBHOOK_PATH}`);
     const started = authing;

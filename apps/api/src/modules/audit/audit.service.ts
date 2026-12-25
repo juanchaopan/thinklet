@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { PracticePartResult } from '@thinklet/contracts';
+import type { OpsNoticeTemplate, PracticePartResult } from '@thinklet/contracts';
 import type { Executor } from '../../infrastructure/database/database.module.js';
 import { AuditRepository, type AuditRow } from './audit.repository.js';
 
@@ -52,6 +52,7 @@ export const AUDIT_TARGET_KINDS = {
   'practice.submitted': 'item',
   'lecture.finished': 'item',
   'lesson.records_deleted': 'item',
+  'inbox.message_sent': 'inbox_message',
 } as const;
 
 export type AuditAction = keyof typeof AUDIT_TARGET_KINDS;
@@ -81,6 +82,13 @@ export interface AuditDetails {
   'practice.submitted': { part: string; result: PracticePartResult };
   /** Affected children count, and removed part tags when only parts of a practice were deleted. */
   'lesson.records_deleted': { children: number; parts?: string[] };
+  /** The recipient parent, message kind, template used, and optional book id. */
+  'inbox.message_sent': {
+    parentId: string;
+    kind: 'notice' | 'warning';
+    template: OpsNoticeTemplate;
+    bookId: string | null;
+  };
 }
 
 /**

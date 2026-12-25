@@ -9,6 +9,7 @@ import { ChildModule } from './modules/child/child.module.js';
 import { ClientIpModule } from './modules/client-ip/client-ip.module.js';
 import { FamilyModule } from './modules/family/family.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { InboxModule } from './modules/inbox/inbox.module.js';
 import { LessonModule } from './modules/lesson/lesson.module.js';
 
 @Module({
@@ -24,6 +25,7 @@ import { LessonModule } from './modules/lesson/lesson.module.js';
     HealthModule,
     ClientIpModule,
     AuthModule,
+    InboxModule,
     FamilyModule,
     ChildModule,
     BookModule,

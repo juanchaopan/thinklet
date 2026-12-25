@@ -114,12 +114,44 @@ describe('toAuditRow', () => {
     expect(AUDIT_TARGET_KINDS['lesson.records_deleted']).toBe('item');
   });
 
+  it('stores inbox.message_sent events by system targeting inbox_message', () => {
+    const messageId = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
+    expect(
+      toAuditRow({
+        actor: BY_SYSTEM,
+        action: 'inbox.message_sent',
+        targetId: messageId,
+        familyId: null,
+        details: {
+          parentId: PARENT_ID,
+          kind: 'warning',
+          template: 'slot_rental_warning',
+          bookId: 'abrsm-theory-grade-5',
+        },
+      }),
+    ).toEqual({
+      actorKind: 'system',
+      actorId: null,
+      action: 'inbox.message_sent',
+      targetKind: 'inbox_message',
+      targetId: messageId,
+      familyId: null,
+      details: {
+        parentId: PARENT_ID,
+        kind: 'warning',
+        template: 'slot_rental_warning',
+        bookId: 'abrsm-theory-grade-5',
+      },
+    });
+  });
+
   it('gives every action a target kind of the design', () => {
     const kinds = new Set(Object.values(AUDIT_TARGET_KINDS));
     expect([...kinds].sort()).toEqual([
       'book',
       'child',
       'family',
+      'inbox_message',
       'item',
       'join_request',
       'member',

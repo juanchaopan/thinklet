@@ -344,6 +344,18 @@ export const books = pgTable(
   ],
 );
 
+/** The family and book foreign-key pair shared by family-scoped book tables. */
+function familyBookColumns() {
+  return {
+    familyId: uuid('family_id')
+      .notNull()
+      .references(() => families.id, { onDelete: 'cascade' }),
+    bookId: text('book_id')
+      .notNull()
+      .references(() => books.id, { onDelete: 'restrict' }),
+  };
+}
+
 /**
  * The books a family has taken from the library. A family has a book once.
  * The rows go with their family; a book a family has cannot be deleted.
@@ -351,12 +363,7 @@ export const books = pgTable(
 export const familyBooks = pgTable(
   'family_books',
   {
-    familyId: uuid('family_id')
-      .notNull()
-      .references(() => families.id, { onDelete: 'cascade' }),
-    bookId: text('book_id')
-      .notNull()
-      .references(() => books.id, { onDelete: 'restrict' }),
+    ...familyBookColumns(),
     acquiredAt: timestamptz('acquired_at').notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.familyId, table.bookId] })],
@@ -563,12 +570,7 @@ export type FamilyBookUnlockStatus = 'active' | 'revoked';
 export const familyBookUnlocks = pgTable(
   'family_book_unlocks',
   {
-    familyId: uuid('family_id')
-      .notNull()
-      .references(() => families.id, { onDelete: 'cascade' }),
-    bookId: text('book_id')
-      .notNull()
-      .references(() => books.id, { onDelete: 'restrict' }),
+    ...familyBookColumns(),
     status: text('status').$type<FamilyBookUnlockStatus>().notNull(),
     unlockedAt: timestamptz('unlocked_at').notNull().defaultNow(),
     expiresAt: timestamptz('expires_at'),
