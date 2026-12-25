@@ -27,6 +27,7 @@ export interface LessonUnitRow {
   readonly bookId: string;
   readonly number: number;
   readonly title: string;
+  readonly free: boolean;
 }
 
 /** One row to write into `lesson_items`. */

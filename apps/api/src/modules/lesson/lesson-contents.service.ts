@@ -5,6 +5,7 @@ import type {
   PracticePartResult,
 } from '@thinklet/contracts';
 import { BookAccessService } from '../book/book-access.service.js';
+import { BookUnlockAccessService } from '../unlock/book-unlock-access.service.js';
 import { sortPaths } from './content-reader.js';
 import { lessonBookNotFound, lessonChildNotFound } from './lesson-errors.js';
 import {
@@ -70,6 +71,7 @@ function toContentItem(item: LessonItemRecord, progress: ProgressIndex): BookCon
 export function buildBookContents(
   units: readonly LessonUnitRecord[],
   items: readonly LessonItemRecord[],
+  unlocked: boolean,
   progress?: ChildBookProgress,
 ): BookContentsResponse {
   const indexed = indexProgress(progress);
@@ -86,12 +88,12 @@ export function buildBookContents(
   }
 
   return {
-    unlocked: true,
+    unlocked,
     units: units.map((unit) => ({
       number: unit.number,
       title: unit.title,
-      free: true,
-      locked: false,
+      free: unit.free,
+      locked: !unit.free && !unlocked,
       items: itemsByUnit.get(unit.number) ?? [],
     })),
     components: sortPaths([...componentSet]),
@@ -108,6 +110,7 @@ export class LessonContentsService {
   constructor(
     private readonly repository: LessonRepository,
     private readonly bookAccess: BookAccessService,
+    private readonly unlockAccess: BookUnlockAccessService,
   ) {}
 
   /**
@@ -132,7 +135,7 @@ export class LessonContentsService {
         throw lessonChildNotFound();
       }
     }
-    return this.loadContents(bookId, childId);
+    return this.loadContents(familyId, bookId, childId);
   }
 
   /** Book contents with the signed-in child's own progress; 404 `book_not_found` if not assigned. */
@@ -141,16 +144,18 @@ export class LessonContentsService {
     if (assignment === undefined) {
       throw lessonBookNotFound();
     }
-    return this.loadContents(bookId, childId);
+    return this.loadContents(assignment.familyId, bookId, childId);
   }
 
   private async loadContents(
+    familyId: string,
     bookId: string,
     childId: string | undefined,
   ): Promise<BookContentsResponse> {
-    const [units, items, watchedItems, practiceResults] = await Promise.all([
+    const [units, items, unlocked, watchedItems, practiceResults] = await Promise.all([
       this.repository.listUnits(bookId),
       this.repository.listItems(bookId),
+      this.unlockAccess.isBookUnlocked(familyId, bookId),
       childId === undefined
         ? Promise.resolve(undefined)
         : this.repository.listWatchedItems(childId, bookId),
@@ -162,6 +167,6 @@ export class LessonContentsService {
       watchedItems === undefined || practiceResults === undefined
         ? undefined
         : { watchedItems, practiceResults };
-    return buildBookContents(units, items, progress);
+    return buildBookContents(units, items, unlocked, progress);
   }
 }

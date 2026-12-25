@@ -6,8 +6,10 @@ import { AuthModule } from '../auth/auth.module.js';
 import { BookModule } from '../book/book.module.js';
 import { ChildModule } from '../child/child.module.js';
 import { FamilyModule } from '../family/family.module.js';
+import { UnlockModule } from '../unlock/unlock.module.js';
 import { ChildLessonsController } from './child-lessons.controller.js';
 import { FamilyLessonsController } from './family-lessons.controller.js';
+import { LessonAccessService } from './lesson-access.service.js';
 import { LessonContentLoader } from './lesson-content-loader.js';
 import { LessonContentsService } from './lesson-contents.service.js';
 import { LessonFamilyGuard } from './lesson-family.guard.js';
@@ -34,10 +36,12 @@ import { LessonRepository } from './lesson.repository.js';
     FamilyModule,
     ChildModule,
     BookModule,
+    UnlockModule,
   ],
   controllers: [FamilyLessonsController, ChildLessonsController, LessonFilesController],
   providers: [
     LessonRepository,
+    LessonAccessService,
     LessonContentLoader,
     LessonContentsService,
     LessonItemsService,

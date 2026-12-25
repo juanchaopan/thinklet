@@ -1,17 +1,18 @@
 import type { StorageService } from '../../infrastructure/storage/storage.service.js';
 import type { BookAccessService } from '../book/book-access.service.js';
+import type { BookUnlockAccessService } from '../unlock/book-unlock-access.service.js';
 import {
   contentTypeForFilePath,
   LessonFilesService,
   normalizeItemFilePath,
 } from './lesson-files.service.js';
-import type { LessonItemRecord, LessonRepository } from './lesson.repository.js';
+import type { LessonItemWithUnitRecord, LessonRepository } from './lesson.repository.js';
 
 const HASH = 'd'.repeat(64);
 const BOOK_ID = 'abrsm-theory-grade-5';
 const ITEM_NAME = 'rhythm-intro';
 
-const ITEM_ROW: LessonItemRecord = {
+const ITEM_ROW: LessonItemWithUnitRecord = {
   bookId: BOOK_ID,
   name: ITEM_NAME,
   unit: 1,
@@ -20,6 +21,13 @@ const ITEM_ROW: LessonItemRecord = {
   parts: [],
   components: ['narration'],
   sha256: HASH,
+  unitFree: true,
+};
+
+const PAID_ITEM_ROW: LessonItemWithUnitRecord = {
+  ...ITEM_ROW,
+  unit: 2,
+  unitFree: false,
 };
 
 describe('normalizeItemFilePath', () => {
@@ -67,9 +75,10 @@ describe('contentTypeForFilePath', () => {
 describe('LessonFilesService', () => {
   function createService(
     options: {
-      parentAcquired?: boolean;
-      childAssigned?: boolean;
-      row?: LessonItemRecord | undefined;
+      parentFamilyIds?: string[];
+      childFamilyId?: string | undefined;
+      unlockedFamilyIds?: readonly string[];
+      row?: LessonItemWithUnitRecord | undefined;
       body?: Uint8Array | undefined;
     } = {},
   ) {
@@ -77,10 +86,16 @@ describe('LessonFilesService', () => {
       findItem: vi.fn(() => Promise.resolve('row' in options ? options.row : ITEM_ROW)),
     };
     const bookAccess = {
-      hasParentAcquiredBook: vi.fn(() => Promise.resolve(options.parentAcquired ?? false)),
+      parentAcquiredBookFamilyIds: vi.fn(() => Promise.resolve(options.parentFamilyIds ?? [])),
       findChildAssignment: vi.fn(() =>
-        Promise.resolve(options.childAssigned ? { familyId: 'family-1' } : undefined),
+        Promise.resolve(
+          options.childFamilyId === undefined ? undefined : { familyId: options.childFamilyId },
+        ),
       ),
+    };
+    const unlockedSet = new Set(options.unlockedFamilyIds ?? []);
+    const unlockAccess = {
+      isBookUnlocked: vi.fn((familyId: string) => Promise.resolve(unlockedSet.has(familyId))),
     };
     const storage = {
       getObject: vi.fn(() =>
@@ -94,15 +109,16 @@ describe('LessonFilesService', () => {
     const service = new LessonFilesService(
       repository as unknown as LessonRepository,
       bookAccess as unknown as BookAccessService,
+      unlockAccess as unknown as BookUnlockAccessService,
       storage as unknown as StorageService,
     );
-    return { service, storage };
+    return { service, storage, unlockAccess };
   }
 
-  it('serves the stored file to an authorized parent or assigned child', async () => {
+  it('serves the stored file to an authorized parent or assigned child on a free unit', async () => {
     const bytes = new Uint8Array([1, 2, 3]);
-    const forParent = createService({ parentAcquired: true, body: bytes });
-    const forChild = createService({ childAssigned: true, body: bytes });
+    const forParent = createService({ parentFamilyIds: ['family-1'], body: bytes });
+    const forChild = createService({ childFamilyId: 'family-1', body: bytes });
 
     expect(
       await forParent.service.file({
@@ -116,6 +132,7 @@ describe('LessonFilesService', () => {
     expect(forParent.storage.getObject).toHaveBeenCalledWith(
       `books/${BOOK_ID}/items/${ITEM_NAME}/narration/lines-intro.mp3`,
     );
+    expect(forParent.unlockAccess.isBookUnlocked).not.toHaveBeenCalled();
 
     expect(
       await forChild.service.file({
@@ -128,12 +145,80 @@ describe('LessonFilesService', () => {
     ).toEqual({ body: bytes, contentType: 'application/json; charset=utf-8' });
   });
 
-  it('returns 404 not_found when unauthorized, hash mismatches, path is unsafe or file is missing', async () => {
+  it('returns 403 unit_locked on paid units unless child family or at least one acquired parent family is unlocked', async () => {
+    const bytes = new Uint8Array([9, 8, 7]);
+
+    const lockedChild = createService({
+      childFamilyId: 'family-1',
+      row: PAID_ITEM_ROW,
+      body: bytes,
+    });
+    await expect(
+      lockedChild.service.file({
+        actor: { childId: 'child-1' },
+        bookId: BOOK_ID,
+        name: ITEM_NAME,
+        rawPath: ['narration', 'lines-intro.mp3'],
+        version: HASH,
+      }),
+    ).rejects.toMatchObject({ code: 'unit_locked' });
+    expect(lockedChild.storage.getObject).not.toHaveBeenCalled();
+
+    const lockedParent = createService({
+      parentFamilyIds: ['family-1', 'family-2'],
+      row: PAID_ITEM_ROW,
+      body: bytes,
+    });
+    await expect(
+      lockedParent.service.file({
+        actor: { parentId: 'parent-1' },
+        bookId: BOOK_ID,
+        name: ITEM_NAME,
+        rawPath: ['narration', 'lines-intro.mp3'],
+        version: HASH,
+      }),
+    ).rejects.toMatchObject({ code: 'unit_locked' });
+
+    const unlockedOneOfTwo = createService({
+      parentFamilyIds: ['family-1', 'family-2'],
+      unlockedFamilyIds: ['family-2'],
+      row: PAID_ITEM_ROW,
+      body: bytes,
+    });
+    await expect(
+      unlockedOneOfTwo.service.file({
+        actor: { parentId: 'parent-1' },
+        bookId: BOOK_ID,
+        name: ITEM_NAME,
+        rawPath: ['narration', 'lines-intro.mp3'],
+        version: HASH,
+      }),
+    ).resolves.toEqual({ body: bytes, contentType: 'audio/mpeg' });
+
+    const unlockedChild = createService({
+      childFamilyId: 'family-1',
+      unlockedFamilyIds: ['family-1'],
+      row: PAID_ITEM_ROW,
+      body: bytes,
+    });
+    await expect(
+      unlockedChild.service.file({
+        actor: { childId: 'child-1' },
+        bookId: BOOK_ID,
+        name: ITEM_NAME,
+        rawPath: ['narration', 'lines-intro.mp3'],
+        version: HASH,
+      }),
+    ).resolves.toEqual({ body: bytes, contentType: 'audio/mpeg' });
+  });
+
+  it('returns 404 not_found when unauthorized, item is missing, hash mismatches, path is unsafe or file is missing', async () => {
     const bytes = new Uint8Array([1]);
 
     const unauthorized = createService({
-      parentAcquired: false,
-      childAssigned: false,
+      parentFamilyIds: [],
+      childFamilyId: undefined,
+      row: PAID_ITEM_ROW,
       body: bytes,
     });
     await expect(
@@ -146,7 +231,22 @@ describe('LessonFilesService', () => {
       }),
     ).rejects.toMatchObject({ code: 'not_found' });
 
-    const wrongHash = createService({ childAssigned: true, body: bytes });
+    const missingItem = createService({
+      childFamilyId: 'family-1',
+      row: undefined,
+      body: bytes,
+    });
+    await expect(
+      missingItem.service.file({
+        actor: { childId: 'child-1' },
+        bookId: BOOK_ID,
+        name: 'missing-item',
+        rawPath: ['a.mp3'],
+        version: HASH,
+      }),
+    ).rejects.toMatchObject({ code: 'not_found' });
+
+    const wrongHash = createService({ childFamilyId: 'family-1', body: bytes });
     await expect(
       wrongHash.service.file({
         actor: { childId: 'child-1' },
@@ -157,7 +257,7 @@ describe('LessonFilesService', () => {
       }),
     ).rejects.toMatchObject({ code: 'not_found' });
 
-    const itemYaml = createService({ childAssigned: true, body: bytes });
+    const itemYaml = createService({ childFamilyId: 'family-1', body: bytes });
     await expect(
       itemYaml.service.file({
         actor: { childId: 'child-1' },
@@ -168,7 +268,7 @@ describe('LessonFilesService', () => {
       }),
     ).rejects.toMatchObject({ code: 'not_found' });
 
-    const missingObject = createService({ childAssigned: true, body: undefined });
+    const missingObject = createService({ childFamilyId: 'family-1', body: undefined });
     await expect(
       missingObject.service.file({
         actor: { childId: 'child-1' },

@@ -1,15 +1,22 @@
+import { HttpStatus } from '@nestjs/common';
 import {
   THEME_CONSTANT_NAMES,
   type ItemFile,
   type ThemeFile,
   type WorkflowFile,
 } from '@thinklet/contracts';
+import { ApiError } from '../../src/infrastructure/errors/api-error.js';
 import type { BookAccessService } from '../../src/modules/book/book-access.service.js';
+import { LessonAccessService } from '../../src/modules/lesson/lesson-access.service.js';
 import type {
   LessonContentLoader,
   LoadedLessonItem,
 } from '../../src/modules/lesson/lesson-content-loader.js';
-import type { LessonItemRecord } from '../../src/modules/lesson/lesson.repository.js';
+import type {
+  LessonItemWithUnitRecord,
+  LessonRepository,
+} from '../../src/modules/lesson/lesson.repository.js';
+import type { BookUnlockAccessService } from '../../src/modules/unlock/book-unlock-access.service.js';
 
 export const TEST_BOOK_ID = 'abrsm-theory-grade-5';
 export const TEST_FAMILY_ID = 'family-1';
@@ -95,17 +102,21 @@ export const testLectureItem: ItemFile = {
   params: { title: '基础节拍', answer: ['4/4'] },
 };
 
-/** Builds a `LessonItemRecord` stub for unit tests. */
-export function lessonItemRow(kind: 'lecture' | 'practice'): LessonItemRecord {
+/** Builds a `LessonItemWithUnitRecord` stub for unit tests. */
+export function lessonItemRow(
+  kind: 'lecture' | 'practice',
+  unitFree = true,
+): LessonItemWithUnitRecord {
   return {
     bookId: TEST_BOOK_ID,
     name: kind === 'practice' ? 'rhythm-practice-1' : 'rhythm-intro',
-    unit: 1,
+    unit: unitFree ? 1 : 2,
     position: kind === 'practice' ? 1 : 0,
     kind,
     parts: kind === 'practice' ? ['(a)', '(b)'] : [],
     components: ['choice'],
     sha256: TEST_ITEM_HASH,
+    unitFree,
   };
 }
 
@@ -135,4 +146,38 @@ export function stubBookAccess(
       Promise.resolve('assignment' in options ? options.assignment : { familyId: TEST_FAMILY_ID }),
     ),
   } as unknown as BookAccessService;
+}
+
+/** Builds a `BookUnlockAccessService` double enforcing `unit_locked` on paid units when not unlocked. */
+export function stubBookUnlockAccess(unlocked = false): BookUnlockAccessService {
+  return {
+    isBookUnlocked: vi.fn(() => Promise.resolve(unlocked)),
+    assertUnitAccessible: vi.fn((_familyId: string, _bookId: string, unitFree: boolean) => {
+      if (!unitFree && !unlocked) {
+        return Promise.reject(new ApiError('unit_locked', HttpStatus.FORBIDDEN));
+      }
+      return Promise.resolve();
+    }),
+  } as unknown as BookUnlockAccessService;
+}
+
+/** Builds a real `LessonAccessService` wired with repository, book-access, and unlock-access doubles. */
+export function stubLessonAccess(
+  options: {
+    access?: { status: 'active' | 'inactive'; acquired: boolean } | undefined;
+    assignment?: { familyId: string } | undefined;
+    row?: LessonItemWithUnitRecord | undefined;
+    unlocked?: boolean;
+  } = {},
+): LessonAccessService {
+  const repository = {
+    findItem: vi.fn(() =>
+      Promise.resolve('row' in options ? options.row : lessonItemRow('practice')),
+    ),
+  };
+  return new LessonAccessService(
+    repository as unknown as LessonRepository,
+    stubBookAccess(options),
+    stubBookUnlockAccess(options.unlocked ?? false),
+  );
 }

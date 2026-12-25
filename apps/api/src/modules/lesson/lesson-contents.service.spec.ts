@@ -1,5 +1,6 @@
 import { ApiError } from '../../infrastructure/errors/api-error.js';
 import type { BookAccessService } from '../book/book-access.service.js';
+import type { BookUnlockAccessService } from '../unlock/book-unlock-access.service.js';
 import { buildBookContents, LessonContentsService } from './lesson-contents.service.js';
 import type { LessonItemRecord, LessonRepository, LessonUnitRecord } from './lesson.repository.js';
 
@@ -10,8 +11,8 @@ const CHILD_ID = 'child-1';
 const BOOK_ID = 'abrsm-theory-grade-5';
 
 const UNITS: LessonUnitRecord[] = [
-  { number: 1, title: '判断拍号' },
-  { number: 2, title: '基础音高' },
+  { number: 1, title: '判断拍号', free: true },
+  { number: 2, title: '基础音高', free: false },
 ];
 
 const ITEMS: LessonItemRecord[] = [
@@ -48,9 +49,9 @@ const ITEMS: LessonItemRecord[] = [
 ];
 
 describe('buildBookContents', () => {
-  it('returns empty progress and deduplicated sorted components when no child progress is given', () => {
-    expect(buildBookContents(UNITS, ITEMS)).toEqual({
-      unlocked: true,
+  it('marks paid units locked when unlocked is false and returns deduplicated sorted components', () => {
+    expect(buildBookContents(UNITS, ITEMS, false)).toEqual({
+      unlocked: false,
       units: [
         {
           number: 1,
@@ -75,8 +76,8 @@ describe('buildBookContents', () => {
         {
           number: 2,
           title: '基础音高',
-          free: true,
-          locked: false,
+          free: false,
+          locked: true,
           items: [{ name: 'pitch-intro', kind: 'lecture', v: HASH_A, watched: false }],
         },
       ],
@@ -84,8 +85,17 @@ describe('buildBookContents', () => {
     });
   });
 
+  it('unlocks paid units when unlocked is true while preserving free flags', () => {
+    const contents = buildBookContents(UNITS, ITEMS, true);
+    expect(contents.unlocked).toBe(true);
+    expect(contents.units.map(({ number, free, locked }) => ({ number, free, locked }))).toEqual([
+      { number: 1, free: true, locked: false },
+      { number: 2, free: false, locked: false },
+    ]);
+  });
+
   it('marks watched lectures, part results and submitted practices (including blank hand-ins)', () => {
-    const contents = buildBookContents(UNITS, ITEMS, {
+    const contents = buildBookContents(UNITS, ITEMS, true, {
       watchedItems: ['rhythm-intro'],
       practiceResults: [{ item: 'rhythm-practice-1', part: '(a)', result: 'none' }],
     });
@@ -107,7 +117,11 @@ describe('buildBookContents', () => {
   });
 
   it('returns empty units and components for a book without imported content', () => {
-    expect(buildBookContents([], [])).toEqual({ unlocked: true, units: [], components: [] });
+    expect(buildBookContents([], [], false)).toEqual({
+      unlocked: false,
+      units: [],
+      components: [],
+    });
   });
 });
 
@@ -117,6 +131,7 @@ describe('LessonContentsService', () => {
       access?: { status: 'active' | 'inactive'; acquired: boolean } | undefined;
       isReader?: boolean;
       assignment?: { familyId: string } | undefined;
+      unlocked?: boolean;
     } = {},
   ) {
     const repository = {
@@ -138,21 +153,30 @@ describe('LessonContentsService', () => {
         Promise.resolve('assignment' in options ? options.assignment : { familyId: FAMILY_ID }),
       ),
     };
+    const unlockAccess = {
+      isBookUnlocked: vi.fn(() => Promise.resolve(options.unlocked ?? false)),
+    };
     const service = new LessonContentsService(
       repository as unknown as LessonRepository,
       bookAccess as unknown as BookAccessService,
+      unlockAccess as unknown as BookUnlockAccessService,
     );
-    return { service, repository, bookAccess };
+    return { service, repository, bookAccess, unlockAccess };
   }
 
   it('allows an active unacquired book with no child query without reading progress', async () => {
-    const { service, repository } = createService({
+    const { service, repository, unlockAccess } = createService({
       access: { status: 'active', acquired: false },
+      unlocked: false,
     });
 
     const result = await service.familyContents(FAMILY_ID, BOOK_ID, undefined);
 
+    expect(result.unlocked).toBe(false);
     expect(result.units).toHaveLength(2);
+    expect(result.units[0]).toMatchObject({ number: 1, free: true, locked: false });
+    expect(result.units[1]).toMatchObject({ number: 2, free: false, locked: true });
+    expect(unlockAccess.isBookUnlocked).toHaveBeenCalledWith(FAMILY_ID, BOOK_ID);
     expect(repository.listWatchedItems).not.toHaveBeenCalled();
     expect(repository.listPracticeResults).not.toHaveBeenCalled();
   });
@@ -178,13 +202,16 @@ describe('LessonContentsService', () => {
     expect(repository.listUnits).not.toHaveBeenCalled();
   });
 
-  it('returns identical progress for familyContents with child and childContents', async () => {
-    const { service } = createService();
+  it('returns identical progress and unlock state for familyContents with child and childContents', async () => {
+    const { service, unlockAccess } = createService({ unlocked: true });
 
     const parentView = await service.familyContents(FAMILY_ID, BOOK_ID, CHILD_ID);
     const childView = await service.childContents(CHILD_ID, BOOK_ID);
 
     expect(parentView).toEqual(childView);
+    expect(childView.unlocked).toBe(true);
+    expect(childView.units[1]).toMatchObject({ number: 2, free: false, locked: false });
+    expect(unlockAccess.isBookUnlocked).toHaveBeenCalledWith(FAMILY_ID, BOOK_ID);
     expect(childView.units[0]?.items[1]).toMatchObject({
       kind: 'practice',
       submitted: true,

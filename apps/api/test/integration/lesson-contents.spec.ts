@@ -87,7 +87,7 @@ describe('lesson contents', () => {
     );
     expect(response.status).toBe(200);
     expect(bookContentsResponseSchema.parse(response.body)).toEqual({
-      unlocked: true,
+      unlocked: false,
       units: [],
       components: [],
     });

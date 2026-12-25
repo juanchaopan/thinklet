@@ -413,15 +413,14 @@ export class BookStore {
     return rows.length > 0;
   }
 
-  /** Whether the parent belongs to any family that has acquired the book. */
-  async hasParentAcquiredBook(parentId: string, bookId: string): Promise<boolean> {
+  /** Family ids the parent belongs to that have acquired the book. */
+  async parentAcquiredBookFamilyIds(parentId: string, bookId: string): Promise<string[]> {
     const rows = await this.executor
-      .select({ bookId: familyBooks.bookId })
+      .select({ familyId: familyBooks.familyId })
       .from(familyBooks)
       .innerJoin(familyMembers, eq(familyMembers.familyId, familyBooks.familyId))
-      .where(and(eq(familyMembers.parentId, parentId), eq(familyBooks.bookId, bookId)))
-      .limit(1);
-    return rows.length > 0;
+      .where(and(eq(familyMembers.parentId, parentId), eq(familyBooks.bookId, bookId)));
+    return rows.map((row) => row.familyId);
   }
 
   /**

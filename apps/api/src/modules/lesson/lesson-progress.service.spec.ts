@@ -1,6 +1,6 @@
 import {
   lessonItemRow,
-  stubBookAccess,
+  stubLessonAccess,
   stubLessonLoader,
   TEST_BOOK_ID,
   TEST_CHILD_ID,
@@ -11,7 +11,7 @@ import type { LoadedLessonItem } from './lesson-content-loader.js';
 import { LessonProgressService } from './lesson-progress.service.js';
 import {
   AssignmentGoneError,
-  type LessonItemRecord,
+  type LessonItemWithUnitRecord,
   type LessonRepository,
 } from './lesson.repository.js';
 
@@ -21,16 +21,14 @@ describe('LessonProgressService', () => {
   function setup(
     options: {
       assignment?: { familyId: string } | undefined;
-      row?: LessonItemRecord | undefined;
+      row?: LessonItemWithUnitRecord | undefined;
       loaded?: LoadedLessonItem | undefined;
+      unlocked?: boolean;
       insertedLectureView?: boolean;
       updatedSession?: boolean;
     } = {},
   ) {
     const store = {
-      findItem: vi.fn(() =>
-        Promise.resolve('row' in options ? options.row : lessonItemRow('practice')),
-      ),
       upsertPracticeResult: vi.fn(() => Promise.resolve()),
       insertLectureView: vi.fn(() => Promise.resolve(options.insertedLectureView ?? true)),
       insertStudySession: vi.fn(() => Promise.resolve('session-uuid')),
@@ -45,7 +43,7 @@ describe('LessonProgressService', () => {
     const audit = { record: vi.fn(() => Promise.resolve()) };
     const service = new LessonProgressService(
       repository as unknown as LessonRepository,
-      stubBookAccess(options),
+      stubLessonAccess(options),
       stubLessonLoader(options),
       audit as unknown as AuditService,
     );
@@ -223,6 +221,55 @@ describe('LessonProgressService', () => {
       await expect(
         missingSession.service.updateStudySession(TEST_CHILD_ID, 'other-session', 30),
       ).rejects.toMatchObject({ code: 'not_found' });
+    });
+  });
+
+  describe('unit unlock gating', () => {
+    it('blocks submission, watched, and study sessions on locked units with 403 unit_locked without writing', async () => {
+      const lockedPractice = setup({ row: lessonItemRow('practice', false), unlocked: false });
+      await expect(
+        lockedPractice.service.submitPracticePart({
+          childId: TEST_CHILD_ID,
+          bookId: TEST_BOOK_ID,
+          name: 'rhythm-practice-1',
+          tag: '(a)',
+          answers: { '': '3/4' },
+        }),
+      ).rejects.toMatchObject({ code: 'unit_locked' });
+      expect(lockedPractice.store.upsertPracticeResult).not.toHaveBeenCalled();
+      expect(lockedPractice.audit.record).not.toHaveBeenCalled();
+
+      const lockedLecture = setup({ row: lessonItemRow('lecture', false), unlocked: false });
+      await expect(
+        lockedLecture.service.markLectureWatched(TEST_CHILD_ID, TEST_BOOK_ID, 'rhythm-intro'),
+      ).rejects.toMatchObject({ code: 'unit_locked' });
+      await expect(
+        lockedLecture.service.startStudySession(TEST_CHILD_ID, TEST_BOOK_ID, 'rhythm-intro'),
+      ).rejects.toMatchObject({ code: 'unit_locked' });
+      expect(lockedLecture.store.insertLectureView).not.toHaveBeenCalled();
+      expect(lockedLecture.store.insertStudySession).not.toHaveBeenCalled();
+      expect(lockedLecture.audit.record).not.toHaveBeenCalled();
+    });
+
+    it('allows submission, watched, and study sessions on paid units once the book is unlocked', async () => {
+      const unlockedPractice = setup({ row: lessonItemRow('practice', false), unlocked: true });
+      await expect(
+        unlockedPractice.service.submitPracticePart({
+          childId: TEST_CHILD_ID,
+          bookId: TEST_BOOK_ID,
+          name: 'rhythm-practice-1',
+          tag: '(a)',
+          answers: { '': '3/4' },
+        }),
+      ).resolves.toMatchObject({ result: 'right' });
+
+      const unlockedLecture = setup({ row: lessonItemRow('lecture', false), unlocked: true });
+      await expect(
+        unlockedLecture.service.markLectureWatched(TEST_CHILD_ID, TEST_BOOK_ID, 'rhythm-intro'),
+      ).resolves.toBeUndefined();
+      await expect(
+        unlockedLecture.service.startStudySession(TEST_CHILD_ID, TEST_BOOK_ID, 'rhythm-intro'),
+      ).resolves.toEqual({ id: 'session-uuid' });
     });
   });
 });
