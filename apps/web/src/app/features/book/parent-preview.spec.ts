@@ -157,6 +157,36 @@ describe('ParentPreview', () => {
     await confirmDialogAndExpectUrl('找不到这道题', '返回书本', router, `/books/${BOOK_ID}`);
   });
 
+  it('shows 这部分还没解锁 when directly loading a locked unit item', async () => {
+    stubError(
+      `get /api/families/${LINYUE_FAMILY_ID}/books/${BOOK_ID}/items/${PRACTICE_ITEM_1}`,
+      403,
+      'unit_locked',
+    );
+    const { router } = await openParentPreview(PRACTICE_ITEM_1);
+    await confirmDialogAndExpectUrl('这部分还没解锁', '知道了', router, `/books/${BOOK_ID}`);
+  });
+
+  it('shows 这本书的解锁授权已失效 when switching items after unlock is revoked mid-session', async () => {
+    const { router } = await openParentPreview(LECTURE_ITEM);
+    await screen.findByRole('button', { name: '下一幕' }, LOAD_TIMEOUT);
+
+    stubError(
+      `get /api/families/${LINYUE_FAMILY_ID}/books/${BOOK_ID}/items/${PRACTICE_ITEM_1}`,
+      403,
+      'unit_locked',
+    );
+    await userEvent.click(screen.getByRole('button', { name: '换一道题' }));
+    await userEvent.click(screen.getByRole('button', { name: /练习 1/ }));
+
+    await confirmDialogAndExpectUrl(
+      '这本书的解锁授权已失效',
+      '知道了',
+      router,
+      `/books/${BOOK_ID}`,
+    );
+  });
+
   it('handles 404 family_not_found by leaving the lost family', async () => {
     let meCalls = 0;
     worker.use(

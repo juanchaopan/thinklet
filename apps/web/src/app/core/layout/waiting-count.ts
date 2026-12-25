@@ -20,6 +20,14 @@ export function waitingText(count: number): string {
 }
 
 /**
+ * What screen readers hear for a red count of unread inbox messages, after
+ * the name of what it sits on: the badge itself is only a mark.
+ */
+export function unreadMessagesText(count: number): string {
+  return `，${countText(count)} 条未读消息`;
+}
+
+/**
  * The join requests waiting in the families the parent runs, which the
  * family switcher counts (rules.md, 通知): a family carries its count only
  * for its admin.

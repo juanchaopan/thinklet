@@ -193,4 +193,55 @@ describe('UnitProgress', () => {
     expect(picked).toEqual([{ unit: SAMPLE_UNITS[0], item: SAMPLE_UNITS[0].items[1] }]);
     await expectNoAxeViolations();
   });
+
+  it('renders per-unit locked state with 需解锁 (parent) and 需家长解锁 (child) chips and non-clickable tiles', async () => {
+    const mixedUnits: readonly BookContentUnit[] = [
+      SAMPLE_UNITS[0],
+      { ...SAMPLE_UNITS[1], free: false, locked: true },
+    ];
+    const link: UnitItemLink = (item) => ['/books/sample/items', item.name];
+
+    const { rerender } = await render(UnitProgress, {
+      providers: [provideRouter([])],
+      inputs: {
+        units: mixedUnits,
+        size: 'parent',
+        showProgress: true,
+        itemLink: link,
+      },
+    });
+
+    const parentLockedCard = screen
+      .getByRole('heading', { level: 3, name: '第 2 单元 · 音高与谱号' })
+      .closest('li');
+    expect(parentLockedCard).not.toBeNull();
+    if (parentLockedCard) {
+      expect(within(parentLockedCard).getByText('需解锁')).toBeTruthy();
+      expect(within(parentLockedCard).queryAllByRole('link')).toEqual([]);
+      expect(within(parentLockedCard).queryAllByRole('button')).toEqual([]);
+      expect(within(parentLockedCard).getByText('讲题')).toBeTruthy();
+    }
+    expect(screen.getAllByRole('link')).toHaveLength(4);
+    await expectNoAxeViolations();
+
+    await rerender({
+      inputs: {
+        units: mixedUnits,
+        size: 'child',
+        showProgress: true,
+        itemLink: link,
+      },
+    });
+
+    const childLockedCard = screen
+      .getByRole('heading', { level: 3, name: '第 2 单元 · 音高与谱号' })
+      .closest('li');
+    expect(childLockedCard).not.toBeNull();
+    if (childLockedCard) {
+      expect(within(childLockedCard).getByText('需家长解锁')).toBeTruthy();
+      expect(within(childLockedCard).queryAllByRole('link')).toEqual([]);
+      expect(within(childLockedCard).queryAllByRole('button')).toEqual([]);
+    }
+    await expectNoAxeViolations();
+  });
 });

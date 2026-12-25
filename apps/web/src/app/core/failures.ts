@@ -5,6 +5,23 @@ import { ApiError } from './api';
 /** The toast for a failure the parent can only try again later. */
 const SOMETHING_WENT_WRONG = '出了点问题，请稍后再试';
 
+/** Default Chinese UI messages for unlock and unit-lock API error codes (interfaces.md, 错误码和界面上的提示). */
+export const UNLOCK_ERROR_MESSAGES: Partial<Record<ErrorCode, string>> = {
+  unit_locked: '这部分还没解锁',
+  key_not_found: '这个解锁码不存在或已失效',
+  key_voided: '这个解锁码不存在或已失效',
+  key_already_used: '这个解锁码已被使用',
+  book_already_unlocked: '这本书已经解锁了，这把钥匙未被使用',
+};
+
+/** Returns the default Chinese message for an unlock-related API error code, or null for any other error. */
+export function unlockErrorMessage(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.code === 'network') {
+    return null;
+  }
+  return UNLOCK_ERROR_MESSAGES[error.code] ?? null;
+}
+
 /** A 401: the session has already sent the parent to the product home. */
 export function isSignedOut(error: unknown): boolean {
   return error instanceof ApiError && error.code === 'unauthenticated';

@@ -59,6 +59,8 @@ const FRAME_ROUTES: Routes = [
         canActivate: [makeFamilyCurrent],
         component: Blank,
       },
+      { path: 'messages', component: Blank },
+      { path: 'unlock', component: Blank },
       { path: 'join', component: Blank },
       { path: 'profile', component: Blank },
     ],
@@ -77,6 +79,7 @@ const JOIN_WITH_NEWS = /^加入家庭\s*，有新的申请结果$/;
  */
 const AVATAR = /^林悦\s*的菜单$/;
 const AVATAR_WITH_NEWS = /^林悦\s*的菜单\s*，有新的申请结果$/;
+const AVATAR_WITH_UNREAD = /^林悦\s*的菜单\s*，2 条未读消息$/;
 
 const isShown = (element: HTMLElement) => element.getClientRects().length > 0;
 
@@ -132,7 +135,13 @@ describe('AppShell', () => {
       const group = parentGroup();
       expect(group.closest('aside')).not.toBeNull();
       expect(group.textContent).toContain('林悦');
-      expect(linkTexts(group)).toEqual(['加入家庭', '个人设置']);
+      expect(linkTexts(group)).toEqual(['消息', '输入解锁码', '加入家庭', '个人设置']);
+      expect(within(group).getByRole('link', { name: '消息' }).getAttribute('href')).toBe(
+        '/messages',
+      );
+      expect(within(group).getByRole('link', { name: '输入解锁码' }).getAttribute('href')).toBe(
+        '/unlock',
+      );
       expect(within(group).getByRole('link', { name: '加入家庭' }).getAttribute('href')).toBe(
         '/join',
       );
@@ -187,6 +196,17 @@ describe('AppShell', () => {
       await expectNoAxeViolations();
     });
 
+    it('shows the unread count pill on 消息, capped at 99+', async () => {
+      stubSignedIn({ ...LINYUE_WITH_RESULTS, unreadMessages: 120 });
+      await renderApp('/', { routes: FRAME_ROUTES });
+
+      const messages = within(parentGroup()).getByRole('link', {
+        name: /^消息\s*，99\+ 条未读消息$/,
+      });
+      expect(messages.querySelector('[appBadge]')?.textContent?.trim()).toBe('99+');
+      await expectNoAxeViolations();
+    });
+
     it('shows no red dot without request results', async () => {
       await renderApp('/', { routes: FRAME_ROUTES });
 
@@ -211,7 +231,7 @@ describe('AppShell', () => {
       await expectNoAxeViolations();
     });
 
-    it('puts a red dot on the avatar while request results wait to be seen', async () => {
+    it('puts a red dot on the avatar while request results or unread messages wait', async () => {
       stubSignedIn(LINYUE_WITH_RESULTS);
       await renderApp('/', { routes: FRAME_ROUTES });
 
@@ -219,8 +239,16 @@ describe('AppShell', () => {
       await expectNoAxeViolations();
     });
 
+    it('puts a red dot on the avatar when unread messages exist without request results', async () => {
+      stubSignedIn({ ...LINYUE_WITH_RESULTS, requestResults: 0, unreadMessages: 2 });
+      await renderApp('/', { routes: FRAME_ROUTES });
+
+      expect(screen.getByRole('button', { name: AVATAR_WITH_UNREAD })).toBeTruthy();
+      await expectNoAxeViolations();
+    });
+
     it('opens the parent menu from the avatar as a floating sheet on a touch screen', async () => {
-      stubSignedIn(LINYUE_WITH_RESULTS);
+      stubSignedIn({ ...LINYUE_WITH_RESULTS, unreadMessages: 2 });
       await emulateTouch(true);
       const { router, fixture } = await renderApp('/', { routes: FRAME_ROUTES });
 
@@ -232,10 +260,13 @@ describe('AppShell', () => {
       expect(VIEWPORTS.phone.height - sheet.getBoundingClientRect().bottom).toBe(12);
       const items = within(menu).getAllByRole('menuitem');
       expect(items.map((item) => item.textContent?.replace(/\s+/g, ''))).toEqual([
+        '消息2，2条未读消息',
+        '输入解锁码',
         '加入家庭，有新的申请结果',
         '个人设置',
       ]);
-      expect(items[0]?.querySelector('[appDot]')).not.toBeNull();
+      expect(items[0]?.querySelector('[appBadge]')?.textContent?.trim()).toBe('2');
+      expect(items[2]?.querySelector('[appDot]')).not.toBeNull();
       await expectNoAxeViolations();
 
       await userEvent.click(within(menu).getByRole('menuitem', { name: '个人设置' }));
@@ -481,7 +512,7 @@ describe('AppShell', () => {
         within(menu)
           .getAllByRole('menuitem')
           .map((item) => item.textContent?.trim()),
-      ).toEqual(['加入家庭', '个人设置']);
+      ).toEqual(['消息', '输入解锁码', '加入家庭', '个人设置']);
 
       await userEvent.click(within(menu).getByRole('menuitem', { name: '加入家庭' }));
       await fixture.whenStable();

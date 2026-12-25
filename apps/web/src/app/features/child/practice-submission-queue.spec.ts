@@ -21,15 +21,17 @@ function createHarness(
   const scored: string[] = [];
   const offlineChanges: boolean[] = [];
   const onBookGone = vi.fn();
+  const onUnitLocked = vi.fn();
   const invalid: Array<{ part: string; code: InvalidSubmissionCode }> = [];
   const queue = new PracticeSubmissionQueue({
     send,
     onScored: (item) => scored.push(item.part),
     onOfflineChange: (offline) => offlineChanges.push(offline),
     onBookGone,
+    onUnitLocked,
     onItemInvalid: (item, code) => invalid.push({ part: item.part, code }),
   });
-  return { queue, scored, offlineChanges, onBookGone, invalid };
+  return { queue, scored, offlineChanges, onBookGone, onUnitLocked, invalid };
 }
 
 describe('PracticeSubmissionQueue', () => {
@@ -98,6 +100,20 @@ describe('PracticeSubmissionQueue', () => {
       expect(onBookGone).toHaveBeenCalledTimes(1);
     });
     expect(queue.pendingCount).toBe(0);
+    queue.destroy();
+  });
+
+  it('notifies onUnitLocked on 403 unit_locked and clears the queue without marking offline', async () => {
+    const { queue, onUnitLocked, offlineChanges } = createHarness(() =>
+      Promise.reject(new ApiError(403, 'unit_locked')),
+    );
+
+    queue.enqueue(entry('(a)'));
+    await vi.waitFor(() => {
+      expect(onUnitLocked).toHaveBeenCalledTimes(1);
+    });
+    expect(queue.pendingCount).toBe(0);
+    expect(offlineChanges).toEqual([]);
     queue.destroy();
   });
 

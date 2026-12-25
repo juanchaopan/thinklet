@@ -1053,12 +1053,14 @@ describe('LibraryPage', () => {
       }
     }
 
-    it("shows the parent's menu with the red dot over the library", async () => {
-      await renderLibrary('/', { ...LINYUE_AS_DRAWN, requestResults: 1 });
+    it("shows the parent's menu with the unread badge and red dot over the library", async () => {
+      await renderLibrary('/', { ...LINYUE_AS_DRAWN, requestResults: 1, unreadMessages: 2 });
 
       await expectScreenshotsAtEverySize('menu-user', undefined, { prepare: showParentMenu });
+      const nav = screen.getByRole('navigation', { name: '林悦' });
+      expect(within(nav).getByRole('link', { name: /^消息\s*，2 条未读消息$/ })).toBeTruthy();
       expect(
-        within(screen.getByRole('navigation', { name: '林悦' })).getByRole('link', {
+        within(nav).getByRole('link', {
           name: /^加入家庭\s*，有新的申请结果$/,
         }),
       ).toBeTruthy();

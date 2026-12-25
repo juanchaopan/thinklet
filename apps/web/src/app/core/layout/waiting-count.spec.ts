@@ -1,4 +1,4 @@
-import { countText, waitingInAll, waitingText } from './waiting-count';
+import { countText, unreadMessagesText, waitingInAll, waitingText } from './waiting-count';
 
 describe('countText', () => {
   it('writes the number up to 99, and 99+ past it', () => {
@@ -12,6 +12,13 @@ describe('waitingText', () => {
   it('says how many requests wait, as the badge counts them', () => {
     expect(waitingText(2)).toBe('，2 个申请等你处理');
     expect(waitingText(120)).toBe('，99+ 个申请等你处理');
+  });
+});
+
+describe('unreadMessagesText', () => {
+  it('says how many unread messages wait, capping at 99+', () => {
+    expect(unreadMessagesText(2)).toBe('，2 条未读消息');
+    expect(unreadMessagesText(120)).toBe('，99+ 条未读消息');
   });
 });
 

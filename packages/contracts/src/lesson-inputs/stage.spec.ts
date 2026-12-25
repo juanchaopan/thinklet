@@ -63,10 +63,16 @@ describe('the stage components’ inputs', () => {
       {
         no: '2',
         title: undefined,
+        locked: true,
         items: [{ id: 'u2-lecture', kind: 'lecture', title: undefined }],
       },
     ];
     expect(accepts(questionMenuInputsSchema, { units, current: 'u1-lecture' })).toBe(true);
+    expect(
+      accepts(questionMenuInputsSchema, {
+        units: [{ no: '2', locked: 'yes', items: [{ id: 'x', kind: 'lecture' }] }],
+      }),
+    ).toBe(false);
     expect(
       accepts(questionMenuInputsSchema, {
         units: [{ no: '2', title: '拍号', items: [{ id: 'x', kind: 'quiz' }] }],

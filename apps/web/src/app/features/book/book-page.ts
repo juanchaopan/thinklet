@@ -21,6 +21,7 @@ import { FamilyTroubleView } from '../../core/family-pages';
 import { LibraryAddress } from '../../core/library-address';
 import { pageTitle } from '../../core/page-title';
 import { preparePlaybackFromGesture } from '../../shared/lesson/player/playback-boot';
+import { Art } from '../../shared/ui/art';
 import { Avatar } from '../../shared/ui/avatar';
 import { BOOK_HERO_PILL, BookObject, CoverGlow } from '../../shared/ui/book-hero';
 import { Button, PRESS } from '../../shared/ui/button';
@@ -67,6 +68,7 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
   selector: 'app-book-page',
   providers: [BookStore],
   imports: [
+    Art,
     Avatar,
     BookObject,
     Button,
@@ -138,6 +140,13 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
                     >
                       <app-line-icon name="tick" />已获取
                     </span>
+                    @if (showUnlockedBadge()) {
+                      <span
+                        class="inline-flex min-h-11 items-center gap-1 rounded-full bg-mint px-4 text-sm font-bold whitespace-nowrap text-mint-ink"
+                      >
+                        <app-line-icon name="tick" />已永久解锁全部单元
+                      </span>
+                    }
                     @if (store.children().length === 0) {
                       <span class="flex flex-wrap items-center justify-center gap-x-1">
                         <span class="text-sm text-ink-muted">还没有孩子</span>
@@ -225,14 +234,36 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
         <section class="mx-auto w-full max-w-5xl">
           <p class="max-w-2xl text-lg leading-loose text-ink-soft">{{ book.intro }}</p>
         </section>
+        @if (trialBanner(); as banner) {
+          <section
+            aria-label="试学与解锁说明"
+            class="mx-auto mt-10 flex w-full max-w-5xl flex-col gap-4 rounded-card border border-violet/25 bg-tint p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:p-5"
+          >
+            <div class="flex items-center gap-3.5">
+              <img alt="" appArt="key" class="size-10 shrink-0" />
+              <div class="min-w-0">
+                <p class="text-base font-black text-ink">{{ banner.heading }}</p>
+                <p class="mt-0.5 text-sm leading-relaxed text-ink-soft">{{ banner.detail }}</p>
+              </div>
+            </div>
+            <a
+              appButton
+              [compact]="true"
+              routerLink="/unlock"
+              class="w-full shrink-0 sm:w-auto sm:min-w-32"
+              >输入解锁码</a
+            >
+          </section>
+        }
         @if (units().length > 0) {
           <app-unit-progress
-            class="mt-12 block"
+            class="block"
+            [class]="trialBanner() ? 'mt-5' : 'mt-12'"
             [units]="units()"
             size="parent"
             [locked]="!book.acquired"
             [showProgress]="book.acquired && book.readers.length > 0"
-            [note]="book.acquired ? '' : '获取以后可以预览每一道题。'"
+            [note]="unitProgressNote()"
             [itemLink]="book.acquired ? previewLink : null"
             (linkActivated)="preparePlayback()"
           />
@@ -342,6 +373,50 @@ export class BookPage {
   });
 
   protected readonly units = computed(() => this.store.contents()?.units ?? []);
+
+  private readonly hasNonFreeUnits = computed(() => this.units().some((unit) => !unit.free));
+  private readonly hasLockedUnits = computed(() => this.units().some((unit) => unit.locked));
+
+  /** Positive badge for acquired books that have paid units and are permanently unlocked. */
+  protected readonly showUnlockedBadge = computed(() => {
+    const contents = this.store.contents();
+    return contents !== null && contents.unlocked && this.hasNonFreeUnits();
+  });
+
+  /** Trial and unlock banner shown above units for acquired books with locked units. */
+  protected readonly trialBanner = computed<{ heading: string; detail: string } | null>(() => {
+    const book = this.store.book();
+    const contents = this.store.contents();
+    if (!book?.acquired || !contents || contents.unlocked || !this.hasLockedUnits()) {
+      return null;
+    }
+    const units = contents.units;
+    const freeCount = units.filter((unit) => unit.free).length;
+    const lockedCount = units.filter((unit) => unit.locked).length;
+    const leadingFree = freeCount > 0 && units.slice(0, freeCount).every((unit) => unit.free);
+    if (freeCount > 0) {
+      return {
+        heading: leadingFree
+          ? `前 ${String(freeCount)} 个单元免费试学`
+          : `${String(freeCount)} 个单元免费试学`,
+        detail: `其余 ${String(lockedCount)} 个单元需永久解锁，解锁后当前家庭的全部孩子永久可用。`,
+      };
+    }
+    return {
+      heading: '本套课程需解锁学习',
+      detail: `解锁后当前家庭的全部孩子可永久学习全部 ${String(units.length)} 个单元。`,
+    };
+  });
+
+  /** Guidance line shown above units before the family acquires the book. */
+  protected readonly unitProgressNote = computed(() => {
+    if (this.store.book()?.acquired) {
+      return '';
+    }
+    return this.hasLockedUnits()
+      ? '获取以后可以预览免费单元的每一道题。'
+      : '获取以后可以预览每一道题。';
+  });
 
   protected readonly selectedReader = computed<BookReader | null>(() => {
     const book = this.store.book();

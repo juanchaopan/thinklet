@@ -34,6 +34,7 @@ export interface BookItemContext {
 export interface BookUnitContext {
   no: string;
   title?: string;
+  locked?: boolean;
   items: readonly BookItemContext[];
 }
 
@@ -53,6 +54,7 @@ function unitsOf(book: readonly BookUnitContext[]): unknown[] {
   return book.map((unit) => ({
     no: unit.no,
     title: unit.title,
+    ...(unit.locked ? { locked: true } : {}),
     items: unit.items.map((item) => ({
       id: item.name,
       kind: item.kind,

@@ -23,6 +23,8 @@ import {
   isItemNotFoundError,
   lessonPageTitle,
   locateBookItemIn,
+  unitLockedReason,
+  type LoadedLessonItem,
 } from '../../shared/lesson/player/lesson-book';
 import { LessonPlayer } from '../../shared/lesson/player/lesson-player';
 import { Button } from '../../shared/ui/button';
@@ -47,13 +49,14 @@ import { PageProblem } from '../../shared/ui/page-problem';
         <app-page-problem kind="book-not-found" (action)="toLibrary()" />
       </main>
     } @else {
-      @if (familyId() !== null && !notAcquired() && !itemMissing()) {
+      @if (familyId() !== null && !notAcquired() && !itemMissing() && unitLocked() === null) {
         <app-lesson-player
           viewer="parent"
           [scope]="bookId()"
           [itemName]="name()"
           [loadItem]="loader.loadItem"
           [book]="bookUnits()"
+          (opened)="onOpened($event)"
           (leave)="toBook()"
           (pick)="onPick($event)"
         />
@@ -75,6 +78,15 @@ import { PageProblem } from '../../shared/ui/page-problem';
         (dismissed)="toBook()"
       >
         <button type="button" appButton appDialogAction (click)="toBook()">返回书本</button>
+      </app-dialog>
+      <app-dialog
+        [open]="unitLocked() !== null"
+        [title]="unitLocked() === 'revoked' ? '这本书的解锁授权已失效' : '这部分还没解锁'"
+        icon="key"
+        size="bare"
+        (dismissed)="toBook()"
+      >
+        <button type="button" appButton appDialogAction (click)="toBook()">知道了</button>
       </app-dialog>
     }
   `,
@@ -98,6 +110,8 @@ export class ParentPreview {
   protected readonly bookMissing = signal(false);
   protected readonly notAcquired = signal(false);
   protected readonly itemMissing = signal(false);
+  protected readonly unitLocked = signal<'locked' | 'revoked' | null>(null);
+  private activeItem: string | null = null;
 
   protected readonly bookUnits = computed(() => bookUnitsFor(this.contents(), 'parent'));
   private readonly located = computed(() => locateBookItemIn(this.contents(), this.name()));
@@ -137,6 +151,10 @@ export class ParentPreview {
         this.title.setTitle(pageTitle('找不到这本书'));
       }
     });
+  }
+
+  protected onOpened(loaded: LoadedLessonItem): void {
+    this.activeItem = loaded.name;
   }
 
   protected onPick(nextItem: string): void {
@@ -180,6 +198,10 @@ export class ParentPreview {
       this.notAcquired.set(true);
       return null;
     }
+    if (code === 'unit_locked') {
+      this.unitLocked.set(unitLockedReason(this.activeItem, this.contents(), this.located()));
+      return null;
+    }
     throw error;
   }
 
@@ -189,5 +211,7 @@ export class ParentPreview {
     this.bookMissing.set(false);
     this.notAcquired.set(false);
     this.itemMissing.set(false);
+    this.unitLocked.set(null);
+    this.activeItem = null;
   }
 }

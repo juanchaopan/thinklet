@@ -6,13 +6,15 @@ import { LoginFailedDialog } from '../../core/login-failed-dialog';
 import { Art } from '../../shared/ui/art';
 import { Button } from '../../shared/ui/button';
 import { Chip } from '../../shared/ui/card';
+import { PlatformStrip } from '../../shared/ui/platform-strip';
 import { AccountDeletedDialog } from './account-deleted-dialog';
 
 /**
  * The product home at `/` for visitors: what the product is, the parents'
  * way in (to the hosted login page, coming back to `returnTo` afterwards)
- * and the children's. The rabbit teacher rises into place, its speech bubble
- * pops up after it, and then it floats gently while the page is open.
+ * and the children's, plus the 3-pill platform availability strip. The rabbit
+ * teacher rises into place, its speech bubble pops up after it, and then it
+ * floats gently while the page is open.
  *
  * `?login=failed` is where a failed sign-in lands: 登录没有成功 covers the
  * page and offers another try. `?account=deleted` is where a parent lands
@@ -20,13 +22,24 @@ import { AccountDeletedDialog } from './account-deleted-dialog';
  */
 @Component({
   selector: 'app-visitor-home',
-  imports: [Art, AccountDeletedDialog, Button, Chip, LoginFailedDialog, PublicLayout, RouterLink],
+  imports: [
+    Art,
+    AccountDeletedDialog,
+    Button,
+    Chip,
+    LoginFailedDialog,
+    PlatformStrip,
+    PublicLayout,
+    RouterLink,
+  ],
   template: `
     <app-public-layout>
       <section
-        class="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-5 py-8 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:py-0"
+        class="mx-auto my-auto grid w-full max-w-6xl items-center gap-x-10 gap-y-10 px-5 py-8 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:gap-y-0 lg:py-0"
       >
-        <div class="flex stagger flex-col items-center text-center lg:items-start lg:text-left">
+        <div
+          class="flex stagger flex-col items-center text-center lg:col-start-1 lg:row-start-1 lg:items-start lg:text-left"
+        >
           <div><span appChip="violet">给 3–18 岁的孩子</span></div>
           <h1 class="mt-5 text-4xl leading-tight font-black tracking-tight sm:text-5xl lg:text-6xl">
             把难懂的课，<br />变成好玩的题
@@ -41,7 +54,7 @@ import { AccountDeletedDialog } from './account-deleted-dialog';
         </div>
         <div
           aria-hidden="true"
-          class="relative mx-auto flex w-full max-w-md items-end justify-center"
+          class="relative mx-auto flex w-full max-w-md items-end justify-center lg:col-start-2 lg:row-span-2 lg:row-start-1"
         >
           <div
             class="absolute inset-x-6 top-16 bottom-0 animate-fade rounded-[3rem] bg-linear-to-br from-peach via-surface to-tint ring-1 ring-line"
@@ -56,6 +69,9 @@ import { AccountDeletedDialog } from './account-deleted-dialog';
           >
             一起把难题<br />想明白吧！
           </div>
+        </div>
+        <div class="animate-rise lg:col-start-1 lg:row-start-2 lg:mt-10">
+          <app-platform-strip align="responsive" />
         </div>
       </section>
     </app-public-layout>

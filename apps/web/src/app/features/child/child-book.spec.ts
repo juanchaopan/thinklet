@@ -185,6 +185,30 @@ describe('ChildBook', () => {
       expect(paths).toContain(`/api/child/books/${ABRSM_BOOK_ID}/contents`);
       expect(paths.filter((path) => path.startsWith('/api/families/'))).toEqual([]);
     });
+
+    it('renders locked units with 需家长解锁 and non-clickable tiles, with zero unlock-code or purchase copy', async () => {
+      const base = (await shelf.contents(ABRSM_BOOK_ID).json()) as BookContentsResponse;
+      stubChildBookContents(ABRSM_BOOK_ID, {
+        ...base,
+        unlocked: false,
+        units: base.units.map((unit) => ({
+          ...unit,
+          free: unit.number <= 2,
+          locked: unit.number > 2,
+        })),
+      });
+
+      await renderChildBook();
+
+      const lockedCard = unitCard('第 3 单元 · 数拍子和时值');
+      expect(within(lockedCard).getByText('需家长解锁')).toBeTruthy();
+      expect(within(lockedCard).queryAllByRole('link')).toEqual([]);
+      expect(within(lockedCard).queryAllByRole('button')).toEqual([]);
+      expect(document.body.textContent).not.toContain('输入解锁码');
+      expect(document.body.textContent).not.toContain('购买');
+      expect(document.body.textContent).not.toContain('淘宝');
+      await expectNoAxeViolations();
+    });
   });
 
   describe('marking the book opened', () => {

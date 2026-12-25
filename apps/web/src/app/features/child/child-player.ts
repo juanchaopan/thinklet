@@ -24,6 +24,7 @@ import {
   isItemNotFoundError,
   lessonPageTitle,
   locateBookItemIn,
+  unitLockedReason,
   type LoadedLessonItem,
 } from '../../shared/lesson/player/lesson-book';
 import { LessonPlayer, type SubmittedPart } from '../../shared/lesson/player/lesson-player';
@@ -51,7 +52,7 @@ import { StudySessionTimer } from './study-session-timer';
   imports: [Button, Dialog, LessonPlayer, PageProblem, PublicLayout],
   template: `
     @if (childSession.status() === 'signed-in') {
-      @if (!gone() && !itemMissing()) {
+      @if (!gone() && !itemMissing() && unitLocked() === null) {
         <app-lesson-player
           viewer="child"
           [scope]="bookId()"
@@ -86,6 +87,15 @@ import { StudySessionTimer } from './study-session-timer';
       >
         <button type="button" appButton appDialogAction (click)="toContents()">返回目录</button>
       </app-dialog>
+      <app-dialog
+        [open]="unitLocked() !== null"
+        [title]="unitLocked() === 'revoked' ? '这本书的解锁授权已失效' : '这部分还没解锁'"
+        icon="search"
+        size="bare"
+        (dismissed)="toContents()"
+      >
+        <button type="button" appButton appDialogAction (click)="toContents()">知道了</button>
+      </app-dialog>
     } @else if (childSession.status() === 'failed') {
       <app-public-layout>
         <div class="px-5 sm:px-8">
@@ -119,6 +129,7 @@ export class ChildPlayer {
   protected readonly offline = signal(false);
   protected readonly gone = signal(false);
   protected readonly itemMissing = signal(false);
+  protected readonly unitLocked = signal<'locked' | 'revoked' | null>(null);
 
   protected readonly bookUnits = computed(() => bookUnitsFor(this.contents(), 'child'));
   private readonly located = computed(() => locateBookItemIn(this.contents(), this.name()));
@@ -140,32 +151,13 @@ export class ChildPlayer {
   });
 
   constructor() {
-    this.queue = new PracticeSubmissionQueue({
-      send: (entry) => this.books.submitPart(entry.bookId, entry.item, entry.part, entry.answers),
-      onScored: (entry, outcome) => {
-        if (entry.bookId !== this.bookId()) {
-          return;
-        }
-        this.player()?.scored(entry.item, entry.part, outcome);
-        void this.refreshContents(entry.bookId);
-      },
-      onOfflineChange: (offline) => {
-        this.offline.set(offline);
-      },
-      onBookGone: () => {
-        this.showGone();
-      },
-      onItemInvalid: (entry) => {
-        if (entry.bookId !== this.bookId() || entry.item !== this.name()) {
-          return;
-        }
-        this.showItemMissing();
-      },
-    });
-
+    this.queue = this.createSubmissionQueue();
     this.timer = new StudySessionTimer({
       openSession: (bookId, itemName) => this.books.startSession(bookId, itemName),
       updatePeriodic: (sessionId, seconds) => this.books.updateSession(sessionId, seconds),
+      onOpenError: (error) => {
+        this.handleMidSessionError(error);
+      },
     });
 
     let shownBook: string | null = null;
@@ -245,6 +237,34 @@ export class ChildPlayer {
     await this.childSession.retry();
   }
 
+  private createSubmissionQueue(): PracticeSubmissionQueue {
+    return new PracticeSubmissionQueue({
+      send: (entry) => this.books.submitPart(entry.bookId, entry.item, entry.part, entry.answers),
+      onScored: (entry, outcome) => {
+        if (entry.bookId !== this.bookId()) {
+          return;
+        }
+        this.player()?.scored(entry.item, entry.part, outcome);
+        void this.refreshContents(entry.bookId);
+      },
+      onOfflineChange: (offline) => {
+        this.offline.set(offline);
+      },
+      onBookGone: () => {
+        this.showGone();
+      },
+      onUnitLocked: () => {
+        this.showUnitLocked('revoked');
+      },
+      onItemInvalid: (entry) => {
+        if (entry.bookId !== this.bookId() || entry.item !== this.name()) {
+          return;
+        }
+        this.showItemMissing();
+      },
+    });
+  }
+
   private async fetchContents(bookId: string): Promise<BookContentsResponse> {
     const fresh = this.contentsReads.start();
     const fetched = await this.books.contents(bookId);
@@ -275,13 +295,21 @@ export class ChildPlayer {
         await this.refreshContents(bookId);
       }
     } catch (error) {
-      if (
-        bookId === this.bookId() &&
-        !isSignedOut(error) &&
-        asApiError(error).code === 'book_not_found'
-      ) {
-        this.showGone();
+      if (bookId === this.bookId()) {
+        this.handleMidSessionError(error);
       }
+    }
+  }
+
+  private handleMidSessionError(error: unknown): void {
+    if (isSignedOut(error)) {
+      return;
+    }
+    const code = asApiError(error).code;
+    if (code === 'book_not_found') {
+      this.showGone();
+    } else if (code === 'unit_locked') {
+      this.showUnitLocked('revoked');
     }
   }
 
@@ -293,17 +321,31 @@ export class ChildPlayer {
       this.showItemMissing();
       return null;
     }
-    if (asApiError(error).code === 'book_not_found') {
+    const code = asApiError(error).code;
+    if (code === 'book_not_found') {
       this.showGone();
       return null;
     }
+    if (code === 'unit_locked') {
+      this.showUnitLocked(unitLockedReason(this.activeItem, this.contents(), this.located()));
+      return null;
+    }
     throw error;
+  }
+
+  private showUnitLocked(reason: 'locked' | 'revoked'): void {
+    this.timer.stop();
+    this.queue.reset();
+    this.gone.set(false);
+    this.itemMissing.set(false);
+    this.unitLocked.set(reason);
   }
 
   private showItemMissing(): void {
     this.timer.stop();
     this.queue.reset();
     this.gone.set(false);
+    this.unitLocked.set(null);
     this.itemMissing.set(true);
   }
 
@@ -311,6 +353,7 @@ export class ChildPlayer {
     this.timer.stop();
     this.queue.reset();
     this.itemMissing.set(false);
+    this.unitLocked.set(null);
     this.gone.set(true);
   }
 
@@ -322,6 +365,7 @@ export class ChildPlayer {
     this.contents.set(null);
     this.gone.set(false);
     this.itemMissing.set(false);
+    this.unitLocked.set(null);
     this.activeItem = null;
   }
 }

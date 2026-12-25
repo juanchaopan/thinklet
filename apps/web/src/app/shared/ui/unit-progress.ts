@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { RouterLink } from '@angular/router';
 import type { BookContentItem, BookContentUnit } from '@thinklet/contracts';
 import { PRESS } from './button';
+import { LineIcon } from './line-icon';
 
 /** The scale of the unit cards: larger type and targets on a child's pages. */
 export type UnitProgressSize = 'parent' | 'child';
@@ -48,6 +49,7 @@ interface DrawnTile {
 
 interface DrawnUnit {
   readonly unit: BookContentUnit;
+  readonly unitLocked: boolean;
   readonly tiles: readonly DrawnTile[];
 }
 
@@ -94,6 +96,7 @@ function tilesOf(
   locked: boolean,
   itemLink: UnitItemLink | null,
 ): DrawnTile[] {
+  const inactive = locked || unit.locked;
   let practiceNumber = 0;
   return unit.items.map((item) => {
     const label = item.kind === 'lecture' ? '讲题' : `练习 ${++practiceNumber}`;
@@ -101,8 +104,8 @@ function tilesOf(
       key: item.name,
       item,
       label,
-      progress: showProgress && !locked ? progressOf(item) : EMPTY_PROGRESS,
-      link: locked || !itemLink ? null : itemLink(item, unit),
+      progress: showProgress && !inactive ? progressOf(item) : EMPTY_PROGRESS,
+      link: inactive || !itemLink ? null : itemLink(item, unit),
     };
   });
 }
@@ -117,8 +120,11 @@ function tilesOf(
  *   watched lecture fills completely, and a practice fills by right / total
  *   parts with `x/y` at the right edge; a clipped white-on-green overlay
  *   keeps text contrast across the fill boundary.
- * - With `locked` (a book the family has not acquired), tiles are muted and
- *   non-interactive, with `note` above the list.
+ * - A unit with `unit.locked === true` displays a lock chip (`需解锁` for
+ *   parents, `需家长解锁` for children) beside its heading and muted,
+ *   non-interactive tiles carrying a line lock icon.
+ * - With `locked` (a book the family has not acquired), unlocked units also
+ *   render muted, non-interactive tiles, with `note` above the list.
  * - Otherwise, tiles whose `itemLink` returns a route render as links; tiles
  *   without a link render as buttons and emit `itemPicked`.
  *
@@ -126,7 +132,7 @@ function tilesOf(
  */
 @Component({
   selector: 'app-unit-progress',
-  imports: [NgTemplateOutlet, RouterLink],
+  imports: [LineIcon, NgTemplateOutlet, RouterLink],
   host: { class: 'block' },
   template: `
     <ng-template #tileFace let-tile="tile">
@@ -162,16 +168,40 @@ function tilesOf(
       <ol class="flex flex-col gap-3">
         @for (entry of drawnUnits(); track entry.unit.number) {
           <li
-            class="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5 lg:flex lg:items-center lg:gap-6"
+            class="rounded-card border border-line p-4 shadow-card sm:p-5 lg:flex lg:items-center lg:gap-6"
+            [class]="entry.unitLocked ? 'bg-surface/90' : 'bg-surface'"
           >
-            <h3 class="leading-snug font-black lg:w-80 lg:shrink-0 {{ tokens().heading }}">
-              <span class="text-ink-muted">第 {{ entry.unit.number }} 单元 ·</span>
-              {{ entry.unit.title }}
-            </h3>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 lg:w-80 lg:shrink-0">
+              <h3
+                class="leading-snug font-black {{ tokens().heading }}"
+                [class.text-ink-soft]="entry.unitLocked"
+              >
+                <span class="text-ink-muted">第 {{ entry.unit.number }} 单元 ·</span>
+                {{ entry.unit.title }}
+              </h3>
+              @if (entry.unitLocked) {
+                <span
+                  class="inline-flex shrink-0 items-center gap-1 rounded-full bg-canvas px-2.5 py-0.5 text-xs font-bold text-ink-muted"
+                >
+                  <app-line-icon name="lock" class="size-3.5" />
+                  {{ lockLabel() }}
+                </span>
+              }
+            </div>
             <ul class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:mt-0 lg:flex-1">
               @for (tile of entry.tiles; track tile.key) {
                 <li>
-                  @if (locked()) {
+                  @if (entry.unitLocked) {
+                    <span
+                      class="flex w-full items-center justify-between gap-2 rounded-2xl bg-canvas px-4 font-bold text-ink-muted {{
+                        tokens().tile
+                      }}"
+                    >
+                      <span class="min-w-0 truncate">{{ tile.label }}</span>
+                      <app-line-icon name="lock" class="size-4 shrink-0 text-ink-muted" />
+                      <span class="sr-only">，{{ lockLabel() }}</span>
+                    </span>
+                  } @else if (locked()) {
                     <span
                       class="flex w-full items-center rounded-2xl bg-canvas px-4 font-bold text-ink-muted {{
                         tokens().tile
@@ -232,6 +262,9 @@ export class UnitProgress {
 
   protected readonly headingId = `app-unit-progress-${String(nextSectionId++)}`;
   protected readonly tokens = computed(() => SIZE_TOKENS[this.size()]);
+  protected readonly lockLabel = computed(() =>
+    this.size() === 'child' ? '需家长解锁' : '需解锁',
+  );
 
   protected readonly drawnUnits = computed<readonly DrawnUnit[]>(() => {
     const showProgress = this.showProgress();
@@ -239,6 +272,7 @@ export class UnitProgress {
     const itemLink = this.itemLink();
     return this.units().map((unit) => ({
       unit,
+      unitLocked: unit.locked,
       tiles: tilesOf(unit, showProgress, locked, itemLink),
     }));
   });
