@@ -11,6 +11,7 @@ import { FamilyModule } from './modules/family/family.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { InboxModule } from './modules/inbox/inbox.module.js';
 import { LessonModule } from './modules/lesson/lesson.module.js';
+import { UnlockModule } from './modules/unlock/unlock.module.js';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { LessonModule } from './modules/lesson/lesson.module.js';
     FamilyModule,
     ChildModule,
     BookModule,
+    UnlockModule,
     LessonModule,
     AccountModule,
   ],

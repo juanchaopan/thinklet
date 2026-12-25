@@ -9,7 +9,7 @@ import type { Executor } from '../../infrastructure/database/database.module.js'
 import { ApiError } from '../../infrastructure/errors/api-error.js';
 import { AuditService, BY_SYSTEM } from '../audit/audit.service.js';
 import { decodeInboxCursor, encodeInboxCursor, type InboxPosition } from './inbox-cursor.js';
-import { resolveNoticeTemplate } from './inbox-templates.js';
+import { resolveNoticeTemplate, revocationMessageForReason } from './inbox-templates.js';
 import {
   InboxRepository,
   type CreateInboxMessageInput,
@@ -18,6 +18,7 @@ import {
   type ParentInboxMessageRecord,
 } from './inbox.repository.js';
 
+export { revocationMessageForReason };
 export type { CreateInboxMessageInput, InboxParentRecord, ParentInboxMessageRecord };
 
 /** Number of inbox messages returned per cursor page (`.docs/design/interfaces.md`, "家长消息"). */
@@ -91,8 +92,8 @@ export class InboxService {
   }
 
   /** Marks one message owned by `parentId` as read; throws 404 `not_found` otherwise. */
-  async markRead(parentId: string, messageId: string): Promise<void> {
-    if (!(await this.repository.markRead(parentId, messageId))) {
+  async markRead(parentId: string, messageId: string, tx?: Executor): Promise<void> {
+    if (!(await this.repository.markRead(parentId, messageId, tx))) {
       throw inboxMessageNotFound();
     }
   }

@@ -145,6 +145,83 @@ describe('toAuditRow', () => {
     });
   });
 
+  it('stores unlock key and family book unlock events with their target kinds', () => {
+    const keyId = 'b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e';
+    const messageId = 'c2d3e4f5-a6b7-4c8d-9e0f-1a2b3c4d5e6f';
+
+    expect(
+      toAuditRow({
+        actor: byParent(PARENT_ID),
+        action: 'book.unlocked',
+        targetId: 'abrsm-theory-grade-5',
+        familyId: FAMILY_ID,
+        details: { keyId, via: 'code', autoAcquired: true },
+      }),
+    ).toMatchObject({
+      actorKind: 'parent',
+      actorId: PARENT_ID,
+      targetKind: 'book',
+      familyId: FAMILY_ID,
+      details: { keyId, via: 'code', autoAcquired: true },
+    });
+
+    expect(
+      toAuditRow({
+        actor: BY_SYSTEM,
+        action: 'book.unlock_revoked',
+        targetId: 'abrsm-theory-grade-5',
+        familyId: FAMILY_ID,
+        details: { reason: 'refund', keyId },
+      }),
+    ).toMatchObject({
+      actorKind: 'system',
+      actorId: null,
+      targetKind: 'book',
+      familyId: FAMILY_ID,
+      details: { reason: 'refund', keyId },
+    });
+
+    expect(
+      toAuditRow({
+        actor: BY_SYSTEM,
+        action: 'unlock_key.batch_created',
+        targetId: 'batch-2026-12',
+        familyId: null,
+        details: { bookId: 'abrsm-theory-grade-5', count: 10, durationDays: null },
+      }),
+    ).toMatchObject({
+      actorKind: 'system',
+      targetKind: 'unlock_batch',
+      targetId: 'batch-2026-12',
+    });
+
+    expect(
+      toAuditRow({
+        actor: BY_SYSTEM,
+        action: 'unlock_key.voided',
+        targetId: keyId,
+        familyId: null,
+        details: { batchId: 'batch-2026-12', count: 1, reason: 'refund' },
+      }),
+    ).toMatchObject({ actorKind: 'system', targetKind: 'unlock_key', targetId: keyId });
+
+    expect(
+      toAuditRow({
+        actor: BY_SYSTEM,
+        action: 'unlock_key.delivered',
+        targetId: keyId,
+        familyId: null,
+        details: {
+          bookId: 'abrsm-theory-grade-5',
+          parentId: PARENT_ID,
+          messageId,
+          batchId: 'reissue',
+          reissuedFromFamilyId: FAMILY_ID,
+        },
+      }),
+    ).toMatchObject({ actorKind: 'system', targetKind: 'unlock_key', targetId: keyId });
+  });
+
   it('gives every action a target kind of the design', () => {
     const kinds = new Set(Object.values(AUDIT_TARGET_KINDS));
     expect([...kinds].sort()).toEqual([
@@ -156,6 +233,8 @@ describe('toAuditRow', () => {
       'join_request',
       'member',
       'parent',
+      'unlock_batch',
+      'unlock_key',
     ]);
   });
 });

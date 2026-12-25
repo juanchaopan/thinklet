@@ -123,8 +123,12 @@ export class InboxStore {
    * Marks `messageId` read for `parentId` if still unread; returns whether the
    * message exists and belongs to `parentId`.
    */
-  async markRead(parentId: string, messageId: string): Promise<boolean> {
-    const rows = await this.executor
+  async markRead(
+    parentId: string,
+    messageId: string,
+    executor: Executor = this.executor,
+  ): Promise<boolean> {
+    const rows = await executor
       .update(inboxMessages)
       .set({ readAt: sql`coalesce(${inboxMessages.readAt}, now())` })
       .where(and(eq(inboxMessages.id, messageId), eq(inboxMessages.parentId, parentId)))

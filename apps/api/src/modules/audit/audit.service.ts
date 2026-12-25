@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { OpsNoticeTemplate, PracticePartResult } from '@thinklet/contracts';
+import type { OpsNoticeTemplate, PracticePartResult, RevokeReason } from '@thinklet/contracts';
 import type { Executor } from '../../infrastructure/database/database.module.js';
 import { AuditRepository, type AuditRow } from './audit.repository.js';
 
@@ -49,10 +49,15 @@ export const AUDIT_TARGET_KINDS = {
   'book.removed': 'book',
   'book.readers_changed': 'book',
   'book.opened': 'book',
+  'book.unlocked': 'book',
+  'book.unlock_revoked': 'book',
   'practice.submitted': 'item',
   'lecture.finished': 'item',
   'lesson.records_deleted': 'item',
   'inbox.message_sent': 'inbox_message',
+  'unlock_key.batch_created': 'unlock_batch',
+  'unlock_key.voided': 'unlock_key',
+  'unlock_key.delivered': 'unlock_key',
 } as const;
 
 export type AuditAction = keyof typeof AUDIT_TARGET_KINDS;
@@ -88,6 +93,37 @@ export interface AuditDetails {
     kind: 'notice' | 'warning';
     template: OpsNoticeTemplate;
     bookId: string | null;
+  };
+  /** The consumed unlock key, claim channel, and whether the book was auto-acquired. */
+  'book.unlocked': {
+    keyId: string;
+    via: 'code' | 'inbox';
+    autoAcquired: boolean;
+  };
+  /** The revocation reason, plus the key id when revoked by key or code. */
+  'book.unlock_revoked': {
+    reason: RevokeReason;
+    keyId?: string;
+  };
+  /** Target book, count of minted keys, and optional duration in days for a batch. */
+  'unlock_key.batch_created': {
+    bookId: string;
+    count: number;
+    durationDays: number | null;
+  };
+  /** Number of keys voided, optional batch id, and optional operator reason. */
+  'unlock_key.voided': {
+    batchId?: string;
+    count: number;
+    reason?: string;
+  };
+  /** Recipient parent, target book, inbox message id, batch id, and optional reissued family id. */
+  'unlock_key.delivered': {
+    bookId: string;
+    parentId: string;
+    messageId: string;
+    batchId: string;
+    reissuedFromFamilyId?: string;
   };
 }
 
