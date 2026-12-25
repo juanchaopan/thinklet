@@ -22,6 +22,7 @@
 | `dev`                                                                                | 本机起容器（含 Valkey）、执行迁移、把示例书的封面传进存储再导入，启动 Authing 替身服务和前后端                                             |
 | `jwt-key`                                                                            | 生成本机开发用的 JWT 签名密钥，贴进 `.env` 的 `JWT_SIGNING_KEY`                                                                            |
 | `child-data-key`                                                                     | 生成本机开发用的孩子数据密钥，贴进 `.env` 的 `CHILD_DATA_KEY`                                                                              |
+| `ops-key`                                                                            | 生成本机开发用的运维接口密钥，贴进 `.env` 的 `OPS_API_KEY`                                                                                 |
 | `check`                                                                              | 全部静态检查                                                                                                                               |
 | `format`、`format-fix`                                                               | 检查格式、改好格式（Prettier）                                                                                                             |
 | `lint`                                                                               | ESLint                                                                                                                                     |

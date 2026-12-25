@@ -18,6 +18,7 @@
     "pnpm-lock.yaml",
     ".docs/**",
     ".github/**",
-    "content/**"
+    "content/**",
+    "ops-output/**"
   ]
 }

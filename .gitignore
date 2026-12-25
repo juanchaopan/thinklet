@@ -30,6 +30,10 @@ __screenshots__/**/*-darwin.png
 # commits keep the content's history apart from the code (decision 0047).
 /content/
 
+# Local `task ops` CSV/JSON exports (unlock keys and audit reports) are written
+# here and never committed.
+/ops-output/
+
 # Local environment and secrets
 .env
 .env.*

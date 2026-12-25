@@ -48,6 +48,8 @@ high:
   - 'apps/api/src/modules/audit/**'
   - 'apps/api/src/modules/account/**'
   - 'apps/api/src/modules/lesson/**'
+  - 'apps/api/src/modules/unlock/**'
+  - 'apps/api/src/modules/inbox/**'
   # The migrations, which also hold the book data.
   - 'apps/api/drizzle/**'
   - '**/*.sql'

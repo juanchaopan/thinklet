@@ -358,6 +358,11 @@ tasks:
     cmds:
       - node tools/bin/child-data-key.ts
 
+  ops-key:
+    desc: Print a new random OPS_API_KEY line for .env (local development only; every environment has its own key)
+    cmds:
+      - node tools/bin/ops-key.ts
+
   # Many tasks need the shared packages or the api built; within one `task`
   # run each is built once, however many of those tasks run. pnpm builds the
   # packages in dependency order, the contracts before the engine.
