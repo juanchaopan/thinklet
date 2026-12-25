@@ -36,6 +36,7 @@ export const LINYUE: MeResponse = {
     { id: GRANDMA_FAMILY_ID, name: '外婆家', role: 'member' },
   ],
   requestResults: 0,
+  unreadMessages: 0,
 };
 
 /** 林悦 with the given number of join requests waiting in 林悦的家. */
@@ -84,6 +85,7 @@ export const ZIHANG: MeResponse = {
   email: null,
   families: [{ id: LINYUE_FAMILY_ID, name: '林悦的家', role: 'member' }],
   requestResults: 0,
+  unreadMessages: 0,
 };
 
 /** 林悦的家 as 周子航, a member who is not its admin, sees it. */

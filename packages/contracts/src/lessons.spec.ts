@@ -62,12 +62,15 @@ describe('contentHashSchema', () => {
 });
 
 describe('bookContentsResponseSchema', () => {
-  it('accepts units with lectures and practices including submitted and part results', () => {
+  it('accepts units with lectures, practices and unlock flags including submitted and part results', () => {
     const body = {
+      unlocked: false,
       units: [
         {
           number: 1,
           title: '判断拍号',
+          free: true,
+          locked: false,
           items: [
             { name: 'time-signatures', kind: 'lecture', v: HASH, watched: true },
             {
@@ -83,6 +86,13 @@ describe('bookContentsResponseSchema', () => {
             },
           ],
         },
+        {
+          number: 2,
+          title: '复拍子',
+          free: false,
+          locked: true,
+          items: [{ name: 'compound-time', kind: 'lecture', v: HASH, watched: false }],
+        },
       ],
       components: ['piano', 'sound'],
     };
@@ -91,18 +101,36 @@ describe('bookContentsResponseSchema', () => {
   });
 
   it('accepts a book without content yet', () => {
-    expect(bookContentsResponseSchema.parse({ units: [], components: [] })).toEqual({
-      units: [],
-      components: [],
-    });
+    expect(bookContentsResponseSchema.parse({ unlocked: true, units: [], components: [] })).toEqual(
+      {
+        unlocked: true,
+        units: [],
+        components: [],
+      },
+    );
   });
 
-  it('rejects a practice missing submitted or carrying unknown fields', () => {
-    const missingSubmitted = {
+  it('rejects missing unlock flags, a practice missing submitted or unknown fields', () => {
+    const missingUnlocked = { units: [], components: [] };
+    const missingUnitFlags = {
+      unlocked: true,
       units: [
         {
           number: 1,
           title: '判断拍号',
+          items: [{ name: 'lecture-1', kind: 'lecture', v: HASH, watched: false }],
+        },
+      ],
+      components: [],
+    };
+    const missingSubmitted = {
+      unlocked: true,
+      units: [
+        {
+          number: 1,
+          title: '判断拍号',
+          free: true,
+          locked: false,
           items: [
             {
               name: 'practice-1',
@@ -116,16 +144,21 @@ describe('bookContentsResponseSchema', () => {
       components: [],
     };
     const extraOnLecture = {
+      unlocked: true,
       units: [
         {
           number: 1,
           title: '判断拍号',
+          free: true,
+          locked: false,
           items: [{ name: 'lecture-1', kind: 'lecture', v: HASH, watched: false, submitted: true }],
         },
       ],
       components: [],
     };
 
+    expect(bookContentsResponseSchema.safeParse(missingUnlocked).success).toBe(false);
+    expect(bookContentsResponseSchema.safeParse(missingUnitFlags).success).toBe(false);
     expect(bookContentsResponseSchema.safeParse(missingSubmitted).success).toBe(false);
     expect(bookContentsResponseSchema.safeParse(extraOnLecture).success).toBe(false);
   });

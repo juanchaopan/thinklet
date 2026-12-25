@@ -50,10 +50,13 @@ const ITEMS: LessonItemRecord[] = [
 describe('buildBookContents', () => {
   it('returns empty progress and deduplicated sorted components when no child progress is given', () => {
     expect(buildBookContents(UNITS, ITEMS)).toEqual({
+      unlocked: true,
       units: [
         {
           number: 1,
           title: '判断拍号',
+          free: true,
+          locked: false,
           items: [
             { name: 'rhythm-intro', kind: 'lecture', v: HASH_A, watched: false },
             {
@@ -72,6 +75,8 @@ describe('buildBookContents', () => {
         {
           number: 2,
           title: '基础音高',
+          free: true,
+          locked: false,
           items: [{ name: 'pitch-intro', kind: 'lecture', v: HASH_A, watched: false }],
         },
       ],
@@ -102,7 +107,7 @@ describe('buildBookContents', () => {
   });
 
   it('returns empty units and components for a book without imported content', () => {
-    expect(buildBookContents([], [])).toEqual({ units: [], components: [] });
+    expect(buildBookContents([], [])).toEqual({ unlocked: true, units: [], components: [] });
   });
 });
 

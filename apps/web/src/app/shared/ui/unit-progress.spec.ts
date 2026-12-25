@@ -26,6 +26,8 @@ const SAMPLE_UNITS: readonly BookContentUnit[] = [
   {
     number: 1,
     title: '基础节拍',
+    free: true,
+    locked: false,
     items: [
       { name: 'u1-lecture', kind: 'lecture', v: HASH, watched: true },
       practiceItem('u1-p1', true, ['right', 'right', 'right']),
@@ -36,6 +38,8 @@ const SAMPLE_UNITS: readonly BookContentUnit[] = [
   {
     number: 2,
     title: '音高与谱号',
+    free: true,
+    locked: false,
     items: [
       { name: 'u2-lecture', kind: 'lecture', v: HASH, watched: false },
       practiceItem('u2-p1', false, []),

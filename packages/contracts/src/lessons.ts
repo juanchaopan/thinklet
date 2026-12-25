@@ -49,20 +49,24 @@ export const bookContentItemSchema = z.discriminatedUnion('kind', [
   practiceContentItemSchema,
 ]);
 
-/** One unit of a book, with its number, title and items in order. */
+/** One unit of a book, with its number, title, unlock flags and items in order. */
 export const bookContentUnitSchema = z.strictObject({
   number: z.int().positive(),
   title: z.string(),
+  free: z.boolean(),
+  locked: z.boolean(),
   items: z.array(bookContentItemSchema),
 });
 
 /**
  * Response body of `GET /api/families/{familyId}/books/{bookId}/contents`
- * and `GET /api/child/books/{bookId}/contents`. `components` lists every
- * unique component name used across the book's items, for credits on the
- * parent book page.
+ * and `GET /api/child/books/{bookId}/contents`. `unlocked` reports whether
+ * the family has unlocked the book; `components` lists every unique
+ * component name used across the book's items, for credits on the parent
+ * book page.
  */
 export const bookContentsResponseSchema = z.strictObject({
+  unlocked: z.boolean(),
   units: z.array(bookContentUnitSchema),
   components: z.array(contentNameSchema),
 });

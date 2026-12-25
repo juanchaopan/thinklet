@@ -20,6 +20,7 @@ const book: CheckedBook = {
     {
       no: '1',
       title: '数一数',
+      free: true,
       lecture: item('count', 'grade-4', 'grade-6'),
       practices: [
         item('count-practice-1', 'grade-1', 'grade-2'),

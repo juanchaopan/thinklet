@@ -86,9 +86,12 @@ export function buildBookContents(
   }
 
   return {
+    unlocked: true,
     units: units.map((unit) => ({
       number: unit.number,
       title: unit.title,
+      free: true,
+      locked: false,
       items: itemsByUnit.get(unit.number) ?? [],
     })),
     components: sortPaths([...componentSet]),

@@ -20,6 +20,8 @@ export const errorCodeSchema = z.enum([
   'bad_origin',
   // 403: the action needs the family's admin.
   'not_admin',
+  // 403: the unit is not free and the family has not unlocked the book.
+  'unit_locked',
   // 404: the family does not exist or the parent is not one of its members.
   'family_not_found',
   // 404: nothing at this address, a join request that is not the parent's own, a login link that is not the child's, or no such cover.
@@ -34,6 +36,8 @@ export const errorCodeSchema = z.enum([
   'item_not_found',
   // 404: the login link has expired, been used or revoked, does not exist, or its child has been deleted.
   'link_invalid',
+  // 404: no unlock key matches this code.
+  'key_not_found',
   // 409: the parent is already a member of the family.
   'already_member',
   // 409: the parent already has a pending request to the family, or the request is still pending.
@@ -60,6 +64,12 @@ export const errorCodeSchema = z.enum([
   'book_not_acquired',
   // 409: the book has left the library, so it cannot be acquired or assigned to another child.
   'book_inactive',
+  // 409: this unlock key has already been claimed.
+  'key_already_used',
+  // 409: this unlock key has been voided.
+  'key_voided',
+  // 409: the target family has already unlocked this book, so the key was not consumed.
+  'book_already_unlocked',
   // 429: the request's source failed too often in the window; `retryAfterSeconds` says when it ends.
   'rate_limited',
   // 500: anything unexpected; the response carries only the request id.

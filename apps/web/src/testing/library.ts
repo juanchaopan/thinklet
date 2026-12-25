@@ -466,7 +466,13 @@ function buildContentsUnits(record: ChildBookRecord | undefined): BookContentUni
         })),
       };
     });
-    return { number: unit.number, title: unit.title, items: [lecture, ...practices] };
+    return {
+      number: unit.number,
+      title: unit.title,
+      free: true,
+      locked: false,
+      items: [lecture, ...practices],
+    };
   });
 }
 
@@ -667,10 +673,15 @@ export class FakeLibrary {
       return refused('child_not_found', 404);
     }
     if (book.id !== ABRSM_BOOK_ID) {
-      return HttpResponse.json({ units: [], components: [] } satisfies BookContentsResponse);
+      return HttpResponse.json({
+        unlocked: true,
+        units: [],
+        components: [],
+      } satisfies BookContentsResponse);
     }
     const record = childId ? this.records.get(book.id)?.get(childId) : undefined;
     return HttpResponse.json({
+      unlocked: true,
       units: buildContentsUnits(record),
       components: [...ABRSM_COMPONENTS],
     } satisfies BookContentsResponse);

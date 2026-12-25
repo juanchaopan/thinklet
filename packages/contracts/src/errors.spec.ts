@@ -90,6 +90,18 @@ describe('errorCodeSchema', () => {
       expect(errorCodeSchema.safeParse(code).success, code).toBe(true);
     }
   });
+
+  it('has the codes of unit unlock and unlock keys', () => {
+    for (const code of [
+      'unit_locked',
+      'key_not_found',
+      'key_already_used',
+      'key_voided',
+      'book_already_unlocked',
+    ]) {
+      expect(errorCodeSchema.safeParse(code).success, code).toBe(true);
+    }
+  });
 });
 
 describe('errorResponseSchema', () => {

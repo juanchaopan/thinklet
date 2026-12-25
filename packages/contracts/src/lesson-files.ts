@@ -352,12 +352,19 @@ export type ItemFile = z.infer<typeof itemFileSchema>;
 
 /**
  * `books/<book id>/book.yaml`: the units in the book's order, each one
- * lecture and its practices, and the book's shared files, each under a
- * name items refer to with `{ shared: <name>.<path> }`.
+ * lecture and its practices (with optional `free`, defaulting to `true`
+ * when omitted), and the book's shared files, each under a name items
+ * refer to with `{ shared: <name>.<path> }`.
  */
 export const bookFileSchema = z.strictObject({
   units: z
-    .array(z.strictObject({ lecture: contentNameSchema, practices: z.array(contentNameSchema) }))
+    .array(
+      z.strictObject({
+        lecture: contentNameSchema,
+        practices: z.array(contentNameSchema),
+        free: z.boolean().optional(),
+      }),
+    )
     .min(1),
   shared: z.record(workflowKeySchema, folderPathSchema).optional(),
 });

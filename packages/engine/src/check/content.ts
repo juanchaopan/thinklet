@@ -52,6 +52,8 @@ export interface CheckedUnit {
   no: string;
   /** The unit's name: its lecture's title. */
   title: string;
+  /** Whether the unit is free for all families; defaults to `true` when omitted in `book.yaml`. */
+  free: boolean;
   lecture: CheckedItem;
   practices: CheckedItem[];
 }
@@ -233,7 +235,9 @@ function unitsOf(book: BookFile, checked: ReadonlyMap<string, CheckedItem>): Che
     const lecture = checked.get(unit.lecture);
     const practices = unit.practices.flatMap((name) => checked.get(name) ?? []);
     if (lecture === undefined || practices.length !== unit.practices.length) return [];
-    return [{ no: String(index + 1), title: lecture.title, lecture, practices }];
+    return [
+      { no: String(index + 1), title: lecture.title, free: unit.free ?? true, lecture, practices },
+    ];
   });
 }
 

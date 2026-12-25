@@ -209,6 +209,7 @@ describe('login', () => {
         email: 'linyue@example.com',
         families: [],
         requestResults: 0,
+        unreadMessages: 0,
       });
     });
 

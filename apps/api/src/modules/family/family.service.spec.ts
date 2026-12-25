@@ -231,6 +231,7 @@ describe('FamilyService', () => {
         { id: 'family-2', name: '外婆家', role: 'member' },
       ],
       requestResults: 0,
+      unreadMessages: 0,
     });
   });
 

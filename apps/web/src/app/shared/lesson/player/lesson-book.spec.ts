@@ -22,6 +22,8 @@ const UNITS: readonly BookContentUnit[] = [
   {
     number: 1,
     title: '判断拍号',
+    free: true,
+    locked: false,
     items: [
       { name: 'rhythm-intro', kind: 'lecture', v: V1, watched: true },
       {
@@ -50,11 +52,13 @@ const UNITS: readonly BookContentUnit[] = [
   {
     number: 2,
     title: '单拍子改写',
+    free: true,
+    locked: false,
     items: [{ name: 'compound-intro', kind: 'lecture', v: V1, watched: false }],
   },
 ];
 
-const CONTENTS: BookContentsResponse = { units: [...UNITS], components: [] };
+const CONTENTS: BookContentsResponse = { unlocked: true, units: [...UNITS], components: [] };
 
 const DUMMY_PAYLOAD = {
   item: { workflow: 'w', theme: 't', params: {} },

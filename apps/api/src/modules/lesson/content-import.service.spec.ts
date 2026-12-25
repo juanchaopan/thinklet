@@ -17,6 +17,7 @@ const sampleBook: CheckedBook = {
     {
       no: '1',
       title: '基础节拍',
+      free: true,
       lecture: {
         name: 'rhythm-intro',
         kind: 'lecture',

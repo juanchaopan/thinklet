@@ -120,7 +120,7 @@ export class FamilyService {
     if (parent === undefined) {
       throw unauthenticated();
     }
-    return { ...parent, families: memberships.map(toMeFamily), requestResults };
+    return { ...parent, families: memberships.map(toMeFamily), requestResults, unreadMessages: 0 };
   }
 
   /** Changes the parent's own name, already trimmed and checked, and returns them as `getMe` does. */
