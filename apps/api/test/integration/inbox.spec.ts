@@ -6,7 +6,7 @@ import {
 } from '@thinklet/contracts';
 import request from 'supertest';
 import { refusingAuditOf, rowsAddedBy } from '../support/audit.js';
-import { ACTIVE_BOOK } from '../support/books.js';
+import { LESSON_BOOK } from '../support/books.js';
 import { TEST_CLIENT_IP_HEADER, TEST_OPS_API_KEY } from '../support/containers.js';
 import { query } from '../support/database.js';
 import { as, signInParent, useAppWithServices } from '../support/families.js';
@@ -46,7 +46,7 @@ describe('Parent inbox and ops notices', () => {
       parentId: parent.id,
       kind: 'warning',
       template: 'slot_rental_warning',
-      bookId: ACTIVE_BOOK,
+      bookId: LESSON_BOOK,
     }).expect(201);
 
     const afterSend = await as(running.server, parent).get('/api/me').expect(200);
@@ -98,7 +98,7 @@ describe('Parent inbox and ops notices', () => {
         parentId: parent.id,
         kind: 'notice',
         template: 'custom',
-        ...(i === 24 ? { bookId: ACTIVE_BOOK } : {}),
+        ...(i === 24 ? { bookId: LESSON_BOOK } : {}),
         title: `消息标题 ${i + 1}`,
         body: `消息正文 ${i + 1}`,
       }).expect(201);
@@ -111,7 +111,7 @@ describe('Parent inbox and ops notices', () => {
     expect(firstPage.messages).toHaveLength(20);
     expect(firstPage.unreadCount).toBe(25);
     expect(firstPage.nextCursor).not.toBeNull();
-    expect(firstPage.messages[0]?.bookId).toBe(ACTIVE_BOOK);
+    expect(firstPage.messages[0]?.bookId).toBe(LESSON_BOOK);
     expect(firstPage.messages[0]?.bookTitle).toBeTruthy();
     expect(firstPage.messages[0]?.keyStatus).toBeNull();
     expect(firstPage.messages[0]?.claimedFamilyName).toBeNull();
@@ -157,7 +157,7 @@ describe('Parent inbox and ops notices', () => {
         email: '  opsnotice.case@example.com  ',
         kind: 'warning',
         template: 'account_sharing_warning',
-        bookId: ACTIVE_BOOK,
+        bookId: LESSON_BOOK,
       }),
     );
 
@@ -179,7 +179,7 @@ describe('Parent inbox and ops notices', () => {
         parentId: parent.id,
         kind: 'warning',
         template: 'account_sharing_warning',
-        bookId: ACTIVE_BOOK,
+        bookId: LESSON_BOOK,
       },
     });
 
@@ -190,7 +190,7 @@ describe('Parent inbox and ops notices', () => {
       id: body.messageId,
       kind: 'warning',
       title: '书本授权使用提醒',
-      bookId: ACTIVE_BOOK,
+      bookId: LESSON_BOOK,
     });
     expect(inbox.messages[0]?.body).toContain('仅供自己家庭使用，不可用于商业用途');
 

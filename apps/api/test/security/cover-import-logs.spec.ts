@@ -8,6 +8,7 @@ import {
   startStorage,
   type StartedStorage,
 } from '../support/containers.js';
+import { seedSampleBooks } from '../support/sample-books.js';
 import { bucketClient, uploadSampleCovers } from '../support/sample-covers.js';
 
 // These tests run the built cover import (dist/rebuild.js) as `task rebuild`
@@ -48,6 +49,7 @@ describe('Cover import logs', () => {
     storage = await startStorage();
     databaseUrl = database.getConnectionUri();
     await migrate(databaseUrl);
+    await seedSampleBooks(databaseUrl);
     await uploadSampleCovers(storage);
   });
 

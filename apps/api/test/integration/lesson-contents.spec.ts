@@ -1,5 +1,5 @@
 import { bookContentsResponseSchema, type Child, type FamilyDetail } from '@thinklet/contracts';
-import { ACTIVE_BOOK, INACTIVE_BOOK, LESSON_BOOK, acquire, setReaders } from '../support/books.js';
+import { LESSON_BOOK, acquire, insertBook, setReaders } from '../support/books.js';
 import { addChild } from '../support/children.js';
 import {
   as,
@@ -30,9 +30,19 @@ describe('lesson contents', () => {
   let family: FamilyDetail;
   let xiaomi: Child;
   let doudou: Child;
+  let emptyBookId: string;
+  let inactiveBookId: string;
 
   beforeAll(async () => {
     await loadLessonFixtures(running);
+    [emptyBookId, inactiveBookId] = await Promise.all([
+      insertBook(running.databaseUrl, { minGradeId: 'grade-1', subjectId: 'math' }),
+      insertBook(running.databaseUrl, {
+        minGradeId: 'grade-1',
+        subjectId: 'math',
+        status: 'inactive',
+      }),
+    ]);
     parent = await signInParent(running.server, { name: '林悦' });
     family = await createFamily(running.server, parent);
     xiaomi = await addChild(running.server, parent, family.id, { nickname: '小米' });
@@ -72,7 +82,7 @@ describe('lesson contents', () => {
     ]);
 
     const missing = [
-      await as(running.server, parent).get(familyContentsPath(family.id, INACTIVE_BOOK)),
+      await as(running.server, parent).get(familyContentsPath(family.id, inactiveBookId)),
       await as(running.server, parent).get(familyContentsPath(family.id, 'no-such-book')),
     ];
     expect(outcomesOf(missing)).toEqual([
@@ -83,7 +93,7 @@ describe('lesson contents', () => {
 
   it('returns empty units and components for a book that has no imported content', async () => {
     const response = await as(running.server, parent).get(
-      familyContentsPath(family.id, ACTIVE_BOOK),
+      familyContentsPath(family.id, emptyBookId),
     );
     expect(response.status).toBe(200);
     expect(bookContentsResponseSchema.parse(response.body)).toEqual({

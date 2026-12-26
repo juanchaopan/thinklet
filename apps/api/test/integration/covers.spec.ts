@@ -29,7 +29,7 @@ const coverPath = (bookId: string, version?: string) =>
 // without a cover, a cover missing from storage and a stored cover under
 // another hash are not found, so the web app shows the default cover.
 describe('covers', () => {
-  const running = useAppWithServices();
+  const running = useAppWithServices({ withSampleBooks: true });
   let parent: Parent;
   let cover: Buffer;
 

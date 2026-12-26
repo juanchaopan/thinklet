@@ -5,6 +5,8 @@ import { query } from './database.js';
 import { as, type Parent } from './families.js';
 import { cookieHeader, testSessionTokens, type Target } from './login.js';
 
+export { SAMPLE_BOOKS, SAMPLE_BOOK_IDS, seedSampleBooks } from './sample-books.js';
+
 // Helpers for tests of the book routes: their paths, books acquired and
 // assigned through the api, grades, subjects and books of a test's own
 // written directly into the database, a child's login, and what the

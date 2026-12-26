@@ -18,6 +18,7 @@ import {
   insertFamilyBook,
   markOpened,
   readersPath,
+  seedSampleBooks,
   setReaders,
 } from '../support/books.js';
 import { addChild, childPath } from '../support/children.js';
@@ -109,6 +110,7 @@ describe("the family's books", () => {
     client.put(readersPath(family.id, ACTIVE_BOOK), { childIds });
 
   beforeAll(async () => {
+    await seedSampleBooks(running.databaseUrl);
     [admin, member] = await Promise.all([
       signInParent(running.server, { name: '林悦' }),
       signInParent(running.server, { name: '周子航' }),

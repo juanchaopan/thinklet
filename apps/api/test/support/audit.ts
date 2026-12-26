@@ -1,6 +1,6 @@
 import { applicantJoinRequestSchema, familyDetailSchema } from '@thinklet/contracts';
 import type request from 'supertest';
-import { acquire, acquisitionPath, ACTIVE_BOOK, readersPath, setReaders } from './books.js';
+import { acquire, acquisitionPath, LESSON_BOOK, readersPath, setReaders } from './books.js';
 import { ChildBrowser, linkPath, newLoginLink, signInWithNewPassword } from './child-login.js';
 import { addChild, childPath, childrenPath, insertDevice } from './children.js';
 import { query } from './database.js';
@@ -675,9 +675,9 @@ export const AUDIT_CASES: AuditCase[] = [
     action,
     arrange: async (context) => {
       const { admin, family } = await newFamily(context);
-      const path = acquisitionPath(family.id, ACTIVE_BOOK);
+      const path = acquisitionPath(family.id, LESSON_BOOK);
       if (action === 'book.removed') {
-        await acquire(context.target, admin, family.id, ACTIVE_BOOK);
+        await acquire(context.target, admin, family.id, LESSON_BOOK);
       }
       return {
         act: () =>
@@ -689,7 +689,7 @@ export const AUDIT_CASES: AuditCase[] = [
           byParent(context.databaseUrl, admin.id, {
             action,
             target_kind: 'book',
-            target_id: ACTIVE_BOOK,
+            target_id: LESSON_BOOK,
             family_id: family.id,
             details: {},
           }),
@@ -704,13 +704,13 @@ export const AUDIT_CASES: AuditCase[] = [
         nickname: context.personal.nickname(),
         account: context.personal.account(),
       });
-      await acquire(context.target, admin, family.id, ACTIVE_BOOK);
-      await setReaders(context.target, admin, { familyId: family.id, bookId: ACTIVE_BOOK }, [
+      await acquire(context.target, admin, family.id, LESSON_BOOK);
+      await setReaders(context.target, admin, { familyId: family.id, bookId: LESSON_BOOK }, [
         child.id,
       ]);
       return {
         act: () =>
-          as(context.target, admin).put(readersPath(family.id, ACTIVE_BOOK), {
+          as(context.target, admin).put(readersPath(family.id, LESSON_BOOK), {
             childIds: [other.id],
           }),
         status: 200,
@@ -718,7 +718,7 @@ export const AUDIT_CASES: AuditCase[] = [
           byParent(context.databaseUrl, admin.id, {
             action: 'book.readers_changed',
             target_kind: 'book',
-            target_id: ACTIVE_BOOK,
+            target_id: LESSON_BOOK,
             family_id: family.id,
             details: { added: [other.id], removed: [child.id], recordsDeleted: [] },
           }),

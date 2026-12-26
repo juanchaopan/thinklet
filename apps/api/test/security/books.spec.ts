@@ -82,7 +82,7 @@ const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest(
 // neither opens the other's; a cover needs either login; the writes need
 // this site's Origin.
 describe('book security', () => {
-  const running = useAppWithServices();
+  const running = useAppWithServices({ withSampleBooks: true });
   let ours: Household;
   let theirs: Household;
 

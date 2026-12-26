@@ -76,7 +76,7 @@ const cursorOf = (value: unknown) => Buffer.from(JSON.stringify(value)).toString
 // 四年级 to 初二 under 音乐, with the default cover until its content is
 // published, and a parent acquires it and gives it to a child (#20, AC1).
 describe('library', () => {
-  const running = useAppWithServices();
+  const running = useAppWithServices({ withSampleBooks: true });
   let admin: Parent;
   let member: Parent;
   let family: FamilyDetail;

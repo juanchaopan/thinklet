@@ -16,6 +16,7 @@ import {
 import { uploadLessonContent } from '../../apps/api/test/support/lesson-content.ts';
 import { startLogtoStub } from '../../apps/api/test/support/logto-stub.ts';
 import { freePort, waitForHttp } from '../../apps/api/test/support/process.ts';
+import { seedSampleBooks } from '../../apps/api/test/support/sample-books.ts';
 import { uploadSampleCovers } from '../../apps/api/test/support/sample-covers.ts';
 import { loopbackCertificate } from './certificate.ts';
 import { uploadGatedLessonBook } from './gated-book.ts';
@@ -114,12 +115,13 @@ function createCleanup(): Cleanup {
  * its own, so the login's callback, the logout's return address and the
  * allowed Origin all follow the web origin. Both apps must be built first.
  */
-/** Applies migrations, uploads sample covers plus lesson fixtures, and runs `rebuild`. */
+/** Applies migrations, seeds sample books and covers plus lesson fixtures, and runs `rebuild`. */
 async function seedEnvironment(
   databaseUrl: string,
   storage: Parameters<typeof uploadSampleCovers>[0],
 ): Promise<void> {
   await migrate(databaseUrl);
+  await seedSampleBooks(databaseUrl);
   await uploadSampleCovers(storage);
   await uploadLessonContent(storage);
   await uploadGatedLessonBook(storage);

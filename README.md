@@ -29,7 +29,7 @@ pnpm exec task dev
 
 这两把密钥只在本机用，不要提交，也不要用到别的环境。`.env.example` 里加了新的变量时，把它们照抄进自己的 `.env`。
 
-`task dev` 起 PostgreSQL、SeaweedFS（模拟 S3）、Valkey（代替 Redis，放限流计数和扫码登录链接）和 mock-oauth2-server（模拟 Logto 的 OIDC 登录服务）容器，执行数据库迁移（书本数据也在迁移脚本里）和代码写的数据迁移，再把示例书的封面（`apps/api/test/fixtures/sample-covers/`）传进本机的对象存储、执行封面导入，最后启动 Logto 管理 API 的替身服务和前后端：前端在 <http://localhost:4200>，`/api` 转发给本机的后端。登录时会跳到模拟登录服务的页面，填任意用户名都能登录；这个服务不保存任何数据，容器重启后所有登录都要重来。在个人设置页删除账号时，后端找的是替身服务（`apps/api/test/support/logto-stub.ts`）：它删掉这个用户，过一秒再像 Logto 那样调后端的 webhook；它也只把数据放在内存里。
+`task dev` 起 PostgreSQL、SeaweedFS（模拟 S3）、Valkey（代替 Redis，放限流计数和扫码登录链接）和 mock-oauth2-server（模拟 Logto 的 OIDC 登录服务）容器，执行数据库迁移（书本数据也在迁移脚本里）和代码写的数据迁移，再执行封面与内容导入，最后启动 Logto 管理 API 的替身服务和前后端：前端在 <http://localhost:4200>，`/api` 转发给本机的后端。登录时会跳到模拟登录服务的页面，填任意用户名都能登录；这个服务不保存任何数据，容器重启后所有登录都要重来。在个人设置页删除账号时，后端找的是替身服务（`apps/api/test/support/logto-stub.ts`）：它删掉这个用户，过一秒再像 Logto 那样调后端的 webhook；它也只把数据放在内存里。
 
 封面导入（`pnpm exec task rebuild`）只读对象存储：按书本表找每本书的 `books/<书本编号>/cover.webp` 或 `cover.png`，检查后在书本表里记下格式和散列；存储里没有封面的书不记，显示默认封面。存储里的封面换了以后，再运行一次就行。
 
@@ -37,7 +37,7 @@ pnpm exec task dev
 
 - 在运行 `task dev` 的终端按 Ctrl+C，停掉前后端和替身服务。四个容器还在后台运行，下次 `task dev` 直接用它们。
 - `docker compose down`：停掉并删除这些容器。数据库和对象存储的数据留在 Docker 卷里，下次启动还在。
-- `docker compose down -v`：连 Docker 卷一起删除，本机数据库和对象存储里的数据全部清空。下次 `task dev` 从空库开始，重新执行迁移、传入示例书的封面并导入。
+- `docker compose down -v`：连 Docker 卷一起删除，本机数据库和对象存储里的数据全部清空。下次 `task dev` 从空库开始，重新执行迁移和导入。
 
 ### 端口
 
@@ -63,7 +63,7 @@ pnpm exec task dev
 
 | 命令                         | 做什么                                                                                   |
 | ---------------------------- | ---------------------------------------------------------------------------------------- |
-| `dev`                        | 起容器、执行迁移、传入示例书的封面并导入，启动替身服务和前后端                           |
+| `dev`                        | 起容器、执行迁移和封面与内容导入，启动替身服务和前后端                                   |
 | `jwt-key`                    | 新生成一把本机用的登录签名私钥，打印成 `.env` 里的一行                                   |
 | `child-data-key`             | 新生成一把本机用的孩子信息主密钥，打印成 `.env` 里的一行                                 |
 | `check`                      | 依次跑全部静态检查                                                                       |

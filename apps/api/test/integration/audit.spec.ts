@@ -7,7 +7,7 @@ import {
   rowsAddedBy,
   type AuditContext,
 } from '../support/audit.js';
-import { acquire, acquisitionPath, ACTIVE_BOOK, readersPath } from '../support/books.js';
+import { acquire, acquisitionPath, LESSON_BOOK, readersPath } from '../support/books.js';
 import { addChildWithPassword, ChildBrowser } from '../support/child-login.js';
 import { query } from '../support/database.js';
 import {
@@ -129,14 +129,14 @@ describe('audit events', () => {
     it('for a change that changes nothing', async () => {
       const admin = await signInParent(running.server);
       const family = await createFamily(running.server, admin);
-      await acquire(running.server, admin, family.id, ACTIVE_BOOK);
+      await acquire(running.server, admin, family.id, LESSON_BOOK);
 
       const { added } = await rowsAddedBy(running.databaseUrl, async () => {
         await as(running.server, admin)
-          .put(acquisitionPath(family.id, ACTIVE_BOOK), {})
+          .put(acquisitionPath(family.id, LESSON_BOOK), {})
           .expect(200);
         await as(running.server, admin)
-          .put(readersPath(family.id, ACTIVE_BOOK), { childIds: [] })
+          .put(readersPath(family.id, LESSON_BOOK), { childIds: [] })
           .expect(200);
         await as(running.server, admin).patch(`/api/families/${family.id}`, {}).expect(200);
       });

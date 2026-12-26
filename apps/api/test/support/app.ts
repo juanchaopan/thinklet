@@ -7,7 +7,6 @@ import {
   accessTo,
   apiEnvironment,
   coverImportEnvironment,
-  importBuiltCovers,
   migrate,
   spawnBuiltEntry,
   startServices,
@@ -18,6 +17,7 @@ import {
   type StorageAccess,
 } from './containers.js';
 import { freePort, waitForHttp, type WatchedProcess } from './process.js';
+import { seedSampleBooks } from './sample-books.js';
 import { uploadSampleCovers } from './sample-covers.js';
 
 /** The path of Logto's webhook on the api. */
@@ -114,12 +114,14 @@ export interface AppWithServices {
 export interface StartAppOptions {
   /** Enables `/api/ops/*` routes with this Bearer secret when set. */
   opsApiKey?: string;
+  /** Seeds the 31 sample books and imports their covers for catalog and cover tests. */
+  withSampleBooks?: boolean;
 }
 
 /**
  * Starts the throwaway database, storage, Redis and OIDC provider and the
- * Logto stand-in, migrates the database, uploads the sample covers into
- * the storage and imports them, and starts the application against them.
+ * Logto stand-in, migrates the database (optionally seeding the 31 sample
+ * books and importing their covers), and starts the application against them.
  * The application listens on the loopback, so the stand-in can call its
  * webhook as Logto would.
  */
@@ -132,8 +134,11 @@ export async function startAppWithServices(
     logto = await startTestLogtoStub();
     const databaseUrl = services.database.getConnectionUri();
     await migrate(databaseUrl);
-    await uploadSampleCovers(services.storage);
-    await importCovers(databaseUrl, services.storage);
+    if (options.withSampleBooks) {
+      await seedSampleBooks(databaseUrl);
+      await uploadSampleCovers(services.storage);
+      await importCovers(databaseUrl, services.storage);
+    }
     const access = {
       ...accessTo(services, logto.origin),
       ...(options.opsApiKey === undefined ? {} : { opsApiKey: options.opsApiKey }),
@@ -216,9 +221,8 @@ export interface BuiltAppWithServices {
 }
 
 /**
- * Migrates the services, uploads the sample covers and imports them with
- * the built import, runs the built api against them and the stand-in and
- * waits until it answers.
+ * Migrates the services, runs the built api against them and the stand-in,
+ * and waits until it answers.
  */
 async function runMigratedBuiltApp(
   services: StartedServices,
@@ -226,8 +230,6 @@ async function runMigratedBuiltApp(
 ): Promise<{ running: RunningProcess; port: number }> {
   const databaseUrl = services.database.getConnectionUri();
   await migrate(databaseUrl);
-  await uploadSampleCovers(services.storage);
-  await importBuiltCovers(databaseUrl, services.storage);
   const port = await freePort();
   const running = runBuiltApp({
     ...apiEnvironment(accessTo(services, logto.origin)),
