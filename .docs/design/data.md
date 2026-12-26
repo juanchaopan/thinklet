@@ -12,17 +12,17 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 
 ## parents：家长
 
-| 字段              | 类型              | 说明                                                                   |
-| ----------------- | ----------------- | ---------------------------------------------------------------------- |
-| `id`              | uuid，主键        | 本站的家长编号，也是 JWT 里的家长编号                                  |
-| `oidc_issuer`     | text，必填        | Authing 的 issuer                                                      |
-| `oidc_subject`    | text，必填        | Authing 给的 `sub`，也是调 Authing 管理 API 删除用户时的用户编号       |
-| `name`            | text，必填        | 显示的名字，1–20 个字；建立记录时从 Authing 取，之后家长在个人设置里改 |
-| `email`           | text，可空        | 邮箱，每次登录从 Authing 更新；Authing 没给时为空                      |
-| `consent_version` | text，必填        | 最近一次登录时同意的协议版本                                           |
-| `consented_at`    | timestamptz，必填 | 最近一次登录回到本站、同意协议的时间，也就是最后一次登录的时间         |
-| `created_at`      | timestamptz，必填 | 建立的时间                                                             |
-| `updated_at`      | timestamptz，必填 | 最后一次修改这一行的时间                                               |
+| 字段              | 类型              | 说明                                                                 |
+| ----------------- | ----------------- | -------------------------------------------------------------------- |
+| `id`              | uuid，主键        | 本站的家长编号，也是 JWT 里的家长编号                                |
+| `oidc_issuer`     | text，必填        | Logto 的 issuer                                                      |
+| `oidc_subject`    | text，必填        | Logto 给的 `sub`，也是调 Logto 管理 API 删除用户时的用户编号         |
+| `name`            | text，必填        | 显示的名字，1–20 个字；建立记录时从 Logto 取，之后家长在个人设置里改 |
+| `email`           | text，可空        | 邮箱，每次登录从 Logto 更新；Logto 没给时为空                        |
+| `consent_version` | text，必填        | 最近一次登录时同意的协议版本                                         |
+| `consented_at`    | timestamptz，必填 | 最近一次登录回到本站、同意协议的时间，也就是最后一次登录的时间       |
+| `created_at`      | timestamptz，必填 | 建立的时间                                                           |
+| `updated_at`      | timestamptz，必填 | 最后一次修改这一行的时间                                             |
 
 - `(oidc_issuer, oidc_subject)` 唯一。
 - 名字和邮箱是家长的个人信息，不写进日志，列进日志的遮挡列表。
@@ -53,7 +53,7 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 | `joined_at` | timestamptz，必填                         | 加入的时间，用来排顺序 |
 
 - 主键是 `(family_id, parent_id)`；另在 `parent_id` 上建索引，查一位家长的全部家庭时用。
-- 每个家庭最多一个 `admin`：在 `family_id` 上建只包括 `role = 'admin'` 的唯一索引。至少一个由业务保证：创建家庭时同时写入管理员；设为管理员在一个事务里把两人的角色对调；管理员不能离开，也不能被移出，是任何家庭的管理员时也不能删除自己的账号；在 Authing 控制台里删掉的管理员，由同一个事务把管理员交给其余家长里 `joined_at` 最早的一位。
+- 每个家庭最多一个 `admin`：在 `family_id` 上建只包括 `role = 'admin'` 的唯一索引。至少一个由业务保证：创建家庭时同时写入管理员；设为管理员在一个事务里把两人的角色对调；管理员不能离开，也不能被移出，是任何家庭的管理员时也不能删除自己的账号；在 Logto 控制台里删掉的管理员，由同一个事务把管理员交给其余家长里 `joined_at` 最早的一位。
 - 移出和离开就是删掉这一行，不另留记录。
 
 ## join_requests：加入申请
@@ -331,8 +331,8 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 | `occurred_at`   | timestamptz，必填      | 发生的时间，取数据库的当前时间                                                                 |
 | `actor_kind`    | text，必填             | 做事的是谁：`parent`（家长）、`child`（孩子）或 `system`（本站自己，比如 webhook）             |
 | `actor_id`      | uuid，可空             | 家长或孩子的编号；`system` 时为空                                                              |
-| `actor_issuer`  | text，可空             | 家长的 Authing issuer，只有家长有                                                              |
-| `actor_subject` | text，可空             | 家长的 Authing `sub`，只有家长有                                                               |
+| `actor_issuer`  | text，可空             | 家长的 Logto issuer，只有家长有                                                                |
+| `actor_subject` | text，可空             | 家长的 Logto `sub`，只有家长有                                                                 |
 | `action`        | text，必填             | 动作，见下表                                                                                   |
 | `target_kind`   | text，必填             | 对象的种类：`parent`、`family`、`member`、`join_request`、`child`、`device`、`book`、`item` 等 |
 | `target_id`     | text，必填             | 对象的编号；书本是书本编号，家庭成员是家长编号，题目是“<书本编号>/<题目名>”                    |
@@ -431,7 +431,7 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 | 存什么               | 名字                       | 放在哪里         | 内容                                                            | 多久                                        |
 | -------------------- | -------------------------- | ---------------- | --------------------------------------------------------------- | ------------------------------------------- |
 | 家长的登录状态       | `thinklet_session`         | HttpOnly cookie  | 本站签发的 JWT，只有家长编号和身份种类 `parent`                 | 7 天，常用时续期                            |
-| Authing 的 ID 令牌   | `thinklet_id_token`        | HttpOnly cookie  | 家长在 Authing 的编号、名字和邮箱，退出时用                     | 跟着家长的登录状态                          |
+| Logto 的 ID 令牌     | `thinklet_id_token`        | HttpOnly cookie  | 家长在 Logto 的编号、名字和邮箱，退出时用                       | 跟着家长的登录状态                          |
 | 登录过程中的临时信息 | `thinklet_login`           | HttpOnly cookie  | state、nonce、PKCE 和登录后要回去的页面                         | 10 分钟，回调用完就清掉                     |
 | 孩子的登录状态       | `thinklet_child_session`   | HttpOnly cookie  | 本站签发的 JWT，只有孩子编号和身份种类 `child`                  | 7 天，常用时续期                            |
 | 记住的设备           | `thinklet_device`          | HttpOnly cookie  | 这台浏览器的设备令牌（32 字节随机数），这台浏览器记住的孩子共用 | 30 天，每次点头像登录时续期；孩子退出时留着 |
@@ -441,13 +441,10 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 - 这些 cookie 页面上的脚本都读不到。家长退出时清掉家长的三个 cookie；家长删除账号时也清掉这三个；孩子退出只清掉孩子的登录状态。
 - 书库的筛选记在页面地址里，不存在浏览器里。
 
-## 示例数据
+## 预置与示例数据
 
-- 一个迁移脚本写入 13 个年级（学前、一年级到六年级、初一到初三、高一到高三）、5 个学科（语文、数学、英语、科学、编程）和 31 本示例书：30 本上架，分布在学前到初三；1 本下架，带替代的书。高中没有示例书。
-- 每本示例书只适用一个年级，最低年级、最高年级和教学年级都是这个年级。
-- 示例书的封面是一张纯色的 600×800 PNG，放在测试和本机开发用的示例目录 `apps/api/test/fixtures/sample-covers/<id>/cover.png`；`task dev` 把它们传进本机的存储。测试环境的存储桶第一次按内容的工作文件夹发布后，示例书没有封面，按没有封面的书显示。
-- 测试和设计图里的示例孩子是小米、豆豆、阿乐。
-- 一个迁移脚本写入学科“音乐”（`music`）和书本“英皇乐理五级精讲”（`abrsm-theory-grade-5`）：四年级到初二，教学年级六年级，上架。它的封面（画的，不是纯色，WebP）和内容一起由内容发布上传；发布以前，这本书按没有封面的书显示。
-- 测试和设计图里的学习记录是示例孩子小米、豆豆在这本书上的进度，只在测试和原型里，不写进迁移。
+- 迁移脚本写入 13 个年级（学前、一年级到六年级、初一到初三、高一到高三）、6 个学科（语文、数学、英语、科学、编程、音乐）和正式书目「英皇乐理五级精讲」（`abrsm-theory-grade-5`，四年级到初二，教学年级六年级，上架）。它的封面（画的，不是纯色，WebP）和内容一起由内容发布上传；发布以前，这本书按没有封面的书显示。
+- 早期迁移 `0002_library_and_books.sql` 写入的 31 本示例书已由迁移 `0011_remove_sample_books.sql` 删除（同时清理这 31 本示例书在测试环境可能残留的关联行）；需要多本书验证筛选、分页或已下架替代书的集成测试和端到端测试在临时库中按需写入测试书目，纯色测试封面保留在 `apps/api/test/fixtures/sample-covers/` 供测试使用。
+- 测试和设计图里的示例孩子是小米、豆豆、阿乐，学习记录只在测试和原型里，不写进迁移。
 
-Last changed: #31 (2026-12-25)
+Last changed: #36 (2026-12-25)
