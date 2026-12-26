@@ -64,6 +64,7 @@ function createHarness() {
     lockFamilyMembership: vi.fn(),
     lockFamilyBookUnlock: vi.fn(),
     findFamilyBookUnlock: vi.fn(),
+    findLatestClaimedKeyDurationDays: vi.fn(() => Promise.resolve(null)),
     claimAvailableKey: vi.fn(),
     upsertFamilyBookUnlock: vi.fn(),
     ensureBookAcquired: vi.fn(),
@@ -276,9 +277,47 @@ describe('UnlockService & OpsUnlockService', () => {
     );
   });
 
-  it('refuses reissueKey with 409 book_in_use when paid units were used and force is false', async () => {
-    const { opsService, store, inboxService } = createHarness();
-    store.findBookSummary.mockResolvedValue({
+  it('locks families before unlock_keys in both redeemByCode and claimInboxKey to prevent AB-BA deadlocks', async () => {
+    const order: string[] = [];
+    const { service, store, inboxService } = createHarness();
+    store.lockFamilyMembership.mockImplementation(() => {
+      order.push('lockFamilyMembership');
+      return Promise.resolve({ familyId: FAMILY_ID, familyName: '林悦的家', role: 'admin' });
+    });
+    store.lockKeyByCodeHash.mockImplementation(() => {
+      order.push('lockKeyByCodeHash');
+      return Promise.resolve(makeKey());
+    });
+    store.lockKeyById.mockImplementation(() => {
+      order.push('lockKeyById');
+      return Promise.resolve(makeKey({ deliveredToParentId: PARENT_ID }));
+    });
+    store.lockFamilyBookUnlock.mockResolvedValue(undefined);
+    store.claimAvailableKey.mockResolvedValue(true);
+    store.upsertFamilyBookUnlock.mockResolvedValue({ expiresAt: null });
+    store.ensureBookAcquired.mockResolvedValue(true);
+
+    await service.redeemByCode('23456789ABCDEFGH', FAMILY_ID, PARENT_ID, '10.0.0.1');
+    expect(order).toEqual(['lockFamilyMembership', 'lockKeyByCodeHash']);
+
+    order.length = 0;
+    inboxService.findMessageForParent.mockResolvedValue({
+      id: MESSAGE_ID,
+      parentId: PARENT_ID,
+      kind: 'unlock_key',
+      title: '钥匙',
+      body: '正文',
+      unlockKeyId: KEY_ID,
+      bookId: BOOK_ID,
+      readAt: null,
+      createdAt: new Date(),
+    });
+    await service.claimInboxKey(PARENT_ID, MESSAGE_ID, FAMILY_ID);
+    expect(order).toEqual(['lockFamilyMembership', 'lockKeyById']);
+  });
+
+  function seedOpsBookAndParent(harness: ReturnType<typeof createHarness>): void {
+    harness.store.findBookSummary.mockResolvedValue({
       id: BOOK_ID,
       title: '英皇乐理五级精讲',
       status: 'active',
@@ -286,20 +325,39 @@ describe('UnlockService & OpsUnlockService', () => {
       totalUnits: 24,
       freeUnits: 2,
     });
-    inboxService.findParentByIdOrEmail.mockResolvedValue({
+    harness.inboxService.findParentByIdOrEmail.mockResolvedValue({
       id: PARENT_ID,
       name: '林悦',
       email: 'linyue@example.com',
     });
-    store.inspectKeyUsage.mockResolvedValue({
-      hasPaidUnitUsage: true,
-      usageSummary: {
-        practiceResultsCount: 0,
-        lectureViewsCount: 0,
-        studySessionsCount: 0,
-        auditEventsCount: 1,
-        distinctChildrenCount: 1,
-      },
+  }
+
+  it('refuses reissueKey with 409 book_in_use after locking the active unlock inside the transaction', async () => {
+    const order: string[] = [];
+    const harness = createHarness();
+    const { opsService, store } = harness;
+    seedOpsBookAndParent(harness);
+    store.lockFamilyBookUnlock.mockImplementation(() => {
+      order.push('lockFamilyBookUnlock');
+      return Promise.resolve({
+        status: 'active',
+        expiresAt: null,
+        isCurrentlyActive: true,
+        isPermanentActive: true,
+      });
+    });
+    store.inspectKeyUsage.mockImplementation(() => {
+      order.push('inspectKeyUsage');
+      return Promise.resolve({
+        hasPaidUnitUsage: true,
+        usageSummary: {
+          practiceResultsCount: 0,
+          lectureViewsCount: 0,
+          studySessionsCount: 0,
+          auditEventsCount: 1,
+          distinctChildrenCount: 1,
+        },
+      });
     });
 
     await expectApiError(
@@ -312,6 +370,80 @@ describe('UnlockService & OpsUnlockService', () => {
       'book_in_use',
       HttpStatus.CONFLICT,
     );
+    expect(order).toEqual(['lockFamilyBookUnlock', 'inspectKeyUsage']);
     expect(store.revokeFamilyBookUnlock).not.toHaveBeenCalled();
+  });
+
+  it('refuses duplicate revokeUnlock and revoked/expired reissueKey with 404 not_found', async () => {
+    const harness = createHarness();
+    const { opsService, store } = harness;
+    seedOpsBookAndParent(harness);
+
+    // Already-revoked unlock cannot be revoked again.
+    store.lockFamilyBookUnlock.mockResolvedValueOnce({
+      status: 'revoked',
+      expiresAt: null,
+      isCurrentlyActive: false,
+      isPermanentActive: false,
+    });
+    await expectApiError(
+      opsService.revokeUnlock({
+        familyId: FAMILY_ID,
+        bookId: BOOK_ID,
+        reason: 'refund',
+        notifyAdmin: true,
+      }),
+      'not_found',
+      HttpStatus.NOT_FOUND,
+    );
+    expect(store.revokeFamilyBookUnlock).not.toHaveBeenCalled();
+
+    // Expired timed unlock cannot be reissued.
+    store.lockFamilyBookUnlock.mockResolvedValueOnce({
+      status: 'active',
+      expiresAt: new Date('2025-01-01T00:00:00.000Z'),
+      isCurrentlyActive: false,
+      isPermanentActive: false,
+    });
+    await expectApiError(
+      opsService.reissueKey({
+        familyId: FAMILY_ID,
+        bookId: BOOK_ID,
+        toParentId: PARENT_ID,
+        force: false,
+      }),
+      'not_found',
+      HttpStatus.NOT_FOUND,
+    );
+    expect(store.inspectKeyUsage).not.toHaveBeenCalled();
+    expect(store.revokeFamilyBookUnlock).not.toHaveBeenCalled();
+  });
+
+  it('passes toEmail as field path when reissueKey resolves an ambiguous email', async () => {
+    const harness = createHarness();
+    const { opsService, inboxService } = harness;
+    seedOpsBookAndParent(harness);
+    inboxService.findParentByIdOrEmail.mockRejectedValue(
+      new ApiError('invalid_request', HttpStatus.BAD_REQUEST, [
+        { path: 'toEmail', code: 'invalid' },
+      ]),
+    );
+
+    await expect(
+      opsService.reissueKey({
+        familyId: FAMILY_ID,
+        bookId: BOOK_ID,
+        toEmail: 'dup@example.com',
+        force: false,
+      }),
+    ).rejects.toMatchObject({
+      code: 'invalid_request',
+      fields: [{ path: 'toEmail', code: 'invalid' }],
+    });
+    expect(inboxService.findParentByIdOrEmail).toHaveBeenCalledWith(
+      { parentId: undefined, email: 'dup@example.com' },
+      undefined,
+      'toEmail',
+    );
   });
 });

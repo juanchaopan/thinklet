@@ -161,6 +161,7 @@ export class MessagesPage {
   private readonly toaster = inject(Toaster);
   private readonly reads = new FreshReads();
   private readonly markingIds = new Set<string>();
+  private activeLoadMore: (() => boolean) | null = null;
 
   protected readonly messages = signal<readonly InboxMessage[]>([]);
   protected readonly unreadCount = signal(0);
@@ -177,6 +178,8 @@ export class MessagesPage {
 
   protected async load(): Promise<void> {
     const fresh = this.reads.start();
+    this.activeLoadMore = null;
+    this.loadingMore.set(false);
     try {
       const response = await this.messagesApi.listMessages();
       if (!fresh()) {
@@ -203,9 +206,14 @@ export class MessagesPage {
     if (cursor === null || this.loadingMore()) {
       return;
     }
+    const fresh = this.reads.start();
+    this.activeLoadMore = fresh;
     this.loadingMore.set(true);
     try {
       const response = await this.messagesApi.listMessages(cursor);
+      if (!fresh()) {
+        return;
+      }
       const seen = new Set(this.messages().map((item) => item.id));
       const appended = response.messages.filter((item) => !seen.has(item.id));
       this.messages.update((existing) => [...existing, ...appended]);
@@ -213,11 +221,17 @@ export class MessagesPage {
       this.nextCursor.set(response.nextCursor);
       this.syncSessionUnread(response.unreadCount);
     } catch (error) {
+      if (!fresh()) {
+        return;
+      }
       if (!isSignedOut(error)) {
         showSomethingWentWrong(this.toaster);
       }
     } finally {
-      this.loadingMore.set(false);
+      if (this.activeLoadMore === fresh) {
+        this.activeLoadMore = null;
+        this.loadingMore.set(false);
+      }
     }
   }
 
@@ -225,9 +239,11 @@ export class MessagesPage {
     if (message.readAt !== null || this.markingIds.has(message.id)) {
       return;
     }
+    this.reads.wrote();
     this.markingIds.add(message.id);
     try {
       await this.messagesApi.markRead(message.id);
+      this.reads.wrote();
       const now = new Date().toISOString();
       this.messages.update((items) =>
         items.map((item) => (item.id === message.id ? { ...item, readAt: now } : item)),
@@ -249,9 +265,11 @@ export class MessagesPage {
     if (this.markingAll() || this.unreadCount() === 0) {
       return;
     }
+    this.reads.wrote();
     this.markingAll.set(true);
     try {
       await this.messagesApi.markAllRead();
+      this.reads.wrote();
       const now = new Date().toISOString();
       this.messages.update((items) =>
         items.map((item) => (item.readAt === null ? { ...item, readAt: now } : item)),

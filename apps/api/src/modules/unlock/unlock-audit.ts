@@ -1,9 +1,12 @@
-import type {
-  OpsAuditMetrics,
-  OpsAuditReportItem,
-  OpsAuditThresholds,
-  OpsAuditTier,
+import {
+  DEFAULT_AUDIT_THRESHOLDS,
+  type OpsAuditMetrics,
+  type OpsAuditReportItem,
+  type OpsAuditThresholds,
+  type OpsAuditTier,
 } from '@thinklet/contracts';
+
+export { DEFAULT_AUDIT_THRESHOLDS };
 
 /** Resolved numeric thresholds for 3-tier unlock audit classification. */
 export interface ResolvedAuditThresholds {
@@ -22,24 +25,6 @@ export interface ResolvedAuditThresholds {
   yellowRememberedDevices: number;
   redRememberedDevices: number | undefined;
 }
-
-/** Default 3-tier unlock audit thresholds (`.docs/design/rules.md`). */
-export const DEFAULT_AUDIT_THRESHOLDS: ResolvedAuditThresholds = {
-  yellowChildrenCount: 4,
-  redChildrenCount: 6,
-  yellowParentCount: 4,
-  redParentCount: 5,
-  yellowChurnCount: 3,
-  redChurnCount: 5,
-  yellowPasswordResets: 4,
-  redPasswordResets: 6,
-  yellowDeviceRevokes: 3,
-  redDeviceRevokes: 5,
-  yellowLoginLinks: 10,
-  redLoginLinks: undefined,
-  yellowRememberedDevices: 5,
-  redRememberedDevices: undefined,
-};
 
 /** Result of classifying one unlocked `(family, book)` pair. */
 export interface AuditClassification {

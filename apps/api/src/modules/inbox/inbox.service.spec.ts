@@ -141,6 +141,18 @@ describe('InboxService', () => {
       status: 400,
       fields: [{ path: 'email', code: 'invalid' }],
     });
+
+    await expect(
+      ambiguousEmail.service.findParentByIdOrEmail(
+        { email: 'linyue@example.com' },
+        undefined,
+        'toEmail',
+      ),
+    ).rejects.toMatchObject({
+      code: 'invalid_request',
+      status: 400,
+      fields: [{ path: 'toEmail', code: 'invalid' }],
+    });
   });
 
   it('sends a preset ops notice with bookId and writes inbox.message_sent audit atomically', async () => {

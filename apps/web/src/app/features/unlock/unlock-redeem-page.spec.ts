@@ -408,5 +408,71 @@ describe('UnlockRedeemPage', () => {
 
       expect(screen.getByRole('heading', { level: 2, name: '选择要永久解锁的家庭' })).toBeTruthy();
     });
+
+    it('refreshes session instead of showing create-family when a signed-in lookup receives a visitor preview', async () => {
+      let meCalls = 0;
+      worker.use(
+        http.get('/api/me', () => {
+          meCalls += 1;
+          return meCalls === 1
+            ? HttpResponse.json(LINYUE)
+            : HttpResponse.json(errorBody('unauthenticated'), { status: 401 });
+        }),
+        http.get('/api/child/me', () =>
+          HttpResponse.json(errorBody('unauthenticated'), { status: 401 }),
+        ),
+      );
+      stubLookup(VISITOR_PREVIEW);
+
+      const { router } = await renderApp(`/unlock/${FORMATTED_CODE}`);
+      await settled();
+
+      expect(screen.queryByRole('heading', { level: 2, name: '先创建你的家庭' })).toBeNull();
+      expect(router.url).toBe(`/?returnTo=${encodeURIComponent(`/unlock/${FORMATTED_CODE}`)}`);
+    });
+
+    it('discards a stale in-flight redeem response if the user navigates to another unlock code', async () => {
+      const OTHER_CODE = '8KR5-N3PQ-2Y9S-W6UA';
+      let resolveRedeem!: (response: Response) => void;
+      const redeemPending = new Promise<Response>((resolve) => {
+        resolveRedeem = resolve;
+      });
+      worker.use(
+        http.post('/api/unlock-keys/lookup', async ({ request }) => {
+          const body = (await request.json()) as { code: string };
+          return HttpResponse.json(
+            body.code === SAMPLE_CODE
+              ? { ...MULTI_FAMILY_PREVIEW, families: [LINYUE_OPTION] }
+              : {
+                  ...MULTI_FAMILY_PREVIEW,
+                  bookTitle: '四季里的古诗',
+                  families: [GRANDMA_OPTION],
+                },
+          );
+        }),
+        http.post('/api/unlock-keys/redeem', () => redeemPending),
+      );
+
+      localStorage.setItem('thinklet.currentFamilyId', GRANDMA_FAMILY_ID);
+      const { router } = await renderApp(`/unlock/${FORMATTED_CODE}`);
+      await toggleConfirm();
+      await userEvent.click(screen.getByRole('button', { name: '确认永久解锁' }));
+
+      // Navigate to a different code while the first redeem is still in flight.
+      try {
+        await router.navigate(['/unlock', OTHER_CODE]);
+        await vi.waitFor(() => {
+          expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('四季里的古诗');
+        });
+      } finally {
+        // Now the stale redeem resolves — it must NOT overwrite the new page or switch currentFamily.
+        resolveRedeem(HttpResponse.json(REDEEM_SUCCESS));
+      }
+      await settled();
+
+      expect(screen.queryByRole('heading', { level: 1, name: /已永久解锁/ })).toBeNull();
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('四季里的古诗');
+      expect(localStorage.getItem('thinklet.currentFamilyId')).toBe(GRANDMA_FAMILY_ID);
+    });
   });
 });

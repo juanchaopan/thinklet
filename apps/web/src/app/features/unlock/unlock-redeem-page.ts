@@ -22,6 +22,7 @@ import {
 import { ApiError } from '../../core/api';
 import { CurrentFamily } from '../../core/current-family';
 import { asApiError, isSignedOut, showSomethingWentWrong, tooManyTries } from '../../core/failures';
+import { FreshReads } from '../../core/fresh-reads';
 import { PublicLayout } from '../../core/layout/public-layout';
 import { loginUrl } from '../../core/login';
 import { Session } from '../../core/session';
@@ -294,7 +295,7 @@ export class UnlockRedeemPage {
     return `我已核对${target}，确认永久绑定且不可收回或转移（仅供你自己的家庭使用，不可用于商业用途）`;
   });
 
-  private loadGeneration = 0;
+  private readonly reads = new FreshReads();
 
   constructor() {
     effect(() => {
@@ -396,6 +397,7 @@ export class UnlockRedeemPage {
     if (!family || !this.canSubmit()) {
       return;
     }
+    const fresh = this.reads.start();
     this.submitting.set(true);
     this.submitError.set(null);
     try {
@@ -403,13 +405,21 @@ export class UnlockRedeemPage {
       const result = messageId
         ? await this.unlockApi.claimInboxKey(messageId, family.id)
         : await this.unlockApi.redeemKey(normalizeUnlockCode(this.code() ?? ''), family.id);
+      if (!fresh()) {
+        return;
+      }
       this.currentFamily.select(result.familyId);
       this.redeemed.set(result);
       void this.session.refresh();
     } catch (error) {
+      if (!fresh()) {
+        return;
+      }
       this.handleRedeemFailure(error, family);
     } finally {
-      this.submitting.set(false);
+      if (fresh()) {
+        this.submitting.set(false);
+      }
     }
   }
 
@@ -418,11 +428,11 @@ export class UnlockRedeemPage {
     messageId: string | undefined,
     forceFetch = false,
   ): Promise<void> {
-    const generation = ++this.loadGeneration;
+    const fresh = this.reads.start();
     this.resetViewState();
 
     if (messageId) {
-      await this.fetchPreview(generation, () => this.unlockApi.previewInboxKey(messageId));
+      await this.fetchPreview(fresh, () => this.unlockApi.previewInboxKey(messageId));
       return;
     }
     if (!code || !isValidUnlockCode(code)) {
@@ -432,10 +442,10 @@ export class UnlockRedeemPage {
     const normalized = normalizeUnlockCode(code);
     const carried = forceFetch ? null : this.carriedPreview(normalized);
     if (carried) {
-      this.applyPreview(carried);
+      await this.applyPreview(carried, fresh);
       return;
     }
-    await this.fetchPreview(generation, () => this.unlockApi.lookupKey(normalized));
+    await this.fetchPreview(fresh, () => this.unlockApi.lookupKey(normalized));
   }
 
   private carriedPreview(normalized: string): UnlockKeyPreviewResponse | null {
@@ -457,29 +467,30 @@ export class UnlockRedeemPage {
     this.serverFailure.set(null);
     this.selectedFamilyId.set(null);
     this.confirmed.set(false);
+    this.submitting.set(false);
     this.submitError.set(null);
     this.redeemed.set(null);
   }
 
   private async fetchPreview(
-    generation: number,
+    fresh: () => boolean,
     request: () => Promise<UnlockKeyPreviewResponse>,
   ): Promise<void> {
     try {
       const data = await request();
-      if (generation !== this.loadGeneration) {
+      if (!fresh()) {
         return;
       }
-      this.applyPreview(data);
+      await this.applyPreview(data, fresh);
     } catch (error) {
-      if (generation !== this.loadGeneration) {
+      if (!fresh()) {
         return;
       }
       this.handlePreviewFailure(error);
     }
   }
 
-  private applyPreview(data: UnlockKeyPreviewResponse): void {
+  private async applyPreview(data: UnlockKeyPreviewResponse, fresh: () => boolean): Promise<void> {
     if (data.status === 'claimed') {
       this.unavailable.set(USED_INFO);
       return;
@@ -487,6 +498,18 @@ export class UnlockRedeemPage {
     if (data.status === 'voided') {
       this.unavailable.set(INVALID_INFO);
       return;
+    }
+    if (!this.isVisitor() && data.families === undefined) {
+      // A signed-in parent receiving a visitor preview means the session cookie likely expired;
+      // refresh the session so 401 transitions to visitor/login rather than showing create-family.
+      await this.session.refresh();
+      if (!fresh()) {
+        return;
+      }
+      if (!this.isVisitor()) {
+        this.serverFailure.set(new ApiError(0, 'internal'));
+        return;
+      }
     }
     this.preview.set(data);
     const families = data.families ?? [];
@@ -505,12 +528,7 @@ export class UnlockRedeemPage {
       return;
     }
     const failure = asApiError(error);
-    if (
-      failure.code === 'key_not_found' ||
-      failure.code === 'key_voided' ||
-      failure.code === 'not_found' ||
-      failure.code === 'invalid_request'
-    ) {
+    if (INVALID_KEY_CODES.has(failure.code) || failure.code === 'invalid_request') {
       this.unavailable.set(INVALID_INFO);
       return;
     }

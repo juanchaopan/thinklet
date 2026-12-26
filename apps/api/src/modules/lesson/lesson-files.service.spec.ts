@@ -95,7 +95,9 @@ describe('LessonFilesService', () => {
     };
     const unlockedSet = new Set(options.unlockedFamilyIds ?? []);
     const unlockAccess = {
-      isBookUnlocked: vi.fn((familyId: string) => Promise.resolve(unlockedSet.has(familyId))),
+      isBookUnlockedForAnyFamily: vi.fn((familyIds: readonly string[]) =>
+        Promise.resolve(familyIds.some((familyId) => unlockedSet.has(familyId))),
+      ),
     };
     const storage = {
       getObject: vi.fn(() =>
@@ -132,7 +134,7 @@ describe('LessonFilesService', () => {
     expect(forParent.storage.getObject).toHaveBeenCalledWith(
       `books/${BOOK_ID}/items/${ITEM_NAME}/narration/lines-intro.mp3`,
     );
-    expect(forParent.unlockAccess.isBookUnlocked).not.toHaveBeenCalled();
+    expect(forParent.unlockAccess.isBookUnlockedForAnyFamily).not.toHaveBeenCalled();
 
     expect(
       await forChild.service.file({
@@ -194,6 +196,11 @@ describe('LessonFilesService', () => {
         version: HASH,
       }),
     ).resolves.toEqual({ body: bytes, contentType: 'audio/mpeg' });
+    expect(unlockedOneOfTwo.unlockAccess.isBookUnlockedForAnyFamily).toHaveBeenCalledTimes(1);
+    expect(unlockedOneOfTwo.unlockAccess.isBookUnlockedForAnyFamily).toHaveBeenCalledWith(
+      ['family-1', 'family-2'],
+      BOOK_ID,
+    );
 
     const unlockedChild = createService({
       childFamilyId: 'family-1',

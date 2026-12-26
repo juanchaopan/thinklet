@@ -123,9 +123,13 @@ export class InboxService {
   /**
    * Resolves a recipient parent by `parentId` or case-insensitive `email`.
    * Throws 404 `not_found` when no parent matches, or 400 `invalid_request`
-   * on `email` when multiple parents share the same email address.
+   * on `emailField` when multiple parents share the same email address.
    */
-  async findParentByIdOrEmail(selector: ParentSelector, tx?: Executor): Promise<InboxParentRecord> {
+  async findParentByIdOrEmail(
+    selector: ParentSelector,
+    tx?: Executor,
+    emailField = 'email',
+  ): Promise<InboxParentRecord> {
     if (selector.parentId !== undefined) {
       const parent = await this.repository.findParentById(selector.parentId, tx);
       if (parent === undefined) {
@@ -141,7 +145,7 @@ export class InboxService {
       }
       if (matches.length > 1) {
         throw new ApiError('invalid_request', HttpStatus.BAD_REQUEST, [
-          { path: 'email', code: 'invalid' },
+          { path: emailField, code: 'invalid' },
         ]);
       }
       return first;

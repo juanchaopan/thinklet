@@ -34,4 +34,15 @@ describe('BookUnlockAccessService', () => {
     expect((error as ApiError).code).toBe('unit_locked');
     expect((error as ApiError).getStatus()).toBe(HttpStatus.FORBIDDEN);
   });
+
+  it('delegates batched family unlock checks to isBookUnlockedForAnyFamily', async () => {
+    const repository = {
+      isBookUnlocked: vi.fn(),
+      isBookUnlockedForAnyFamily: vi.fn(() => Promise.resolve(true)),
+    };
+    const service = new BookUnlockAccessService(repository as unknown as UnlockRepository);
+
+    await expect(service.isBookUnlockedForAnyFamily([FAMILY_ID], BOOK_ID)).resolves.toBe(true);
+    expect(repository.isBookUnlockedForAnyFamily).toHaveBeenCalledWith([FAMILY_ID], BOOK_ID);
+  });
 });

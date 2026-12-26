@@ -389,15 +389,17 @@ describe('ChildPlayer', () => {
       );
     });
 
-    it('shows 这部分还没解锁 when directly loading a locked unit item', async () => {
-      stubError(`get /api/child/books/${BOOK_ID}/items/${LECTURE_ITEM}`, 403, 'unit_locked');
-      const { router } = await openChildPlayer(LECTURE_ITEM);
-      await confirmDialogAndExpectUrl(
-        '这部分还没解锁',
-        '知道了',
-        router,
-        `/child/books/${BOOK_ID}`,
-      );
+    it('shows 这部分还没解锁 when directly loading a locked unit item and clears it on same-book navigation to a free item', async () => {
+      stubError(`get /api/child/books/${BOOK_ID}/items/${PRACTICE_ITEM_1}`, 403, 'unit_locked');
+      const { router } = await openChildPlayer(PRACTICE_ITEM_1);
+      expect(await screen.findByRole('heading', { name: '这部分还没解锁' })).toBeTruthy();
+
+      await router.navigate(['/child/books', BOOK_ID, 'items', LECTURE_ITEM]);
+
+      expect(await screen.findByRole('button', { name: '下一幕' }, LOAD_TIMEOUT)).toBeTruthy();
+      await vi.waitFor(() => {
+        expect(screen.queryByRole('heading', { name: '这部分还没解锁' })).toBeNull();
+      });
     });
 
     it('shows 这本书的解锁授权已失效 when a practice submission returns 403 unit_locked mid-session', async () => {

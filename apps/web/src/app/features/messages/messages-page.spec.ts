@@ -217,6 +217,93 @@ describe('MessagesPage', () => {
     expect(screen.queryByRole('button', { name: '加载更多' })).toBeNull();
   });
 
+  function stubPendingPage2(page1Response: () => InboxMessagesResponse): {
+    resolvePage2: () => void;
+  } {
+    let resolvePending!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      resolvePending = resolve;
+    });
+    worker.use(
+      http.get('/api/inbox/messages', ({ request }) =>
+        new URL(request.url).searchParams.get('cursor') === 'page-2'
+          ? pending
+          : HttpResponse.json(page1Response()),
+      ),
+    );
+    return {
+      resolvePage2: () => {
+        resolvePending(
+          HttpResponse.json({
+            messages: [MSG_KEY_VOIDED],
+            unreadCount: 2,
+            nextCursor: null,
+          } satisfies InboxMessagesResponse),
+        );
+      },
+    };
+  }
+
+  it('discards an in-flight loadMore response when markAllRead runs before it resolves', async () => {
+    let readAllDone = false;
+    const { resolvePage2 } = stubPendingPage2(() => ({ ...SAMPLE_INBOX, nextCursor: 'page-2' }));
+    worker.use(
+      http.post('/api/inbox/messages/read-all', () => {
+        readAllDone = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.get('/api/me', () =>
+        HttpResponse.json({ ...LINYUE, unreadMessages: readAllDone ? 0 : 2 }),
+      ),
+    );
+
+    await renderApp('/messages', { providers: [browserIn('Asia/Shanghai')] });
+
+    await userEvent.click(screen.getByRole('button', { name: '加载更多' }));
+    await userEvent.click(screen.getByRole('button', { name: '全部标为已读' }));
+    await expectToast('已全部标为已读');
+
+    // Stale page-2 arrives carrying the pre-markAllRead unreadCount=2 and MSG_KEY_VOIDED.
+    resolvePage2();
+    await settled();
+
+    expect(screen.queryByText('已失效')).toBeNull();
+    expect(screen.queryByRole('button', { name: '全部标为已读' })).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '加载更多' }).disabled).toBe(
+      false,
+    );
+  });
+
+  it('discards an in-flight loadMore response when a fresh load runs before it resolves', async () => {
+    let rootLoads = 0;
+    const { resolvePage2 } = stubPendingPage2(() => {
+      rootLoads += 1;
+      return {
+        messages: rootLoads === 1 ? SAMPLE_INBOX.messages : [MSG_WARNING],
+        unreadCount: rootLoads === 1 ? 2 : 0,
+        nextCursor: rootLoads === 1 ? 'page-2' : null,
+      };
+    });
+
+    await renderApp('/messages', { providers: [browserIn('Asia/Shanghai')] });
+    await userEvent.click(screen.getByRole('button', { name: '加载更多' }));
+
+    // Trigger whenBackInFront -> load() while page-2 is still in flight.
+    document.dispatchEvent(new Event('visibilitychange'));
+    try {
+      await vi.waitFor(() => {
+        expect(rootLoads).toBe(2);
+        expect(screen.queryByRole('button', { name: '加载更多' })).toBeNull();
+      });
+    } finally {
+      resolvePage2();
+    }
+    await settled();
+
+    expect(screen.queryByText('已失效')).toBeNull();
+    expect(screen.getByText('书本授权使用提醒')).toBeTruthy();
+  });
+
   it('shows PageProblem when loading fails and retries cleanly', async () => {
     worker.use(
       http.get(

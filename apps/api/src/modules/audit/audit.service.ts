@@ -51,11 +51,12 @@ export const AUDIT_TARGET_KINDS = {
   'book.opened': 'book',
   'book.unlocked': 'book',
   'book.unlock_revoked': 'book',
+  'book.unlock_reissued': 'unlock_key',
   'practice.submitted': 'item',
   'lecture.finished': 'item',
   'lesson.records_deleted': 'item',
   'inbox.message_sent': 'inbox_message',
-  'unlock_key.batch_created': 'unlock_batch',
+  'unlock_key.batch_created': 'book',
   'unlock_key.voided': 'unlock_key',
   'unlock_key.delivered': 'unlock_key',
 } as const;
@@ -100,18 +101,25 @@ export interface AuditDetails {
     via: 'code' | 'inbox';
     autoAcquired: boolean;
   };
-  /** The revocation reason, plus the key id when revoked by key or code. */
+  /** The revocation reason, plus optional key id (when revoked by key/code) and operator note. */
   'book.unlock_revoked': {
     reason: RevokeReason;
     keyId?: string;
+    note?: string;
   };
-  /** Target book, count of minted keys, and optional duration in days for a batch. */
-  'unlock_key.batch_created': {
+  /** Source family, book, newly minted key, and recipient parent for a reissued unlock. */
+  'book.unlock_reissued': {
+    oldFamilyId: string;
     bookId: string;
-    count: number;
-    durationDays: number | null;
+    newKeyId: string;
+    recipientParentId: string;
   };
-  /** Number of keys voided, optional batch id, and optional operator reason. */
+  /** Batch identifier and count of minted keys for a book. */
+  'unlock_key.batch_created': {
+    batchId: string;
+    count: number;
+  };
+  /** Number of keys voided, optional batch id (when voided by batch), and optional operator reason. */
   'unlock_key.voided': {
     batchId?: string;
     count: number;
@@ -138,6 +146,11 @@ export function changedFields<Field extends string>(
   return fields.filter((field) => changes[field] !== undefined);
 }
 
+/** Optional targetKind override for actions whose target can vary (e.g. `unlock_key.voided`). */
+type AuditTargetKindOverride<A extends AuditAction> = A extends 'unlock_key.voided'
+  ? { targetKind?: 'unlock_key' | 'book' }
+  : { targetKind?: never };
+
 /** What an action is, whom it was done to and in which family; null for an action outside any family. */
 interface AuditEventOf<A extends AuditAction> {
   actor: AuditActor;
@@ -149,6 +162,7 @@ interface AuditEventOf<A extends AuditAction> {
 /** An action to record; the actions with details name them, the others have none. */
 export type AuditEvent = {
   [A in AuditAction]: AuditEventOf<A> &
+    AuditTargetKindOverride<A> &
     (A extends keyof AuditDetails ? { details: AuditDetails[A] } : { details?: never });
 }[AuditAction];
 
@@ -159,7 +173,7 @@ export function toAuditRow(event: AuditEvent): AuditRow {
     actorKind: actor.kind,
     actorId: actor.kind === 'system' ? null : actor.id,
     action: event.action,
-    targetKind: AUDIT_TARGET_KINDS[event.action],
+    targetKind: event.targetKind ?? AUDIT_TARGET_KINDS[event.action],
     targetId: event.targetId,
     familyId: event.familyId,
     details: event.details ?? {},

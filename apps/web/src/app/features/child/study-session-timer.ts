@@ -143,7 +143,9 @@ export class StudySessionTimer {
       }
     } catch (error) {
       // Study-time logging failures must not interrupt the player unless the host handles them (e.g. unit_locked).
-      this.options.onOpenError?.(error);
+      if (state === this.active && !state.closed) {
+        this.options.onOpenError?.(error);
+      }
     }
   }
 

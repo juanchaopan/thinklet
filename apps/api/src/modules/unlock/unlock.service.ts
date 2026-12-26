@@ -6,7 +6,12 @@ import { RateLimiter, type RateCounter } from '../../infrastructure/rate-limit/r
 import { AuditService, byParent } from '../audit/audit.service.js';
 import { inboxMessageNotFound, InboxService } from '../inbox/inbox.service.js';
 import { hashUnlockCode } from './unlock-code.js';
-import { UnlockRepository, type UnlockKeyRecord, type UnlockStore } from './unlock.repository.js';
+import {
+  UnlockRepository,
+  type FamilyMembershipRecord,
+  type UnlockKeyRecord,
+  type UnlockStore,
+} from './unlock.repository.js';
 
 /** Rate limit for invalid/voided unlock code lookups and redemptions per client IP (20 / hour). */
 export const UNLOCK_LOOKUP_IP_RATE_LIMIT: RateCounter = {
@@ -109,13 +114,18 @@ export class UnlockService {
   ): Promise<UnlockRedeemResponse> {
     return this.withCodeRateLimit(clientIp, parentId, () =>
       this.repository.transaction(async (store, transaction) => {
+        // Lock families before unlock_keys to match ParentDeletionService and prevent AB-BA deadlocks.
+        const membership = await store.lockFamilyMembership(parentId, familyId);
+        if (membership === undefined) {
+          throw familyNotFound();
+        }
         const key = await store.lockKeyByCodeHash(hashUnlockCode(code));
         if (key === undefined) {
           throw keyNotFound();
         }
         return this.executeClaimInTransaction(store, transaction, {
           key,
-          familyId,
+          membership,
           parentId,
           via: 'code',
         });
@@ -158,13 +168,18 @@ export class UnlockService {
       if (message?.kind !== 'unlock_key' || message.unlockKeyId === null) {
         throw inboxMessageNotFound();
       }
+      // Lock families before unlock_keys to match ParentDeletionService and prevent AB-BA deadlocks.
+      const membership = await store.lockFamilyMembership(parentId, familyId);
+      if (membership === undefined) {
+        throw familyNotFound();
+      }
       const key = await store.lockKeyById(message.unlockKeyId);
       if (key?.deliveredToParentId !== parentId) {
         throw inboxMessageNotFound();
       }
       return this.executeClaimInTransaction(store, transaction, {
         key,
-        familyId,
+        membership,
         parentId,
         via: 'inbox',
         inboxMessageId: message.id,
@@ -217,19 +232,16 @@ export class UnlockService {
     transaction: Executor,
     params: {
       key: UnlockKeyRecord;
-      familyId: string;
+      membership: FamilyMembershipRecord;
       parentId: string;
       via: 'code' | 'inbox';
       inboxMessageId?: string;
     },
   ): Promise<UnlockRedeemResponse> {
-    const { key, familyId, parentId, via, inboxMessageId } = params;
+    const { key, membership, parentId, via, inboxMessageId } = params;
+    const { familyId, familyName } = membership;
     assertKeyClaimable(key);
 
-    const membership = await store.lockFamilyMembership(parentId, familyId);
-    if (membership === undefined) {
-      throw familyNotFound();
-    }
     const existingUnlock = await store.lockFamilyBookUnlock(familyId, key.bookId);
     if (existingUnlock?.isPermanentActive) {
       throw bookAlreadyUnlocked();
@@ -248,7 +260,7 @@ export class UnlockService {
     await this.recordClaimSideEffects(transaction, {
       key,
       familyId,
-      familyName: membership.familyName,
+      familyName,
       parentId,
       via,
       autoAcquired,
@@ -260,7 +272,7 @@ export class UnlockService {
       bookId: key.bookId,
       bookTitle: key.bookTitle,
       familyId,
-      familyName: membership.familyName,
+      familyName,
       autoAcquired,
       expiresAt: expiresAt?.toISOString() ?? null,
     };

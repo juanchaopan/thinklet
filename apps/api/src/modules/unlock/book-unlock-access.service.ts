@@ -16,6 +16,11 @@ export class BookUnlockAccessService {
     return this.repository.isBookUnlocked(familyId, bookId);
   }
 
+  /** Returns whether any family in `familyIds` has an active, non-expired unlock grant for `bookId`. */
+  isBookUnlockedForAnyFamily(familyIds: readonly string[], bookId: string): Promise<boolean> {
+    return this.repository.isBookUnlockedForAnyFamily(familyIds, bookId);
+  }
+
   /**
    * Passes immediately when `unitFree` is true; otherwise requires an active
    * unlock grant on `(familyId, bookId)` or throws 403 `unit_locked`.

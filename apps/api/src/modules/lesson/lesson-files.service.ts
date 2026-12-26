@@ -143,10 +143,8 @@ export class LessonFilesService {
     if (unitFree) {
       return;
     }
-    for (const familyId of familyIds) {
-      if (await this.unlockAccess.isBookUnlocked(familyId, bookId)) {
-        return;
-      }
+    if (await this.unlockAccess.isBookUnlockedForAnyFamily(familyIds, bookId)) {
+      return;
     }
     throw lessonUnitLocked();
   }

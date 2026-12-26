@@ -160,14 +160,20 @@ export class ChildPlayer {
       },
     });
 
-    let shownBook: string | null = null;
+    let previousBook: string | null = null;
+    let previousItem: string | null = null;
     effect(() => {
       const bookId = this.bookId();
+      const itemName = this.name();
       untracked(() => {
-        if (shownBook !== null && shownBook !== bookId) {
+        if (previousBook !== null && previousBook !== bookId) {
           this.resetForBook();
+        } else if (previousItem !== null && previousItem !== itemName) {
+          this.itemMissing.set(false);
+          this.unitLocked.set(null);
         }
-        shownBook = bookId;
+        previousBook = bookId;
+        previousItem = itemName;
       });
     });
 

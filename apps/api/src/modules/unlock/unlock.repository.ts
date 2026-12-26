@@ -8,7 +8,7 @@ import type {
   UnlockFamilyOption,
   UnlockKeyStatus,
 } from '@thinklet/contracts';
-import { and, asc, count, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { ChildDataCipher } from '../../infrastructure/child-data/child-data-cipher.js';
 import {
   DATABASE,
@@ -135,7 +135,8 @@ interface ChildAuditRow {
   details: Record<string, unknown>;
 }
 
-const EMPTY_USAGE_INSPECTION: KeyUsageInspection = {
+/** Empty paid-unit usage inspection reused when a key is unclaimed or a book has no paid units. */
+export const EMPTY_USAGE_INSPECTION: KeyUsageInspection = {
   hasPaidUnitUsage: false,
   usageSummary: {
     practiceResultsCount: 0,
@@ -270,13 +271,21 @@ export class UnlockStore {
   ) {}
 
   /** Whether `(familyId, bookId)` has an active, non-expired unlock grant according to PostgreSQL `now()`. */
-  async isBookUnlocked(familyId: string, bookId: string): Promise<boolean> {
+  isBookUnlocked(familyId: string, bookId: string): Promise<boolean> {
+    return this.isBookUnlockedForAnyFamily([familyId], bookId);
+  }
+
+  /** Whether any family in `familyIds` has an active, non-expired unlock grant for `bookId`. */
+  async isBookUnlockedForAnyFamily(familyIds: readonly string[], bookId: string): Promise<boolean> {
+    if (familyIds.length === 0) {
+      return false;
+    }
     const rows = await this.executor
       .select({ familyId: familyBookUnlocks.familyId })
       .from(familyBookUnlocks)
       .where(
         and(
-          eq(familyBookUnlocks.familyId, familyId),
+          inArray(familyBookUnlocks.familyId, [...familyIds]),
           eq(familyBookUnlocks.bookId, bookId),
           eq(familyBookUnlocks.status, 'active'),
           or(isNull(familyBookUnlocks.expiresAt), sql`${familyBookUnlocks.expiresAt} > now()`),
@@ -614,17 +623,43 @@ export class UnlockStore {
     return rows.length;
   }
 
-  /** Voids every `available` key in `batchId`; returns how many rows were transitioned. */
-  async voidKeysByBatch(batchId: string): Promise<number> {
+  /** Returns the `duration_days` of the most recently claimed key for `(familyId, bookId)`, or `null` if none. */
+  async findLatestClaimedKeyDurationDays(familyId: string, bookId: string): Promise<number | null> {
+    const rows = await this.executor
+      .select({ durationDays: unlockKeys.durationDays })
+      .from(unlockKeys)
+      .where(
+        and(
+          eq(unlockKeys.claimedFamilyId, familyId),
+          eq(unlockKeys.bookId, bookId),
+          eq(unlockKeys.status, 'claimed'),
+        ),
+      )
+      .orderBy(desc(unlockKeys.claimedAt), desc(unlockKeys.id))
+      .limit(1);
+    return rows.at(0)?.durationDays ?? null;
+  }
+
+  /** Voids every `available` key in `batchId`; returns total count and counts grouped by book id. */
+  async voidKeysByBatch(
+    batchId: string,
+  ): Promise<{ count: number; byBook: ReadonlyArray<{ bookId: string; count: number }> }> {
     const rows = await this.executor
       .update(unlockKeys)
       .set({ status: 'voided', voidedAt: sql`now()` })
       .where(and(eq(unlockKeys.batchId, batchId), eq(unlockKeys.status, 'available')))
-      .returning({ id: unlockKeys.id });
-    return rows.length;
+      .returning({ bookId: unlockKeys.bookId });
+    const counts = new Map<string, number>();
+    for (const row of rows) {
+      counts.set(row.bookId, (counts.get(row.bookId) ?? 0) + 1);
+    }
+    return {
+      count: rows.length,
+      byBook: [...counts.entries()].map(([bookId, total]) => ({ bookId, count: total })),
+    };
   }
 
-  /** Marks an unlock grant as `revoked` with the given reason and returns its `revoked_at` timestamp. */
+  /** Marks an active unlock grant as `revoked` with the given reason and returns its `revoked_at` timestamp. */
   async revokeFamilyBookUnlock(
     familyId: string,
     bookId: string,
@@ -638,7 +673,13 @@ export class UnlockStore {
         revokeReason: reason,
         updatedAt: sql`now()`,
       })
-      .where(and(eq(familyBookUnlocks.familyId, familyId), eq(familyBookUnlocks.bookId, bookId)))
+      .where(
+        and(
+          eq(familyBookUnlocks.familyId, familyId),
+          eq(familyBookUnlocks.bookId, bookId),
+          eq(familyBookUnlocks.status, 'active'),
+        ),
+      )
       .returning({ revokedAt: familyBookUnlocks.revokedAt });
     return rows.at(0)?.revokedAt ?? undefined;
   }
@@ -665,9 +706,9 @@ export class UnlockStore {
 
     const paidTargetIds = paidItemNames.map((name) => `${bookId}/${name}`);
     const [practiceIds, lectureIds, sessionIds, auditIds] = await Promise.all([
-      this.paidPracticeChildIds(familyId, bookId, paidItemNames),
-      this.paidLectureChildIds(familyId, bookId, paidItemNames),
-      this.paidSessionChildIds(familyId, bookId, paidItemNames),
+      this.paidStudyChildIds(practiceResults, familyId, bookId, paidItemNames),
+      this.paidStudyChildIds(lectureViews, familyId, bookId, paidItemNames),
+      this.paidStudyChildIds(studySessions, familyId, bookId, paidItemNames),
       this.paidAuditChildIds(familyId, paidTargetIds),
     ]);
 
@@ -709,58 +750,21 @@ export class UnlockStore {
     return rows.map((row) => row.name);
   }
 
-  private async paidPracticeChildIds(
+  private async paidStudyChildIds(
+    table: typeof practiceResults | typeof lectureViews | typeof studySessions,
     familyId: string,
     bookId: string,
     paidItems: readonly string[],
   ): Promise<string[]> {
     const rows = await this.executor
-      .select({ childId: practiceResults.childId })
-      .from(practiceResults)
-      .innerJoin(children, eq(children.id, practiceResults.childId))
+      .select({ childId: table.childId })
+      .from(table)
+      .innerJoin(children, eq(children.id, table.childId))
       .where(
         and(
           eq(children.familyId, familyId),
-          eq(practiceResults.bookId, bookId),
-          inArray(practiceResults.item, paidItems),
-        ),
-      );
-    return rows.map((row) => row.childId);
-  }
-
-  private async paidLectureChildIds(
-    familyId: string,
-    bookId: string,
-    paidItems: readonly string[],
-  ): Promise<string[]> {
-    const rows = await this.executor
-      .select({ childId: lectureViews.childId })
-      .from(lectureViews)
-      .innerJoin(children, eq(children.id, lectureViews.childId))
-      .where(
-        and(
-          eq(children.familyId, familyId),
-          eq(lectureViews.bookId, bookId),
-          inArray(lectureViews.item, paidItems),
-        ),
-      );
-    return rows.map((row) => row.childId);
-  }
-
-  private async paidSessionChildIds(
-    familyId: string,
-    bookId: string,
-    paidItems: readonly string[],
-  ): Promise<string[]> {
-    const rows = await this.executor
-      .select({ childId: studySessions.childId })
-      .from(studySessions)
-      .innerJoin(children, eq(children.id, studySessions.childId))
-      .where(
-        and(
-          eq(children.familyId, familyId),
-          eq(studySessions.bookId, bookId),
-          inArray(studySessions.item, paidItems),
+          eq(table.bookId, bookId),
+          inArray(table.item, paidItems),
         ),
       );
     return rows.map((row) => row.childId);

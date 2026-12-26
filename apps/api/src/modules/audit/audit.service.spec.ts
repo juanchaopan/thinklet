@@ -171,28 +171,56 @@ describe('toAuditRow', () => {
         action: 'book.unlock_revoked',
         targetId: 'abrsm-theory-grade-5',
         familyId: FAMILY_ID,
-        details: { reason: 'refund', keyId },
+        details: { reason: 'refund', keyId, note: '客服退款撤销' },
       }),
     ).toMatchObject({
       actorKind: 'system',
       actorId: null,
       targetKind: 'book',
       familyId: FAMILY_ID,
-      details: { reason: 'refund', keyId },
+      details: { reason: 'refund', keyId, note: '客服退款撤销' },
+    });
+
+    expect(
+      toAuditRow({
+        actor: BY_SYSTEM,
+        action: 'book.unlock_reissued',
+        targetId: keyId,
+        familyId: FAMILY_ID,
+        details: {
+          oldFamilyId: FAMILY_ID,
+          bookId: 'abrsm-theory-grade-5',
+          newKeyId: keyId,
+          recipientParentId: PARENT_ID,
+        },
+      }),
+    ).toMatchObject({
+      actorKind: 'system',
+      actorId: null,
+      targetKind: 'unlock_key',
+      targetId: keyId,
+      familyId: FAMILY_ID,
+      details: {
+        oldFamilyId: FAMILY_ID,
+        bookId: 'abrsm-theory-grade-5',
+        newKeyId: keyId,
+        recipientParentId: PARENT_ID,
+      },
     });
 
     expect(
       toAuditRow({
         actor: BY_SYSTEM,
         action: 'unlock_key.batch_created',
-        targetId: 'batch-2026-12',
+        targetId: 'abrsm-theory-grade-5',
         familyId: null,
-        details: { bookId: 'abrsm-theory-grade-5', count: 10, durationDays: null },
+        details: { batchId: 'batch-2026-12', count: 10 },
       }),
     ).toMatchObject({
       actorKind: 'system',
-      targetKind: 'unlock_batch',
-      targetId: 'batch-2026-12',
+      targetKind: 'book',
+      targetId: 'abrsm-theory-grade-5',
+      details: { batchId: 'batch-2026-12', count: 10 },
     });
 
     expect(
@@ -201,9 +229,25 @@ describe('toAuditRow', () => {
         action: 'unlock_key.voided',
         targetId: keyId,
         familyId: null,
-        details: { batchId: 'batch-2026-12', count: 1, reason: 'refund' },
+        details: { count: 1, reason: 'refund' },
       }),
     ).toMatchObject({ actorKind: 'system', targetKind: 'unlock_key', targetId: keyId });
+
+    expect(
+      toAuditRow({
+        actor: BY_SYSTEM,
+        action: 'unlock_key.voided',
+        targetKind: 'book',
+        targetId: 'abrsm-theory-grade-5',
+        familyId: null,
+        details: { batchId: 'batch-2026-12', count: 5, reason: 'batch void' },
+      }),
+    ).toMatchObject({
+      actorKind: 'system',
+      targetKind: 'book',
+      targetId: 'abrsm-theory-grade-5',
+      details: { batchId: 'batch-2026-12', count: 5, reason: 'batch void' },
+    });
 
     expect(
       toAuditRow({
@@ -233,7 +277,6 @@ describe('toAuditRow', () => {
       'join_request',
       'member',
       'parent',
-      'unlock_batch',
       'unlock_key',
     ]);
   });

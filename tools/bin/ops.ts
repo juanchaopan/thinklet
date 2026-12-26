@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadOpsEnv, parseOpsArgs, resolveOpsEnvPath, runOpsCommand } from '../src/ops.ts';
@@ -21,11 +21,16 @@ try {
   const result = await runOpsCommand(command, env, {
     repoRoot,
     fetch: (input, init) => globalThis.fetch(input, init),
+    ensureDir: (dirPath) => {
+      mkdirSync(dirPath, { recursive: true });
+      accessSync(dirPath, constants.W_OK);
+    },
     writeFile: (filePath, content, options) => {
       mkdirSync(dirname(filePath), { recursive: true });
       writeFileSync(filePath, content, {
         encoding: 'utf8',
         ...(options?.sensitive ? { mode: 0o600 } : {}),
+        ...(options?.exclusive ? { flag: 'wx' } : {}),
       });
     },
   });

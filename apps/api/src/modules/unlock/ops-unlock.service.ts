@@ -32,6 +32,7 @@ import {
   hintOfUnlockCode,
 } from './unlock-code.js';
 import {
+  EMPTY_USAGE_INSPECTION,
   UnlockRepository,
   type KeyUsageInspection,
   type UnlockKeyRecord,
@@ -42,17 +43,6 @@ const keyNotFound = () => new ApiError('key_not_found', HttpStatus.NOT_FOUND);
 const bookNotFound = () => new ApiError('book_not_found', HttpStatus.NOT_FOUND);
 const bookInUse = () => new ApiError('book_in_use', HttpStatus.CONFLICT);
 const notFound = () => new ApiError('not_found', HttpStatus.NOT_FOUND);
-
-const EMPTY_USAGE: KeyUsageInspection = {
-  hasPaidUnitUsage: false,
-  usageSummary: {
-    practiceResultsCount: 0,
-    lectureViewsCount: 0,
-    studySessionsCount: 0,
-    auditEventsCount: 0,
-    distinctChildrenCount: 0,
-  },
-};
 
 interface DeliverKeyTxInput {
   parentId: string;
@@ -167,9 +157,9 @@ export class OpsUnlockService {
       await this.audit.record(transaction, {
         actor: BY_SYSTEM,
         action: 'unlock_key.batch_created',
-        targetId: input.batchId,
+        targetId: book.id,
         familyId: null,
-        details: { bookId: book.id, count: createdIds.length, durationDays },
+        details: { batchId: input.batchId, count: createdIds.length },
       });
       return createdIds;
     });
@@ -195,21 +185,24 @@ export class OpsUnlockService {
   voidKeys(input: OpsVoidKeysRequest): Promise<OpsVoidKeysResponse> {
     return this.repository.transaction(async (store, transaction) => {
       if (input.batchId !== undefined) {
-        const count = await store.voidKeysByBatch(input.batchId);
-        await this.recordVoidAudit(transaction, {
-          targetId: input.batchId,
-          batchId: input.batchId,
-          count,
-          reason: input.reason,
-        });
+        const { count, byBook } = await store.voidKeysByBatch(input.batchId);
+        for (const entry of byBook) {
+          await this.recordVoidAudit(transaction, {
+            targetKind: 'book',
+            targetId: entry.bookId,
+            batchId: input.batchId,
+            count: entry.count,
+            reason: input.reason,
+          });
+        }
         return { voidedCount: count };
       }
 
       const key = await this.lockKeyBySelector(store, input);
       const count = await store.voidKeyById(key.id);
       await this.recordVoidAudit(transaction, {
+        targetKind: 'unlock_key',
         targetId: key.id,
-        batchId: key.batchId,
         count,
         reason: input.reason,
       });
@@ -222,7 +215,7 @@ export class OpsUnlockService {
     const key = await this.findKeyBySelector(input);
     const [unlock, usage] =
       key.claimedFamilyId === null
-        ? [undefined, EMPTY_USAGE]
+        ? [undefined, EMPTY_USAGE_INSPECTION]
         : await Promise.all([
             this.repository.findFamilyBookUnlock(key.claimedFamilyId, key.bookId),
             this.repository.inspectKeyUsage(key.claimedFamilyId, key.bookId),
@@ -231,13 +224,17 @@ export class OpsUnlockService {
   }
 
   /**
-   * Revokes a family's book unlock grant in one transaction, audits
+   * Revokes an active family book unlock grant in one transaction, audits
    * `book.unlock_revoked`, and optionally notifies the family's current admin.
    */
   async revokeUnlock(input: OpsRevokeUnlockRequest): Promise<OpsRevokeUnlockResponse> {
     const target = await this.resolveUnlockTarget(input);
     return this.repository.transaction(async (store, transaction) => {
-      const revokedAt = await this.revokeInTransaction(store, transaction, target, input.reason);
+      await this.lockActiveUnlock(store, target, false);
+      const revokedAt = await this.performRevokeInTransaction(store, transaction, target, {
+        reason: input.reason,
+        note: input.note,
+      });
       const notifiedAdminParentId = input.notifyAdmin
         ? await this.notifyAdminOfRevocation(store, transaction, target, {
             reason: input.reason,
@@ -256,57 +253,69 @@ export class OpsUnlockService {
   }
 
   /**
-   * Reissues an unlock grant to another parent: refuses with 409 `book_in_use`
-   * if the previous family used any paid unit (unless `force` is true), then in
-   * one transaction revokes the old grant, notifies the old family admin,
-   * delivers a new inbox-bound key to the recipient, and audits both events.
+   * Reissues a currently active unlock grant to another parent: locks the
+   * unlock row first, refuses with 409 `book_in_use` if the previous family
+   * used any paid unit (unless `force` is true), then in the same transaction
+   * revokes the old grant, notifies the old family admin, delivers a new
+   * inbox-bound key to the recipient, and audits revocation, delivery, and reissue.
    */
   async reissueKey(input: OpsReissueKeyRequest): Promise<OpsReissueKeyResponse> {
     const target = await this.resolveUnlockTarget(input);
-    const recipient = await this.inboxService.findParentByIdOrEmail({
-      parentId: input.toParentId,
-      email: input.toEmail,
-    });
-    if (!input.force) {
-      const usage = await this.repository.inspectKeyUsage(target.familyId, target.bookId);
-      if (usage.hasPaidUnitUsage) {
-        throw bookInUse();
-      }
-    }
-
-    const batchId = input.batchId ?? 'reissue';
-    const message = defaultDeliveredKeyMessage(target.bookTitle, true);
-    return this.repository.transaction(async (store, transaction) => {
-      await this.revokeInTransaction(store, transaction, target, 'reissue');
-      const oldAdminNotifiedParentId = await this.notifyAdminOfRevocation(
-        store,
-        transaction,
+    const recipient = await this.inboxService.findParentByIdOrEmail(
+      { parentId: input.toParentId, email: input.toEmail },
+      undefined,
+      'toEmail',
+    );
+    return this.repository.transaction((store, transaction) =>
+      this.executeReissueInTransaction(store, transaction, {
         target,
-        { reason: 'reissue' },
-      );
-      const { keyId: newKeyId, messageId } = await this.deliverKeyInTransaction(
-        store,
-        transaction,
-        {
-          parentId: recipient.id,
-          bookId: target.bookId,
-          batchId,
-          durationDays: target.durationDays,
-          note: input.note ?? null,
-          title: message.title,
-          body: message.body,
-          reissuedFromFamilyId: target.familyId,
-        },
-      );
-      return {
-        revokedFamilyId: target.familyId,
-        bookId: target.bookId,
-        newKeyId,
-        deliveredToParentId: recipient.id,
-        messageId,
-        oldAdminNotifiedParentId,
-      };
+        recipientId: recipient.id,
+        input,
+      }),
+    );
+  }
+
+  private async executeReissueInTransaction(
+    store: UnlockStore,
+    transaction: Executor,
+    params: { target: ResolvedUnlockTarget; recipientId: string; input: OpsReissueKeyRequest },
+  ): Promise<OpsReissueKeyResponse> {
+    const { target, recipientId, input } = params;
+    await this.lockActiveUnlock(store, target, true);
+    if (
+      !input.force &&
+      (await store.inspectKeyUsage(target.familyId, target.bookId)).hasPaidUnitUsage
+    ) {
+      throw bookInUse();
+    }
+    await this.performRevokeInTransaction(store, transaction, target, { reason: 'reissue' });
+    const oldAdminNotifiedParentId = await this.notifyAdminOfRevocation(
+      store,
+      transaction,
+      target,
+      {
+        reason: 'reissue',
+      },
+    );
+    const message = defaultDeliveredKeyMessage(target.bookTitle, true);
+    const { keyId: newKeyId, messageId } = await this.deliverKeyInTransaction(store, transaction, {
+      parentId: recipientId,
+      bookId: target.bookId,
+      batchId: input.batchId ?? 'reissue',
+      durationDays: target.durationDays,
+      note: input.note ?? null,
+      title: message.title,
+      body: message.body,
+      reissuedFromFamilyId: target.familyId,
     });
+    return {
+      revokedFamilyId: target.familyId,
+      bookId: target.bookId,
+      newKeyId,
+      deliveredToParentId: recipientId,
+      messageId,
+      oldAdminNotifiedParentId,
+    };
   }
 
   /** Delivers a new inbox-bound unlock key card directly to a parent in one transaction. */
@@ -366,7 +375,13 @@ export class OpsUnlockService {
 
   private async recordVoidAudit(
     transaction: Executor,
-    input: { targetId: string; batchId: string; count: number; reason?: string },
+    input: {
+      targetKind: 'unlock_key' | 'book';
+      targetId: string;
+      batchId?: string;
+      count: number;
+      reason?: string;
+    },
   ): Promise<void> {
     if (input.count === 0) {
       return;
@@ -374,10 +389,11 @@ export class OpsUnlockService {
     await this.audit.record(transaction, {
       actor: BY_SYSTEM,
       action: 'unlock_key.voided',
+      targetKind: input.targetKind,
       targetId: input.targetId,
       familyId: null,
       details: {
-        batchId: input.batchId,
+        ...(input.batchId === undefined ? {} : { batchId: input.batchId }),
         count: input.count,
         ...(input.reason === undefined ? {} : { reason: input.reason }),
       },
@@ -427,12 +443,16 @@ export class OpsUnlockService {
       if (book === undefined) {
         throw bookNotFound();
       }
+      const durationDays = await this.repository.findLatestClaimedKeyDurationDays(
+        input.familyId,
+        book.id,
+      );
       return {
         familyId: input.familyId,
         bookId: book.id,
         bookTitle: book.title,
         keyId: undefined,
-        durationDays: null,
+        durationDays,
       };
     }
 
@@ -449,17 +469,28 @@ export class OpsUnlockService {
     };
   }
 
-  private async revokeInTransaction(
+  private async lockActiveUnlock(
+    store: UnlockStore,
+    target: ResolvedUnlockTarget,
+    requireCurrentlyActive: boolean,
+  ): Promise<void> {
+    const existing = await store.lockFamilyBookUnlock(target.familyId, target.bookId);
+    if (existing?.status !== 'active' || (requireCurrentlyActive && !existing.isCurrentlyActive)) {
+      throw notFound();
+    }
+  }
+
+  private async performRevokeInTransaction(
     store: UnlockStore,
     transaction: Executor,
     target: ResolvedUnlockTarget,
-    reason: RevokeReason,
+    options: { reason: RevokeReason; note?: string },
   ): Promise<Date> {
-    const existing = await store.lockFamilyBookUnlock(target.familyId, target.bookId);
-    if (existing === undefined) {
-      throw notFound();
-    }
-    const revokedAt = await store.revokeFamilyBookUnlock(target.familyId, target.bookId, reason);
+    const revokedAt = await store.revokeFamilyBookUnlock(
+      target.familyId,
+      target.bookId,
+      options.reason,
+    );
     if (revokedAt === undefined) {
       throw notFound();
     }
@@ -468,7 +499,11 @@ export class OpsUnlockService {
       action: 'book.unlock_revoked',
       targetId: target.bookId,
       familyId: target.familyId,
-      details: { reason, ...(target.keyId === undefined ? {} : { keyId: target.keyId }) },
+      details: {
+        reason: options.reason,
+        ...(target.keyId === undefined ? {} : { keyId: target.keyId }),
+        ...(options.note === undefined ? {} : { note: options.note }),
+      },
     });
     return revokedAt;
   }
@@ -529,6 +564,16 @@ export class OpsUnlockService {
       },
       transaction,
     );
+    await this.recordDeliveryAudits(transaction, input, keyId, messageId);
+    return { keyId, messageId };
+  }
+
+  private async recordDeliveryAudits(
+    transaction: Executor,
+    input: DeliverKeyTxInput,
+    keyId: string,
+    messageId: string,
+  ): Promise<void> {
     await this.audit.record(transaction, {
       actor: BY_SYSTEM,
       action: 'unlock_key.delivered',
@@ -544,6 +589,19 @@ export class OpsUnlockService {
           : { reissuedFromFamilyId: input.reissuedFromFamilyId }),
       },
     });
-    return { keyId, messageId };
+    if (input.reissuedFromFamilyId !== undefined) {
+      await this.audit.record(transaction, {
+        actor: BY_SYSTEM,
+        action: 'book.unlock_reissued',
+        targetId: keyId,
+        familyId: input.reissuedFromFamilyId,
+        details: {
+          oldFamilyId: input.reissuedFromFamilyId,
+          bookId: input.bookId,
+          newKeyId: keyId,
+          recipientParentId: input.parentId,
+        },
+      });
+    }
   }
 }

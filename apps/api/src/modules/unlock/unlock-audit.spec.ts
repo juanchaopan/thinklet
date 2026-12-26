@@ -1,5 +1,14 @@
-import type { OpsAuditMetrics, OpsAuditReportItem } from '@thinklet/contracts';
-import { classifyAuditMetrics, sortAuditReportItems } from './unlock-audit.js';
+import {
+  DEFAULT_AUDIT_THRESHOLDS,
+  opsAuditThresholdsSchema,
+  type OpsAuditMetrics,
+  type OpsAuditReportItem,
+} from '@thinklet/contracts';
+import {
+  classifyAuditMetrics,
+  resolveAuditThresholds,
+  sortAuditReportItems,
+} from './unlock-audit.js';
 
 const BASE_METRICS: OpsAuditMetrics = {
   distinctChildrenAssigned: 1,
@@ -100,6 +109,22 @@ describe('classifyAuditMetrics', () => {
       tier: 'red',
       signals: ['login_links_red', 'remembered_devices_red'],
     });
+  });
+
+  it('merges threshold overrides onto DEFAULT_AUDIT_THRESHOLDS and enforces red >= yellow', () => {
+    expect(resolveAuditThresholds()).toEqual(DEFAULT_AUDIT_THRESHOLDS);
+    expect(resolveAuditThresholds({ yellowParentCount: 5, redParentCount: 7 })).toEqual({
+      ...DEFAULT_AUDIT_THRESHOLDS,
+      yellowParentCount: 5,
+      redParentCount: 7,
+    });
+    expect(opsAuditThresholdsSchema.safeParse({ yellowParentCount: 6 }).success).toBe(false);
+    expect(
+      opsAuditThresholdsSchema.safeParse({ yellowDeviceRevokes: 6, redDeviceRevokes: 4 }).success,
+    ).toBe(false);
+    expect(
+      opsAuditThresholdsSchema.safeParse({ yellowDeviceRevokes: 6, redDeviceRevokes: 6 }).success,
+    ).toBe(true);
   });
 });
 

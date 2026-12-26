@@ -3,7 +3,39 @@ import './runtime.js';
 import { contentNameSchema } from './lesson-files.js';
 import { revokeReasonSchema, unlockCodeSchema, unlockKeyStatusSchema } from './unlock.js';
 
+/** Maximum time-limited unlock duration (100 years), safely within PostgreSQL integer and timestamptz bounds. */
+export const MAX_UNLOCK_DURATION_DAYS = 36_500;
+
+/** Default 3-tier unlock audit thresholds (`.docs/design/rules.md`). */
+export const DEFAULT_AUDIT_THRESHOLDS = {
+  yellowChildrenCount: 4,
+  redChildrenCount: 6,
+  yellowParentCount: 4,
+  redParentCount: 5,
+  yellowChurnCount: 3,
+  redChurnCount: 5,
+  yellowPasswordResets: 4,
+  redPasswordResets: 6,
+  yellowDeviceRevokes: 3,
+  redDeviceRevokes: 5,
+  yellowLoginLinks: 10,
+  redLoginLinks: undefined as number | undefined,
+  yellowRememberedDevices: 5,
+  redRememberedDevices: undefined as number | undefined,
+} as const;
+
+const AUDIT_THRESHOLD_PAIRS = [
+  ['yellowChildrenCount', 'redChildrenCount'],
+  ['yellowParentCount', 'redParentCount'],
+  ['yellowChurnCount', 'redChurnCount'],
+  ['yellowPasswordResets', 'redPasswordResets'],
+  ['yellowDeviceRevokes', 'redDeviceRevokes'],
+  ['yellowLoginLinks', 'redLoginLinks'],
+  ['yellowRememberedDevices', 'redRememberedDevices'],
+] as const;
+
 const batchIdSchema = z.string().trim().min(1).max(60);
+const durationDaysSchema = z.int().min(1).max(MAX_UNLOCK_DURATION_DAYS);
 const opsNoteSchema = z.string().trim().max(200);
 const opsMessageTitleSchema = z.string().trim().min(1).max(60);
 const opsMessageBodySchema = z.string().trim().min(1).max(500);
@@ -54,7 +86,7 @@ export const opsBatchKeysRequestSchema = z.strictObject({
   bookId: contentNameSchema,
   count: z.int().min(1).max(500),
   batchId: batchIdSchema,
-  durationDays: z.int().positive().nullable().optional(),
+  durationDays: durationDaysSchema.nullable().optional(),
   note: opsNoteSchema.optional(),
 });
 
@@ -198,22 +230,36 @@ export const opsReissueKeyResponseSchema = z.strictObject({
 export const opsAuditTierSchema = z.enum(['green', 'yellow', 'red']);
 
 /** Optional threshold overrides for `POST /api/ops/audit-report`. */
-export const opsAuditThresholdsSchema = z.strictObject({
-  yellowChildrenCount: z.int().positive().optional(),
-  redChildrenCount: z.int().positive().optional(),
-  yellowParentCount: z.int().positive().optional(),
-  redParentCount: z.int().positive().optional(),
-  yellowChurnCount: z.int().positive().optional(),
-  redChurnCount: z.int().positive().optional(),
-  yellowPasswordResets: z.int().positive().optional(),
-  redPasswordResets: z.int().positive().optional(),
-  yellowDeviceRevokes: z.int().positive().optional(),
-  redDeviceRevokes: z.int().positive().optional(),
-  yellowLoginLinks: z.int().positive().optional(),
-  redLoginLinks: z.int().positive().optional(),
-  yellowRememberedDevices: z.int().positive().optional(),
-  redRememberedDevices: z.int().positive().optional(),
-});
+export const opsAuditThresholdsSchema = z
+  .strictObject({
+    yellowChildrenCount: z.int().positive().optional(),
+    redChildrenCount: z.int().positive().optional(),
+    yellowParentCount: z.int().positive().optional(),
+    redParentCount: z.int().positive().optional(),
+    yellowChurnCount: z.int().positive().optional(),
+    redChurnCount: z.int().positive().optional(),
+    yellowPasswordResets: z.int().positive().optional(),
+    redPasswordResets: z.int().positive().optional(),
+    yellowDeviceRevokes: z.int().positive().optional(),
+    redDeviceRevokes: z.int().positive().optional(),
+    yellowLoginLinks: z.int().positive().optional(),
+    redLoginLinks: z.int().positive().optional(),
+    yellowRememberedDevices: z.int().positive().optional(),
+    redRememberedDevices: z.int().positive().optional(),
+  })
+  .superRefine((data, context) => {
+    for (const [yellowKey, redKey] of AUDIT_THRESHOLD_PAIRS) {
+      const yellow = data[yellowKey] ?? DEFAULT_AUDIT_THRESHOLDS[yellowKey];
+      const red = data[redKey] ?? DEFAULT_AUDIT_THRESHOLDS[redKey];
+      if (red !== undefined && red < yellow) {
+        context.addIssue({
+          code: 'custom',
+          path: [data[redKey] !== undefined ? redKey : yellowKey],
+          message: 'invalid',
+        });
+      }
+    }
+  });
 
 /** Request body of `POST /api/ops/audit-report`. */
 export const opsAuditReportRequestSchema = z.strictObject({
@@ -306,7 +352,7 @@ export const opsDeliverKeyRequestSchema = z
     email: opsEmailSchema.optional(),
     bookId: contentNameSchema,
     batchId: batchIdSchema,
-    durationDays: z.int().positive().nullable().optional(),
+    durationDays: durationDaysSchema.nullable().optional(),
     note: opsNoteSchema.optional(),
     title: opsMessageTitleSchema.optional(),
     body: opsMessageBodySchema.optional(),

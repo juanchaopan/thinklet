@@ -165,6 +165,20 @@ describe('CLI argument parsing (parseOpsArgs)', () => {
       parseOpsArgs(['staging', 'generate-keys', '--book', 'b1', '--count', '501', '--batch', 'b']),
     ).toThrow(/Invalid arguments for generate-keys/);
     expect(() =>
+      parseOpsArgs([
+        'staging',
+        'generate-keys',
+        '--book',
+        'b1',
+        '--count',
+        '1',
+        '--batch',
+        'b',
+        '--duration-days',
+        '36501',
+      ]),
+    ).toThrow(/Invalid arguments for generate-keys/);
+    expect(() =>
       parseOpsArgs(['staging', 'generate-keys', '--book', 'b1', '--count', '5x', '--batch', 'b']),
     ).toThrow(/positive integer/i);
     expect(() =>
@@ -336,6 +350,12 @@ describe('CLI argument parsing (parseOpsArgs)', () => {
         },
       },
     });
+    expect(() => parseOpsArgs(['staging', 'audit-report', '--yellow-children', '8'])).toThrow(
+      /Invalid arguments for audit-report/,
+    );
+    expect(() =>
+      parseOpsArgs(['staging', 'audit-report', '--yellow-children', '8', '--red-children', '5']),
+    ).toThrow(/Invalid arguments for audit-report/);
 
     expect(
       parseOpsArgs([
@@ -509,9 +529,11 @@ describe('CSV formatting and formula injection neutralization', () => {
 
 describe('command runner (runOpsCommand)', () => {
   const fixedNow = () => new Date('2026-12-25T22:17:11.123Z');
+  const fixedSuffix = () => 'a1b2c3';
 
-  it('runs generate-keys, writes CSV to ops-output and NEVER prints plaintext codes or API key', async () => {
-    const { fetch, calls } = mockJsonFetch(201, {
+  it('runs generate-keys, ensures outDir before minting, writes exclusive CSV with ms+hex suffix, and NEVER prints plaintext codes or API key', async () => {
+    const order: string[] = [];
+    const { fetch: baseFetch, calls } = mockJsonFetch(201, {
       batchId: 'tb/2026 12',
       bookId: 'book-1',
       bookTitle: '乐理五级',
@@ -525,7 +547,14 @@ describe('command runner (runOpsCommand)', () => {
         },
       ],
     });
-    const written = new Map<string, { content: string; sensitive?: boolean }>();
+    const fetch: OpsFetch = (input, init) => {
+      order.push('fetch');
+      return baseFetch(input, init);
+    };
+    const written = new Map<
+      string,
+      { content: string; sensitive?: boolean; exclusive?: boolean }
+    >();
     const command = parseOpsArgs([
       'staging',
       'generate-keys',
@@ -543,12 +572,22 @@ describe('command runner (runOpsCommand)', () => {
     const result = await runOpsCommand(command, TEST_ENV, {
       repoRoot: '/repo',
       fetch,
+      ensureDir: (dirPath) => {
+        order.push(`ensureDir:${dirPath}`);
+      },
       writeFile: (filePath, content, options) => {
-        written.set(filePath, { content, ...(options?.sensitive ? { sensitive: true } : {}) });
+        order.push('writeFile');
+        written.set(filePath, {
+          content,
+          ...(options?.sensitive ? { sensitive: true } : {}),
+          ...(options?.exclusive ? { exclusive: true } : {}),
+        });
       },
       now: fixedNow,
+      randomSuffix: fixedSuffix,
     });
 
+    expect(order).toEqual([`ensureDir:${join('/repo', 'ops-output')}`, 'fetch', 'writeFile']);
     expect(calls).toHaveLength(1);
     expect(calls[0]?.url).toBe('https://ops.example.com/api/ops/unlock-keys/batch');
     expect(calls[0]?.headers['Authorization']).toBe(`Bearer ${SECRET_API_KEY}`);
@@ -556,10 +595,11 @@ describe('command runner (runOpsCommand)', () => {
     const expectedPath = join(
       '/repo',
       'ops-output',
-      'keys-staging-tb-2026-12-20261225T221711Z.csv',
+      'keys-staging-tb-2026-12-20261225T221711123Z-a1b2c3.csv',
     );
     expect(result.writtenFiles).toEqual([expectedPath]);
     expect(written.get(expectedPath)?.sensitive).toBe(true);
+    expect(written.get(expectedPath)?.exclusive).toBe(true);
     expect(written.get(expectedPath)?.content).toContain(VALID_CODE);
 
     expect(result.output).toContain('tb/2026 12');
@@ -569,6 +609,113 @@ describe('command runner (runOpsCommand)', () => {
     expect(result.output).not.toContain(VALID_CODE);
     expect(result.output).not.toContain(NORMALIZED_CODE);
     expect(result.output).not.toContain(SECRET_API_KEY);
+  });
+
+  it('aborts generate-keys before calling the API if ensureDir fails, and warns with void-keys guidance on post-mint write failure', async () => {
+    const command = parseOpsArgs([
+      'staging',
+      'generate-keys',
+      '--book',
+      'book-1',
+      '--count',
+      '2',
+      '--batch',
+      'tb-late-fail',
+    ]);
+    if (command.kind !== 'generate-keys') throw new Error('expected generate-keys');
+
+    const preflight = mockJsonFetch(201, {});
+    await expect(
+      runOpsCommand(command, TEST_ENV, {
+        repoRoot: '/repo',
+        fetch: preflight.fetch,
+        ensureDir: () => {
+          throw new Error('EACCES: permission denied');
+        },
+        writeFile: vi.fn(),
+        now: fixedNow,
+        randomSuffix: fixedSuffix,
+      }),
+    ).rejects.toThrow(/EACCES/);
+    expect(preflight.calls).toHaveLength(0);
+
+    const postMint = mockJsonFetch(201, {
+      batchId: 'tb-late-fail',
+      bookId: 'book-1',
+      bookTitle: '乐理五级',
+      durationDays: null,
+      keys: [
+        {
+          id: UUID_A,
+          code: VALID_CODE,
+          codeHint: '2345-****-****-EFGH',
+          unlockUrl: `https://thinklet.example/unlock/${VALID_CODE}`,
+        },
+      ],
+    });
+    let lateError = '';
+    try {
+      await runOpsCommand(command, TEST_ENV, {
+        repoRoot: '/repo',
+        fetch: postMint.fetch,
+        ensureDir: vi.fn(),
+        writeFile: () => {
+          throw new Error('ENOSPC: no space left on device');
+        },
+        now: fixedNow,
+        randomSuffix: fixedSuffix,
+      });
+    } catch (error) {
+      lateError = error instanceof Error ? error.message : String(error);
+    }
+    expect(lateError).toContain('tb-late-fail');
+    expect(lateError).toContain('void-keys --batch tb-late-fail');
+    expect(lateError).toContain('ENOSPC');
+    expect(lateError).not.toContain(VALID_CODE);
+    expect(lateError).not.toContain(NORMALIZED_CODE);
+    expect(lateError).not.toContain(SECRET_API_KEY);
+  });
+
+  it('produces unique filenames when generate-keys runs twice in the same millisecond', async () => {
+    const command = parseOpsArgs([
+      'staging',
+      'generate-keys',
+      '--book',
+      'book-1',
+      '--count',
+      '1',
+      '--batch',
+      '中文批次',
+    ]);
+    if (command.kind !== 'generate-keys') throw new Error('expected generate-keys');
+
+    const { fetch } = mockJsonFetch(201, {
+      batchId: '中文批次',
+      bookId: 'book-1',
+      bookTitle: '乐理五级',
+      durationDays: null,
+      keys: [
+        {
+          id: UUID_A,
+          code: VALID_CODE,
+          codeHint: '2345-****-****-EFGH',
+          unlockUrl: `https://thinklet.example/unlock/${VALID_CODE}`,
+        },
+      ],
+    });
+    const first = await runOpsCommand(command, TEST_ENV, {
+      repoRoot: '/repo',
+      fetch,
+      writeFile: vi.fn(),
+      now: fixedNow,
+    });
+    const second = await runOpsCommand(command, TEST_ENV, {
+      repoRoot: '/repo',
+      fetch,
+      writeFile: vi.fn(),
+      now: fixedNow,
+    });
+    expect(first.writtenFiles[0]).not.toBe(second.writtenFiles[0]);
   });
 
   it('runs audit-report, writes both CSV and JSON files and prints summary counts', async () => {
@@ -590,11 +737,12 @@ describe('command runner (runOpsCommand)', () => {
         written.set(filePath, content);
       },
       now: fixedNow,
+      randomSuffix: fixedSuffix,
     });
 
     expect(calls[0]?.url).toBe('https://ops.example.com/api/ops/audit-report');
-    const csvPath = resolve('/repo', 'exports', 'audit-staging-20261225T221711Z.csv');
-    const jsonPath = resolve('/repo', 'exports', 'audit-staging-20261225T221711Z.json');
+    const csvPath = resolve('/repo', 'exports', 'audit-staging-20261225T221711123Z-a1b2c3.csv');
+    const jsonPath = resolve('/repo', 'exports', 'audit-staging-20261225T221711123Z-a1b2c3.json');
     expect(result.writtenFiles).toEqual([csvPath, jsonPath]);
     expect(written.get(csvPath)?.startsWith('\uFEFF')).toBe(true);
     expect(JSON.parse(written.get(jsonPath) ?? '')).toEqual(reportBody);

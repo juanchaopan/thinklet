@@ -4,6 +4,7 @@ import { STUDY_SESSION_INTERVAL_MS, StudySessionTimer } from './study-session-ti
 function createTimerHarness(
   openSession: (bookId: string, item: string) => Promise<{ id: string }>,
   onPeriodic?: (id: string, seconds: number) => Promise<void>,
+  onOpenError?: (error: unknown) => void,
 ) {
   let clock = 0;
   let visible = true;
@@ -20,6 +21,7 @@ function createTimerHarness(
       }
       return Promise.resolve();
     },
+    onOpenError,
     sendKeepalive: async (id, seconds) => {
       keepalives.push({ id, seconds });
       return Promise.resolve();
@@ -150,5 +152,54 @@ describe('StudySessionTimer', () => {
       { id: 'session-1', seconds: 18 },
       { id: 'session-2', seconds: 10 },
     ]);
+  });
+
+  it('ignores delayed openSession errors after stop() or switching to another item', async () => {
+    const pendingSession = () => {
+      let reject!: (reason: unknown) => void;
+      const promise = new Promise<{ id: string }>((_, rej) => {
+        reject = rej;
+      });
+      return { promise, reject };
+    };
+
+    const first = pendingSession();
+    const onOpenError = vi.fn();
+    const { timer } = createTimerHarness(() => first.promise, undefined, onOpenError);
+
+    // 1. Stopped before openSession rejects -> onOpenError must NOT fire.
+    timer.start('abrsm', 'locked-item');
+    timer.stop();
+    first.reject(new Error('unit_locked'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(onOpenError).not.toHaveBeenCalled();
+
+    // 2. Switched to another item before openSession rejects -> onOpenError must NOT fire.
+    const second = pendingSession();
+    const third = pendingSession();
+    let switchCalls = 0;
+    const onSwitchError = vi.fn();
+    const switched = createTimerHarness(
+      () => (++switchCalls === 1 ? second.promise : third.promise),
+      undefined,
+      onSwitchError,
+    );
+    switched.timer.start('abrsm', 'item-1');
+    switched.timer.start('abrsm', 'item-2');
+    second.reject(new Error('unit_locked'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(onSwitchError).not.toHaveBeenCalled();
+
+    // 3. Rejecting while the session is still active DOES notify onOpenError.
+    const activeError = new Error('unit_locked');
+    third.reject(activeError);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(onSwitchError).toHaveBeenCalledExactlyOnceWith(activeError);
+
+    timer.destroy();
+    switched.timer.destroy();
   });
 });

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
@@ -128,12 +129,14 @@ export type OpsFetch = (
 export interface OpsRunDeps {
   readonly repoRoot: string;
   readonly fetch: OpsFetch;
+  readonly ensureDir?: (dirPath: string) => void;
   readonly writeFile: (
     filePath: string,
     content: string,
-    options?: { readonly sensitive?: boolean },
+    options?: { readonly sensitive?: boolean; readonly exclusive?: boolean },
   ) => void;
   readonly now?: () => Date;
+  readonly randomSuffix?: () => string;
 }
 
 /** Output summary and any local export paths produced by an ops command. */
@@ -640,10 +643,7 @@ export function formatAuditReportCsv(response: OpsAuditReportResponse): string {
 }
 
 function formatExportTimestamp(date: Date): string {
-  return date
-    .toISOString()
-    .replace(/[-:]/g, '')
-    .replace(/\.\d+Z$/, 'Z');
+  return date.toISOString().replace(/[-:]/g, '').replace('.', '');
 }
 
 function sanitizeFileSegment(value: string): string {
@@ -724,15 +724,37 @@ async function postOpsEndpoint<TResponse>(options: {
   return parsed.data;
 }
 
-function resolveExportContext(
-  explicitOutDir: string | undefined,
-  deps: OpsRunDeps,
-): { readonly outDir: string; readonly timestamp: string } {
-  const outDir = explicitOutDir
+function resolveOutDir(explicitOutDir: string | undefined, deps: OpsRunDeps): string {
+  return explicitOutDir
     ? resolve(deps.repoRoot, explicitOutDir)
     : join(deps.repoRoot, 'ops-output');
+}
+
+function buildExportStamp(deps: OpsRunDeps): string {
   const timestamp = formatExportTimestamp((deps.now ?? (() => new Date()))());
-  return { outDir, timestamp };
+  const suffix = (deps.randomSuffix ?? (() => randomBytes(3).toString('hex')))();
+  return `${timestamp}-${suffix}`;
+}
+
+async function postForExport<TResponse>(options: {
+  readonly explicitOutDir: string | undefined;
+  readonly env: OpsEnv;
+  readonly deps: OpsRunDeps;
+  readonly endpoint: string;
+  readonly payload: unknown;
+  readonly schema: SafeParseSchema<TResponse>;
+}): Promise<{ readonly outDir: string; readonly stamp: string; readonly response: TResponse }> {
+  const outDir = resolveOutDir(options.explicitOutDir, options.deps);
+  // Verify the export directory exists and is writable before calling the ops endpoint.
+  options.deps.ensureDir?.(outDir);
+  const response = await postOpsEndpoint({
+    env: options.env,
+    fetch: options.deps.fetch,
+    endpoint: options.endpoint,
+    payload: options.payload,
+    schema: options.schema,
+  });
+  return { outDir, stamp: buildExportStamp(options.deps), response };
 }
 
 async function runGenerateKeys(
@@ -740,19 +762,29 @@ async function runGenerateKeys(
   env: OpsEnv,
   deps: OpsRunDeps,
 ): Promise<OpsCommandResult> {
-  const response = await postOpsEndpoint({
+  const { outDir, stamp, response } = await postForExport({
+    explicitOutDir: command.outDir,
     env,
-    fetch: deps.fetch,
+    deps,
     endpoint: '/api/ops/unlock-keys/batch',
     payload: command.payload,
     schema: opsBatchKeysResponseSchema,
   });
-  const { outDir, timestamp } = resolveExportContext(command.outDir, deps);
   const filePath = join(
     outDir,
-    `keys-${command.target}-${sanitizeFileSegment(response.batchId)}-${timestamp}.csv`,
+    `keys-${command.target}-${sanitizeFileSegment(response.batchId)}-${stamp}.csv`,
   );
-  deps.writeFile(filePath, formatKeysCsv(response), { sensitive: true });
+  try {
+    deps.writeFile(filePath, formatKeysCsv(response), { sensitive: true, exclusive: true });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Failed to write unlock keys CSV to ${filePath} (${reason}). ` +
+        `WARNING: batch "${response.batchId}" (${response.keys.length} key(s)) was already created on the server and plaintext codes cannot be retrieved again. ` +
+        `Void this batch before retrying: pnpm exec task ops -- ${command.target} void-keys --batch ${response.batchId}`,
+      { cause: error },
+    );
+  }
 
   const duration = response.durationDays === null ? 'permanent' : `${response.durationDays} days`;
   const output = [
@@ -769,19 +801,22 @@ async function runAuditReport(
   env: OpsEnv,
   deps: OpsRunDeps,
 ): Promise<OpsCommandResult> {
-  const response = await postOpsEndpoint({
+  const { outDir, stamp, response } = await postForExport({
+    explicitOutDir: command.outDir,
     env,
-    fetch: deps.fetch,
+    deps,
     endpoint: '/api/ops/audit-report',
     payload: command.payload,
     schema: opsAuditReportResponseSchema,
   });
-  const { outDir, timestamp } = resolveExportContext(command.outDir, deps);
-  const csvPath = join(outDir, `audit-${command.target}-${timestamp}.csv`);
-  const jsonPath = join(outDir, `audit-${command.target}-${timestamp}.json`);
+  const csvPath = join(outDir, `audit-${command.target}-${stamp}.csv`);
+  const jsonPath = join(outDir, `audit-${command.target}-${stamp}.json`);
 
-  deps.writeFile(csvPath, formatAuditReportCsv(response), { sensitive: true });
-  deps.writeFile(jsonPath, `${JSON.stringify(response, null, 2)}\n`, { sensitive: true });
+  deps.writeFile(csvPath, formatAuditReportCsv(response), { sensitive: true, exclusive: true });
+  deps.writeFile(jsonPath, `${JSON.stringify(response, null, 2)}\n`, {
+    sensitive: true,
+    exclusive: true,
+  });
 
   const { total, red, yellow, green } = response.summary;
   const output = [

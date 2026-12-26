@@ -132,14 +132,20 @@ export class ParentPreview {
   });
 
   constructor() {
-    let shownScope: string | null = null;
+    let shown: { scope: string; name: string } | null = null;
     effect(() => {
       const scope = `${this.familyId() ?? ''}\0${this.bookId()}`;
+      const itemName = this.name();
       untracked(() => {
-        if (shownScope !== null && shownScope !== scope) {
-          this.resetForBook();
+        if (shown !== null) {
+          if (shown.scope !== scope) {
+            this.resetForBook();
+          } else if (shown.name !== itemName) {
+            this.itemMissing.set(false);
+            this.unitLocked.set(null);
+          }
         }
-        shownScope = scope;
+        shown = { scope, name: itemName };
       });
     });
 

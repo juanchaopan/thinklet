@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_UNLOCK_DURATION_DAYS,
   opsAuditReportRequestSchema,
   opsAuditReportResponseSchema,
+  opsAuditThresholdsSchema,
   opsBatchKeysRequestSchema,
   opsBatchKeysResponseSchema,
   opsDeliverKeyRequestSchema,
@@ -60,10 +62,19 @@ describe('opsBatchKeys schemas', () => {
     expect(opsBatchKeysResponseSchema.parse(response)).toEqual(response);
   });
 
-  it('rejects out-of-range counts and empty or overlong batchId/note', () => {
+  it('rejects out-of-range counts, overlong durationDays, and empty or overlong batchId/note', () => {
     const base = { bookId: 'abrsm-theory-grade-5', count: 1, batchId: 'b1' };
     expect(opsBatchKeysRequestSchema.safeParse({ ...base, count: 0 }).success).toBe(false);
     expect(opsBatchKeysRequestSchema.safeParse({ ...base, count: 501 }).success).toBe(false);
+    expect(opsBatchKeysRequestSchema.safeParse({ ...base, durationDays: 0 }).success).toBe(false);
+    expect(
+      opsBatchKeysRequestSchema.safeParse({ ...base, durationDays: MAX_UNLOCK_DURATION_DAYS })
+        .success,
+    ).toBe(true);
+    expect(
+      opsBatchKeysRequestSchema.safeParse({ ...base, durationDays: MAX_UNLOCK_DURATION_DAYS + 1 })
+        .success,
+    ).toBe(false);
     expect(opsBatchKeysRequestSchema.safeParse({ ...base, batchId: '   ' }).success).toBe(false);
     expect(opsBatchKeysRequestSchema.safeParse({ ...base, batchId: 'a'.repeat(61) }).success).toBe(
       false,
@@ -254,6 +265,21 @@ describe('opsAuditReport schemas', () => {
     expect(opsAuditReportRequestSchema.safeParse({ windowDays: 0 }).success).toBe(false);
     expect(opsAuditReportRequestSchema.safeParse({ windowDays: 3651 }).success).toBe(false);
 
+    // Threshold invariants: red >= yellow after merging with defaults.
+    expect(opsAuditThresholdsSchema.safeParse({ yellowChildrenCount: 8 }).success).toBe(false);
+    expect(
+      opsAuditThresholdsSchema.safeParse({ yellowChildrenCount: 8, redChildrenCount: 5 }).success,
+    ).toBe(false);
+    expect(
+      opsAuditThresholdsSchema.safeParse({ yellowChildrenCount: 8, redChildrenCount: 8 }).success,
+    ).toBe(true);
+    expect(opsAuditThresholdsSchema.safeParse({ redLoginLinks: 5 }).success).toBe(false);
+    expect(
+      opsAuditThresholdsSchema.safeParse({ yellowLoginLinks: 2, redLoginLinks: 4 }).success,
+    ).toBe(true);
+    expect(opsAuditThresholdsSchema.safeParse({ yellowRememberedDevices: 20 }).success).toBe(true);
+    expect(opsAuditThresholdsSchema.safeParse({ redRememberedDevices: 4 }).success).toBe(false);
+
     const response = {
       generatedAt: '2026-12-25T12:00:00Z',
       windowDays: 90,
@@ -375,6 +401,22 @@ describe('opsDeliverKey schemas', () => {
         batchId: 'support-2026-12',
       }).success,
     ).toBe(false);
+    expect(
+      opsDeliverKeyRequestSchema.safeParse({
+        parentId: PARENT_ID,
+        bookId: 'abrsm-theory-grade-5',
+        batchId: 'support-2026-12',
+        durationDays: MAX_UNLOCK_DURATION_DAYS + 1,
+      }).success,
+    ).toBe(false);
+    expect(
+      opsDeliverKeyRequestSchema.safeParse({
+        parentId: PARENT_ID,
+        bookId: 'abrsm-theory-grade-5',
+        batchId: 'support-2026-12',
+        durationDays: MAX_UNLOCK_DURATION_DAYS,
+      }).success,
+    ).toBe(true);
 
     const response = {
       keyId: KEY_ID,

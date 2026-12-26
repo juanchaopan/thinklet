@@ -67,7 +67,15 @@ describe('Unlock keys, family book unlocks, and ops endpoints', () => {
     expect(batch.keys).toHaveLength(2);
     const key = batch.keys[0];
     expect(key.unlockUrl).toBe(`${TEST_APP_ORIGIN}/unlock/${key.code}`);
-    expect(batchAudit.some((row) => row.action === 'unlock_key.batch_created')).toBe(true);
+    expect(batchAudit).toContainEqual(
+      expect.objectContaining({
+        actor_kind: 'system',
+        action: 'unlock_key.batch_created',
+        target_kind: 'book',
+        target_id: bookId,
+        details: { batchId: 'batch-flow-1', count: 2 },
+      }),
+    );
 
     // Visitor lookup omits coverUrl and families.
     const visitorRes = await lookupAsVisitor(running.server, key.code).expect(200);
@@ -201,15 +209,26 @@ describe('Unlock keys, family book unlocks, and ops endpoints', () => {
     expect(voidByCode.voidedCount).toBe(1);
 
     // Remaining available key in batch is k3 only (k1/k2 voided, k4 claimed).
-    const voidByBatch = opsVoidKeysResponseSchema.parse(
-      (
-        await postOps(running.server, '/api/ops/unlock-keys/void', {
+    const { result: voidByBatchRes, added: voidBatchAudit } = await rowsAddedBy(
+      running.databaseUrl,
+      () =>
+        postOps(running.server, '/api/ops/unlock-keys/void', {
           batchId: 'batch-void-test',
           reason: '整批作废',
-        }).expect(200)
-      ).body,
+        }),
     );
+    expect(voidByBatchRes.status).toBe(200);
+    const voidByBatch = opsVoidKeysResponseSchema.parse(voidByBatchRes.body);
     expect(voidByBatch.voidedCount).toBe(1);
+    expect(voidBatchAudit).toContainEqual(
+      expect.objectContaining({
+        actor_kind: 'system',
+        action: 'unlock_key.voided',
+        target_kind: 'book',
+        target_id: ACTIVE_BOOK,
+        details: { batchId: 'batch-void-test', count: 1, reason: '整批作废' },
+      }),
+    );
 
     // Voided key fails lookup with 409 key_voided.
     const lookupVoided = await lookupAsVisitor(running.server, k3.code).expect(409);
@@ -384,20 +403,35 @@ describe('Unlock keys, family book unlocks, and ops endpoints', () => {
       })
       .expect(200);
 
-    // Unused paid units -> reissue without force succeeds atomically.
-    const reissued = opsReissueKeyResponseSchema.parse(
-      (
-        await postOps(running.server, '/api/ops/unlocks/reissue', {
-          familyId: familyA.id,
-          bookId: LESSON_BOOK,
-          toParentId: parentB.id,
-        }).expect(201)
-      ).body,
+    // Unused paid units -> reissue without force succeeds atomically and records book.unlock_reissued.
+    const { result: reissueRes, added: reissueAudit } = await rowsAddedBy(running.databaseUrl, () =>
+      postOps(running.server, '/api/ops/unlocks/reissue', {
+        familyId: familyA.id,
+        bookId: LESSON_BOOK,
+        toParentId: parentB.id,
+      }),
     );
+    expect(reissueRes.status).toBe(201);
+    const reissued = opsReissueKeyResponseSchema.parse(reissueRes.body);
     expect(reissued.revokedFamilyId).toBe(familyA.id);
     expect(reissued.deliveredToParentId).toBe(parentB.id);
+    expect(reissueAudit).toContainEqual(
+      expect.objectContaining({
+        actor_kind: 'system',
+        action: 'book.unlock_reissued',
+        target_kind: 'unlock_key',
+        target_id: reissued.newKeyId,
+        family_id: familyA.id,
+        details: {
+          oldFamilyId: familyA.id,
+          bookId: LESSON_BOOK,
+          newKeyId: reissued.newKeyId,
+          recipientParentId: parentB.id,
+        },
+      }),
+    );
 
-    // Claim on familyB, then revoke with reason = 'refund'.
+    // Claim on familyB, then revoke with reason = 'refund' and a note.
     const familyB = await createFamily(running.server, parentB, {
       name: '乙之家',
       timezone: 'Asia/Shanghai',
@@ -414,6 +448,7 @@ describe('Unlock keys, family book unlocks, and ops endpoints', () => {
         familyId: familyB.id,
         bookId: LESSON_BOOK,
         reason: 'refund',
+        note: '平台核实退款',
       }),
     );
     expect(revokeRes.status).toBe(200);
@@ -430,18 +465,106 @@ describe('Unlock keys, family book unlocks, and ops endpoints', () => {
       target_kind: 'book',
       target_id: LESSON_BOOK,
       family_id: familyB.id,
-      details: { reason: 'refund' },
+      details: { reason: 'refund', note: '平台核实退款' },
     });
+
+    // Duplicate revoke must return 404 without altering revoke_reason or sending another warning.
+    const duplicateRevoke = await postOps(running.server, '/api/ops/unlocks/revoke', {
+      familyId: familyB.id,
+      bookId: LESSON_BOOK,
+      reason: 'slot_rental',
+    }).expect(404);
+    expect(errorResponseSchema.parse(duplicateRevoke.body).error.code).toBe('not_found');
+
+    const [revokedRow] = await query<{ revoke_reason: string }>(
+      running.databaseUrl,
+      'select revoke_reason from family_book_unlocks where family_id = $1 and book_id = $2',
+      [familyB.id, LESSON_BOOK],
+    );
+    expect(revokedRow?.revoke_reason).toBe('refund');
 
     const inboxB = inboxMessagesResponseSchema.parse(
       (await as(running.server, parentB).get('/api/inbox/messages').expect(200)).body,
     );
+    expect(inboxB.messages.filter((m) => m.kind === 'warning')).toHaveLength(1);
     expect(inboxB.messages[0]).toMatchObject({
       kind: 'warning',
       title: '书本解锁授权已撤销',
       bookId: LESSON_BOOK,
     });
     expect(inboxB.messages[0]?.body).toContain('退款');
+  });
+
+  it('prevents duplicate/concurrent/expired reissues and preserves durationDays when reissuing by familyId+bookId', async () => {
+    const { bookId, batch: timedBatch } = await createBookWithKeys(running, {
+      count: 2,
+      batchId: 'batch-reissue-timed',
+      durationDays: 45,
+    });
+
+    const parentOld = await signInParent(running.server);
+    const familyOld = await createFamily(running.server, parentOld);
+    const parentNew = await signInParent(running.server);
+    const redeemTimed = (parent: typeof parentOld, familyId: string, code: string) =>
+      as(running.server, parent)
+        .post('/api/unlock-keys/redeem', { code, familyId, confirmed: true })
+        .set(TEST_CLIENT_IP_HEADER, newClientIp())
+        .expect(200);
+
+    await redeemTimed(parentOld, familyOld.id, timedBatch.keys[0].code);
+
+    // Concurrent double reissue by (familyId, bookId): exactly one succeeds (201) and one fails (404).
+    const [r1, r2] = await Promise.all([
+      postOps(running.server, '/api/ops/unlocks/reissue', {
+        familyId: familyOld.id,
+        bookId,
+        toParentId: parentNew.id,
+      }),
+      postOps(running.server, '/api/ops/unlocks/reissue', {
+        familyId: familyOld.id,
+        bookId,
+        toParentId: parentNew.id,
+      }),
+    ]);
+    const statuses = [r1.status, r2.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([201, 404]);
+    const winner = r1.status === 201 ? r1 : r2;
+    const loser = r1.status === 404 ? r1 : r2;
+    expect(errorResponseSchema.parse(loser.body).error.code).toBe('not_found');
+
+    const reissued = opsReissueKeyResponseSchema.parse(winner.body);
+    // Only one new key was delivered to parentNew, and it preserved durationDays = 45.
+    const deliveredKeys = await query<{ id: string; duration_days: number | null }>(
+      running.databaseUrl,
+      'select id, duration_days from unlock_keys where delivered_to_parent_id = $1 and book_id = $2',
+      [parentNew.id, bookId],
+    );
+    expect(deliveredKeys).toEqual([{ id: reissued.newKeyId, duration_days: 45 }]);
+
+    // Sequential third reissue also returns 404.
+    const third = await postOps(running.server, '/api/ops/unlocks/reissue', {
+      familyId: familyOld.id,
+      bookId,
+      toParentId: parentNew.id,
+    }).expect(404);
+    expect(errorResponseSchema.parse(third.body).error.code).toBe('not_found');
+
+    // Expired timed unlock cannot be reissued.
+    const parentExpired = await signInParent(running.server);
+    const familyExpired = await createFamily(running.server, parentExpired);
+    await redeemTimed(parentExpired, familyExpired.id, timedBatch.keys[1].code);
+    await query(
+      running.databaseUrl,
+      `update family_book_unlocks set expires_at = now() - interval '1 hour' where family_id = $1 and book_id = $2`,
+      [familyExpired.id, bookId],
+    );
+
+    const expiredReissue = await postOps(running.server, '/api/ops/unlocks/reissue', {
+      familyId: familyExpired.id,
+      bookId,
+      toParentId: parentNew.id,
+    }).expect(404);
+    expect(errorResponseSchema.parse(expiredReissue.body).error.code).toBe('not_found');
   });
 
   it('classifies green, yellow, and red families in POST /api/ops/audit-report', async () => {
