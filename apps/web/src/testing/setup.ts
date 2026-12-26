@@ -59,11 +59,12 @@ beforeEach(async () => {
 
 /**
  * Resolves once the app has nothing left in progress: no api request without
- * its answer, no navigation and no change detection still to run. Angular
- * counts every HttpClient request as pending until it is answered, so a
- * request a test started without waiting for it is answered while the test's
- * stubs are still there, and one without a stub is recorded for this test.
- * A test that rendered nothing gets an empty app, which is settled at once.
+ * its answer, no navigation, no change detection still to run, and no image
+ * element still fetching a cover through the service worker. Angular counts
+ * every HttpClient request as pending until it is answered, while `<img>`
+ * fetches run outside Angular and must also finish before `afterEach` resets
+ * the MSW handlers. A test that rendered nothing gets an empty app, which is
+ * settled at once.
  */
 async function appSettled(): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -77,7 +78,16 @@ async function appSettled(): Promise<void> {
     }, SETTLE_TIMEOUT);
   });
   try {
-    await Promise.race([TestBed.inject(ApplicationRef).whenStable(), timeout]);
+    await Promise.race([
+      TestBed.inject(ApplicationRef)
+        .whenStable()
+        .then(() =>
+          Promise.all(
+            Array.from(document.images, (image) => image.decode().catch(() => undefined)),
+          ),
+        ),
+      timeout,
+    ]);
   } finally {
     clearTimeout(timer);
   }
