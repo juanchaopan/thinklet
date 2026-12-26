@@ -207,7 +207,7 @@ describe('ChildBook', () => {
       expect(document.body.textContent).not.toContain('输入解锁码');
       expect(document.body.textContent).not.toContain('购买');
       expect(document.body.textContent).not.toContain('淘宝');
-      await expectNoAxeViolations();
+      await expectPageAtEverySize('child-book-locked');
     });
   });
 

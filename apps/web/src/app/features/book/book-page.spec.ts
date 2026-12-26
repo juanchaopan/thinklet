@@ -875,7 +875,7 @@ describe('BookPage', () => {
         expect(within(lockedCard).getByText('需解锁')).toBeTruthy();
         expect(within(lockedCard).queryAllByRole('link')).toEqual([]);
       }
-      await expectNoAxeViolations();
+      await expectPageAtEverySize('book-acquired-trial');
     });
 
     it('shows the unlocked badge and no banner when a book with paid units is permanently unlocked', async () => {
@@ -886,7 +886,7 @@ describe('BookPage', () => {
       expect(screen.getByText('已永久解锁全部单元')).toBeTruthy();
       expect(screen.queryByRole('region', { name: '试学与解锁说明' })).toBeNull();
       expect(unitLinks('第 3 单元 · 数拍子和时值')).toHaveLength(4);
-      await expectNoAxeViolations();
+      await expectPageAtEverySize('book-acquired-unlocked');
     });
 
     it('shows neither banner nor unlock badge for a fully-free book', async () => {

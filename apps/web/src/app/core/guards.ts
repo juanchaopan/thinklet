@@ -88,6 +88,17 @@ export const matchChildOnly: CanMatchFn = async () => {
 export const matchVisitor: CanMatchFn = () => noParent();
 
 /**
+ * Redirects a browser where only a child is signed in back to `/` (which
+ * shows the child's home page), used on visitor-only landing pages such as
+ * `/unlock/:code` so a child never sees parent unlock screens.
+ */
+export const redirectChildOnlyToHome: CanActivateFn = async () => {
+  const router = inject(Router);
+  const childSession = inject(ChildSession);
+  return (await childSession.ensureLoaded()) !== 'signed-in' || router.createUrlTree(['/']);
+};
+
+/**
  * The child's home page needs a signed-in child; without one it is the child
  * login. When the child cannot be loaded the page opens and says so, with a
  * retry.
