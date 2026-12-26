@@ -35,6 +35,7 @@ try {
         TEST_OIDC_ISSUER: environment.identityProvider.issuer,
         TEST_OIDC_CLIENT_ID: environment.identityProvider.clientId,
         TEST_DATABASE_URL: environment.databaseUrl,
+        TEST_OPS_API_KEY: environment.opsApiKey,
         TEST_IGNORE_HTTPS_ERRORS: 'true',
       },
     },

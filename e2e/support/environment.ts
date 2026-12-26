@@ -12,11 +12,13 @@ import {
   startServices,
   TEST_AUTHING,
   TEST_CLIENT_IP_HEADER,
+  TEST_OPS_API_KEY,
 } from '../../apps/api/test/support/containers.ts';
 import { uploadLessonContent } from '../../apps/api/test/support/lesson-content.ts';
 import { freePort, waitForHttp } from '../../apps/api/test/support/process.ts';
 import { uploadSampleCovers } from '../../apps/api/test/support/sample-covers.ts';
 import { loopbackCertificate } from './certificate.ts';
+import { uploadGatedLessonBook } from './gated-book.ts';
 import { startWebServer } from './web-server.ts';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -67,6 +69,8 @@ export interface Environment {
    * family acquired before it left the library.
    */
   databaseUrl: string;
+  /** The throwaway ops API key enabled on the running api for `/api/ops/*` E2E tests. */
+  opsApiKey: string;
   /**
    * Stops everything that was started and removes the containers. Every call
    * returns the same promise, so a second caller (a signal handler while the
@@ -110,16 +114,45 @@ function createCleanup(): Cleanup {
  * its own, so the login's callback, the logout's return address and the
  * allowed Origin all follow the web origin. Both apps must be built first.
  */
+/** Applies migrations, uploads sample covers plus lesson fixtures, and runs `rebuild`. */
+async function seedEnvironment(
+  databaseUrl: string,
+  storage: Parameters<typeof uploadSampleCovers>[0],
+): Promise<void> {
+  await migrate(databaseUrl);
+  await uploadSampleCovers(storage);
+  await uploadLessonContent(storage);
+  await uploadGatedLessonBook(storage);
+  await importBuiltCovers(databaseUrl, storage);
+}
+
+/** Spawns the built api process against the throwaway services and waits until it accepts HTTP. */
+async function startApiProcess(
+  apiPort: number,
+  env: Record<string, string>,
+): Promise<ChildProcess> {
+  const api = spawn(process.execPath, [join(apiDirectory, 'dist', 'main.js')], {
+    cwd: apiDirectory,
+    env: { ...process.env, ...env, PORT: String(apiPort) },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  const exited = new Promise<number | null>((resolveExit) => api.on('exit', resolveExit));
+  try {
+    await waitForHttp({ exited }, apiPort);
+    return api;
+  } catch (error) {
+    await stopProcess(api);
+    throw error;
+  }
+}
+
 export async function startEnvironment(options: EnvironmentOptions): Promise<Environment> {
   const cleanup = createCleanup();
   try {
     const services = await startServices();
     cleanup.add(services.stop);
     const databaseUrl = services.database.getConnectionUri();
-    await migrate(databaseUrl);
-    await uploadSampleCovers(services.storage);
-    await uploadLessonContent(services.storage);
-    await importBuiltCovers(databaseUrl, services.storage);
+    await seedEnvironment(databaseUrl, services.storage);
 
     // The web server starts first, so the api gets the origin it is reached
     // at; nothing calls /api before the api answers below.
@@ -142,25 +175,18 @@ export async function startEnvironment(options: EnvironmentOptions): Promise<Env
     });
     cleanup.add(() => authing.close());
 
-    // The api's errors go straight to this process's stderr, so its output
-    // is not kept in memory for the length of the tests.
-    const api = spawn(process.execPath, [join(apiDirectory, 'dist', 'main.js')], {
-      cwd: apiDirectory,
-      env: {
-        ...process.env,
-        ...apiEnvironment(accessTo(services, authing.origin), baseUrl),
-        PORT: String(apiPort),
-      },
-      stdio: ['ignore', 'ignore', 'inherit'],
-    });
+    const apiEnv = apiEnvironment(
+      { ...accessTo(services, authing.origin), opsApiKey: TEST_OPS_API_KEY },
+      baseUrl,
+    );
+    const api = await startApiProcess(apiPort, apiEnv);
     cleanup.add(() => stopProcess(api));
-    const exited = new Promise<number | null>((resolveExit) => api.on('exit', resolveExit));
-    await waitForHttp({ exited }, apiPort);
 
     return {
       baseUrl,
       identityProvider: { issuer: services.oidc.issuer, clientId: services.oidc.clientId },
       databaseUrl,
+      opsApiKey: TEST_OPS_API_KEY,
       stop: cleanup.run,
     };
   } catch (error) {
