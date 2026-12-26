@@ -348,6 +348,12 @@ tasks:
     cmds:
       - node tools/bin/ops.ts {{.CLI_ARGS}}
 
+  setup-logto:
+    desc: Idempotently configure a Logto tenant (OIDC app, sign-in experience, legal URLs, User.Deleted webhook, optional Google connector), verify OIDC discovery, and sync OIDC_*/LOGTO_* to the target GitHub environment; e.g. `task setup-logto -- staging`
+    deps: [build-packages]
+    cmds:
+      - node tools/bin/setup-logto.ts {{.CLI_ARGS}}
+
   narrate:
     desc: Record missing or changed narration lines in content/ (or `<book>` / `<book> <item>` after `--`) with uvx edge-tts==7.3.1 (Xiaoxiao, default rate and pitch) and write each narration folder's manifest.json
     deps: [build-packages]
