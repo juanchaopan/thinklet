@@ -1,8 +1,8 @@
 import { StillAdminError } from '../../infrastructure/errors/api-error.js';
 import {
   IdentityProviderError,
-  type AuthingManagement,
-} from '../../infrastructure/identity-provider/authing-management.js';
+  type LogtoManagement,
+} from '../../infrastructure/identity-provider/logto-management.js';
 import type { OidcService } from '../auth/oidc.service.js';
 import type { ChildrenService } from '../child/children.service.js';
 import type { ParentDeletionService } from '../family/parent-deletion.service.js';
@@ -15,7 +15,7 @@ const PARENT_ID = '0b7c4e2a-1d3f-4a5b-9c6d-7e8f90a1b2c6';
 /** The service with its collaborators replaced by doubles that record the order of calls. */
 function serviceWith(options: {
   account?: { subject: string; adminFamilies: Array<{ id: string; name: string }> } | undefined;
-  authingFails?: Error;
+  logtoFails?: Error;
   deletedChildren?: string[];
 }) {
   const calls: string[] = [];
@@ -43,17 +43,17 @@ function serviceWith(options: {
       return Promise.resolve();
     }),
   };
-  const authing = {
+  const logto = {
     deleteUser: vi.fn((subject: string) => {
       calls.push(`deleteUser ${subject}`);
-      return options.authingFails ? Promise.reject(options.authingFails) : Promise.resolve();
+      return options.logtoFails ? Promise.reject(options.logtoFails) : Promise.resolve();
     }),
   };
   const oidc = { issuerIdentifier: vi.fn(() => Promise.resolve(ISSUER)) };
   const service = new AccountService(
     parents as unknown as ParentDeletionService,
     children as unknown as ChildrenService,
-    authing as unknown as AuthingManagement,
+    logto as unknown as LogtoManagement,
     oidc as unknown as OidcService,
   );
   return { service, calls, parents, oidc };
@@ -61,7 +61,7 @@ function serviceWith(options: {
 
 describe('AccountService', () => {
   describe('deleteOwnAccount', () => {
-    it('deletes the account at Authing first, then here, then the links of any children deleted', async () => {
+    it('deletes the account at Logto first, then here, then the links of any children deleted', async () => {
       const { service, calls } = serviceWith({ deletedChildren: ['child-1'] });
 
       await service.deleteOwnAccount(PARENT_ID);
@@ -85,9 +85,9 @@ describe('AccountService', () => {
       expect(calls).toEqual(['accountOf']);
     });
 
-    it('answers 502 identity_provider_failed and deletes nothing here when Authing fails', async () => {
+    it('answers 502 identity_provider_failed and deletes nothing here when Logto fails', async () => {
       const { service, calls } = serviceWith({
-        authingFails: new IdentityProviderError('delete', 'status 500'),
+        logtoFails: new IdentityProviderError('delete', 'status 500'),
       });
 
       await expect(service.deleteOwnAccount(PARENT_ID)).rejects.toMatchObject({
@@ -97,9 +97,9 @@ describe('AccountService', () => {
       expect(calls).toEqual(['accountOf', 'deleteUser sub-1']);
     });
 
-    it('lets any other failure of the Authing call through as it is', async () => {
+    it('lets any other failure of the Logto call through as it is', async () => {
       const unexpected = new Error('unexpected');
-      const { service } = serviceWith({ authingFails: unexpected });
+      const { service } = serviceWith({ logtoFails: unexpected });
 
       await expect(service.deleteOwnAccount(PARENT_ID)).rejects.toBe(unexpected);
     });
@@ -115,30 +115,23 @@ describe('AccountService', () => {
     });
   });
 
-  describe('deleteReportedUsers', () => {
-    it("deletes each reported user by the discovered issuer, one after another, with their children's links", async () => {
+  describe('deleteReportedUser', () => {
+    it("deletes a reported user by the discovered issuer and removes their children's login links", async () => {
       const { service, calls, parents } = serviceWith({});
 
-      await service.deleteReportedUsers(['a', 'unknown', 'b']);
+      await service.deleteReportedUser('a');
 
       expect(parents.deleteReportedAccount).toHaveBeenCalledWith(ISSUER, 'a');
-      expect(calls).toEqual([
-        'deleteReportedAccount a',
-        'removeLoginLinksOf child-a',
-        'deleteReportedAccount unknown',
-        'removeLoginLinksOf ',
-        'deleteReportedAccount b',
-        'removeLoginLinksOf child-b',
-      ]);
+      expect(calls).toEqual(['deleteReportedAccount a', 'removeLoginLinksOf child-a']);
     });
 
-    it('asks the provider for nothing when no user is reported', async () => {
-      const { service, oidc, calls } = serviceWith({});
+    it('passes over an unknown user without removing any child links', async () => {
+      const { service, calls, parents } = serviceWith({});
 
-      await service.deleteReportedUsers([]);
+      await service.deleteReportedUser('unknown');
 
-      expect(oidc.issuerIdentifier).not.toHaveBeenCalled();
-      expect(calls).toEqual([]);
+      expect(parents.deleteReportedAccount).toHaveBeenCalledWith(ISSUER, 'unknown');
+      expect(calls).toEqual(['deleteReportedAccount unknown', 'removeLoginLinksOf ']);
     });
   });
 });

@@ -120,7 +120,7 @@ describe('UnlockRedeemPage', () => {
       await renderApp(`/unlock/${FORMATTED_CODE}`);
 
       expect(document.title).toBe('解锁书本 - 好奇星球');
-      expect(screen.queryByRole('navigation')).toBeNull();
+      expect(screen.queryByRole('navigation', { name: '主菜单' })).toBeNull();
       expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('英皇乐理五级精讲');
       expect(screen.getByText('共 24 个单元，前 2 个单元免费试学')).toBeTruthy();
       expect(screen.getByText('一经绑定单个家庭永久有效')).toBeTruthy();

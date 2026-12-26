@@ -9,17 +9,17 @@ import {
 } from '@thinklet/contracts';
 import request from 'supertest';
 import { startAppWithServices, type AppWithServices, type StartAppOptions } from './app.js';
-import type { AuthingStub } from './authing-stub.js';
 import { TEST_APP_ORIGIN, type StorageAccess } from './containers.js';
 import { query } from './database.js';
 import { cookieHeader, newUser, signIn, type Target } from './login.js';
+import type { LogtoStub } from './logto-stub.js';
 
 // Helpers for tests of the family routes: the application they run against,
 // parents signed in through the mock OIDC provider, requests sent as them,
 // families and join requests set up for them and what the database holds
 // about them.
 
-/** The running application of a test file, its database, its storage, its Redis and its Authing stand-in. */
+/** The running application of a test file, its database, its storage, its Redis and its Logto stand-in. */
 export interface RunningApp {
   readonly server: ReturnType<NestExpressApplication['getHttpServer']>;
   /** The connection URL of the migrated database the application uses. */
@@ -28,8 +28,8 @@ export interface RunningApp {
   readonly storage: StorageAccess;
   /** The redis:// address of the Redis the application uses. */
   readonly redisUrl: string;
-  /** The stand-in the application deletes Authing accounts at. */
-  readonly authing: AuthingStub;
+  /** The stand-in the application deletes Logto accounts at. */
+  readonly logto: LogtoStub;
 }
 
 /**
@@ -64,8 +64,8 @@ export function useAppWithServices(options?: StartAppOptions): RunningApp {
     get redisUrl() {
       return current().services.redis.url;
     },
-    get authing() {
-      return current().authing;
+    get logto() {
+      return current().logto;
     },
   };
 }

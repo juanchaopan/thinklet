@@ -13,8 +13,8 @@ const SECRET_VARIABLES = [
   'OIDC_CLIENT_SECRET',
   'JWT_SIGNING_KEY',
   'CHILD_DATA_KEY',
-  'AUTHING_USER_POOL_SECRET',
-  'AUTHING_WEBHOOK_SECRET',
+  'LOGTO_M2M_APP_SECRET',
+  'LOGTO_WEBHOOK_SIGNING_KEY',
   'OPS_API_KEY',
 ] as const;
 
@@ -71,16 +71,15 @@ const atAnyDepth = (name: string) => [name, `*.${name}`, `*.*.${name}`];
 /**
  * Log fields that are replaced wherever they appear. The request log keeps
  * only the headers of LOGGED_REQUEST_HEADERS; the request header paths here
- * still cover a request logged some other way, Authing's webhook secret
- * headers among them. Practice `answers` are also redacted so child
+ * still cover a request logged some other way, Logto's webhook signature
+ * header among them. Practice `answers` are also redacted so child
  * submissions and answer keys never appear in structured logs.
  */
 export const REDACTED_PATHS = [
   'req.headers.authorization',
   'req.headers["proxy-authorization"]',
   'req.headers.cookie',
-  'req.headers["x-authing-webhook-secret"]',
-  'req.headers["x-authing-token"]',
+  'req.headers["logto-signature-sha-256"]',
   'res.headers["set-cookie"]',
   // The login redirect carries the state, nonce and code challenge.
   'res.headers.location',
@@ -97,8 +96,8 @@ export const REDACTED_PATHS = [
  * other header is left out, so a header nobody thought of is never logged:
  * `referer` carries the address of the page the request came from, such as
  * a join page with its family code or a QR login page with its token,
- * cookies and authorization carry the login, the webhook's secret header
- * proves a notification comes from Authing, and the forwarding headers
+ * cookies and authorization carry the login, the webhook's signature header
+ * proves a notification comes from Logto, and the forwarding headers
  * carry the client's IP address. These say which site and client sent the
  * request and what body it had, which is what tracing a failed request
  * needs.
@@ -157,8 +156,8 @@ const SECRET_FORMS: { [Name in ApiSecret]: (value: SecretSettings[Name]) => stri
   OIDC_CLIENT_SECRET: (value) => [value],
   JWT_SIGNING_KEY: (key) => [key.d],
   CHILD_DATA_KEY: (key) => [key.toString('base64'), key.toString('hex')],
-  AUTHING_USER_POOL_SECRET: (value) => [value],
-  AUTHING_WEBHOOK_SECRET: (value) => [value],
+  LOGTO_M2M_APP_SECRET: (value) => [value],
+  LOGTO_WEBHOOK_SIGNING_KEY: (value) => [value],
   OPS_API_KEY: (value) => (value === undefined ? [] : [value]),
 };
 
@@ -175,8 +174,8 @@ function formsOf<Name extends ApiSecret>(name: Name, value: SecretSettings[Name]
  * password (as written in the URL and decoded), the storage credentials,
  * the Redis URL and its password, the OIDC client secret, the private part
  * of the JWT signing key, the child data key in base64, as the environment
- * holds it, and in hex, as bytes are most often printed, and Authing's user
- * pool secret and webhook secret.
+ * holds it, and in hex, as bytes are most often printed, and Logto's M2M
+ * app secret and webhook signing key.
  */
 export function secretValues(settings: SecretSettings): string[] {
   return SECRET_SETTINGS.flatMap((name) => formsOf(name, settings[name]));

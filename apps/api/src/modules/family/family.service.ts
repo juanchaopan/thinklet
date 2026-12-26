@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  CONSENT_VERSION,
   NAME_MAX_BYTES,
   NAME_MAX_LENGTH,
   truncateCharacters,
@@ -11,8 +12,7 @@ import { AuditService, byParent } from '../audit/audit.service.js';
 import { InboxService } from '../inbox/inbox.service.js';
 import { FamilyRepository, type MembershipRecord } from './family.repository.js';
 
-/** The version of the user agreement and privacy policy a login agrees to (`.docs/design/rules.md`, "协议同意"). */
-export const CONSENT_VERSION = '2026-11-21';
+export { CONSENT_VERSION };
 
 /** The name of a parent whose identity provider gave neither a usable name nor an email. */
 export const FALLBACK_PARENT_NAME = '家长';

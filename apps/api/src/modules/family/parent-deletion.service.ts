@@ -6,9 +6,9 @@ import { FamilyStore } from './families.repository.js';
 import { FamiliesService } from './families.service.js';
 import { FamilyRepository, type ParentStore } from './family.repository.js';
 
-/** What deciding on a parent's own deletion needs: who they are at Authing and what they run. */
+/** What deciding on a parent's own deletion needs: who they are at Logto and what they run. */
 export interface AccountToDelete {
-  /** The parent's subject, the id Authing knows them by. */
+  /** The parent's subject, the id Logto knows them by. */
   subject: string;
   /** The families the parent is the admin of, in the order they joined them. */
   adminFamilies: AdminFamily[];
@@ -29,9 +29,9 @@ interface Deletion {
 }
 
 /**
- * Deletes parents' accounts on this site (`.docs/design/rules.md`, "删除账号";
- * decision 0038): a parent who deletes their own account, once Authing has
- * deleted it there, and a parent Authing reports deleted in its console.
+ * Deletes parents' accounts on this site (`.docs/design/rules.md`, "删除账号"):
+ * a parent who deletes their own account, once Logto has deleted it there,
+ * and a parent Logto reports deleted in its console.
  *
  * Both take the parent away in one transaction. Where the parent is the
  * admin, the family is not left without one: the admin passes to the other
@@ -39,7 +39,7 @@ interface Deletion {
  * family is deleted with everything in it. Then the parent's join requests,
  * memberships and own row go. Every change is recorded as an audit event
  * by whoever made it: the parent for their own deletion, the site itself
- * for one Authing reports. A parent who is already gone is left alone, so
+ * for one Logto reports. A parent who is already gone is left alone, so
  * a deletion done twice, or reported after the parent deleted themself,
  * changes nothing.
  */
@@ -51,7 +51,7 @@ export class ParentDeletionService {
     private readonly audit: AuditService,
   ) {}
 
-  /** The parent's Authing subject and the families they are the admin of; undefined when they are gone. */
+  /** The parent's Logto subject and the families they are the admin of; undefined when they are gone. */
   async accountOf(parentId: string): Promise<AccountToDelete | undefined> {
     const [subject, adminFamilies] = await Promise.all([
       this.repository.findSubject(parentId),
@@ -63,7 +63,7 @@ export class ParentDeletionService {
   /**
    * Deletes the parent at their own request, recorded as `parent.deleted`
    * `via: self`. They are no family's admin, which the caller checked
-   * before Authing deleted the account; a family made them its admin
+   * before Logto deleted the account; a family made them its admin
    * since then passes on as a console deletion's would. Undefined when the
    * parent is gone already.
    */
@@ -73,7 +73,7 @@ export class ParentDeletionService {
 
   /**
    * Deletes the parent with the identity provider's issuer and subject,
-   * whom Authing reports deleted, recorded as done by the site itself,
+   * whom Logto reports deleted, recorded as done by the site itself,
    * `parent.deleted` `via: webhook`. Undefined when there is no such
    * parent.
    */
@@ -122,7 +122,7 @@ export class ParentDeletionService {
     for (const { id: familyId } of memberships.filter(({ role }) => role === 'admin')) {
       childIds.push(...(await this.leaveAsAdmin(deletion, familyId)));
     }
-    // The audit row reads the parent's Authing identity from their row, so
+    // The audit row reads the parent's Logto identity from their row, so
     // it is written while the row is still there.
     await this.audit.record(transaction, {
       actor,

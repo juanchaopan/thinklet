@@ -18,8 +18,8 @@ export function callbackUrl(appOrigin: string): string {
  * The identity provider's logout address from its discovery document
  * (`end_session_endpoint`), with the client id, the site's home page to
  * return to, and the ID token as `id_token_hint` when there is one. Without
- * the hint some providers (Authing among them) end the logout on their own
- * page instead of returning.
+ * the hint some identity providers end the logout on their own page
+ * instead of returning.
  */
 export function endSessionUrl(
   configuration: Configuration,

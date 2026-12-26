@@ -15,6 +15,7 @@ import {
   type StartedStorage,
 } from '../support/containers.js';
 import { query } from '../support/database.js';
+import { seedSampleBooks } from '../support/sample-books.js';
 import {
   bucketClient,
   readSampleCover,
@@ -110,6 +111,7 @@ describe('cover import', () => {
     storage = await startStorage();
     databaseUrl = database.getConnectionUri();
     await migrate(databaseUrl);
+    await seedSampleBooks(databaseUrl);
     s3 = bucketClient(storage);
     bookCount = (await rows()).length;
     bookIds = await sampleCoverBookIds();

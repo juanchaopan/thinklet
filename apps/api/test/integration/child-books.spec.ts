@@ -39,7 +39,7 @@ const COVER_URL = /^\/api\/books\/[a-z0-9-]+\/cover\?v=[0-9a-f]{64}$/;
 // is answered with them; opening a book records opened_at and book.opened
 // once, clearing its "new" badge; a book taken away is gone at once.
 describe("the child's books", () => {
-  const running = useAppWithServices();
+  const running = useAppWithServices({ withSampleBooks: true });
   let parent: Parent;
   let family: FamilyDetail;
 

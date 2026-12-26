@@ -18,6 +18,7 @@ import {
   ZIHANG,
 } from '../../../testing/sample-data';
 import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
+import { expectLegalLinks } from '../../../testing/site-config';
 
 const END_SESSION_URL = 'https://login.example.com/oidc/session/end?id_token_hint=token';
 
@@ -121,6 +122,7 @@ describe('Profile', () => {
     expect(screen.getByRole('link', { name: '个人设置' }).getAttribute('aria-current')).toBe(
       'page',
     );
+    expectLegalLinks();
     await expectNoAxeViolations();
     await expectScreenshotsAtEverySize('profile');
   });
@@ -316,7 +318,8 @@ describe('Profile', () => {
     it('shows the page in the frame without menus, with 返回 at the top left', async () => {
       await renderApp('/profile');
 
-      expect(screen.queryAllByRole('navigation')).toHaveLength(0);
+      expect(screen.queryByRole('navigation', { name: '主菜单' })).toBeNull();
+      expect(screen.getByRole('navigation', { name: '法律协议' })).toBeTruthy();
       expect(screen.getByRole('heading', { level: 1, name: '个人设置' })).toBeTruthy();
       expect(screen.getByText('linyue@example.com')).toBeTruthy();
       expect(screen.getByRole('link', { name: '返回' }).getAttribute('href')).toBe('/start');
@@ -339,7 +342,9 @@ describe('Profile', () => {
 
       const dialog = await askToDelete();
 
-      expect(dialog.textContent).toContain('你在好奇星球和 Authing 上的账号都会删掉，不能恢复。');
+      expect(dialog.textContent).toContain(
+        '你在好奇星球上的登录账号和全部数据都会删掉，不能恢复。',
+      );
       expect(dialog.textContent).not.toContain('你会离开');
     });
   });
@@ -369,7 +374,7 @@ describe('Profile', () => {
 
       const dialog = await askToDelete();
       expect(dialog.textContent).toContain(
-        '你会离开「林悦的家」。你在好奇星球和 Authing 上的账号都会删掉，不能恢复。',
+        '你会离开「林悦的家」。你在好奇星球上的登录账号和全部数据都会删掉，不能恢复。',
       );
       await expectNoAxeViolations();
       await expectScreenshotsAtEverySize('dialog-delete-account');
@@ -389,7 +394,7 @@ describe('Profile', () => {
     });
 
     it.each([
-      ['Authing fails', () => stubError('delete /api/me', 502, 'identity_provider_failed')],
+      ['Logto fails', () => stubError('delete /api/me', 502, 'identity_provider_failed')],
       ['the server fails', () => stubError('delete /api/me', 500, 'internal')],
       [
         'the request gets no answer',

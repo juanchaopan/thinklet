@@ -24,7 +24,7 @@ const STILL_ADMIN = '你还是家庭的管理员，先把管理员设给别人';
  * family it is faded (`ink-soft` at 40% opacity) and cannot be pressed,
  * with the reason before it in `ink-muted`: the families they run and what
  * to do first. Otherwise it is a `rose-ink` text button that asks first,
- * naming the families the parent will leave. Once Authing and the site
+ * naming the families the parent will leave. Once Logto and the site
  * have deleted the account, the browser goes to the product home, where
  * 你的账号已删除 covers the page. A refusal because the parent was made an
  * admin meanwhile says so and reads the parent again, which fades the
@@ -99,7 +99,7 @@ export class DeleteAccount {
   protected readonly consequences = computed(() => {
     const names = this.families().map((family) => family.name);
     const leaving = names.length > 0 ? `你会离开${quoted(names)}。` : '';
-    return `${leaving}你在好奇星球和 Authing 上的账号都会删掉，不能恢复。`;
+    return `${leaving}你在好奇星球上的登录账号和全部数据都会删掉，不能恢复。`;
   });
 
   protected async deleteAccount(): Promise<void> {

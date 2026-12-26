@@ -35,7 +35,12 @@ function rejectOutsidePrefix(request: Request, _response: Response, next: NextFu
  * process (main.ts), the Vercel function (server.ts) and the tests.
  */
 export async function createApp(): Promise<NestExpressApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: true,
+    // Keep the raw request body Buffer so Logto's webhook guard can verify
+    // the HMAC-SHA256 signature over the exact bytes Logto signed.
+    rawBody: true,
+  });
   app.useLogger(app.get(Logger));
   app.disable('x-powered-by');
   // Registered before the body parser and the routes, which Nest adds on

@@ -1,5 +1,5 @@
 import type { AuditCase, AuditContext, ExpectedAudit } from './audit.js';
-import { acquire, ACTIVE_BOOK, setReaders } from './books.js';
+import { acquire, LESSON_BOOK, setReaders } from './books.js';
 import { newLoginLink } from './child-login.js';
 import { addChild, insertDevice } from './children.js';
 import { query } from './database.js';
@@ -15,7 +15,7 @@ import {
 import type { Target } from './login.js';
 
 // Helpers for tests of deleting a family, by its admin or with the only
-// parent Authing reports deleted: a family with every kind of data a
+// parent Logto reports deleted: a family with every kind of data a
 // family holds, how many rows of each table are left of it, and the audit
 // case of the admin's deletion.
 
@@ -74,8 +74,8 @@ export async function familyFullOfData({ server, databaseUrl }: RunningApp) {
     rememberedAt: new Date(),
     lastUsedAt: new Date(),
   });
-  await acquire(server, admin, family.id, ACTIVE_BOOK);
-  await setReaders(server, admin, { familyId: family.id, bookId: ACTIVE_BOOK }, [xiaomi.id]);
+  await acquire(server, admin, family.id, LESSON_BOOK);
+  await setReaders(server, admin, { familyId: family.id, bookId: LESSON_BOOK }, [xiaomi.id]);
   const link = await newLoginLink(server, admin, family.id, doudou.id);
   const otherFamily = await createFamily(server, await signInParent(server), {
     name: '外婆家',

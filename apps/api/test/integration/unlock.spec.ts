@@ -14,7 +14,6 @@ import { rowsAddedBy } from '../support/audit.js';
 import {
   acquire,
   acquisitionPath,
-  ACTIVE_BOOK,
   familyBookRows,
   insertBook,
   insertGrade,
@@ -175,7 +174,7 @@ describe('Unlock keys, family book unlocks, and ops endpoints', () => {
 
   it('voids keys by keyId, code, and batchId without touching already claimed keys', async () => {
     const batch = await mintKeyBatch(running.server, {
-      bookId: ACTIVE_BOOK,
+      bookId: LESSON_BOOK,
       count: 4,
       batchId: 'batch-void-test',
     });
@@ -225,7 +224,7 @@ describe('Unlock keys, family book unlocks, and ops endpoints', () => {
         actor_kind: 'system',
         action: 'unlock_key.voided',
         target_kind: 'book',
-        target_id: ACTIVE_BOOK,
+        target_id: LESSON_BOOK,
         details: { batchId: 'batch-void-test', count: 1, reason: '整批作废' },
       }),
     );

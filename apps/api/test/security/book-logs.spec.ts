@@ -1,7 +1,7 @@
 import type request from 'supertest';
 import { startBuiltAppWithServices, type BuiltAppWithServices } from '../support/app.js';
 import {
-  ACTIVE_BOOK,
+  LESSON_BOOK,
   CHILD_BOOKS_PATH,
   acquire,
   acquisitionPath,
@@ -30,17 +30,17 @@ describe('Logs of the book routes', () => {
     const parent = await signInParent(started.api);
     const familyId = (await createFamily(started.api, parent)).id;
     const child = await addChild(started.api, parent, familyId, { nickname });
-    const book = { familyId, bookId: ACTIVE_BOOK };
-    await acquire(started.api, parent, familyId, ACTIVE_BOOK);
+    const book = { familyId, bookId: LESSON_BOOK };
+    await acquire(started.api, parent, familyId, LESSON_BOOK);
     await setReaders(started.api, parent, book, [child.id]);
 
     const client = as(started.api, parent);
     responses = [
       await client.get(booksPath(familyId)),
       await client.get(`${booksPath(familyId)}?scope=child&child=${child.id}`),
-      await client.get(bookPath(familyId, ACTIVE_BOOK)),
-      await client.delete(acquisitionPath(familyId, ACTIVE_BOOK)),
-      await client.put(readersPath(familyId, ACTIVE_BOOK), {
+      await client.get(bookPath(familyId, LESSON_BOOK)),
+      await client.delete(acquisitionPath(familyId, LESSON_BOOK)),
+      await client.put(readersPath(familyId, LESSON_BOOK), {
         childIds: [child.id, crypto.randomUUID()],
       }),
       await getAsChild(started.api, child.id, CHILD_BOOKS_PATH),

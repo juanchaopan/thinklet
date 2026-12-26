@@ -23,7 +23,7 @@
 - 样式允许内联，因为 Angular 运行时会把组件样式插成页面里的 `<style>`。
 - 声音除了本站的录音，还允许页面自己做出来的 `blob:`：声音组件循环播放一段页面里做出的无声片段，手机才一直能出声（决策 0046）。
 - `Permissions-Policy` 关掉平台现在用不到的设备能力。以后有功能要用其中一项时，由那个 issue 打开。只列 Chrome 认得的名字，不认得的会在控制台报错。
-- 跳到 Authing 和从 Authing 回来都是整页跳转，不受 CSP 限制；所以前端不用放开 Authing 的域名。
+- 跳到 Logto 和从 Logto 回来都是整页跳转，不受 CSP 限制；所以前端不用放开 Logto 的域名。
 - `Referrer-Policy: no-referrer`：任何请求都不带 Referer，地址里的家庭码（`/join/<家庭码>`）和扫码登录的令牌（`/child/qr/<令牌>`）不会随它传出去。
 
 ### 前端静态组件缓存头
@@ -53,8 +53,8 @@
 
 ## 通用约定
 
-- **登录状态**：`/api/health`、`/api/auth/*`、`/api/child-auth/*`、`/api/child-login-links/{token}`、`/api/unlock-keys/lookup`、`/api/webhooks/authing` 和 `/api/ops/*` 下的接口不用家长 cookie 登录。孩子的接口（`/api/child/*`）只认孩子 cookie 里身份种类是 `child` 的 JWT；取封面图（`/api/books/{bookId}/cover`）和题目的文件（`/api/books/{bookId}/items/{name}/files/{path}`）家长或孩子登录都行；`/api/ops/*` 只认 `Authorization: Bearer <OPS_API_KEY>`；其余接口只认家长 cookie 里身份种类是 `parent` 的 JWT。没登录、JWT 过期、签名不对或身份种类不对时返回 `401`，错误码 `unauthenticated`。家长的 JWT 对应的家长已经删除（在别的浏览器删了账号，或者在 Authing 控制台被删）时，也返回 `401 unauthenticated`，并清掉家长的 cookie。
-- **防跨站请求伪造**：非 GET、HEAD、OPTIONS 的请求，`Origin` 头不是本站地址或者没有时返回 `403`，错误码 `bad_origin`。不用登录的接口也一样，只有 Authing 的 webhook `POST /api/webhooks/authing` 和平台运维接口 `/api/ops/*` 不查 `Origin`，它们分别由 webhook 密钥和 `OPS_API_KEY` 证明来源。
+- **登录状态**：`/api/health`、`/api/site-config`、`/api/auth/*`、`/api/child-auth/*`、`/api/child-login-links/{token}`、`/api/unlock-keys/lookup`、`/api/webhooks/logto` 和 `/api/ops/*` 下的接口不用家长 cookie 登录。孩子的接口（`/api/child/*`）只认孩子 cookie 里身份种类是 `child` 的 JWT；取封面图（`/api/books/{bookId}/cover`）和题目的文件（`/api/books/{bookId}/items/{name}/files/{path}`）家长或孩子登录都行；`/api/ops/*` 只认 `Authorization: Bearer <OPS_API_KEY>`；其余接口只认家长 cookie 里身份种类是 `parent` 的 JWT。没登录、JWT 过期、签名不对或身份种类不对时返回 `401`，错误码 `unauthenticated`。家长的 JWT 对应的家长已经删除（在别的浏览器删了账号，或者在 Logto 控制台被删）时，也返回 `401 unauthenticated`，并清掉家长的 cookie。
+- **防跨站请求伪造**：非 GET、HEAD、OPTIONS 的请求，`Origin` 头不是本站地址或者没有时返回 `403`，错误码 `bad_origin`。不用登录的接口也一样，只有 Logto 的 webhook `POST /api/webhooks/logto` 和平台运维接口 `/api/ops/*` 不查 `Origin`，它们分别由 HMAC-SHA256 webhook 签名和 `OPS_API_KEY` 证明来源。
 - **家庭内的接口**在 `/api/families/{familyId}/...` 下，先查当前家长是不是这个家庭的成员：不是成员或家庭不存在都返回 `404`，错误码 `family_not_found`。要管理员的接口，不是管理员时返回 `403`，错误码 `not_admin`。
 - **找不到**：接口地址不存在，或者加入申请不存在（包括不是自己的申请），或者家长查的登录链接不存在（包括不是这个孩子的链接），或者封面不存在时返回 `404`，错误码 `not_found`。
 - **出错的响应**：`{ "error": { "code": "<错误码>", "requestId": "<请求编号>" } }`。界面上的提示由前端按错误码显示；界面上的错误编号是 `requestId` 的前 8 位，写成“a1f3-92c0”的样子。
@@ -108,21 +108,39 @@
 - 响应里不带错误详情，免得泄露内部信息。
 - 失败的原因写进日志，包括超时和错误信息，但不写连接地址和凭据。
 
+## GET /api/site-config
+
+公开站点合规展示配置，不需要登录，只读，返回 `200` 并带 `Cache-Control: public, max-age=300`：
+
+```json
+{
+  "icpFiling": "沪ICP备2026000001号-1",
+  "publicSecurityFiling": {
+    "number": "沪公网安备31011502000001号",
+    "code": "31011502000001"
+  },
+  "supportEmail": "support@thinklet.cn"
+}
+```
+
+- 未配置对应环境变量时字段为 `null`；`PUBLIC_SECURITY_FILING_NUMBER` 与 `PUBLIC_SECURITY_FILING_CODE` 必须成对配置，否则 `publicSecurityFiling` 为 `null`。
+- 前端加载失败或离线时静默隐藏备案号和联系邮箱，不影响页面和三份法律协议链接显示。
+
 ## GET /api/client-ip（临时）
 
 核对测试环境上来源 IP 在哪个请求头里。不用登录，只读。返回请求者自己的三个候选请求头，没有的是 `null`：`{ "x-real-ip": "…", "x-forwarded-for": "…", "x-vercel-forwarded-for": "…" }`，带 `Cache-Control: no-store`；这些值不写进日志。核对完由一个 fix issue 删掉这个接口。
 
 ## 登录
 
-| 接口                     | 做什么                                                                                                                                                                                                                                                                                                                                              |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/auth/login`    | 参数 `returnTo`（可选，本站以 `/` 开头的路径）。生成 state、nonce 和 PKCE，放进 10 分钟的签名 cookie，`302` 跳到 Authing 的授权地址                                                                                                                                                                                                                 |
-| `GET /api/auth/callback` | Authing 跳回来的地址。核对 state，用授权码换令牌，校验 ID 令牌和 nonce。第一次登录时建立家长，名字用 ID 令牌里的名字，没有就用邮箱 @ 前面的部分；以后只更新邮箱。每次都记下协议版本和时间。签发身份种类是 `parent` 的 JWT cookie，把 ID 令牌放进另一个 cookie，`302` 回到 `returnTo` 或 `/`。任何一步失败都 `302` 到 `/?login=failed`，原因写进日志 |
-| `POST /api/auth/logout`  | 清掉 JWT 和 ID 令牌两个 cookie，孩子的 cookie 不动；返回 `200` 和 `{ "endSessionUrl": "<Authing 的退出地址>" }`，前端整页跳过去。退出地址带 `id_token_hint`（ID 令牌 cookie 里的令牌）、`client_id` 和退回产品主页的 `post_logout_redirect_uri`。不需要登录：没登录或没有 ID 令牌时也返回退出地址，只是不带 `id_token_hint`                         |
+| 接口                     | 做什么                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/auth/login`    | 参数 `returnTo`（可选，本站以 `/` 开头的路径）。生成 state、nonce 和 PKCE，放进 10 分钟的签名 cookie，`302` 跳到 Logto 的授权地址                                                                                                                                                                                                                 |
+| `GET /api/auth/callback` | Logto 跳回来的地址。核对 state，用授权码换令牌，校验 ID 令牌和 nonce。第一次登录时建立家长，名字用 ID 令牌里的名字，没有就用邮箱 @ 前面的部分；以后只更新邮箱。每次都记下协议版本和时间。签发身份种类是 `parent` 的 JWT cookie，把 ID 令牌放进另一个 cookie，`302` 回到 `returnTo` 或 `/`。任何一步失败都 `302` 到 `/?login=failed`，原因写进日志 |
+| `POST /api/auth/logout`  | 清掉 JWT 和 ID 令牌两个 cookie，孩子的 cookie 不动；返回 `200` 和 `{ "endSessionUrl": "<Logto 的退出地址>" }`，前端整页跳过去。退出地址带 `id_token_hint`（ID 令牌 cookie 里的令牌）、`client_id` 和退回产品主页的 `post_logout_redirect_uri`。不需要登录：没登录或没有 ID 令牌时也返回退出地址，只是不带 `id_token_hint`                         |
 
 - JWT cookie：`HttpOnly`、`Secure`、`SameSite=Lax`、`Path=/`，有效期 7 天；剩下不到 3.5 天时，任何登录过的请求的响应都换发一个新的。
 - ID 令牌 cookie：属性和 JWT cookie 一样，和它一起换发、一起清掉；只在退出时读，不用来认证请求。
-- 只带 `client_id` 时，Authing 退出后停在它自己的页面，不回本站，所以要带 `id_token_hint`。带了之后能不能回到本站，以及过期的 ID 令牌 Authing 认不认，在测试环境上用真的登录核对。
+- 退出时携带 `id_token_hint` 是 OIDC 标准做法，Logto 退完会跳回 `post_logout_redirect_uri`。
 
 ## 当前家长
 
@@ -161,8 +179,8 @@
 删除自己的账号。
 
 - 还是任何家庭的管理员时返回 `409`，错误码 `still_admin`，另带 `families: [{ "id", "name" }]`（他是管理员的家庭），什么都不删。
-- 否则先调 Authing 的管理 API 删除这个用户（见“调用的外部接口”）。Authing 返回失败或者没有回应时返回 `502`，错误码 `identity_provider_failed`，什么都不删。
-- Authing 删成功后，在一个事务里删掉这位家长、他在各个家庭的成员关系和他发的加入申请，写审计记录 `parent.deleted`（`via` 是 `self`），清掉家长的三个 cookie，返回 `204`。这个事务失败时返回 `500`，本站的数据由之后的 webhook 删除。
+- 否则先调 Logto Management API 删除这个用户（见“调用的外部接口”）。Logto 返回失败或者没有回应时返回 `502`，错误码 `identity_provider_failed`，什么都不删。
+- Logto 删成功后，在一个事务里删掉这位家长、他在各个家庭的成员关系、站内信和他发的加入申请，写审计记录 `parent.deleted`（`via` 是 `self`），清掉家长的三个 cookie，返回 `204`。这个事务失败时返回 `500`，本站的数据由之后的 webhook 删除。
 
 ## 家庭
 
@@ -611,31 +629,30 @@
 | `POST /api/ops/inbox/notice`        | `send-notice`                    | 按 `parentId` 或 `email` 向指定家长发送 `notice` 或 `warning` 消息（支持预设警告模板或自定义标题正文）                                     |
 | `POST /api/ops/inbox/deliver-key`   | `deliver-key`                    | 按 `parentId` 或 `email` 生成一把绑定到该家长与消息的新钥匙，直接投递「待领取解锁钥匙」卡片到其「消息」                                    |
 
-## Authing 的通知
+## Logto 的通知
 
-### POST /api/webhooks/authing
+### POST /api/webhooks/logto
 
-Authing 在用户被删除后发来的 webhook。不用登录，不查 `Origin`。
+Logto 在用户被删除后发来的 webhook。不用登录，不查 `Origin`。
 
-- 请求头 `x-authing-token` 里的 webhook 密钥和 `AUTHING_WEBHOOK_SECRET` 用定长比较核对，不对或者没有时返回 `401`，错误码 `unauthenticated`，什么都不做。Authing 把 webhook 的请求密钥原样放在这个请求头里，同时带上 `x-authing-userpool-id`。
-- 请求体是 JSON：`eventName` 和 `data`。只处理 `eventName` 是 `user:deleted` 的，被删的用户在 `data.users` 里，用每个用户的编号作为 `sub`、身份服务发现文档里的 issuer（和登录时存下的一样）找家长，读不到发现文档时返回 `500`，由 Authing 重试；别的事件返回 `200`，什么都不做。
-- 找到的家长在一个事务里删掉：他是管理员、家里还有别的家长的家庭，管理员交给其余家长里最早加入的一位（审计记录 `member.admin_transferred`，做事的是 `system`）；只剩他一位家长的家庭整个删掉（`family.deleted`）；再删掉他的成员关系、加入申请和他自己（`parent.deleted`，`via` 是 `webhook`）。之后删掉 Redis 里被删的孩子的登录链接。
+- NestJS 开启 `rawBody: true` 保留原始请求体字节流；用 `LOGTO_WEBHOOK_SIGNING_KEY` 计算原始请求体的 HMAC-SHA256 十六进制摘要，并与请求头 `logto-signature-sha-256` 定长比较。签名缺失、格式不对或对不上时返回 `401`，错误码 `unauthenticated`，什么都不做。
+- 请求体是 JSON：`event` 和 `data`。只处理 `event` 是 `User.Deleted` 且 `data.id` 为非空字符串的请求，用 `data.id` 作为 `sub`、身份服务发现文档里的 issuer（和登录时存下的一样）找家长，读不到发现文档时返回 `500`，由 Logto 重试；别的事件返回 `200`，什么都不做。
+- 找到的家长在一个事务里删掉：他是管理员、家里还有别的家长的家庭，管理员交给其余家长里最早加入的一位（审计记录 `member.admin_transferred`，做事的是 `system`）；只剩他一位家长的家庭整个删掉（`family.deleted`）；再删掉他的成员关系、站内信、加入申请和他自己（`parent.deleted`，`via` 是 `webhook`）。之后删掉 Redis 里被删的孩子的登录链接。
 - 找不到的家长（比如他自己删的、已经删过了）不处理。同一个通知来几次结果都一样，都返回 `200`。
 
 ## 调用的外部接口
 
-### Authing 的管理 API
+### Logto Management API
 
-地址是 `AUTHING_MANAGEMENT_ORIGIN`，测试环境是 `https://api.us.authing.co`；开发机和测试里是仓库里的替身服务。只在家长删除自己的账号时调用，用 Node 自带的 fetch，每次 10 秒超时。
+地址是 `LOGTO_ENDPOINT`（不含尾斜杠）；开发机和测试里是仓库里的替身服务。只在家长删除自己的账号时调用，用 Node 自带的 fetch，每次 10 秒超时。
 
-| 调用       | 请求                                                                                                                            | 用到的返回           |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| 换管理令牌 | `POST /api/v3/get-management-token`，`{ "accessKeyId": <AUTHING_USER_POOL_ID>, "accessKeySecret": <AUTHING_USER_POOL_SECRET> }` | 管理令牌和它的有效期 |
-| 删除用户   | `POST /api/v3/delete-users-batch`，请求头带管理令牌和 `x-authing-userpool-id`，`{ "userIds": [<家长的 sub>] }`                  | 是否成功             |
+| 调用       | 请求                                                                                                                                                    | 用到的返回     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| 换管理令牌 | `POST /oidc/token`，Basic 认证（`LOGTO_M2M_APP_ID:LOGTO_M2M_APP_SECRET`），表单 `grant_type=client_credentials&resource=<LOGTO_ENDPOINT>/api&scope=all` | `access_token` |
+| 删除用户   | `DELETE /api/users/<encodeURIComponent(家长的 sub)>`，请求头带 `Authorization: Bearer <access_token>`                                                   | 204 成功       |
 
 - 管理令牌每次删除时现换，不缓存。
-- 路径和字段以 Authing 的文档为准，scaffold 步骤在测试环境上核对；替身服务按核对后的样子实现。
-- 删除用户时 Authing 返回的错误和超时都当作失败，`DELETE /api/me` 返回 `502 identity_provider_failed`。日志里记 Authing 返回的错误码，不记令牌和密钥。
+- 删除用户时 Logto 返回的错误和超时都当作失败，`DELETE /api/me` 返回 `502 identity_provider_failed`。日志里只记 HTTP 状态码与步骤，不记令牌和密钥。
 
 ## 错误码和界面上的提示
 
@@ -677,4 +694,4 @@ Authing 在用户被删除后发来的 webhook。不用登录，不查 `Origin`�
 
 - `book_in_use`、`book_not_acquired`、`book_inactive` 都显示在顶部提示条里，然后刷新这本书。
 
-Last changed: #31 (2026-12-25)
+Last changed: #36 (2026-12-25)

@@ -17,5 +17,6 @@ export * from './lesson-inputs/index.js';
 export * from './lessons.js';
 export * from './me.js';
 export * from './ops.js';
+export * from './site-config.js';
 export * from './theme-constants.js';
 export * from './unlock.js';

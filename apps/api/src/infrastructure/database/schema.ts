@@ -46,7 +46,7 @@ function rowTimes() {
 }
 
 /**
- * A parent, known by the issuer and subject of their Authing account. The
+ * A parent, known by the issuer and subject of their Logto account. The
  * name takes at most 320 bytes, the contracts' NAME_MAX_BYTES: the api
  * counts characters, and the database bounds what is stored however the
  * characters are made up.
@@ -702,7 +702,7 @@ export type AuditActorKind = 'parent' | 'child' | 'system';
  * refuses every update and delete, so the rows are only ever added. The
  * rows hold ids and identifiers only, never a name, an email, a nickname,
  * an account or a device name. The site itself acts without an id; a
- * parent also has the issuer and subject of their Authing account. The
+ * parent also has the issuer and subject of their Logto account. The
  * indexes serve reading a family's events in time order and the events of
  * one thing.
  */

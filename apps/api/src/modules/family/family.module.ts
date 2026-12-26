@@ -31,7 +31,7 @@ import { ParentDeletionService } from './parent-deletion.service.js';
  * (`checkAccess`), which every route under `/api/families/{familyId}`
  * passes, those of other modules included, and for the families' codes,
  * which a child logs in with, and ParentDeletionService for the account
- * module, which deletes the account at Authing and ends the login too.
+ * module, which deletes the account at Logto and ends the login too.
  */
 @Module({
   imports: [DatabaseModule, RateLimitModule, AuditModule, InboxModule],

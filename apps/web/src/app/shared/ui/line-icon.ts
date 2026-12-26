@@ -21,7 +21,8 @@ export type LineIconName =
   | 'globe'
   | 'apple'
   | 'android'
-  | 'warning';
+  | 'warning'
+  | 'shield';
 
 /**
  * The project's line icons, drawn in the current text colour and hidden from
@@ -38,11 +39,13 @@ export type LineIconName =
  * search is the magnifier of a search box; more is three dots in a row, for
  * the button that opens a row's actions. Book is an open book seen from the
  * front, the middle of a default cover; it fills the box its owner sizes.
+ * Shield is the 14 px badge icon next to the public security filing notice.
  */
 @Component({
   selector: 'app-line-icon',
   host: {
     class: 'inline-flex shrink-0 items-center justify-center',
+    '[class.size-3.5]': "name() === 'shield'",
     '[class.size-4]':
       "name() === 'chevron' || name() === 'tick' || name() === 'plus' || name() === 'lock' || name() === 'globe' || name() === 'apple' || name() === 'android'",
   },
@@ -319,6 +322,21 @@ export type LineIconName =
             d="M8.57 3.63 2.55 14.1A1.65 1.65 0 0 0 3.98 16.5h12.04a1.65 1.65 0 0 0 1.43-2.4L11.43 3.63a1.65 1.65 0 0 0-2.86 0Z"
           />
           <path d="M10 7.75v3.5M10 13.75h.01" />
+        </svg>
+      }
+      @case ('shield') {
+        <svg
+          class="size-3.5"
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M10 2.5 4 5v4.5c0 4 2.6 6.8 6 8 3.4-1.2 6-4 6-8V5l-6-2.5Z" />
+          <path d="M7.5 10.2 9.2 12l3.3-3.5" />
         </svg>
       }
     }

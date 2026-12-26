@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { siteConfigResponseSchema } from '@thinklet/contracts';
 
 // The security response headers from `.docs/design/interfaces.md`, with the
 // `media-src 'self' blob:` that decision 0046 adds for the sound component's
@@ -62,6 +63,20 @@ test.describe('security response headers', () => {
 
       expect(response.ok()).toBe(true);
       expect(securityHeaders(response.headers())).toEqual(API_HEADERS);
+    },
+  );
+
+  test(
+    'GET /api/site-config through the web origin returns 200 with valid JSON, public Cache-Control and api security headers',
+    { tag: ['@smoke', '@production-safe'] },
+    async ({ request }) => {
+      const response = await request.get('/api/site-config');
+
+      expect(response.status()).toBe(200);
+      expect(response.headers()['content-type']).toMatch(/^application\/json/);
+      expect(securityHeaders(response.headers())).toEqual(API_HEADERS);
+      expect(response.headers()['cache-control']).toMatch(/\bpublic\b/);
+      siteConfigResponseSchema.parse(await response.json());
     },
   );
 

@@ -32,7 +32,7 @@ issue #1 的 ZAP 基线扫描报了两条中危：没有 Content-Security-Policy
 - 前端是静态文件，做不到每次请求都不同的随机数；要做就得加 Vercel 的边缘中间件，本机测试服务器和以后的国内云也都要做一遍。样式注入的危害远小于脚本注入。
 - `'unsafe-eval'` 会放开把字符串当代码执行，等于削弱脚本注入的防线；Zod 的 jitless 模式只是不用即时编译的快速路径，校验结果一样。
 - 中危就失败，以后哪个 PR 把响应头弄丢，CI 马上能发现；只在日志里列出的告警没人看。
-- 地址里带着家庭码（`/join/<家庭码>`）和扫码登录的令牌（`/child/qr/<令牌>`），`no-referrer` 让它们不会随 Referer 传到任何地方，包括本站自己的接口和日志；本站和 Authing 都不靠 Referer。`same-origin` 对外一样不泄漏，但站内的请求仍带着完整地址；浏览器默认的 `strict-origin-when-cross-origin` 在站内也带完整地址。
+- 地址里带着家庭码（`/join/<家庭码>`）和扫码登录的令牌（`/child/qr/<令牌>`），`no-referrer` 让它们不会随 Referer 传到任何地方，包括本站自己的接口和日志；本站和 Logto 都不靠 Referer。`same-origin` 对外一样不泄漏，但站内的请求仍带着完整地址；浏览器默认的 `strict-origin-when-cross-origin` 在站内也带完整地址。
 - Cross-Origin-Embedder-Policy 会挡住没有声明允许跨源的外部图片和字体，等以后真的要引用外部资源时再定。
 
 ## 代价
@@ -53,4 +53,4 @@ issue #1 的 ZAP 基线扫描报了两条中危：没有 Content-Security-Policy
 - Angular 的构建能在不用内联脚本的情况下内联关键 CSS。
 - Zod 不再试探 `new Function`，或者换了别的校验库。
 
-Last changed: #14 (2026-11-24)
+Last changed: #36 (2026-12-25)

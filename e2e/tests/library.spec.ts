@@ -15,7 +15,6 @@ import {
   bookCards,
   cardCovers,
   cardTitles,
-  coverAddress,
   coversOf,
   expectCoversLoaded,
   filterButton,
@@ -282,12 +281,13 @@ test.describe('the covers and lesson assets on a deployed site', () => {
     'GET a book cover through the web origin without a login answers 401 unauthenticated, never the image',
     { tag: ['@smoke', '@production-safe'] },
     async ({ request }) => {
-      // A sample book, whose cover hash the repository's sample cover gives.
-      // The cover of a book with real content comes from the content branch,
-      // which the code checkout does not have. Once a content publish has
-      // emptied the sample covers out of a deployed bucket the hash names no
-      // cover there, and the login check still answers first.
-      await expectUnauthenticatedGet(request, await coverAddress(CARROT.id));
+      // Probes the official book (`abrsm-theory-grade-5`) with a dummy 64-hex
+      // version hash: authentication runs before looking up the cover, so an
+      // unauthenticated request always receives 401 unauthenticated.
+      await expectUnauthenticatedGet(
+        request,
+        `/api/books/${LESSON_BOOK.id}/cover?v=${DUMMY_CONTENT_VERSION}`,
+      );
     },
   );
 

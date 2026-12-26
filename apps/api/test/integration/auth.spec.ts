@@ -96,7 +96,7 @@ describe('login', () => {
       expect(parent).toMatchObject({
         name: '林悦',
         email: 'linyue@example.com',
-        consent_version: '2026-11-21',
+        consent_version: '2026-12-26',
       });
       expect(parent?.consented_at.getTime()).toBeGreaterThanOrEqual(before - 1000);
 
@@ -175,7 +175,7 @@ describe('login', () => {
         id: before?.id,
         name: '悦悦',
         email: 'new@example.com',
-        consent_version: '2026-11-21',
+        consent_version: '2026-12-26',
       });
       expect(after?.consented_at.getTime()).toBeGreaterThan(
         (before?.consented_at.getTime() ?? 0) + DAY_MS,

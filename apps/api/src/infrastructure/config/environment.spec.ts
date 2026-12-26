@@ -28,10 +28,10 @@ const valid = {
   APP_ORIGIN: 'http://localhost:4200',
   JWT_SIGNING_KEY: JSON.stringify(signingKey),
   CHILD_DATA_KEY: childDataKeyText,
-  AUTHING_MANAGEMENT_ORIGIN: 'http://127.0.0.1:8090',
-  AUTHING_USER_POOL_ID: 'user-pool-id',
-  AUTHING_USER_POOL_SECRET: 'user-pool-secret',
-  AUTHING_WEBHOOK_SECRET: 'webhook-secret-of-the-tests',
+  LOGTO_ENDPOINT: 'http://127.0.0.1:8090',
+  LOGTO_M2M_APP_ID: 'm2m-app-id',
+  LOGTO_M2M_APP_SECRET: 'm2m-app-secret',
+  LOGTO_WEBHOOK_SIGNING_KEY: 'webhook-signing-key-of-the-tests',
 };
 
 function failingVariables(input: Record<string, unknown>): string[] {
@@ -92,10 +92,10 @@ describe('environmentSchema', () => {
     'APP_ORIGIN',
     'JWT_SIGNING_KEY',
     'CHILD_DATA_KEY',
-    'AUTHING_MANAGEMENT_ORIGIN',
-    'AUTHING_USER_POOL_ID',
-    'AUTHING_USER_POOL_SECRET',
-    'AUTHING_WEBHOOK_SECRET',
+    'LOGTO_ENDPOINT',
+    'LOGTO_M2M_APP_ID',
+    'LOGTO_M2M_APP_SECRET',
+    'LOGTO_WEBHOOK_SIGNING_KEY',
   ])('names %s when it is empty', (name) => {
     expect(failingVariables({ ...valid, [name]: '' })).toEqual([name]);
   });
@@ -179,20 +179,82 @@ describe('environmentSchema', () => {
     expect(failingVariables({ ...valid, APP_ORIGIN: appOrigin })).toEqual(['APP_ORIGIN']);
   });
 
-  it("accepts Authing's own origin as AUTHING_MANAGEMENT_ORIGIN", () => {
+  it("accepts Logto's own origin as LOGTO_ENDPOINT", () => {
     expect(
-      environmentSchema.parse({ ...valid, AUTHING_MANAGEMENT_ORIGIN: 'https://api.authing.cn' })
-        .AUTHING_MANAGEMENT_ORIGIN,
-    ).toBe('https://api.authing.cn');
+      environmentSchema.parse({ ...valid, LOGTO_ENDPOINT: 'https://example.logto.app' })
+        .LOGTO_ENDPOINT,
+    ).toBe('https://example.logto.app');
   });
 
   it.each([
-    ['a path', 'https://api.authing.cn/api/v3'],
-    ['a trailing slash', 'https://api.authing.cn/'],
-    ['no URL', 'api.authing.cn'],
-  ])('names AUTHING_MANAGEMENT_ORIGIN when it has %s', (_case, value) => {
-    expect(failingVariables({ ...valid, AUTHING_MANAGEMENT_ORIGIN: value })).toEqual([
-      'AUTHING_MANAGEMENT_ORIGIN',
+    ['a path', 'https://example.logto.app/api'],
+    ['a trailing slash', 'https://example.logto.app/'],
+    ['no URL', 'example.logto.app'],
+  ])('names LOGTO_ENDPOINT when it has %s', (_case, value) => {
+    expect(failingVariables({ ...valid, LOGTO_ENDPOINT: value })).toEqual(['LOGTO_ENDPOINT']);
+  });
+
+  it('accepts optional LOGTO_MANAGEMENT_RESOURCE, trims it, and treats empty as unset', () => {
+    expect(
+      environmentSchema.parse({ ...valid, LOGTO_MANAGEMENT_RESOURCE: '' })
+        .LOGTO_MANAGEMENT_RESOURCE,
+    ).toBeUndefined();
+    expect(
+      environmentSchema.parse({ ...valid, LOGTO_MANAGEMENT_RESOURCE: '   ' })
+        .LOGTO_MANAGEMENT_RESOURCE,
+    ).toBeUndefined();
+    expect(
+      environmentSchema.parse({
+        ...valid,
+        LOGTO_MANAGEMENT_RESOURCE: ' https://default.logto.app/api ',
+      }).LOGTO_MANAGEMENT_RESOURCE,
+    ).toBe('https://default.logto.app/api');
+  });
+
+  it.each([
+    ['a non-HTTP scheme', 'ftp://default.logto.app/api'],
+    ['no URL', 'not-a-url'],
+  ])('names LOGTO_MANAGEMENT_RESOURCE when it has %s', (_case, value) => {
+    expect(failingVariables({ ...valid, LOGTO_MANAGEMENT_RESOURCE: value })).toEqual([
+      'LOGTO_MANAGEMENT_RESOURCE',
+    ]);
+  });
+
+  it('accepts optional site-config variables, trims them and treats empty or whitespace as unset', () => {
+    const empty = environmentSchema.parse({
+      ...valid,
+      ICP_FILING_NUMBER: '',
+      PUBLIC_SECURITY_FILING_NUMBER: '   ',
+      PUBLIC_SECURITY_FILING_CODE: '',
+      SUPPORT_EMAIL: '  ',
+    });
+    expect(empty.ICP_FILING_NUMBER).toBeUndefined();
+    expect(empty.PUBLIC_SECURITY_FILING_NUMBER).toBeUndefined();
+    expect(empty.PUBLIC_SECURITY_FILING_CODE).toBeUndefined();
+    expect(empty.SUPPORT_EMAIL).toBeUndefined();
+
+    const populated = environmentSchema.parse({
+      ...valid,
+      ICP_FILING_NUMBER: ' 沪ICP备2026000001号-1 ',
+      PUBLIC_SECURITY_FILING_NUMBER: ' 沪公网安备31011502000001号 ',
+      PUBLIC_SECURITY_FILING_CODE: ' 31011502000001 ',
+      SUPPORT_EMAIL: ' support@thinklet.cn ',
+    });
+    expect(populated.ICP_FILING_NUMBER).toBe('沪ICP备2026000001号-1');
+    expect(populated.PUBLIC_SECURITY_FILING_NUMBER).toBe('沪公网安备31011502000001号');
+    expect(populated.PUBLIC_SECURITY_FILING_CODE).toBe('31011502000001');
+    expect(populated.SUPPORT_EMAIL).toBe('support@thinklet.cn');
+  });
+
+  it('names PUBLIC_SECURITY_FILING_CODE when it contains non-digits', () => {
+    expect(failingVariables({ ...valid, PUBLIC_SECURITY_FILING_CODE: '31011502000001号' })).toEqual(
+      ['PUBLIC_SECURITY_FILING_CODE'],
+    );
+  });
+
+  it('names SUPPORT_EMAIL when it is not an email address', () => {
+    expect(failingVariables({ ...valid, SUPPORT_EMAIL: 'not-an-email' })).toEqual([
+      'SUPPORT_EMAIL',
     ]);
   });
 
@@ -211,13 +273,13 @@ describe('environmentSchema', () => {
     expect(JSON.stringify(result.error?.issues)).not.toContain('short-ops-key');
   });
 
-  it('names AUTHING_WEBHOOK_SECRET when it is shorter than 16 characters', () => {
-    expect(failingVariables({ ...valid, AUTHING_WEBHOOK_SECRET: 'a'.repeat(15) })).toEqual([
-      'AUTHING_WEBHOOK_SECRET',
+  it('names LOGTO_WEBHOOK_SIGNING_KEY when it is shorter than 16 characters', () => {
+    expect(failingVariables({ ...valid, LOGTO_WEBHOOK_SIGNING_KEY: 'a'.repeat(15) })).toEqual([
+      'LOGTO_WEBHOOK_SIGNING_KEY',
     ]);
     expect(
-      environmentSchema.parse({ ...valid, AUTHING_WEBHOOK_SECRET: 'a'.repeat(16) })
-        .AUTHING_WEBHOOK_SECRET,
+      environmentSchema.parse({ ...valid, LOGTO_WEBHOOK_SIGNING_KEY: 'a'.repeat(16) })
+        .LOGTO_WEBHOOK_SIGNING_KEY,
     ).toBe('a'.repeat(16));
   });
 
@@ -294,8 +356,11 @@ describe('environmentSchema', () => {
     expect(JSON.stringify(result.error?.issues)).not.toContain('redis-secret');
   });
 
-  it('does not repeat a webhook secret that is too short in its messages', () => {
-    const result = environmentSchema.safeParse({ ...valid, AUTHING_WEBHOOK_SECRET: 'short-hook' });
+  it('does not repeat a webhook signing key that is too short in its messages', () => {
+    const result = environmentSchema.safeParse({
+      ...valid,
+      LOGTO_WEBHOOK_SIGNING_KEY: 'short-hook',
+    });
 
     expect(result.success).toBe(false);
     expect(JSON.stringify(result.error?.issues)).not.toContain('short-hook');

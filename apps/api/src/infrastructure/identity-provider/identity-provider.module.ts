@@ -1,28 +1,30 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Environment } from '../config/environment.js';
-import { AuthingManagement } from './authing-management.js';
-import { AuthingWebhookGuard } from './authing-webhook.guard.js';
+import { LogtoManagement } from './logto-management.js';
+import { LogtoWebhookGuard } from './logto-webhook.guard.js';
 
 /**
- * Authing beyond the login (decision 0038): its management API, which
- * deletes a parent's account, and the check of the secret its webhook
- * carries.
+ * Logto beyond the OIDC login: its Management API, which deletes a parent's
+ * account, and the HMAC-SHA256 signature guard for its webhook.
  */
 @Module({
   providers: [
     {
-      provide: AuthingManagement,
+      provide: LogtoManagement,
       inject: [ConfigService],
-      useFactory: (config: ConfigService<Environment, true>) =>
-        new AuthingManagement({
-          origin: config.get('AUTHING_MANAGEMENT_ORIGIN', { infer: true }),
-          userPoolId: config.get('AUTHING_USER_POOL_ID', { infer: true }),
-          userPoolSecret: config.get('AUTHING_USER_POOL_SECRET', { infer: true }),
-        }),
+      useFactory: (config: ConfigService<Environment, true>) => {
+        const managementResource = config.get('LOGTO_MANAGEMENT_RESOURCE', { infer: true });
+        return new LogtoManagement({
+          endpoint: config.get('LOGTO_ENDPOINT', { infer: true }),
+          ...(managementResource === undefined ? {} : { managementResource }),
+          m2mAppId: config.get('LOGTO_M2M_APP_ID', { infer: true }),
+          m2mAppSecret: config.get('LOGTO_M2M_APP_SECRET', { infer: true }),
+        });
+      },
     },
-    AuthingWebhookGuard,
+    LogtoWebhookGuard,
   ],
-  exports: [AuthingManagement, AuthingWebhookGuard],
+  exports: [LogtoManagement, LogtoWebhookGuard],
 })
 export class IdentityProviderModule {}

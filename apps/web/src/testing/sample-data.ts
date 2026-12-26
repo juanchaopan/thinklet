@@ -5,8 +5,10 @@ import type {
   FamilyDetail,
   FamilyJoinRequestsResponse,
   MeResponse,
+  SiteConfigResponse,
 } from '@thinklet/contracts';
 import { http, HttpResponse } from 'msw';
+import { EMPTY_SITE_CONFIG } from '../app/core/site-config';
 import { worker } from './network';
 
 // The people and families the design draws (林悦, admin of 林悦的家 and a
@@ -212,6 +214,23 @@ export function stubError(
 ): void {
   const [method, path] = call.split(' ') as [Method, string];
   worker.use(http[method](path, () => HttpResponse.json(errorBody(code, extra), { status })));
+}
+
+export { EMPTY_SITE_CONFIG };
+
+/** Public site config with ICP, public security filing notices and support email. */
+export const SITE_CONFIG_WITH_FILING: SiteConfigResponse = {
+  icpFiling: '沪ICP备2026000001号-1',
+  publicSecurityFiling: {
+    number: '沪公网安备31011502000001号',
+    code: '31011502000001',
+  },
+  supportEmail: 'support@thinklet.cn',
+};
+
+/** Stubs `GET /api/site-config` with public filing notices and support email. */
+export function stubSiteConfig(config: SiteConfigResponse = EMPTY_SITE_CONFIG): void {
+  worker.use(http.get('/api/site-config', () => HttpResponse.json(config)));
 }
 
 /** Stubs `/api/child/me` as 401: no child is signed in on this browser. */

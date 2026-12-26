@@ -134,7 +134,7 @@ describe('ChildLogin', () => {
       expect(screen.getByText('还没有账号？请家长在「孩子」里添加。')).toBeTruthy();
       expect(screen.getByRole('link', { name: '回到首页' }).getAttribute('href')).toBe('/');
       expect(screen.queryByRole('button', { name: '返回' })).toBeNull();
-      expect(screen.queryByRole('navigation')).toBeNull();
+      expect(screen.queryByRole('navigation', { name: '主菜单' })).toBeNull();
       await vi.waitFor(() => {
         expect(document.activeElement).toBe(codeBoxes()[0]);
       });

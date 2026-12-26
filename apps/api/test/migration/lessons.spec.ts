@@ -1,8 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import type { Client } from 'pg';
-import { migrate, runBuiltDataMigrations } from '../support/containers.js';
-import { migrationRows, startDatabaseBefore } from '../support/migrations.js';
+import { runBuiltDataMigrations } from '../support/containers.js';
+import { migrateThrough, migrationRows, startDatabaseBefore } from '../support/migrations.js';
 
 const TAG = '0009_lessons';
 const BOOK = 'abrsm-theory-grade-5';
@@ -49,9 +49,8 @@ interface Item {
 // it go with the assignment, so taking a book back from a child, or
 // deleting the child, deletes them (data.md, book_assignments). The
 // previous version is migrated in full, its data migrations included, as
-// every environment is before this one comes; then the database is
-// migrated as `task migrate` does: drizzle-kit migrate, then the built data
-// migrations.
+// every environment is before this one comes; then the database stops at
+// this migration and runs the built data migrations.
 describe(`migration ${TAG}`, () => {
   let client: Client;
   let database: StartedPostgreSqlContainer;
@@ -116,7 +115,8 @@ describe(`migration ${TAG}`, () => {
     earlier.childId = await insertChild(earlier.familyId);
     await assign(earlier.familyId, earlier.childId, SAMPLE_BOOK);
 
-    await migrate(started.url);
+    await migrateThrough(started.url, TAG);
+    expect((await runBuiltDataMigrations(started.url)).exitCode).toBe(0);
   });
 
   afterAll(async () => {

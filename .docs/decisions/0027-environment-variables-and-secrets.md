@@ -2,7 +2,7 @@
 
 ## 背景
 
-测试环境的部署、迁移、冒烟测试和后端运行，都要用到一些地址和凭据。密钥的值任何时候都不能显示在对话里。后端是 Vercel 函数，运行时只能从 Vercel 项目里读环境变量；前端的 `/api/*` 转发规则写在 `vercel.json` 里，而 `vercel.json` 读不了环境变量。家长登录要连 Authing 的 OIDC 应用，并用一把私钥签发登录状态的 JWT（见决策 0029、0030）。
+测试环境的部署、迁移、冒烟测试和后端运行，都要用到一些地址和凭据。密钥的值任何时候都不能显示在对话里。后端是 Vercel 函数，运行时只能从 Vercel 项目里读环境变量；前端的 `/api/*` 转发规则写在 `vercel.json` 里，而 `vercel.json` 读不了环境变量。家长登录要连 Logto 的 OIDC 应用与管理 API，并用一把私钥签发登录状态的 JWT（见决策 0029、0030、0038）；页脚备案号和联系邮箱也按环境配置在后端环境变量里（见决策 0053）。
 
 ## 比较过的方案
 
@@ -17,7 +17,8 @@
 - CD 每次发布 `thinklet-api` 前，用 `vercel env add <名称> --environment production --force` 从标准输入把后端运行时用的几项写进 Vercel；发布 `thinklet-web` 前，按 `API_ORIGIN` 生成 `vercel.json`。
 - `VERCEL_TOKEN` 由用户在 Vercel 网站上生成，存成不提交的文件，由代理从文件读入 GitHub。
 - 由建资源产生的值，直接从命令输出写进 GitHub，从不显示。
-- 登录用的五项都是后端运行时用的：`OIDC_ISSUER`、`OIDC_CLIENT_ID`、`APP_ORIGIN` 是变量；`OIDC_CLIENT_SECRET` 由用户从 Authing 控制台存成不提交的文件，由代理读入 GitHub；`JWT_SIGNING_KEY` 由代理随机生成 ES256 私钥，直接写进 GitHub。
+- 登录与身份管理相关的变量和密钥都是后端运行时用的：`OIDC_ISSUER`、`OIDC_CLIENT_ID`、`APP_ORIGIN`、`LOGTO_ENDPOINT`、`LOGTO_M2M_APP_ID` 是变量；`OIDC_CLIENT_SECRET`、`LOGTO_M2M_APP_SECRET`、`LOGTO_WEBHOOK_SIGNING_KEY` 由 `setup-logto` 从 Logto Management API 读取或生成后直接写入 GitHub，不显示；`JWT_SIGNING_KEY` 由代理随机生成 ES256 私钥，直接写进 GitHub。
+- 站点合规展示用的 `ICP_FILING_NUMBER`、`PUBLIC_SECURITY_FILING_NUMBER`、`PUBLIC_SECURITY_FILING_CODE`、`SUPPORT_EMAIL` 是后端运行时可选变量，按环境配置（staging 为空），由 `GET /api/site-config` 提供给纯静态前端（见决策 0053）。
 - 加密孩子个人信息的 `CHILD_DATA_KEY` 也是后端运行时用的密钥，由代理随机生成，直接写进 GitHub（见决策 0034）。
 - 本站地址单设 `APP_ORIGIN`，不复用 `STAGING_URL`。
 
@@ -40,4 +41,4 @@
 - 某个测试第一次需要外部账号。
 - 建生产环境时。
 
-Last changed: #8 (2026-11-22)
+Last changed: #36 (2026-12-25)

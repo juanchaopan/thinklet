@@ -7,7 +7,7 @@ export const errorCodeSchema = z.enum([
   // 400: the request body, query or path did not pass its schema; `fields` says which.
   'invalid_request',
   // 401: not signed in, or the JWT has expired, its signature is wrong or it is of the other kind;
-  // for Authing's webhook, the webhook secret is missing or wrong.
+  // for Logto's webhook, the webhook signature is missing or wrong.
   'unauthenticated',
   // 401: the family code, the account or the password of a child login is wrong, a password is
   // missing, or a child without one may no longer set it with the account.

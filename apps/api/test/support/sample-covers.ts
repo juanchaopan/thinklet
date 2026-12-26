@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 // The sample books' plain covers (`.docs/design/data.md`), one folder per
-// book as a content publish lays them out in a bucket. The tests and
-// `task dev` upload them into their storage before the cover import, which
-// reads only storage.
+// book as a content publish lays them out in a bucket. Catalog and cover
+// tests upload them into their throwaway storage before the cover import,
+// which reads only storage.
 
 /** The folder of the sample covers: `<book id>/cover.png`. */
 export const sampleCoversDirectory = join(

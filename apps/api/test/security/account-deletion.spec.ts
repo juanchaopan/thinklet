@@ -13,7 +13,7 @@ import {
 import { businessSnapshot } from '../support/audit.js';
 import { CHILD_SESSION_COOKIE } from '../support/child-login.js';
 import { addChild } from '../support/children.js';
-import { TEST_AUTHING } from '../support/containers.js';
+import { TEST_LOGTO } from '../support/containers.js';
 import { query } from '../support/database.js';
 import {
   addMember,
@@ -23,13 +23,14 @@ import {
   signInParent,
   useAppWithServices,
 } from '../support/families.js';
+import { signLogtoWebhook } from '../support/logto-stub.js';
 import { FOREIGN_ORIGINS, withChildLoginIn } from '../support/routes.js';
 
-// Security cases of deleting accounts (#14, 27): only the signed-in parent
-// deletes their own account, from this site's pages; Authing's webhook is
-// believed only with its secret, in its own header; a deletion leaves no
-// row of the parent behind but their audit rows, and touches no other
-// parent's data.
+// Security cases of deleting accounts (#14, 27, 36): only the signed-in parent
+// deletes their own account, from this site's pages; Logto's webhook is
+// believed only with a valid HMAC-SHA256 signature over the raw request body;
+// a deletion leaves no row of the parent behind but their audit rows, and
+// touches no other parent's data.
 describe('Deleting accounts', () => {
   const running = useAppWithServices();
   const snapshot = () => businessSnapshot(running.databaseUrl, running.redisUrl);
@@ -39,13 +40,13 @@ describe('Deleting accounts', () => {
       'refuses a deletion %s with 403 bad_origin',
       async (_case, prepare) => {
         const parent = await signInParent(running.server);
-        const deletedAtAuthing = running.authing.deletedUserIds.length;
+        const deletedAtLogto = running.logto.deletedUserIds.length;
 
         const response = await prepare(parent)(request(running.server).delete('/api/me'));
 
         expect(response.status).toBe(403);
         expect(errorResponseSchema.parse(response.body).error.code).toBe('bad_origin');
-        expect(running.authing.deletedUserIds).toHaveLength(deletedAtAuthing);
+        expect(running.logto.deletedUserIds).toHaveLength(deletedAtLogto);
         expect((await rowsOfParent(running.databaseUrl, parent.id)).parents).toBe(1);
       },
     );
@@ -114,28 +115,43 @@ describe('Deleting accounts', () => {
     });
   });
 
-  describe('POST /api/webhooks/authing', () => {
+  describe('POST /api/webhooks/logto', () => {
     it.each([
-      ['without a secret', {}],
-      ['with a wrong secret', { 'x-authing-token': 'not-the-webhook-secret' }],
+      ['without a signature', {}],
+      ['with a wrong signature', { 'logto-signature-sha-256': '0'.repeat(64) }],
       [
-        'with the secret in another header',
-        { 'x-authing-webhook-secret': TEST_AUTHING.webhookSecret },
+        'with the signing key directly instead of an HMAC digest',
+        { 'logto-signature-sha-256': TEST_LOGTO.webhookSigningKey },
       ],
-      ['with the secret as a login', { authorization: `Bearer ${TEST_AUTHING.webhookSecret}` }],
-      ['with the user pool secret', { 'x-authing-token': TEST_AUTHING.userPoolSecret }],
+      [
+        'with the signature as a Bearer token',
+        { authorization: `Bearer ${TEST_LOGTO.webhookSigningKey}` },
+      ],
+      ['with the M2M app secret', { 'logto-signature-sha-256': TEST_LOGTO.m2mAppSecret }],
     ])('refuses a notification %s, deleting no one', async (_case, headers) => {
       await expectNotificationRefused(running, (subject) =>
         request(running.server)
           .post(WEBHOOK_PATH)
           .set(headers)
-          .send(userDeletedNotification([subject])),
+          .send(userDeletedNotification(subject)),
       );
+    });
+
+    it('refuses a notification whose raw body does not match the signed bytes', async () => {
+      await expectNotificationRefused(running, (subject) => {
+        const signedBody = JSON.stringify(userDeletedNotification(subject));
+        const signature = signLogtoWebhook(signedBody, TEST_LOGTO.webhookSigningKey);
+        return request(running.server)
+          .post(WEBHOOK_PATH)
+          .set('Content-Type', 'application/json')
+          .set('logto-signature-sha-256', signature)
+          .send(` ${signedBody}`);
+      });
     });
 
     it("refuses a parent's own login from this site as proof of a notification", async () => {
       await expectNotificationRefused(running, (subject, parent) =>
-        as(running.server, parent).post(WEBHOOK_PATH, userDeletedNotification([subject])),
+        as(running.server, parent).post(WEBHOOK_PATH, userDeletedNotification(subject)),
       );
     });
 
@@ -148,7 +164,7 @@ describe('Deleting accounts', () => {
 
       await notify(
         running.server,
-        userDeletedNotification([await subjectOf(running.databaseUrl, reported.id)]),
+        userDeletedNotification(await subjectOf(running.databaseUrl, reported.id)),
       ).expect(200);
 
       expect((await rowsOfParent(running.databaseUrl, reported.id)).parents).toBe(0);

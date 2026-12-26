@@ -20,8 +20,8 @@ const settings: SecretSettings = {
   OIDC_CLIENT_SECRET: 'oidc-client-secret',
   JWT_SIGNING_KEY: { d: 'signing-key-d' },
   CHILD_DATA_KEY: Buffer.from('child-data-key-for-logger-tests!'),
-  AUTHING_USER_POOL_SECRET: 'user-pool-secret',
-  AUTHING_WEBHOOK_SECRET: 'webhook-secret-for-logger-tests',
+  LOGTO_M2M_APP_SECRET: 'm2m-app-secret',
+  LOGTO_WEBHOOK_SIGNING_KEY: 'webhook-signing-key-for-logger-tests',
   OPS_API_KEY: 'ops-api-key-for-logger-tests',
 };
 
@@ -80,7 +80,7 @@ const loggedJoinPageHeaders = {
 };
 
 describe('secretValues', () => {
-  it("lists the connection URLs and their passwords in both forms, the storage credentials, the client secret, the signing key, the child data key in both forms and Authing's secrets", () => {
+  it("lists the connection URLs and their passwords in both forms, the storage credentials, the client secret, the signing key, the child data key in both forms and Logto's secrets", () => {
     expect(secretValues(settings)).toEqual([
       settings.DATABASE_URL,
       'p%40ss-word',
@@ -94,8 +94,8 @@ describe('secretValues', () => {
       'signing-key-d',
       childDataKeyBase64,
       childDataKeyHex,
-      'user-pool-secret',
-      'webhook-secret-for-logger-tests',
+      'm2m-app-secret',
+      'webhook-signing-key-for-logger-tests',
       'ops-api-key-for-logger-tests',
     ]);
   });
@@ -122,7 +122,7 @@ describe('secretValues', () => {
 });
 
 describe('loggerOptions', () => {
-  it("redacts authorization headers, cookies, Authing's webhook secret, the login redirect, passwords and practice answers", () => {
+  it("redacts authorization headers, cookies, Logto's webhook signature, the login redirect, passwords and practice answers", () => {
     const { logger, output } = captureLogs([]);
 
     logger.info({
@@ -130,8 +130,7 @@ describe('loggerOptions', () => {
         headers: {
           authorization: 'Bearer token-1',
           cookie: 'session=cookie-1',
-          'x-authing-webhook-secret': 'hook-1',
-          'x-authing-token': 'hook-2',
+          'logto-signature-sha-256': 'sig-1',
         },
       },
       res: {
@@ -149,8 +148,7 @@ describe('loggerOptions', () => {
       'cookie-2',
       'state-1',
       'password-1',
-      'hook-1',
-      'hook-2',
+      'sig-1',
       'secret-answer-1',
       'secret-answer-2',
     ]) {
@@ -240,8 +238,8 @@ describe('loggerOptions', () => {
         OIDC_CLIENT_SECRET: 'secret-1',
         JWT_SIGNING_KEY: 'key-2',
         CHILD_DATA_KEY: 'key-3',
-        AUTHING_USER_POOL_SECRET: 'secret-2',
-        AUTHING_WEBHOOK_SECRET: 'secret-3',
+        LOGTO_M2M_APP_SECRET: 'secret-2',
+        LOGTO_WEBHOOK_SIGNING_KEY: 'secret-3',
         OPS_API_KEY: 'secret-4',
       },
       CHILD_DATA_KEY: 'key-4',
@@ -271,7 +269,7 @@ describe('loggerOptions', () => {
         detail: `password p@ss-word for ${settings.DATABASE_URL} and signing-key-d`,
         redis: `${settings.REDIS_URL} with redis!word`,
         key: `${childDataKeyBase64} or ${childDataKeyHex}`,
-        authing: 'user-pool-secret and webhook-secret-for-logger-tests',
+        logto: 'm2m-app-secret and webhook-signing-key-for-logger-tests',
         ops: 'ops-api-key-for-logger-tests',
       },
       'using secret-access-key with access-key-id and oidc-client-secret',
@@ -395,8 +393,7 @@ describe('loggableHeaders', () => {
       'referer',
       'cookie',
       'authorization',
-      'x-authing-webhook-secret',
-      'x-authing-token',
+      'logto-signature-sha-256',
       'x-forwarded-for',
       'x-real-ip',
       'x-vercel-forwarded-for',

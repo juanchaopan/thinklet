@@ -4,7 +4,7 @@ import {
   unlockKeyPreviewResponseSchema,
 } from '@thinklet/contracts';
 import request from 'supertest';
-import { ACTIVE_BOOK } from '../support/books.js';
+import { LESSON_BOOK } from '../support/books.js';
 import { TEST_APP_ORIGIN, TEST_CLIENT_IP_HEADER, TEST_OPS_API_KEY } from '../support/containers.js';
 import { query } from '../support/database.js';
 import { as, createFamily, signInParent, useAppWithServices } from '../support/families.js';
@@ -22,7 +22,7 @@ const PARENT_WINDOW_SECONDS = 15 * 60;
 const UNKNOWN_CODE = '2345-6789-ABCD-EFGH';
 
 const OPS_UNLOCK_ENDPOINTS: Array<{ path: string; body: object }> = [
-  { path: '/api/ops/unlock-keys/batch', body: { bookId: ACTIVE_BOOK, count: 1, batchId: 'b1' } },
+  { path: '/api/ops/unlock-keys/batch', body: { bookId: LESSON_BOOK, count: 1, batchId: 'b1' } },
   { path: '/api/ops/unlock-keys/void', body: { batchId: 'b1' } },
   { path: '/api/ops/unlock-keys/inspect', body: { code: UNKNOWN_CODE } },
   {
@@ -35,7 +35,7 @@ const OPS_UNLOCK_ENDPOINTS: Array<{ path: string; body: object }> = [
   },
   {
     path: '/api/ops/inbox/deliver-key',
-    body: { email: 'x@example.com', bookId: ACTIVE_BOOK, batchId: 'b1' },
+    body: { email: 'x@example.com', bookId: LESSON_BOOK, batchId: 'b1' },
   },
   { path: '/api/ops/audit-report', body: { windowDays: 90 } },
 ];
@@ -213,7 +213,7 @@ describe('Unlock keys and ops security', () => {
       const familyB = await createFamily(running.server, parentB);
 
       const batch = await mintKeyBatch(running.server, {
-        bookId: ACTIVE_BOOK,
+        bookId: LESSON_BOOK,
         count: 1,
         batchId: 'sec-nonmember',
       });
@@ -233,7 +233,7 @@ describe('Unlock keys and ops security', () => {
         (
           await postOps(running.server, '/api/ops/inbox/deliver-key', {
             parentId: parentA.id,
-            bookId: ACTIVE_BOOK,
+            bookId: LESSON_BOOK,
             batchId: 'sec-inbox-iso',
           }).expect(201)
         ).body,
