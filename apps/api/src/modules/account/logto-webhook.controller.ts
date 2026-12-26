@@ -6,8 +6,8 @@ import { LogtoWebhookGuard } from '../../infrastructure/identity-provider/logto-
 import { ZodValidationPipe } from '../../infrastructure/validation/zod-validation.pipe.js';
 import { AccountService } from './account.service.js';
 import {
-  deletedUserIds,
   logtoNotificationSchema,
+  parseLogtoNotification,
   type LogtoNotification,
 } from './logto-notification.js';
 
@@ -32,12 +32,15 @@ export class LogtoWebhookController {
   async notify(
     @Body(new ZodValidationPipe(logtoNotificationSchema)) notification: LogtoNotification,
   ): Promise<void> {
-    const userIds = deletedUserIds(notification);
-    if (userIds === undefined) {
+    const action = parseLogtoNotification(notification);
+    if (action.kind === 'ignore') {
+      return;
+    }
+    if (action.kind === 'invalid') {
       throw new ApiError('invalid_request', HttpStatus.BAD_REQUEST, [
         { path: 'data.id', code: 'invalid' },
       ]);
     }
-    await this.accounts.deleteReportedUsers(userIds);
+    await this.accounts.deleteReportedUser(action.userId);
   }
 }

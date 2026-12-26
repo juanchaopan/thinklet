@@ -8,6 +8,7 @@ import type {
   SiteConfigResponse,
 } from '@thinklet/contracts';
 import { http, HttpResponse } from 'msw';
+import { EMPTY_SITE_CONFIG } from '../app/core/site-config';
 import { worker } from './network';
 
 // The people and families the design draws (林悦, admin of 林悦的家 and a
@@ -215,12 +216,7 @@ export function stubError(
   worker.use(http[method](path, () => HttpResponse.json(errorBody(code, extra), { status })));
 }
 
-/** Public site config with no filing notices or support email configured. */
-export const EMPTY_SITE_CONFIG: SiteConfigResponse = {
-  icpFiling: null,
-  publicSecurityFiling: null,
-  supportEmail: null,
-};
+export { EMPTY_SITE_CONFIG };
 
 /** Public site config with ICP, public security filing notices and support email. */
 export const SITE_CONFIG_WITH_FILING: SiteConfigResponse = {

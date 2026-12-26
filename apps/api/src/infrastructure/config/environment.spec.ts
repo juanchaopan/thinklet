@@ -194,6 +194,32 @@ describe('environmentSchema', () => {
     expect(failingVariables({ ...valid, LOGTO_ENDPOINT: value })).toEqual(['LOGTO_ENDPOINT']);
   });
 
+  it('accepts optional LOGTO_MANAGEMENT_RESOURCE, trims it, and treats empty as unset', () => {
+    expect(
+      environmentSchema.parse({ ...valid, LOGTO_MANAGEMENT_RESOURCE: '' })
+        .LOGTO_MANAGEMENT_RESOURCE,
+    ).toBeUndefined();
+    expect(
+      environmentSchema.parse({ ...valid, LOGTO_MANAGEMENT_RESOURCE: '   ' })
+        .LOGTO_MANAGEMENT_RESOURCE,
+    ).toBeUndefined();
+    expect(
+      environmentSchema.parse({
+        ...valid,
+        LOGTO_MANAGEMENT_RESOURCE: ' https://default.logto.app/api ',
+      }).LOGTO_MANAGEMENT_RESOURCE,
+    ).toBe('https://default.logto.app/api');
+  });
+
+  it.each([
+    ['a non-HTTP scheme', 'ftp://default.logto.app/api'],
+    ['no URL', 'not-a-url'],
+  ])('names LOGTO_MANAGEMENT_RESOURCE when it has %s', (_case, value) => {
+    expect(failingVariables({ ...valid, LOGTO_MANAGEMENT_RESOURCE: value })).toEqual([
+      'LOGTO_MANAGEMENT_RESOURCE',
+    ]);
+  });
+
   it('accepts optional site-config variables, trims them and treats empty or whitespace as unset', () => {
     const empty = environmentSchema.parse({
       ...valid,

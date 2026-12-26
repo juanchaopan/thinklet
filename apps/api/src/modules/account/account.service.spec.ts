@@ -115,30 +115,23 @@ describe('AccountService', () => {
     });
   });
 
-  describe('deleteReportedUsers', () => {
-    it("deletes each reported user by the discovered issuer, one after another, with their children's links", async () => {
+  describe('deleteReportedUser', () => {
+    it("deletes a reported user by the discovered issuer and removes their children's login links", async () => {
       const { service, calls, parents } = serviceWith({});
 
-      await service.deleteReportedUsers(['a', 'unknown', 'b']);
+      await service.deleteReportedUser('a');
 
       expect(parents.deleteReportedAccount).toHaveBeenCalledWith(ISSUER, 'a');
-      expect(calls).toEqual([
-        'deleteReportedAccount a',
-        'removeLoginLinksOf child-a',
-        'deleteReportedAccount unknown',
-        'removeLoginLinksOf ',
-        'deleteReportedAccount b',
-        'removeLoginLinksOf child-b',
-      ]);
+      expect(calls).toEqual(['deleteReportedAccount a', 'removeLoginLinksOf child-a']);
     });
 
-    it('asks the provider for nothing when no user is reported', async () => {
-      const { service, oidc, calls } = serviceWith({});
+    it('passes over an unknown user without removing any child links', async () => {
+      const { service, calls, parents } = serviceWith({});
 
-      await service.deleteReportedUsers([]);
+      await service.deleteReportedUser('unknown');
 
-      expect(oidc.issuerIdentifier).not.toHaveBeenCalled();
-      expect(calls).toEqual([]);
+      expect(parents.deleteReportedAccount).toHaveBeenCalledWith(ISSUER, 'unknown');
+      expect(calls).toEqual(['deleteReportedAccount unknown', 'removeLoginLinksOf ']);
     });
   });
 });

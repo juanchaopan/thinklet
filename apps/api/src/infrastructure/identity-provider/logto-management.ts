@@ -37,6 +37,8 @@ const tokenAnswerSchema = z.object({
 /** What the client needs: Logto's root origin and the M2M application credentials. */
 export interface LogtoManagementOptions {
   endpoint: string;
+  /** Optional Management API resource URI; defaults to `${endpoint}/api`. */
+  managementResource?: string;
   m2mAppId: string;
   m2mAppSecret: string;
   timeoutMs?: number;
@@ -49,12 +51,19 @@ function noAnswer(error: unknown): string {
   return error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'unreachable';
 }
 
-/** Parses JSON from a response body, or returns undefined when it is not valid JSON. */
+/**
+ * Parses JSON from a response body, or returns undefined when it is not valid
+ * JSON. Transport/abort errors while reading the body are rethrown so the
+ * caller classifies them as timeout or unreachable rather than bad status.
+ */
 async function jsonOf(response: Response): Promise<unknown> {
   try {
     return (await response.json()) as unknown;
-  } catch {
-    return undefined;
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return undefined;
+    }
+    throw error;
   }
 }
 
@@ -62,10 +71,10 @@ async function jsonOf(response: Response): Promise<unknown> {
  * Logto Management API client, used to delete a parent's account in Logto
  * when the parent deletes their account on this site. Every deletion
  * requests a fresh M2M access token with Basic auth and `client_credentials`
- * for `<endpoint>/api`, then calls `DELETE /api/users/<encodeURIComponent(id)>`.
- * Each call times out after MANAGEMENT_TIMEOUT_MS. Failures log only the
- * step, reason and HTTP status (never a token, secret or response body) and
- * throw IdentityProviderError.
+ * for `managementResource` (defaulting to `<endpoint>/api`), then calls
+ * `DELETE /api/users/<encodeURIComponent(id)>`. Each call times out after
+ * MANAGEMENT_TIMEOUT_MS. Failures log only the step, reason and HTTP status
+ * (never a token, secret or response body) and throw IdentityProviderError.
  */
 export class LogtoManagement {
   private readonly logger = new Logger(LogtoManagement.name);
@@ -81,7 +90,7 @@ export class LogtoManagement {
       'base64',
     );
     this.basicAuthHeader = `Basic ${credentials}`;
-    this.apiResource = `${options.endpoint}/api`;
+    this.apiResource = options.managementResource ?? `${options.endpoint}/api`;
   }
 
   /** Deletes the user with the given id in Logto; resolves once Logto confirms deletion. */

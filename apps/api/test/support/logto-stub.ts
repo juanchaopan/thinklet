@@ -112,6 +112,8 @@ export async function startLogtoStub(options: LogtoStubOptions): Promise<LogtoSt
   const deletedUserIds: string[] = [];
   const held: string[] = [];
   const inFlight = new Set<Promise<unknown>>();
+  const pendingTimers = new Set<() => void>();
+  let closed = false;
   let webhookUrl = options.webhookUrl;
   let failure: DeletionFailure | undefined;
   const delivery = options.delivery ?? 'manual';
@@ -141,6 +143,7 @@ export async function startLogtoStub(options: LogtoStubOptions): Promise<LogtoSt
         [STUB_WEBHOOK_SIGNATURE_HEADER]: signature,
       },
       body: payload,
+      signal: AbortSignal.timeout(5_000),
     });
     await response.arrayBuffer();
     return { userId, status: response.status };
@@ -152,8 +155,23 @@ export async function startLogtoStub(options: LogtoStubOptions): Promise<LogtoSt
       held.push(userId);
       return;
     }
-    const sending = new Promise((resolve) => setTimeout(resolve, delivery))
-      .then(() => send(userId))
+    if (closed) {
+      return;
+    }
+    const sending = new Promise<boolean>((resolve) => {
+      const cancel = (): void => {
+        clearTimeout(timer);
+        pendingTimers.delete(cancel);
+        resolve(false);
+      };
+      const timer = setTimeout(() => {
+        pendingTimers.delete(cancel);
+        resolve(true);
+      }, delivery);
+      timer.unref();
+      pendingTimers.add(cancel);
+    })
+      .then((shouldSend) => (shouldSend && !closed ? send(userId) : undefined))
       .catch((error: unknown) => {
         console.error('The Logto stand-in could not report a deletion:', error);
       });
@@ -208,20 +226,24 @@ export async function startLogtoStub(options: LogtoStubOptions): Promise<LogtoSt
   };
 
   const server = createServer((request, response) => {
-    void textOf(request).then((rawBody) => {
-      if (request.method === 'POST' && request.url === STUB_TOKEN_PATH) {
-        issueToken(request, response, rawBody);
-        return;
-      }
-      if (request.method === 'DELETE') {
-        const userId = userIdFromPath(request.url);
-        if (userId !== undefined) {
-          deleteUser(request, response, userId);
+    void textOf(request)
+      .then((rawBody) => {
+        if (request.method === 'POST' && request.url === STUB_TOKEN_PATH) {
+          issueToken(request, response, rawBody);
           return;
         }
-      }
-      sendJson(response, 404, { message: 'Not Found' });
-    });
+        if (request.method === 'DELETE') {
+          const userId = userIdFromPath(request.url);
+          if (userId !== undefined) {
+            deleteUser(request, response, userId);
+            return;
+          }
+        }
+        sendJson(response, 404, { message: 'Not Found' });
+      })
+      .catch(() => {
+        // Ignore abrupt client disconnects while reading the request body.
+      });
   });
   await new Promise<void>((resolve) => {
     server.listen(options.port ?? 0, options.host ?? '127.0.0.1', resolve);
@@ -257,6 +279,10 @@ export async function startLogtoStub(options: LogtoStubOptions): Promise<LogtoSt
       await Promise.all([...inFlight]);
     },
     close: async () => {
+      closed = true;
+      for (const cancel of [...pendingTimers]) {
+        cancel();
+      }
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     },

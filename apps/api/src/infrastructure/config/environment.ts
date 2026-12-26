@@ -163,6 +163,13 @@ export const environmentSchema = z.object({
    * and in tests.
    */
   LOGTO_ENDPOINT: origin,
+  /**
+   * Optional Management API resource indicator passed as `resource` to
+   * `POST /oidc/token`. Defaults to `${LOGTO_ENDPOINT}/api` when unset; set
+   * this for self-hosted Logto OSS or custom domains whose resource URI
+   * differs from the endpoint origin.
+   */
+  LOGTO_MANAGEMENT_RESOURCE: optionalTrimmed(httpUrl),
   /** The M2M application id with which the api requests a Logto Management API token. */
   LOGTO_M2M_APP_ID: z.string().min(1),
   /** The M2M application secret: it holds Management API access, so it is never logged. */

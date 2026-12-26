@@ -142,6 +142,7 @@ jobs:
           APP_ORIGIN: ${{ vars.APP_ORIGIN }}
           CLIENT_IP_HEADER: ${{ vars.CLIENT_IP_HEADER }}
           LOGTO_ENDPOINT: ${{ vars.LOGTO_ENDPOINT }}
+          LOGTO_MANAGEMENT_RESOURCE: ${{ vars.LOGTO_MANAGEMENT_RESOURCE }}
           LOGTO_M2M_APP_ID: ${{ vars.LOGTO_M2M_APP_ID }}
           ICP_FILING_NUMBER: ${{ vars.ICP_FILING_NUMBER }}
           PUBLIC_SECURITY_FILING_NUMBER: ${{ vars.PUBLIC_SECURITY_FILING_NUMBER }}
@@ -160,13 +161,12 @@ jobs:
           }
           copy_optional() {
             local name="$1" kind="$2"
+            local unset_msg="${3:-$name not set; removed from Vercel if present.}"
             if [ -n "${!name}" ]; then
-              printf '%s' "${!name}" \
-                | vercel env add "$name" --environment production --force "$kind" --non-interactive > /dev/null
-              echo "$name written."
+              copy "$name" "$kind"
             else
               vercel env rm "$name" production --yes > /dev/null 2>&1 || true
-              echo "$name not set; removed from Vercel if present."
+              echo "$unset_msg"
             fi
           }
           for name in DATABASE_URL S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY OIDC_CLIENT_SECRET JWT_SIGNING_KEY CHILD_DATA_KEY \
@@ -177,17 +177,10 @@ jobs:
             CLIENT_IP_HEADER LOGTO_ENDPOINT LOGTO_M2M_APP_ID; do
             copy "$name" --no-sensitive
           done
-          for name in ICP_FILING_NUMBER PUBLIC_SECURITY_FILING_NUMBER PUBLIC_SECURITY_FILING_CODE SUPPORT_EMAIL; do
+          for name in LOGTO_MANAGEMENT_RESOURCE ICP_FILING_NUMBER PUBLIC_SECURITY_FILING_NUMBER PUBLIC_SECURITY_FILING_CODE SUPPORT_EMAIL; do
             copy_optional "$name" --no-sensitive
           done
-          if [ -n "$OPS_API_KEY" ]; then
-            printf '%s' "$OPS_API_KEY" \
-              | vercel env add OPS_API_KEY --environment production --force --sensitive --non-interactive > /dev/null
-            echo "OPS_API_KEY written."
-          else
-            vercel env rm OPS_API_KEY production --yes > /dev/null 2>&1 || true
-            echo "OPS_API_KEY not set; /api/ops/* disabled."
-          fi
+          copy_optional OPS_API_KEY --sensitive "OPS_API_KEY not set; /api/ops/* disabled."
           for name in AUTHING_MANAGEMENT_ORIGIN AUTHING_USER_POOL_ID AUTHING_USER_POOL_SECRET AUTHING_WEBHOOK_SECRET; do
             vercel env rm "$name" production --yes > /dev/null 2>&1 || true
           done

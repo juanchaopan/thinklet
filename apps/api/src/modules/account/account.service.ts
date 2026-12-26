@@ -61,15 +61,10 @@ export class AccountService {
     await this.children.removeLoginLinksOf(deleted?.childIds ?? []);
   }
 
-  /** Deletes here, one after another, the parents Logto reports deleted, by their user ids. */
-  async deleteReportedUsers(userIds: readonly string[]): Promise<void> {
-    if (userIds.length === 0) {
-      return;
-    }
+  /** Deletes here the parent Logto reports deleted, by their user id. */
+  async deleteReportedUser(userId: string): Promise<void> {
     const issuer = await this.oidc.issuerIdentifier();
-    for (const userId of userIds) {
-      const deleted = await this.parents.deleteReportedAccount(issuer, userId);
-      await this.children.removeLoginLinksOf(deleted?.childIds ?? []);
-    }
+    const deleted = await this.parents.deleteReportedAccount(issuer, userId);
+    await this.children.removeLoginLinksOf(deleted?.childIds ?? []);
   }
 }

@@ -1,13 +1,12 @@
 import { Client } from 'pg';
 
-// The 31 sample books removed from production migrations by
-// `0011_remove_sample_books.sql`, kept here for integration, security and
-// end-to-end tests that verify library pagination, grade/subject filters,
-// inactive replacement books, and cover imports. Standalone (no relative
-// runtime imports) so both Vitest and Node's native TypeScript runner in e2e/
-// can import it directly.
+// Sample book fixtures (31 books) for integration, security and end-to-end
+// tests that verify library pagination, grade/subject filters, inactive
+// replacement books, and cover imports. Standalone (no relative runtime
+// imports) so both Vitest and Node's native TypeScript runner in e2e/ can
+// import it directly.
 
-/** One sample book fixture matching the original catalog metadata. */
+/** One sample book fixture used to populate test databases. */
 export interface SampleBookFixture {
   readonly id: string;
   readonly title: string;
@@ -350,9 +349,8 @@ export const SAMPLE_BOOKS: readonly SampleBookFixture[] = [
 export const SAMPLE_BOOK_IDS: readonly string[] = SAMPLE_BOOKS.map((book) => book.id);
 
 /**
- * Inserts the 31 sample books into a migrated test database, matching the
- * exact metadata, grade ranges, replacement link and timestamps they had
- * before `0011_remove_sample_books.sql`. Safe to call more than once.
+ * Inserts the 31 sample books into a migrated test database with their grade
+ * ranges, replacement link and timestamps. Safe to call more than once.
  */
 export async function seedSampleBooks(databaseUrl: string): Promise<void> {
   const client = new Client({ connectionString: databaseUrl });

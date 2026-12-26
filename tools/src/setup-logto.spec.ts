@@ -9,6 +9,7 @@ import {
   LOGTO_APP_NAME,
   LOGTO_GOOGLE_CONNECTOR_ID,
   LOGTO_HOOK_NAME,
+  normalizeLogtoEndpoint,
   parseLogtoSetupCredentials,
   parseSetupLogtoArgs,
   resolveSetupLogtoEnvPath,
@@ -172,13 +173,15 @@ describe('CLI argument parsing (parseSetupLogtoArgs)', () => {
     expect(parseSetupLogtoArgs(['--', '-h'])).toMatchObject({ kind: 'help' });
   });
 
-  it('parses target and optional flags and normalizes --app-origin', () => {
+  it('parses target and optional flags and normalizes --app-origin and --management-resource', () => {
     expect(
       parseSetupLogtoArgs([
         '--',
         'staging',
         '--app-origin',
         'https://thinklet-web.vercel.app///',
+        '--management-resource',
+        'https://default.logto.app/api/',
         '--env-file',
         '.env.custom',
         '--skip-github',
@@ -187,6 +190,7 @@ describe('CLI argument parsing (parseSetupLogtoArgs)', () => {
       kind: 'run',
       target: 'staging',
       appOrigin: TEST_APP_ORIGIN,
+      managementResource: 'https://default.logto.app/api',
       envFile: '.env.custom',
       skipGithub: true,
     });
@@ -198,7 +202,7 @@ describe('CLI argument parsing (parseSetupLogtoArgs)', () => {
     });
   });
 
-  it('rejects missing/extra positionals, invalid target, invalid origin, and empty --env-file', () => {
+  it('rejects missing/extra positionals, invalid target, invalid origin/resource, and empty --env-file', () => {
     expect(() => parseSetupLogtoArgs([])).toThrow(/target/i);
     expect(() => parseSetupLogtoArgs(['staging', 'extra'])).toThrow(/target/i);
     expect(() => parseSetupLogtoArgs(['../escape'])).toThrow(/target/i);
@@ -211,6 +215,9 @@ describe('CLI argument parsing (parseSetupLogtoArgs)', () => {
     expect(() =>
       parseSetupLogtoArgs(['staging', '--app-origin', 'https://user:pass@a.example']),
     ).toThrow(/credentials/i);
+    expect(() => parseSetupLogtoArgs(['staging', '--management-resource', 'not-a-url'])).toThrow(
+      /--management-resource/i,
+    );
     expect(() => parseSetupLogtoArgs(['staging', '--env-file', '   '])).toThrow(/--env-file/i);
   });
 });
@@ -248,9 +255,10 @@ describe('credentials resolution and loading', () => {
     expect(parseLogtoSetupCredentials(raw, 'staging')).toEqual(GOOGLE_CREDENTIALS);
   });
 
-  it('supports hyphenated target names and omits Google OAuth unless both values are non-empty', () => {
+  it('supports hyphenated target names, optional management resource, and omits partial Google OAuth', () => {
     const raw = [
-      `LOGTO_PROD_CN_1_ENDPOINT=${TEST_ENDPOINT}/sub/`,
+      `LOGTO_PROD_CN_1_ENDPOINT=${TEST_ENDPOINT}/`,
+      `LOGTO_PROD_CN_1_MANAGEMENT_RESOURCE=https://default.logto.app/api/`,
       `LOGTO_PROD_CN_1_M2M_APP_ID=${TEST_M2M_ID}`,
       `LOGTO_PROD_CN_1_M2M_APP_SECRET=${TEST_M2M_SECRET}`,
       `GOOGLE_OAUTH_CLIENT_ID=${TEST_GOOGLE_ID}`,
@@ -258,10 +266,27 @@ describe('credentials resolution and loading', () => {
     ].join('\n');
 
     expect(parseLogtoSetupCredentials(raw, 'prod-cn-1')).toEqual({
-      endpoint: `${TEST_ENDPOINT}/sub`,
+      endpoint: TEST_ENDPOINT,
+      managementResource: 'https://default.logto.app/api',
       m2mAppId: TEST_M2M_ID,
       m2mAppSecret: TEST_M2M_SECRET,
     });
+  });
+
+  it('validates LOGTO_ENDPOINT as a strict origin, stripping only a trailing slash on root origin', () => {
+    expect(normalizeLogtoEndpoint('https://tenant.logto.app/')).toBe('https://tenant.logto.app');
+    expect(normalizeLogtoEndpoint('http://127.0.0.1:8090/')).toBe('http://127.0.0.1:8090');
+
+    for (const invalid of [
+      'https://tenant.logto.app/api',
+      'https://tenant.logto.app/sub/',
+      'https://tenant.logto.app?a=1',
+      'https://tenant.logto.app#top',
+      'https://tenant.logto.app:443',
+      'HTTPS://TENANT.LOGTO.APP',
+    ]) {
+      expect(() => normalizeLogtoEndpoint(invalid)).toThrow(/LOGTO_ENDPOINT/i);
+    }
   });
 
   it('rejects missing or invalid credentials without ever exposing secrets', () => {
@@ -465,6 +490,34 @@ describe('runSetupLogto end-to-end flows', () => {
     expect(formatted).toContain('synced variables');
     assertNoSecretsInText(formatted);
     assertNoSecretsInText(JSON.stringify(summary));
+  });
+
+  it('uses explicit managementResource for token requests and syncs LOGTO_MANAGEMENT_RESOURCE to GitHub', async () => {
+    const customResource = 'https://default.logto.app/api';
+    const { fetch, requests } = createRouteFetch(defaultCreateRoutes());
+    const { gh, variables } = createMockGh({ APP_ORIGIN: TEST_APP_ORIGIN });
+
+    const summary = await runSetupLogto(
+      {
+        kind: 'run',
+        target: 'staging',
+        managementResource: customResource,
+        skipGithub: false,
+      },
+      { ...BASE_CREDENTIALS, managementResource: 'https://ignored.logto.app/api' },
+      { fetch, gh },
+    );
+
+    expect(summary.managementResource).toBe(customResource);
+    expect(requests[0]?.body).toBe(
+      `grant_type=client_credentials&resource=${encodeURIComponent(customResource)}&scope=all`,
+    );
+    expect(variables).toContainEqual({
+      target: 'staging',
+      name: 'LOGTO_MANAGEMENT_RESOURCE',
+      value: customResource,
+    });
+    expect(formatSetupLogtoSummary(summary)).toContain('LOGTO_MANAGEMENT_RESOURCE');
   });
 
   it('updates existing app via /secrets fallback, creates Google connector, updates hook, and skips GitHub', async () => {

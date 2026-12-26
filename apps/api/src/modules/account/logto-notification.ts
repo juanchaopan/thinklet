@@ -20,15 +20,22 @@ const userDeletedDataSchema = z.object({
   id: z.string().min(1),
 });
 
+/** Parsed action for a verified Logto webhook notification. */
+export type LogtoNotificationAction =
+  | { readonly kind: 'ignore' }
+  | { readonly kind: 'invalid' }
+  | { readonly kind: 'delete'; readonly userId: string };
+
 /**
- * The ids of the users a notification reports deleted: `[data.id]` for a
- * valid `User.Deleted` event, `[]` for any other event, and `undefined` for
- * a `User.Deleted` whose data does not carry a non-empty string `id`.
+ * Interprets a verified Logto webhook notification:
+ * - `{ kind: 'delete', userId }` for a valid `User.Deleted` event
+ * - `{ kind: 'invalid' }` for a `User.Deleted` event missing a non-empty string `data.id`
+ * - `{ kind: 'ignore' }` for any other event
  */
-export function deletedUserIds(notification: LogtoNotification): string[] | undefined {
+export function parseLogtoNotification(notification: LogtoNotification): LogtoNotificationAction {
   if (notification.event !== USER_DELETED_EVENT) {
-    return [];
+    return { kind: 'ignore' };
   }
   const data = userDeletedDataSchema.safeParse(notification.data);
-  return data.success ? [data.data.id] : undefined;
+  return data.success ? { kind: 'delete', userId: data.data.id } : { kind: 'invalid' };
 }

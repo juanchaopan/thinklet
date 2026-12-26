@@ -17,7 +17,7 @@ export interface LegalDoc {
   readonly sections: readonly LegalSection[];
 }
 
-export const LEGAL_VERSION = '2026-12-26';
+export { CONSENT_VERSION as LEGAL_VERSION } from '@thinklet/contracts';
 export const LEGAL_EFFECTIVE_DATE = '2026 年 12 月 26 日';
 export const LEGAL_OPERATOR =
   '上海市浦东新区微思星核电子商务工作室（个体工商户）（简称「好奇星球」）';

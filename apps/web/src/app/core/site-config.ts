@@ -24,16 +24,10 @@ export class SiteConfig {
 
   readonly config = this.current.asReadonly();
 
-  /** Loads the configuration once; later calls share the same request. */
+  /** Loads the configuration once; retries on later calls if a previous load failed. */
   load(): Promise<SiteConfigResponse> {
     this.loading ??= this.fetch();
     return this.loading;
-  }
-
-  /** Clears the cached configuration so the next `load()` fetches again. */
-  reset(): void {
-    this.loading = undefined;
-    this.current.set(EMPTY_SITE_CONFIG);
   }
 
   private async fetch(): Promise<SiteConfigResponse> {
@@ -42,6 +36,7 @@ export class SiteConfig {
       this.current.set(loaded);
       return loaded;
     } catch {
+      this.loading = undefined;
       return this.current();
     }
   }

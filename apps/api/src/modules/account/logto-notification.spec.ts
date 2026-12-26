@@ -1,11 +1,11 @@
-import { deletedUserIds, logtoNotificationSchema } from './logto-notification.js';
+import { logtoNotificationSchema, parseLogtoNotification } from './logto-notification.js';
 
 const notification = (body: unknown) => logtoNotificationSchema.parse(body);
 
-describe('deletedUserIds', () => {
-  it('returns the deleted user id for a User.Deleted event', () => {
+describe('parseLogtoNotification', () => {
+  it('returns a delete action with the user id for a User.Deleted event', () => {
     expect(
-      deletedUserIds(
+      parseLogtoNotification(
         notification({
           hookId: 'hook-1',
           event: 'User.Deleted',
@@ -13,12 +13,16 @@ describe('deletedUserIds', () => {
           data: { id: 'user-1', primaryEmail: 'a@example.com' },
         }),
       ),
-    ).toEqual(['user-1']);
+    ).toEqual({ kind: 'delete', userId: 'user-1' });
   });
 
-  it('returns an empty list for any other event, whatever its data', () => {
-    expect(deletedUserIds(notification({ event: 'User.Created', data: { id: 'u' } }))).toEqual([]);
-    expect(deletedUserIds(notification({ event: 'PostSignIn', data: null }))).toEqual([]);
+  it('returns ignore for any other event, whatever its data', () => {
+    expect(
+      parseLogtoNotification(notification({ event: 'User.Created', data: { id: 'u' } })),
+    ).toEqual({ kind: 'ignore' });
+    expect(parseLogtoNotification(notification({ event: 'PostSignIn', data: null }))).toEqual({
+      kind: 'ignore',
+    });
   });
 
   it.each([
@@ -28,8 +32,10 @@ describe('deletedUserIds', () => {
     ['a missing id', { primaryEmail: 'a@example.com' }],
     ['an empty id', { id: '' }],
     ['a non-string id', { id: 123 }],
-  ])('returns undefined for a User.Deleted event with %s', (_case, data) => {
-    expect(deletedUserIds(notification({ event: 'User.Deleted', data }))).toBeUndefined();
+  ])('returns invalid for a User.Deleted event with %s', (_case, data) => {
+    expect(parseLogtoNotification(notification({ event: 'User.Deleted', data }))).toEqual({
+      kind: 'invalid',
+    });
   });
 
   it('requires the event name of a notification', () => {

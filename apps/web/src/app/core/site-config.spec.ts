@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { http, HttpResponse } from 'msw';
 import { worker } from '../../testing/network';
-import { SITE_CONFIG_WITH_FILING, stubError, stubSiteConfig } from '../../testing/sample-data';
+import { SITE_CONFIG_WITH_FILING, stubError } from '../../testing/sample-data';
 import { EMPTY_SITE_CONFIG, SiteConfig } from './site-config';
 
 function siteConfig(): SiteConfig {
@@ -54,27 +54,26 @@ describe('SiteConfig', () => {
     expect(service.config()).toEqual(EMPTY_SITE_CONFIG);
   });
 
-  it('fetches again after reset', async () => {
-    stubSiteConfig(SITE_CONFIG_WITH_FILING);
+  it('retries on a later load after a transient failure and caches once it succeeds', async () => {
+    let calls = 0;
+    worker.use(
+      http.get('/api/site-config', () => {
+        calls += 1;
+        if (calls === 1) {
+          return HttpResponse.json({ error: { code: 'internal' } }, { status: 500 });
+        }
+        return HttpResponse.json(SITE_CONFIG_WITH_FILING);
+      }),
+    );
     const service = siteConfig();
 
-    await service.load();
-    expect(service.config()).toEqual(SITE_CONFIG_WITH_FILING);
-
-    service.reset();
+    expect(await service.load()).toEqual(EMPTY_SITE_CONFIG);
     expect(service.config()).toEqual(EMPTY_SITE_CONFIG);
 
-    stubSiteConfig({
-      icpFiling: null,
-      publicSecurityFiling: null,
-      supportEmail: 'help@thinklet.cn',
-    });
-    await service.load();
+    expect(await service.load()).toEqual(SITE_CONFIG_WITH_FILING);
+    expect(service.config()).toEqual(SITE_CONFIG_WITH_FILING);
 
-    expect(service.config()).toEqual({
-      icpFiling: null,
-      publicSecurityFiling: null,
-      supportEmail: 'help@thinklet.cn',
-    });
+    expect(await service.load()).toEqual(SITE_CONFIG_WITH_FILING);
+    expect(calls).toBe(2);
   });
 });

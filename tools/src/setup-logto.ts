@@ -29,6 +29,7 @@ export type ParsedSetupLogtoArgs =
       readonly kind: 'run';
       readonly target: string;
       readonly appOrigin?: string;
+      readonly managementResource?: string;
       readonly envFile?: string;
       readonly skipGithub: boolean;
     };
@@ -45,6 +46,7 @@ export interface LogtoGoogleOAuthConfig {
 /** Logto M2M and optional Google OAuth credentials loaded from an uncommitted local env file. */
 export interface LogtoSetupCredentials {
   readonly endpoint: string;
+  readonly managementResource?: string;
   readonly m2mAppId: string;
   readonly m2mAppSecret: string;
   readonly googleOAuth?: LogtoGoogleOAuthConfig;
@@ -83,6 +85,7 @@ export interface SetupLogtoDeps {
 export interface SetupLogtoSummary {
   readonly target: string;
   readonly endpoint: string;
+  readonly managementResource?: string;
   readonly appOrigin: string;
   readonly issuer: string;
   readonly clientId: string;
@@ -136,13 +139,14 @@ const REQUIRED_DISCOVERY_ENDPOINTS = [
 /** Returns CLI usage text for `task setup-logto`. */
 export function formatSetupLogtoUsage(): string {
   return [
-    'Usage: pnpm exec task setup-logto -- <target> [--app-origin <url>] [--env-file <path>] [--skip-github] [--help]',
+    'Usage: pnpm exec task setup-logto -- <target> [--app-origin <url>] [--management-resource <url>] [--env-file <path>] [--skip-github] [--help]',
     '',
     'Options:',
-    '  --app-origin <url>  Application origin (defaults to GitHub env variable APP_ORIGIN)',
-    '  --env-file <path>   Credentials env file (defaults to LOGTO_SETUP_ENV_FILE or .env.ops.local)',
-    '  --skip-github       Configure Logto and verify OIDC discovery without syncing GitHub env',
-    '  -h, --help          Show this usage message',
+    '  --app-origin <url>           Application origin (defaults to GitHub env variable APP_ORIGIN)',
+    '  --management-resource <url>  Management API resource URI (defaults to <endpoint>/api)',
+    '  --env-file <path>            Credentials env file (defaults to LOGTO_SETUP_ENV_FILE or .env.ops.local)',
+    '  --skip-github                Configure Logto and verify OIDC discovery without syncing GitHub env',
+    '  -h, --help                   Show this usage message',
   ].join('\n');
 }
 
@@ -172,10 +176,41 @@ export function normalizeAppOrigin(raw: string, label = 'APP_ORIGIN'): string {
   return url.origin;
 }
 
-/** Validates and normalizes a Logto root endpoint (trimmed, without trailing slash). */
+/** Validates and normalizes a Logto root endpoint (strict origin, stripping only trailing slashes). */
 export function normalizeLogtoEndpoint(raw: string, label = 'LOGTO_ENDPOINT'): string {
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  const url = parseHttpUrl(trimmed, label);
+  if (url.origin !== trimmed) {
+    throw new Error(
+      `Invalid ${label}: must be a plain origin such as https://tenant.logto.app with no path, query, hash, default port or uppercase host.`,
+    );
+  }
+  return url.origin;
+}
+
+/** Validates and normalizes an optional Logto Management API resource URI. */
+export function normalizeManagementResource(
+  raw: string,
+  label = 'LOGTO_MANAGEMENT_RESOURCE',
+): string {
   const url = parseHttpUrl(raw, label);
   return url.pathname === '/' ? url.origin : `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+}
+
+function parseOptionalFlag<K extends string>(
+  raw: string | undefined,
+  key: K,
+  normalize: (value: string) => string,
+): Partial<Record<K, string>> {
+  return raw === undefined ? {} : ({ [key]: normalize(raw) } as Partial<Record<K, string>>);
+}
+
+function normalizeEnvFileFlag(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    throw new Error('Flag --env-file must not be empty.');
+  }
+  return trimmed;
 }
 
 /** Parses CLI arguments for `setup-logto`. */
@@ -185,6 +220,7 @@ export function parseSetupLogtoArgs(argv: readonly string[]): ParsedSetupLogtoAr
     args: normalized,
     options: {
       'app-origin': { type: 'string' },
+      'management-resource': { type: 'string' },
       'env-file': { type: 'string' },
       'skip-github': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
@@ -200,21 +236,16 @@ export function parseSetupLogtoArgs(argv: readonly string[]): ParsedSetupLogtoAr
     throw new Error(`Expected exactly one <target> argument.\n\n${formatSetupLogtoUsage()}`);
   }
 
-  const target = validateTarget(positionals[0]);
-  const rawOrigin = values['app-origin'];
-  const appOrigin =
-    rawOrigin === undefined ? undefined : normalizeAppOrigin(rawOrigin, '--app-origin');
-  const rawEnvFile = values['env-file'];
-  const envFile = rawEnvFile === undefined ? undefined : rawEnvFile.trim();
-  if (rawEnvFile !== undefined && envFile === '') {
-    throw new Error('Flag --env-file must not be empty.');
-  }
-
   return {
     kind: 'run',
-    target,
-    ...(appOrigin === undefined ? {} : { appOrigin }),
-    ...(envFile === undefined ? {} : { envFile }),
+    target: validateTarget(positionals[0]),
+    ...parseOptionalFlag(values['app-origin'], 'appOrigin', (v) =>
+      normalizeAppOrigin(v, '--app-origin'),
+    ),
+    ...parseOptionalFlag(values['management-resource'], 'managementResource', (v) =>
+      normalizeManagementResource(v, '--management-resource'),
+    ),
+    ...parseOptionalFlag(values['env-file'], 'envFile', normalizeEnvFileFlag),
     skipGithub: values['skip-github'],
   };
 }
@@ -257,6 +288,7 @@ export function parseLogtoSetupCredentials(
 ): LogtoSetupCredentials {
   const upper = targetEnvPrefix(target);
   const endpointKey = `LOGTO_${upper}_ENDPOINT`;
+  const resourceKey = `LOGTO_${upper}_MANAGEMENT_RESOURCE`;
   const appIdKey = `LOGTO_${upper}_M2M_APP_ID`;
   const appSecretKey = `LOGTO_${upper}_M2M_APP_SECRET`;
 
@@ -269,12 +301,16 @@ export function parseLogtoSetupCredentials(
   }
 
   const endpoint = normalizeLogtoEndpoint(readEnvValue(values, endpointKey), endpointKey);
+  const rawResource = readEnvValue(values, resourceKey);
+  const managementResource =
+    rawResource === '' ? undefined : normalizeManagementResource(rawResource, resourceKey);
   const m2mAppId = readEnvValue(values, appIdKey);
   const m2mAppSecret = readEnvValue(values, appSecretKey);
   const googleOAuth = parseOptionalGoogleOAuth(values);
 
   return {
     endpoint,
+    ...(managementResource === undefined ? {} : { managementResource }),
     m2mAppId,
     m2mAppSecret,
     ...(googleOAuth === undefined ? {} : { googleOAuth }),
@@ -366,6 +402,7 @@ function callManagementApi(
 
 async function fetchManagementToken(
   credentials: LogtoSetupCredentials,
+  managementResource: string | undefined,
   fetch: SetupLogtoFetch,
   timeoutMs: number,
 ): Promise<string> {
@@ -374,7 +411,7 @@ async function fetchManagementToken(
   );
   const body = new URLSearchParams({
     grant_type: 'client_credentials',
-    resource: `${credentials.endpoint}/api`,
+    resource: managementResource ?? `${credentials.endpoint}/api`,
     scope: 'all',
   }).toString();
 
@@ -759,6 +796,7 @@ function syncToGitHub(
     readonly clientId: string;
     readonly clientSecret: string;
     readonly endpoint: string;
+    readonly managementResource?: string;
     readonly m2mAppId: string;
     readonly m2mAppSecret: string;
     readonly webhookSigningKey: string;
@@ -767,6 +805,9 @@ function syncToGitHub(
   gh.setVariable(target, 'OIDC_ISSUER', values.issuer);
   gh.setVariable(target, 'OIDC_CLIENT_ID', values.clientId);
   gh.setVariable(target, 'LOGTO_ENDPOINT', values.endpoint);
+  if (values.managementResource !== undefined) {
+    gh.setVariable(target, 'LOGTO_MANAGEMENT_RESOURCE', values.managementResource);
+  }
   gh.setVariable(target, 'LOGTO_M2M_APP_ID', values.m2mAppId);
   gh.setSecret(target, 'OIDC_CLIENT_SECRET', values.clientSecret);
   gh.setSecret(target, 'LOGTO_M2M_APP_SECRET', values.m2mAppSecret);
@@ -802,8 +843,9 @@ export async function runSetupLogto(
   const fetch = deps.fetch ?? ((input, init) => globalThis.fetch(input, init));
   const timeoutMs = deps.timeoutMs ?? LOGTO_REQUEST_TIMEOUT_MS;
   const appOrigin = resolveAppOrigin(options, deps.gh);
+  const managementResource = options.managementResource ?? credentials.managementResource;
 
-  const accessToken = await fetchManagementToken(credentials, fetch, timeoutMs);
+  const accessToken = await fetchManagementToken(credentials, managementResource, fetch, timeoutMs);
   const ctx: LogtoApiContext = { endpoint: credentials.endpoint, accessToken, fetch, timeoutMs };
 
   const application = await upsertApplication(ctx, appOrigin);
@@ -824,6 +866,7 @@ export async function runSetupLogto(
       clientId: application.id,
       clientSecret: application.secret,
       endpoint: credentials.endpoint,
+      ...(managementResource === undefined ? {} : { managementResource }),
       m2mAppId: credentials.m2mAppId,
       m2mAppSecret: credentials.m2mAppSecret,
       webhookSigningKey: hook.signingKey,
@@ -834,6 +877,7 @@ export async function runSetupLogto(
   return {
     target: options.target,
     endpoint: credentials.endpoint,
+    ...(managementResource === undefined ? {} : { managementResource }),
     appOrigin,
     issuer,
     clientId: application.id,
@@ -847,16 +891,26 @@ export async function runSetupLogto(
 
 /** Formats a non-sensitive human-readable report of the Logto setup run. */
 export function formatSetupLogtoSummary(summary: SetupLogtoSummary): string {
+  const syncedVars = [
+    'OIDC_ISSUER',
+    'OIDC_CLIENT_ID',
+    'LOGTO_ENDPOINT',
+    ...(summary.managementResource === undefined ? [] : ['LOGTO_MANAGEMENT_RESOURCE']),
+    'LOGTO_M2M_APP_ID',
+  ].join(', ');
   const lines = [
     `Logto setup complete for target "${summary.target}".`,
     `  Endpoint: ${summary.endpoint}`,
+    ...(summary.managementResource === undefined
+      ? []
+      : [`  Management Resource: ${summary.managementResource}`]),
     `  App Origin: ${summary.appOrigin}`,
     `  OIDC Issuer: ${summary.issuer}`,
     `  OIDC App (${LOGTO_APP_NAME}): ${summary.clientId} (${summary.applicationAction})`,
     `  Google Connector: ${summary.googleConnectorAction}`,
     `  Webhook (${LOGTO_HOOK_NAME}): ${summary.hookId} (${summary.hookAction})`,
     summary.githubSynced
-      ? `  GitHub env "${summary.target}": synced variables (OIDC_ISSUER, OIDC_CLIENT_ID, LOGTO_ENDPOINT, LOGTO_M2M_APP_ID) and secrets (OIDC_CLIENT_SECRET, LOGTO_M2M_APP_SECRET, LOGTO_WEBHOOK_SIGNING_KEY).`
+      ? `  GitHub env "${summary.target}": synced variables (${syncedVars}) and secrets (OIDC_CLIENT_SECRET, LOGTO_M2M_APP_SECRET, LOGTO_WEBHOOK_SIGNING_KEY).`
       : '  GitHub env sync: skipped (--skip-github).',
   ];
   return lines.join('\n');

@@ -71,13 +71,19 @@ function stubFetch(answers: { token?: Answer; delete?: Answer }) {
   return { calls, stub };
 }
 
-function client(fetchStub: typeof fetch, timeoutMs?: number): LogtoManagement {
+function client(
+  fetchStub: typeof fetch,
+  options: { timeoutMs?: number; managementResource?: string } = {},
+): LogtoManagement {
   return new LogtoManagement({
     endpoint: ENDPOINT,
     m2mAppId: M2M_APP_ID,
     m2mAppSecret: M2M_APP_SECRET,
     fetch: fetchStub,
-    ...(timeoutMs === undefined ? {} : { timeoutMs }),
+    ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+    ...(options.managementResource === undefined
+      ? {}
+      : { managementResource: options.managementResource }),
   });
 }
 
@@ -127,6 +133,22 @@ describe('LogtoManagement', () => {
       },
     ]);
     expect(logged).toEqual([]);
+  });
+
+  it('uses a custom managementResource when provided', async () => {
+    const { calls, stub } = stubFetch({ token: TOKEN_ANSWER });
+    const customResource = 'https://default.logto.app/api';
+
+    await client(stub, { managementResource: customResource }).deleteUser('user-1');
+
+    expect(calls[0]?.url).toBe(`${ENDPOINT}${LOGTO_TOKEN_PATH}`);
+    expect(calls[0]?.body).toBe(
+      new URLSearchParams({
+        grant_type: 'client_credentials',
+        resource: customResource,
+        scope: 'all',
+      }).toString(),
+    );
   });
 
   it('requests a new token for every deletion', async () => {
@@ -186,9 +208,29 @@ describe('LogtoManagement', () => {
         step === 'token' ? { token: 'hang' } : { token: TOKEN_ANSWER, delete: 'hang' },
       );
 
-      await expect(client(stub, 50).deleteUser('user-1')).rejects.toMatchObject({
+      await expect(client(stub, { timeoutMs: 50 }).deleteUser('user-1')).rejects.toMatchObject({
         step,
         reason: 'timeout',
+      });
+    },
+  );
+
+  it.each([
+    ['times out', new DOMException('The operation timed out', 'TimeoutError'), 'timeout'],
+    ['aborts', new DOMException('The operation was aborted', 'AbortError'), 'unreachable'],
+  ] as const)(
+    'reports %s when reading the token response body fails instead of HTTP 200',
+    async (_case, bodyError, expectedReason) => {
+      const stub = (() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.reject(bodyError),
+        } as unknown as Response)) as typeof fetch;
+
+      await expect(client(stub).deleteUser('user-1')).rejects.toMatchObject({
+        step: 'token',
+        reason: expectedReason,
       });
     },
   );
