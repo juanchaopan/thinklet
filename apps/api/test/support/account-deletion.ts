@@ -7,18 +7,22 @@ import {
   type AuditRow,
   type ExpectedAudit,
 } from './audit.js';
-import { STUB_USER_DELETED_EVENT, STUB_WEBHOOK_SECRET_HEADER } from './authing-stub.js';
-import { TEST_AUTHING } from './containers.js';
+import { TEST_LOGTO } from './containers.js';
 import { query } from './database.js';
 import { as, createFamily, signInParent, type Parent, type RunningApp } from './families.js';
 import type { Target } from './login.js';
+import {
+  signLogtoWebhook,
+  STUB_USER_DELETED_EVENT,
+  STUB_WEBHOOK_SIGNATURE_HEADER,
+} from './logto-stub.js';
 
 // Helpers for tests of deleting parents' accounts: the parent's own
-// deletion, Authing's notification of users deleted in its console, what
+// deletion, Logto's notification of users deleted in its console, what
 // the database keeps of a parent, and the audit cases of both deletions.
 
-/** The path of Authing's webhook on the api. */
-export const WEBHOOK_PATH = '/api/webhooks/authing';
+/** The path of Logto's webhook on the api. */
+export const WEBHOOK_PATH = '/api/webhooks/logto';
 
 /** What a deleted parent leaves in the tables: no row of their own, no membership, no join request. */
 export const NO_ROWS_OF_PARENT = { parents: 0, memberships: 0, joinRequests: 0 } as const;
@@ -28,29 +32,35 @@ export function deleteOwnAccount(target: Target, parent: Parent) {
   return as(target, parent).delete('/api/me');
 }
 
-/** The body of Authing's `user:deleted` notification for the users, as the stand-in sends it. */
-export function userDeletedNotification(userIds: readonly string[]) {
+/** The body of Logto's `User.Deleted` notification for a user, as the stand-in sends it. */
+export function userDeletedNotification(userId: string) {
   return {
-    eventName: STUB_USER_DELETED_EVENT,
-    data: { users: userIds.map((userId) => ({ userId })) },
+    event: STUB_USER_DELETED_EVENT,
+    data: { id: userId },
   };
 }
 
 /**
- * Sends a notification to the webhook as Authing does: with no Origin and
- * the webhook secret in its header, unless a test gives another secret or
- * none.
+ * Sends a notification to the webhook as Logto does: with no Origin and
+ * the HMAC-SHA256 signature of the raw JSON payload in
+ * `logto-signature-sha-256`, unless a test supplies another signing key
+ * or `null` to omit the header.
  */
 export function notify(
   target: Target,
   body: object,
-  secret: string | null = TEST_AUTHING.webhookSecret,
+  signingKey: string | null = TEST_LOGTO.webhookSigningKey,
 ) {
-  const call = request(target).post(WEBHOOK_PATH);
-  return (secret === null ? call : call.set(STUB_WEBHOOK_SECRET_HEADER, secret)).send(body);
+  const raw = JSON.stringify(body);
+  const call = request(target).post(WEBHOOK_PATH).set('Content-Type', 'application/json');
+  return (
+    signingKey === null
+      ? call
+      : call.set(STUB_WEBHOOK_SIGNATURE_HEADER, signLogtoWebhook(raw, signingKey))
+  ).send(raw);
 }
 
-/** The parent's subject at the identity provider, the user id Authing knows them by. */
+/** The parent's subject at the identity provider, the user id Logto knows them by. */
 export async function subjectOf(databaseUrl: string, parentId: string): Promise<string> {
   const [row] = await query<{ oidc_subject: string }>(
     databaseUrl,
@@ -147,7 +157,7 @@ function parentDeleted(
     : { actor_kind: 'system', actor_id: null, actor_issuer: null, actor_subject: null, ...row };
 }
 
-/** A parent of no family, signed in with personal data of their own, with their Authing identity. */
+/** A parent of no family, signed in with personal data of their own, with their Logto identity. */
 async function parentWithoutFamily({ target, databaseUrl, personal }: AuditContext) {
   const parent = await signInParent(target, personal.parentClaims());
   const [identity] = await query<{ issuer: string; subject: string }>(
@@ -163,7 +173,7 @@ async function parentWithoutFamily({ target, databaseUrl, personal }: AuditConte
 
 /**
  * The audit cases of deleting a parent of no family: their own deletion,
- * recorded as theirs, and Authing's notification of their deletion in its
+ * recorded as theirs, and Logto's notification of their deletion in its
  * console, recorded as the site's.
  */
 export const ACCOUNT_DELETION_AUDIT_CASES: AuditCase[] = (['self', 'webhook'] as const).map(
@@ -175,7 +185,7 @@ export const ACCOUNT_DELETION_AUDIT_CASES: AuditCase[] = (['self', 'webhook'] as
         act: () =>
           via === 'self'
             ? deleteOwnAccount(context.target, parent)
-            : notify(context.target, userDeletedNotification([identity.subject])),
+            : notify(context.target, userDeletedNotification(identity.subject)),
         status: via === 'self' ? 204 : 200,
         expected: () => Promise.resolve(parentDeleted(parent, via, identity)),
       };

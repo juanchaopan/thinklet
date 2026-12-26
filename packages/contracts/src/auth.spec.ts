@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { logoutResponseSchema } from './auth.js';
+import { CONSENT_VERSION, logoutResponseSchema } from './auth.js';
+
+describe('CONSENT_VERSION', () => {
+  it('names the current version of the legal agreements', () => {
+    expect(CONSENT_VERSION).toBe('2026-12-26');
+  });
+});
 
 describe('logoutResponseSchema', () => {
-  it('carries the address to sign out of Authing at', () => {
-    const body = { endSessionUrl: 'https://example.authing.cn/oidc/session/end?client_id=abc' };
+  it('carries the address to sign out of Logto at', () => {
+    const body = { endSessionUrl: 'https://example.logto.app/oidc/session/end?client_id=abc' };
 
     expect(logoutResponseSchema.parse(body)).toEqual(body);
   });

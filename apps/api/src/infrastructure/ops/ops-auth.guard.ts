@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import type { Environment } from '../config/environment.js';
 import { ApiError } from '../errors/api-error.js';
-import { matchesSecret } from '../identity-provider/authing-webhook.guard.js';
+import { matchesSecret } from '../identity-provider/logto-webhook.guard.js';
 import { ClientIpHeader } from '../rate-limit/client-ip.js';
 import { RateLimiter, type RateCounter } from '../rate-limit/rate-limiter.js';
 

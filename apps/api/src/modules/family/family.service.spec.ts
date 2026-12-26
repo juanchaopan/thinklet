@@ -178,10 +178,10 @@ describe('FamilyService', () => {
       subject: 'subject-1',
       name: 'linyue',
       email: 'linyue@example.com',
-      consentVersion: '2026-11-21',
+      consentVersion: '2026-12-26',
       consentedAt: new Date('2026-11-21T09:12:00Z'),
     });
-    expect(CONSENT_VERSION).toBe('2026-11-21');
+    expect(CONSENT_VERSION).toBe('2026-12-26');
   });
 
   it('records the first login, which creates the parent, as parent.created by them', async () => {

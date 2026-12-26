@@ -78,7 +78,7 @@ describe(`migration ${TAG}`, () => {
   const subjects = new Map<string, string>();
   const { rows, insertedId, newParent, newFamily } = migrationRows(() => client);
 
-  /** A parent of the previous version, whose Authing subject the test keeps. */
+  /** A parent of the previous version, whose Logto subject the test keeps. */
   async function parent(): Promise<string> {
     const id = await newParent();
     const [row] = await rows<{ oidc_subject: string }>(

@@ -199,7 +199,7 @@ export interface AuditCase {
 /** The version of the guardian's consent the api records with a new child. */
 const CHILD_CONSENT_VERSION = '2026-11-22';
 
-/** The actor columns of the parent's audit rows: their id and their Authing identity. */
+/** The actor columns of the parent's audit rows: their id and their Logto identity. */
 async function parentActor(
   databaseUrl: string,
   parentId: string,
@@ -229,7 +229,7 @@ async function byParent(
   return { ...(await parentActor(databaseUrl, parentId)), ...row };
 }
 
-/** The audit row of the child's own action: a child has an id and no Authing identity. */
+/** The audit row of the child's own action: a child has an id and no Logto identity. */
 function byChild(childId: string, row: ExpectedAction): Promise<ExpectedAudit> {
   return Promise.resolve({
     actor_kind: 'child',

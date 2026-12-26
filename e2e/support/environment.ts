@@ -2,7 +2,6 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startAuthingStub } from '../../apps/api/test/support/authing-stub.ts';
 import {
   accessTo,
   apiDirectory,
@@ -10,11 +9,12 @@ import {
   importBuiltCovers,
   migrate,
   startServices,
-  TEST_AUTHING,
   TEST_CLIENT_IP_HEADER,
+  TEST_LOGTO,
   TEST_OPS_API_KEY,
 } from '../../apps/api/test/support/containers.ts';
 import { uploadLessonContent } from '../../apps/api/test/support/lesson-content.ts';
+import { startLogtoStub } from '../../apps/api/test/support/logto-stub.ts';
 import { freePort, waitForHttp } from '../../apps/api/test/support/process.ts';
 import { uploadSampleCovers } from '../../apps/api/test/support/sample-covers.ts';
 import { loopbackCertificate } from './certificate.ts';
@@ -36,11 +36,11 @@ const webRoot = join(repositoryRoot, 'apps', 'web', 'dist', 'web', 'browser');
 const WEB_HOST_NAME = 'localhost';
 
 /**
- * How long after deleting a user the Authing stand-in reports it to the
- * api's webhook, as Authing does once it is done, so the api has finished
+ * How long after deleting a user the Logto stand-in reports it to the
+ * api's webhook, as Logto does once it is done, so the api has finished
  * its own deletion first.
  */
-const AUTHING_REPORT_DELAY_MS = 1_000;
+const LOGTO_REPORT_DELAY_MS = 1_000;
 
 export interface EnvironmentOptions {
   /**
@@ -105,7 +105,7 @@ function createCleanup(): Cleanup {
 /**
  * Starts a throwaway copy of the whole system on random ports: PostgreSQL,
  * SeaweedFS, Valkey (for Redis) and the mock OIDC provider in containers,
- * the Authing stand-in for the management API and its webhook, the
+ * the Logto stand-in for the Management API and its webhook, the
  * migrations, the sample covers and fixed lesson content fixtures uploaded
  * into storage and imported with the built apps/api/dist/rebuild.js, the
  * built web (apps/web/dist) behind a server that forwards /api like the
@@ -168,15 +168,15 @@ export async function startEnvironment(options: EnvironmentOptions): Promise<Env
     cleanup.add(() => web.close());
     const baseUrl = `${options.https ? 'https' : 'http'}://${WEB_HOST_NAME}:${web.port}`;
 
-    const authing = await startAuthingStub({
-      ...TEST_AUTHING,
-      webhookUrl: `${apiOrigin}/api/webhooks/authing`,
-      delivery: AUTHING_REPORT_DELAY_MS,
+    const logto = await startLogtoStub({
+      ...TEST_LOGTO,
+      webhookUrl: `${apiOrigin}/api/webhooks/logto`,
+      delivery: LOGTO_REPORT_DELAY_MS,
     });
-    cleanup.add(() => authing.close());
+    cleanup.add(() => logto.close());
 
     const apiEnv = apiEnvironment(
-      { ...accessTo(services, authing.origin), opsApiKey: TEST_OPS_API_KEY },
+      { ...accessTo(services, logto.origin), opsApiKey: TEST_OPS_API_KEY },
       baseUrl,
     );
     const api = await startApiProcess(apiPort, apiEnv);

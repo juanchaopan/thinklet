@@ -25,6 +25,22 @@ const origin = httpUrl.pipe(
 
 const base64url = z.string().regex(/^[A-Za-z0-9_-]+$/, 'Must be base64url');
 
+/**
+ * An optional string environment variable where empty or whitespace-only
+ * values are treated as unset, and non-empty values are trimmed before
+ * validation.
+ */
+function optionalTrimmed(schema: z.ZodType<string, string>) {
+  return z
+    .string()
+    .transform((value) => {
+      const trimmed = value.trim();
+      return trimmed === '' ? undefined : trimmed;
+    })
+    .pipe(schema.optional())
+    .optional();
+}
+
 /** The fewest characters a shared secret the api checks requests with may have. */
 export const SHARED_SECRET_MIN_LENGTH = 16;
 
@@ -141,22 +157,33 @@ export const environmentSchema = z.object({
    */
   CHILD_DATA_KEY: base64Bytes(32),
   /**
-   * The origin of Authing's management API, which deletes a parent's
-   * account (decision 0038): Authing's own in staging, the stand-in service
-   * of the tests on a development machine and in tests.
+   * The root origin of Logto's API (no path or trailing slash), used for
+   * Management API calls that delete a parent's account: Logto Cloud or
+   * Logto OSS in deployed environments, and the stand-in service locally
+   * and in tests.
    */
-  AUTHING_MANAGEMENT_ORIGIN: origin,
-  /** The id of the Authing user pool, with which the api asks for a management token. */
-  AUTHING_USER_POOL_ID: z.string().min(1),
-  /** The user pool's secret: it manages the whole pool, so it is never logged. */
-  AUTHING_USER_POOL_SECRET: z.string().min(1),
+  LOGTO_ENDPOINT: origin,
+  /** The M2M application id with which the api requests a Logto Management API token. */
+  LOGTO_M2M_APP_ID: z.string().min(1),
+  /** The M2M application secret: it holds Management API access, so it is never logged. */
+  LOGTO_M2M_APP_SECRET: z.string().min(1),
   /**
-   * The secret Authing sends in a header of its webhook, which proves the
-   * notification comes from it. Long enough that it cannot be guessed.
+   * The signing key Logto uses to compute `logto-signature-sha-256` on its
+   * webhook payloads. Long enough that it cannot be guessed.
    */
-  AUTHING_WEBHOOK_SECRET: z
+  LOGTO_WEBHOOK_SIGNING_KEY: z
     .string()
     .min(SHARED_SECRET_MIN_LENGTH, `Must have at least ${SHARED_SECRET_MIN_LENGTH} characters`),
+  /** Optional ICP filing notice shown in the public footer; empty is treated as unset. */
+  ICP_FILING_NUMBER: optionalTrimmed(z.string().min(1)),
+  /** Optional public security filing text; shown only when paired with PUBLIC_SECURITY_FILING_CODE. */
+  PUBLIC_SECURITY_FILING_NUMBER: optionalTrimmed(z.string().min(1)),
+  /** Optional digits-only public security filing code used to build the lookup link. */
+  PUBLIC_SECURITY_FILING_CODE: optionalTrimmed(
+    z.string().regex(/^[0-9]+$/, 'Must contain only digits'),
+  ),
+  /** Optional support email shown at the bottom of the public legal pages. */
+  SUPPORT_EMAIL: optionalTrimmed(z.email()),
   /**
    * Optional shared secret for platform ops endpoints (`/api/ops/*`).
    * An empty value is treated as unset so ops routes stay disabled; when

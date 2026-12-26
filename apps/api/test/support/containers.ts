@@ -32,25 +32,25 @@ export const TEST_APP_ORIGIN = 'http://localhost:4200';
 export const TEST_CLIENT_IP_HEADER = 'x-forwarded-for';
 
 /**
- * The Authing user pool of every api this test run starts, and the secret
- * of its webhook, made once per process. The Authing stand-in a test starts
- * (authing-stub.ts) takes the same values.
+ * The Logto M2M app credentials of every api this test run starts, and the
+ * signing key of its webhook, made once per process. The Logto stand-in a
+ * test starts (logto-stub.ts) takes the same values.
  */
-export const TEST_AUTHING = {
-  userPoolId: `pool-${randomUUID()}`,
-  userPoolSecret: `pool-secret-${randomUUID()}`,
-  webhookSecret: `webhook-secret-${randomUUID()}`,
+export const TEST_LOGTO = {
+  m2mAppId: `m2m-${randomUUID()}`,
+  m2mAppSecret: `m2m-secret-${randomUUID()}`,
+  webhookSigningKey: `webhook-signing-key-${randomUUID()}`,
 } as const;
 
 /** Shared secret for `/api/ops/*` tests that explicitly enable ops routes. */
 export const TEST_OPS_API_KEY = `ops-api-key-${randomUUID()}`;
 
 /**
- * Where the api reaches Authing's management API when a test has started no
+ * Where the api reaches Logto's Management API when a test has started no
  * stand-in: a port nothing listens on, so deleting an account fails there
- * as if Authing were down. Nothing else calls it.
+ * as if Logto were down. Nothing else calls it.
  */
-const UNREACHABLE_AUTHING_ORIGIN = 'http://127.0.0.1:9';
+const UNREACHABLE_LOGTO_ENDPOINT = 'http://127.0.0.1:9';
 
 /** Image references are read from docker-compose.yml so tests and development use the same pinned images. */
 function composeImage(name: string): string {
@@ -233,25 +233,32 @@ export interface ServiceAccess {
   oidc: OidcClient;
   redisUrl: string;
   /**
-   * The origin of the Authing stand-in the test started; without one,
-   * deleting an account finds no Authing.
+   * The root origin of the Logto stand-in the test started; without one,
+   * deleting an account finds no Logto.
    */
-  authingOrigin?: string;
+  logtoEndpoint?: string;
   /** Optional ops API key; omitted or empty leaves `/api/ops/*` disabled. */
   opsApiKey?: string;
+  /** Optional compliance/contact env vars for `GET /api/site-config`. */
+  siteConfig?: {
+    icpFilingNumber?: string;
+    publicSecurityFilingNumber?: string;
+    publicSecurityFilingCode?: string;
+    supportEmail?: string;
+  };
 }
 
 /**
  * How the api reaches the started services. A test that points the api at
  * a broken or missing service overrides that one field.
  */
-export function accessTo(services: StartedServices, authingOrigin?: string): ServiceAccess {
+export function accessTo(services: StartedServices, logtoEndpoint?: string): ServiceAccess {
   return {
     databaseUrl: services.database.getConnectionUri(),
     storage: services.storage,
     oidc: services.oidc,
     redisUrl: services.redis.url,
-    ...(authingOrigin === undefined ? {} : { authingOrigin }),
+    ...(logtoEndpoint === undefined ? {} : { logtoEndpoint }),
   };
 }
 
@@ -291,6 +298,18 @@ function storageEnvironment(storage: StorageAccess): Record<string, string> {
   };
 }
 
+/** The optional site-config variables for `GET /api/site-config`. */
+function siteConfigEnvironment(
+  siteConfig: ServiceAccess['siteConfig'] = {},
+): Record<string, string> {
+  return {
+    ICP_FILING_NUMBER: siteConfig.icpFilingNumber ?? '',
+    PUBLIC_SECURITY_FILING_NUMBER: siteConfig.publicSecurityFilingNumber ?? '',
+    PUBLIC_SECURITY_FILING_CODE: siteConfig.publicSecurityFilingCode ?? '',
+    SUPPORT_EMAIL: siteConfig.supportEmail ?? '',
+  };
+}
+
 /** The api's environment variables for the given services and site origin. */
 export function apiEnvironment(
   access: ServiceAccess,
@@ -307,11 +326,12 @@ export function apiEnvironment(
     APP_ORIGIN: appOrigin,
     JWT_SIGNING_KEY: testSigningKey,
     CHILD_DATA_KEY: testChildDataKey,
-    AUTHING_MANAGEMENT_ORIGIN: access.authingOrigin ?? UNREACHABLE_AUTHING_ORIGIN,
-    AUTHING_USER_POOL_ID: TEST_AUTHING.userPoolId,
-    AUTHING_USER_POOL_SECRET: TEST_AUTHING.userPoolSecret,
-    AUTHING_WEBHOOK_SECRET: TEST_AUTHING.webhookSecret,
+    LOGTO_ENDPOINT: access.logtoEndpoint ?? UNREACHABLE_LOGTO_ENDPOINT,
+    LOGTO_M2M_APP_ID: TEST_LOGTO.m2mAppId,
+    LOGTO_M2M_APP_SECRET: TEST_LOGTO.m2mAppSecret,
+    LOGTO_WEBHOOK_SIGNING_KEY: TEST_LOGTO.webhookSigningKey,
     OPS_API_KEY: access.opsApiKey ?? '',
+    ...siteConfigEnvironment(access.siteConfig),
   };
 }
 

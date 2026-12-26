@@ -15,7 +15,7 @@ import {
 import type { Target } from './login.js';
 
 // Helpers for tests of deleting a family, by its admin or with the only
-// parent Authing reports deleted: a family with every kind of data a
+// parent Logto reports deleted: a family with every kind of data a
 // family holds, how many rows of each table are left of it, and the audit
 // case of the admin's deletion.
 

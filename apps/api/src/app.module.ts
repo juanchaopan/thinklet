@@ -11,6 +11,7 @@ import { FamilyModule } from './modules/family/family.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { InboxModule } from './modules/inbox/inbox.module.js';
 import { LessonModule } from './modules/lesson/lesson.module.js';
+import { SiteConfigModule } from './modules/site-config/site-config.module.js';
 import { UnlockModule } from './modules/unlock/unlock.module.js';
 
 @Module({
@@ -24,6 +25,7 @@ import { UnlockModule } from './modules/unlock/unlock.module.js';
     }),
     LoggingModule,
     HealthModule,
+    SiteConfigModule,
     ClientIpModule,
     AuthModule,
     InboxModule,

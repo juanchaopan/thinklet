@@ -55,7 +55,7 @@ services:
       retries: 30
 
   mock-oauth2-server:
-    # Stands in for Authing as the OIDC provider. Every first path segment is
+    # Stands in for Logto as the OIDC provider. Every first path segment is
     # an issuer of its own (http://localhost:<port>/<issuer id>), any client id
     # and secret are accepted, and the interactive login page signs in
     # whatever user is typed into it. It keeps nothing, so a restart forgets

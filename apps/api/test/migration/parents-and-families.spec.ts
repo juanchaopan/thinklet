@@ -123,7 +123,7 @@ describe(`migration ${TAG}`, () => {
     expect(row.updated_at).toBeInstanceOf(Date);
   });
 
-  it('allows one parent per Authing issuer and subject', async () => {
+  it('allows one parent per Logto issuer and subject', async () => {
     const insert = `insert into parents (oidc_issuer, oidc_subject, name, consent_version, consented_at)
                     values ($1, $2, '林悦', '2026-11-21', now())`;
     const subject = randomUUID();

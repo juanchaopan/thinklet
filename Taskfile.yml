@@ -31,7 +31,7 @@ vars:
 
 tasks:
   dev:
-    desc: Start PostgreSQL, SeaweedFS, Valkey and the mock OIDC provider with Docker Compose, apply the migrations, upload the sample books' covers into the local storage and run the cover import, then run the watchers of the shared packages, the Authing stand-in (on AUTHING_STUB_PORT) and the api and web dev servers (web on http://localhost:4200, /api forwarded to the api)
+    desc: Start PostgreSQL, SeaweedFS, Valkey and the mock OIDC provider with Docker Compose, apply the migrations, upload the sample books' covers into the local storage and run the cover import, then run the watchers of the shared packages, the Logto stand-in (on LOGTO_STUB_PORT) and the api and web dev servers (web on http://localhost:4200, /api forwarded to the api)
     preconditions:
       - sh: test -f .env
         msg: Copy .env.example to .env first
@@ -236,13 +236,13 @@ tasks:
   # as `task migrate` does, the data migrations from the api's build, so
   # they build the api first.
   test-integration:
-    desc: Run the api integration tests against throwaway PostgreSQL, SeaweedFS, Valkey and mock OIDC provider containers and the Authing stand-in, migrated with the built data migrations
+    desc: Run the api integration tests against throwaway PostgreSQL, SeaweedFS, Valkey and mock OIDC provider containers and the Logto stand-in, migrated with the built data migrations
     deps: [build-api]
     cmds:
       - pnpm --filter api run test:integration
 
   test-security:
-    desc: Run the api security test cases against the built api, throwaway containers and the Authing stand-in
+    desc: Run the api security test cases against the built api, throwaway containers and the Logto stand-in
     deps: [build-api]
     cmds:
       - pnpm --filter api run test:security
@@ -254,7 +254,7 @@ tasks:
       - pnpm --filter api run test:migration
 
   test-e2e:
-    desc: Run the end-to-end tests in Chromium against a throwaway environment (containers, the Authing stand-in, migrations, the sample covers, the built api and web on random ports) that is removed afterwards
+    desc: Run the end-to-end tests in Chromium against a throwaway environment (containers, the Logto stand-in, migrations, the sample covers, the built api and web on random ports) that is removed afterwards
     deps:
       - build
       - task: install-browsers
@@ -449,7 +449,7 @@ tasks:
 
   dev-servers:
     internal: true
-    deps: [dev-contracts, dev-engine, dev-authing-stub, dev-api, dev-web]
+    deps: [dev-contracts, dev-engine, dev-logto-stub, dev-api, dev-web]
 
   dev-contracts:
     internal: true
@@ -461,12 +461,12 @@ tasks:
     cmds:
       - pnpm --filter @thinklet/engine exec tsc -p tsconfig.build.json --watch --preserveWatchOutput
 
-  # The stand-in plays Authing's management API and webhook: deleting an
-  # account on the development machine reaches it instead of Authing.
-  dev-authing-stub:
+  # The stand-in plays Logto's Management API and webhook: deleting an
+  # account on the development machine reaches it instead of Logto.
+  dev-logto-stub:
     internal: true
     cmds:
-      - node tools/bin/authing-stub.ts
+      - node tools/bin/logto-stub.ts
 
   dev-api:
     internal: true

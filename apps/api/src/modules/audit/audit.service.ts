@@ -13,7 +13,7 @@ export const byParent = (id: string): AuditActor => ({ kind: 'parent', id });
 /** The child with the id as the one who acted. */
 export const byChild = (id: string): AuditActor => ({ kind: 'child', id });
 
-/** The site itself as the one who acted, as on a notification from Authing. */
+/** The site itself as the one who acted, as on a notification from Logto. */
 export const BY_SYSTEM: AuditActor = { kind: 'system' };
 
 /**

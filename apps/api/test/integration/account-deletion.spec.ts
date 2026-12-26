@@ -24,18 +24,18 @@ import {
 import { cookieHeader, expectCleared, setCookiesOf } from '../support/login.js';
 
 // Acceptance criterion covered (#14, 27, a parent's own account): a parent
-// who is no family's admin deletes their account; Authing deletes it first,
+// who is no family's admin deletes their account; Logto deletes it first,
 // and only once it has, their memberships, their join requests and the
 // parent go in one transaction, recorded as `parent.deleted` `via: self`,
 // and their login ends, on other browsers too. A family's admin is refused
-// with `still_admin` and the families they run; Authing failing or not
+// with `still_admin` and the families they run; Logto failing or not
 // answering is `identity_provider_failed`; either way nothing is deleted.
 describe('DELETE /api/me', () => {
   const running = useAppWithServices();
   const snapshot = () => businessSnapshot(running.databaseUrl, running.redisUrl);
 
   afterEach(() => {
-    running.authing.failDeletions(undefined);
+    running.logto.failDeletions(undefined);
   });
 
   /** A family of a new admin with the parent as a member, and a pending request of theirs to another family. */
@@ -61,7 +61,7 @@ describe('DELETE /api/me', () => {
     return row?.actor_subject ?? '';
   }
 
-  it('deletes a member at Authing and here, clears the login and keeps the family', async () => {
+  it('deletes a member at Logto and here, clears the login and keeps the family', async () => {
     const parent = await signInParent(running.server, { name: '周子航' });
     const { admin, family } = await memberWithRequest(parent);
     const subject = await subjectOf(running.databaseUrl, parent.id);
@@ -72,7 +72,7 @@ describe('DELETE /api/me', () => {
 
     expect(response.status).toBe(204);
     expect(response.headers['cache-control']).toBe('no-store');
-    expect(running.authing.deletedUserIds).toContain(subject);
+    expect(running.logto.deletedUserIds).toContain(subject);
     expect(await rowsOfParent(running.databaseUrl, parent.id)).toEqual({
       parents: 0,
       memberships: 0,
@@ -118,11 +118,11 @@ describe('DELETE /api/me', () => {
   it.each([
     ['by the parent', (parent: Parent) => deleteOwnAccount(running.server, parent).expect(204)],
     [
-      'at Authing',
+      'at Logto',
       async (parent: Parent) =>
         notify(
           running.server,
-          userDeletedNotification([await subjectOf(running.databaseUrl, parent.id)]),
+          userDeletedNotification(await subjectOf(running.databaseUrl, parent.id)),
         ).expect(200),
     ],
   ])(
@@ -165,17 +165,17 @@ describe('DELETE /api/me', () => {
     });
   });
 
-  it("finds no one when Authing's notification of the deletion arrives afterwards", async () => {
+  it("finds no one when Logto's notification of the deletion arrives afterwards", async () => {
     const parent = await signInParent(running.server);
-    await running.authing.deliverReports();
+    await running.logto.deliverReports();
     await deleteOwnAccount(running.server, parent).expect(204);
     const before = await snapshot();
 
     const { result: delivered, added } = await rowsAddedBy(running.databaseUrl, () =>
-      running.authing.deliverReports(),
+      running.logto.deliverReports(),
     );
 
-    expect(delivered).toEqual([{ userIds: [await subjectOfDeleted(parent)], status: 200 }]);
+    expect(delivered).toEqual([{ userId: await subjectOfDeleted(parent), status: 200 }]);
     expect(added).toEqual([]);
     expect(await snapshot()).toEqual(before);
   });
@@ -187,7 +187,7 @@ describe('DELETE /api/me', () => {
       name: '爷爷奶奶家',
       timezone: 'Asia/Shanghai',
     });
-    const deletedAtAuthing = running.authing.deletedUserIds.length;
+    const deletedAtLogto = running.logto.deletedUserIds.length;
     const before = await snapshot();
 
     const { result: response, added } = await rowsAddedBy(running.databaseUrl, () =>
@@ -205,7 +205,7 @@ describe('DELETE /api/me', () => {
         ],
       },
     });
-    expect(running.authing.deletedUserIds).toHaveLength(deletedAtAuthing);
+    expect(running.logto.deletedUserIds).toHaveLength(deletedAtLogto);
     expect(added).toEqual([]);
     expect(await snapshot()).toEqual(before);
     expect(setCookiesOf(response)['thinklet_session']).toBeUndefined();
@@ -215,11 +215,11 @@ describe('DELETE /api/me', () => {
     ['answers with an error', 'error'],
     ['does not answer within ten seconds', 'hang'],
   ] as const)(
-    'answers identity_provider_failed and deletes nothing when Authing %s',
+    'answers identity_provider_failed and deletes nothing when Logto %s',
     async (_case, failure) => {
       const parent = await signInParent(running.server);
       await memberWithRequest(parent);
-      running.authing.failDeletions(failure);
+      running.logto.failDeletions(failure);
       const before = await snapshot();
 
       const { result: response, added } = await rowsAddedBy(running.databaseUrl, () =>

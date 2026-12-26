@@ -6,7 +6,7 @@ import { AccountService } from './account.service.js';
 
 /**
  * `DELETE /api/me` (`.docs/design/interfaces.md`, "当前家长"): the signed-in
- * parent deletes their own account. Once it is deleted, at Authing and
+ * parent deletes their own account. Once it is deleted, at Logto and
  * here, every cookie of the parent's login is cleared and the answer is
  * 204. The other routes of `/api/me` are the family module's.
  */

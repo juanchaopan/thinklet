@@ -144,7 +144,7 @@ export function migrationRows(client: () => Client) {
     return typeof row?.name === 'string';
   }
 
-  /** A parent with a new Authing subject. */
+  /** A parent with a new Logto subject. */
   function newParent(): Promise<string> {
     return insertedId(
       `insert into parents (oidc_issuer, oidc_subject, name, consent_version, consented_at)

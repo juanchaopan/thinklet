@@ -4,7 +4,7 @@ import type { PgColumn } from 'drizzle-orm/pg-core';
 import type { Executor } from '../../infrastructure/database/database.module.js';
 import { auditEvents, parents } from '../../infrastructure/database/schema.js';
 
-/** An audit event as it is stored; the parent's Authing identity is read with the insert. */
+/** An audit event as it is stored; the parent's Logto identity is read with the insert. */
 export type AuditRow = Omit<
   typeof auditEvents.$inferInsert,
   'id' | 'occurredAt' | 'actorIssuer' | 'actorSubject'

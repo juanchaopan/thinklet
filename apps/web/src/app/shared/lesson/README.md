@@ -465,7 +465,7 @@ pnpm exec task content -- apps/api/test/fixtures/lesson-content
   pnpm exec task dev
   ```
 
-  启动本机 PostgreSQL、SeaweedFS、Valkey 和模拟 OIDC 容器，执行数据库迁移、示例封面上传与 `task rebuild`，并启动 Authing 替身、后端 API 与前端开发服务器（`http://localhost:4200`）。
+  启动本机 PostgreSQL、SeaweedFS、Valkey 和模拟 OIDC 容器，执行数据库迁移、示例封面上传与 `task rebuild`，并启动 Logto 替身、后端 API 与前端开发服务器（`http://localhost:4200`）。
 
 - **预览路径**：
   - 组件演示页：`/lesson/components/<类别>/<组件名>/demo.html`

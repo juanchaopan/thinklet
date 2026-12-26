@@ -90,7 +90,7 @@ export class ParentStore {
     return rows.at(0);
   }
 
-  /** The parent's subject at the identity provider, the id Authing knows them by, if they exist. */
+  /** The parent's subject at the identity provider, the id Logto knows them by, if they exist. */
   async findSubject(parentId: string): Promise<string | undefined> {
     const rows = await this.executor
       .select({ subject: parents.oidcSubject })

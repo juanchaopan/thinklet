@@ -1,5 +1,6 @@
 import { errorResponseSchema } from '@thinklet/contracts';
-import { AUTHING_WEBHOOK_SECRET_HEADER } from '../../src/infrastructure/identity-provider/authing-webhook.guard.js';
+import request from 'supertest';
+import { LOGTO_WEBHOOK_SIGNATURE_HEADER } from '../../src/infrastructure/identity-provider/logto-webhook.guard.js';
 import {
   expectNotificationRefused,
   NO_ROWS_OF_PARENT,
@@ -8,10 +9,10 @@ import {
   storedByAction,
   subjectOf,
   userDeletedNotification,
+  WEBHOOK_PATH,
 } from '../support/account-deletion.js';
 import { businessSnapshot, rowsAddedBy, type AuditRow } from '../support/audit.js';
-import { STUB_WEBHOOK_SECRET_HEADER } from '../support/authing-stub.js';
-import { TEST_AUTHING } from '../support/containers.js';
+import { TEST_LOGTO } from '../support/containers.js';
 import {
   addMember,
   createFamily,
@@ -22,49 +23,64 @@ import {
 } from '../support/families.js';
 import { familyFullOfData, NO_ROWS_OF_FAMILY, rowsOfFamily } from '../support/family-deletion.js';
 import { redisContents } from '../support/login-links.js';
+import { signLogtoWebhook, STUB_WEBHOOK_SIGNATURE_HEADER } from '../support/logto-stub.js';
 
 /** The actor columns of what the site itself does. */
 const BY_SYSTEM = { actor_kind: 'system', actor_id: null, actor_issuer: null, actor_subject: null };
 
-// Acceptance criterion covered (#14, 27, parents deleted in Authing's
-// console): Authing's `user:deleted` notification, proven by the webhook
-// secret alone, deletes the reported parents here. A family they ran with
-// other parents passes to the one who joined first; one they were the only
-// parent of is deleted with its children, devices, books, assignments,
-// join requests and the children's login links in Redis. A parent not
-// found, a second notification and any other event change nothing.
-describe('POST /api/webhooks/authing', () => {
+// Acceptance criterion covered (#36, Logto webhook): Logto's `User.Deleted`
+// notification, proven by its HMAC-SHA256 signature over the raw request body,
+// deletes the reported parent here. A family they ran with other parents
+// passes to the one who joined first; one they were the only parent of is
+// deleted with its children, devices, books, assignments, join requests and
+// the children's login links in Redis. A parent not found, a second
+// notification and any other event change nothing.
+describe('POST /api/webhooks/logto', () => {
   const running = useAppWithServices();
   const snapshot = () => businessSnapshot(running.databaseUrl, running.redisUrl);
 
   /**
-   * Deletes the parent as the platform team does in Authing's console;
-   * Authing's report arrives and is taken, and nothing of the parent is
+   * Deletes the parent as the platform team does in Logto's console;
+   * Logto's report arrives and is taken, and nothing of the parent is
    * left. Answers the audit rows the report added.
    */
   async function deleteInConsole(parent: Parent): Promise<AuditRow[]> {
     const subject = await subjectOf(running.databaseUrl, parent.id);
     const { result: delivered, added } = await rowsAddedBy(running.databaseUrl, () => {
-      running.authing.deleteInConsole([subject]);
-      return running.authing.deliverReports();
+      running.logto.deleteInConsole([subject]);
+      return running.logto.deliverReports();
     });
     expect(delivered.map(({ status }) => status)).toEqual([200]);
     expect(await rowsOfParent(running.databaseUrl, parent.id)).toEqual(NO_ROWS_OF_PARENT);
     return added;
   }
 
-  it('reads the secret from the header the stand-in sends it in', () => {
-    expect(STUB_WEBHOOK_SECRET_HEADER).toBe(AUTHING_WEBHOOK_SECRET_HEADER);
+  it('reads the signature from the header the stand-in sends it in', () => {
+    expect(STUB_WEBHOOK_SIGNATURE_HEADER).toBe(LOGTO_WEBHOOK_SIGNATURE_HEADER);
   });
 
   it.each([
-    ['without the secret', null],
-    ['with a wrong secret', `${TEST_AUTHING.webhookSecret}x`],
-    ['with an empty secret', ''],
-  ])('refuses a notification %s with 401 and deletes no one', async (_case, secret) => {
+    ['without the signature header', null],
+    ['signed with a wrong key', `${TEST_LOGTO.webhookSigningKey}x`],
+    ['signed with an empty key', ''],
+  ])('refuses a notification %s with 401 and deletes no one', async (_case, signingKey) => {
     await expectNotificationRefused(running, (subject) =>
-      notify(running.server, userDeletedNotification([subject]), secret),
+      notify(running.server, userDeletedNotification(subject), signingKey),
     );
+  });
+
+  it('refuses a notification whose raw body was tampered with after signing', async () => {
+    await expectNotificationRefused(running, (subject) => {
+      const original = JSON.stringify(userDeletedNotification(subject));
+      const signature = signLogtoWebhook(original, TEST_LOGTO.webhookSigningKey);
+      // Appending whitespace keeps valid JSON with the same parsed fields
+      // while changing the exact raw bytes that were signed.
+      return request(running.server)
+        .post(WEBHOOK_PATH)
+        .set('Content-Type', 'application/json')
+        .set(LOGTO_WEBHOOK_SIGNATURE_HEADER, signature)
+        .send(`${original} `);
+    });
   });
 
   it('hands a family over to the other parent who joined first when its admin is deleted', async () => {
@@ -135,7 +151,7 @@ describe('POST /api/webhooks/authing', () => {
     const admin = await signInParent(running.server);
     await createFamily(running.server, admin);
     const subject = await subjectOf(running.databaseUrl, admin.id);
-    const notification = userDeletedNotification([subject]);
+    const notification = userDeletedNotification(subject);
     await notify(running.server, notification).expect(200);
     const before = await snapshot();
 
@@ -148,24 +164,11 @@ describe('POST /api/webhooks/authing', () => {
     expect(await snapshot()).toEqual(before);
   });
 
-  it('passes over a user who is no parent here and deletes the others reported with them', async () => {
-    const parent = await signInParent(running.server);
-    const subject = await subjectOf(running.databaseUrl, parent.id);
-
-    const response = await notify(
-      running.server,
-      userDeletedNotification([`unknown-${crypto.randomUUID()}`, subject]),
-    );
-
-    expect(response.status).toBe(200);
-    expect((await rowsOfParent(running.databaseUrl, parent.id)).parents).toBe(0);
-  });
-
   it('changes nothing for a user no parent here has', async () => {
     const before = await snapshot();
 
     const { result: response, added } = await rowsAddedBy(running.databaseUrl, () =>
-      notify(running.server, userDeletedNotification([`unknown-${crypto.randomUUID()}`])),
+      notify(running.server, userDeletedNotification(`unknown-${crypto.randomUUID()}`)),
     );
 
     expect(response.status).toBe(200);
@@ -173,16 +176,16 @@ describe('POST /api/webhooks/authing', () => {
     expect(await snapshot()).toEqual(before);
   });
 
-  it.each(['user:updated', 'login', 'register'])(
+  it.each(['User.Created', 'User.Data.Updated', 'PostSignIn'])(
     'answers %s with 200 and changes nothing',
-    async (eventName) => {
+    async (event) => {
       const parent = await signInParent(running.server);
       const subject = await subjectOf(running.databaseUrl, parent.id);
       const before = await snapshot();
 
       const response = await notify(running.server, {
-        eventName,
-        data: { users: [{ userId: subject }], user: { id: subject } },
+        event,
+        data: { id: subject },
       });
 
       expect(response.status).toBe(200);
@@ -192,7 +195,8 @@ describe('POST /api/webhooks/authing', () => {
 
   it.each([
     ['without an event name', { data: {} }],
-    ['of user:deleted without its users', { eventName: 'user:deleted', data: {} }],
+    ['of User.Deleted without data.id', { event: 'User.Deleted', data: {} }],
+    ['of User.Deleted with an empty data.id', { event: 'User.Deleted', data: { id: '' } }],
   ])('refuses a notification %s with 400', async (_case, body) => {
     const response = await notify(running.server, body);
 
@@ -204,9 +208,9 @@ describe('POST /api/webhooks/authing', () => {
     const parent = await signInParent(running.server);
     const subject = await subjectOf(running.databaseUrl, parent.id);
 
-    const response = await notify(running.server, userDeletedNotification([subject])).set(
+    const response = await notify(running.server, userDeletedNotification(subject)).set(
       'Origin',
-      'https://events.authing.example',
+      'https://events.logto.example',
     );
 
     expect(response.status).toBe(200);

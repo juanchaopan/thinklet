@@ -2,7 +2,7 @@ import type { INestApplicationContext } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { CoverImportSummary } from '../../src/modules/book/cover-import.service.js';
 import type { ContentImportSummary } from '../../src/modules/lesson/content-import.service.js';
-import { startAuthingStub, type AuthingStub } from './authing-stub.js';
+import { startLogtoStub, type LogtoStub } from './logto-stub.js';
 import {
   accessTo,
   apiEnvironment,
@@ -11,16 +11,17 @@ import {
   migrate,
   spawnBuiltEntry,
   startServices,
-  TEST_AUTHING,
+  TEST_LOGTO,
   type BuiltProcess,
+  type ServiceAccess,
   type StartedServices,
   type StorageAccess,
 } from './containers.js';
 import { freePort, waitForHttp, type WatchedProcess } from './process.js';
 import { uploadSampleCovers } from './sample-covers.js';
 
-/** The path of Authing's webhook on the api. */
-const WEBHOOK_PATH = '/api/webhooks/authing';
+/** The path of Logto's webhook on the api. */
+const WEBHOOK_PATH = '/api/webhooks/logto';
 
 /**
  * Starts the Nest application in this test process with the given
@@ -91,19 +92,19 @@ export function importLessonContent(
 }
 
 /**
- * Starts the Authing stand-in with the tests' user pool and webhook secret.
- * It holds its reports to the webhook until a test delivers them, so a test
- * decides when Authing's notification arrives.
+ * Starts the Logto stand-in with the tests' M2M credentials and webhook signing
+ * key. It holds its reports to the webhook until a test delivers them, so a
+ * test decides when Logto's notification arrives.
  */
-export function startTestAuthingStub(): Promise<AuthingStub> {
-  return startAuthingStub({ ...TEST_AUTHING, delivery: 'manual' });
+export function startTestLogtoStub(): Promise<LogtoStub> {
+  return startLogtoStub({ ...TEST_LOGTO, delivery: 'manual' });
 }
 
 export interface AppWithServices {
   app: NestExpressApplication;
   services: StartedServices;
-  /** The Authing stand-in the application deletes accounts at, reporting to its webhook. */
-  authing: AuthingStub;
+  /** The Logto stand-in the application deletes accounts at, reporting to its webhook. */
+  logto: LogtoStub;
   /** The connection URL of the migrated database the application uses. */
   databaseUrl: string;
   /** Closes the application, the stand-in and removes the containers. */
@@ -117,38 +118,38 @@ export interface StartAppOptions {
 
 /**
  * Starts the throwaway database, storage, Redis and OIDC provider and the
- * Authing stand-in, migrates the database, uploads the sample covers into
+ * Logto stand-in, migrates the database, uploads the sample covers into
  * the storage and imports them, and starts the application against them.
  * The application listens on the loopback, so the stand-in can call its
- * webhook as Authing would.
+ * webhook as Logto would.
  */
 export async function startAppWithServices(
   options: StartAppOptions = {},
 ): Promise<AppWithServices> {
   const services = await startServices();
-  let authing: AuthingStub | undefined;
+  let logto: LogtoStub | undefined;
   try {
-    authing = await startTestAuthingStub();
+    logto = await startTestLogtoStub();
     const databaseUrl = services.database.getConnectionUri();
     await migrate(databaseUrl);
     await uploadSampleCovers(services.storage);
     await importCovers(databaseUrl, services.storage);
     const access = {
-      ...accessTo(services, authing.origin),
+      ...accessTo(services, logto.origin),
       ...(options.opsApiKey === undefined ? {} : { opsApiKey: options.opsApiKey }),
     };
     const app = await startApp(apiEnvironment(access));
     await app.listen(0, '127.0.0.1');
-    authing.reportTo(`${await app.getUrl()}${WEBHOOK_PATH}`);
-    const started = authing;
+    logto.reportTo(`${await app.getUrl()}${WEBHOOK_PATH}`);
+    const started = logto;
     const stop = async () => {
       await app.close();
       await started.close();
       await services.stop();
     };
-    return { app, services, authing, databaseUrl, stop };
+    return { app, services, logto, databaseUrl, stop };
   } catch (error) {
-    await authing?.close();
+    await logto?.close();
     await services.stop();
     throw error;
   }
@@ -165,7 +166,9 @@ export interface AppWithoutServices {
  * issuer pointing at a closed port, for tests that need no container: every
  * health check fails at once, so GET /api/health answers 503.
  */
-export async function startAppWithoutServices(): Promise<AppWithoutServices> {
+export async function startAppWithoutServices(
+  siteConfig?: ServiceAccess['siteConfig'],
+): Promise<AppWithoutServices> {
   const closedPort = await freePort();
   const app = await startApp(
     apiEnvironment({
@@ -182,6 +185,7 @@ export async function startAppWithoutServices(): Promise<AppWithoutServices> {
         clientSecret: 'client-secret',
       },
       redisUrl: `redis://127.0.0.1:${closedPort}`,
+      ...(siteConfig === undefined ? {} : { siteConfig }),
     }),
   );
   return { app, closedPort };
@@ -201,8 +205,8 @@ export function runBuiltApp(environment: Record<string, string>): RunningProcess
 
 export interface BuiltAppWithServices {
   services: StartedServices;
-  /** The Authing stand-in the built api deletes accounts at, reporting to its webhook. */
-  authing: AuthingStub;
+  /** The Logto stand-in the built api deletes accounts at, reporting to its webhook. */
+  logto: LogtoStub;
   /** The address the built api listens on. */
   api: string;
   /** Stops the api, waits for it to exit and returns everything it wrote. */
@@ -218,7 +222,7 @@ export interface BuiltAppWithServices {
  */
 async function runMigratedBuiltApp(
   services: StartedServices,
-  authing: AuthingStub,
+  logto: LogtoStub,
 ): Promise<{ running: RunningProcess; port: number }> {
   const databaseUrl = services.database.getConnectionUri();
   await migrate(databaseUrl);
@@ -226,7 +230,7 @@ async function runMigratedBuiltApp(
   await importBuiltCovers(databaseUrl, services.storage);
   const port = await freePort();
   const running = runBuiltApp({
-    ...apiEnvironment(accessTo(services, authing.origin)),
+    ...apiEnvironment(accessTo(services, logto.origin)),
     PORT: String(port),
   });
   try {
@@ -239,29 +243,29 @@ async function runMigratedBuiltApp(
 }
 
 /**
- * Starts the throwaway services and the Authing stand-in, migrates the
+ * Starts the throwaway services and the Logto stand-in, migrates the
  * database and runs the built api against them, for tests that read what
  * the api writes, as the platform's log collector would.
  */
 export async function startBuiltAppWithServices(): Promise<BuiltAppWithServices> {
   const services = await startServices();
-  let authing: AuthingStub | undefined;
+  let logto: LogtoStub | undefined;
   let started: { running: RunningProcess; port: number };
   try {
-    authing = await startTestAuthingStub();
-    started = await runMigratedBuiltApp(services, authing);
+    logto = await startTestLogtoStub();
+    started = await runMigratedBuiltApp(services, logto);
   } catch (error) {
-    await authing?.close();
+    await logto?.close();
     await services.stop();
     throw error;
   }
   const { running, port } = started;
   const api = `http://127.0.0.1:${port}`;
-  authing.reportTo(`${api}${WEBHOOK_PATH}`);
-  const stand = authing;
+  logto.reportTo(`${api}${WEBHOOK_PATH}`);
+  const stand = logto;
   return {
     services,
-    authing: stand,
+    logto: stand,
     api,
     stopApp: async () => {
       running.child.kill();
