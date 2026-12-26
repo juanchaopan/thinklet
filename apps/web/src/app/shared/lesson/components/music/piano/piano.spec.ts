@@ -119,6 +119,16 @@ async function startSharedAndAbortBackground(scene: LessonScenePlan): Promise<{
   return { deferred, sceneWait };
 }
 
+const PIANO_RESET = Symbol.for('thinklet.piano.reset');
+
+// Reset the page-level Piano singleton before this suite so tests always start
+// from an idle instance even when another spec loaded Piano on the same page.
+beforeAll(() => {
+  const reset = (globalThis as Record<symbol, (() => void) | undefined>)[PIANO_RESET];
+  if (reset === undefined) throw new Error('Piano reset hook is not registered');
+  reset();
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
