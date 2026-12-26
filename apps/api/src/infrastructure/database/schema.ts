@@ -2,9 +2,17 @@
 // migrations in apps/api/drizzle/, and the Drizzle client is typed from it.
 // Data that should vanish once its time is up, such as the children's login
 // links, lives in Redis instead (`.docs/design/data.md`, "Redis 里的").
-import type { BookStatus, FamilyRole, JoinRequestStatus } from '@thinklet/contracts';
+import type {
+  BookStatus,
+  FamilyRole,
+  InboxMessageKind,
+  JoinRequestStatus,
+  RevokeReason,
+  UnlockKeyStatus,
+} from '@thinklet/contracts';
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   foreignKey,
   index,
@@ -336,6 +344,18 @@ export const books = pgTable(
   ],
 );
 
+/** The family and book foreign-key pair shared by family-scoped book tables. */
+function familyBookColumns() {
+  return {
+    familyId: uuid('family_id')
+      .notNull()
+      .references(() => families.id, { onDelete: 'cascade' }),
+    bookId: text('book_id')
+      .notNull()
+      .references(() => books.id, { onDelete: 'restrict' }),
+  };
+}
+
 /**
  * The books a family has taken from the library. A family has a book once.
  * The rows go with their family; a book a family has cannot be deleted.
@@ -343,12 +363,7 @@ export const books = pgTable(
 export const familyBooks = pgTable(
   'family_books',
   {
-    familyId: uuid('family_id')
-      .notNull()
-      .references(() => families.id, { onDelete: 'cascade' }),
-    bookId: text('book_id')
-      .notNull()
-      .references(() => books.id, { onDelete: 'restrict' }),
+    ...familyBookColumns(),
     acquiredAt: timestamptz('acquired_at').notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.familyId, table.bookId] })],
@@ -392,7 +407,9 @@ export const bookAssignments = pgTable(
  * The units of a book, in order from 1: each is one lecture and the
  * practices after it. The content import rebuilds them with the items, in
  * one transaction, from the book's content; a book without content has
- * none. The title is the unit's lecture's `title` parameter.
+ * none. The title is the unit's lecture's `title` parameter. `free` marks
+ * units open to every family without an unlock grant; paid units (`false`)
+ * require an active family unlock on the book.
  */
 export const lessonUnits = pgTable(
   'lesson_units',
@@ -402,6 +419,7 @@ export const lessonUnits = pgTable(
       .references(() => books.id, { onDelete: 'cascade' }),
     number: integer('number').notNull(),
     title: text('title').notNull(),
+    free: boolean('free').notNull().default(true),
   },
   (table) => [
     primaryKey({ columns: [table.bookId, table.number] }),
@@ -535,6 +553,141 @@ export const studySessions = pgTable(
     assignmentKey('study_sessions_assignment_fk', table.childId, table.bookId),
     index('study_sessions_child_book_idx').on(table.childId, table.bookId),
     check('study_sessions_seconds_check', sql`seconds >= 0`),
+  ],
+);
+
+/** Whether a family's unlock grant on a book is currently active or revoked. */
+export type FamilyBookUnlockStatus = 'active' | 'revoked';
+
+/**
+ * Unlock grants that let a family access a book's paid units
+ * (`.docs/design/data.md`, "family_book_unlocks"). Keyed by `(family_id,
+ * book_id)` without referencing `family_books`, so removing a book from a
+ * family and later re-acquiring it keeps the unlock intact. `expires_at` is
+ * null for permanent unlocks and reserved for time-limited keys. `revoked_at`
+ * and `revoke_reason` are set together if and only if `status` is `revoked`.
+ */
+export const familyBookUnlocks = pgTable(
+  'family_book_unlocks',
+  {
+    ...familyBookColumns(),
+    status: text('status').$type<FamilyBookUnlockStatus>().notNull(),
+    unlockedAt: timestamptz('unlocked_at').notNull().defaultNow(),
+    expiresAt: timestamptz('expires_at'),
+    revokedAt: timestamptz('revoked_at'),
+    revokeReason: text('revoke_reason').$type<RevokeReason>(),
+    ...rowTimes(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.familyId, table.bookId] }),
+    check('family_book_unlocks_status_check', sql`status in ('active', 'revoked')`),
+    check('family_book_unlocks_revoked_at_check', sql`(status = 'active') = (revoked_at is null)`),
+    check(
+      'family_book_unlocks_revoke_reason_null_check',
+      sql`(status = 'active') = (revoke_reason is null)`,
+    ),
+    check(
+      'family_book_unlocks_revoke_reason_check',
+      sql`revoke_reason in ('refund', 'slot_rental', 'account_sharing', 'reissue', 'other')`,
+    ),
+  ],
+);
+
+/**
+ * Single-use unlock keys bound to one book (`.docs/design/data.md`,
+ * "unlock_keys"). Code-based keys store only the SHA-256 hash of the
+ * normalized 16-character code and its 4-character tail hint; inbox-delivered
+ * keys leave both null. `duration_days` is null for permanent keys and
+ * positive for time-limited keys. Deleting a family nulls `claimed_family_id`
+ * while keeping `status = 'claimed'` and `claimed_at` intact, so a spent key
+ * can never be redeemed again.
+ */
+export const unlockKeys = pgTable(
+  'unlock_keys',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    bookId: text('book_id')
+      .notNull()
+      .references(() => books.id, { onDelete: 'restrict' }),
+    batchId: text('batch_id').notNull(),
+    codeHash: text('code_hash').unique('unlock_keys_code_hash_unique'),
+    codeHint: text('code_hint'),
+    status: text('status').$type<UnlockKeyStatus>().notNull().default('available'),
+    durationDays: integer('duration_days'),
+    deliveredToParentId: uuid('delivered_to_parent_id').references(() => parents.id, {
+      onDelete: 'set null',
+    }),
+    claimedFamilyId: uuid('claimed_family_id').references(() => families.id, {
+      onDelete: 'set null',
+    }),
+    claimedByParentId: uuid('claimed_by_parent_id').references(() => parents.id, {
+      onDelete: 'set null',
+    }),
+    claimedAt: timestamptz('claimed_at'),
+    voidedAt: timestamptz('voided_at'),
+    note: text('note'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    index('unlock_keys_book_status_idx').on(table.bookId, table.status),
+    index('unlock_keys_batch_id_idx').on(table.batchId),
+    index('unlock_keys_claimed_family_book_idx').on(table.claimedFamilyId, table.bookId),
+    check('unlock_keys_batch_id_length_check', sql`char_length(batch_id) between 1 and 60`),
+    check('unlock_keys_code_hash_check', sql`code_hash is null or code_hash ~ '^[0-9a-f]{64}$'`),
+    check(
+      'unlock_keys_code_hint_length_check',
+      sql`code_hint is null or char_length(code_hint) = 4`,
+    ),
+    check('unlock_keys_status_check', sql`status in ('available', 'claimed', 'voided')`),
+    check('unlock_keys_claimed_at_check', sql`(status = 'claimed') = (claimed_at is not null)`),
+    check('unlock_keys_voided_at_check', sql`(status = 'voided') = (voided_at is not null)`),
+    check('unlock_keys_duration_days_check', sql`duration_days is null or duration_days > 0`),
+    check('unlock_keys_note_length_check', sql`note is null or char_length(note) <= 200`),
+  ],
+);
+
+/**
+ * Messages delivered to a parent's inbox (`.docs/design/data.md`,
+ * "inbox_messages"): system notices, usage warnings, and direct-delivered
+ * unlock keys. Messages of kind `unlock_key` reference exactly one unlock key
+ * and other kinds reference none. The listing index uses `NULLS FIRST` on
+ * `created_at DESC` to match PostgreSQL's descending order for cursor paging,
+ * and the partial index counts unread messages per parent without scanning
+ * read rows.
+ */
+export const inboxMessages = pgTable(
+  'inbox_messages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    parentId: uuid('parent_id')
+      .notNull()
+      .references(() => parents.id, { onDelete: 'cascade' }),
+    kind: text('kind').$type<InboxMessageKind>().notNull(),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    unlockKeyId: uuid('unlock_key_id')
+      .unique('inbox_messages_unlock_key_id_unique')
+      .references(() => unlockKeys.id, { onDelete: 'restrict' }),
+    bookId: text('book_id').references(() => books.id, { onDelete: 'restrict' }),
+    readAt: timestamptz('read_at'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    index('inbox_messages_parent_created_at_id_idx').on(
+      table.parentId,
+      table.createdAt.desc().nullsFirst(),
+      table.id,
+    ),
+    index('inbox_messages_parent_unread_idx')
+      .on(table.parentId)
+      .where(sql`read_at is null`),
+    check('inbox_messages_kind_check', sql`kind in ('notice', 'warning', 'unlock_key')`),
+    check('inbox_messages_title_length_check', sql`char_length(title) between 1 and 60`),
+    check('inbox_messages_body_length_check', sql`char_length(body) between 1 and 500`),
+    check(
+      'inbox_messages_unlock_key_check',
+      sql`(kind = 'unlock_key') = (unlock_key_id is not null)`,
+    ),
   ],
 );
 

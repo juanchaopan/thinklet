@@ -15,6 +15,7 @@ const SECRET_VARIABLES = [
   'CHILD_DATA_KEY',
   'AUTHING_USER_POOL_SECRET',
   'AUTHING_WEBHOOK_SECRET',
+  'OPS_API_KEY',
 ] as const;
 
 /**
@@ -42,8 +43,9 @@ const PERSONAL_NAME_PATHS = [
 ];
 
 /**
- * Fields that hold a token or a cookie value of a login, or a family code,
- * which a child logs in with and lets whoever holds it apply to the family.
+ * Fields that hold a token or a cookie value of a login, a family code,
+ * which a child logs in with and lets whoever holds it apply to the family,
+ * or an unlock code, which is a single-use bearer credential.
  */
 const TOKEN_FIELDS = [
   'idToken',
@@ -60,6 +62,7 @@ const TOKEN_FIELDS = [
   'token',
   'cookies',
   'familyCode',
+  'unlockCode',
 ] as const;
 
 /** A field at the top level and up to two levels down. */
@@ -156,6 +159,7 @@ const SECRET_FORMS: { [Name in ApiSecret]: (value: SecretSettings[Name]) => stri
   CHILD_DATA_KEY: (key) => [key.toString('base64'), key.toString('hex')],
   AUTHING_USER_POOL_SECRET: (value) => [value],
   AUTHING_WEBHOOK_SECRET: (value) => [value],
+  OPS_API_KEY: (value) => (value === undefined ? [] : [value]),
 };
 
 /** The names of the api's secret settings, in the order their values are listed. */

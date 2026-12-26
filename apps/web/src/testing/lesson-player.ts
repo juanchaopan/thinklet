@@ -542,10 +542,13 @@ export class FakeLessonBackend {
 
   contents(role: 'child' | 'parent'): BookContentsResponse {
     return {
+      unlocked: true,
       units: [
         {
           number: 1,
           title: '判断拍号',
+          free: true,
+          locked: false,
           items: [
             {
               name: LECTURE_ITEM,
@@ -759,10 +762,13 @@ function secondBookFixture(
 ): { contents: BookContentsResponse; payload: LessonItemResponse } {
   return {
     contents: {
+      unlocked: true,
       units: [
         {
           number: 1,
           title: '第二册拍号',
+          free: true,
+          locked: false,
           items: [
             {
               name: PRACTICE_ITEM_1,

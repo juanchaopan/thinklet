@@ -278,7 +278,7 @@ export function buildLessonRows(
   for (const book of checkedBooks) {
     book.units.forEach((unit, unitIndex) => {
       const unitNumber = unitIndex + 1;
-      units.push({ bookId: book.id, number: unitNumber, title: unit.title });
+      units.push({ bookId: book.id, number: unitNumber, title: unit.title, free: unit.free });
       const unitItems = [unit.lecture, ...unit.practices];
       unitItems.forEach((item, position) => {
         const sha256 = hashes.get(itemHashKey(book.id, item.name));

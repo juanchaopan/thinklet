@@ -115,7 +115,7 @@ export function toBookUnits(
         practices += 1;
       }
       const no = item.kind === 'practice' ? `${unit.number}-${practices}` : String(unit.number);
-      const progress = progressOf(item, role);
+      const progress = unit.locked ? undefined : progressOf(item, role);
       return {
         name: item.name,
         kind: item.kind,
@@ -124,7 +124,12 @@ export function toBookUnits(
         ...(progress === undefined ? {} : { progress }),
       };
     });
-    return { no: String(unit.number), title: unit.title, items };
+    return {
+      no: String(unit.number),
+      title: unit.title,
+      ...(unit.locked ? { locked: true } : {}),
+      items,
+    };
   });
 }
 
@@ -160,7 +165,8 @@ export function locateBookItem(
     return null;
   }
   const match = entries[index];
-  const following = entries.at(index + 1)?.item;
+  // Skip locked units when choosing the prefetch target so background preload never fires 403s.
+  const following = entries.slice(index + 1).find((entry) => !entry.unit.locked)?.item;
   return {
     unit: match.unit,
     item: match.item,
@@ -274,6 +280,22 @@ export async function loadVersionedLessonItem(
   }
 }
 
+/** Whether a `403 unit_locked` during item loading indicates mid-session revocation vs direct locked access. */
+export function unitLockedReason(
+  activeItem: string | null,
+  contents: BookContentsResponse | null,
+  located: LocatedBookItem | null,
+): 'locked' | 'revoked' {
+  const revoked =
+    activeItem !== null && (contents?.unlocked === true || located?.unit.locked === false);
+  return revoked ? 'revoked' : 'locked';
+}
+
+/** True when a background ahead fetch targets an item inside a unit already known to be locked. */
+function isLockedAhead(contents: BookContentsResponse | null, name: string): boolean {
+  return contents !== null && locateBookItem(contents.units, name)?.unit.locked === true;
+}
+
 /**
  * Creates a cached `loadItem` callback for `LessonPlayer` with stale-version
  * refresh, foreground failure delegation, and a `clear()` hook for book resets.
@@ -303,7 +325,7 @@ export function createScopedLessonLoader<Scope>(config: ScopedLessonLoaderConfig
   return {
     loadItem: async (name, { ahead }) => {
       const scope = config.scope();
-      if (scope === null) {
+      if (scope === null || (ahead && isLockedAhead(config.currentContents(), name))) {
         return null;
       }
       try {

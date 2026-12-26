@@ -1,6 +1,6 @@
 import {
   lessonItemRow,
-  stubBookAccess,
+  stubLessonAccess,
   stubLessonLoader,
   TEST_BOOK_ID,
   TEST_CHILD_ID,
@@ -13,27 +13,19 @@ import {
 } from '../../../test/support/lesson-unit-fixtures.js';
 import type { LoadedLessonItem } from './lesson-content-loader.js';
 import { itemFilesPrefix, LessonItemsService } from './lesson-items.service.js';
-import type { LessonItemRecord, LessonRepository } from './lesson.repository.js';
+import type { LessonItemWithUnitRecord } from './lesson.repository.js';
 
 describe('LessonItemsService', () => {
   function createService(
     options: {
       access?: { status: 'active' | 'inactive'; acquired: boolean } | undefined;
       assignment?: { familyId: string } | undefined;
-      row?: LessonItemRecord | undefined;
+      row?: LessonItemWithUnitRecord | undefined;
       loaded?: LoadedLessonItem | undefined;
+      unlocked?: boolean;
     } = {},
   ) {
-    const repository = {
-      findItem: vi.fn(() =>
-        Promise.resolve('row' in options ? options.row : lessonItemRow('practice')),
-      ),
-    };
-    return new LessonItemsService(
-      repository as unknown as LessonRepository,
-      stubBookAccess(options),
-      stubLessonLoader(options),
-    );
+    return new LessonItemsService(stubLessonAccess(options), stubLessonLoader(options));
   }
 
   it('returns unredacted practice item for parent preview with files prefix', async () => {
@@ -133,5 +125,23 @@ describe('LessonItemsService', () => {
         TEST_ITEM_HASH,
       ),
     ).rejects.toMatchObject({ code: 'book_not_found' });
+  });
+
+  it('rejects locked paid-unit items with 403 unit_locked and allows them once unlocked', async () => {
+    const locked = createService({ row: lessonItemRow('practice', false), unlocked: false });
+    await expect(
+      locked.familyItem(TEST_FAMILY_ID, TEST_BOOK_ID, 'rhythm-practice-1', TEST_ITEM_HASH),
+    ).rejects.toMatchObject({ code: 'unit_locked' });
+    await expect(
+      locked.childItem(TEST_CHILD_ID, TEST_BOOK_ID, 'rhythm-practice-1', TEST_ITEM_HASH),
+    ).rejects.toMatchObject({ code: 'unit_locked' });
+
+    const unlocked = createService({ row: lessonItemRow('practice', false), unlocked: true });
+    await expect(
+      unlocked.familyItem(TEST_FAMILY_ID, TEST_BOOK_ID, 'rhythm-practice-1', TEST_ITEM_HASH),
+    ).resolves.toMatchObject({ files: itemFilesPrefix(TEST_BOOK_ID, 'rhythm-practice-1') });
+    await expect(
+      unlocked.childItem(TEST_CHILD_ID, TEST_BOOK_ID, 'rhythm-practice-1', TEST_ITEM_HASH),
+    ).resolves.toMatchObject({ files: itemFilesPrefix(TEST_BOOK_ID, 'rhythm-practice-1') });
   });
 });

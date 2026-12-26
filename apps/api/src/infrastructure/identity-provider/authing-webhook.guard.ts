@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import type { Environment } from '../config/environment.js';
 import { ApiError } from '../errors/api-error.js';
 
@@ -12,19 +12,23 @@ import { ApiError } from '../errors/api-error.js';
  */
 export const AUTHING_WEBHOOK_SECRET_HEADER = 'x-authing-token';
 
-const digest = (value: string) => createHash('sha256').update(value, 'utf8').digest();
-
 /**
- * Whether the header's value is the secret, compared in constant time: both
- * are hashed first, so the comparison takes as long whatever the value's
- * length and wherever it differs. A missing header, or one sent more than
- * once, never matches.
+ * Whether the header's value is the secret, compared in constant time using
+ * UTF-8 buffers and `timingSafeEqual`. When byte lengths differ, a dummy
+ * comparison against the expected buffer runs before returning false. A
+ * missing header, or one sent more than once, never matches.
  */
 export function matchesSecret(value: string | string[] | undefined, secret: string): boolean {
   if (typeof value !== 'string') {
     return false;
   }
-  return timingSafeEqual(digest(value), digest(secret));
+  const expected = Buffer.from(secret, 'utf8');
+  const candidate = Buffer.from(value, 'utf8');
+  if (candidate.length !== expected.length) {
+    timingSafeEqual(expected, expected);
+    return false;
+  }
+  return timingSafeEqual(candidate, expected);
 }
 
 /**

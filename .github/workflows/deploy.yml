@@ -132,6 +132,7 @@ jobs:
           REDIS_URL: ${{ secrets.REDIS_URL }}
           AUTHING_USER_POOL_SECRET: ${{ secrets.AUTHING_USER_POOL_SECRET }}
           AUTHING_WEBHOOK_SECRET: ${{ secrets.AUTHING_WEBHOOK_SECRET }}
+          OPS_API_KEY: ${{ secrets.OPS_API_KEY }}
           S3_ENDPOINT: ${{ vars.S3_ENDPOINT }}
           S3_REGION: ${{ vars.S3_REGION }}
           S3_BUCKET: ${{ vars.S3_BUCKET }}
@@ -161,6 +162,14 @@ jobs:
             CLIENT_IP_HEADER AUTHING_MANAGEMENT_ORIGIN AUTHING_USER_POOL_ID; do
             copy "$name" --no-sensitive
           done
+          if [ -n "$OPS_API_KEY" ]; then
+            printf '%s' "$OPS_API_KEY" \
+              | vercel env add OPS_API_KEY --environment production --force --sensitive --non-interactive > /dev/null
+            echo "OPS_API_KEY written."
+          else
+            vercel env rm OPS_API_KEY production --yes > /dev/null 2>&1 || true
+            echo "OPS_API_KEY not set; /api/ops/* disabled."
+          fi
 
       - name: Deploy the api
         env:

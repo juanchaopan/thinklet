@@ -828,4 +828,72 @@ describe('BookPage', () => {
       expect(fake.owned.has('moon-phases')).toBe(false);
     });
   });
+
+  describe('trial and permanent unlock gating', () => {
+    async function stubAbrsmUnlockState(unlocked: boolean): Promise<void> {
+      const base = (await fake.contents(ABRSM_BOOK_ID, XIAOMI_ID).json()) as {
+        unlocked: boolean;
+        units: Array<{
+          number: number;
+          title: string;
+          free: boolean;
+          locked: boolean;
+          items: unknown[];
+        }>;
+        components: string[];
+      };
+      const payload = {
+        ...base,
+        unlocked,
+        units: base.units.map((unit) => ({
+          ...unit,
+          free: unit.number <= 2,
+          locked: !unlocked && unit.number > 2,
+        })),
+      };
+      worker.use(http.get(bookPath(ABRSM_BOOK_ID, '/contents'), () => HttpResponse.json(payload)));
+    }
+
+    it('shows the trial banner and locked units for an acquired book with locked units, and hides the unlocked badge', async () => {
+      await stubAbrsmUnlockState(false);
+
+      await renderBook(ABRSM_BOOK_ID);
+
+      expect(screen.queryByText('已永久解锁全部单元')).toBeNull();
+      const banner = screen.getByRole('region', { name: '试学与解锁说明' });
+      expect(banner.textContent).toContain('前 2 个单元免费试学');
+      expect(banner.textContent).toContain('其余 3 个单元需永久解锁');
+      expect(within(banner).getByRole('link', { name: '输入解锁码' }).getAttribute('href')).toBe(
+        '/unlock',
+      );
+      expect(unitLinks('第 1 单元 · 基础节拍')).toHaveLength(4);
+      const lockedCard = within(contentsRegion())
+        .getByRole('heading', { level: 3, name: '第 3 单元 · 数拍子和时值' })
+        .closest('li');
+      expect(lockedCard).not.toBeNull();
+      if (lockedCard) {
+        expect(within(lockedCard).getByText('需解锁')).toBeTruthy();
+        expect(within(lockedCard).queryAllByRole('link')).toEqual([]);
+      }
+      await expectPageAtEverySize('book-acquired-trial');
+    });
+
+    it('shows the unlocked badge and no banner when a book with paid units is permanently unlocked', async () => {
+      await stubAbrsmUnlockState(true);
+
+      await renderBook(ABRSM_BOOK_ID);
+
+      expect(screen.getByText('已永久解锁全部单元')).toBeTruthy();
+      expect(screen.queryByRole('region', { name: '试学与解锁说明' })).toBeNull();
+      expect(unitLinks('第 3 单元 · 数拍子和时值')).toHaveLength(4);
+      await expectPageAtEverySize('book-acquired-unlocked');
+    });
+
+    it('shows neither banner nor unlock badge for a fully-free book', async () => {
+      await renderBook(ABRSM_BOOK_ID);
+
+      expect(screen.queryByText('已永久解锁全部单元')).toBeNull();
+      expect(screen.queryByRole('region', { name: '试学与解锁说明' })).toBeNull();
+    });
+  });
 });

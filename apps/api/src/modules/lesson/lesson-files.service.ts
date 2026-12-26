@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { isFolderPath } from '@thinklet/contracts';
 import { StorageService } from '../../infrastructure/storage/storage.service.js';
 import { BookAccessService } from '../book/book-access.service.js';
-import { lessonNotFound } from './lesson-errors.js';
+import { BookUnlockAccessService } from '../unlock/book-unlock-access.service.js';
+import { lessonNotFound, lessonUnitLocked } from './lesson-errors.js';
 import type { LessonReaderActor } from './lesson-reader.guard.js';
 import { LessonRepository } from './lesson.repository.js';
 
@@ -82,18 +83,30 @@ export class LessonFilesService {
   constructor(
     private readonly repository: LessonRepository,
     private readonly bookAccess: BookAccessService,
+    private readonly unlockAccess: BookUnlockAccessService,
     private readonly storage: StorageService,
   ) {}
 
-  /** Reads an item asset file after verifying path safety, authorization, and `?v=` content hash. */
+  /**
+   * Reads an item asset file after verifying path safety, book authorization,
+   * unit unlock gating (`403 unit_locked`), and `?v=` content hash.
+   */
   async file(input: LessonFileRequest): Promise<LessonAssetFile> {
     const { actor, bookId, name, rawPath, version } = input;
     const safePath = normalizeItemFilePath(rawPath);
-    if (safePath === undefined || !(await this.isAuthorized(actor, bookId))) {
+    if (safePath === undefined) {
+      throw lessonNotFound();
+    }
+    const familyIds = await this.authorizedFamilyIds(actor, bookId);
+    if (familyIds.length === 0) {
       throw lessonNotFound();
     }
     const row = await this.repository.findItem(bookId, name);
-    if (row === undefined || version !== row.sha256) {
+    if (row === undefined) {
+      throw lessonNotFound();
+    }
+    await this.assertUnitUnlockedForAnyFamily(familyIds, bookId, row.unitFree);
+    if (version !== row.sha256) {
       throw lessonNotFound();
     }
     const object = await this.storage.getObject(`books/${bookId}/items/${name}/${safePath}`);
@@ -103,19 +116,36 @@ export class LessonFilesService {
     return { body: object.body, contentType: contentTypeForFilePath(safePath) };
   }
 
-  private async isAuthorized(actor: LessonReaderActor, bookId: string): Promise<boolean> {
-    if (
-      actor.parentId !== undefined &&
-      (await this.bookAccess.hasParentAcquiredBook(actor.parentId, bookId))
-    ) {
-      return true;
+  private async authorizedFamilyIds(actor: LessonReaderActor, bookId: string): Promise<string[]> {
+    const familyIds = new Set<string>();
+    if (actor.parentId !== undefined) {
+      for (const familyId of await this.bookAccess.parentAcquiredBookFamilyIds(
+        actor.parentId,
+        bookId,
+      )) {
+        familyIds.add(familyId);
+      }
     }
-    if (
-      actor.childId !== undefined &&
-      (await this.bookAccess.findChildAssignment(actor.childId, bookId)) !== undefined
-    ) {
-      return true;
+    if (actor.childId !== undefined) {
+      const assignment = await this.bookAccess.findChildAssignment(actor.childId, bookId);
+      if (assignment !== undefined) {
+        familyIds.add(assignment.familyId);
+      }
     }
-    return false;
+    return [...familyIds];
+  }
+
+  private async assertUnitUnlockedForAnyFamily(
+    familyIds: readonly string[],
+    bookId: string,
+    unitFree: boolean,
+  ): Promise<void> {
+    if (unitFree) {
+      return;
+    }
+    if (await this.unlockAccess.isBookUnlockedForAnyFamily(familyIds, bookId)) {
+      return;
+    }
+    throw lessonUnitLocked();
   }
 }

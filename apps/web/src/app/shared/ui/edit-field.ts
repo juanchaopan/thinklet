@@ -99,6 +99,8 @@ export class TextField {
   readonly autofocus = input(true);
   readonly large = input(false);
   readonly password = input(false);
+  /** Uses a monospace font with wider tracking, as for an unlock code. */
+  readonly mono = input(false);
   /** What the browser may fill the box with, such as `current-password`. */
   readonly autocomplete = input<string | null>(null);
 
@@ -116,14 +118,15 @@ export class TextField {
     return this.hint() ? this.hintId : null;
   });
 
-  /** The box's size, the room its eye button takes, and its border for an error or the focus. */
+  /** The box's size, typography, the room its eye button takes, and its border for an error or the focus. */
   protected readonly boxClasses = computed(() => {
     const size = this.large() ? 'min-h-14 text-lg' : 'min-h-12 text-base';
+    const font = this.mono() ? 'font-mono tracking-wider' : '';
     const room = this.password() ? 'pr-14' : '';
     const border = this.error()
       ? 'border-rose-ink ring-2 ring-rose'
       : 'border-line-strong focus:border-violet focus:ring-2 focus:ring-violet/20';
-    return `${size} ${room} ${border}`;
+    return `${size} ${font} ${room} ${border}`;
   });
 
   private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box');

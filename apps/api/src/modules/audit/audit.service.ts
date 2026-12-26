@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { PracticePartResult } from '@thinklet/contracts';
+import type { OpsNoticeTemplate, PracticePartResult, RevokeReason } from '@thinklet/contracts';
 import type { Executor } from '../../infrastructure/database/database.module.js';
 import { AuditRepository, type AuditRow } from './audit.repository.js';
 
@@ -49,9 +49,16 @@ export const AUDIT_TARGET_KINDS = {
   'book.removed': 'book',
   'book.readers_changed': 'book',
   'book.opened': 'book',
+  'book.unlocked': 'book',
+  'book.unlock_revoked': 'book',
+  'book.unlock_reissued': 'unlock_key',
   'practice.submitted': 'item',
   'lecture.finished': 'item',
   'lesson.records_deleted': 'item',
+  'inbox.message_sent': 'inbox_message',
+  'unlock_key.batch_created': 'book',
+  'unlock_key.voided': 'unlock_key',
+  'unlock_key.delivered': 'unlock_key',
 } as const;
 
 export type AuditAction = keyof typeof AUDIT_TARGET_KINDS;
@@ -81,6 +88,51 @@ export interface AuditDetails {
   'practice.submitted': { part: string; result: PracticePartResult };
   /** Affected children count, and removed part tags when only parts of a practice were deleted. */
   'lesson.records_deleted': { children: number; parts?: string[] };
+  /** The recipient parent, message kind, template used, and optional book id. */
+  'inbox.message_sent': {
+    parentId: string;
+    kind: 'notice' | 'warning';
+    template: OpsNoticeTemplate;
+    bookId: string | null;
+  };
+  /** The consumed unlock key, claim channel, and whether the book was auto-acquired. */
+  'book.unlocked': {
+    keyId: string;
+    via: 'code' | 'inbox';
+    autoAcquired: boolean;
+  };
+  /** The revocation reason, plus optional key id (when revoked by key/code) and operator note. */
+  'book.unlock_revoked': {
+    reason: RevokeReason;
+    keyId?: string;
+    note?: string;
+  };
+  /** Source family, book, newly minted key, and recipient parent for a reissued unlock. */
+  'book.unlock_reissued': {
+    oldFamilyId: string;
+    bookId: string;
+    newKeyId: string;
+    recipientParentId: string;
+  };
+  /** Batch identifier and count of minted keys for a book. */
+  'unlock_key.batch_created': {
+    batchId: string;
+    count: number;
+  };
+  /** Number of keys voided, optional batch id (when voided by batch), and optional operator reason. */
+  'unlock_key.voided': {
+    batchId?: string;
+    count: number;
+    reason?: string;
+  };
+  /** Recipient parent, target book, inbox message id, batch id, and optional reissued family id. */
+  'unlock_key.delivered': {
+    bookId: string;
+    parentId: string;
+    messageId: string;
+    batchId: string;
+    reissuedFromFamilyId?: string;
+  };
 }
 
 /**
@@ -94,6 +146,11 @@ export function changedFields<Field extends string>(
   return fields.filter((field) => changes[field] !== undefined);
 }
 
+/** Optional targetKind override for actions whose target can vary (e.g. `unlock_key.voided`). */
+type AuditTargetKindOverride<A extends AuditAction> = A extends 'unlock_key.voided'
+  ? { targetKind?: 'unlock_key' | 'book' }
+  : { targetKind?: never };
+
 /** What an action is, whom it was done to and in which family; null for an action outside any family. */
 interface AuditEventOf<A extends AuditAction> {
   actor: AuditActor;
@@ -105,6 +162,7 @@ interface AuditEventOf<A extends AuditAction> {
 /** An action to record; the actions with details name them, the others have none. */
 export type AuditEvent = {
   [A in AuditAction]: AuditEventOf<A> &
+    AuditTargetKindOverride<A> &
     (A extends keyof AuditDetails ? { details: AuditDetails[A] } : { details?: never });
 }[AuditAction];
 
@@ -115,7 +173,7 @@ export function toAuditRow(event: AuditEvent): AuditRow {
     actorKind: actor.kind,
     actorId: actor.kind === 'system' ? null : actor.id,
     action: event.action,
-    targetKind: AUDIT_TARGET_KINDS[event.action],
+    targetKind: event.targetKind ?? AUDIT_TARGET_KINDS[event.action],
     targetId: event.targetId,
     familyId: event.familyId,
     details: event.details ?? {},

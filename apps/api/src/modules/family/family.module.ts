@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../infrastructure/database/database.module.js';
 import { RateLimitModule } from '../../infrastructure/rate-limit/rate-limit.module.js';
 import { AuditModule } from '../audit/audit.module.js';
+import { InboxModule } from '../inbox/inbox.module.js';
 import { FamiliesController } from './families.controller.js';
 import { FamiliesRepository } from './families.repository.js';
 import { FamiliesService } from './families.service.js';
@@ -33,7 +34,7 @@ import { ParentDeletionService } from './parent-deletion.service.js';
  * module, which deletes the account at Authing and ends the login too.
  */
 @Module({
-  imports: [DatabaseModule, RateLimitModule, AuditModule],
+  imports: [DatabaseModule, RateLimitModule, AuditModule, InboxModule],
   controllers: [
     MeController,
     FamiliesController,

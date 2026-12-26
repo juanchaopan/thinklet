@@ -23,6 +23,12 @@ describe('VisitorHome', () => {
       '/api/auth/login',
     );
     expect(screen.getByRole('link', { name: '孩子登录' }).getAttribute('href')).toBe('/child');
+    const platforms = screen.getByRole('list', { name: '支持平台' });
+    expect(platforms.textContent).toContain('网页版');
+    expect(platforms.textContent).toContain('当前');
+    expect(platforms.textContent).toContain('iOS');
+    expect(platforms.textContent).toContain('Android');
+    expect(platforms.textContent).toContain('即将推出');
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
     await expectNoAxeViolations();

@@ -157,6 +157,21 @@ export const environmentSchema = z.object({
   AUTHING_WEBHOOK_SECRET: z
     .string()
     .min(SHARED_SECRET_MIN_LENGTH, `Must have at least ${SHARED_SECRET_MIN_LENGTH} characters`),
+  /**
+   * Optional shared secret for platform ops endpoints (`/api/ops/*`).
+   * An empty value is treated as unset so ops routes stay disabled; when
+   * set, it must be long enough that it cannot be guessed.
+   */
+  OPS_API_KEY: z
+    .string()
+    .transform((value) => (value === '' ? undefined : value))
+    .pipe(
+      z
+        .string()
+        .min(SHARED_SECRET_MIN_LENGTH, `Must have at least ${SHARED_SECRET_MIN_LENGTH} characters`)
+        .optional(),
+    )
+    .optional(),
 });
 
 export type Environment = z.infer<typeof environmentSchema>;

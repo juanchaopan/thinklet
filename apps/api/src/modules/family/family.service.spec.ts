@@ -1,5 +1,6 @@
 import { parentNameSchema, utf8Length } from '@thinklet/contracts';
 import type { AuditService } from '../audit/audit.service.js';
+import type { InboxService } from '../inbox/inbox.service.js';
 import type {
   FamilyRepository,
   MembershipRecord,
@@ -32,6 +33,7 @@ interface Stored {
   created?: boolean;
   memberships?: MembershipRecord[];
   requestResults?: number;
+  unreadMessages?: number;
 }
 
 /**
@@ -43,6 +45,7 @@ function createService({
   created = false,
   memberships = [],
   requestResults = 0,
+  unreadMessages = 0,
 }: Stored = {}) {
   const queries = {
     upsertParentLogin: vi.fn(() => Promise.resolve<RecordedLogin>({ id: 'parent-1', created })),
@@ -52,14 +55,20 @@ function createService({
     updateParentName: vi.fn(() => Promise.resolve(exists)),
   };
   const audit = { record: vi.fn(() => Promise.resolve()) };
+  const inbox = { countUnread: vi.fn(() => Promise.resolve(unreadMessages)) };
   const transaction = vi.fn(<T>(work: (scoped: typeof queries, made: unknown) => Promise<T>) =>
     work(queries, TRANSACTION),
   );
   const repository = { ...queries, transaction } as unknown as FamilyRepository;
   return {
-    service: new FamilyService(repository, audit as unknown as AuditService),
+    service: new FamilyService(
+      repository,
+      audit as unknown as AuditService,
+      inbox as unknown as InboxService,
+    ),
     repository: queries,
     audit,
+    inbox,
   };
 }
 
@@ -231,16 +240,19 @@ describe('FamilyService', () => {
         { id: 'family-2', name: '外婆家', role: 'member' },
       ],
       requestResults: 0,
+      unreadMessages: 0,
     });
   });
 
-  it("counts the parent's request results not yet seen", async () => {
-    const { service, repository } = createService({ requestResults: 3 });
+  it("counts the parent's request results and unread messages", async () => {
+    const { service, repository, inbox } = createService({ requestResults: 3, unreadMessages: 4 });
 
     const me = await service.getMe('parent-1');
 
     expect(me.requestResults).toBe(3);
+    expect(me.unreadMessages).toBe(4);
     expect(repository.countRequestResults).toHaveBeenCalledWith('parent-1');
+    expect(inbox.countUnread).toHaveBeenCalledWith('parent-1');
   });
 
   it('keeps a zero count for an admin', async () => {

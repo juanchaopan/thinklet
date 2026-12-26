@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { LessonItemResponse } from '@thinklet/contracts';
 import { redactItem } from '@thinklet/engine';
-import { BookAccessService } from '../book/book-access.service.js';
+import { LessonAccessService } from './lesson-access.service.js';
 import { LessonContentLoader } from './lesson-content-loader.js';
-import { lessonBookNotAcquired, lessonBookNotFound, lessonItemNotFound } from './lesson-errors.js';
-import { LessonRepository } from './lesson.repository.js';
+import { lessonItemNotFound } from './lesson-errors.js';
+import type { LessonItemWithUnitRecord } from './lesson.repository.js';
 
 /** URL prefix under which relative asset paths of an item are served. */
 export function itemFilesPrefix(bookId: string, name: string): string {
@@ -19,16 +19,15 @@ export function itemFilesPrefix(bookId: string, name: string): string {
 @Injectable()
 export class LessonItemsService {
   constructor(
-    private readonly repository: LessonRepository,
-    private readonly bookAccess: BookAccessService,
+    private readonly lessonAccess: LessonAccessService,
     private readonly loader: LessonContentLoader,
   ) {}
 
   /**
    * Unredacted item JSON for parent preview. Requires the family to have
    * acquired the book (409 `book_not_acquired` for an unacquired active
-   * book, 404 `book_not_found` for a missing or unacquired inactive book)
-   * and writes no study records.
+   * book, 404 `book_not_found` for a missing or unacquired inactive book),
+   * enforces unit unlock gating (403 `unit_locked`), and writes no study records.
    */
   async familyItem(
     familyId: string,
@@ -36,20 +35,15 @@ export class LessonItemsService {
     name: string,
     version: string | undefined,
   ): Promise<LessonItemResponse> {
-    const access = await this.bookAccess.findFamilyBookAccess(familyId, bookId);
-    if (access === undefined || (access.status === 'inactive' && !access.acquired)) {
-      throw lessonBookNotFound();
-    }
-    if (!access.acquired) {
-      throw lessonBookNotAcquired();
-    }
-    return this.loadVerifiedItem(bookId, name, version, false);
+    const row = await this.lessonAccess.requireFamilyItem(familyId, bookId, name);
+    return this.loadVerifiedItem(row, version, false);
   }
 
   /**
    * Item JSON for a signed-in child assigned the book. Practice items have
    * all backend-only (`answers`) parameters stripped; lecture items keep
    * their interactive answers so the lecture player can demonstrate them.
+   * Enforces unit unlock gating (403 `unit_locked`).
    */
   async childItem(
     childId: string,
@@ -57,24 +51,19 @@ export class LessonItemsService {
     name: string,
     version: string | undefined,
   ): Promise<LessonItemResponse> {
-    const assignment = await this.bookAccess.findChildAssignment(childId, bookId);
-    if (assignment === undefined) {
-      throw lessonBookNotFound();
-    }
-    return this.loadVerifiedItem(bookId, name, version, true);
+    const { item: row } = await this.lessonAccess.requireChildItem(childId, bookId, name);
+    return this.loadVerifiedItem(row, version, true);
   }
 
   private async loadVerifiedItem(
-    bookId: string,
-    name: string,
+    row: LessonItemWithUnitRecord,
     version: string | undefined,
     redactPractices: boolean,
   ): Promise<LessonItemResponse> {
-    const row = await this.repository.findItem(bookId, name);
-    if (row === undefined || version !== row.sha256) {
+    if (version !== row.sha256) {
       throw lessonItemNotFound();
     }
-    const loaded = await this.loader.load(bookId, name);
+    const loaded = await this.loader.load(row.bookId, row.name);
     if (loaded === undefined) {
       throw lessonItemNotFound();
     }
@@ -86,7 +75,7 @@ export class LessonItemsService {
       item,
       workflow: loaded.workflow,
       theme: loaded.theme,
-      files: itemFilesPrefix(bookId, name),
+      files: itemFilesPrefix(row.bookId, row.name),
     };
   }
 }

@@ -20,7 +20,7 @@ import { Session } from '../session';
 import { FamilySwitcher } from './family-switcher';
 import { PARENT_PAGES } from './parent-pages';
 import { UserMenu } from './user-menu';
-import { countText, waitingText } from './waiting-count';
+import { countText, unreadMessagesText, waitingText } from './waiting-count';
 
 /**
  * How an entry of the family's pages is current: `page` on its own page,
@@ -55,7 +55,8 @@ function currentOf(path: string, link: string, section?: string): Current {
  * The frame of the signed-in pages (look.md, 布局). The navigation has two
  * parts: the current family's pages (书库, 孩子 and 家庭管理, the same for
  * every parent of the family) under the family switcher, and the parent's
- * own pages (加入家庭, 个人设置) under the parent's avatar and name.
+ * own pages (消息, 输入解锁码, 加入家庭, 个人设置) under the parent's avatar
+ * and name.
  *
  * From 1024 px a 256 px sidebar holds the logo mark, the family switcher,
  * the family's pages and, under a line, the parent's group; there is no bar
@@ -136,6 +137,12 @@ function currentOf(path: string, link: string, section?: string): Current {
                 >
                   <img alt="" [appArt]="page.icon" class="size-8" />
                   <span class="flex-1">{{ page.label }}</span>
+                  @if (page.showsUnreadMessages && me.unreadMessages > 0) {
+                    <span appBadge aria-hidden="true" [appPopOnChange]="me.unreadMessages">{{
+                      countText(me.unreadMessages)
+                    }}</span>
+                    <span class="sr-only">{{ unreadMessagesText(me.unreadMessages) }}</span>
+                  }
                   @if (page.showsRequestResults && me.requestResults > 0) {
                     <span appDot class="mr-1.5"></span>
                     <span class="sr-only">，有新的申请结果</span>
@@ -213,10 +220,11 @@ export class AppShell {
   protected readonly parentPages = PARENT_PAGES;
   protected readonly countText = countText;
   protected readonly waitingText = waitingText;
+  protected readonly unreadMessagesText = unreadMessagesText;
 
-  /** A menu entry is current on its own page, whatever the query says. */
+  /** A parent menu entry is current on its own page and its sub-paths, whatever the query says. */
   protected readonly samePage: IsActiveMatchOptions = {
-    paths: 'exact',
+    paths: 'subset',
     queryParams: 'ignored',
     matrixParams: 'ignored',
     fragment: 'ignored',

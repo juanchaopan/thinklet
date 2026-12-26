@@ -8,6 +8,7 @@ export const STUDY_SESSION_INTERVAL_MS = 60_000;
 export interface StudySessionTimerOptions {
   readonly openSession: (bookId: string, itemName: string) => Promise<StudySessionResponse>;
   readonly updatePeriodic: (sessionId: string, seconds: number) => Promise<void>;
+  readonly onOpenError?: (error: unknown) => void;
   readonly sendKeepalive?: (sessionId: string, seconds: number) => Promise<void>;
   readonly documentTarget?: EventTarget;
   readonly windowTarget?: EventTarget;
@@ -140,8 +141,11 @@ export class StudySessionTimer {
       if (state.closed || state.pendingKeepalive) {
         this.flushKeepalive(state);
       }
-    } catch {
-      // Study-time logging failures must never interrupt the lesson player.
+    } catch (error) {
+      // Study-time logging failures must not interrupt the player unless the host handles them (e.g. unit_locked).
+      if (state === this.active && !state.closed) {
+        this.options.onOpenError?.(error);
+      }
     }
   }
 

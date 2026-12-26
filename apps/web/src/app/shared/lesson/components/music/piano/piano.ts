@@ -162,6 +162,16 @@
       };
     }
 
+    /** Aborts any in-flight sample download and drops watchers before replacement. */
+    dispose(): void {
+      const active = this.attempt;
+      if (active !== null) {
+        this.attempt = null;
+        active.controller.abort(new DOMException('Reset', 'AbortError'));
+      }
+      this.watchers.length = 0;
+    }
+
     /** Shares one in-flight sample download across callers; aborts only when all callers abort. */
     private ensureLoaded(
       progress: LessonProgress = () => undefined,
@@ -355,23 +365,35 @@
   }
 
   const PIANO_INTERNAL = Symbol.for('thinklet.piano.internal');
-  const pianoGlobals = globalThis as Record<symbol, SampledPiano | undefined>;
+  const PIANO_RESET = Symbol.for('thinklet.piano.reset');
+  const pianoInstances = globalThis as Record<symbol, SampledPiano | undefined>;
+  const pianoResets = globalThis as Record<symbol, (() => void) | undefined>;
 
-  let piano = pianoGlobals[PIANO_INTERNAL];
-  if (piano === undefined) {
-    piano = new SampledPiano();
-    pianoGlobals[PIANO_INTERNAL] = piano;
-    globalThis.Piano = piano;
-  }
+  const installPiano = (): SampledPiano => {
+    const instance = new SampledPiano();
+    pianoInstances[PIANO_INTERNAL] = instance;
+    globalThis.Piano = instance;
+    return instance;
+  };
+
+  const currentPiano = (): SampledPiano => pianoInstances[PIANO_INTERNAL] ?? installPiano();
+
+  // Internal test hook: replaces the page's SampledPiano with a fresh idle instance.
+  pianoResets[PIANO_RESET] = () => {
+    pianoInstances[PIANO_INTERNAL]?.dispose();
+    installPiano();
+  };
+
+  currentPiano();
+
   if (LessonComponents.get('piano') === null) {
-    const instance = piano;
     LessonComponents.register('piano', {
-      preload: (progress) => instance.preload(progress),
+      preload: (progress) => currentPiano().preload(progress),
       prepareInitial: () => Promise.resolve(),
       prepareBackground: (_input, progress, context) =>
-        instance.prepareBackground(progress, context.signal),
+        currentPiano().prepareBackground(progress, context.signal),
       prepareScene: (_input, scene, progress, context) =>
-        instance.prepareScene(scene, progress, context),
+        currentPiano().prepareScene(scene, progress, context),
     });
   }
 }

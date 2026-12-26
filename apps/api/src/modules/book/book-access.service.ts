@@ -25,8 +25,8 @@ export class BookAccessService {
     return this.repository.findChildAssignment(childId, bookId);
   }
 
-  /** Whether the parent belongs to any family that has acquired the book. */
-  hasParentAcquiredBook(parentId: string, bookId: string): Promise<boolean> {
-    return this.repository.hasParentAcquiredBook(parentId, bookId);
+  /** Family ids the parent belongs to that have acquired the book. */
+  parentAcquiredBookFamilyIds(parentId: string, bookId: string): Promise<string[]> {
+    return this.repository.parentAcquiredBookFamilyIds(parentId, bookId);
   }
 }

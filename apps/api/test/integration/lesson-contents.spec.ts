@@ -86,7 +86,11 @@ describe('lesson contents', () => {
       familyContentsPath(family.id, ACTIVE_BOOK),
     );
     expect(response.status).toBe(200);
-    expect(bookContentsResponseSchema.parse(response.body)).toEqual({ units: [], components: [] });
+    expect(bookContentsResponseSchema.parse(response.body)).toEqual({
+      unlocked: false,
+      units: [],
+      components: [],
+    });
   });
 
   it('matches child contents identically under parent ?child=, tracking watched, part results and blank submitted', async () => {

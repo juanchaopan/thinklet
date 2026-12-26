@@ -17,6 +17,7 @@ const sampleBook: CheckedBook = {
     {
       no: '1',
       title: '基础节拍',
+      free: true,
       lecture: {
         name: 'rhythm-intro',
         kind: 'lecture',
@@ -42,6 +43,23 @@ const sampleBook: CheckedBook = {
         },
       ],
     },
+    {
+      no: '2',
+      title: '进阶音高',
+      free: false,
+      lecture: {
+        name: 'pitch-intro',
+        kind: 'lecture',
+        no: '2',
+        title: '进阶音高',
+        workflow: 'sample-lecture',
+        theme: 'warm-paper',
+        grades: { from: 'grade-4', to: 'grade-8' },
+        components: ['sound', 'stage-glass', 'narration', 'score'],
+        parts: [],
+      },
+      practices: [],
+    },
   ],
 };
 
@@ -66,17 +84,22 @@ function createRepository(bookId: string) {
 }
 
 describe('content-import rules', () => {
-  it('builds unit titles from lecture titles, positions from 0, parts and component closure', () => {
+  it('builds unit titles, free flags, positions from 0, parts and component closure', () => {
     const hashA = 'a'.repeat(64);
     const hashB = 'b'.repeat(64);
+    const hashC = 'c'.repeat(64);
     const hashes = new Map([
       [itemHashKey('abrsm-theory-grade-5', 'rhythm-intro'), hashA],
       [itemHashKey('abrsm-theory-grade-5', 'rhythm-practice-1'), hashB],
+      [itemHashKey('abrsm-theory-grade-5', 'pitch-intro'), hashC],
     ]);
 
     const { units, items } = buildLessonRows([sampleBook], hashes);
 
-    expect(units).toEqual([{ bookId: 'abrsm-theory-grade-5', number: 1, title: '基础节拍' }]);
+    expect(units).toEqual([
+      { bookId: 'abrsm-theory-grade-5', number: 1, title: '基础节拍', free: true },
+      { bookId: 'abrsm-theory-grade-5', number: 2, title: '进阶音高', free: false },
+    ]);
     expect(items).toEqual([
       {
         bookId: 'abrsm-theory-grade-5',
@@ -97,6 +120,16 @@ describe('content-import rules', () => {
         parts: ['(a)', '(b)'],
         components: ['sound', 'stage-glass', 'submit-button', 'part-card', 'choice'],
         sha256: hashB,
+      },
+      {
+        bookId: 'abrsm-theory-grade-5',
+        name: 'pitch-intro',
+        unit: 2,
+        position: 0,
+        kind: 'lecture',
+        parts: [],
+        components: ['sound', 'stage-glass', 'narration', 'score'],
+        sha256: hashC,
       },
     ]);
   });

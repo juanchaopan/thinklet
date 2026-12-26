@@ -53,8 +53,8 @@
 
 ## 通用约定
 
-- **登录状态**：`/api/health`、`/api/auth/*`、`/api/child-auth/*`、`/api/child-login-links/{token}` 和 `/api/webhooks/authing` 下的接口不用登录。孩子的接口（`/api/child/*`）只认孩子 cookie 里身份种类是 `child` 的 JWT；取封面图（`/api/books/{bookId}/cover`）和题目的文件（`/api/books/{bookId}/items/{name}/files/{path}`）家长或孩子登录都行；其余接口只认家长 cookie 里身份种类是 `parent` 的 JWT。没登录、JWT 过期、签名不对或身份种类不对时返回 `401`，错误码 `unauthenticated`。家长的 JWT 对应的家长已经删除（在别的浏览器删了账号，或者在 Authing 控制台被删）时，也返回 `401 unauthenticated`，并清掉家长的 cookie。
-- **防跨站请求伪造**：非 GET、HEAD、OPTIONS 的请求，`Origin` 头不是本站地址或者没有时返回 `403`，错误码 `bad_origin`。不用登录的接口也一样，只有 Authing 的 webhook `POST /api/webhooks/authing` 不查 `Origin`，它由 webhook 密钥证明来源。
+- **登录状态**：`/api/health`、`/api/auth/*`、`/api/child-auth/*`、`/api/child-login-links/{token}`、`/api/unlock-keys/lookup`、`/api/webhooks/authing` 和 `/api/ops/*` 下的接口不用家长 cookie 登录。孩子的接口（`/api/child/*`）只认孩子 cookie 里身份种类是 `child` 的 JWT；取封面图（`/api/books/{bookId}/cover`）和题目的文件（`/api/books/{bookId}/items/{name}/files/{path}`）家长或孩子登录都行；`/api/ops/*` 只认 `Authorization: Bearer <OPS_API_KEY>`；其余接口只认家长 cookie 里身份种类是 `parent` 的 JWT。没登录、JWT 过期、签名不对或身份种类不对时返回 `401`，错误码 `unauthenticated`。家长的 JWT 对应的家长已经删除（在别的浏览器删了账号，或者在 Authing 控制台被删）时，也返回 `401 unauthenticated`，并清掉家长的 cookie。
+- **防跨站请求伪造**：非 GET、HEAD、OPTIONS 的请求，`Origin` 头不是本站地址或者没有时返回 `403`，错误码 `bad_origin`。不用登录的接口也一样，只有 Authing 的 webhook `POST /api/webhooks/authing` 和平台运维接口 `/api/ops/*` 不查 `Origin`，它们分别由 webhook 密钥和 `OPS_API_KEY` 证明来源。
 - **家庭内的接口**在 `/api/families/{familyId}/...` 下，先查当前家长是不是这个家庭的成员：不是成员或家庭不存在都返回 `404`，错误码 `family_not_found`。要管理员的接口，不是管理员时返回 `403`，错误码 `not_admin`。
 - **找不到**：接口地址不存在，或者加入申请不存在（包括不是自己的申请），或者家长查的登录链接不存在（包括不是这个孩子的链接），或者封面不存在时返回 `404`，错误码 `not_found`。
 - **出错的响应**：`{ "error": { "code": "<错误码>", "requestId": "<请求编号>" } }`。界面上的提示由前端按错误码显示；界面上的错误编号是 `requestId` 的前 8 位，写成“a1f3-92c0”的样子。
@@ -142,13 +142,15 @@
     },
     { "id": "8a40…", "name": "外婆家", "role": "member" }
   ],
-  "requestResults": 1
+  "requestResults": 1,
+  "unreadMessages": 2
 }
 ```
 
 - `email` 没有时是 `null`。
 - `families` 按加入时间排列；`pendingRequests` 只在当前家长是这个家庭的管理员时带，是等待中的申请数。家庭切换按钮上的数是这些数的和，「家庭管理」上的数是当前家庭的。
 - `requestResults` 是自己发出的申请里已同意、被拒绝、已失效且还没点「知道了」的条数，用来显示「加入家庭」和头像上的红点。
+- `unreadMessages` 是这位家长「消息」里未读的条数，用来显示「消息」上的红底数字及手机/平板顶栏头像红点。
 
 ### PATCH /api/me
 
@@ -318,16 +320,16 @@
 
 家庭的成员都能用，管理员和普通家长一样。
 
-| 接口                                                         | 请求                               | 成功                            | 出错                                                                                             |
-| ------------------------------------------------------------ | ---------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `GET /api/families/{familyId}/books`                         | 查询参数见下                       | `200 { "books", "nextCursor" }` | `400`、`404 child_not_found`                                                                     |
-| `GET /api/families/{familyId}/book-filters`                  | 查询参数 `grade`、`scope`、`child` | `200 { "grades", "subjects" }`  | `400`、`404 child_not_found`                                                                     |
-| `GET /api/families/{familyId}/books/{bookId}`                | —                                  | `200` 书本详情                  | `404 book_not_found`                                                                             |
-| `PUT /api/families/{familyId}/books/{bookId}/acquisition`    | —                                  | `200` 书本详情（获取）          | `404 book_not_found`、`409 book_inactive`                                                        |
-| `DELETE /api/families/{familyId}/books/{bookId}/acquisition` | —                                  | `204`（移除）                   | `404 book_not_found`、`409 book_in_use`                                                          |
-| `PUT /api/families/{familyId}/books/{bookId}/readers`        | `{ "childIds": ["3f9b…"] }`        | `200` 书本详情                  | `400`、`404 book_not_found`、`404 child_not_found`、`409 book_not_acquired`、`409 book_inactive` |
-| `GET /api/families/{familyId}/books/{bookId}/contents`       | 查询参数 `child`                   | `200 { "units", "components" }` | `404 book_not_found`、`404 child_not_found`                                                      |
-| `GET /api/families/{familyId}/books/{bookId}/items/{name}`   | 查询参数 `v`                       | `200` 题目的内容（带答案）      | `404 book_not_found`、`404 item_not_found`、`409 book_not_acquired`                              |
+| 接口                                                         | 请求                               | 成功                                        | 出错                                                                                             |
+| ------------------------------------------------------------ | ---------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GET /api/families/{familyId}/books`                         | 查询参数见下                       | `200 { "books", "nextCursor" }`             | `400`、`404 child_not_found`                                                                     |
+| `GET /api/families/{familyId}/book-filters`                  | 查询参数 `grade`、`scope`、`child` | `200 { "grades", "subjects" }`              | `400`、`404 child_not_found`                                                                     |
+| `GET /api/families/{familyId}/books/{bookId}`                | —                                  | `200` 书本详情                              | `404 book_not_found`                                                                             |
+| `PUT /api/families/{familyId}/books/{bookId}/acquisition`    | —                                  | `200` 书本详情（获取）                      | `404 book_not_found`、`409 book_inactive`                                                        |
+| `DELETE /api/families/{familyId}/books/{bookId}/acquisition` | —                                  | `204`（移除）                               | `404 book_not_found`、`409 book_in_use`                                                          |
+| `PUT /api/families/{familyId}/books/{bookId}/readers`        | `{ "childIds": ["3f9b…"] }`        | `200` 书本详情                              | `400`、`404 book_not_found`、`404 child_not_found`、`409 book_not_acquired`、`409 book_inactive` |
+| `GET /api/families/{familyId}/books/{bookId}/contents`       | 查询参数 `child`                   | `200 { "unlocked", "units", "components" }` | `404 book_not_found`、`404 child_not_found`                                                      |
+| `GET /api/families/{familyId}/books/{bookId}/items/{name}`   | 查询参数 `v`                       | `200` 题目的内容（带答案）                  | `403 unit_locked`、`404 book_not_found`、`404 item_not_found`、`409 book_not_acquired`           |
 
 `GET /api/families/{familyId}/books` 的查询参数：
 
@@ -385,14 +387,17 @@
 
 ### 书的目录
 
-`contents` 返回这本书的单元，`child` 给出时带上这个孩子的进度：
+`contents` 返回这本书的单元与解锁状态，`child` 给出时带上这个孩子的进度：
 
 ```json
 {
+  "unlocked": false,
   "units": [
     {
       "number": 1,
       "title": "判断拍号",
+      "free": true,
+      "locked": false,
       "items": [
         {
           "name": "time-signatures",
@@ -418,7 +423,8 @@
 }
 ```
 
-- 单元按单元号排，题目按单元里的顺序。`v` 是这道题的内容散列，取内容时带上。
+- 单元按单元号排，题目按单元里的顺序。`v` 是这道题的内容散列，取内容时带上。`unlocked` 表示当前家庭是否已永久解锁本书；`free` 来自 `lesson_units.free`；`locked` 为 `!unlocked && !free`。
+- 家长预览未解锁书本的锁定单元时，`GET /api/families/{familyId}/books/{bookId}/items/{name}` 返回 `403 unit_locked`。
 - 练习的 `submitted` 是这个孩子提交过这道练习的至少一个小题，空着交的也算；小题的 `result` 分不出从没提交和空着交（都是 `none`），前端按 `submitted` 决定点开时先不先弹出小题卡片。
 - 没有 `child` 时 `watched` 和 `submitted` 是 `false`、每个小题的 `result` 是 `none`。`child` 不是在读这本书的孩子时返回 `404 child_not_found`。
 - `components` 是这本书全部题目用到的组件名，不重复；前端读这些组件的清单，列出署名。
@@ -452,7 +458,7 @@
 
 ### GET /api/books/{bookId}/items/{name}/files/{path}
 
-- 家长或孩子登录后才能取。参数 `v` 是这道题的内容散列，和题目表里的不一样时返回 `404 not_found`；`path` 不在这道题的文件夹里（带 `..`、从根开始）时也返回 `404 not_found`。
+- 家长或孩子登录后才能取。参数 `v` 是这道题的内容散列，和题目表里的不一样时返回 `404 not_found`；`path` 不在这道题的文件夹里（带 `..`、从根开始）时也返回 `404 not_found`。若该题属于非免费单元（`free = false`），孩子所在家庭必须已解锁本书、家长必须至少有一个已获取且已解锁本书的家庭，否则返回 `403 unit_locked`。
 - 成功返回 `200` 和文件本身，`Content-Type` 按扩展名，`Cache-Control: private, max-age=31536000, immutable`。
 - 后端从对象存储的 `books/<书本编号>/items/<题目名>/<path>` 读出原样返回。`item.yaml` 不从这里取。
 
@@ -533,16 +539,16 @@
 
 ### 书的目录和学习
 
-| 接口                                                                 | 请求                   | 成功                                         | 出错                                              |
-| -------------------------------------------------------------------- | ---------------------- | -------------------------------------------- | ------------------------------------------------- |
-| `GET /api/child/books/{bookId}`                                      | —                      | `200` 书（同 `GET /api/child/books` 的一本） | `404 book_not_found`                              |
-| `PUT /api/child/books/{bookId}/opened`                               | —                      | `204`                                        | `404 book_not_found`                              |
-| `GET /api/child/books/{bookId}/contents`                             | —                      | `200 { "units", "components" }`              | `404 book_not_found`                              |
-| `GET /api/child/books/{bookId}/items/{name}`                         | 查询参数 `v`           | `200` 题目的内容（练习不带答案）             | `404 book_not_found`、`404 item_not_found`        |
-| `POST /api/child/books/{bookId}/items/{name}/parts/{tag}/submission` | `{ "answers": { … } }` | `200 { "result", "points" }`                 | `400`、`404 book_not_found`、`404 item_not_found` |
-| `PUT /api/child/books/{bookId}/items/{name}/watched`                 | —                      | `204`                                        | `404 book_not_found`、`404 item_not_found`        |
-| `POST /api/child/books/{bookId}/items/{name}/sessions`               | —                      | `201 { "id" }`                               | `404 book_not_found`、`404 item_not_found`        |
-| `PATCH /api/child/study-sessions/{id}`                               | `{ "seconds": 125 }`   | `204`                                        | `400`、`404 not_found`                            |
+| 接口                                                                 | 请求                   | 成功                                         | 出错                                                                 |
+| -------------------------------------------------------------------- | ---------------------- | -------------------------------------------- | -------------------------------------------------------------------- |
+| `GET /api/child/books/{bookId}`                                      | —                      | `200` 书（同 `GET /api/child/books` 的一本） | `404 book_not_found`                                                 |
+| `PUT /api/child/books/{bookId}/opened`                               | —                      | `204`                                        | `404 book_not_found`                                                 |
+| `GET /api/child/books/{bookId}/contents`                             | —                      | `200 { "unlocked", "units", "components" }`  | `404 book_not_found`                                                 |
+| `GET /api/child/books/{bookId}/items/{name}`                         | 查询参数 `v`           | `200` 题目的内容（练习不带答案）             | `403 unit_locked`、`404 book_not_found`、`404 item_not_found`        |
+| `POST /api/child/books/{bookId}/items/{name}/parts/{tag}/submission` | `{ "answers": { … } }` | `200 { "result", "points" }`                 | `400`、`403 unit_locked`、`404 book_not_found`、`404 item_not_found` |
+| `PUT /api/child/books/{bookId}/items/{name}/watched`                 | —                      | `204`                                        | `403 unit_locked`、`404 book_not_found`、`404 item_not_found`        |
+| `POST /api/child/books/{bookId}/items/{name}/sessions`               | —                      | `201 { "id" }`                               | `403 unit_locked`、`404 book_not_found`、`404 item_not_found`        |
+| `PATCH /api/child/study-sessions/{id}`                               | `{ "seconds": 125 }`   | `204`                                        | `400`、`404 not_found`                                               |
 
 - 不是分派给这个孩子的书都返回 `404 book_not_found`，包括刚被撤回的。
 - `opened`：`opened_at` 为空时写入，并写审计 `book.opened`；已经打开过的不改，照样返回 `204`。
@@ -563,6 +569,47 @@
 
 - `watched`：只对讲题；第一次时写入并写审计 `lecture.finished`，以后照样返回 `204`。练习返回 `404 item_not_found`。
 - 学习时间：打开一道题时 `POST sessions` 开一行；页面在前台时每分钟 `PATCH` 一次累计的秒数，切到后台和关掉时用 `keepalive` 的请求再发一次。`seconds` 是不小于 0 的整数，比存着的小时不改，超过经过的时间时按经过的时间存。`id` 不是这个孩子的返回 `404 not_found`。不写审计。
+
+## 一次性解锁钥匙与家长消息
+
+### 解锁钥匙
+
+| 接口                                       | 谁能用           | 请求                                        | 成功                                                                                          | 出错                                                                                                                                          |
+| ------------------------------------------ | ---------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/unlock-keys/lookup`             | 公开（含未登录） | `{ "code" }`                                | `200` 钥匙预览（`status`、书本信息、单元总数与免费数；已登录时另带 `coverUrl` 与 `families`） | `400`、`404 key_not_found`、`429 rate_limited`                                                                                                |
+| `POST /api/unlock-keys/redeem`             | 登录的家长       | `{ "code", "familyId", "confirmed": true }` | `200 { "bookId", "bookTitle", "familyId", "familyName", "autoAcquired" }`                     | `400`、`404 key_not_found`、`404 family_not_found`、`409 key_already_used`、`409 key_voided`、`409 book_already_unlocked`、`429 rate_limited` |
+| `GET /api/inbox/messages/{id}/key-preview` | 登录的家长       | —                                           | `200` 钥匙预览（同上，仅限投递给当前家长的消息）                                              | `404 not_found`                                                                                                                               |
+| `POST /api/inbox/messages/{id}/claim`      | 登录的家长       | `{ "familyId", "confirmed": true }`         | `200 { "bookId", "bookTitle", "familyId", "familyName", "autoAcquired" }`                     | `400`、`404 not_found`、`404 family_not_found`、`409 key_already_used`、`409 key_voided`、`409 book_already_unlocked`                         |
+
+- 所有解锁接口均带 `Cache-Control: no-store`。`code` 经去横杠/空格并转大写归一化后算 SHA-256 查询，日志中完全遮挡 `code`。
+- 已登录时，`lookup` 和 `key-preview` 返回的 `families` 列出该家长所属全部家庭（每项含 `id`、`name`、`adminName`、`children: string[]`、`alreadyUnlocked: boolean`），供领取页展示家庭成员与核对目标家庭。
+- `redeem` / `claim` 在单个事务内条件更新 `unlock_keys`（仅 `status = 'available'` 时改为 `'claimed'`），写入或重新激活 `family_book_unlocks`，若该家庭未获取该书则写入 `family_books`（`autoAcquired: true`），发送解锁成功回执到家长「消息」，并写审计记录 `book.unlocked`。若目标家庭已处于 `active` 解锁状态，直接返回 `409 book_already_unlocked`，不消费原钥匙。
+
+### 家长消息
+
+| 接口                                 | 谁能用     | 请求              | 成功                                                               | 出错            |
+| ------------------------------------ | ---------- | ----------------- | ------------------------------------------------------------------ | --------------- |
+| `GET /api/inbox/messages`            | 登录的家长 | 查询参数 `cursor` | `200 { "messages": [...], "unreadCount": 2, "nextCursor": "..." }` | `400`           |
+| `POST /api/inbox/messages/{id}/read` | 登录的家长 | —                 | `204`（已读时也返回 `204`）                                        | `404 not_found` |
+| `POST /api/inbox/messages/read-all`  | 登录的家长 | —                 | `204`                                                              | —               |
+
+- 每批 20 条，按 `(created_at DESC, id)` 游标分批；每条消息含 `id`、`kind`（`notice` / `warning` / `unlock_key`）、`title`、`body`、`bookId`、`bookTitle`、`keyStatus`（仅 `unlock_key` 带：`available` / `claimed` / `voided`）、`claimedFamilyName`、`readAt`、`createdAt`。
+- 家长只能查看和标记自己的消息，访问他人的消息返回 `404 not_found`。
+
+## 平台团队运维接口（`/api/ops/*`）与 `task ops`
+
+仅当后端配置了 `OPS_API_KEY` 时启用；未配置时全部返回 `404 not_found`。全部跳过 cookie 登录与 `Origin` 校验，采用 `Authorization: Bearer <OPS_API_KEY>` 定长比对鉴权（认证失败返回 `401 unauthenticated` 并按来源 IP 每 15 分钟限流 10 次），响应一律带 `Cache-Control: no-store`，所有写操作在事务内写 `audit_events`（`actor_kind: 'system'`）。
+
+| 接口                                | 对应 `task ops -- <环境>` 子命令 | 做什么                                                                                                                                     |
+| ----------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/ops/unlock-keys/batch`   | `generate-keys`                  | 按 `bookId`、`count`（1–500）、`batchId`、`note?` 批量生成一次性解锁钥匙，数据库只存 SHA-256，响应一次性返回明文码与直达链接，CLI 落盘 CSV |
+| `POST /api/ops/unlock-keys/void`    | `void-keys`                      | 按 `keyId`、`code` 或 `batchId` 作废所有 `available` 钥匙，返回作废条数                                                                    |
+| `POST /api/ops/unlock-keys/inspect` | `inspect-key`                    | 按 `keyId` 或 `code` 查钥匙归属家庭、家长及该家庭是否实际碰过付费单元（核对当前学习记录 + 永不删除的 `audit_events` 历史记录）             |
+| `POST /api/ops/unlocks/revoke`      | `revoke-unlock`                  | 按 `(familyId, bookId)` 或 `keyId`/`code` 撤销家庭书本解锁授权（带 `reason`），自动向该家庭管理员发送对应模板的 `warning` 消息             |
+| `POST /api/ops/unlocks/reissue`     | `reissue-key`                    | 校验错绑家庭从未碰过付费单元（可用 `force: true` 跳过），单事务撤销旧家庭授权、发消息通知原家庭管理员，并向指定家长投递一把新钥匙          |
+| `POST /api/ops/audit-report`        | `audit-report`                   | 按窗口天数与三档阈值扫描已解锁家庭，返回含绿/黄/红分级、命中违规类型与完整轮换/设备指标的报表，CLI 落盘 CSV 与 JSON 到 `ops-output/`       |
+| `POST /api/ops/inbox/notice`        | `send-notice`                    | 按 `parentId` 或 `email` 向指定家长发送 `notice` 或 `warning` 消息（支持预设警告模板或自定义标题正文）                                     |
+| `POST /api/ops/inbox/deliver-key`   | `deliver-key`                    | 按 `parentId` 或 `email` 生成一把绑定到该家长与消息的新钥匙，直接投递「待领取解锁钥匙」卡片到其「消息」                                    |
 
 ## Authing 的通知
 
@@ -615,6 +662,10 @@ Authing 在用户被删除后发来的 webhook。不用登录，不查 `Origin`�
 | `book_in_use`                              | 还有孩子在读这本书                                                                                                                         |
 | `book_not_acquired`                        | 书本页和书库：这本书已经不在我家的书里了；家长预览的播放器里：小弹框“这本书已经从你家移除了”，「知道了」回到书库                           |
 | `book_inactive`                            | 这本书已下架                                                                                                                               |
+| `unit_locked`                              | 书本页和孩子目录页：刷新目录；播放器直接访问或中途被撤销：小弹框“这部分还没解锁”或“这本书的解锁授权已失效”，「知道了」回到目录页/书本页    |
+| `key_not_found`、`key_voided`              | 这个解锁码不存在或已失效                                                                                                                   |
+| `key_already_used`                         | 这个解锁码已被使用                                                                                                                         |
+| `book_already_unlocked`                    | 「<家庭名>」已经解锁《<书名>》了，这把钥匙未被使用                                                                                         |
 | `login_failed`                             | 家庭码、账号或密码不对                                                                                                                     |
 | `remember_invalid`                         | 这台设备需要重新输入密码，打开填好家庭码和账号的表单                                                                                       |
 | `link_invalid`                             | 这个二维码已经失效了（整页）                                                                                                               |
@@ -626,4 +677,4 @@ Authing 在用户被删除后发来的 webhook。不用登录，不查 `Origin`�
 
 - `book_in_use`、`book_not_acquired`、`book_inactive` 都显示在顶部提示条里，然后刷新这本书。
 
-Last changed: #25 (2026-12-22)
+Last changed: #31 (2026-12-25)

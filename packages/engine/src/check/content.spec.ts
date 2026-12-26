@@ -30,6 +30,7 @@ describe('checkContent', () => {
           {
             no: '1',
             title: '数一数',
+            free: true,
             lecture: {
               name: 'count-1',
               kind: 'lecture',
@@ -164,6 +165,40 @@ describe('checkContent', () => {
     expect(problemsOf(sampleFiles(), parsers)).toEqual([
       `${practiceFile}：参数 parts.0.sheet 读不出来：第 1 小节多了一拍`,
     ]);
+  });
+
+  it('preserves explicit unit free flags and defaults omitted free to true', () => {
+    const files = sampleFiles();
+    const book = files['books/sample-book/book.yaml'] as {
+      units: Array<{ lecture: string; practices: string[]; free?: boolean }>;
+      shared?: Record<string, string>;
+    };
+    const [baseUnit] = book.units;
+    if (!baseUnit) throw new Error('Expected sample book to have a unit');
+
+    files['books/sample-book/book.yaml'] = {
+      ...book,
+      units: [{ ...baseUnit, free: false }],
+    };
+    const locked = checkContent({ content: contentOf(files), components: testComponents });
+    expect(locked.problems).toEqual([]);
+    expect(locked.books[0]?.units[0]?.free).toBe(false);
+
+    files['books/sample-book/book.yaml'] = {
+      ...book,
+      units: [{ ...baseUnit, free: true }],
+    };
+    const explicitFree = checkContent({ content: contentOf(files), components: testComponents });
+    expect(explicitFree.problems).toEqual([]);
+    expect(explicitFree.books[0]?.units[0]?.free).toBe(true);
+
+    files['books/sample-book/book.yaml'] = {
+      ...book,
+      units: [{ lecture: baseUnit.lecture, practices: baseUnit.practices }],
+    };
+    const omittedFree = checkContent({ content: contentOf(files), components: testComponents });
+    expect(omittedFree.problems).toEqual([]);
+    expect(omittedFree.books[0]?.units[0]?.free).toBe(true);
   });
 
   it('checks the files an item names and its narration', () => {

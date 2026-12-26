@@ -58,6 +58,25 @@ function optionRadio(label: string): HTMLElement {
   return screen.getByRole('radio', { name: label });
 }
 
+/** Submits part (a) of practice 1 while the submission endpoint rejects with the given error. */
+async function submitPracticeWithError(
+  status: number,
+  code: Parameters<typeof errorBody>[0],
+  dialogTitle: string,
+  actionLabel: string,
+): Promise<void> {
+  const { router } = await openChildPlayer(PRACTICE_ITEM_1);
+  await screen.findByRole('button', { name: '提交' }, LOAD_TIMEOUT);
+  worker.use(
+    http.post(`/api/child/books/${BOOK_ID}/items/${PRACTICE_ITEM_1}/parts/:tag/submission`, () =>
+      HttpResponse.json(errorBody(code), { status }),
+    ),
+  );
+  await userEvent.click(optionRadio('6/8'));
+  await userEvent.click(screen.getByRole('button', { name: '提交' }));
+  await confirmDialogAndExpectUrl(dialogTitle, actionLabel, router, `/child/books/${BOOK_ID}`);
+}
+
 describe('ChildPlayer', () => {
   let backend: FakeLessonBackend;
   let requestFullscreenSpy: MockInstance<() => Promise<void>>;
@@ -349,25 +368,7 @@ describe('ChildPlayer', () => {
     });
 
     it('shows the missing-item dialog instead of deadlocking when submission returns item_not_found', async () => {
-      const { router } = await openChildPlayer(PRACTICE_ITEM_1);
-      await screen.findByRole('button', { name: '提交' }, LOAD_TIMEOUT);
-
-      worker.use(
-        http.post(
-          `/api/child/books/${BOOK_ID}/items/${PRACTICE_ITEM_1}/parts/:tag/submission`,
-          () => HttpResponse.json(errorBody('item_not_found'), { status: 404 }),
-        ),
-      );
-
-      await userEvent.click(optionRadio('6/8'));
-      await userEvent.click(screen.getByRole('button', { name: '提交' }));
-
-      await confirmDialogAndExpectUrl(
-        '找不到这道题',
-        '返回目录',
-        router,
-        `/child/books/${BOOK_ID}`,
-      );
+      await submitPracticeWithError(404, 'item_not_found', '找不到这道题', '返回目录');
     });
   });
 
@@ -386,6 +387,23 @@ describe('ChildPlayer', () => {
         router,
         `/child/books/${BOOK_ID}`,
       );
+    });
+
+    it('shows 这部分还没解锁 when directly loading a locked unit item and clears it on same-book navigation to a free item', async () => {
+      stubError(`get /api/child/books/${BOOK_ID}/items/${PRACTICE_ITEM_1}`, 403, 'unit_locked');
+      const { router } = await openChildPlayer(PRACTICE_ITEM_1);
+      expect(await screen.findByRole('heading', { name: '这部分还没解锁' })).toBeTruthy();
+
+      await router.navigate(['/child/books', BOOK_ID, 'items', LECTURE_ITEM]);
+
+      expect(await screen.findByRole('button', { name: '下一幕' }, LOAD_TIMEOUT)).toBeTruthy();
+      await vi.waitFor(() => {
+        expect(screen.queryByRole('heading', { name: '这部分还没解锁' })).toBeNull();
+      });
+    });
+
+    it('shows 这本书的解锁授权已失效 when a practice submission returns 403 unit_locked mid-session', async () => {
+      await submitPracticeWithError(403, 'unit_locked', '这本书的解锁授权已失效', '知道了');
     });
 
     it('redirects an unauthenticated child to child login', async () => {

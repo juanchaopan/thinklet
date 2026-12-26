@@ -5,6 +5,7 @@ import {
   matchChildOnly,
   matchFamily,
   matchVisitor,
+  redirectChildOnlyToHome,
   requireChild,
   requireFamily,
   requireNoFamily,
@@ -88,6 +89,14 @@ export const routes: Routes = [
       import('./features/book/parent-preview').then((module) => module.ParentPreview),
   },
   {
+    path: 'unlock/:code',
+    title: '解锁书本',
+    canMatch: [matchVisitor],
+    canActivate: [redirectChildOnlyToHome],
+    loadComponent: () =>
+      import('./features/unlock/unlock-redeem-page').then((module) => module.UnlockRedeemPage),
+  },
+  {
     path: '',
     pathMatch: 'full',
     canMatch: [matchChildOnly],
@@ -155,6 +164,30 @@ export const routes: Routes = [
           import('./features/children/children-page').then((module) => module.ChildrenPage),
       },
       { path: 'families/:familyId/new-members', redirectTo: '/families/:familyId' },
+      {
+        path: 'unlock',
+        title: '解锁书本',
+        loadComponent: () =>
+          import('./features/unlock/unlock-enter-page').then((module) => module.UnlockEnterPage),
+      },
+      {
+        path: 'unlock/message/:messageId',
+        title: '解锁书本',
+        loadComponent: () =>
+          import('./features/unlock/unlock-redeem-page').then((module) => module.UnlockRedeemPage),
+      },
+      {
+        path: 'unlock/:code',
+        title: '解锁书本',
+        loadComponent: () =>
+          import('./features/unlock/unlock-redeem-page').then((module) => module.UnlockRedeemPage),
+      },
+      {
+        path: 'messages',
+        title: '消息',
+        loadComponent: () =>
+          import('./features/messages/messages-page').then((module) => module.MessagesPage),
+      },
       {
         path: 'profile',
         title: '个人设置',

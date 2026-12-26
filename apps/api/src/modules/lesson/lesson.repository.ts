@@ -29,6 +29,11 @@ const lessonItemColumns = {
   sha256: lessonItems.sha256,
 };
 
+const unitOfItem = and(
+  eq(lessonUnits.bookId, lessonItems.bookId),
+  eq(lessonUnits.number, lessonItems.unit),
+);
+
 /** The child's book assignment was revoked concurrently before the study record could be written. */
 export class AssignmentGoneError extends Error {
   constructor(options?: ErrorOptions) {
@@ -41,6 +46,7 @@ export class AssignmentGoneError extends Error {
 export interface LessonUnitRecord {
   readonly number: number;
   readonly title: string;
+  readonly free: boolean;
 }
 
 /** One item row from `lesson_items`. */
@@ -53,6 +59,11 @@ export interface LessonItemRecord {
   readonly parts: readonly string[];
   readonly components: readonly string[];
   readonly sha256: string;
+}
+
+/** One item row joined with its parent unit's `free` flag for access gating. */
+export interface LessonItemWithUnitRecord extends LessonItemRecord {
+  readonly unitFree: boolean;
 }
 
 /** One recorded practice part outcome from `practice_results`. */
@@ -78,7 +89,7 @@ export class LessonStore {
   /** All units of a book ordered by unit number ascending. */
   listUnits(bookId: string): Promise<LessonUnitRecord[]> {
     return this.executor
-      .select({ number: lessonUnits.number, title: lessonUnits.title })
+      .select({ number: lessonUnits.number, title: lessonUnits.title, free: lessonUnits.free })
       .from(lessonUnits)
       .where(eq(lessonUnits.bookId, bookId))
       .orderBy(asc(lessonUnits.number));
@@ -93,11 +104,12 @@ export class LessonStore {
       .orderBy(asc(lessonItems.unit), asc(lessonItems.position));
   }
 
-  /** One item of a book by name, or undefined when missing. */
-  async findItem(bookId: string, name: string): Promise<LessonItemRecord | undefined> {
+  /** One item of a book by name with its unit's `free` flag, or undefined when missing. */
+  async findItem(bookId: string, name: string): Promise<LessonItemWithUnitRecord | undefined> {
     const rows = await this.executor
-      .select(lessonItemColumns)
+      .select({ ...lessonItemColumns, unitFree: lessonUnits.free })
       .from(lessonItems)
+      .innerJoin(lessonUnits, unitOfItem)
       .where(and(eq(lessonItems.bookId, bookId), eq(lessonItems.name, name)));
     return rows.at(0);
   }

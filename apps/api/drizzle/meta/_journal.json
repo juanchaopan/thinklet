@@ -71,6 +71,13 @@
       "when": 1797311787145,
       "tag": "0009_lessons",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798228208540,
+      "tag": "0010_unit_unlock",
+      "breakpoints": true
     }
   ]
 }

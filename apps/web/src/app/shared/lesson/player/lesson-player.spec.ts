@@ -56,6 +56,8 @@ function makeLoadedLecture(
       unit: {
         number: 1,
         title: '第一单元',
+        free: true,
+        locked: false,
         items: [{ name, kind: 'lecture', v: version, watched: false }],
       },
       item: { name, kind: 'lecture', v: version, watched: false },
@@ -87,6 +89,8 @@ function makeLoadedPractice(
       unit: {
         number: 1,
         title: '第一单元',
+        free: true,
+        locked: false,
         items: [{ name, kind: 'practice', v: version, submitted: false, parts }],
       },
       item: { name, kind: 'practice', v: version, submitted: false, parts },

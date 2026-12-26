@@ -253,9 +253,20 @@ describe('bookFileSchema', () => {
     shared: { seats: 'shared/seats.yaml' },
   };
 
-  it('accepts units and shared files', () => {
+  it('accepts units and shared files, including optional free flags on units', () => {
     expect(accepts(bookFileSchema, book)).toBe(true);
     expect(accepts(bookFileSchema, { units: book.units })).toBe(true);
+    const withFree = {
+      units: [
+        { lecture: 'count', practices: ['count-practice-1'], free: true },
+        { lecture: 'sort', practices: [], free: false },
+        { lecture: 'add', practices: [] },
+      ],
+    };
+    expect(bookFileSchema.parse(withFree)).toEqual(withFree);
+    expect(
+      accepts(bookFileSchema, { units: [{ lecture: 'count', practices: [], free: 'yes' }] }),
+    ).toBe(false);
   });
 
   it('rejects a title or grades, which live in the books table, and no units', () => {

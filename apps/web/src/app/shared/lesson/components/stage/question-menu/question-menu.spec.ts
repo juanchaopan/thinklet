@@ -180,4 +180,27 @@ describe('question-menu', () => {
     expect(slidBy(list)).toBeCloseTo(before - 120, 0);
     expect(view.classList.contains('st-cut-start')).toBe(true);
   });
+
+  it('renders locked units with 需解锁 tag and disabled question buttons that never emit questions.pick', async () => {
+    await emulateReducedMotion(true);
+    const units = [...UNITS.slice(0, 1), { ...UNITS[1], locked: true }];
+    const menu = drawControl('question-menu', { units, current: 'u1-lecture' }, 'top-end');
+
+    await userEvent.click(page.getByRole('button', { name: '换一道题' }));
+    const lockedHead = unitHead(menu.host, 1);
+    expect(lockedHead.textContent).toContain('需解锁');
+
+    await userEvent.click(lockedHead);
+    expect(unitsOpen(menu.host)).toEqual([false, true]);
+    const lockedItems = [
+      ...menu.host.querySelectorAll<HTMLButtonElement>('.st-qm-locked .st-qm-item'),
+    ];
+    expect(lockedItems).toHaveLength(2);
+    expect(lockedItems.every((btn) => btn.disabled)).toBe(true);
+    expect(lockedItems[0]?.getAttribute('aria-label')).toBe('拍号和小节 讲题，需解锁');
+
+    lockedItems[0]?.click();
+    expect(menu.events).toEqual([]);
+    await expectNoAxeViolations(menu.host);
+  });
 });

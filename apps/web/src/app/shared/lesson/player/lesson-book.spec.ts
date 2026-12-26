@@ -22,6 +22,8 @@ const UNITS: readonly BookContentUnit[] = [
   {
     number: 1,
     title: '判断拍号',
+    free: true,
+    locked: false,
     items: [
       { name: 'rhythm-intro', kind: 'lecture', v: V1, watched: true },
       {
@@ -50,11 +52,13 @@ const UNITS: readonly BookContentUnit[] = [
   {
     number: 2,
     title: '单拍子改写',
+    free: true,
+    locked: false,
     items: [{ name: 'compound-intro', kind: 'lecture', v: V1, watched: false }],
   },
 ];
 
-const CONTENTS: BookContentsResponse = { units: [...UNITS], components: [] };
+const CONTENTS: BookContentsResponse = { unlocked: true, units: [...UNITS], components: [] };
 
 const DUMMY_PAYLOAD = {
   item: { workflow: 'w', theme: 't', params: {} },
@@ -132,6 +136,18 @@ describe('lesson-book helpers', () => {
     const last = locateBookItem(UNITS, 'compound-intro');
     expect(last?.nextItem).toBeNull();
     expect(locateBookItem(UNITS, 'unknown')).toBeNull();
+
+    const withLockedNext: readonly BookContentUnit[] = [
+      UNITS[0],
+      { ...UNITS[1], free: false, locked: true },
+    ];
+    expect(locateBookItem(withLockedNext, 'rhythm-practice-2')?.nextItem).toBeNull();
+    expect(toBookUnits(withLockedNext, 'child')[1]).toEqual({
+      no: '2',
+      title: '单拍子改写',
+      locked: true,
+      items: [{ name: 'compound-intro', kind: 'lecture', no: '2', title: '单拍子改写' }],
+    });
 
     expect(practiceResultsMap(UNITS[0].items[0])).toBeUndefined();
     expect(practiceResultsMap(UNITS[0].items[1])).toEqual({

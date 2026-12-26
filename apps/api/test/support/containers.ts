@@ -42,6 +42,9 @@ export const TEST_AUTHING = {
   webhookSecret: `webhook-secret-${randomUUID()}`,
 } as const;
 
+/** Shared secret for `/api/ops/*` tests that explicitly enable ops routes. */
+export const TEST_OPS_API_KEY = `ops-api-key-${randomUUID()}`;
+
 /**
  * Where the api reaches Authing's management API when a test has started no
  * stand-in: a port nothing listens on, so deleting an account fails there
@@ -234,6 +237,8 @@ export interface ServiceAccess {
    * deleting an account finds no Authing.
    */
   authingOrigin?: string;
+  /** Optional ops API key; omitted or empty leaves `/api/ops/*` disabled. */
+  opsApiKey?: string;
 }
 
 /**
@@ -306,6 +311,7 @@ export function apiEnvironment(
     AUTHING_USER_POOL_ID: TEST_AUTHING.userPoolId,
     AUTHING_USER_POOL_SECRET: TEST_AUTHING.userPoolSecret,
     AUTHING_WEBHOOK_SECRET: TEST_AUTHING.webhookSecret,
+    OPS_API_KEY: access.opsApiKey ?? '',
   };
 }
 

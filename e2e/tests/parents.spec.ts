@@ -57,7 +57,7 @@ test.describe('signed-in parent', () => {
     await expect(page).toHaveURL('/');
     await expect(page.getByText('欢迎回来，林悦')).toBeVisible();
     const own = page.getByRole('navigation', { name: '林悦' });
-    await expect(own.getByRole('link')).toHaveText(['加入家庭', '个人设置']);
+    await expect(own.getByRole('link')).toHaveText(['消息', '输入解锁码', '加入家庭', '个人设置']);
     await expect(page.getByRole('button', { name: AVATAR })).toHaveCount(0);
 
     await page.setViewportSize(PHONE_SCREEN);

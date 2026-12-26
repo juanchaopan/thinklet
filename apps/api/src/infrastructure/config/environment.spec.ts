@@ -196,6 +196,21 @@ describe('environmentSchema', () => {
     ]);
   });
 
+  it('accepts a valid OPS_API_KEY, treats empty as unset, and refuses one shorter than 16 characters', () => {
+    expect(environmentSchema.parse({ ...valid, OPS_API_KEY: '' }).OPS_API_KEY).toBeUndefined();
+    expect(environmentSchema.parse({ ...valid, OPS_API_KEY: 'k'.repeat(16) }).OPS_API_KEY).toBe(
+      'k'.repeat(16),
+    );
+    expect(failingVariables({ ...valid, OPS_API_KEY: 'k'.repeat(15) })).toEqual(['OPS_API_KEY']);
+  });
+
+  it('does not repeat an OPS_API_KEY that is too short in its messages', () => {
+    const result = environmentSchema.safeParse({ ...valid, OPS_API_KEY: 'short-ops-key' });
+
+    expect(result.success).toBe(false);
+    expect(JSON.stringify(result.error?.issues)).not.toContain('short-ops-key');
+  });
+
   it('names AUTHING_WEBHOOK_SECRET when it is shorter than 16 characters', () => {
     expect(failingVariables({ ...valid, AUTHING_WEBHOOK_SECRET: 'a'.repeat(15) })).toEqual([
       'AUTHING_WEBHOOK_SECRET',

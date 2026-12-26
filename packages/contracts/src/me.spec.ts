@@ -17,6 +17,7 @@ describe('meResponseSchema', () => {
         { id: '8a40b1c2-d3e4-4f50-a617-28394a5b6c7d', name: '外婆家', role: 'member' },
       ],
       requestResults: 1,
+      unreadMessages: 2,
     };
 
     expect(meResponseSchema.parse(body)).toEqual(body);
@@ -29,12 +30,13 @@ describe('meResponseSchema', () => {
       email: null,
       families: [],
       requestResults: 0,
+      unreadMessages: 0,
     };
 
     expect(meResponseSchema.parse(body)).toEqual(body);
   });
 
-  it('needs the count of request results, a whole number of at least zero', () => {
+  it('needs requestResults and unreadMessages as whole numbers of at least zero', () => {
     const body = {
       id: '0b7c2f4e-8d1a-4c3b-9e5f-6a7b8c9d0e1f',
       name: '林悦',
@@ -43,8 +45,19 @@ describe('meResponseSchema', () => {
     };
 
     expect(meResponseSchema.safeParse(body).success).toBe(false);
-    expect(meResponseSchema.safeParse({ ...body, requestResults: -1 }).success).toBe(false);
-    expect(meResponseSchema.safeParse({ ...body, requestResults: 1.5 }).success).toBe(false);
+    expect(meResponseSchema.safeParse({ ...body, requestResults: 0 }).success).toBe(false);
+    expect(
+      meResponseSchema.safeParse({ ...body, requestResults: -1, unreadMessages: 0 }).success,
+    ).toBe(false);
+    expect(
+      meResponseSchema.safeParse({ ...body, requestResults: 1.5, unreadMessages: 0 }).success,
+    ).toBe(false);
+    expect(
+      meResponseSchema.safeParse({ ...body, requestResults: 0, unreadMessages: -1 }).success,
+    ).toBe(false);
+    expect(
+      meResponseSchema.safeParse({ ...body, requestResults: 0, unreadMessages: 1.5 }).success,
+    ).toBe(false);
   });
 });
 

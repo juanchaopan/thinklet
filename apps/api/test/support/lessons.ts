@@ -1,3 +1,6 @@
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Child, FamilyDetail } from '@thinklet/contracts';
 import request from 'supertest';
 import { importLessonContent } from './app.js';
@@ -6,7 +9,7 @@ import { addChild } from './children.js';
 import { TEST_APP_ORIGIN } from './containers.js';
 import { query } from './database.js';
 import { createFamily, signInParent, type Parent, type RunningApp } from './families.js';
-import { uploadLessonContent } from './lesson-content.js';
+import { lessonContentDirectory, uploadLessonContent } from './lesson-content.js';
 import type { Target } from './login.js';
 
 // Shared route builders, child HTTP client and database assertions for
@@ -92,6 +95,49 @@ export async function loadLessonFixtures(running: RunningApp): Promise<void> {
   await importLessonContent(running.databaseUrl, running.storage);
 }
 
+/**
+ * Clones the fixed lesson fixtures with 3 units on `abrsm-theory-grade-5`:
+ * unit 1 (`free: true`), unit 2 (`free: false`), and unit 3 (`free` omitted,
+ * verifying the default `true`), then uploads and imports them.
+ */
+export async function loadGatedLessonFixtures(running: RunningApp): Promise<void> {
+  const dir = mkdtempSync(join(tmpdir(), 'thinklet-gated-lesson-'));
+  try {
+    cpSync(lessonContentDirectory, dir, { recursive: true });
+    const bookDir = join(dir, 'books', LESSON_BOOK);
+    const bonusDir = join(bookDir, 'items', 'bonus-intro');
+    cpSync(join(bookDir, 'items', 'pitch-intro'), bonusDir, { recursive: true });
+    const bonusItemPath = join(bonusDir, 'item.yaml');
+    writeFileSync(
+      bonusItemPath,
+      readFileSync(bonusItemPath, 'utf8').replace('title: 基础音高', 'title: 默认免费单元'),
+    );
+    writeFileSync(
+      join(bookDir, 'book.yaml'),
+      [
+        'shared:',
+        '  glossary: shared/glossary.yaml',
+        'units:',
+        '  - free: true',
+        '    lecture: rhythm-intro',
+        '    practices:',
+        '      - rhythm-practice-1',
+        '  - free: false',
+        '    lecture: pitch-intro',
+        '    practices:',
+        '      - pitch-practice-1',
+        '  - lecture: bonus-intro',
+        '    practices:',
+        '      - rhythm-practice-2',
+      ].join('\n'),
+    );
+    await uploadLessonContent(running.storage, dir);
+    await importLessonContent(running.databaseUrl, running.storage);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /** Household with imported lesson content and one child assigned the lesson book. */
 export interface LessonHousehold {
   readonly parent: Parent;
@@ -100,8 +146,11 @@ export interface LessonHousehold {
 }
 
 /** Uploads lesson fixtures, creates a family and child, acquires the lesson book and assigns it. */
-export async function setupAssignedLessonHousehold(running: RunningApp): Promise<LessonHousehold> {
-  await loadLessonFixtures(running);
+export async function setupAssignedLessonHousehold(
+  running: RunningApp,
+  load: (app: RunningApp) => Promise<void> = loadLessonFixtures,
+): Promise<LessonHousehold> {
+  await load(running);
   const parent = await signInParent(running.server, { name: '林悦' });
   const family = await createFamily(running.server, parent);
   const child = await addChild(running.server, parent, family.id, { nickname: '小米' });
@@ -110,6 +159,23 @@ export async function setupAssignedLessonHousehold(running: RunningApp): Promise
     child.id,
   ]);
   return { parent, family, child };
+}
+
+/** Calls the three child learning-progress write endpoints (submission, watched, session) on one unit. */
+export function callChildProgressEndpoints(
+  target: Target,
+  childId: string,
+  items: { lecture: string; practice: string; part: string; answer: string },
+  bookId = LESSON_BOOK,
+): Promise<request.Response[]> {
+  const client = asChild(target, childId);
+  return Promise.all([
+    client.post(childSubmissionPath(bookId, items.practice, items.part), {
+      answers: { '': items.answer },
+    }),
+    client.put(childWatchedPath(bookId, items.lecture)),
+    client.post(childSessionsPath(bookId, items.lecture)),
+  ]);
 }
 
 /** Reads the imported `sha256` content hash of one lesson item from `lesson_items`. */

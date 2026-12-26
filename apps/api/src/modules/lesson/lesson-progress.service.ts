@@ -3,14 +3,10 @@ import type { PracticeSubmissionResponse, StudySessionResponse } from '@thinklet
 import { answerParts, scorePart } from '@thinklet/engine';
 import { ApiError } from '../../infrastructure/errors/api-error.js';
 import { AuditService, byChild } from '../audit/audit.service.js';
-import { BookAccessService } from '../book/book-access.service.js';
+import { LessonAccessService } from './lesson-access.service.js';
 import { LessonContentLoader } from './lesson-content-loader.js';
 import { lessonBookNotFound, lessonItemNotFound, lessonNotFound } from './lesson-errors.js';
-import {
-  AssignmentGoneError,
-  LessonRepository,
-  type LessonItemRecord,
-} from './lesson.repository.js';
+import { AssignmentGoneError, LessonRepository } from './lesson.repository.js';
 
 /** Input for scoring and persisting one submitted practice part. */
 export interface SubmitPracticePartInput {
@@ -47,7 +43,7 @@ async function whileAssigned<T>(work: () => Promise<T>): Promise<T> {
 export class LessonProgressService {
   constructor(
     private readonly repository: LessonRepository,
-    private readonly bookAccess: BookAccessService,
+    private readonly lessonAccess: LessonAccessService,
     private readonly loader: LessonContentLoader,
     private readonly audit: AuditService,
   ) {}
@@ -59,7 +55,7 @@ export class LessonProgressService {
    */
   async submitPracticePart(input: SubmitPracticePartInput): Promise<PracticeSubmissionResponse> {
     const { childId, bookId, name, tag, answers } = input;
-    const { familyId, item: row } = await this.requireAssignedItem(childId, bookId, name);
+    const { familyId, item: row } = await this.lessonAccess.requireChildItem(childId, bookId, name);
     if (row.kind !== 'practice' || !row.parts.includes(tag)) {
       throw lessonItemNotFound();
     }
@@ -108,7 +104,7 @@ export class LessonProgressService {
    * nothing and write no audit event; practices return 404 `item_not_found`.
    */
   async markLectureWatched(childId: string, bookId: string, name: string): Promise<void> {
-    const { familyId, item: row } = await this.requireAssignedItem(childId, bookId, name);
+    const { familyId, item: row } = await this.lessonAccess.requireChildItem(childId, bookId, name);
     if (row.kind !== 'lecture') {
       throw lessonItemNotFound();
     }
@@ -132,7 +128,7 @@ export class LessonProgressService {
     bookId: string,
     name: string,
   ): Promise<StudySessionResponse> {
-    await this.requireAssignedItem(childId, bookId, name);
+    await this.lessonAccess.requireChildItem(childId, bookId, name);
     const id = await whileAssigned(() => this.repository.insertStudySession(childId, bookId, name));
     return { id };
   }
@@ -147,22 +143,5 @@ export class LessonProgressService {
     if (!updated) {
       throw lessonNotFound();
     }
-  }
-
-  /** Verifies that the child is assigned the book and that the named item exists in it. */
-  private async requireAssignedItem(
-    childId: string,
-    bookId: string,
-    name: string,
-  ): Promise<{ familyId: string; item: LessonItemRecord }> {
-    const assignment = await this.bookAccess.findChildAssignment(childId, bookId);
-    if (assignment === undefined) {
-      throw lessonBookNotFound();
-    }
-    const item = await this.repository.findItem(bookId, name);
-    if (item === undefined) {
-      throw lessonItemNotFound();
-    }
-    return { familyId: assignment.familyId, item };
   }
 }

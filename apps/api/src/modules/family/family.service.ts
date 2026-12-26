@@ -8,6 +8,7 @@ import {
 } from '@thinklet/contracts';
 import { ApiError } from '../../infrastructure/errors/api-error.js';
 import { AuditService, byParent } from '../audit/audit.service.js';
+import { InboxService } from '../inbox/inbox.service.js';
 import { FamilyRepository, type MembershipRecord } from './family.repository.js';
 
 /** The version of the user agreement and privacy policy a login agrees to (`.docs/design/rules.md`, "协议同意"). */
@@ -72,6 +73,7 @@ export class FamilyService {
   constructor(
     private readonly repository: FamilyRepository,
     private readonly audit: AuditService,
+    private readonly inbox: InboxService,
   ) {}
 
   /**
@@ -112,15 +114,16 @@ export class FamilyService {
    * results not yet seen. A parent that no longer exists is not signed in.
    */
   async getMe(parentId: string): Promise<MeResponse> {
-    const [parent, memberships, requestResults] = await Promise.all([
+    const [parent, memberships, requestResults, unreadMessages] = await Promise.all([
       this.repository.findParent(parentId),
       this.repository.listMemberships(parentId),
       this.repository.countRequestResults(parentId),
+      this.inbox.countUnread(parentId),
     ]);
     if (parent === undefined) {
       throw unauthenticated();
     }
-    return { ...parent, families: memberships.map(toMeFamily), requestResults };
+    return { ...parent, families: memberships.map(toMeFamily), requestResults, unreadMessages };
   }
 
   /** Changes the parent's own name, already trimmed and checked, and returns them as `getMe` does. */

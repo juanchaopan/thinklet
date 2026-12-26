@@ -24,6 +24,7 @@ export const questionMenuInputsSchema = z.strictObject({
     z.strictObject({
       no: numberTextSchema,
       title: z.string().optional(),
+      locked: z.boolean().optional(),
       items: z.array(
         z.strictObject({
           id: z.string().min(1),

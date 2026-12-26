@@ -57,6 +57,7 @@
   interface MenuUnit {
     no: string;
     title: string;
+    locked: boolean;
     items: MenuItem[];
   }
 
@@ -69,6 +70,9 @@
 
   /** A unit's chevron, turned down when it is open. */
   const CHEVRON = '<path d="M9.5 6.5L15 12l-5.5 5.5"/>';
+  /** A small padlock icon for locked units and their disabled question pills. */
+  const LOCK =
+    '<rect x="5" y="11" width="14" height="9" rx="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
   /** An unfolded unit is brought this far below the top of the list. */
   const LEAD = 4;
   /** A unit has finished unfolding this long after it starts. */
@@ -83,6 +87,7 @@
       return {
         no: StageGlass.text(given['no']),
         title: StageGlass.text(given['title']),
+        locked: given['locked'] === true,
         items: LessonComponents.util.list<unknown>(given['items']).map((item) => {
           const question = (item ?? {}) as Record<string, unknown>;
           return {
@@ -221,8 +226,8 @@
         this.unfold(index === this.unfolded ? -1 : index, true);
         return;
       }
-      const question = target.closest<HTMLElement>('.st-qm-item');
-      if (question === null) return;
+      const question = target.closest<HTMLButtonElement>('.st-qm-item');
+      if (question === null || question.disabled) return;
       this.open(false);
       const id = question.dataset['id'] ?? '';
       if (id !== this.current) this.emit({ name: 'questions.pick', id });
@@ -247,7 +252,7 @@
     private unit(unit: MenuUnit, index: number): HTMLElement {
       const section = StageGlass.element(
         'section',
-        `st-qm-unit${index === this.here ? ' st-qm-here' : ''}`,
+        `st-qm-unit${index === this.here ? ' st-qm-here' : ''}${unit.locked ? ' st-qm-locked' : ''}`,
       );
       section.setAttribute('aria-label', unit.title);
       const items = StageGlass.element('div', 'st-qm-items');
@@ -264,10 +269,13 @@
       head.setAttribute('aria-expanded', 'false');
       const chevron = StageGlass.element('span', 'st-qm-chev');
       StageGlass.drawing(chevron, CHEVRON);
+      const tail = unit.locked
+        ? this.lockTag()
+        : StageGlass.element('span', 'st-qm-count', practices > 0 ? `${practices} 道练习` : '');
       head.append(
         StageGlass.element('span', 'st-no', unit.no),
         StageGlass.element('span', 'st-qm-title', unit.title),
-        StageGlass.element('span', 'st-qm-count', practices > 0 ? `${practices} 道练习` : ''),
+        tail,
         chevron,
       );
       const body = StageGlass.element('div', 'st-qm-body');
@@ -278,12 +286,33 @@
       return section;
     }
 
+    private lockTag(): HTMLElement {
+      const tag = StageGlass.element('span', 'st-qm-lock-tag');
+      const icon = StageGlass.element('span', 'st-qm-lock-ico');
+      StageGlass.drawing(icon, LOCK);
+      tag.append(icon, '需解锁');
+      return tag;
+    }
+
     /**
      * A question's button: its bar, its words and its numbers. A space stands
      * between the words and the numbers in the text the button holds, though
      * the flex row draws none, so that text reads as the name says it.
+     * Questions inside a locked unit stay readable as disabled pills with a lock icon.
      */
     private question(unit: MenuUnit, item: MenuItem, label: string): HTMLButtonElement {
+      if (unit.locked) {
+        const button = StageGlass.element('button', 'st-qm-item st-qm-item-locked');
+        button.type = 'button';
+        button.disabled = true;
+        button.dataset['id'] = item.id;
+        button.setAttribute('aria-label', `${unit.title} ${label}，需解锁`);
+        button.append(StageGlass.element('span', 'st-qm-label', label));
+        const icon = StageGlass.element('span', 'st-qm-item-lock');
+        StageGlass.drawing(icon, LOCK);
+        button.append(icon);
+        return button;
+      }
       const mark = markOf(item.progress);
       const button = StageGlass.element('button', 'st-qm-item');
       button.type = 'button';
@@ -316,8 +345,8 @@
         section.classList.toggle('st-qm-open', on);
         section.querySelector('.st-qm-head')?.setAttribute('aria-expanded', String(on));
         section.querySelector('.st-qm-body')?.classList.toggle('st-still', quick);
-        for (const item of section.querySelectorAll<HTMLElement>('.st-qm-item')) {
-          item.tabIndex = on ? 0 : -1;
+        for (const item of section.querySelectorAll<HTMLButtonElement>('.st-qm-item')) {
+          item.tabIndex = on && !item.disabled ? 0 : -1;
         }
       });
       clearTimeout(this.settle);

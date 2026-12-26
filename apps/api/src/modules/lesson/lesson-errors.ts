@@ -25,6 +25,9 @@ export const lessonItemNotFound = () => new ApiError('item_not_found', HttpStatu
 /** Missing study session, unauthorized/missing item file, or invalid file path. */
 export const lessonNotFound = () => new ApiError('not_found', HttpStatus.NOT_FOUND);
 
+/** Item belongs to a paid unit (`free = false`) and the family has not unlocked the book. */
+export const lessonUnitLocked = () => new ApiError('unit_locked', HttpStatus.FORBIDDEN);
+
 /** Validates an item payload and attaches the immutable cache header only on success. */
 export async function respondWithLessonItem(
   response: Response,

@@ -19,6 +19,7 @@ export interface PracticeSubmissionQueueOptions {
   readonly onScored: (entry: QueuedPracticeSubmission, outcome: PartOutcome) => void;
   readonly onOfflineChange: (offline: boolean) => void;
   readonly onBookGone: () => void;
+  readonly onUnitLocked?: () => void;
   readonly onItemInvalid: (entry: QueuedPracticeSubmission, code: InvalidSubmissionCode) => void;
   readonly windowRef?: Window | null;
 }
@@ -150,6 +151,12 @@ export class PracticeSubmissionQueue {
       this.queue.length = 0;
       this.setOffline(false);
       this.options.onBookGone();
+      return;
+    }
+    if (code === 'unit_locked') {
+      this.queue.length = 0;
+      this.setOffline(false);
+      this.options.onUnitLocked?.();
       return;
     }
     if (code === 'item_not_found' || code === 'invalid_request') {

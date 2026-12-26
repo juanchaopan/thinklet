@@ -38,6 +38,16 @@ describe('itemScope', () => {
       title: undefined,
       progress: { got: 1, total: 3 },
     });
+    expect(resolve('$book.units.0.locked', scope).value).toBeUndefined();
+
+    const lockedScope = itemScope(countGroups, countParams, {
+      name: 'count-1',
+      book: [
+        ...book,
+        { no: '2', title: '进阶', locked: true, items: [{ name: 'u2', kind: 'lecture', no: '2' }] },
+      ],
+    });
+    expect(resolve('$book.units.1.locked', lockedScope).value).toBe(true);
   });
 
   it('gives no number to an item the book does not list', () => {

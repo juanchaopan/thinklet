@@ -15,7 +15,7 @@ export const meFamilySchema = z.strictObject({
  * Response body of `GET /api/me` and `PATCH /api/me`; families are in joining
  * order. `requestResults` counts the parent's own requests that were
  * approved, rejected or expired and that they have not dismissed: the red dot
- * on 加入家庭 and on the avatar.
+ * on 加入家庭 and on the avatar. `unreadMessages` counts unread inbox messages.
  */
 export const meResponseSchema = z.strictObject({
   id: z.uuid(),
@@ -23,6 +23,7 @@ export const meResponseSchema = z.strictObject({
   email: z.string().nullable(),
   families: z.array(meFamilySchema),
   requestResults: z.int().nonnegative(),
+  unreadMessages: z.int().nonnegative(),
 });
 
 /** Request body of `PATCH /api/me`: the parent's own new name. */

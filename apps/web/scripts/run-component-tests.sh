@@ -44,7 +44,10 @@ export PATH="$pnpm_dir/bin:$PATH"
 pnpm install --frozen-lockfile --reporter=append-only --store-dir /repo/node_modules/.pnpm-store
 
 # The web app imports the shared packages from their builds; pnpm builds them
-# in dependency order, the contracts before the engine.
+# in dependency order, the contracts before the engine. Clear Vite's dep cache
+# on the persistent node_modules volume so rebuilt workspace packages are always
+# picked up freshly.
 pnpm --filter "./packages/**" run build
+rm -rf /repo/node_modules/.vite /repo/apps/web/node_modules/.vite
 
 pnpm --filter web run test:component
