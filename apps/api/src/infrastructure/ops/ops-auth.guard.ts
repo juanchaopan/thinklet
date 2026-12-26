@@ -40,7 +40,7 @@ function isUnauthenticated(error: unknown): boolean {
  * sets `Cache-Control: no-store` on every response, returns 404 `not_found` when
  * `OPS_API_KEY` is unset, rate-limits failed attempts per client IP (10 per 15
  * minutes, releasing the slot on success and failing open when Redis is down),
- * and compares the Bearer token in constant time via SHA-256 digests.
+ * and compares the Bearer token in constant time.
  */
 @Injectable()
 export class OpsAuthGuard implements CanActivate {

@@ -47,28 +47,35 @@ export function resolveNoticeTemplate(
   return { title: input.title, body: input.body };
 }
 
-const REVOCATION_BUILDERS: Record<RevokeReason, (bookTitle: string) => InboxMessageContent> = {
-  refund: (bookTitle) => ({
-    title: '书本解锁授权已撤销',
-    body: `由于对应订单已办理退款，《${bookTitle}》的永久解锁授权已撤销。免费单元仍可继续学习，如需恢复全部单元，可重新获取解锁码解锁。`,
-  }),
-  slot_rental: (bookTitle) => ({
-    title: '书本解锁授权已撤销',
-    body: `由于检测到违规出租或高频轮换孩子名额，违反了书本授权「仅供自己家庭使用，不可用于商业用途」的约定，《${bookTitle}》的解锁授权已撤销。如有疑问请联系客服核实。`,
-  }),
-  account_sharing: (bookTitle) => ({
-    title: '书本解锁授权已撤销',
-    body: `由于检测到账号跨家庭共享或异常设备轮换，违反了书本授权「仅供自己家庭使用，不可用于商业用途」的约定，《${bookTitle}》的解锁授权已撤销。如有疑问请联系客服核实。`,
-  }),
-  reissue: (bookTitle) => ({
-    title: '书本解锁授权已调整',
-    body: `应售后核实与重新发放请求，《${bookTitle}》的解锁授权已从当前家庭撤销。免费单元仍可继续学习，如有疑问请联系客服。`,
-  }),
-  other: (bookTitle) => ({
-    title: '书本解锁授权已撤销',
-    body: `《${bookTitle}》的解锁授权已被平台撤销。免费单元仍可继续学习，如有疑问请联系客服了解详情。`,
-  }),
-};
+function defaultRevocationMessage(reason: RevokeReason, bookTitle: string): InboxMessageContent {
+  switch (reason) {
+    case 'refund':
+      return {
+        title: '书本解锁授权已撤销',
+        body: `由于对应订单已办理退款，《${bookTitle}》的永久解锁授权已撤销。免费单元仍可继续学习，如需恢复全部单元，可重新获取解锁码解锁。`,
+      };
+    case 'slot_rental':
+      return {
+        title: '书本解锁授权已撤销',
+        body: `由于检测到违规出租或高频轮换孩子名额，违反了书本授权「仅供自己家庭使用，不可用于商业用途」的约定，《${bookTitle}》的解锁授权已撤销。如有疑问请联系客服核实。`,
+      };
+    case 'account_sharing':
+      return {
+        title: '书本解锁授权已撤销',
+        body: `由于检测到账号跨家庭共享或异常设备轮换，违反了书本授权「仅供自己家庭使用，不可用于商业用途」的约定，《${bookTitle}》的解锁授权已撤销。如有疑问请联系客服核实。`,
+      };
+    case 'reissue':
+      return {
+        title: '书本解锁授权已调整',
+        body: `应售后核实与重新发放请求，《${bookTitle}》的解锁授权已从当前家庭撤销。免费单元仍可继续学习，如有疑问请联系客服。`,
+      };
+    case 'other':
+      return {
+        title: '书本解锁授权已撤销',
+        body: `《${bookTitle}》的解锁授权已被平台撤销。免费单元仍可继续学习，如有疑问请联系客服了解详情。`,
+      };
+  }
+}
 
 /** Builds the warning message sent to a family admin when a book unlock is revoked or reissued. */
 export function revocationMessageForReason(
@@ -77,6 +84,6 @@ export function revocationMessageForReason(
   customTitle?: string,
   customBody?: string,
 ): InboxMessageContent {
-  const base = REVOCATION_BUILDERS[reason](bookTitle);
+  const base = defaultRevocationMessage(reason, bookTitle);
   return { title: customTitle ?? base.title, body: customBody ?? base.body };
 }
