@@ -11,6 +11,7 @@ import { Card } from '../../shared/ui/card';
 import { EditableField } from '../../shared/ui/editable-field';
 import { fieldHint, type FieldHints } from '../../shared/ui/field-hint';
 import { LineIcon } from '../../shared/ui/line-icon';
+import { LEGAL_LINKS } from '../../shared/ui/site-footer';
 import { Toaster } from '../../shared/ui/toast';
 import { DeleteAccount } from './delete-account';
 
@@ -94,6 +95,19 @@ export function nameHint(value: string): string | null {
           </button>
         </div>
         <app-delete-account />
+        <nav
+          aria-label="法律协议"
+          class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 pt-1 text-xs text-ink-muted sm:justify-end"
+        >
+          @for (link of legalLinks; track link.route) {
+            <a
+              [routerLink]="link.route"
+              class="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline"
+            >
+              {{ link.label }}
+            </a>
+          }
+        </nav>
       </div>
     }
   `,
@@ -105,6 +119,7 @@ export class Profile {
   private readonly toaster = inject(Toaster);
 
   protected readonly nameHint = nameHint;
+  protected readonly legalLinks = LEGAL_LINKS;
   protected readonly name = new FieldEditing('name', NAME_HINTS);
   protected readonly signingOut = signal(false);
 

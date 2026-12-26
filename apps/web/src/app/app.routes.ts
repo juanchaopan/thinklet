@@ -25,6 +25,10 @@ import {
  * and own settings `/child/profile`, which need a signed-in child (without
  * one they are the child login).
  *
+ * The three public legal pages (`/legal/terms`, `/legal/privacy`,
+ * `/legal/children-privacy`) need no login and are directly accessible to
+ * visitors, parents and children alike.
+ *
  * Every other page needs a signed-in parent; a visitor is sent to `/`, and
  * an unknown address goes to `/`. The family pages need a family (a parent
  * without one goes to `/start`), and the start page is only for a parent
@@ -47,6 +51,24 @@ import {
  * frame with its menus: a visitor's first page loads neither.
  */
 export const routes: Routes = [
+  {
+    path: 'legal/terms',
+    title: '用户协议',
+    data: { doc: 'terms' },
+    loadComponent: () => import('./features/legal/legal-page').then((module) => module.LegalPage),
+  },
+  {
+    path: 'legal/privacy',
+    title: '隐私政策',
+    data: { doc: 'privacy' },
+    loadComponent: () => import('./features/legal/legal-page').then((module) => module.LegalPage),
+  },
+  {
+    path: 'legal/children-privacy',
+    title: '儿童个人信息保护规则',
+    data: { doc: 'children-privacy' },
+    loadComponent: () => import('./features/legal/legal-page').then((module) => module.LegalPage),
+  },
   {
     path: 'child',
     title: '孩子登录',

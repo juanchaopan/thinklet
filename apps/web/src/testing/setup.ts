@@ -7,6 +7,7 @@ import { useFixedClock } from './clock';
 import { stubLibrary } from './library';
 import { startWorker, takeUnhandledApiRequests, worker } from './network';
 import { emulateReducedMotion, emulateTouch, moveMouseOffPage } from './pointer';
+import { stubSiteConfig } from './sample-data';
 import { VIEWPORTS } from './viewports';
 
 // Runs before every component test file (angular.json `setupFiles`). Each
@@ -48,6 +49,7 @@ beforeEach(async () => {
   useFixedClock();
   localStorage.clear();
   stubChildShelf(stubLibrary());
+  stubSiteConfig();
   await page.viewport(VIEWPORTS.desktop.width, VIEWPORTS.desktop.height);
   window.scrollTo(0, 0);
   await emulateTouch(false);

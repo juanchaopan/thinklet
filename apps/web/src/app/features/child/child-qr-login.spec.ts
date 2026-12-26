@@ -68,7 +68,7 @@ describe('ChildQrLogin', () => {
       expect(field('再输一遍').type).toBe('password');
       expect(screen.getAllByRole('button', { name: '显示密码' })).toHaveLength(2);
       expect(screen.getByRole<HTMLInputElement>('checkbox', { name: REMEMBER }).checked).toBe(true);
-      expect(screen.queryByRole('navigation')).toBeNull();
+      expect(screen.queryByRole('navigation', { name: '主菜单' })).toBeNull();
       await vi.waitFor(() => {
         expect(document.activeElement).toBe(field('密码'));
       });

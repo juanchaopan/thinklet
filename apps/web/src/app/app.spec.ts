@@ -27,7 +27,7 @@ async function openChildLogin(): Promise<void> {
 
   expect(router.url).toBe('/child');
   expect(screen.getByRole('heading', { level: 1, name: '孩子登录' })).toBeTruthy();
-  expect(screen.queryByRole('navigation')).toBeNull();
+  expect(screen.queryByRole('navigation', { name: '主菜单' })).toBeNull();
 }
 
 describe('App', () => {
@@ -52,7 +52,7 @@ describe('App', () => {
         expect(screen.getByRole('link', { name: '家长登录 / 注册' }).getAttribute('href')).toBe(
           `/api/auth/login?returnTo=${encodeURIComponent(path)}`,
         );
-        expect(screen.queryByRole('navigation')).toBeNull();
+        expect(screen.queryByRole('navigation', { name: '主菜单' })).toBeNull();
       },
     );
 
@@ -185,7 +185,7 @@ describe('App', () => {
       expect(
         (await screen.findByRole('link', { name: '家长登录 / 注册' })).getAttribute('href'),
       ).toBe('/api/auth/login?returnTo=%2Fprofile');
-      expect(screen.queryByRole('navigation')).toBeNull();
+      expect(screen.queryByRole('navigation', { name: '主菜单' })).toBeNull();
     });
   });
 

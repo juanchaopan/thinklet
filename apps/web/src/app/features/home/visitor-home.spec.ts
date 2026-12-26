@@ -4,8 +4,9 @@ import { expectNoAxeViolations } from '../../../testing/accessibility';
 import { renderApp } from '../../../testing/app';
 import { stubRemembered } from '../../../testing/child-login';
 import { emulateReducedMotion, nextFrames } from '../../../testing/pointer';
-import { stubVisitor } from '../../../testing/sample-data';
+import { SITE_CONFIG_WITH_FILING, stubSiteConfig, stubVisitor } from '../../../testing/sample-data';
 import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
+import { expectFilingLinks, expectFooterWithoutFiling } from '../../../testing/site-config';
 
 describe('VisitorHome', () => {
   beforeEach(() => {
@@ -29,10 +30,29 @@ describe('VisitorHome', () => {
     expect(platforms.textContent).toContain('iOS');
     expect(platforms.textContent).toContain('Android');
     expect(platforms.textContent).toContain('即将推出');
-    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: '主菜单' })).toBeNull();
+    expectFooterWithoutFiling();
     expect(screen.queryByRole('dialog')).toBeNull();
     await expectNoAxeViolations();
     await expectScreenshotsAtEverySize('home-visitor');
+  });
+
+  it('shows ICP and public security filing links in the footer when configured', async () => {
+    stubSiteConfig(SITE_CONFIG_WITH_FILING);
+    await renderApp('/');
+
+    expectFilingLinks();
+    await expectNoAxeViolations();
+    await expectScreenshotsAtEverySize('home-visitor-filing');
+  });
+
+  it('opens the legal pages from the public footer', async () => {
+    const { router, fixture } = await renderApp('/');
+
+    await userEvent.click(screen.getByRole('link', { name: '用户协议' }));
+    await fixture.whenStable();
+
+    expect(router.url).toBe('/legal/terms');
   });
 
   it('signs in towards the page that was wanted', async () => {

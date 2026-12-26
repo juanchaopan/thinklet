@@ -22,7 +22,7 @@ test.describe('deleting the account', () => {
     await page.getByRole('button', { name: '删除账号' }).click();
     const question = page.getByRole('dialog', { name: '删除你的账号？' });
     await expect(question).toContainText(
-      '你会离开「林悦的家」。你在好奇星球和 Authing 上的账号都会删掉，不能恢复。',
+      '你会离开「林悦的家」。你在好奇星球上的登录账号和全部数据都会删掉，不能恢复。',
     );
     await expectAccessiblePage(page);
     await question.getByRole('button', { name: '删除账号' }).click();
