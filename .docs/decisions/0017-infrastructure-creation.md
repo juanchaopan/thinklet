@@ -2,7 +2,7 @@
 
 ## 背景
 
-测试环境有两个 Vercel 项目、一个 Neon 项目和一个存储桶，还有一个 Authing 用户池和它连着的 Google OAuth 客户端。生产环境在国内云上，本来就和测试环境不同。
+测试环境有两个 Vercel 项目、一个 Neon 项目和一个存储桶，还有一个 Upstash Redis 与一个 Logto Cloud 租户。生产环境在国内云上，本来就和测试环境不同。
 
 `vercel` 命令行自带的构建依赖锁定了一批有高危漏洞的旧包。写进仓库的依赖清单，每个 PR 的依赖漏洞检查都会失败。
 
@@ -20,7 +20,7 @@
 
 - 直接用 `vercel` 和 `neonctl` 命令行创建。命令记在 `architecture.md` 的“Deployment targets”一节，执行前先用 `--help` 核对参数。
 - 两个命令行都不写进仓库的依赖清单，按固定版本临时运行。`vercel` 的版本写在部署工作流的 `VERCEL_CLI_VERSION` 里，由 Renovate 更新；`neonctl` 只在建资源时用 `npx` 运行，版本写在命令里。
-- Authing 用户池、其中的 OIDC 应用和 Google Cloud 的 OAuth 客户端没有可用的命令行工具，由用户在网站上照着 `architecture.md` 里的步骤建；建好后代理读 issuer 的发现文档，核对需要的地址都在。
+- Logto Cloud 只需要用户在网站上建租户与 M2M 应用，其余 OIDC 应用、登录体验、协议链接、可选社交连接器与 Webhook 由 `tools/bin/setup-logto.ts` 通过 Logto Management API 自动创建与更新，并核对 OIDC 发现文档。
 
 ## 理由
 
@@ -41,4 +41,4 @@
 - 建生产环境时，资源多了，或者要频繁重建环境。
 - `vercel` 命令行不再带有高危漏洞的依赖。
 
-Last changed: #7 (2026-11-20)
+Last changed: #36 (2026-12-25)
