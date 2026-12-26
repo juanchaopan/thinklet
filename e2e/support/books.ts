@@ -1,8 +1,6 @@
-import { createHash } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { bookDetailSchema, type BookDetail } from '@thinklet/contracts';
 import { query } from '../../apps/api/test/support/database.ts';
-import { readSampleCover } from '../../apps/api/test/support/sample-covers.ts';
 import { sentFrom } from './children.ts';
 
 // The library, the book pages and the books of a family in the end-to-end
@@ -48,18 +46,6 @@ export function bookPage(bookId: string): string {
 /** The api of a family's book. */
 function bookApi(familyId: string, bookId: string): string {
   return `/api/families/${familyId}/books/${bookId}`;
-}
-
-/**
- * The address of the sample book's cover as the site serves it, carrying
- * the SHA-256 of the sample cover the test environment uploads, as the
- * cover import records it.
- */
-export async function coverAddress(bookId: string): Promise<string> {
-  const hash = createHash('sha256')
-    .update(await readSampleCover(bookId))
-    .digest('hex');
-  return `/api/books/${bookId}/cover?v=${hash}`;
 }
 
 /** The book cards of the page, in the order it shows them. */

@@ -28,7 +28,8 @@ test.describe('signed-in parent', () => {
 
     await expect(page).toHaveURL('/child');
     await expect(page.getByRole('heading', { level: 1, name: '孩子登录' })).toBeVisible();
-    await expect(page.getByRole('navigation')).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: '主菜单' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: '林悦' })).toHaveCount(0);
   });
 
   test('without a family starts on the start page and comes back to it from the profile', async ({
@@ -40,7 +41,8 @@ test.describe('signed-in parent', () => {
     await openProfileFromAvatar(page);
 
     await expect(page.getByRole('heading', { level: 1, name: '个人设置' })).toBeVisible();
-    await expect(page.getByRole('navigation')).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: '主菜单' })).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: '法律协议' })).toBeVisible();
     await page.getByRole('link', { name: '返回' }).click();
     await expect(page).toHaveURL('/start');
   });
