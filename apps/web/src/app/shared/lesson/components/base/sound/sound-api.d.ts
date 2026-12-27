@@ -7,7 +7,18 @@ interface LessonSoundStatus {
   readonly media: string;
 }
 
-/** The sound component's audio output and press sound. */
+/** Universal practice feedback chime kinds synthesized in real time via Web Audio. */
+type LessonSoundChimeKind = 'right' | 'wrong' | 'all' | 'some';
+
+/** Subtle universal interaction and animation cue kinds synthesized via Web Audio. */
+type LessonSoundCueKind = 'move' | 'merge' | 'cancel' | 'split' | 'tick' | 'branch' | 'pop';
+
+/** A handle to a playing synthesized sound that cancels it cleanly when stopped. */
+interface LessonSoundHandle {
+  stop(): void;
+}
+
+/** The sound component's audio output, press sound, feedback chimes and interaction cues. */
 interface LessonSound {
   /** The page's one audio context, or null where the browser has no Web Audio. */
   context(): AudioContext | null;
@@ -15,6 +26,10 @@ interface LessonSound {
   unlock(): void;
   /** The press sound: a short, dry click made from noise, with no pitch. */
   tap(): void;
+  /** Synthesizes a universal practice feedback chime and returns a handle to cancel it. */
+  chime(kind: LessonSoundChimeKind): LessonSoundHandle;
+  /** Plays a subtle, quiet synthesized interaction or animation cue without covering narration. */
+  cue(kind: LessonSoundCueKind): void;
   /** From now on a press on anything inside the element that shows the pointing hand, and is not disabled, plays tap(). */
   pressable(element: Element): void;
   /** Tells a listener how the output stands, now and whenever it changes. */

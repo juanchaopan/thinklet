@@ -108,6 +108,9 @@
 
   const util = LessonComponents.util;
 
+  /** Whether the optional score library component (base/abcjs) has been loaded on the page. */
+  const hasAbcjs = (): boolean => (globalThis as { ABCJS?: unknown }).ABCJS !== undefined;
+
   const text = (value: unknown): string =>
     typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 
@@ -194,6 +197,7 @@
 
   /** One accidental as a small drawing sized in em, so it follows the words around it. */
   const accidental = (sign: string): Node => {
+    if (!hasAbcjs()) return document.createTextNode(sign);
     const { line, shapes } = glyphsOf();
     const glyph = shapes.get(GLYPH_SHIFTS[sign] ?? Number.NaN);
     if (glyph === undefined) return document.createTextNode(sign);
@@ -210,11 +214,20 @@
     return svg;
   };
 
-  const write = (into: Element, said: string): void => {
+  const writePlain = (into: Element, said: string): void => {
     for (const piece of said.split(ACCIDENTAL)) {
       if (piece === '') continue;
       into.append(piece in GLYPH_SHIFTS ? accidental(piece) : document.createTextNode(piece));
     }
+  };
+
+  const write = (into: Element, said: string): void => {
+    const math = globalThis.LessonKatex;
+    if (math !== undefined && said.includes('$')) {
+      math.renderRichText(into, said, writePlain);
+      return;
+    }
+    writePlain(into, said);
   };
 
   // ---------- Pitches and ornaments ----------
@@ -506,6 +519,7 @@
   };
 
   const staff = (holder: HTMLElement, abc: string, signs = false): TeachStaff | null => {
+    if (!hasAbcjs()) return null;
     const box = element('div');
     box.style.cssText = STAFF_OFF_SCREEN;
     document.body.append(box);

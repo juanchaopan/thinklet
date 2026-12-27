@@ -1,0 +1,7 @@
+{
+  "needs": [],
+  "implements": [],
+  "scripts": ["katex.min.js", "katex.js"],
+  "styles": ["katex.min.css", "katex.css"],
+  "credit": "数学公式排版：KaTeX，MIT 许可证"
+}

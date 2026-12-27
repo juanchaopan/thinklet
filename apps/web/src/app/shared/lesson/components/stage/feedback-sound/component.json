@@ -1,5 +1,5 @@
 {
-  "needs": ["stage-glass", "piano"],
+  "needs": ["stage-glass", "sound"],
   "implements": ["feedback"],
   "scripts": ["feedback-sound.js"],
   "styles": []

@@ -279,4 +279,30 @@ describe('conclusion-stack', () => {
     expect(drop).toHaveBeenCalledOnce();
     expect(slip(host, COUNT).classList.contains('tl-cs-pending')).toBe(false);
   });
+
+  it('renders { tex } parts and inline $...$ text on the dark glass panel and measures their height', async () => {
+    await lessonComponents.load(['katex']);
+    const mathInput = {
+      items: {
+        'steps.frac': {
+          parts: [
+            { text: '令 $a = 2$，得 ' },
+            { tex: String.raw`\frac{a + 4}{3}` },
+            { op: '=' },
+            { tex: '2' },
+          ],
+          final: true,
+        },
+      },
+    };
+    const control = drawLectureControl('conclusion-stack', mathInput, 'top');
+    control.instance.setState({ order: ['steps.frac'], pending: null });
+    control.instance.fit({ width: 260, height: 260 });
+
+    const rendered = slip(control.host, 'steps.frac');
+    expect(rendered.querySelectorAll('.katex')).toHaveLength(3);
+    expect(rendered.querySelectorAll('.tl-cs-tex')).toHaveLength(2);
+    expect(rendered.offsetHeight).toBeGreaterThanOrEqual(56);
+    await expectNoAxeViolations(control.host);
+  });
 });

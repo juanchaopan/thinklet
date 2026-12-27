@@ -34,5 +34,13 @@
     "circle-of-fifths",
     "orchestra"
   ],
-  "base": ["runtime", "demo-kit", "sound", "abcjs", "font-cormorant-garamond", "font-caveat"]
+  "base": [
+    "runtime",
+    "demo-kit",
+    "sound",
+    "abcjs",
+    "katex",
+    "font-cormorant-garamond",
+    "font-caveat"
+  ]
 }

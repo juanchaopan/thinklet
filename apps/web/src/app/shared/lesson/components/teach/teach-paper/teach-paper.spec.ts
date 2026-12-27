@@ -6,8 +6,10 @@ import {
   useTeachTools,
   type Drawn,
 } from '../../../../../../testing/teach-tools';
+import { lessonComponents } from '../../../engine/registry';
 import { controlStage, removeStages } from '../../../engine/testing/stage-controls';
 import '../../base/sound/sound';
+import manifest from './component.json';
 import './teach-paper';
 
 /** A sheet of the paper with words, a letter and a seal, on its own stage. */
@@ -289,5 +291,33 @@ describe('teach-paper', () => {
     expect(drawn.host.classList.contains('tl-ui')).toBe(true);
     await expectToolAtEverySize('teach-paper-right', () => sheet('right'));
     await expectToolAtEverySize('teach-paper-wrong', () => sheet('wrong'));
+  });
+
+  it('has no abcjs dependency, falls back cleanly without ABCJS, and renders inline $...$ via KaTeX when loaded', async () => {
+    expect(manifest.needs).not.toContain('abcjs');
+
+    const originalAbcjs = (globalThis as { ABCJS?: unknown }).ABCJS;
+    Reflect.deleteProperty(globalThis, 'ABCJS');
+    const plainBox = document.createElement('p');
+    const staffHolder = document.createElement('div');
+    try {
+      TeachPaper.write(plainBox, 'B♭ 与 F♯');
+      expect(plainBox.querySelector('svg.tl-acc')).toBeNull();
+      expect(plainBox.textContent).toBe('B♭ 与 F♯');
+      expect(TeachPaper.staff(staffHolder, 'K:C\nC')).toBeNull();
+    } finally {
+      (globalThis as { ABCJS?: unknown }).ABCJS = originalAbcjs;
+    }
+
+    await lessonComponents.load(['katex']);
+    const mixed = document.createElement('p');
+    document.body.append(mixed);
+    try {
+      TeachPaper.write(mixed, String.raw`当 $x = \frac{1}{2}$ 时，音名 B♭ 保持不变。`);
+      expect(mixed.querySelectorAll('.tl-tex-inline .katex')).toHaveLength(1);
+      expect(mixed.querySelectorAll('svg.tl-acc')).toHaveLength(1);
+    } finally {
+      mixed.remove();
+    }
   });
 });

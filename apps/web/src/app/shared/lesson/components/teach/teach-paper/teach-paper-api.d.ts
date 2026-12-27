@@ -133,7 +133,7 @@ interface TeachPaperLook {
   ) => SVGElementTagNameMap[K];
   /** Puts a drawing (an SVG's inner markup, from the code itself) into an element, in place of what it held. */
   readonly drawing: (into: Element, markup: string, viewBox: string) => void;
-  /** Writes words into an element after what it holds, each ♯ ♭ ♮ 𝄪 𝄫 drawn as the score library draws it. */
+  /** Writes words into an element after what it holds, rendering inline `$...$` via KaTeX when loaded and ♯ ♭ ♮ 𝄪 𝄫 via abcjs when loaded. */
   readonly write: (into: Element, words: string) => void;
   /**
    * Draws a whole ABC tune off the screen, a stave `width` units wide, and

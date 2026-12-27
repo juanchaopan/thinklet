@@ -118,6 +118,65 @@ describe('sound', () => {
     expect(tap).toHaveBeenCalledTimes(1);
   });
 
+  it('synthesizes universal feedback chimes (right, wrong, all, some) with overtones and cancels on stop()', () => {
+    const oscillators = vi.spyOn(BaseAudioContext.prototype, 'createOscillator');
+    const stopSpy = vi.spyOn(AudioScheduledSourceNode.prototype, 'stop');
+    const state = contextState('suspended');
+
+    const idle = Sound.chime('right');
+    idle.stop();
+    expect(oscillators).not.toHaveBeenCalled();
+
+    state.mockReturnValue('running');
+    const right = Sound.chime('right');
+    // 2 notes * (fundamental + overtone) = 4 oscillators
+    expect(oscillators).toHaveBeenCalledTimes(4);
+    right.stop();
+    // stop() cancels each running oscillator (idempotent on a second call)
+    const afterFirstStop = stopSpy.mock.calls.length;
+    expect(afterFirstStop).toBeGreaterThanOrEqual(8);
+    right.stop();
+    expect(stopSpy.mock.calls.length).toBe(afterFirstStop);
+
+    oscillators.mockClear();
+    Sound.chime('wrong');
+    expect(oscillators).toHaveBeenCalledTimes(4);
+
+    oscillators.mockClear();
+    Sound.chime('all');
+    // 5-note rising arpeggio * 2 = 10 oscillators
+    expect(oscillators).toHaveBeenCalledTimes(10);
+
+    oscillators.mockClear();
+    Sound.chime('some');
+    // 4-note warm chord * 2 = 8 oscillators
+    expect(oscillators).toHaveBeenCalledTimes(8);
+  });
+
+  it('synthesizes quiet universal interaction cues when running and stays silent when suspended', () => {
+    const oscillators = vi.spyOn(BaseAudioContext.prototype, 'createOscillator');
+    const state = contextState('suspended');
+
+    Sound.cue('pop');
+    expect(oscillators).not.toHaveBeenCalled();
+
+    state.mockReturnValue('running');
+    const kinds: readonly LessonSoundCueKind[] = [
+      'move',
+      'merge',
+      'cancel',
+      'split',
+      'tick',
+      'branch',
+      'pop',
+    ];
+    for (const kind of kinds) {
+      oscillators.mockClear();
+      Sound.cue(kind);
+      expect(oscillators).toHaveBeenCalled();
+    }
+  });
+
   /** Reloads the published `sound.js` script cleanly with a fresh `Sound` global, restoring listeners afterward. */
   async function withColdSoundScript(check: () => void): Promise<void> {
     const originalSound = globalThis.Sound;

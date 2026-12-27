@@ -6,6 +6,7 @@ import {
   withNeeds,
 } from './component-index.js';
 import { testComponents } from './fixtures/components.js';
+import { COMPONENT_INDEX } from './generated/component-index.js';
 
 const manifest = (implemented: string[], needs: string[] = []) => ({
   needs,
@@ -58,5 +59,22 @@ describe('the index', () => {
       'board',
       'unknown',
     ]);
+  });
+
+  it('keeps logic-compatible teach and feedback components free of piano, abcjs, and music/*', () => {
+    const resolved = withNeeds(COMPONENT_INDEX, [
+      'statement',
+      'question-text',
+      'conclusion-stack',
+      'feedback-sound',
+      'katex',
+    ]);
+    expect(resolved).toContain('katex');
+    expect(resolved).toContain('sound');
+    expect(resolved).not.toContain('piano');
+    expect(resolved).not.toContain('abcjs');
+    expect(
+      resolved.filter((name) => componentEntry(COMPONENT_INDEX, name)?.category === 'music'),
+    ).toEqual([]);
   });
 });

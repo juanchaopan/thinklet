@@ -1,5 +1,5 @@
 {
-  "needs": ["teach-paper", "stage-glass", "piano"],
+  "needs": ["teach-paper", "abcjs", "stage-glass", "piano"],
   "implements": ["point", "count", "mask", "set", "play", "chord"],
   "scripts": ["scale-ladder.js"],
   "styles": ["scale-ladder.css"]

@@ -434,6 +434,18 @@
   stroke: currentColor;
 }
 
+/* A KaTeX formula in the glass's ink, inheriting tint when highlighted. */
+.tl-cs-tex {
+  display: inline-flex;
+  align-items: center;
+  color: var(--tl-ink);
+  line-height: 1.25;
+}
+
+.tl-cs-tex .katex {
+  color: inherit;
+}
+
 /* A lit conclusion: a ring of violet light, its words tinted. */
 .tl-cs-slip.tl-lit {
   color: var(--st-tint);
@@ -443,6 +455,7 @@
 }
 
 .tl-cs-slip.tl-lit .tl-cs-staff,
+.tl-cs-slip.tl-lit .tl-cs-tex,
 .tl-cs-slip.tl-lit .tl-cs-op {
   color: var(--st-tint);
 }
@@ -452,6 +465,10 @@
   box-shadow:
     0 0 0 2px var(--tl-glow),
     0 0 22px -4px var(--tl-glow-soft);
+}
+
+.tl-cs-slip.tl-cs-final.tl-lit .tl-cs-tex {
+  color: var(--tl-ink);
 }
 
 .tl-cs-slip.tl-down {
