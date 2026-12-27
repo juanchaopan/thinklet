@@ -4,6 +4,14 @@ import * as z from 'zod';
 // a placeholder's inputs give them once their references are resolved. A
 // component given no inputs gets an empty object.
 
+/** Whether every id in a list is different. */
+export const distinct = (ids: readonly string[]): boolean => new Set(ids).size === ids.length;
+
+/** Whether every item in an optional list carries a unique `id`. */
+export const hasDistinctIds = (
+  items: ReadonlyArray<{ readonly id: string }> | undefined,
+): boolean => distinct((items ?? []).map((item) => item.id));
+
 /** A number shown as it is written: a question's or a unit's number. */
 const numberTextSchema = z.union([z.string(), z.number()]);
 

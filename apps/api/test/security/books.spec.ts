@@ -136,7 +136,7 @@ describe('book security', () => {
     const client = as(running.server, ours.member);
 
     const library = bookListResponseSchema.parse(
-      (await client.get(`${booksPath(ours.family.id)}?subject=english&grade=preschool`)).body,
+      (await client.get(`${booksPath(ours.family.id)}?subject=science&grade=preschool`)).body,
     );
     const page = bookDetailSchema.parse(
       (await client.get(bookPath(ours.family.id, THEIR_BOOK))).body,

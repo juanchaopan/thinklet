@@ -6,6 +6,7 @@ import {
   part,
   useTeachTools,
 } from '../../../../../../testing/teach-tools';
+import { lessonComponents } from '../../../engine/registry';
 import { drawControl, removeStages } from '../../../engine/testing/stage-controls';
 import '../../base/sound/sound';
 import '../teach-paper/teach-paper';
@@ -119,5 +120,33 @@ describe('statement', () => {
     const control = drawControl('statement', LINES, 'top');
 
     expectWritingToFit(control, '.tl-st', '--tl-st-k', 0.7);
+  });
+
+  it('renders { tex } parts and inline $...$ spans with KaTeX and supports highlight and rect', async () => {
+    await lessonComponents.load(['katex']);
+    const control = drawControl(
+      'statement',
+      {
+        lines: [
+          {
+            tag: '①',
+            parts: [
+              { text: '已知 $a > 0$，且 ' },
+              { tex: String.raw`\frac{a}{2} + 3 = 7`, mark: 'eq', as: 'glow' },
+              { text: '。' },
+            ],
+          },
+        ],
+      },
+      'top',
+    );
+    const { host, instance } = control;
+
+    expect(host.querySelectorAll('.katex')).toHaveLength(2);
+    await instance.call('point.highlight', ['eq']);
+    expect(part(host, '.tl-st-mark[data-mark="eq"]').classList.contains('tl-lit')).toBe(true);
+    const rect = instance.call('positions.rect', 'eq') as TeachRect | null;
+    expect(rect?.width).toBeGreaterThan(0);
+    await expectNoAxeViolations(host);
   });
 });

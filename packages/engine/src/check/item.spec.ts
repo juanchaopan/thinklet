@@ -218,6 +218,67 @@ describe('checkItem', () => {
     expect(messagesOf(check)).toEqual(['参数 parts.0.sheet 读不出来：one-two 读不懂']);
   });
 
+  it('validates embedded tex fields and inline $...$ formulas when a tex parser is supplied', () => {
+    const parseTex = (value: unknown): string[] => {
+      if (typeof value !== 'string') return ['应该是文字'];
+      return value.includes('\\bad') ? ['未知命令 \\bad'] : [];
+    };
+    const itemWithMath: ItemFile = {
+      ...practice,
+      params: {
+        title: '公式检查：$\\frac{1}{2}$ 与 \\$5 价格',
+        parts: [
+          {
+            tag: '(a)',
+            sheet: { tex: '\\bad{x}', note: '求解 $\\bad{y}$ 与 $x+1$' },
+            answer: ['A'],
+          },
+          {
+            tag: '(b)',
+            points: [{ item: 0, answer: ['x'] }],
+          },
+        ],
+      },
+    };
+
+    const messages = messagesOf({
+      kind: 'practice',
+      item: itemWithMath,
+      workflow: answerPages,
+      parsers: { tex: parseTex },
+    });
+    expect(messages).toEqual([
+      '参数 parts.0.sheet.tex 读不出来：未知命令 \\bad',
+      '参数 parts.0.sheet.note 的公式读不出来：未知命令 \\bad',
+    ]);
+
+    const cleanItem: ItemFile = {
+      ...practice,
+      params: {
+        title: '合法公式：$\\overline{abc}$ 与 \\$10',
+        parts: [
+          {
+            tag: '(a)',
+            sheet: { tex: 'x^2 + 1', historyTex: '2x = 4', note: '当 $x = 2$ 时成立' },
+            answer: ['A'],
+          },
+          {
+            tag: '(b)',
+            points: [{ item: 0, answer: ['x'] }],
+          },
+        ],
+      },
+    };
+    expect(
+      messagesOf({
+        kind: 'practice',
+        item: cleanItem,
+        workflow: answerPages,
+        parsers: { tex: parseTex },
+      }),
+    ).toEqual([]);
+  });
+
   it('validates resolved component inputs against LESSON_INPUTS, including $book.units and redacted mode', () => {
     const validItem: ItemFile = {
       workflow: 'real-input',

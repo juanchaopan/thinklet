@@ -1,5 +1,5 @@
 {
-  "needs": ["teach-paper", "piano"],
+  "needs": ["teach-paper", "abcjs", "piano"],
   "implements": ["point", "count", "mask", "set"],
   "scripts": ["circle-of-fifths.js"],
   "styles": ["circle-of-fifths.css"]

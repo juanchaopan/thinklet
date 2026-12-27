@@ -29,10 +29,10 @@ export const ACTIVE_BOOK_COUNT = SAMPLE_BOOK_COUNT + 1;
 export const NEWEST_TITLE = LESSON_BOOK.title;
 export const OLDEST_TITLE = '成语小故事';
 
-/** An active sample book of 一年级 · 数学. */
+/** An active sample book of 一年级 · 逻辑思维. */
 export const CARROT = { id: 'carrot-counting', title: '胡萝卜数数大冒险' };
 
-/** The inactive sample book of 一年级 · 数学, which `CARROT` replaces. */
+/** The inactive sample book of 一年级 · 逻辑思维, which `CARROT` replaces. */
 export const BUNNY = { id: 'bunny-counts', title: '小兔数萝卜' };
 
 /** What the library says under its last book. */

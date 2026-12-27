@@ -14,7 +14,7 @@ import { narrationFolders, spokenLines } from '../narration.js';
 import { own } from '../own.js';
 import { checkParams, valuesOfType } from '../params.js';
 import { relaxDeclarations } from '../redaction.js';
-import { resolveInputs, valueOf, type Scope } from '../references.js';
+import { isRecord, resolveInputs, valueOf, type Scope } from '../references.js';
 import { pagePoints, pointsOf } from '../scoring.js';
 import { expandSequence, itemScope, type Expansion, type ItemContext } from '../sequence.js';
 import type { Folder } from './files.js';
@@ -251,13 +251,96 @@ function partProblems(check: ItemCheck, expansion: Expansion): string[] {
   return problems;
 }
 
+/** Finds the index of the next unescaped `$` at or after `from`, or -1 when none exists. */
+function findUnescapedDollar(text: string, from: number): number {
+  for (let index = from; index < text.length; index++) {
+    if (text[index] === '\\' && text[index + 1] === '$') {
+      index++;
+      continue;
+    }
+    if (text[index] === '$') return index;
+  }
+  return -1;
+}
+
+/** Extracts inline `$...$` LaTeX spans from a string, skipping escaped `\$`. */
+function extractInlineTex(text: string): string[] {
+  if (!text.includes('$')) return [];
+  const spans: string[] = [];
+  let cursor = 0;
+  while (cursor < text.length) {
+    const open = findUnescapedDollar(text, cursor);
+    if (open < 0) break;
+    const close = findUnescapedDollar(text, open + 1);
+    if (close < 0) break;
+    if (close > open + 1) spans.push(text.slice(open + 1, close));
+    cursor = close + 1;
+  }
+  return spans;
+}
+
+/** Validates one string parameter value as raw LaTeX (`tex` / `*Tex`) or inline `$...$` spans. */
+function checkTexString(
+  value: string,
+  path: string,
+  key: string | undefined,
+  parseTex: ValueParser,
+): string[] {
+  if (key === 'tex' || key?.endsWith('Tex') === true) {
+    return parseTex(value).map((problem) => `参数 ${path} 读不出来：${problem}`);
+  }
+  return extractInlineTex(value).flatMap((formula) =>
+    parseTex(formula).map((problem) => `参数 ${path} 的公式读不出来：${problem}`),
+  );
+}
+
+/**
+ * Validates embedded LaTeX formulas (`tex` / `*Tex` object fields and inline
+ * `$...$` spans in strings) whenever the caller provides a `tex` parser,
+ * skipping paths already validated by `valuesOfType(..., 'tex')` or declared
+ * as non-formula formats (`abc`, `file`, `folder`).
+ */
+function embeddedTexProblems(check: ItemCheck): string[] {
+  const parseTex = own(check.parsers, 'tex');
+  if (parseTex === undefined) return [];
+  const params = check.item.params ?? {};
+  const skipPaths = new Set<string>([
+    ...Object.keys(valuesOfType(check.workflow.params, params, 'tex')),
+    ...Object.keys(valuesOfType(check.workflow.params, params, 'abc')),
+    ...Object.keys(valuesOfType(check.workflow.params, params, 'file')),
+    ...Object.keys(valuesOfType(check.workflow.params, params, 'folder')),
+  ]);
+  const problems: string[] = [];
+  const childPath = (base: string, step: string | number) =>
+    base === '' ? String(step) : `${base}.${step}`;
+  const visit = (value: unknown, path: string, key?: string): void => {
+    if (path !== '' && skipPaths.has(path)) return;
+    if (typeof value === 'string') {
+      problems.push(...checkTexString(value, path, key, parseTex));
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((element, index) => visit(element, childPath(path, index)));
+      return;
+    }
+    if (isRecord(value)) {
+      for (const [childKey, childValue] of Object.entries(value)) {
+        visit(childValue, childPath(path, childKey), childKey);
+      }
+    }
+  };
+  visit(params, '');
+  return problems;
+}
+
 function parserProblems(check: ItemCheck): string[] {
   const params = check.item.params ?? {};
-  return Object.entries(check.parsers ?? {}).flatMap(([type, parse]) =>
+  const declared = Object.entries(check.parsers ?? {}).flatMap(([type, parse]) =>
     Object.entries(valuesOfType(check.workflow.params, params, type)).flatMap(([path, value]) =>
       parse(value).map((problem) => `参数 ${path} 读不出来：${problem}`),
     ),
   );
+  return [...declared, ...embeddedTexProblems(check)];
 }
 
 function fileProblems(check: ItemCheck, folder: Folder): string[] {

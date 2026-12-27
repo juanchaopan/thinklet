@@ -185,7 +185,7 @@ test.describe('the family’s books', () => {
 
     await admin.goto('/');
     await pickFilter(admin, '年级', ['一年级']);
-    await pickFilter(admin, '学科', ['数学']);
+    await pickFilter(admin, '学科', ['逻辑思维']);
     await expect(cardTitles(admin)).toHaveText([CARROT.title]);
     await pickScope(admin, '小米');
     await expect(cardTitles(admin)).toHaveText([BUNNY.title]);

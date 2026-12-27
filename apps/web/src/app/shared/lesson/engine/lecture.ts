@@ -1,9 +1,15 @@
 import type { AwaitStep, Step } from '@thinklet/contracts';
-import { valueOf, type ExpandedScene } from '@thinklet/engine';
+import {
+  firstCorrectOf,
+  matchesAccepted,
+  parseAcceptedAnswers,
+  valueOf,
+  type AcceptedAnswers,
+  type ExpandedScene,
+} from '@thinklet/engine';
 import { MOVE_MS, stillMotion } from './motion';
 import {
   LessonProcess,
-  listOf,
   sleep,
   textOf,
   type Cursor,
@@ -57,7 +63,7 @@ interface Turn {
   readonly scene: ExpandedScene;
   readonly run: Run;
   readonly item: unknown;
-  readonly accept: readonly string[];
+  readonly accept: AcceptedAnswers;
   readonly shown: unknown;
 }
 
@@ -176,7 +182,7 @@ export class LectureProcess extends LessonProcess {
     const name = this.nameOf(spec.control, scene.scope);
     const drawn = name === null ? undefined : this.drawn.get(name);
     if (name === null || drawn === undefined) return Promise.resolve();
-    const accept = listOf(valueOf(spec.accept, scene.scope)).map(textOf);
+    const accept = parseAcceptedAnswers(valueOf(spec.accept, scene.scope));
     const shown = spec.show === undefined ? undefined : valueOf(spec.show, scene.scope);
     const turn: Turn = {
       spec,
@@ -185,7 +191,7 @@ export class LectureProcess extends LessonProcess {
       run,
       item: spec.item === undefined ? null : valueOf(spec.item, scene.scope),
       accept,
-      shown: shown ?? accept[0],
+      shown: shown ?? firstCorrectOf(accept),
     };
     this.stageLayout().focus(name);
     if (run.hurry || this.parent()) return this.demonstrate(turn, true);
@@ -362,7 +368,7 @@ export class LectureProcess extends LessonProcess {
     const event = await this.childTurn(turn);
     void this.narrate('turn', false);
     const value = event['value'];
-    const right = turn.accept.includes(textOf(value));
+    const right = matchesAccepted(value, turn.accept);
     this.drawn
       .get(turn.name)
       ?.instance.call('answer.check', { item: turn.item, value }, { hurry: false }, right);

@@ -118,6 +118,15 @@ interface TeachPaperLook {
   ) => TeachCall;
   /** The view a tool is given to fit, or none when it has no room to measure. */
   readonly view: (view: LessonSize | null) => LessonSize | null;
+  /** Scales a component's CSS factor property down to `min` so its height fits `view`, resetting to 1 first. */
+  readonly fitScale: (
+    root: HTMLElement,
+    prop: string,
+    view: LessonSize | null,
+    min: number,
+  ) => void;
+  /** Runs `clean` once `root` is detached from the DOM (immediately or on the next microtask). */
+  readonly onDetach: (root: Element, clean: () => void) => void;
   /** Keys typed in a tool go to `onKey`; the keyboard's focus ring shows once Tab moves into it, and goes at a press. */
   readonly keyboard: (root: HTMLElement, onKey: (event: KeyboardEvent) => void) => void;
   /** An element with a class and, given, its text. */
@@ -133,8 +142,12 @@ interface TeachPaperLook {
   ) => SVGElementTagNameMap[K];
   /** Puts a drawing (an SVG's inner markup, from the code itself) into an element, in place of what it held. */
   readonly drawing: (into: Element, markup: string, viewBox: string) => void;
-  /** Writes words into an element after what it holds, each ♯ ♭ ♮ 𝄪 𝄫 drawn as the score library draws it. */
+  /** Writes words into an element after what it holds, rendering inline `$...$` via KaTeX when loaded and ♯ ♭ ♮ 𝄪 𝄫 via abcjs when loaded. */
   readonly write: (into: Element, words: string) => void;
+  /** Renders a LaTeX expression to an inline DOM node via KaTeX, falling back to plain text when KaTeX is absent. */
+  readonly mathNode: (tex: string) => Node;
+  /** Writes a formula or text value (`string` or `{ tex } | { text }`) into an element via KaTeX or `write`. */
+  readonly writeMath: (into: Element, content: unknown) => void;
   /**
    * Draws a whole ABC tune off the screen, a stave `width` units wide, and
    * gives what `read` takes from the drawing before it goes: `read` is

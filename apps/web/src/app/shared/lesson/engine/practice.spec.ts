@@ -2,7 +2,7 @@ import { withReducedMotion } from '../../../../testing/reduced-motion';
 import type { PartOutcome, PracticeProcess } from './practice';
 import { closeLessons, openPractice, type OpenLesson } from './testing/open-lesson';
 import { TestBench } from './testing/test-components';
-import { testBook } from './testing/test-lessons';
+import { testBook, testPractice } from './testing/test-lessons';
 
 // The test practice's pages, one for each part: 1 with one answer (A),
 // 2 with two points (x and y), 3 with one answer (C).
@@ -393,5 +393,76 @@ describe('a practice', () => {
     await vi.waitFor(() => {
       expect(preparedScenes).toEqual([1, 2, 1]);
     });
+  });
+
+  it('handles unordered multi-solution set answers, treats empty arrays as unanswered, and reveals set arrays', () => {
+    const setItem = {
+      ...testPractice,
+      params: {
+        title: '多解练习',
+        parts: [
+          { tag: '1', answer: { set: ['11', '13'] } },
+          {
+            tag: '2',
+            answer: {
+              sets: [
+                ['2', '6'],
+                ['3', '4'],
+              ],
+            },
+          },
+        ],
+      },
+    };
+    const practice = openPractice({ item: setItem });
+
+    // Empty array keeps submit not ready and is omitted on hand-in.
+    practice.press('test-answer', 'answer.given', { value: [] });
+    expect(submitOf(practice).ready).toBe(false);
+
+    // Non-empty array marks ready and submits as array.
+    practice.press('test-answer', 'answer.given', { value: ['13', '11'] });
+    expect(submitOf(practice).ready).toBe(true);
+    // Clearing back to empty array removes the answer again.
+    practice.press('test-answer', 'answer.given', { value: [] });
+    expect(submitOf(practice).ready).toBe(false);
+    practice.press('test-answer', 'answer.given', { value: ['11'] });
+    hand(practice);
+    hand(practice);
+
+    expect(practice.events).toEqual([
+      { type: 'submit', part: '1', answers: { '': ['11'] } },
+      { type: 'submit', part: '2', answers: {} },
+    ]);
+
+    practice.process.scored('1', {
+      result: 'wrong',
+      points: [{ id: '', right: false, correct: ['11', '13'] }],
+    });
+    practice.process.scored('2', {
+      result: 'none',
+      points: [{ id: '', right: false, correct: ['2', '6'] }],
+    });
+
+    // Current page (part 2) reveals the first accepted set as string[].
+    expect(practice.control('test-answer').values('answer.reveal')).toEqual([
+      { item: null, value: ['2', '6'] },
+    ]);
+    // Switching back to part 1 reveals its set answer beside the wrong submission.
+    practice.press('test-parts', 'parts.pick', { index: 0 });
+    expect(practice.control('test-answer').values('answer.reveal')).toEqual([
+      { item: null, value: ['11', '13'] },
+    ]);
+
+    // Parent preview reveals set answers directly from the item's accepted spec.
+    const preview = openPractice({ item: setItem, role: 'parent' });
+    hand(preview);
+    expect(preview.control('test-answer').values('answer.reveal')).toEqual([
+      { item: null, value: ['11', '13'] },
+    ]);
+    preview.press('test-forward', 'forward.press');
+    expect(preview.control('test-answer').values('answer.reveal')).toEqual([
+      { item: null, value: ['2', '6'] },
+    ]);
   });
 });

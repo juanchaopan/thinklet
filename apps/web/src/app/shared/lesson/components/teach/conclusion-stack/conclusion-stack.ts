@@ -41,7 +41,7 @@
 // place, or its blank inks in. The look comes from the stage glass and the
 // teach paper; every colour is a theme constant.
 //
-// Inputs: items ({path: {parts: [{text} | {term} | {op} | {abc} | {gloss}],
+// Inputs: items ({path: {parts: [{text} | {term} | {tex} | {op} | {abc} | {gloss}],
 // from: [keys], final}}), every conclusion of the item by the path of its
 // value. A key in `from` is read as a conclusion beside it; where there is
 // none, as one of the same group of a level above it, the nearest first, so
@@ -64,7 +64,7 @@
   type Timer = ReturnType<typeof setTimeout>;
 
   interface Part {
-    readonly kind: 'text' | 'term' | 'op' | 'abc' | 'gloss';
+    readonly kind: 'text' | 'term' | 'tex' | 'op' | 'abc' | 'gloss';
     readonly value: string;
   }
 
@@ -202,7 +202,7 @@
     '+': '加',
     '→': '得出',
   };
-  const KINDS = ['abc', 'op', 'gloss', 'term', 'text'] as const;
+  const KINDS = ['abc', 'tex', 'op', 'gloss', 'term', 'text'] as const;
   const ARROWS: Readonly<Record<string, number | undefined>> = {
     ArrowDown: 1,
     ArrowRight: 1,
@@ -555,6 +555,7 @@
 
     private part(part: Part): HTMLElement {
       if (part.kind === 'abc') return this.staff(part.value);
+      if (part.kind === 'tex') return this.formula(part.value);
       if (part.kind === 'op') {
         const sign = element('span', 'tl-cs-op');
         TeachPaper.drawing(sign, OPS[part.value] ?? '', '0 0 16 16');
@@ -567,6 +568,13 @@
       if (part.kind === 'gloss') words.lang = 'en';
       TeachPaper.write(words, part.value);
       return words;
+    }
+
+    /** A part's LaTeX formula rendered locally via KaTeX when loaded. */
+    private formula(tex: string): HTMLElement {
+      const holder = element('span', 'tl-cs-tex');
+      holder.append(TeachPaper.mathNode(tex));
+      return holder;
     }
 
     /** A part's ABC on a short stave cropped to what is drawn on it. */

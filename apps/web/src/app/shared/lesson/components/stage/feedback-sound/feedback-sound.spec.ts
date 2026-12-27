@@ -8,27 +8,22 @@ import {
 } from '../../../engine/testing/stage-controls';
 import '../../base/sound/sound';
 import '../stage-glass/stage-glass';
+import manifest from './component.json';
 import './feedback-sound';
 
-// The piano is what the feedback sound plays on; the tests put a piano of
-// their own in its place, which records the notes it is asked for.
-
-/** The notes the piano was asked to play, as [midi, delay], and how many were stopped. */
-function notesPlayed(): { notes: Array<[number, number]>; stops: () => number } {
-  const notes: Array<[number, number]> = [];
+/** Spies on Sound.chime, recording played kinds and counting handle stops. */
+function spyChimes(): { played: LessonSoundChimeKind[]; stops: () => number } {
+  const played: LessonSoundChimeKind[] = [];
   let stopped = 0;
-  const piano: Pick<LessonPiano, 'play'> = {
-    play: (midi, delay = 0) => {
-      notes.push([midi, delay]);
-      return {
-        stop: () => {
-          stopped += 1;
-        },
-      };
-    },
-  };
-  vi.stubGlobal('Piano', piano);
-  return { notes, stops: () => stopped };
+  vi.spyOn(Sound, 'chime').mockImplementation((kind) => {
+    played.push(kind);
+    return {
+      stop: () => {
+        stopped += 1;
+      },
+    };
+  });
+  return { played, stops: () => stopped };
 }
 
 beforeAll(async () => {
@@ -37,34 +32,43 @@ beforeAll(async () => {
 
 afterEach(async () => {
   await removeStages();
-  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('feedback-sound', () => {
-  it('plays two notes up for right, two down for wrong, a rising arpeggio for all, a calm chord for some', () => {
-    const played = notesPlayed();
+  it('depends only on stage-glass and base/sound, with zero piano dependency', () => {
+    expect(manifest.needs).toEqual(['stage-glass', 'sound']);
+    expect(manifest.needs).not.toContain('piano');
+    expect(lessonComponents.get('feedback-sound')?.interfaces).toEqual(['feedback']);
+  });
+
+  it('plays universal chimes via Sound.chime for right, wrong, all, and some, cancelling previous chimes', () => {
+    const chimes = spyChimes();
     const control = drawControl('feedback-sound', {}, 'top-end');
     control.instance.setState({ muted: false });
 
     control.instance.call('feedback.play', { kind: 'right' });
-    expect(played.notes).toEqual([
-      [72, 0],
-      [79, 0.13],
-    ]);
+    expect(chimes.played).toEqual(['right']);
+    expect(chimes.stops()).toBe(0);
+
     control.instance.call('feedback.play', { kind: 'wrong' });
-    expect(played.stops()).toBe(2);
-    expect(played.notes.slice(2).map(([midi]) => midi)).toEqual([67, 63]);
+    expect(chimes.stops()).toBe(1);
+    expect(chimes.played).toEqual(['right', 'wrong']);
+
     control.instance.call('feedback.play', { kind: 'all' });
-    expect(played.notes.slice(4).map(([midi]) => midi)).toEqual([60, 64, 67, 72, 76]);
     control.instance.call('feedback.play', { kind: 'some' });
-    expect(played.notes.slice(9).map(([, delay]) => delay)).toEqual([0, 0.03, 0.06, 0.09]);
     control.instance.call('feedback.play', { kind: 'cheer' });
-    expect(played.notes).toHaveLength(13);
-    expect(lessonComponents.get('feedback-sound')?.interfaces).toEqual(['feedback']);
+    expect(chimes.played).toEqual(['right', 'wrong', 'all', 'some']);
+    expect(chimes.stops()).toBe(3);
+
+    control.instance.stop();
+    expect(chimes.stops()).toBe(4);
+    control.instance.stop();
+    expect(chimes.stops()).toBe(4);
   });
 
   it('is turned off and on by its speaker button, for every practice on the page', async () => {
-    const played = notesPlayed();
+    const chimes = spyChimes();
     const control = drawControl('feedback-sound', {}, 'top-end');
     control.instance.setState({ muted: false });
     control.instance.call('feedback.play', { kind: 'all' });
@@ -73,11 +77,11 @@ describe('feedback-sound', () => {
 
     const button = page.getByRole('button', { name: '打开提示音' });
     await expect.element(button).toHaveAttribute('aria-pressed', 'true');
-    expect(played.stops()).toBe(5);
+    expect(chimes.stops()).toBe(1);
     const other = drawControl('feedback-sound', {}, 'top-end');
     expect(other.instance.getState()).toEqual({ muted: true });
     other.instance.call('feedback.play', { kind: 'right' });
-    expect(played.notes).toHaveLength(5);
+    expect(chimes.played).toEqual(['all']);
     await expectNoAxeViolations(control.host);
 
     control.instance.call('feedback.set', { muted: false });

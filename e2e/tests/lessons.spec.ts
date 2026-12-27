@@ -22,6 +22,7 @@ import {
   LESSON_UNITS,
   childBookPage,
   childItemPage,
+  exerciseNarrationSpeed,
   expectLessonStarted,
   expectNoTransformedAncestors,
   parentPreviewPage,
@@ -156,13 +157,7 @@ async function watchLectureAndLeave(page: Page): Promise<void> {
   await expectAccessiblePage(page);
 
   // Adjust narration speed via the vertical slider popup, then close with Escape.
-  await page.getByRole('button', { name: '语速 1×' }).click();
-  const slider = page.getByRole('slider', { name: '语速' });
-  await expect(slider).toBeVisible();
-  await slider.press('ArrowUp');
-  await expect(page.getByRole('button', { name: '语速 1.05×' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(slider).toBeHidden();
+  await exerciseNarrationSpeed(page);
 
   // Exercise 下一幕, 上一幕, and return to scene 2.
   await next.click();

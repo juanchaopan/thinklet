@@ -66,7 +66,7 @@ export class BookCover {
 /**
  * A book in a grid (rules.md, 书的卡片): a white card with the cover on top,
  * then the title in at most two lines, the grades and subject such as
- * “一年级 · 数学” or “四年级～初二 · 编程”, and the introduction in at most
+ * “五年级～初一 · 逻辑思维” or “四年级～初二 · 编程”, and the introduction in at most
  * two lines. With a `link` the whole card leads there, through the title's
  * link stretched over the card, and with a mouse it lifts a little while
  * hovered. The card's footer is its content, the children marked

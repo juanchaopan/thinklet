@@ -90,7 +90,7 @@ describe("the child's books", () => {
       intro: expect.any(String),
       minGrade: { id: 'grade-1', name: '一年级' },
       maxGrade: { id: 'grade-1', name: '一年级' },
-      subject: { id: 'math', name: '数学' },
+      subject: { id: 'logic-thinking', name: '逻辑思维' },
       status: 'active',
       coverUrl: expect.stringMatching(COVER_URL),
       isNew: true,

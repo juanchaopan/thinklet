@@ -1,0 +1,373 @@
+/* logic/expr-canvas — Live single-row expression, equation and inequality canvas.
+   Uses only --th-* theme constants and direct class selectors so KaTeX
+   internal spans are never affected. */
+
+.lg-ec {
+  --lg-ec-k: 1;
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  gap: calc(10px * var(--lg-ec-k));
+  padding: calc(14px * var(--lg-ec-k)) calc(16px * var(--lg-ec-k));
+  border-radius: calc(18px * var(--lg-ec-k));
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 54%, transparent);
+  background: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
+  box-shadow:
+    0 12px 28px color-mix(in srgb, var(--th-shade) 16%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--th-light) 92%, transparent);
+  color: var(--th-ink);
+  overflow: visible;
+}
+
+.lg-ec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(8px * var(--lg-ec-k));
+  font-size: calc(13px * var(--lg-ec-k));
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--th-accent-ink);
+}
+
+.lg-ec-head:empty {
+  display: none;
+}
+
+.lg-ec-title {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6px * var(--lg-ec-k));
+  min-width: 0;
+}
+
+.lg-ec-dot {
+  flex: 0 0 auto;
+  width: calc(7px * var(--lg-ec-k));
+  height: calc(7px * var(--lg-ec-k));
+  border-radius: 50%;
+  background: var(--th-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--th-accent) 20%, transparent);
+}
+
+.lg-ec-badge {
+  white-space: nowrap;
+  font-size: calc(11.5px * var(--lg-ec-k));
+  font-weight: 700;
+  color: var(--th-ink-soft);
+  padding: calc(2px * var(--lg-ec-k)) calc(10px * var(--lg-ec-k));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--th-accent) 10%, var(--th-sheet-a));
+  border: 1px solid color-mix(in srgb, var(--th-accent) 24%, transparent);
+}
+
+.lg-ec-history {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6px * var(--lg-ec-k));
+  min-height: calc(30px * var(--lg-ec-k));
+}
+
+.lg-ec-hchip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5px * var(--lg-ec-k));
+  padding: calc(2px * var(--lg-ec-k)) calc(10px * var(--lg-ec-k));
+  border-radius: 999px;
+  font-size: calc(13.5px * var(--lg-ec-k));
+  color: var(--th-ink-soft);
+  background: color-mix(in srgb, var(--th-sheet-a) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-edge) 50%, transparent);
+}
+
+.lg-ec-hchip-new {
+  animation: lg-ec-fade-up 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lg-ec-hstep {
+  font-style: normal;
+  font-size: calc(10.5px * var(--lg-ec-k));
+  font-weight: 800;
+  color: var(--th-accent-ink);
+}
+
+/* Main live expression surface */
+.lg-ec-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(144px * var(--lg-ec-k));
+  padding: calc(36px * var(--lg-ec-k)) calc(14px * var(--lg-ec-k));
+  border-radius: calc(14px * var(--lg-ec-k));
+  border: 1px solid color-mix(in srgb, var(--th-edge) 44%, transparent);
+  background:
+    radial-gradient(
+      90% 80% at 50% 0%,
+      color-mix(in srgb, var(--th-light-warm) 55%, transparent),
+      transparent 72%
+    ),
+    color-mix(in srgb, var(--th-sheet-a) 92%, transparent);
+  overflow: visible;
+}
+
+.lg-ec-row {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6px * var(--lg-ec-k));
+}
+
+.lg-ec-tok {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(5px * var(--lg-ec-k)) calc(10px * var(--lg-ec-k));
+  border-radius: calc(11px * var(--lg-ec-k));
+  border: 2px solid transparent;
+  background: transparent;
+  font-size: calc(24px * var(--lg-ec-k));
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--th-ink-strong);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    color 0.24s ease,
+    box-shadow 0.24s ease,
+    opacity 0.28s ease,
+    transform 0.24s ease;
+}
+
+.lg-ec-stage.lg-ec-animating .lg-ec-tok {
+  transition: none !important;
+}
+
+.lg-ec-tok:hover {
+  background: color-mix(in srgb, var(--th-accent) 7%, var(--th-sheet-a));
+}
+
+.lg-ec-tok:focus-visible {
+  outline: 2.5px solid var(--th-accent);
+  outline-offset: 2px;
+}
+
+.lg-ec-tok[data-role='eq'],
+.lg-ec-tok[data-role='rel'] {
+  padding: calc(4px * var(--lg-ec-k)) calc(7px * var(--lg-ec-k));
+  font-weight: 700;
+  color: var(--th-accent-ink);
+  background: color-mix(in srgb, var(--th-paper-b) 75%, transparent);
+  border-color: color-mix(in srgb, var(--th-edge) 40%, transparent);
+}
+
+.lg-ec-tok[data-role='op'] {
+  padding: calc(3px * var(--lg-ec-k)) calc(5px * var(--lg-ec-k));
+  color: var(--th-ink-soft);
+}
+
+.lg-ec-tok[data-tone='blue'] {
+  background: color-mix(in srgb, var(--th-accent) 14%, var(--th-sheet-a));
+  border-color: var(--th-accent);
+  color: var(--th-accent-ink);
+}
+
+.lg-ec-tok[data-tone='amber'] {
+  background: color-mix(in srgb, var(--th-alert) 18%, var(--th-sheet-a));
+  border-color: var(--th-alert);
+  color: var(--th-ink-strong);
+}
+
+.lg-ec-tok[data-tone='teal'] {
+  background: color-mix(in srgb, var(--th-wood-a) 16%, var(--th-sheet-a));
+  border-color: var(--th-wood-a);
+  color: var(--th-ink-strong);
+}
+
+.lg-ec-tok[data-tone='wrong'] {
+  background: color-mix(in srgb, var(--th-wrong) 10%, var(--th-sheet-a));
+  border-color: var(--th-wrong);
+  color: color-mix(in srgb, var(--th-wrong) 82%, var(--th-ink-strong));
+}
+
+.lg-ec-tok.lg-ec-lit {
+  border-color: var(--th-accent);
+  background: color-mix(in srgb, var(--th-accent) 12%, var(--th-sheet-a));
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--th-accent) 28%, transparent),
+    0 6px 14px color-mix(in srgb, var(--th-accent) 18%, transparent);
+}
+
+.lg-ec-row.lg-ec-spot .lg-ec-tok {
+  opacity: 0.24;
+  transform: scale(0.96);
+}
+
+.lg-ec-row.lg-ec-spot .lg-ec-tok.lg-ec-spot-on {
+  opacity: 1;
+  transform: scale(1.04);
+  border-color: var(--th-accent);
+  background: color-mix(in srgb, var(--th-accent) 14%, var(--th-sheet-a));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--th-accent) 26%, transparent),
+    0 8px 20px color-mix(in srgb, var(--th-accent) 20%, transparent);
+}
+
+.lg-ec-tok.lg-ec-ghost {
+  border: 1.5px dashed color-mix(in srgb, var(--th-edge) 85%, transparent);
+  color: color-mix(in srgb, var(--th-ink-soft) 36%, transparent);
+  background: color-mix(in srgb, var(--th-sheet-a) 45%, transparent);
+  pointer-events: none;
+}
+
+/* FX overlay for 60fps trajectories, bursts, halos and badges */
+.lg-ec-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.lg-ec-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lg-ec-fly {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--th-shade) 24%, transparent);
+  pointer-events: none;
+}
+
+.lg-ec-fly-badge {
+  position: absolute;
+  top: calc(-23px * var(--lg-ec-k));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: calc(11px * var(--lg-ec-k));
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--th-bubble);
+  color: var(--th-bubble-ink);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--th-shade) 25%, transparent);
+}
+
+.lg-ec-burst {
+  position: absolute;
+  width: calc(30px * var(--lg-ec-k));
+  height: calc(30px * var(--lg-ec-k));
+  border-radius: 50%;
+  border: 3px solid var(--th-alert);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--th-alert) 42%, var(--th-light)),
+    color-mix(in srgb, var(--th-wood-a) 12%, transparent)
+  );
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.lg-ec-halo {
+  position: absolute;
+  width: calc(36px * var(--lg-ec-k));
+  height: calc(36px * var(--lg-ec-k));
+  border-radius: 50%;
+  border: 2.5px solid var(--th-wood-a);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--th-wood-a) 30%, var(--th-light)),
+    transparent 70%
+  );
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.lg-ec-zero-pop {
+  position: absolute;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--th-wood-b);
+  color: var(--th-wood-ink);
+  font-size: calc(15px * var(--lg-ec-k));
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.lg-ec-caption {
+  align-self: center;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: calc(4px * var(--lg-ec-k)) calc(14px * var(--lg-ec-k));
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--th-edge) 48%, transparent);
+  background: color-mix(in srgb, var(--th-sheet-a) 92%, transparent);
+  font-size: calc(13.5px * var(--lg-ec-k));
+  font-weight: 600;
+  color: var(--th-caption);
+  text-align: center;
+}
+
+.lg-ec-caption:empty {
+  display: none;
+}
+
+@keyframes lg-ec-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@container (max-width: 440px) {
+  .lg-ec {
+    padding: calc(10px * var(--lg-ec-k));
+    gap: calc(7px * var(--lg-ec-k));
+  }
+  .lg-ec-stage {
+    min-height: calc(116px * var(--lg-ec-k));
+    padding: calc(26px * var(--lg-ec-k)) calc(8px * var(--lg-ec-k));
+  }
+  .lg-ec-tok {
+    font-size: calc(18.5px * var(--lg-ec-k));
+    padding: calc(3px * var(--lg-ec-k)) calc(7px * var(--lg-ec-k));
+  }
+  .lg-ec-hchip {
+    font-size: calc(12px * var(--lg-ec-k));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep core teaching transformation animations intact; remove decorative hover transition. */
+  .lg-ec-tok {
+    transition: none;
+  }
+}

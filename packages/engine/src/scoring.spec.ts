@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { answerPages, answerParams } from './fixtures/answer-pages.js';
 import { redactParams } from './redaction.js';
-import { answerParts, pagePoints, pointsOf, scorePart, type AnswerPart } from './scoring.js';
+import {
+  acceptedOfPoint,
+  answerParts,
+  firstCorrectOf,
+  isAnswerGiven,
+  matchesAccepted,
+  pagePoints,
+  parseAcceptedAnswers,
+  pointsOf,
+  scorePart,
+  type AnswerPart,
+} from './scoring.js';
 import { expandSequence, itemScope } from './sequence.js';
 
 const [single, row] = answerParts(answerPages, answerParams) as [AnswerPart, AnswerPart];
@@ -114,5 +125,127 @@ describe('scorePart', () => {
       points: [],
       unknown: [],
     });
+  });
+
+  it('scores an unordered single-set point regardless of order or duplicate entries', () => {
+    const [setPart] = answerParts(answerPages, {
+      title: 't',
+      parts: [{ tag: '(a)', answer: { set: ['11', '13', '11'] } }],
+    }) as [AnswerPart];
+
+    expect(setPart.points).toEqual([
+      { id: '', item: null, accept: [], acceptSets: [['11', '13']] },
+    ]);
+    expect(scorePart(setPart, { '': ['11', '13'] })).toEqual({
+      result: 'right',
+      points: [{ id: '', right: true, correct: ['11', '13'] }],
+      unknown: [],
+    });
+    expect(scorePart(setPart, { '': ['13', '11'] }).result).toBe('right');
+    expect(scorePart(setPart, { '': ['13', '11', '13'] }).result).toBe('right');
+    expect(scorePart(setPart, { '': [11, 13] }).result).toBe('right');
+    expect(scorePart(setPart, { '': ['11'] })).toEqual({
+      result: 'wrong',
+      points: [{ id: '', right: false, correct: ['11', '13'] }],
+      unknown: [],
+    });
+    expect(scorePart(setPart, { '': ['11', '13', '17'] }).result).toBe('wrong');
+    expect(scorePart(setPart, { '': '11' }).result).toBe('wrong');
+    expect(scorePart(setPart, { '': ['11', ''] }).result).toBe('wrong');
+    expect(scorePart(setPart, { '': ['11', null] }).result).toBe('wrong');
+    expect(scorePart(setPart, { '': [] })).toEqual({
+      result: 'none',
+      points: [{ id: '', right: false, correct: ['11', '13'] }],
+      unknown: [],
+    });
+    expect(scorePart(setPart, { '': ['', null] }).result).toBe('none');
+  });
+
+  it('scores multiple equivalent unordered sets and returns the first set as correct', () => {
+    const [setsPart] = answerParts(answerPages, {
+      title: 't',
+      parts: [
+        {
+          tag: '(a)',
+          answer: {
+            sets: [
+              ['2', '6'],
+              ['3', '4'],
+            ],
+          },
+        },
+      ],
+    }) as [AnswerPart];
+
+    const right = {
+      result: 'right',
+      points: [{ id: '', right: true, correct: ['2', '6'] }],
+      unknown: [],
+    };
+    for (const submission of [
+      ['6', '2'],
+      ['4', '3'],
+    ]) {
+      expect(scorePart(setsPart, { '': submission })).toEqual(right);
+    }
+    expect(scorePart(setsPart, { '': ['2', '3'] })).toEqual({
+      result: 'wrong',
+      points: [{ id: '', right: false, correct: ['2', '6'] }],
+      unknown: [],
+    });
+  });
+
+  it('scores mixed scalar and set points on the same page', () => {
+    const [mixed] = answerParts(answerPages, {
+      title: 't',
+      parts: [
+        {
+          tag: '(a)',
+          points: [
+            { item: 'lead', answer: ['2'] },
+            { item: 'roots', answer: { set: ['5', '8'] } },
+          ],
+        },
+      ],
+    }) as [AnswerPart];
+
+    expect(scorePart(mixed, { lead: '2', roots: ['8', '5'] })).toEqual({
+      result: 'right',
+      points: [
+        { id: 'lead', right: true, correct: '2' },
+        { id: 'roots', right: true, correct: ['5', '8'] },
+      ],
+      unknown: [],
+    });
+    expect(scorePart(mixed, { lead: '2', roots: [] })).toEqual({
+      result: 'wrong',
+      points: [
+        { id: 'lead', right: true, correct: '2' },
+        { id: 'roots', right: false, correct: ['5', '8'] },
+      ],
+      unknown: [],
+    });
+    expect(scorePart(mixed, { lead: '', roots: [] }).result).toBe('none');
+  });
+
+  it('exposes reusable parsing, matching and canonical-answer helpers', () => {
+    const spec = parseAcceptedAnswers({ sets: [['a', 'b'], ['c']] });
+    expect(spec).toEqual({ scalars: [], sets: [['a', 'b'], ['c']] });
+    expect(matchesAccepted(['b', 'a'], spec)).toBe(true);
+    expect(matchesAccepted('c', spec)).toBe(false);
+    expect(firstCorrectOf(spec)).toEqual(['a', 'b']);
+    expect(isAnswerGiven([])).toBe(false);
+    expect(isAnswerGiven([''])).toBe(false);
+    expect(isAnswerGiven(['a'])).toBe(true);
+    expect(acceptedOfPoint({ accept: [], acceptSets: [['x', 'y']] })).toEqual({
+      scalars: [],
+      sets: [['x', 'y']],
+    });
+    expect(
+      matchesAccepted(
+        Array.from({ length: 65 }, () => 'c'),
+        spec,
+      ),
+    ).toBe(false);
   });
 });

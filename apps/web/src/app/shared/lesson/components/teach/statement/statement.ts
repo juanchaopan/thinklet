@@ -12,7 +12,7 @@
 // --tl-st-k, which fit(view) lowers, down to MIN_K, until the strip fits
 // the height it is given.
 //
-// Inputs: lines ([{tag, parts: [{text, mark, as: 'glow' | 'line'}],
+// Inputs: lines ([{tag, parts: [{text | tex, mark, as: 'glow' | 'line'}],
 // gloss}]), only (a sentence's tag). Interfaces: point, positions.
 //   point.highlight [mark]   lights those marked words, each the way the
 //                            item marked it
@@ -27,6 +27,7 @@
 {
   interface Words {
     readonly text: string;
+    readonly tex: string;
     readonly mark: string;
     readonly line: boolean;
   }
@@ -55,6 +56,7 @@
         const words = record(part);
         return {
           text: text(words['text']),
+          tex: text(words['tex']),
           mark: text(words['mark']),
           line: words['as'] === 'line',
         };
@@ -135,7 +137,11 @@
           words.dataset['as'] = part.line ? 'line' : 'glow';
           said.append(words);
         }
-        TeachPaper.write(words, part.text);
+        if (part.tex !== '') {
+          words.append(TeachPaper.mathNode(part.tex));
+        } else {
+          TeachPaper.write(words, part.text);
+        }
       }
       const body = element('span', 'tl-st-body');
       body.append(said);

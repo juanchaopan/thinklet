@@ -1,5 +1,5 @@
 {
-  "needs": ["teach-paper", "stage-glass", "piano"],
+  "needs": ["teach-paper", "abcjs", "stage-glass", "piano"],
   "implements": ["answer", "point", "count", "positions"],
   "scripts": ["note-place.js"],
   "styles": ["note-place.css"]

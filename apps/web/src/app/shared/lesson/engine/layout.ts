@@ -206,6 +206,7 @@ export class StageLayout {
   private current: Arranged | null = null;
   private tracksNow = '';
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private resizeFrame: number | undefined;
 
   constructor(
     readonly stage: HTMLElement,
@@ -225,7 +226,11 @@ export class StageLayout {
     this.frame.append(this.wings, flights);
     stage.append(this.frame);
     this.observer = new ResizeObserver(() => {
-      this.fit();
+      if (this.resizeFrame !== undefined) return;
+      this.resizeFrame = requestAnimationFrame(() => {
+        this.resizeFrame = undefined;
+        this.fit();
+      });
     });
     this.observer.observe(this.frame);
     void document.fonts.ready.then(() => {
@@ -432,6 +437,10 @@ export class StageLayout {
   /** Lets go of the screen and of every wheel. */
   destroy(): void {
     this.observer.disconnect();
+    if (this.resizeFrame !== undefined) {
+      cancelAnimationFrame(this.resizeFrame);
+      this.resizeFrame = undefined;
+    }
     clearTimeout(this.timer);
     for (const container of this.containers.values()) container.wheel.destroy();
   }

@@ -126,6 +126,17 @@ export async function expectLessonStarted(page: Page): Promise<void> {
   await expect(page.getByText('准备好了')).toHaveCount(0);
 }
 
+/** Adjusts the lecture narration speed slider from 1× to 1.05× and closes the popup with Escape. */
+export async function exerciseNarrationSpeed(page: Page): Promise<void> {
+  await page.getByRole('button', { name: '语速 1×' }).click();
+  const slider = page.getByRole('slider', { name: '语速' });
+  await expect(slider).toBeVisible();
+  await slider.press('ArrowUp');
+  await expect(page.getByRole('button', { name: '语速 1.05×' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(slider).toBeHidden();
+}
+
 /** Presses one button on the fill component's on-screen keypad (`0`–`9`, `退格`, `下一格`). */
 export async function pressFillKey(page: Page, label: string): Promise<void> {
   await page

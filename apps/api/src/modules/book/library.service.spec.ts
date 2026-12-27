@@ -37,9 +37,9 @@ const GRADES: GradeRecord[] = [
   { ...FIRST_GRADE, level: 1 },
   { ...SECOND_GRADE, level: 2 },
 ];
-const CHINESE = { id: 'chinese', name: '语文' };
-const MATH = { id: 'math', name: '数学' };
-const SUBJECTS = [CHINESE, MATH];
+const LOGIC_THINKING = { id: 'logic-thinking', name: '逻辑思维' };
+const SCIENCE = { id: 'science', name: '科学' };
+const SUBJECTS = [LOGIC_THINKING, SCIENCE];
 
 /** The transaction the repository double hands its work, which the audit events are written with. */
 const TRANSACTION = { transaction: 'books' };
@@ -79,7 +79,7 @@ function listed(index: number, acquired = false): LibraryBookRecord {
     intro: '简介',
     minGrade: PRESCHOOL,
     maxGrade: FIRST_GRADE,
-    subject: MATH,
+    subject: LOGIC_THINKING,
     status: 'active',
     coverSha256: index % 2 === 0 ? 'a'.repeat(64) : null,
     acquired,
@@ -95,7 +95,7 @@ function page(overrides: Partial<BookDetailRecord> = {}): BookDetailRecord {
     intro: '简介',
     minGrade: FIRST_GRADE,
     maxGrade: FIRST_GRADE,
-    subject: MATH,
+    subject: LOGIC_THINKING,
     status: 'active',
     coverSha256: null,
     acquired: true,
@@ -113,7 +113,7 @@ const query = (overrides: Partial<BookListQuery> = {}): BookListQuery => ({
 
 describe('knownOf', () => {
   it('keeps the records whose ids exist, in the set order, without repeats', () => {
-    expect(knownOf(['math', 'nope', 'chinese', 'math'], SUBJECTS)).toEqual(SUBJECTS);
+    expect(knownOf(['science', 'nope', 'logic-thinking', 'science'], SUBJECTS)).toEqual(SUBJECTS);
   });
 
   it('answers no records, meaning all, when none exists', () => {
@@ -276,7 +276,7 @@ function createService(
     listGrades: vi.fn(() => Promise.resolve(GRADES)),
     listSubjects: vi.fn(() => Promise.resolve(SUBJECTS)),
     listSubjectsWithBooks: vi.fn<(filter: BookFilter) => Promise<NamedRecord[]>>(() =>
-      Promise.resolve([MATH]),
+      Promise.resolve([LOGIC_THINKING]),
     ),
     listBooks: vi.fn((_filter: BookFilter, _position: unknown, limit: number) =>
       Promise.resolve((options.rows ?? []).slice(0, limit)),
@@ -450,7 +450,7 @@ describe('LibraryService', () => {
           intro: '简介',
           minGrade: PRESCHOOL,
           maxGrade: FIRST_GRADE,
-          subject: MATH,
+          subject: LOGIC_THINKING,
           status: 'active',
           coverUrl: `/api/books/book-00/cover?v=${'a'.repeat(64)}`,
           acquired: true,
@@ -474,7 +474,7 @@ describe('LibraryService', () => {
 
     expect(filters).toEqual({
       grades: [PRESCHOOL, FIRST_GRADE, SECOND_GRADE],
-      subjects: [MATH],
+      subjects: [LOGIC_THINKING],
     });
     expect(store.listSubjectsWithBooks).toHaveBeenCalledWith({
       scope: 'family',

@@ -20,6 +20,7 @@ import { seedSampleBooks } from '../../apps/api/test/support/sample-books.ts';
 import { uploadSampleCovers } from '../../apps/api/test/support/sample-covers.ts';
 import { loopbackCertificate } from './certificate.ts';
 import { uploadGatedLessonBook } from './gated-book.ts';
+import { uploadLogicLessonBook } from './logic-book.ts';
 import { startWebServer } from './web-server.ts';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -125,6 +126,7 @@ async function seedEnvironment(
   await uploadSampleCovers(storage);
   await uploadLessonContent(storage);
   await uploadGatedLessonBook(storage);
+  await uploadLogicLessonBook(storage);
   await importBuiltCovers(databaseUrl, storage);
 }
 

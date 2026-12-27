@@ -46,6 +46,7 @@
     b: -1,
   };
   const ACCIDENTAL = /(♯|♭|♮|𝄪|𝄫)/u;
+  const HAN_CHAR = /[\u4e00-\u9fff]/;
   const PITCH_NAME = /^([A-Ga-g])(#|b|♯|♭|♮|𝄪|𝄫)?(-?\d)$/u;
   /** Score-library ornament decoration names mapped to their canonical kind. */
   const ORNAMENTS: Readonly<Record<string, OrnamentKind | undefined>> = {
@@ -107,6 +108,9 @@
   let glyphs: Glyphs | null = null;
 
   const util = LessonComponents.util;
+
+  /** Whether the optional score library component (base/abcjs) has been loaded on the page. */
+  const hasAbcjs = (): boolean => (globalThis as { ABCJS?: unknown }).ABCJS !== undefined;
 
   const text = (value: unknown): string =>
     typeof value === 'string' || typeof value === 'number' ? String(value) : '';
@@ -194,6 +198,7 @@
 
   /** One accidental as a small drawing sized in em, so it follows the words around it. */
   const accidental = (sign: string): Node => {
+    if (!hasAbcjs()) return document.createTextNode(sign);
     const { line, shapes } = glyphsOf();
     const glyph = shapes.get(GLYPH_SHIFTS[sign] ?? Number.NaN);
     if (glyph === undefined) return document.createTextNode(sign);
@@ -210,11 +215,44 @@
     return svg;
   };
 
-  const write = (into: Element, said: string): void => {
+  const writePlain = (into: Element, said: string): void => {
     for (const piece of said.split(ACCIDENTAL)) {
       if (piece === '') continue;
       into.append(piece in GLYPH_SHIFTS ? accidental(piece) : document.createTextNode(piece));
     }
+  };
+
+  const write = (into: Element, said: string): void => {
+    const math = globalThis.LessonKatex;
+    if (math !== undefined && said.includes('$')) {
+      math.renderRichText(into, said, writePlain);
+      return;
+    }
+    writePlain(into, said);
+  };
+
+  const mathNode = (tex: string): Node => {
+    const math = globalThis.LessonKatex;
+    return math === undefined ? document.createTextNode(tex) : math.renderToNode(tex, false);
+  };
+
+  const writeMath = (into: Element, content: unknown): void => {
+    if (content === undefined || content === null || content === '') return;
+    if (typeof content === 'object') {
+      const obj = record(content);
+      const tex = text(obj['tex']);
+      if (tex !== '') {
+        into.append(mathNode(tex));
+        return;
+      }
+      const plain = text(obj['text']);
+      if (plain !== '') write(into, plain);
+      return;
+    }
+    const said = text(content);
+    if (said === '') return;
+    if (said.includes('$') || HAN_CHAR.test(said)) write(into, said);
+    else into.append(mathNode(said));
   };
 
   // ---------- Pitches and ornaments ----------
@@ -506,6 +544,7 @@
   };
 
   const staff = (holder: HTMLElement, abc: string, signs = false): TeachStaff | null => {
+    if (!hasAbcjs()) return null;
     const box = element('div');
     box.style.cssText = STAFF_OFF_SCREEN;
     document.body.append(box);
@@ -670,6 +709,29 @@
   const view = (given: LessonSize | null): LessonSize | null =>
     given !== null && given.width > 0 && given.height > 0 ? { ...given } : null;
 
+  const fitScale = (
+    root: HTMLElement,
+    prop: string,
+    limits: LessonSize | null,
+    min: number,
+  ): void => {
+    root.style.setProperty(prop, '1');
+    const height = root.offsetHeight;
+    if (limits !== null && height > limits.height) {
+      root.style.setProperty(prop, Math.max(min, limits.height / height).toFixed(3));
+    }
+  };
+
+  const onDetach = (root: Element, clean: () => void): void => {
+    if (!root.isConnected) {
+      clean();
+      return;
+    }
+    queueMicrotask(() => {
+      if (!root.isConnected) clean();
+    });
+  };
+
   const keyboard = (root: HTMLElement, onKey: (event: KeyboardEvent) => void): void => {
     root.addEventListener('keydown', onKey);
     root.addEventListener('keyup', (event) => {
@@ -685,11 +747,15 @@
     mount,
     commands,
     view,
+    fitScale,
+    onDetach,
     keyboard,
     element,
     shape,
     drawing,
     write,
+    mathNode,
+    writeMath,
     offScreen,
     staff,
     signsOf,

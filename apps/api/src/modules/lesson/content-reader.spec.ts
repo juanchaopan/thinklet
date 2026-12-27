@@ -4,12 +4,14 @@ import { join } from 'node:path';
 import type { BookFile, ItemFile } from '@thinklet/contracts';
 import type { StorageService } from '../../infrastructure/storage/storage.service.js';
 import {
+  CONTENT_PARSERS,
   hashContentFiles,
   hashItemContent,
   isDocumentPath,
   itemContentPaths,
   parseAbc,
   parseContentDocument,
+  parseTex,
   readBucketContent,
   readLocalContent,
   referencedSharedNames,
@@ -44,6 +46,25 @@ describe('content-reader', () => {
 
     it('rejects ABC text that parses with no music lines', () => {
       expect(parseAbc('% comment only')).toEqual(['没有解析出乐谱']);
+    });
+  });
+
+  describe('parseTex', () => {
+    it('accepts valid LaTeX formulas including fractions, powers, overlines and cases', () => {
+      expect(CONTENT_PARSERS['tex']).toBe(parseTex);
+      expect(parseTex('\\frac{1}{3} - \\frac{1}{4}')).toEqual([]);
+      expect(parseTex('(-2)^4 + (-2^4)')).toEqual([]);
+      expect(parseTex('\\overline{abc} + \\overline{ab} + a = 327')).toEqual([]);
+      expect(parseTex('\\lvert a - 3 \\rvert + (b + 2)^2 = 0')).toEqual([]);
+      expect(parseTex('\\begin{cases} 2x + 3y = 13 \\\\ 3x + 2y = 12 \\end{cases}')).toEqual([]);
+    });
+
+    it('rejects non-strings, empty strings, unbalanced braces and unknown LaTeX commands', () => {
+      expect(parseTex(42)).toEqual(['应该是文字']);
+      expect(parseTex('   ')).toEqual(['公式不能是空的']);
+      expect(parseTex('\\frac{1}{2').length).toBeGreaterThan(0);
+      expect(parseTex('\\unknowncommand{x}').length).toBeGreaterThan(0);
+      expect(parseTex('\\def\\a{\\a\\a}\\a').length).toBeGreaterThan(0);
     });
   });
 

@@ -28,7 +28,7 @@ const book = {
   intro: '小兔要把 20 根胡萝卜分给朋友们。',
   minGrade: { id: 'preschool', name: '学前' },
   maxGrade: { id: 'grade-1', name: '一年级' },
-  subject: { id: 'math', name: '数学' },
+  subject: { id: 'logic-thinking', name: '逻辑思维' },
   status: 'active',
   coverUrl: `/api/books/carrot-counting/cover?v=${'9f2c'.repeat(16)}`,
 };
@@ -87,13 +87,13 @@ describe('bookListQuerySchema', () => {
     expect(
       bookListQuerySchema.parse({
         grade: ['grade-1', 'grade-2', 'grade-1'],
-        subject: 'math',
+        subject: 'logic-thinking',
         scope: 'family',
         cursor: 'opaque',
       }),
     ).toEqual({
       grade: ['grade-1', 'grade-2'],
-      subject: ['math'],
+      subject: ['logic-thinking'],
       scope: 'family',
       cursor: 'opaque',
     });
@@ -144,7 +144,7 @@ describe('bookFiltersQuerySchema', () => {
   });
 
   it('has no subject filter or cursor', () => {
-    expect(bookFiltersQuerySchema.parse({ subject: 'math', cursor: 'opaque' })).toEqual({
+    expect(bookFiltersQuerySchema.parse({ subject: 'logic-thinking', cursor: 'opaque' })).toEqual({
       grade: [],
       scope: 'library',
     });
@@ -224,7 +224,7 @@ describe('bookFiltersResponseSchema', () => {
   it('accepts the grades and subjects', () => {
     const body = {
       grades: [{ id: 'preschool', name: '学前' }],
-      subjects: [{ id: 'math', name: '数学' }],
+      subjects: [{ id: 'logic-thinking', name: '逻辑思维' }],
     };
 
     expect(bookFiltersResponseSchema.parse(body)).toEqual(body);

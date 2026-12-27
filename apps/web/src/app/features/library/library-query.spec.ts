@@ -19,8 +19,8 @@ const OPTIONS: BookFiltersResponse = {
     { id: 'grade-2', name: '二年级' },
   ],
   subjects: [
-    { id: 'chinese', name: '语文' },
-    { id: 'math', name: '数学' },
+    { id: 'logic-thinking', name: '逻辑思维' },
+    { id: 'science', name: '科学' },
   ],
 };
 
@@ -32,11 +32,16 @@ describe('queryFromAddress', () => {
       queryFromAddress(
         convertToParamMap({
           grade: ['grade-1', 'grade-2', 'grade-1'],
-          subject: 'math',
+          subject: 'logic-thinking',
           scope: 'family',
         }),
       ),
-    ).toEqual({ grades: ['grade-1', 'grade-2'], subjects: ['math'], scope: 'family', child: null });
+    ).toEqual({
+      grades: ['grade-1', 'grade-2'],
+      subjects: ['logic-thinking'],
+      scope: 'family',
+      child: null,
+    });
   });
 
   it('reads a child scope with its child', () => {
@@ -62,19 +67,19 @@ describe('addressOf and searchOf', () => {
   it('write the grades, the subjects and the scope with its child', () => {
     const query = {
       grades: ['grade-1', 'grade-2'],
-      subjects: ['math'],
+      subjects: ['logic-thinking'],
       scope: 'child' as const,
       child: CHILD,
     };
 
     expect(addressOf(query)).toEqual({
       grade: ['grade-1', 'grade-2'],
-      subject: ['math'],
+      subject: ['logic-thinking'],
       scope: 'child',
       child: CHILD,
     });
     expect(searchOf(query, { subjects: true })).toBe(
-      `?grade=grade-1&grade=grade-2&subject=math&scope=child&child=${CHILD}`,
+      `?grade=grade-1&grade=grade-2&subject=logic-thinking&scope=child&child=${CHILD}`,
     );
     expect(searchOf(query, { subjects: false })).toBe(
       `?grade=grade-1&grade=grade-2&scope=child&child=${CHILD}`,
@@ -103,11 +108,11 @@ describe('withinOptions', () => {
         {
           ...WHOLE_LIBRARY,
           grades: ['grade-2', 'grade-9', 'preschool'],
-          subjects: ['coding', 'math'],
+          subjects: ['coding', 'logic-thinking'],
         },
         OPTIONS,
       ),
-    ).toEqual({ ...WHOLE_LIBRARY, grades: ['preschool', 'grade-2'], subjects: ['math'] });
+    ).toEqual({ ...WHOLE_LIBRARY, grades: ['preschool', 'grade-2'], subjects: ['logic-thinking'] });
   });
 });
 

@@ -1,5 +1,9 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { PracticeSubmissionResponse, StudySessionResponse } from '@thinklet/contracts';
+import type {
+  AnswerValue,
+  PracticeSubmissionResponse,
+  StudySessionResponse,
+} from '@thinklet/contracts';
 import { answerParts, scorePart } from '@thinklet/engine';
 import { ApiError } from '../../infrastructure/errors/api-error.js';
 import { AuditService, byChild } from '../audit/audit.service.js';
@@ -14,7 +18,7 @@ export interface SubmitPracticePartInput {
   readonly bookId: string;
   readonly name: string;
   readonly tag: string;
-  readonly answers: Readonly<Record<string, string | number | boolean>>;
+  readonly answers: Readonly<Record<string, AnswerValue>>;
 }
 
 /** Formats unknown answer-point ids from `scorePart` into `invalid_request` field errors. */

@@ -5,6 +5,7 @@ import {
   part,
   useTeachTools,
 } from '../../../../../../testing/teach-tools';
+import { lessonComponents } from '../../../engine/registry';
 import { drawControl, removeStages } from '../../../engine/testing/stage-controls';
 import '../../base/sound/sound';
 import '../teach-paper/teach-paper';
@@ -51,5 +52,19 @@ describe('question-text', () => {
     const control = drawControl('question-text', QUESTION, 'top');
 
     expectWritingToFit(control, '.tl-qx', '--tl-qx-k', 0.72);
+  });
+
+  it('renders inline $...$ formulas with KaTeX when base/katex is loaded', async () => {
+    await lessonComponents.load(['katex']);
+    const control = drawControl(
+      'question-text',
+      { text: String.raw`求满足 $|x - 2| = \frac{3}{2}$ 的所有 $x$。` },
+      'top',
+    );
+
+    expect(
+      part(control.host, '.tl-qx-text').querySelectorAll('.tl-tex-inline .katex'),
+    ).toHaveLength(2);
+    await expectNoAxeViolations(control.host);
   });
 });

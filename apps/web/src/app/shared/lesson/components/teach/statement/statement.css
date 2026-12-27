@@ -98,3 +98,11 @@
 .tl-st-mark[data-as='line'].tl-lit::after {
   clip-path: inset(-4px);
 }
+
+.tl-st-said .tl-tex {
+  margin: 0 0.08em;
+}
+
+.tl-st-mark .katex {
+  color: inherit;
+}

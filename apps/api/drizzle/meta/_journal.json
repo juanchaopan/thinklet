@@ -85,6 +85,13 @@
       "when": 1798260600000,
       "tag": "0011_remove_sample_books",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798344000000,
+      "tag": "0012_logic_thinking_subject_and_book",
+      "breakpoints": true
     }
   ]
 }

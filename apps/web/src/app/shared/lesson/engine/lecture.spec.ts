@@ -66,6 +66,32 @@ async function toTheEnd(lecture: Lecture): Promise<void> {
   });
 }
 
+/** Submits a wrong answer and waits for the answer control to clear after the hint. */
+async function expectHintAfterWrong(
+  lecture: Lecture,
+  value: unknown,
+  expectedMarks: readonly unknown[],
+): Promise<void> {
+  lecture.press('test-answer', 'answer.given', { value });
+  await vi.waitFor(() => {
+    expect(lecture.control('test-answer').values('answer.clear')).toHaveLength(2);
+  });
+  expect(marksOf(lecture)).toEqual(expectedMarks);
+}
+
+/** Submits the right answer and waits for 下一幕 to light up with a passing check call. */
+async function expectAcceptedAnswer(lecture: Lecture, value: unknown): Promise<void> {
+  lecture.press('test-answer', 'answer.given', { value });
+  await vi.waitFor(() => {
+    expect(forwardOf(lecture).ready).toBe(true);
+  });
+  expect(lecture.control('test-answer').calls.at(-1)).toMatchObject({
+    command: 'answer.check',
+    value: { item: null, value },
+    extra: true,
+  });
+}
+
 withReducedMotion();
 afterEach(closeLessons);
 
@@ -136,15 +162,7 @@ describe('a lecture', () => {
     lecture.press('test-parts', 'parts.pick', { index: 3 });
     expect(partsOf(lecture).current).toBe(2);
     expect(inert(lecture, 'test-answer')).toBe(false);
-    lecture.press('test-answer', 'answer.given', { value: '3' });
-    await vi.waitFor(() => {
-      expect(forwardOf(lecture).ready).toBe(true);
-    });
-    expect(lecture.control('test-answer').calls.at(-1)).toMatchObject({
-      command: 'answer.check',
-      value: { item: null, value: '3' },
-      extra: true,
-    });
+    await expectAcceptedAnswer(lecture, '3');
     expect(marksOf(lecture)).toEqual(['title', '甲', '乙', 'right']);
     expect(inert(lecture, 'test-answer')).toBe(true);
     expect(partsOf(lecture).items.every((item) => item.enabled)).toBe(true);
@@ -154,11 +172,7 @@ describe('a lecture', () => {
     const lecture = openLecture();
     lecture.bench.instant = true;
     await toTheQuestion(lecture);
-    lecture.press('test-answer', 'answer.given', { value: '1' });
-    await vi.waitFor(() => {
-      expect(lecture.control('test-answer').values('answer.clear')).toHaveLength(2);
-    });
-    expect(marksOf(lecture)).toEqual(['title', '甲', '乙', 'hint']);
+    await expectHintAfterWrong(lecture, '1', ['title', '甲', '乙', 'hint']);
     lecture.press('test-answer', 'answer.given', { value: '2' });
     await vi.waitFor(() => {
       expect(forwardOf(lecture).ready).toBe(true);
@@ -287,6 +301,38 @@ describe('a lecture', () => {
     await toTheEnd(lecture);
     expect(marksOf(lecture)).toEqual(['甲', '乙', 'right', '丙']);
     expect(lecture.events).toEqual([{ type: 'watched' }]);
+  });
+
+  it('matches unordered set answers in await turns and demonstrates the first accepted set', async () => {
+    const setLecture = {
+      ...testLecture,
+      params: {
+        title: '集合作答',
+        marks: [
+          { id: '甲', line: '先画甲' },
+          { id: '乙', line: '再画乙', answer: { set: ['11', '13'] } },
+          { id: '丙', line: '最后画丙' },
+        ],
+      },
+    };
+    const lecture = openLecture({ item: setLecture });
+    lecture.bench.instant = true;
+    await toTheQuestion(lecture);
+
+    // Partial set triggers hint and retry; reversed order succeeds.
+    await expectHintAfterWrong(lecture, ['11'], ['title', '甲', '乙', 'hint']);
+    await expectAcceptedAnswer(lecture, ['13', '11']);
+
+    // Parent preview demonstrates the canonical set array directly.
+    const preview = openLecture({ item: setLecture, role: 'parent' });
+    preview.bench.instant = true;
+    await reach(preview, 3);
+    await vi.waitFor(() => {
+      expect(replayShown(preview)).toEqual({ shown: true });
+    });
+    expect(preview.control('test-answer').values('answer.demo')).toEqual([
+      { item: null, value: ['11', '13'] },
+    ]);
   });
 });
 
