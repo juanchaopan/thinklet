@@ -5,6 +5,9 @@ import {
   TEST_BOOK_ID,
   TEST_CHILD_ID,
   TEST_FAMILY_ID,
+  testPracticeItem,
+  testPracticeWorkflow,
+  testTheme,
 } from '../../../test/support/lesson-unit-fixtures.js';
 import type { AuditService } from '../audit/audit.service.js';
 import type { LoadedLessonItem } from './lesson-content-loader.js';
@@ -113,6 +116,73 @@ describe('LessonProgressService', () => {
         bookId: TEST_BOOK_ID,
         item: 'rhythm-practice-1',
         part: '(b)',
+        result: 'none',
+      });
+    });
+
+    it('scores unordered multi-solution set answers (right, wrong, and none on empty array)', async () => {
+      const setItem = {
+        ...testPracticeItem,
+        params: {
+          title: '多解集合练习',
+          parts: [
+            { tag: '(a)', answer: { set: ['11', '13'] } },
+            {
+              tag: '(b)',
+              answer: {
+                sets: [
+                  ['2', '6'],
+                  ['3', '4'],
+                ],
+              },
+            },
+          ],
+        },
+      };
+      const { service, store } = setup({
+        loaded: { item: setItem, workflow: testPracticeWorkflow, theme: testTheme },
+      });
+
+      const rightReversed = await service.submitPracticePart({
+        childId: TEST_CHILD_ID,
+        bookId: TEST_BOOK_ID,
+        name: 'rhythm-practice-1',
+        tag: '(a)',
+        answers: { '': ['13', '11', '13'] },
+      });
+      expect(rightReversed).toEqual({
+        result: 'right',
+        points: [{ id: '', right: true, correct: ['11', '13'] }],
+      });
+
+      const wrongPartial = await service.submitPracticePart({
+        childId: TEST_CHILD_ID,
+        bookId: TEST_BOOK_ID,
+        name: 'rhythm-practice-1',
+        tag: '(b)',
+        answers: { '': ['2', '3'] },
+      });
+      expect(wrongPartial).toEqual({
+        result: 'wrong',
+        points: [{ id: '', right: false, correct: ['2', '6'] }],
+      });
+
+      const emptySet = await service.submitPracticePart({
+        childId: TEST_CHILD_ID,
+        bookId: TEST_BOOK_ID,
+        name: 'rhythm-practice-1',
+        tag: '(a)',
+        answers: { '': [] },
+      });
+      expect(emptySet).toEqual({
+        result: 'none',
+        points: [{ id: '', right: false, correct: ['11', '13'] }],
+      });
+      expect(store.upsertPracticeResult).toHaveBeenLastCalledWith({
+        childId: TEST_CHILD_ID,
+        bookId: TEST_BOOK_ID,
+        item: 'rhythm-practice-1',
+        part: '(a)',
         result: 'none',
       });
     });

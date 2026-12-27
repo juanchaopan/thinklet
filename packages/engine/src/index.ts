@@ -104,10 +104,16 @@ export {
   type Scope,
 } from './references.js';
 export {
+  acceptedOfPoint,
   answerParts,
+  firstCorrectOf,
+  isAnswerGiven,
+  matchesAccepted,
   pagePoints,
+  parseAcceptedAnswers,
   pointsOf,
   scorePart,
+  type AcceptedAnswers,
   type AnswerPart,
   type AnswerPoint,
   type PagePoint,

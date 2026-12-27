@@ -113,19 +113,28 @@ describe('the teach tools’ inputs', () => {
     ).toBe(false);
   });
 
-  it('takes sentences with marked words for a statement, and the one to show alone', () => {
+  it('takes sentences with marked words and KaTeX formulas for a statement, and the one to show alone', () => {
     const lines = [
       {
         tag: 1,
         parts: [{ text: '第一句里的' }, { text: '小提琴', mark: 3, as: 'glow' }],
         gloss: 'The violins…',
       },
-      { tag: '2', parts: [{ text: '第二句', mark: 'b', as: 'line' }] },
+      {
+        tag: '2',
+        parts: [
+          { text: '第二句', mark: 'b', as: 'line' },
+          { tex: '\\overline{abc}', mark: 'num', as: 'glow' },
+        ],
+      },
     ];
     expect(accepts(statementInputsSchema, { lines })).toBe(true);
     expect(accepts(statementInputsSchema, { lines, only: 1 })).toBe(true);
     expect(accepts(statementInputsSchema, { lines, only: null })).toBe(true);
     expect(accepts(statementInputsSchema, { lines: [] })).toBe(false);
+    expect(accepts(statementInputsSchema, { lines: [{ tag: 1, parts: [{ tex: '' }] }] })).toBe(
+      false,
+    );
     expect(
       accepts(statementInputsSchema, { lines: [{ tag: 1, parts: [{ text: 'x', as: 'box' }] }] }),
     ).toBe(false);
@@ -135,14 +144,23 @@ describe('the teach tools’ inputs', () => {
     expect(accepts(questionTextInputsSchema, { text: '写出调名。', gloss: 'Name the key.' })).toBe(
       true,
     );
+    expect(
+      accepts(questionTextInputsSchema, { text: '求 $\\frac{1}{2} + \\frac{1}{3}$ 的值。' }),
+    ).toBe(true);
     expect(accepts(questionTextInputsSchema, { gloss: 'Name the key.' })).toBe(false);
   });
 
-  it('takes conclusions by path, of words, signs, staves and glosses, built on others by key', () => {
+  it('takes conclusions by path, of words, formulas, signs, staves and glosses, built on others by key', () => {
     const items = {
       'parts.0.conclusions.unit': { parts: [{ text: '按八分音符数' }] },
       'parts.0.conclusions.sum': {
-        parts: [{ abc: 'M:6/8\nx' }, { op: '=' }, { term: 'six-eight' }, { gloss: 'compound' }],
+        parts: [
+          { abc: 'M:6/8\nx' },
+          { tex: '1001 = 7 \\times 11 \\times 13' },
+          { op: '=' },
+          { term: 'six-eight' },
+          { gloss: 'compound' },
+        ],
         from: ['unit'],
       },
       'parts.0.conclusions.answer': { parts: [{ text: '对' }], from: ['sum'], final: true },
@@ -150,6 +168,9 @@ describe('the teach tools’ inputs', () => {
     expect(accepts(conclusionStackInputsSchema, { items })).toBe(true);
     expect(accepts(conclusionStackInputsSchema, { items: {} })).toBe(true);
     expect(accepts(conclusionStackInputsSchema, { items: { a: { parts: [] } } })).toBe(false);
+    expect(accepts(conclusionStackInputsSchema, { items: { a: { parts: [{ tex: '' }] } } })).toBe(
+      false,
+    );
     expect(accepts(conclusionStackInputsSchema, { items: { a: { parts: [{ op: '×' }] } } })).toBe(
       false,
     );

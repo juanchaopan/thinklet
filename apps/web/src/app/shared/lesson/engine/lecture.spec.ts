@@ -288,6 +288,51 @@ describe('a lecture', () => {
     expect(marksOf(lecture)).toEqual(['甲', '乙', 'right', '丙']);
     expect(lecture.events).toEqual([{ type: 'watched' }]);
   });
+
+  it('matches unordered set answers in await turns and demonstrates the first accepted set', async () => {
+    const setLecture = {
+      ...testLecture,
+      params: {
+        title: '集合作答',
+        marks: [
+          { id: '甲', line: '先画甲' },
+          { id: '乙', line: '再画乙', answer: { set: ['11', '13'] } },
+          { id: '丙', line: '最后画丙' },
+        ],
+      },
+    };
+    const lecture = openLecture({ item: setLecture });
+    lecture.bench.instant = true;
+    await toTheQuestion(lecture);
+
+    // Partial set triggers hint and retry; reversed order succeeds.
+    lecture.press('test-answer', 'answer.given', { value: ['11'] });
+    await vi.waitFor(() => {
+      expect(lecture.control('test-answer').values('answer.clear')).toHaveLength(2);
+    });
+    expect(marksOf(lecture)).toEqual(['title', '甲', '乙', 'hint']);
+
+    lecture.press('test-answer', 'answer.given', { value: ['13', '11'] });
+    await vi.waitFor(() => {
+      expect(forwardOf(lecture).ready).toBe(true);
+    });
+    expect(lecture.control('test-answer').calls.at(-1)).toMatchObject({
+      command: 'answer.check',
+      value: { item: null, value: ['13', '11'] },
+      extra: true,
+    });
+
+    // Parent preview demonstrates the canonical set array directly.
+    const preview = openLecture({ item: setLecture, role: 'parent' });
+    preview.bench.instant = true;
+    await reach(preview, 3);
+    await vi.waitFor(() => {
+      expect(replayShown(preview)).toEqual({ shown: true });
+    });
+    expect(preview.control('test-answer').values('answer.demo')).toEqual([
+      { item: null, value: ['11', '13'] },
+    ]);
+  });
 });
 
 describe('the check before a lecture opens', () => {

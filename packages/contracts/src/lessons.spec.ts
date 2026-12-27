@@ -182,21 +182,31 @@ describe('lessonItemResponseSchema', () => {
 });
 
 describe('practiceSubmissionRequestSchema', () => {
-  it('accepts scalar answers including empty-string keys for single-point pages and empty maps for blank hand-ins', () => {
+  it('accepts scalar and unordered scalar-array answers including empty-string keys and empty hand-ins', () => {
     expect(practiceSubmissionRequestSchema.parse({ answers: {} })).toEqual({ answers: {} });
     expect(
-      practiceSubmissionRequestSchema.parse({ answers: { '': '3/4', '1': 4, ok: true } }),
-    ).toEqual({ answers: { '': '3/4', '1': 4, ok: true } });
+      practiceSubmissionRequestSchema.parse({
+        answers: { '': '3/4', '1': 4, ok: true, roots: ['11', '13'], nums: [2, 5], empty: [] },
+      }),
+    ).toEqual({
+      answers: { '': '3/4', '1': 4, ok: true, roots: ['11', '13'], nums: [2, 5], empty: [] },
+    });
   });
 
-  it('rejects missing answers, non-scalar answer values and extra keys', () => {
+  it('rejects missing answers, invalid answer values, non-scalar array elements and extra keys', () => {
     expect(fieldErrorsOf(practiceSubmissionRequestSchema, {})).toEqual([
       { path: 'answers', code: 'required' },
     ]);
     expect(fieldErrorsOf(practiceSubmissionRequestSchema, { answers: { a: null } })).toEqual([
       { path: 'answers.a', code: 'invalid' },
     ]);
-    expect(fieldErrorsOf(practiceSubmissionRequestSchema, { answers: { a: ['3/4'] } })).toEqual([
+    expect(
+      fieldErrorsOf(practiceSubmissionRequestSchema, { answers: { a: { nested: 1 } } }),
+    ).toEqual([{ path: 'answers.a', code: 'invalid' }]);
+    expect(fieldErrorsOf(practiceSubmissionRequestSchema, { answers: { a: [null] } })).toEqual([
+      { path: 'answers.a', code: 'invalid' },
+    ]);
+    expect(fieldErrorsOf(practiceSubmissionRequestSchema, { answers: { a: [['3/4']] } })).toEqual([
       { path: 'answers.a', code: 'invalid' },
     ]);
     expect(fieldErrorsOf(practiceSubmissionRequestSchema, { answers: {}, extra: 1 })).toEqual([
@@ -206,21 +216,28 @@ describe('practiceSubmissionRequestSchema', () => {
 });
 
 describe('practiceSubmissionResponseSchema', () => {
-  it('accepts scored points with nullable correct answers', () => {
+  it('accepts scored points with scalar, set array and nullable correct answers', () => {
     const body = {
       result: 'wrong',
       points: [
         { id: '1', right: true, correct: '6/8' },
-        { id: '2', right: false, correct: null },
+        { id: '2', right: false, correct: ['11', '13'] },
+        { id: '3', right: false, correct: null },
       ],
     };
 
     expect(practiceSubmissionResponseSchema.parse(body)).toEqual(body);
   });
 
-  it('rejects unknown result values', () => {
+  it('rejects unknown result values and non-string correct array entries', () => {
     expect(
       practiceSubmissionResponseSchema.safeParse({ result: 'partial', points: [] }).success,
+    ).toBe(false);
+    expect(
+      practiceSubmissionResponseSchema.safeParse({
+        result: 'wrong',
+        points: [{ id: '1', right: false, correct: [11, 13] }],
+      }).success,
     ).toBe(false);
   });
 });

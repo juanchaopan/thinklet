@@ -94,12 +94,19 @@ export const fillInputsSchema = z
   );
 export type FillInputs = z.infer<typeof fillInputsSchema>;
 
-/** Words of a statement; a marked word is lit (glow) or underlined (line) when the workflow points at its mark. */
-const statementPartSchema = z.strictObject({
-  text: z.string(),
-  mark: tagSchema.optional(),
-  as: z.enum(['glow', 'line']).optional(),
-});
+/** Words or an inline KaTeX formula of a statement; a marked part is lit (glow) or underlined (line) when the workflow points at its mark. */
+const statementPartSchema = z.union([
+  z.strictObject({
+    text: z.string(),
+    mark: tagSchema.optional(),
+    as: z.enum(['glow', 'line']).optional(),
+  }),
+  z.strictObject({
+    tex: z.string().min(1),
+    mark: tagSchema.optional(),
+    as: z.enum(['glow', 'line']).optional(),
+  }),
+]);
 
 /** One numbered sentence of a statement, and the paper's own words for it. */
 export const statementLineSchema = z.strictObject({
@@ -123,12 +130,13 @@ export const questionTextInputsSchema = z.strictObject({
 export type QuestionTextInputs = z.infer<typeof questionTextInputsSchema>;
 
 /**
- * A part of a conclusion: words, a term in italic, a sign between them
- * (equals, is not, plus, leads to), a short stave, or a line in the
- * paper's own language under the rest.
+ * A part of a conclusion: words, a term in italic, a KaTeX formula, a sign
+ * between them (equals, is not, plus, leads to), a short stave, or a line in
+ * the paper's own language under the rest.
  */
 const conclusionPartSchema = z.union([
   wordsPartSchema,
+  z.strictObject({ tex: z.string().min(1) }),
   z.strictObject({ op: z.enum(['=', '≠', '+', '→']) }),
   z.strictObject({ abc: z.string().min(1) }),
   z.strictObject({ gloss: z.string() }),

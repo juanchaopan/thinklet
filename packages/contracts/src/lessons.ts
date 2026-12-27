@@ -83,8 +83,17 @@ export const lessonItemResponseSchema = z.strictObject({
   files: z.string().min(1),
 });
 
-/** A child's answer to one answer point: a plain scalar value. */
-const answerValueSchema = z.union([z.string(), z.number(), z.boolean()], { error: 'invalid' });
+/** A plain scalar answer value for one answer point. */
+const answerScalarSchema = z.union([z.string(), z.number(), z.boolean()], { error: 'invalid' });
+
+/**
+ * A child's answer to one answer point: a plain scalar, or an array of plain
+ * scalars for unordered multi-selection and multi-solution set points (an
+ * empty array counts as unanswered).
+ */
+export const answerValueSchema = z.union([answerScalarSchema, z.array(answerScalarSchema)], {
+  error: 'invalid',
+});
 
 /**
  * Request body of `POST /api/child/books/{bookId}/items/{name}/parts/{tag}/submission`:
@@ -96,11 +105,15 @@ export const practiceSubmissionRequestSchema = z.strictObject({
   }),
 });
 
-/** One scored answer point returned after submitting a practice part. */
+/**
+ * One scored answer point returned after submitting a practice part: `correct`
+ * is a string for scalar points, a string array (first accepted set) for
+ * unordered set points, or `null` when no accepted answer is configured.
+ */
 export const scoredPointSchema = z.strictObject({
   id: z.string(),
   right: z.boolean(),
-  correct: z.string().nullable(),
+  correct: z.union([z.string(), z.array(z.string())]).nullable(),
 });
 
 /** Response body of `POST /api/child/books/{bookId}/items/{name}/parts/{tag}/submission`. */
@@ -186,6 +199,7 @@ export type BookContentItem = z.infer<typeof bookContentItemSchema>;
 export type BookContentUnit = z.infer<typeof bookContentUnitSchema>;
 export type BookContentsResponse = z.infer<typeof bookContentsResponseSchema>;
 export type LessonItemResponse = z.infer<typeof lessonItemResponseSchema>;
+export type AnswerValue = z.infer<typeof answerValueSchema>;
 export type PracticeSubmissionRequest = z.infer<typeof practiceSubmissionRequestSchema>;
 export type ScoredPointContract = z.infer<typeof scoredPointSchema>;
 export type PracticeSubmissionResponse = z.infer<typeof practiceSubmissionResponseSchema>;

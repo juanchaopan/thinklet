@@ -1,4 +1,7 @@
 import {
+  acceptedOfPoint,
+  firstCorrectOf,
+  isAnswerGiven,
   pagePoints,
   pointsOf,
   type BookUnitContext,
@@ -331,7 +334,9 @@ export class PracticeProcess extends LessonProcess {
     const points = this.pointsAt(index);
     const answers = this.given.get(index);
     const ready =
-      mode === 'submit' && points.length > 0 && points.every((point) => answers?.has(point.id));
+      mode === 'submit' &&
+      points.length > 0 &&
+      points.every((point) => isAnswerGiven(answers?.get(point.id)));
     const enabled =
       mode === 'score'
         ? this.round === 'marked' || this.offline
@@ -367,8 +372,11 @@ export class PracticeProcess extends LessonProcess {
     if (index === null || point === undefined) return;
     const answers = this.given.get(index) ?? new Map<string, unknown>();
     this.given.set(index, answers);
-    if (event.name === 'answer.given') answers.set(point.id, event['value']);
-    else answers.delete(point.id);
+    if (event.name === 'answer.given' && isAnswerGiven(event['value'])) {
+      answers.set(point.id, event['value']);
+    } else {
+      answers.delete(point.id);
+    }
     this.updateNav();
   }
 
@@ -530,18 +538,18 @@ export class PracticeProcess extends LessonProcess {
       drawn.instance.call('answer.check', { item: point.item, value }, {}, right);
     }
     const correct = scored?.correct;
-    if (!right && typeof correct === 'string') {
+    if (!right && correct !== null && correct !== undefined) {
       drawn.instance.call('answer.reveal', { item: point.item, value: correct });
     }
     return right;
   }
 
-  /** A parent's practice came with its answers: each point shows its first accepted one. */
+  /** A parent's practice came with its answers: each point shows its first accepted scalar or set. */
   private revealPage(index: number, drawn: Drawn): void {
     const scene = this.sceneAt(index);
     for (const point of scene ? pointsOf(scene) : []) {
-      const correct = point.accept.at(0);
-      if (correct !== undefined) {
+      const correct = firstCorrectOf(acceptedOfPoint(point));
+      if (correct !== null) {
         drawn.instance.call('answer.reveal', { item: point.item, value: correct });
       }
     }

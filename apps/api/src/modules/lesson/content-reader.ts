@@ -14,6 +14,7 @@ import {
   type ValueParser,
 } from '@thinklet/engine';
 import abcjs from 'abcjs';
+import katex from 'katex';
 import { parse as parseYaml } from 'yaml';
 import type { StorageService } from '../../infrastructure/storage/storage.service.js';
 
@@ -64,9 +65,29 @@ export function parseAbc(value: unknown): string[] {
   return [];
 }
 
+/**
+ * Parses a LaTeX math expression with KaTeX in strict error-throwing mode
+ * and returns any syntax problems; empty when the formula renders cleanly.
+ */
+export function parseTex(value: unknown): string[] {
+  if (typeof value !== 'string') {
+    return ['应该是文字'];
+  }
+  if (value.trim() === '') {
+    return ['公式不能是空的'];
+  }
+  try {
+    katex.renderToString(value, { throwOnError: true, strict: 'ignore' });
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
+  }
+  return [];
+}
+
 /** Parameter parsers passed into `@thinklet/engine` content checks. */
 export const CONTENT_PARSERS: Readonly<Record<string, ValueParser>> = {
   abc: parseAbc,
+  tex: parseTex,
 };
 
 /** Whether a content file is structured YAML or JSON parsed for content checks. */
