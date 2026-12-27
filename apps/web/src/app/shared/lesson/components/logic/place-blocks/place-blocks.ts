@@ -133,13 +133,7 @@
 
   const util = LessonComponents.util;
   const { element, shape, text, record, writeMath } = TeachPaper;
-
-  const smoothInOut = (t: number): number => {
-    const x = Math.max(0, Math.min(1, t));
-    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  };
-  const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
-  const toPx = (n: number): string => `${n.toFixed(1)}px`;
+  const { clamp01, easeInOut, lerp, quad, px, stageScale, measureIn } = AnimKit;
 
   const toneOf = (raw: unknown): BlockTone | undefined => {
     const s = text(raw);
@@ -271,33 +265,23 @@
     return 'var(--th-accent)';
   };
 
-  const stageScale = (stage: HTMLElement): { rect: DOMRect; sx: number; sy: number } => {
-    const rect = stage.getBoundingClientRect();
-    return {
-      rect,
-      sx: stage.offsetWidth ? rect.width / stage.offsetWidth : 1,
-      sy: stage.offsetHeight ? rect.height / stage.offsetHeight : 1,
-    };
-  };
-
   const stepGroupFlight = (fl: GroupFlight, raw: number): void => {
-    const local = Math.max(0, Math.min(1, (raw - fl.stagger) / (1 - fl.stagger)));
+    const local = clamp01((raw - fl.stagger) / (1 - fl.stagger));
     if (local < 0.18) {
-      const p = smoothInOut(local / 0.18);
-      fl.node.style.left = toPx(fl.sx);
-      fl.node.style.top = toPx(fl.sy + (fl.arcLift < 0 ? -8 : 8) * p);
-      fl.node.style.transform = `translate(-50%, -50%) scale(${mix(1, 1.08, p).toFixed(3)})`;
+      const p = easeInOut(local / 0.18);
+      fl.node.style.left = px(fl.sx);
+      fl.node.style.top = px(fl.sy + (fl.arcLift < 0 ? -8 : 8) * p);
+      fl.node.style.transform = `translate(-50%, -50%) scale(${lerp(1, 1.08, p).toFixed(3)})`;
       fl.node.style.opacity = '1';
       return;
     }
-    const t = smoothInOut((local - 0.18) / 0.82);
-    const inv = 1 - t;
-    const x = inv * inv * fl.sx + 2 * inv * t * fl.cx + t * t * fl.tx;
-    const y = inv * inv * fl.sy + 2 * inv * t * fl.cy + t * t * fl.ty;
+    const t = easeInOut((local - 0.18) / 0.82);
+    const x = quad(fl.sx, fl.cx, fl.tx, t);
+    const y = quad(fl.sy, fl.cy, fl.ty, t);
     const op = local > 0.78 ? Math.max(0, 1 - (local - 0.78) / 0.22) : 1;
-    fl.node.style.left = toPx(x);
-    fl.node.style.top = toPx(y);
-    fl.node.style.transform = `translate(-50%, -50%) scale(${mix(1.08, 0.78, t).toFixed(3)})`;
+    fl.node.style.left = px(x);
+    fl.node.style.top = px(y);
+    fl.node.style.transform = `translate(-50%, -50%) scale(${lerp(1.08, 0.78, t).toFixed(3)})`;
     fl.node.style.opacity = String(op);
   };
 
@@ -888,13 +872,13 @@
       stage: HTMLElement,
       groups: readonly GroupSpec[],
     ): GroupSourceTile[] {
-      const { rect, sx, sy } = stageScale(stage);
+      const scale = stageScale(stage);
       const sources: GroupSourceTile[] = [];
       groups.forEach((g, gIdx) => {
         g.from.forEach((fid, orderIdx) => {
           const el = this.findById(fid);
           if (el === null) return;
-          const r = el.getBoundingClientRect();
+          const box = measureIn(el, scale);
           const cloneEl = el.cloneNode(true) as HTMLElement;
           cloneEl.removeAttribute('data-id');
           cloneEl.removeAttribute('data-tap-id');
@@ -906,10 +890,10 @@
             tone: g.tone ?? '',
             orderIdx,
             cloneEl,
-            sx: (r.left - rect.left + r.width / 2) / sx,
-            sy: (r.top - rect.top + r.height / 2) / sy,
-            w: r.width / sx,
-            h: r.height / sy,
+            sx: box.cx,
+            sy: box.cy,
+            w: box.w,
+            h: box.h,
           });
         });
       });
@@ -921,7 +905,7 @@
       fx: HTMLElement,
       opts: { groups: readonly GroupSpec[]; sources: readonly GroupSourceTile[]; dur: number },
     ): Promise<void> {
-      const { rect, sx, sy } = stageScale(stage);
+      const scale = stageScale(stage);
       const destEls = [...stage.querySelectorAll<HTMLElement>('.lg-pb-row > *')];
       for (const child of destEls) {
         child.style.transition = 'none';
@@ -930,13 +914,8 @@
       }
       const destById = new Map<string, { cx: number; cy: number }>();
       for (const g of opts.groups) {
-        const el = this.findById(g.id);
-        if (el === null) continue;
-        const r = el.getBoundingClientRect();
-        destById.set(g.id, {
-          cx: (r.left - rect.left + r.width / 2) / sx,
-          cy: (r.top - rect.top + r.height / 2) / sy,
-        });
+        const box = measureIn(this.findById(g.id), scale);
+        if (box !== null) destById.set(g.id, { cx: box.cx, cy: box.cy });
       }
 
       const svg = shape('svg', { class: 'lg-pb-fx-svg', 'aria-hidden': 'true' });
@@ -971,10 +950,10 @@
     private appendGhost(fx: HTMLElement, src: GroupSourceTile): HTMLElement {
       const ghost = element('div', 'lg-pb-ghost');
       if (src.tone !== '') ghost.dataset['tone'] = src.tone;
-      ghost.style.left = toPx(src.sx);
-      ghost.style.top = toPx(src.sy);
-      ghost.style.width = toPx(src.w);
-      ghost.style.height = toPx(src.h);
+      ghost.style.left = px(src.sx);
+      ghost.style.top = px(src.sy);
+      ghost.style.width = px(src.w);
+      ghost.style.height = px(src.h);
       fx.append(ghost);
       return ghost;
     }
@@ -985,9 +964,9 @@
       curve: { cx: number; cy: number; tx: number; ty: number; arcLift: number },
     ): GroupFlight {
       const node = src.cloneEl;
-      node.style.width = toPx(src.w);
-      node.style.left = toPx(src.sx);
-      node.style.top = toPx(src.sy);
+      node.style.width = px(src.w);
+      node.style.left = px(src.sx);
+      node.style.top = px(src.sy);
       node.style.transform = 'translate(-50%, -50%) scale(1)';
       node.style.opacity = '1';
       fx.append(node);
@@ -1037,12 +1016,12 @@
       raw: number,
     ): void {
       const svgOp = raw < 0.16 ? raw / 0.16 : raw > 0.78 ? (1 - raw) / 0.22 : 1;
-      svg.style.opacity = String(Math.max(0, Math.min(1, svgOp)));
+      svg.style.opacity = String(clamp01(svgOp));
       const ghostOp = raw > 0.65 ? Math.max(0, 1 - (raw - 0.65) / 0.35) : 1;
       for (const g of anim.ghosts) g.style.opacity = String(ghostOp);
       for (const fl of anim.flyers) stepGroupFlight(fl, raw);
-      const landU = raw > 0.68 ? smoothInOut((raw - 0.68) / 0.32) : 0;
-      const destSc = mix(0.92, 1, landU).toFixed(3);
+      const landU = raw > 0.68 ? easeInOut((raw - 0.68) / 0.32) : 0;
+      const destSc = lerp(0.92, 1, landU).toFixed(3);
       for (const child of anim.destEls) {
         child.style.opacity = String(landU);
         child.style.transform = `scale(${destSc})`;
@@ -1100,17 +1079,17 @@
     }
 
     private measureBundleSources(stage: HTMLElement, ids: readonly string[]): BundleSource[] {
-      const { rect, sx, sy } = stageScale(stage);
+      const scale = stageScale(stage);
       const sources: BundleSource[] = [];
       for (const id of ids) {
         const el = this.findById(id);
         if (el === null) continue;
-        const r = el.getBoundingClientRect();
+        const box = measureIn(el, scale);
         sources.push({
           el,
-          cx: (r.left - rect.left + r.width / 2) / sx,
-          cy: (r.top - rect.top + r.height / 2) / sy,
-          w: r.width / sx,
+          cx: box.cx,
+          cy: box.cy,
+          w: box.w,
         });
       }
       return sources;
@@ -1149,8 +1128,8 @@
           fx.replaceChildren(svg);
           const flyers = sources.map((src) => this.spawnBundleFlyer(fx, svg, src, { midX, midY }));
           const burst = element('div', 'lg-pb-burst');
-          burst.style.left = toPx(midX);
-          burst.style.top = toPx(midY);
+          burst.style.left = px(midX);
+          burst.style.top = px(midY);
           burst.style.opacity = '0';
           burst.style.transform = 'translate(-50%, -50%) scale(0.4)';
           fx.append(burst);
@@ -1182,9 +1161,9 @@
       node.classList.remove('lg-pb-bundling');
       node.classList.add('lg-pb-fly');
       node.style.opacity = '1';
-      node.style.width = toPx(src.w);
-      node.style.left = toPx(src.cx);
-      node.style.top = toPx(src.cy);
+      node.style.width = px(src.w);
+      node.style.left = px(src.cx);
+      node.style.top = px(src.cy);
       node.style.transform = 'translate(-50%, -50%)';
       fx.append(node);
       return { node, sx: src.cx, sy: src.cy };
@@ -1205,17 +1184,17 @@
       const step = (now: number): void => {
         if (this.animResolve !== resolve) return;
         const raw = Math.min(1, (now - start) / anim.dur);
-        const u = smoothInOut(raw);
+        const u = easeInOut(raw);
         for (const fl of anim.flyers) {
-          fl.node.style.left = toPx(mix(fl.sx, anim.midX, u));
-          fl.node.style.top = toPx(mix(fl.sy, anim.midY, u) - Math.sin(u * Math.PI) * 18);
-          fl.node.style.transform = `translate(-50%, -50%) scale(${mix(1, 0.72, u).toFixed(2)})`;
+          fl.node.style.left = px(lerp(fl.sx, anim.midX, u));
+          fl.node.style.top = px(lerp(fl.sy, anim.midY, u) - Math.sin(u * Math.PI) * 18);
+          fl.node.style.transform = `translate(-50%, -50%) scale(${lerp(1, 0.72, u).toFixed(2)})`;
           fl.node.style.opacity = String(Math.max(0.1, 1 - Math.max(0, (u - 0.72) / 0.28)));
         }
         if (raw > 0.65) {
           const bu = (raw - 0.65) / 0.35;
           anim.burst.style.opacity = String((1 - bu) * 0.9);
-          anim.burst.style.transform = `translate(-50%, -50%) scale(${mix(0.5, 2.5, bu).toFixed(2)})`;
+          anim.burst.style.transform = `translate(-50%, -50%) scale(${lerp(0.5, 2.5, bu).toFixed(2)})`;
         }
         if (raw < 1) {
           this.raf = requestAnimationFrame(step);

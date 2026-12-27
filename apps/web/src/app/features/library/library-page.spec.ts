@@ -58,20 +58,20 @@ const FILTERS_PATH = `/api/families/${LINYUE_FAMILY_ID}/book-filters`;
 const FIRST_BATCH = [
   '英皇乐理五级精讲',
   '月亮为什么会变脸',
-  '花园里的小儿歌',
-  '胡萝卜数数大冒险',
-  'Hello，动物朋友',
+  '花园里的小节拍',
+  '森林推理大冒险',
+  '听声音认乐器',
   '让小机器人走出迷宫',
-  '四季里的古诗',
-  '形状捉迷藏',
-  '分披萨学分数',
-  'My School Day 我的一天',
-  '拼音小火车',
+  '思维探险六级',
+  '规律捉迷藏',
+  '天平上的小秘密',
+  '用 Python 画几何图案',
+  '音符小火车',
   '一颗种子的旅行',
 ];
 
-/** The first four titles of the whole library's math books, newest first. */
-const FIRST_MATH_BOOKS = ['胡萝卜数数大冒险', '形状捉迷藏', '分披萨学分数', '一次函数的故事'];
+/** The first four titles of the whole library's logic-thinking books, newest first. */
+const FIRST_LOGIC_BOOKS = ['森林推理大冒险', '思维探险六级', '规律捉迷藏', '天平上的小秘密'];
 
 /** Opens the library at the address as 林悦, with the counts the design draws. */
 function renderLibrary(url = '/', me: MeResponse = LINYUE_AS_DRAWN) {
@@ -222,23 +222,23 @@ describe('LibraryPage', () => {
       expect(screen.getByText('挑几本书，分派给孩子吧。')).toBeTruthy();
       expect(screen.getByRole('link', { name: '书库' }).getAttribute('aria-current')).toBe('page');
       expect(titles()).toEqual(FIRST_BATCH);
-      const garden = within(card('花园里的小儿歌'));
-      expect(seenText(gradeLine('花园里的小儿歌'))).toBe('学前～一年级 · 语文');
+      const garden = within(card('花园里的小节拍'));
+      expect(seenText(gradeLine('花园里的小节拍'))).toBe('学前～一年级 · 音乐');
       expect(garden.getByRole('button', { name: '获取' })).toBeTruthy();
       expect(garden.queryByRole('button', { name: '更多操作' })).toBeNull();
-      expect(garden.getByRole('link').getAttribute('href')).toBe('/books/garden-rhymes');
-      const carrots = within(card('胡萝卜数数大冒险'));
-      expect(seenText(gradeLine('胡萝卜数数大冒险'))).toBe('一年级 · 数学');
-      expect(carrots.getByText('已获取')).toBeTruthy();
-      expect(carrots.getByText('小米、豆豆可以读')).toBeTruthy();
-      expect(carrots.queryByRole('button', { name: '更多操作' })).toBeNull();
-      expect(within(card('形状捉迷藏')).getByText('+2')).toBeTruthy();
+      expect(garden.getByRole('link').getAttribute('href')).toBe('/books/garden-rhythm');
+      const forest = within(card('森林推理大冒险'));
+      expect(seenText(gradeLine('森林推理大冒险'))).toBe('一年级 · 逻辑思维');
+      expect(forest.getByText('已获取')).toBeTruthy();
+      expect(forest.getByText('小米、豆豆可以读')).toBeTruthy();
+      expect(forest.queryByRole('button', { name: '更多操作' })).toBeNull();
+      expect(within(card('规律捉迷藏')).getByText('+2')).toBeTruthy();
       const moon = within(card('月亮为什么会变脸'));
       expect(moon.getByText('还没有孩子在读')).toBeTruthy();
       expect(moon.getByRole('button', { name: '更多操作' })).toBeTruthy();
-      const cover = card('胡萝卜数数大冒险').querySelector('img');
-      expect(cover?.getAttribute('src')).toBe('/api/books/carrot-counting/cover?v=ffcf5c');
-      expect(card('Hello，动物朋友').querySelector('img')).toBeNull();
+      const cover = card('森林推理大冒险').querySelector('img');
+      expect(cover?.getAttribute('src')).toBe('/api/books/forest-clues/cover?v=ffcf5c');
+      expect(card('听声音认乐器').querySelector('img')).toBeNull();
       expect(screen.getByRole('button', { name: '加载更多' })).toBeTruthy();
       expect(router.url).toBe('/');
       await expectNoAxeViolations();
@@ -254,8 +254,8 @@ describe('LibraryPage', () => {
 
       expect(seenText(gradeLine('让小机器人走出迷宫'))).toBe('四年级～初二 · 编程');
       expect(heardText(gradeLine('让小机器人走出迷宫'))).toBe('四年级到初二 · 编程');
-      expect(heardText(gradeLine('花园里的小儿歌'))).toBe('学前到一年级 · 语文');
-      expect(heardText(gradeLine('胡萝卜数数大冒险'))).toBe('一年级 · 数学');
+      expect(heardText(gradeLine('花园里的小节拍'))).toBe('学前到一年级 · 音乐');
+      expect(heardText(gradeLine('森林推理大冒险'))).toBe('一年级 · 逻辑思维');
     });
 
     it.each([0, 120, 300, 620])('rises into place, at %i ms', async (time) => {
@@ -275,7 +275,7 @@ describe('LibraryPage', () => {
       await renderLibrary();
 
       await vi.waitFor(() => {
-        expect(card('胡萝卜数数大冒险').querySelector('img')).toBeNull();
+        expect(card('森林推理大冒险').querySelector('img')).toBeNull();
       });
     });
 
@@ -296,12 +296,12 @@ describe('LibraryPage', () => {
       await userEvent.click(screen.getByRole('button', { name: '加载更多' }));
       await settled();
       expect(titles()).toHaveLength(24);
-      expect(titles()[12]).toBe('一次函数的故事');
+      expect(titles()[12]).toBe('博弈与必胜策略');
 
       await userEvent.click(screen.getByRole('button', { name: '加载更多' }));
       await settled();
       expect(titles()).toHaveLength(31);
-      expect(titles()).not.toContain('小兔数萝卜');
+      expect(titles()).not.toContain('小兔排排队');
       expect(screen.getByText('全部的书都在这里了')).toBeTruthy();
       expect(screen.queryByRole('button', { name: '加载更多' })).toBeNull();
       await moveMouseOffPage();
@@ -389,12 +389,7 @@ describe('LibraryPage', () => {
       expect(
         within(grades).getByRole('checkbox', { name: '一年级' }).getAttribute('aria-checked'),
       ).toBe('true');
-      expect(titles()).toEqual([
-        '花园里的小儿歌',
-        '胡萝卜数数大冒险',
-        '拼音小火车',
-        '箭头卡片编程',
-      ]);
+      expect(titles()).toEqual(['花园里的小节拍', '森林推理大冒险', '音符小火车', '箭头卡片编程']);
 
       await userEvent.click(within(grades).getByRole('checkbox', { name: '二年级' }));
       await settled();
@@ -421,7 +416,8 @@ describe('LibraryPage', () => {
       expect(titles()).toEqual([
         '英皇乐理五级精讲',
         '让小机器人走出迷宫',
-        '四季里的古诗',
+        '思维探险六级',
+        '天平上的小秘密',
         '家里的电从哪里来',
         '用 Scratch 做小游戏',
       ]);
@@ -432,14 +428,14 @@ describe('LibraryPage', () => {
 
       expect(filter(/^年级：一年级、二年级/)).toBeTruthy();
       expect(titles()).toEqual([
-        '花园里的小儿歌',
-        '胡萝卜数数大冒险',
-        'Hello，动物朋友',
-        '拼音小火车',
+        '花园里的小节拍',
+        '森林推理大冒险',
+        '听声音认乐器',
+        '音符小火车',
         '一颗种子的旅行',
         '箭头卡片编程',
-        '认识钟表和时间',
-        '成语小故事',
+        '日程表小侦探',
+        '光影和镜像小实验',
       ]);
       await openFilter(/^年级：一年级、二年级/, '年级');
       await holdOverlaysAt(OPEN);
@@ -456,39 +452,39 @@ describe('LibraryPage', () => {
       expect(filter(/^学科：全部/)).toBeTruthy();
       expect(titles()).toEqual(FIRST_BATCH);
       const subjects = await openFilter(/^学科：全部/, '学科');
-      expect(optionNames(subjects)).toEqual(['语文', '数学', '英语', '科学', '编程', '音乐']);
+      expect(optionNames(subjects)).toEqual(['逻辑思维', '音乐', '科学', '编程']);
     });
 
     it('keeps the subject chosen beside a grade that does not exist', async () => {
-      await renderLibrary('/?grade=no-such-grade&subject=math');
+      await renderLibrary('/?grade=no-such-grade&subject=logic-thinking');
 
       expect(filter(/^年级：全部/)).toBeTruthy();
-      expect(filter(/^学科：数学/)).toBeTruthy();
-      expect(titles().slice(0, 4)).toEqual(FIRST_MATH_BOOKS);
+      expect(filter(/^学科：逻辑思维/)).toBeTruthy();
+      expect(titles().slice(0, 4)).toEqual(FIRST_LOGIC_BOOKS);
     });
 
     it('offers only the subjects with books under the other filters', async () => {
-      await renderLibrary('/?grade=grade-7');
+      await renderLibrary('/?grade=grade-8');
 
       const subjects = await openFilter(/^学科：全部/, '学科');
 
-      expect(optionNames(subjects)).toEqual(['数学', '英语', '科学', '编程', '音乐']);
+      expect(optionNames(subjects)).toEqual(['逻辑思维', '音乐', '编程']);
     });
 
     it('filters by subject, ticking the subject chosen', async () => {
       const { router } = await renderLibrary();
 
       const subjects = await openFilter(/^学科：全部/, '学科');
-      await userEvent.click(within(subjects).getByRole('checkbox', { name: '数学' }));
+      await userEvent.click(within(subjects).getByRole('checkbox', { name: '逻辑思维' }));
       await settled();
 
-      expect(router.url).toBe('/?subject=math');
-      expect(filter(/^学科：数学/)).toBeTruthy();
-      expect(titles().slice(0, 4)).toEqual(FIRST_MATH_BOOKS);
+      expect(router.url).toBe('/?subject=logic-thinking');
+      expect(filter(/^学科：逻辑思维/)).toBeTruthy();
+      expect(titles().slice(0, 4)).toEqual(FIRST_LOGIC_BOOKS);
       await holdOverlaysAt(OPEN);
       await expectNoAxeViolations();
       await expectScreenshotsAtEverySize('library-filter-subject', undefined, {
-        prepare: showFilter(/^学科：数学/, '学科'),
+        prepare: showFilter(/^学科：逻辑思维/, '学科'),
       });
     });
 
@@ -525,16 +521,16 @@ describe('LibraryPage', () => {
       expect(titles()).toEqual([
         '英皇乐理五级精讲',
         '月亮为什么会变脸',
-        '胡萝卜数数大冒险',
+        '森林推理大冒险',
         '让小机器人走出迷宫',
-        '四季里的古诗',
-        '形状捉迷藏',
+        '思维探险六级',
+        '规律捉迷藏',
         '一颗种子的旅行',
-        '小兔数萝卜',
-        '一起来写日记',
+        '小兔排排队',
+        '小小声音实验室',
         '细胞：看不见的小世界',
       ]);
-      expect(within(card('小兔数萝卜')).getByText('已下架')).toBeTruthy();
+      expect(within(card('小兔排排队')).getByText('已下架')).toBeTruthy();
       expect(screen.getByText('全部的书都在这里了')).toBeTruthy();
       await moveMouseOffPage();
       await expectNoAxeViolations();
@@ -552,11 +548,11 @@ describe('LibraryPage', () => {
       expect(filter(/^范围：小米/)).toBeTruthy();
       expect(titles()).toEqual([
         '英皇乐理五级精讲',
-        '胡萝卜数数大冒险',
-        '四季里的古诗',
-        '形状捉迷藏',
-        '小兔数萝卜',
-        '一起来写日记',
+        '森林推理大冒险',
+        '思维探险六级',
+        '规律捉迷藏',
+        '小兔排排队',
+        '小小声音实验室',
       ]);
     });
 
@@ -576,7 +572,7 @@ describe('LibraryPage', () => {
       await settled();
 
       expect(filter(/^范围：书库/)).toBeTruthy();
-      expect(titles()).toEqual(['花园里的小儿歌', '形状捉迷藏', 'ABC 唱唱书', '颜色变变变']);
+      expect(titles()).toEqual(['花园里的小节拍', '规律捉迷藏', '叮咚八音盒', '颜色变变变']);
     });
 
     it('goes back to the library without a word when the child of the scope is deleted as the page opens', async () => {
@@ -657,15 +653,15 @@ describe('LibraryPage', () => {
   describe('acquiring', () => {
     it('takes a book into the family’s books without a word', async () => {
       await renderLibrary();
-      const calls = spyOn('put', bookPath('garden-rhymes', '/acquisition'));
+      const calls = spyOn('put', bookPath('garden-rhythm', '/acquisition'));
 
-      await userEvent.click(within(card('花园里的小儿歌')).getByRole('button', { name: '获取' }));
+      await userEvent.click(within(card('花园里的小节拍')).getByRole('button', { name: '获取' }));
       await settled();
 
       expect(calls).toHaveLength(1);
-      const garden = within(card('花园里的小儿歌'));
+      const garden = within(card('花园里的小节拍'));
       expect(garden.getByText('已获取')).toBeTruthy();
-      expect(garden.getByRole('button', { name: '管理谁能读《花园里的小儿歌》' })).toBeTruthy();
+      expect(garden.getByRole('button', { name: '管理谁能读《花园里的小节拍》' })).toBeTruthy();
       expect(garden.getByRole('button', { name: '更多操作' })).toBeTruthy();
       expect(anyToast()).toBe(false);
     });
@@ -673,37 +669,37 @@ describe('LibraryPage', () => {
     it('acquires with the keyboard alone', async () => {
       await renderLibrary();
 
-      within(card('花园里的小儿歌')).getByRole('link').focus();
+      within(card('花园里的小节拍')).getByRole('link').focus();
       await userEvent.tab();
       expect(document.activeElement?.textContent?.trim()).toBe('获取');
       await userEvent.keyboard('{Enter}');
       await settled();
 
-      expect(within(card('花园里的小儿歌')).getByText('已获取')).toBeTruthy();
+      expect(within(card('花园里的小节拍')).getByText('已获取')).toBeTruthy();
     });
 
     it('says 这本书已下架 for a book taken off the library meanwhile, and takes it away', async () => {
       await renderLibrary();
-      failNext('put', bookPath('garden-rhymes', '/acquisition'), 409, 'book_inactive');
-      failNext('get', bookPath('garden-rhymes'), 404, 'book_not_found');
+      failNext('put', bookPath('garden-rhythm', '/acquisition'), 409, 'book_inactive');
+      failNext('get', bookPath('garden-rhythm'), 404, 'book_not_found');
 
-      await userEvent.click(within(card('花园里的小儿歌')).getByRole('button', { name: '获取' }));
+      await userEvent.click(within(card('花园里的小节拍')).getByRole('button', { name: '获取' }));
 
       await expectToast('这本书已下架');
       await vi.waitFor(() => {
-        expect(titles()).not.toContain('花园里的小儿歌');
+        expect(titles()).not.toContain('花园里的小节拍');
       });
     });
 
     it('reads the library again without a word for a book that is gone', async () => {
       await renderLibrary();
-      failNext('put', bookPath('garden-rhymes', '/acquisition'), 404, 'book_not_found');
-      fake.owned.set('hello-animals', []);
+      failNext('put', bookPath('garden-rhythm', '/acquisition'), 404, 'book_not_found');
+      fake.owned.set('instrument-friends', []);
 
-      await userEvent.click(within(card('花园里的小儿歌')).getByRole('button', { name: '获取' }));
+      await userEvent.click(within(card('花园里的小节拍')).getByRole('button', { name: '获取' }));
 
       await vi.waitFor(() => {
-        expect(within(card('Hello，动物朋友')).getByText('已获取')).toBeTruthy();
+        expect(within(card('听声音认乐器')).getByText('已获取')).toBeTruthy();
       });
       expect(titles()).toHaveLength(12);
       expect(anyToast()).toBe(false);
@@ -711,12 +707,12 @@ describe('LibraryPage', () => {
 
     it('says 出了点问题 and keeps 获取 when the server fails', async () => {
       await renderLibrary();
-      failNext('put', bookPath('garden-rhymes', '/acquisition'), 500);
+      failNext('put', bookPath('garden-rhythm', '/acquisition'), 500);
 
-      await userEvent.click(within(card('花园里的小儿歌')).getByRole('button', { name: '获取' }));
+      await userEvent.click(within(card('花园里的小节拍')).getByRole('button', { name: '获取' }));
 
       await expectToast('出了点问题，请稍后再试');
-      expect(within(card('花园里的小儿歌')).getByRole('button', { name: '获取' })).toBeTruthy();
+      expect(within(card('花园里的小节拍')).getByRole('button', { name: '获取' })).toBeTruthy();
     });
   });
 
@@ -724,7 +720,7 @@ describe('LibraryPage', () => {
     it('ticks the children who read the book, and offers 确定 only once the choice changes', async () => {
       await renderLibrary();
 
-      const dialog = await openCardReaders('胡萝卜数数大冒险');
+      const dialog = await openCardReaders('森林推理大冒险');
 
       expect(within(dialog).getAllByRole('checkbox')).toHaveLength(3);
       expect(ticks(dialog, 'checkbox')).toEqual(['true', 'true', 'false']);
@@ -748,26 +744,26 @@ describe('LibraryPage', () => {
 
     it('assigns the book to the children added, without a word', async () => {
       await renderLibrary();
-      const calls = spyOn('put', bookPath('carrot-counting', '/readers'));
+      const calls = spyOn('put', bookPath('forest-clues', '/readers'));
 
-      await changeCardReaders('胡萝卜数数大冒险', ['阿乐']);
-      await dialogGone('谁能读《胡萝卜数数大冒险》');
+      await changeCardReaders('森林推理大冒险', ['阿乐']);
+      await dialogGone('谁能读《森林推理大冒险》');
 
       expect(calls).toEqual([{ childIds: [XIAOMI_ID, DOUDOU.id, ALE_ID] }]);
-      expect(within(card('胡萝卜数数大冒险')).getByText('小米、豆豆、阿乐可以读')).toBeTruthy();
+      expect(within(card('森林推理大冒险')).getByText('小米、豆豆、阿乐可以读')).toBeTruthy();
       expect(anyToast()).toBe(false);
     });
 
     it('takes the book from children without records immediately, leaving the dashed plus and 更多操作', async () => {
       await renderLibrary();
 
-      await changeCardReaders('胡萝卜数数大冒险', ['小米', '豆豆']);
-      await dialogGone('谁能读《胡萝卜数数大冒险》');
+      await changeCardReaders('森林推理大冒险', ['小米', '豆豆']);
+      await dialogGone('谁能读《森林推理大冒险》');
 
-      expect(fake.owned.get('carrot-counting')).toEqual([]);
-      const carrots = within(card('胡萝卜数数大冒险'));
-      expect(carrots.getByText('还没有孩子在读')).toBeTruthy();
-      expect(carrots.getByRole('button', { name: '更多操作' })).toBeTruthy();
+      expect(fake.owned.get('forest-clues')).toEqual([]);
+      const forest = within(card('森林推理大冒险'));
+      expect(forest.getByText('还没有孩子在读')).toBeTruthy();
+      expect(forest.getByRole('button', { name: '更多操作' })).toBeTruthy();
     });
 
     it('confirms when unticking children who have learning records, naming all such children', async () => {
@@ -838,18 +834,18 @@ describe('LibraryPage', () => {
 
     it('changes nothing on 取消', async () => {
       await renderLibrary();
-      const calls = spyOn('put', bookPath('carrot-counting', '/readers'));
+      const calls = spyOn('put', bookPath('forest-clues', '/readers'));
 
-      await tickAleAndCancel(readersButton('胡萝卜数数大冒险'), '胡萝卜数数大冒险');
+      await tickAleAndCancel(readersButton('森林推理大冒险'), '森林推理大冒险');
 
       expect(calls).toEqual([]);
-      expect(within(card('胡萝卜数数大冒险')).getByText('小米、豆豆可以读')).toBeTruthy();
+      expect(within(card('森林推理大冒险')).getByText('小米、豆豆可以读')).toBeTruthy();
     });
 
     it('lets an inactive book be taken from its readers but given to nobody new', async () => {
       await renderLibrary('/?scope=family');
 
-      const dialog = await openCardReaders('小兔数萝卜');
+      const dialog = await openCardReaders('小兔排排队');
 
       expectNobodyNew(dialog);
       expect(childRow(dialog, '阿乐').hasAttribute('disabled')).toBe(true);
@@ -861,9 +857,9 @@ describe('LibraryPage', () => {
 
       await userEvent.click(childRow(dialog, '小米'));
       await userEvent.click(within(dialog).getByRole('button', { name: '确定' }));
-      await dialogGone('谁能读《小兔数萝卜》');
+      await dialogGone('谁能读《小兔排排队》');
 
-      expect(within(card('小兔数萝卜')).getByText('还没有孩子在读')).toBeTruthy();
+      expect(within(card('小兔排排队')).getByText('还没有孩子在读')).toBeTruthy();
     });
 
     it('says the family has no children yet, with nobody to choose', async () => {
@@ -883,12 +879,12 @@ describe('LibraryPage', () => {
       await renderLibrary();
       fake.children = [DOUDOU, ALE];
 
-      await changeCardReaders('胡萝卜数数大冒险', ['阿乐']);
+      await changeCardReaders('森林推理大冒险', ['阿乐']);
 
       await expectToast('这个孩子已经被删除了');
-      await dialogGone('谁能读《胡萝卜数数大冒险》');
+      await dialogGone('谁能读《森林推理大冒险》');
       await vi.waitFor(() => {
-        expect(within(card('胡萝卜数数大冒险')).getByText('豆豆可以读')).toBeTruthy();
+        expect(within(card('森林推理大冒险')).getByText('豆豆可以读')).toBeTruthy();
       });
     });
 
@@ -906,23 +902,23 @@ describe('LibraryPage', () => {
 
     it('closes the choice and reads the library again without a word for a book that is gone', async () => {
       await renderLibrary();
-      failNext('put', bookPath('carrot-counting', '/readers'), 404, 'book_not_found');
-      fake.owned.set('carrot-counting', [XIAOMI_ID]);
+      failNext('put', bookPath('forest-clues', '/readers'), 404, 'book_not_found');
+      fake.owned.set('forest-clues', [XIAOMI_ID]);
 
-      await changeCardReaders('胡萝卜数数大冒险', ['阿乐']);
+      await changeCardReaders('森林推理大冒险', ['阿乐']);
 
-      await dialogGone('谁能读《胡萝卜数数大冒险》');
+      await dialogGone('谁能读《森林推理大冒险》');
       await vi.waitFor(() => {
-        expect(within(card('胡萝卜数数大冒险')).getByText('小米可以读')).toBeTruthy();
+        expect(within(card('森林推理大冒险')).getByText('小米可以读')).toBeTruthy();
       });
       expect(anyToast()).toBe(false);
     });
 
     it('keeps the choice open when the server fails', async () => {
       await renderLibrary();
-      failNext('put', bookPath('carrot-counting', '/readers'), 500);
+      failNext('put', bookPath('forest-clues', '/readers'), 500);
 
-      const dialog = await changeCardReaders('胡萝卜数数大冒险', ['阿乐']);
+      const dialog = await changeCardReaders('森林推理大冒险', ['阿乐']);
 
       await expectToast('出了点问题，请稍后再试');
       expect(childRow(dialog, '阿乐').getAttribute('aria-checked')).toBe('true');
@@ -931,13 +927,13 @@ describe('LibraryPage', () => {
     it('assigns with the keyboard alone', async () => {
       await renderLibrary();
 
-      screen.getByRole('button', { name: '管理谁能读《胡萝卜数数大冒险》' }).focus();
+      screen.getByRole('button', { name: '管理谁能读《森林推理大冒险》' }).focus();
       await userEvent.keyboard('{Enter}');
-      const dialog = await screen.findByRole('dialog', { name: '谁能读《胡萝卜数数大冒险》' });
+      const dialog = await screen.findByRole('dialog', { name: '谁能读《森林推理大冒险》' });
       await addAleWithKeyboard(dialog);
-      await dialogGone('谁能读《胡萝卜数数大冒险》');
+      await dialogGone('谁能读《森林推理大冒险》');
 
-      expect(fake.owned.get('carrot-counting')).toEqual([XIAOMI_ID, DOUDOU.id, ALE_ID]);
+      expect(fake.owned.get('forest-clues')).toEqual([XIAOMI_ID, DOUDOU.id, ALE_ID]);
     });
   });
 
@@ -991,13 +987,13 @@ describe('LibraryPage', () => {
     });
 
     it('takes an inactive book out of the family’s books once it is removed', async () => {
-      fake.owned.set('bunny-counts', []);
+      fake.owned.set('bunny-sort', []);
       await renderLibrary('/?scope=family');
 
-      await removeBook('小兔数萝卜');
+      await removeBook('小兔排排队');
 
-      await expectToast('已移除《小兔数萝卜》');
-      expect(titles()).not.toContain('小兔数萝卜');
+      await expectToast('已移除《小兔排排队》');
+      expect(titles()).not.toContain('小兔排排队');
     });
 
     it('refuses a book a child was given meanwhile, and shows who reads it now', async () => {
@@ -1085,11 +1081,11 @@ describe('LibraryPage', () => {
       await renderLibrary();
       await userEvent.click(screen.getByRole('button', { name: '加载更多' }));
       await settled();
-      fake.owned.set('garden-rhymes', []);
+      fake.owned.set('garden-rhythm', []);
 
       document.dispatchEvent(new Event('visibilitychange'));
       await vi.waitFor(() => {
-        expect(within(card('花园里的小儿歌')).getByText('已获取')).toBeTruthy();
+        expect(within(card('花园里的小节拍')).getByText('已获取')).toBeTruthy();
       });
       expect(titles()).toHaveLength(24);
     });

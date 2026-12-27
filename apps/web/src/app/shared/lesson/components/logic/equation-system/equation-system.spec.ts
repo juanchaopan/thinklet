@@ -3,8 +3,6 @@ import { expectNoAxeViolations } from '../../../../../../testing/accessibility';
 import { useLogicTools } from '../../../../../../testing/logic-tools';
 import { expectToolAtEverySize, part } from '../../../../../../testing/teach-tools';
 import { drawLectureControl, removeStages } from '../../../engine/testing/stage-controls';
-import '../../base/sound/sound';
-import '../../teach/teach-paper/teach-paper';
 import './equation-system';
 
 const SUBSTITUTION_SYSTEM = {

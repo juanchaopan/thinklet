@@ -130,19 +130,7 @@
 
   const util = LessonComponents.util;
   const { element, mathNode, shape, text, record } = TeachPaper;
-
-  const clamp01 = (t: number): number => Math.max(0, Math.min(1, t));
-  const easeOut = (t: number): number => 1 - Math.pow(1 - clamp01(t), 3);
-  const easeInOut = (t: number): number => {
-    const x = clamp01(t);
-    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  };
-  const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
-  const quad = (p0: number, p1: number, p2: number, t: number): number => {
-    const u = 1 - t;
-    return u * u * p0 + 2 * u * t * p1 + t * t * p2;
-  };
-  const px = (value: number): string => `${value.toFixed(1)}px`;
+  const { clamp01, easeOut, easeInOut, lerp, quad, px, stageScale, measureIn, arrowDefs } = AnimKit;
 
   const setTex = (target: HTMLElement, tex: string): void => {
     target.replaceChildren(mathNode(tex));
@@ -186,20 +174,6 @@
       opacity: '0.85',
     });
 
-  const arrowMarker = (id: string, fill: string): SVGMarkerElement => {
-    const marker = shape('marker', {
-      id,
-      viewBox: '0 0 10 10',
-      refX: 8,
-      refY: 5,
-      markerWidth: 6,
-      markerHeight: 6,
-      orient: 'auto',
-    });
-    marker.append(shape('path', { d: 'M0,1 L9,5 L0,9 z', fill }));
-    return marker;
-  };
-
   const strokeForTone = (tone: string): string => {
     if (tone === 'amber') return 'var(--th-alert)';
     if (tone === 'teal') return 'var(--th-wood-a)';
@@ -211,20 +185,18 @@
     stage: HTMLElement,
     selector: string,
   ): Map<string, SlotBox> => {
-    const sr = stage.getBoundingClientRect();
-    const scaleX = stage.offsetWidth ? sr.width / stage.offsetWidth : 1;
-    const scaleY = stage.offsetHeight ? sr.height / stage.offsetHeight : 1;
+    const scale = stageScale(stage);
     const map = new Map<string, SlotBox>();
     for (const el of container.querySelectorAll<HTMLElement>(selector)) {
       const id = el.dataset['id'] ?? '';
       if (id === '') continue;
-      const r = el.getBoundingClientRect();
+      const box = measureIn(el, scale);
       map.set(id, {
         id,
-        x: (r.left - sr.left + r.width / 2) / scaleX,
-        y: (r.top - sr.top + r.height / 2) / scaleY,
-        w: r.width / scaleX,
-        h: r.height / scaleY,
+        x: box.cx,
+        y: box.cy,
+        w: box.w,
+        h: box.h,
         tex: el.dataset['tex'] ?? '',
         tone: el.dataset['tone'] ?? '',
         role: el.dataset['role'] ?? '',
@@ -968,13 +940,13 @@
         blue: `${this.uid}-arr-b`,
         teal: `${this.uid}-arr-t`,
       };
-      const defs = shape('defs');
-      defs.append(
-        arrowMarker(markers.amber, 'var(--th-alert)'),
-        arrowMarker(markers.blue, 'var(--th-accent)'),
-        arrowMarker(markers.teal, 'var(--th-wood-a)'),
+      prep.svg.append(
+        arrowDefs([
+          [markers.amber, 'var(--th-alert)'],
+          [markers.blue, 'var(--th-accent)'],
+          [markers.teal, 'var(--th-wood-a)'],
+        ]),
       );
-      prep.svg.append(defs);
 
       const flyers: MoveFlyer[] = [];
       flySpecs.forEach((rawSpec, idx) => {

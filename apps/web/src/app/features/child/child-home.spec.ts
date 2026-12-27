@@ -25,11 +25,11 @@ import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 /** 小米's books as the design draws them, latest assignment first. */
 const XIAOMI_TITLES = [
   '英皇乐理五级精讲',
-  '胡萝卜数数大冒险',
-  '四季里的古诗',
-  '一起来写日记',
-  '形状捉迷藏',
-  '小兔数萝卜',
+  '森林推理大冒险',
+  '思维探险六级',
+  '小小声音实验室',
+  '规律捉迷藏',
+  '小兔排排队',
 ];
 
 /** Opens the child's home page with 小米 signed in and no parent. */
@@ -100,13 +100,13 @@ describe('ChildHome', () => {
       expect(heading.querySelector('[appBadge]')?.textContent.trim()).toBe('3');
       expect(titles()).toEqual(XIAOMI_TITLES);
       expect(coverTags('英皇乐理五级精讲')).toEqual(['新']);
-      expect(coverTags('胡萝卜数数大冒险')).toEqual(['新']);
-      expect(coverTags('四季里的古诗')).toEqual(['新']);
-      expect(coverTags('一起来写日记')).toEqual([]);
-      expect(coverTags('形状捉迷藏')).toEqual([]);
-      expect(coverTags('小兔数萝卜')).toEqual(['已下架']);
-      expect(seenText(gradeLine('胡萝卜数数大冒险'))).toBe('一年级 · 数学');
-      expect(within(card('胡萝卜数数大冒险')).getByText(/^小兔要把 20 根胡萝卜/)).toBeTruthy();
+      expect(coverTags('森林推理大冒险')).toEqual(['新']);
+      expect(coverTags('思维探险六级')).toEqual(['新']);
+      expect(coverTags('小小声音实验室')).toEqual([]);
+      expect(coverTags('规律捉迷藏')).toEqual([]);
+      expect(coverTags('小兔排排队')).toEqual(['已下架']);
+      expect(seenText(gradeLine('森林推理大冒险'))).toBe('一年级 · 逻辑思维');
+      expect(within(card('森林推理大冒险')).getByText(/^森林里谁拿走了小兔的篮子/)).toBeTruthy();
       expect(screen.queryByRole('heading', { name: '还没有书' })).toBeNull();
       await expectNoAxeViolations();
       await expectScreenshotsAtEverySize('child-home-books');
@@ -116,10 +116,10 @@ describe('ChildHome', () => {
       await renderChildHome();
       await findMyBooksHeading();
 
-      expect(seenText(gradeLine('四季里的古诗'))).toBe('四年级～六年级 · 语文');
-      expect(heardText(gradeLine('四季里的古诗'))).toBe('四年级到六年级 · 语文');
-      expect(seenText(gradeLine('一起来写日记'))).toBe('四年级 · 语文');
-      expect(heardText(gradeLine('一起来写日记'))).toBe('四年级 · 语文');
+      expect(seenText(gradeLine('思维探险六级'))).toBe('五年级～初一 · 逻辑思维');
+      expect(heardText(gradeLine('思维探险六级'))).toBe('五年级到初一 · 逻辑思维');
+      expect(seenText(gradeLine('小小声音实验室'))).toBe('四年级 · 音乐');
+      expect(heardText(gradeLine('小小声音实验室'))).toBe('四年级 · 音乐');
     });
 
     it('tells screen readers the count of new books in the heading, the badge being only a mark', async () => {
@@ -154,8 +154,8 @@ describe('ChildHome', () => {
       expect(heading.querySelector('[appBadge]')).toBeNull();
       expect(titles()).toEqual([
         '英皇乐理五级精讲',
-        '胡萝卜数数大冒险',
-        '形状捉迷藏',
+        '森林推理大冒险',
+        '规律捉迷藏',
         '一颗种子的旅行',
       ]);
       expect(within(myBooks()).queryByText('新')).toBeNull();
@@ -217,7 +217,7 @@ describe('ChildHome', () => {
       await findMyBooksHeading();
 
       library.owned.get('robot-maze')?.push(XIAOMI_ID);
-      library.owned.set('write-a-diary', []);
+      library.owned.set('sound-studio', []);
       backToFront();
       await fixture.whenStable();
 
@@ -227,10 +227,10 @@ describe('ChildHome', () => {
       expect(titles()).toEqual([
         '让小机器人走出迷宫',
         '英皇乐理五级精讲',
-        '胡萝卜数数大冒险',
-        '四季里的古诗',
-        '形状捉迷藏',
-        '小兔数萝卜',
+        '森林推理大冒险',
+        '思维探险六级',
+        '规律捉迷藏',
+        '小兔排排队',
       ]);
       expect(coverTags('让小机器人走出迷宫')).toEqual(['新']);
     });

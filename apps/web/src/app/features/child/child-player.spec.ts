@@ -28,7 +28,7 @@ import { ERROR_NUMBER, errorBody, stubError, stubVisitor } from '../../../testin
 import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 
 const BOOK_ID = ABRSM_BOOK_ID;
-const SECOND_BOOK_ID = 'carrot-counting';
+const SECOND_BOOK_ID = 'forest-clues';
 const LOAD_TIMEOUT = { timeout: 10_000 };
 
 /** Opens the child player route as 小米 with no parent signed in. */

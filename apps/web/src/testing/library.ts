@@ -18,12 +18,12 @@ import { worker } from './network';
 import { errorBody, LINYUE, LINYUE_FAMILY_ID } from './sample-data';
 
 // The library the design draws, served by a small fake of the api's book
-// routes: the 13 grades, the 6 subjects and the 32 sample books of the
-// migrations, newest first, with solid-colour covers, the grade ranges,
-// what 林悦的家 has done with them, and synthetic unit contents + per-child
-// learning records for 英皇乐理五级精讲. The fake keeps what the tests
-// change, so acquiring, choosing readers (with record cascade) and removing
-// a book read back as the api would answer.
+// routes: the 13 grades, the 4 active subjects and 32 sample books, newest
+// first, with solid-colour covers, the grade ranges, what 林悦的家 has done
+// with them, and synthetic unit contents + per-child learning records for
+// 英皇乐理五级精讲. The fake keeps what the tests change, so acquiring,
+// choosing readers (with record cascade) and removing a book read back as
+// the api would answer.
 
 /** The grades in their set order: 学前 is `preschool`, the others `grade-<level>`. */
 export const GRADES: readonly GradeRef[] = [
@@ -44,12 +44,10 @@ export const GRADES: readonly GradeRef[] = [
 
 /** The subjects in their set order. */
 export const SUBJECTS: readonly SubjectRef[] = Object.entries({
-  chinese: '语文',
-  math: '数学',
-  english: '英语',
+  'logic-thinking': '逻辑思维',
+  music: '音乐',
   science: '科学',
   coding: '编程',
-  music: '音乐',
 }).map(([id, name]) => ({ id, name }));
 
 /** The music theory book with synthetic units, progress and piano credit. */
@@ -79,28 +77,28 @@ const SAMPLE_BOOKS: readonly SampleBook[] = [
     '有时圆圆的像盘子，有时弯弯的像小船。我们用一个手电筒和一个皮球，在家里就能做出月亮的样子变化，弄明白月相是怎么回事。最后还有一张月亮观察表，可以连续画一个月。',
   ],
   [
-    'garden-rhymes',
-    '花园里的小儿歌',
+    'garden-rhythm',
+    '花园里的小节拍',
     ['preschool', 'grade-1'],
-    'chinese',
+    'music',
     '#f6b27a',
-    '跟着小兔老师在花园里念儿歌：小草发芽、蝴蝶跳舞、雨点敲门。每首儿歌都配着拍手的节奏，念着念着就记住了常用的字。',
+    '跟着小兔老师在花园里拍手打节拍：一二拍、三拍子、快慢交替。在游戏里听出强拍和弱拍，感受音乐的节奏。',
   ],
   [
-    'carrot-counting',
-    '胡萝卜数数大冒险',
+    'forest-clues',
+    '森林推理大冒险',
     'grade-1',
-    'math',
+    'logic-thinking',
     '#ffcf5c',
-    '小兔要把 20 根胡萝卜分给朋友们。一边帮它分，一边学会数到 100、比较多少，还能认识加号和减号。',
+    '森林里谁拿走了小兔的篮子？顺着脚印、顺序和颜色线索一步步排除，学会找规律、做分类和简单推理。',
   ],
   [
-    'hello-animals',
-    'Hello，动物朋友',
+    'instrument-friends',
+    '听声音认乐器',
     'grade-2',
-    'english',
+    'music',
     null,
-    '认识 cat、dog、rabbit 等 30 个动物单词，跟着简单的句子说一说它们住在哪里、爱吃什么。',
+    '清脆的木琴、低沉的大提琴、欢快的长笛……听一听 20 种乐器的声音，猜猜它们藏在乐队的哪个角落。',
   ],
   [
     'robot-maze',
@@ -111,44 +109,44 @@ const SAMPLE_BOOKS: readonly SampleBook[] = [
     '用拖动积木的方式给小机器人下指令：前进、转弯、重复。从一步一步走到学会用循环，一共 12 个关卡。',
   ],
   [
-    'seasons-poems',
-    '四季里的古诗',
-    ['grade-4', 'grade-6'],
-    'chinese',
+    'thinking-adventure-grade-6',
+    '思维探险六级',
+    ['grade-5', 'grade-7'],
+    'logic-thinking',
     '#e98a9b',
-    '春天读《春晓》，夏天读《小池》，秋天读《山行》，冬天读《江雪》。每首诗都配了一幅画和一个小问题，帮你想一想诗人看到了什么、心里在想什么。',
+    '围绕数论整除、短除模型、位值推理、算式巧算、字母化简、方程换元与分情况讨论等主题，用动态直观的图形推演和递进练习，帮孩子一步步建立清晰的逻辑思维能力。',
   ],
   [
-    'shape-hide-and-seek',
-    '形状捉迷藏',
+    'pattern-hide-and-seek',
+    '规律捉迷藏',
     'preschool',
-    'math',
+    'logic-thinking',
     '#9ccf6e',
-    '圆形藏在钟表里，三角形躲在屋顶上。跟着小兔在家里找一找，认识身边的形状。',
+    '红黄蓝、红黄蓝，下一个颜色是什么？跟着小兔在家里找一找藏起来的排列规律，练出敏锐的观察力。',
   ],
   [
-    'pizza-fractions',
-    '分披萨学分数',
-    ['grade-6', 'grade-7'],
-    'math',
+    'logic-scales',
+    '天平上的小秘密',
+    ['grade-4', 'grade-6'],
+    'logic-thinking',
     '#f08a5d',
-    '一张披萨分给四个人，每人能吃几块？两张披萨分给三个人呢？从切披萨开始认识分数，再学会分数的比较、加减和约分。书里有 40 道生活里的小题，做完就能自己算清楚怎么分最公平。',
+    '两个苹果和三个梨一样重，那六个梨能换几个苹果？从天平称重开始学会等量代换和逆向思考，书里有 40 道生活里的小谜题。',
   ],
   [
-    'my-school-day',
-    'My School Day 我的一天',
+    'python-turtle',
+    '用 Python 画几何图案',
     'grade-7',
-    'english',
+    'coding',
     '#6fa8dc',
-    '跟着交换生 Amy 过完学校的一天，学会用英语介绍课程表、时间和喜欢的科目。',
+    '指挥屏幕上的小海龟前进、转弯、画圆，几行代码就能变出雪花、螺旋和万花筒，轻松跨进文本编程的大门。',
   ],
   [
-    'pinyin-train',
-    '拼音小火车',
+    'melody-train',
+    '音符小火车',
     'grade-1',
-    'chinese',
+    'music',
     '#c39bd3',
-    '声母是车头，韵母是车厢，拼在一起就开动啦。',
+    '哆来咪发唆拉西，七个音符排成队坐上小火车，边唱边听出声音的高低变化。',
   ],
   [
     'seed-journey',
@@ -159,44 +157,44 @@ const SAMPLE_BOOKS: readonly SampleBook[] = [
     '种子是怎么跑到远方的？有的乘着风，有的粘在小动物身上，有的被小鸟吃下又带走。观察身边的种子，再亲手种一盆豆芽。',
   ],
   [
-    'linear-functions',
-    '一次函数的故事',
+    'strategy-games',
+    '博弈与必胜策略',
     'grade-8',
-    'math',
+    'logic-thinking',
     '#4f86c6',
-    '从出租车计费、手机套餐讲起，看懂一次函数的图像，学会用它解决生活里的选择题。',
+    '轮流取石子、走棋盘、猜卡片，谁能稳赢？学会从终点倒推和寻找对称策略，看穿游戏背后的逻辑。',
   ],
   [
-    'abc-songs',
-    'ABC 唱唱书',
+    'lullaby-box',
+    '叮咚八音盒',
     'preschool',
-    'english',
+    'music',
     '#ffb3c1',
-    '26 个字母，每个都有一首短短的歌和一个好玩的动作。',
+    '12 首短短的童谣旋律，每首配一个拍手或摇铃动作，听着音乐认识快慢和轻重。',
   ],
   [
-    'times-table-garden',
-    '乘法花园',
+    'puzzle-garden',
+    '迷宫与路径推理',
     'grade-3',
-    'math',
+    'logic-thinking',
     '#8fd19e',
-    '九九乘法表种在花园里：每一行是一畦菜，每一格是一棵。数一数，背一背，再玩一玩乘法接龙。',
+    '花园里的小路纵横交错，怎样一笔画完不走回头路？在画图和连线中发现路线与节点的奥秘。',
   ],
   [
-    'bunny-counts',
-    '小兔数萝卜',
+    'bunny-sort',
+    '小兔排排队',
     'grade-1',
-    'math',
+    'logic-thinking',
     '#e0b973',
-    '跟着小兔数一数菜园里的萝卜，学会 20 以内的数。',
+    '跟着小兔给菜园里的蔬菜按高矮、长短和顺序排排队，学会有条理地整理与比较。',
   ],
   [
-    'write-a-diary',
-    '一起来写日记',
+    'sound-studio',
+    '小小声音实验室',
     'grade-4',
-    'chinese',
+    'music',
     '#f4a259',
-    '今天发生了什么？从一件小事写起，学会把时间、地点、心情写清楚。',
+    '声音是怎么发出来的？用橡皮筋、玻璃杯和吸管动手做小乐器，听懂音高、音量和音色的差别。',
   ],
   [
     'electricity-at-home',
@@ -207,12 +205,12 @@ const SAMPLE_BOOKS: readonly SampleBook[] = [
     '电是怎么从发电站跑进家里的插座的？认识电路、开关和导体，动手做一个会亮的小灯泡，还要记住用电的安全规则。',
   ],
   [
-    'argument-writing',
-    '把道理说清楚：议论文入门',
+    'deduction-cases',
+    '侦探推理训练营',
     'grade-9',
-    'chinese',
+    'logic-thinking',
     '#9b8ec7',
-    '什么是论点、论据和论证？用身边的例子练习把一个想法说清楚、说服别人。',
+    '真话假话、充分必要、反证与归谬，用贴近生活的推理案件练会严密思考，拆穿藏在说法里的漏洞。',
   ],
   [
     'arrow-cards',
@@ -223,20 +221,20 @@ const SAMPLE_BOOKS: readonly SampleBook[] = [
     '不用电脑也能学编程：用箭头卡片给小伙伴下指令，让他走到宝藏那里。',
   ],
   [
-    'travel-english',
-    '旅行英语小手册',
+    'chord-colors',
+    '和弦的色彩密码',
     'grade-6',
-    'english',
+    'music',
     '#56b4d3',
-    '问路、点餐、买票，用简单的英语在旅途中照顾好自己。',
+    '为什么大三和弦听起来明亮，小三和弦带着一点温柔的忧伤？听辨常见和弦，试着给熟悉的旋律配伴奏。',
   ],
   [
-    'reading-clocks',
-    '认识钟表和时间',
+    'time-detective',
+    '日程表小侦探',
     'grade-2',
-    'math',
+    'logic-thinking',
     '#f7a8a8',
-    '几点起床、几点上学？认识时针和分针，学会看整点、半点和几时几分。',
+    '先做哪件事、后做哪件事？通过安排周末计划和倒推时间线，学会有顺序地思考。',
   ],
   [
     'tiny-cells',
@@ -255,20 +253,20 @@ const SAMPLE_BOOKS: readonly SampleBook[] = [
     '红色和黄色在一起会变成什么颜色？用水彩做实验，发现颜色的秘密。',
   ],
   [
-    'my-family-tree',
-    'My Family 我的家人',
+    'rhythm-band',
+    '厨房里的打击乐团',
     'grade-3',
-    'english',
+    'music',
     '#b5a1e0',
-    '用英语介绍爸爸妈妈、爷爷奶奶和兄弟姐妹，画一棵自己的家庭树。',
+    '锅碗瓢盆也能合奏？用身边的日用品编出四小节节奏型，和家人一起开一场客厅音乐会。',
   ],
   [
-    'big-numbers',
-    '大数有多大',
+    'pixel-art-code',
+    '像素画里的编码秘密',
     'grade-4',
-    'math',
+    'coding',
     '#69b3e7',
-    '一万粒米有多少？一亿秒有多长？用生活里的例子感受大数，学会读写和比较大数。',
+    '电脑怎么用一串数字存下一幅画？自己动手给像素格子编码和解码，看懂图像压缩的原理。',
   ],
   [
     'scratch-games',
@@ -279,12 +277,12 @@ const SAMPLE_BOOKS: readonly SampleBook[] = [
     '从一只会走路的小猫开始，加上按键控制、计分和关卡，做出属于自己的接水果游戏。',
   ],
   [
-    'classical-chinese',
-    '文言文不难读',
+    'web-playground',
+    '动手做一张个人网页',
     'grade-8',
-    'chinese',
+    'coding',
     '#c9a27e',
-    '从《论语》里的短句读起，认识常见的文言词，学会用联系上下文的方法猜词义。',
+    '认识标签、样式和布局，从零写出一张能展示作品集的网页，在浏览器里立刻看到自己的设计。',
   ],
   [
     'weather-station',
@@ -295,33 +293,33 @@ const SAMPLE_BOOKS: readonly SampleBook[] = [
     '用瓶子、吸管和纸杯做出雨量计、风向标和温度记录表，连续记录一周的天气。',
   ],
   [
-    'negative-numbers',
-    '零下的温度：认识负数',
+    'cipher-workshop',
+    '密码破译工坊',
     'grade-7',
-    'math',
+    'logic-thinking',
     '#a0b4d8',
-    '冬天的温度为什么会是零下？从温度计和电梯楼层认识负数，学会在数轴上比较大小。',
+    '移位密码、栅栏密码、频率分析……化身小小密码专家，一步步拆解加密规则，再设计自己的密信。',
   ],
   [
-    'reading-strategies',
-    '英语阅读有方法',
+    'algorithm-trails',
+    '算法里的寻路智慧',
     'grade-9',
-    'english',
+    'coding',
     '#e7a977',
-    '先看标题猜内容，再找关键词抓主旨。12 篇短文带你练会快速阅读。',
+    '导航软件怎么瞬间找到最短路线？用图解和模拟演练理解广度搜索、贪心和动态规划的思路。',
   ],
   [
-    'idiom-stories',
-    '成语小故事',
+    'shadow-puzzles',
+    '光影和镜像小实验',
     'grade-2',
-    'chinese',
+    'science',
     '#d9a5c9',
-    '守株待兔、亡羊补牢、画蛇添足……每个成语都是一个小故事，读完还能讲给家人听。',
+    '为什么影子有时长、有时短？用小镜子和手电筒玩出对称图案，发现光沿直线传播和反射的规律。',
   ],
 ];
 
 /** The book that has left the library; 林悦的家 still has it, and 小米 reads it. */
-export const RETIRED_BOOK_ID = 'bunny-counts';
+export const RETIRED_BOOK_ID = 'bunny-sort';
 
 /** How many books a batch holds. */
 export const BATCH_SIZE = 12;
@@ -476,7 +474,7 @@ function buildContentsUnits(record: ChildBookRecord | undefined): BookContentUni
   });
 }
 
-// Two more children who read 形状捉迷藏, so its card shows how the avatars
+// Two more children who read 规律捉迷藏, so its card shows how the avatars
 // overflow into a count as the design draws it. The pages do not list them
 // among the family's children.
 const XIAOYU = childWithPassword('c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e01', '小雨', 'xiaoyu');
@@ -486,13 +484,13 @@ const TIANTIAN = childWithPassword('c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e02', '天�
 const FAMILY_BOOKS: ReadonlyArray<readonly [string, readonly string[]]> = [
   [ABRSM_BOOK_ID, [XIAOMI_ID, DOUDOU_ID]],
   ['moon-phases', []],
-  ['carrot-counting', [XIAOMI_ID, DOUDOU_ID]],
+  ['forest-clues', [XIAOMI_ID, DOUDOU_ID]],
   ['robot-maze', [ALE_ID]],
-  ['seasons-poems', [XIAOMI_ID, ALE_ID]],
-  ['shape-hide-and-seek', [XIAOMI_ID, DOUDOU_ID, ALE_ID, XIAOYU.id, TIANTIAN.id]],
+  ['thinking-adventure-grade-6', [XIAOMI_ID, ALE_ID]],
+  ['pattern-hide-and-seek', [XIAOMI_ID, DOUDOU_ID, ALE_ID, XIAOYU.id, TIANTIAN.id]],
   ['seed-journey', [DOUDOU_ID]],
-  ['bunny-counts', [XIAOMI_ID]],
-  ['write-a-diary', [XIAOMI_ID]],
+  [RETIRED_BOOK_ID, [XIAOMI_ID]],
+  ['sound-studio', [XIAOMI_ID]],
   ['tiny-cells', []],
 ];
 
@@ -768,14 +766,14 @@ export class FakeLibrary {
     throw new Error(`No sample book ${bookId}`);
   }
 
-  /** The family's children and the two who only read 形状捉迷藏, in the order they were added. */
+  /** The family's children and the two who only read 规律捉迷藏, in the order they were added. */
   private readersKnown(): Child[] {
     return [...this.children, XIAOYU, TIANTIAN];
   }
 
   private detailOf(bookId: string): BookDetail {
     const replacement =
-      bookId === RETIRED_BOOK_ID ? { id: 'carrot-counting', title: '胡萝卜数数大冒险' } : null;
+      bookId === RETIRED_BOOK_ID ? { id: 'forest-clues', title: '森林推理大冒险' } : null;
     return { ...this.card(bookId), replacement };
   }
 

@@ -445,7 +445,7 @@ describe('UnlockRedeemPage', () => {
               ? { ...MULTI_FAMILY_PREVIEW, families: [LINYUE_OPTION] }
               : {
                   ...MULTI_FAMILY_PREVIEW,
-                  bookTitle: '四季里的古诗',
+                  bookTitle: '思维探险六级',
                   families: [GRANDMA_OPTION],
                 },
           );
@@ -462,7 +462,7 @@ describe('UnlockRedeemPage', () => {
       try {
         await router.navigate(['/unlock', OTHER_CODE]);
         await vi.waitFor(() => {
-          expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('四季里的古诗');
+          expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('思维探险六级');
         });
       } finally {
         // Now the stale redeem resolves — it must NOT overwrite the new page or switch currentFamily.
@@ -471,7 +471,7 @@ describe('UnlockRedeemPage', () => {
       await settled();
 
       expect(screen.queryByRole('heading', { level: 1, name: /已永久解锁/ })).toBeNull();
-      expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('四季里的古诗');
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('思维探险六级');
       expect(localStorage.getItem('thinklet.currentFamilyId')).toBe(GRANDMA_FAMILY_ID);
     });
   });

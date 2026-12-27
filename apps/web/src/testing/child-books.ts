@@ -1,7 +1,7 @@
 import type { BookContentsResponse, ChildBook, ChildBooksResponse } from '@thinklet/contracts';
 import { http, HttpResponse } from 'msw';
 import { XIAOMI_ID } from './children';
-import { ABRSM_BOOK_ID, type FakeLibrary } from './library';
+import { ABRSM_BOOK_ID, RETIRED_BOOK_ID, type FakeLibrary } from './library';
 import { worker } from './network';
 import { errorBody } from './sample-data';
 
@@ -12,15 +12,15 @@ import { errorBody } from './sample-data';
 /**
  * 小米's books as the design draws them on the child's home page, latest
  * assignment first, with whether the child has opened each: 英皇乐理五级精讲,
- * 胡萝卜数数大冒险 and 四季里的古诗 are new.
+ * 森林推理大冒险 and 思维探险六级 are new.
  */
 const XIAOMI_SHELF: ReadonlyArray<readonly [string, boolean]> = [
   [ABRSM_BOOK_ID, true],
-  ['carrot-counting', true],
-  ['seasons-poems', true],
-  ['write-a-diary', false],
-  ['shape-hide-and-seek', false],
-  ['bunny-counts', false],
+  ['forest-clues', true],
+  ['thinking-adventure-grade-6', true],
+  ['sound-studio', false],
+  ['pattern-hide-and-seek', false],
+  [RETIRED_BOOK_ID, false],
 ];
 
 /** No books assigned yet. */

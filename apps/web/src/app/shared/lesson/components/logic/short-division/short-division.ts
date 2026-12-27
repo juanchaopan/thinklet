@@ -56,26 +56,12 @@
     spotlight: string[] | null;
   }
 
-  interface CellBox {
-    readonly l: number;
-    readonly r: number;
-    readonly t: number;
-    readonly b: number;
-    readonly cx: number;
-    readonly cy: number;
-  }
-
-  interface WrapScale {
-    readonly wr: DOMRect;
-    readonly sx: number;
-    readonly sy: number;
-  }
-
   const FLOOR_SCALE = 0.6;
   let seq = 0;
 
   const util = LessonComponents.util;
   const { element, mathNode, shape, text, record } = TeachPaper;
+  const { stageScale, measureIn, arrowDefs } = AnimKit;
 
   const writeLabel = (target: HTMLElement, value: string): void => {
     target.replaceChildren();
@@ -152,18 +138,9 @@
     return null;
   };
 
-  const measureInWrap = (el: Element | null, scale: WrapScale): CellBox | null => {
-    if (el === null) return null;
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 || r.height === 0) return null;
-    return {
-      l: (r.left - scale.wr.left) / scale.sx,
-      r: (r.right - scale.wr.left) / scale.sx,
-      t: (r.top - scale.wr.top) / scale.sy,
-      b: (r.bottom - scale.wr.top) / scale.sy,
-      cx: (r.left - scale.wr.left + r.width / 2) / scale.sx,
-      cy: (r.top - scale.wr.top + r.height / 2) / scale.sy,
-    };
+  const visibleBox = (el: Element | null, scale: LessonAnimScale): LessonAnimBox | null => {
+    const box = measureIn(el, scale);
+    return box !== null && box.w > 0 && box.h > 0 ? box : null;
   };
 
   const doubleStrokePath = (d: string, stroke: string, width: number): SVGPathElement[] => [
@@ -655,29 +632,13 @@
       const wrap = this.root.querySelector<HTMLElement>('.lg-sd-ladder-wrap');
       const svg = this.root.querySelector<SVGSVGElement>('.lg-sd-overlay');
       if (wrap === null || svg === null) return;
-      const wr = wrap.getBoundingClientRect();
-      if (wr.width === 0 || wr.height === 0) return;
+      const scale = stageScale(wrap);
+      if (scale.rect.width === 0 || scale.rect.height === 0) return;
 
-      const scale: WrapScale = {
-        wr,
-        sx: wrap.offsetWidth ? wr.width / wrap.offsetWidth : 1,
-        sy: wrap.offsetHeight ? wr.height / wrap.offsetHeight : 1,
-      };
       const arrId = `${this.uid}-carry-arr`;
-      const defs = shape('defs');
-      const marker = shape('marker', {
-        id: arrId,
-        viewBox: '0 0 10 10',
-        refX: 7,
-        refY: 5,
-        markerWidth: 5.5,
-        markerHeight: 5.5,
-        orient: 'auto',
-      });
-      marker.append(shape('path', { d: 'M0,1 L9,5 L0,9 z', fill: 'var(--th-alert)' }));
-      defs.append(marker);
-
-      const nodes: SVGElement[] = [defs];
+      const nodes: SVGElement[] = [
+        arrowDefs([[arrId, 'var(--th-alert)']], { width: 5.5, height: 5.5, refX: 7 }),
+      ];
       this.appendCarriedArrows(wrap, scale, arrId, nodes);
       this.appendGcdBracket(wrap, scale, nodes);
       this.appendLcmWrap(wrap, scale, nodes);
@@ -686,7 +647,7 @@
 
     private appendCarriedArrows(
       wrap: HTMLElement,
-      scale: WrapScale,
+      scale: LessonAnimScale,
       arrId: string,
       out: SVGElement[],
     ): void {
@@ -697,8 +658,8 @@
         for (const cIdx of row.carried) {
           const fromEl = byDataAttr(wrap, 'data-id', `${row.id}-${cIdx}`);
           const toId = nextRow !== undefined ? `${nextRow.id}-${cIdx}` : `bot-${cIdx}`;
-          const a = measureInWrap(fromEl, scale);
-          const b = measureInWrap(byDataAttr(wrap, 'data-id', toId), scale);
+          const a = visibleBox(fromEl, scale);
+          const b = visibleBox(byDataAttr(wrap, 'data-id', toId), scale);
           if (a === null || b === null) continue;
           const x = ((a.cx + b.cx) / 2).toFixed(1);
           out.push(
@@ -718,13 +679,13 @@
       });
     }
 
-    private appendGcdBracket(wrap: HTMLElement, scale: WrapScale, out: SVGElement[]): void {
+    private appendGcdBracket(wrap: HTMLElement, scale: LessonAnimScale, out: SVGElement[]): void {
       if (this.data.gcd === null || this.data.gcd.rows.length === 0) return;
       const boxes = this.data.gcd.rows
         .map((rid) =>
-          this.isVisible(rid) ? measureInWrap(byDataAttr(wrap, 'data-div-row', rid), scale) : null,
+          this.isVisible(rid) ? visibleBox(byDataAttr(wrap, 'data-div-row', rid), scale) : null,
         )
-        .filter((b): b is CellBox => b !== null);
+        .filter((b): b is LessonAnimBox => b !== null);
       if (boxes.length === 0) return;
       const bx = Math.max(4, Math.min(...boxes.map((b) => b.l)) - 10);
       const minT = Math.min(...boxes.map((b) => b.t));
@@ -733,16 +694,14 @@
       out.push(...doubleStrokePath(d, 'var(--th-accent)', 2.8));
     }
 
-    private appendLcmWrap(wrap: HTMLElement, scale: WrapScale, out: SVGElement[]): void {
+    private appendLcmWrap(wrap: HTMLElement, scale: LessonAnimScale, out: SVGElement[]): void {
       if (this.data.lcm === null || !this.isVisible('bottom')) return;
       const divs = this.data.rows
         .map((r) =>
-          this.isVisible(r.id)
-            ? measureInWrap(byDataAttr(wrap, 'data-div-row', r.id), scale)
-            : null,
+          this.isVisible(r.id) ? visibleBox(byDataAttr(wrap, 'data-div-row', r.id), scale) : null,
         )
-        .filter((b): b is CellBox => b !== null);
-      const botWrap = measureInWrap(wrap.querySelector('.lg-sd-bot-vals'), scale);
+        .filter((b): b is LessonAnimBox => b !== null);
+      const botWrap = visibleBox(wrap.querySelector('.lg-sd-bot-vals'), scale);
       if (divs.length === 0 || botWrap === null) return;
       const leftX = Math.max(4, Math.min(...divs.map((b) => b.l)) - 10);
       const topY = Math.min(...divs.map((b) => b.t)) - 2;

@@ -80,15 +80,6 @@
     activeGroups: string[];
   }
 
-  interface RootBox {
-    readonly l: number;
-    readonly r: number;
-    readonly t: number;
-    readonly b: number;
-    readonly cx: number;
-    readonly cy: number;
-  }
-
   interface DeriveFlyer {
     readonly node: HTMLElement;
     readonly sx: number;
@@ -109,8 +100,8 @@
   interface AlignFlight {
     readonly ghost: HTMLElement;
     readonly pill: HTMLElement | null;
-    readonly fb: RootBox;
-    readonly tb: RootBox;
+    readonly fb: LessonAnimBox;
+    readonly tb: LessonAnimBox;
     readonly cx: number;
     readonly cy: number;
   }
@@ -133,19 +124,7 @@
 
   const util = LessonComponents.util;
   const { element, mathNode, shape, text, record, writeMath } = TeachPaper;
-
-  const unit = (t: number): number => Math.max(0, Math.min(1, t));
-  const outCubic = (t: number): number => 1 - Math.pow(1 - unit(t), 3);
-  const inOutCubic = (t: number): number => {
-    const x = unit(t);
-    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  };
-  const blend = (a: number, b: number, t: number): number => a + (b - a) * t;
-  const bezier = (p0: number, p1: number, p2: number, t: number): number => {
-    const u = 1 - t;
-    return u * u * p0 + 2 * u * t * p1 + t * t * p2;
-  };
-  const pxStr = (v: number): string => `${v.toFixed(1)}px`;
+  const { clamp01, easeOut, easeInOut, lerp, quad, px, stageScale, measureIn, arrowDefs } = AnimKit;
 
   const writeSubLeft = (target: Element, pair: SubPair): void => {
     const v = pair.value !== undefined ? String(pair.value) : '';
@@ -278,24 +257,6 @@
   const durationMs = (raw: unknown, fallback: number): number =>
     typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : fallback;
 
-  const makeArrowDefs = (entries: ReadonlyArray<readonly [string, string]>): SVGDefsElement => {
-    const defs = shape('defs');
-    for (const [id, fill] of entries) {
-      const marker = shape('marker', {
-        id,
-        viewBox: '0 0 10 10',
-        refX: '7',
-        refY: '5',
-        markerWidth: '6',
-        markerHeight: '6',
-        orient: 'auto',
-      });
-      marker.append(shape('path', { d: 'M0,1 L9,5 L0,9 z', fill }));
-      defs.append(marker);
-    }
-    return defs;
-  };
-
   const buildBraceSvg = (): SVGSVGElement => {
     const svg = shape('svg', {
       class: 'lg-es-brace-svg',
@@ -331,7 +292,7 @@
     });
 
   const fadeEnvelope = (raw: number, inEnd: number, outStart: number, outSpan: number): number =>
-    Math.min(outCubic(unit(raw / inEnd)), 1 - unit((raw - outStart) / outSpan));
+    Math.min(easeOut(raw / inEnd), 1 - clamp01((raw - outStart) / outSpan));
 
   class EquationSystem extends LessonComponents.Base implements LessonComponentInstance {
     readonly call: TeachCall;
@@ -463,21 +424,12 @@
       return null;
     }
 
-    private boxInRoot(el: HTMLElement | null): RootBox | null {
+    private boxInRoot(el: HTMLElement | null): LessonAnimBox | null {
       if (el === null) return null;
-      const rr = this.root.getBoundingClientRect();
-      const r = el.getBoundingClientRect();
-      if (rr.width === 0 || r.width === 0) return null;
-      const sx = this.root.offsetWidth ? rr.width / this.root.offsetWidth : 1;
-      const sy = this.root.offsetHeight ? rr.height / this.root.offsetHeight : 1;
-      return {
-        l: (r.left - rr.left) / sx,
-        r: (r.right - rr.left) / sx,
-        t: (r.top - rr.top) / sy,
-        b: (r.bottom - rr.top) / sy,
-        cx: (r.left - rr.left + r.width / 2) / sx,
-        cy: (r.top - rr.top + r.height / 2) / sy,
-      };
+      const scale = stageScale(this.root);
+      if (scale.rect.width === 0) return null;
+      const box = measureIn(el, scale);
+      return box.w > 0 ? box : null;
     }
 
     private rectFor(v: unknown): TeachRect | null {
@@ -881,7 +833,7 @@
         this.pendingResolve = resolve;
         const step = (now: number): void => {
           if (this.pendingResolve !== resolve) return;
-          const raw = unit((now - start) / dur);
+          const raw = clamp01((now - start) / dur);
           onFrame(raw);
           if (raw < 1) {
             this.raf = requestAnimationFrame(step);
@@ -944,10 +896,10 @@
       fx: HTMLElement,
       svg: SVGSVGElement,
       fromIds: readonly string[],
-      spec: { dstBox: RootBox; opLabel: string },
+      spec: { dstBox: LessonAnimBox; opLabel: string },
     ): { flyers: DeriveFlyer[]; opEl: HTMLElement | null; halo: HTMLElement } {
       const arrId = `${this.uid}-arr`;
-      const svgNodes: SVGElement[] = [makeArrowDefs([[arrId, 'var(--th-accent)']])];
+      const svgNodes: SVGElement[] = [arrowDefs([[arrId, 'var(--th-accent)']], { refX: 7 })];
       const srcEntries = this.resolveSourceEntries(fromIds);
       const flyers = srcEntries.map(({ el, box }, idx) => {
         const bow = srcEntries.length > 1 ? (idx === 0 ? -115 : 115) : 56;
@@ -971,8 +923,8 @@
 
       const opEl = this.maybeOpFlyer(fx, spec.opLabel, srcEntries.length > 0, spec.dstBox);
       const halo = element('div', 'lg-es-fly-halo');
-      halo.style.left = pxStr(spec.dstBox.cx);
-      halo.style.top = pxStr(spec.dstBox.cy);
+      halo.style.left = px(spec.dstBox.cx);
+      halo.style.top = px(spec.dstBox.cy);
       halo.style.opacity = '0';
       fx.append(halo);
       return { flyers, opEl, halo };
@@ -980,20 +932,20 @@
 
     private resolveSourceEntries(
       fromIds: readonly string[],
-    ): Array<{ el: HTMLElement; box: RootBox }> {
+    ): Array<{ el: HTMLElement; box: LessonAnimBox }> {
       return fromIds
         .map((id) => {
           const el = this.findById(id);
           const box = this.boxInRoot(el);
           return el !== null && box !== null ? { el, box } : null;
         })
-        .filter((e): e is { el: HTMLElement; box: RootBox } => e !== null);
+        .filter((e): e is { el: HTMLElement; box: LessonAnimBox } => e !== null);
     }
 
     private makeFlowArc(
-      box: RootBox,
+      box: LessonAnimBox,
       ctrl: { cx: number; cy: number },
-      dstBox: RootBox,
+      dstBox: LessonAnimBox,
       arrId: string,
     ): SVGPathElement {
       return shape('path', {
@@ -1014,8 +966,8 @@
       const form = el.querySelector('.lg-es-formula');
       if (tag !== null) rib.append(tag.cloneNode(true));
       if (form !== null) rib.append(form.cloneNode(true));
-      rib.style.left = pxStr(x);
-      rib.style.top = pxStr(y);
+      rib.style.left = px(x);
+      rib.style.top = px(y);
       rib.style.opacity = '0';
       rib.style.transform = 'translate(-50%, -50%) scale(0.92)';
       return rib;
@@ -1025,13 +977,13 @@
       fx: HTMLElement,
       label: string,
       hasSrc: boolean,
-      dstBox: RootBox,
+      dstBox: LessonAnimBox,
     ): HTMLElement | null {
       if (label === '' || !hasSrc) return null;
       const opEl = element('div', 'lg-es-fly-op');
       TeachPaper.write(opEl, label);
-      opEl.style.left = pxStr(dstBox.l + 44);
-      opEl.style.top = pxStr(dstBox.t - 4);
+      opEl.style.left = px(dstBox.l + 44);
+      opEl.style.top = px(dstBox.t - 4);
       opEl.style.opacity = '0';
       opEl.style.transform = 'translate(-50%, -50%) scale(0.7)';
       fx.append(opEl);
@@ -1049,29 +1001,28 @@
       onSpark: () => void,
     ): void {
       if (parts.opEl !== null) {
-        const opIn = outCubic(unit((raw - 0.08) / 0.18));
-        parts.opEl.style.opacity = String(Math.min(opIn, 1 - unit((raw - 0.7) / 0.24)));
-        parts.opEl.style.transform = `translate(-50%, -50%) scale(${blend(0.75, 1.04, opIn).toFixed(3)})`;
+        const opIn = easeOut((raw - 0.08) / 0.18);
+        parts.opEl.style.opacity = String(Math.min(opIn, 1 - clamp01((raw - 0.7) / 0.24)));
+        parts.opEl.style.transform = `translate(-50%, -50%) scale(${lerp(0.75, 1.04, opIn).toFixed(3)})`;
       }
-      const flyU = inOutCubic(unit((raw - 0.2) / 0.5));
-      const fOp =
-        Math.min(outCubic(unit((raw - 0.16) / 0.14)), 1 - unit((raw - 0.58) / 0.18)) * 0.92;
+      const flyU = easeInOut((raw - 0.2) / 0.5);
+      const fOp = Math.min(easeOut((raw - 0.16) / 0.14), 1 - clamp01((raw - 0.58) / 0.18)) * 0.92;
       for (const fl of parts.flyers) {
-        fl.node.style.left = pxStr(bezier(fl.sx, fl.cx, fl.dx, flyU));
-        fl.node.style.top = pxStr(bezier(fl.sy, fl.cy, fl.dy, flyU));
+        fl.node.style.left = px(quad(fl.sx, fl.cx, fl.dx, flyU));
+        fl.node.style.top = px(quad(fl.sy, fl.cy, fl.dy, flyU));
         fl.node.style.opacity = String(fOp);
-        fl.node.style.transform = `translate(-50%, -50%) scale(${blend(0.92, 0.74, flyU).toFixed(3)})`;
+        fl.node.style.transform = `translate(-50%, -50%) scale(${lerp(0.92, 0.74, flyU).toFixed(3)})`;
       }
       if (raw > 0.56) {
         onSpark();
-        const hu = outCubic(unit((raw - 0.56) / 0.36));
+        const hu = easeOut((raw - 0.56) / 0.36);
         parts.halo.style.opacity = String(Math.sin(hu * Math.PI) * 0.85);
-        parts.halo.style.transform = `translate(-50%, -50%) scale(${blend(0.5, 2.4, hu).toFixed(2)})`;
+        parts.halo.style.transform = `translate(-50%, -50%) scale(${lerp(0.5, 2.4, hu).toFixed(2)})`;
       }
-      const rowU = outCubic(unit((raw - 0.6) / 0.36));
+      const rowU = easeOut((raw - 0.6) / 0.36);
       for (const el of parts.targets) {
         el.style.opacity = String(rowU);
-        el.style.transform = `scale(${blend(0.95, 1, rowU).toFixed(3)})`;
+        el.style.transform = `scale(${lerp(0.95, 1, rowU).toFixed(3)})`;
       }
     }
 
@@ -1101,10 +1052,13 @@
       const arrA = `${this.uid}-ala`;
       const arrB = `${this.uid}-alb`;
       const svgNodes: SVGElement[] = [
-        makeArrowDefs([
-          [arrA, 'var(--th-accent)'],
-          [arrB, 'var(--th-alert)'],
-        ]),
+        arrowDefs(
+          [
+            [arrA, 'var(--th-accent)'],
+            [arrB, 'var(--th-alert)'],
+          ],
+          { refX: 7 },
+        ),
       ];
       const items: AlignFlight[] = [];
       links.forEach((lk, idx) => {
@@ -1146,11 +1100,11 @@
       return { path, flight: { ghost, pill, fb, tb, cx, cy } };
     }
 
-    private cloneSlotGhost(fromEl: HTMLElement, isB: boolean, fb: RootBox): HTMLElement {
+    private cloneSlotGhost(fromEl: HTMLElement, isB: boolean, fb: LessonAnimBox): HTMLElement {
       const ghost = element('div', isB ? 'lg-es-fly-ribbon lg-es-fly-amber' : 'lg-es-fly-ribbon');
       for (const child of fromEl.childNodes) ghost.append(child.cloneNode(true));
-      ghost.style.left = pxStr(fb.cx);
-      ghost.style.top = pxStr(fb.cy);
+      ghost.style.left = px(fb.cx);
+      ghost.style.top = px(fb.cy);
       ghost.style.opacity = '0';
       return ghost;
     }
@@ -1164,8 +1118,8 @@
       if (label === undefined) return null;
       const pill = element('div', isB ? 'lg-es-align-pill lg-es-align-b' : 'lg-es-align-pill');
       TeachPaper.write(pill, label);
-      pill.style.left = pxStr(pos.cx);
-      pill.style.top = pxStr(pos.cy);
+      pill.style.left = px(pos.cx);
+      pill.style.top = px(pos.cy);
       pill.style.opacity = '0';
       pill.style.transform = 'translate(-50%, -50%) scale(0.8)';
       fx.append(pill);
@@ -1173,19 +1127,18 @@
     }
 
     private stepAlignFrame(raw: number, items: readonly AlignFlight[]): void {
-      const flyU = inOutCubic(unit((raw - 0.18) / 0.5));
-      const gOp =
-        Math.min(outCubic(unit((raw - 0.14) / 0.14)), 1 - unit((raw - 0.68) / 0.16)) * 0.92;
-      const bIn = outCubic(unit((raw - 0.22) / 0.16));
-      const bOp = Math.min(bIn, 1 - unit((raw - 0.78) / 0.2));
+      const flyU = easeInOut((raw - 0.18) / 0.5);
+      const gOp = Math.min(easeOut((raw - 0.14) / 0.14), 1 - clamp01((raw - 0.68) / 0.16)) * 0.92;
+      const bIn = easeOut((raw - 0.22) / 0.16);
+      const bOp = Math.min(bIn, 1 - clamp01((raw - 0.78) / 0.2));
       for (const it of items) {
-        it.ghost.style.left = pxStr(bezier(it.fb.cx, it.cx, it.tb.cx, flyU));
-        it.ghost.style.top = pxStr(bezier(it.fb.cy, it.cy, it.tb.cy, flyU));
+        it.ghost.style.left = px(quad(it.fb.cx, it.cx, it.tb.cx, flyU));
+        it.ghost.style.top = px(quad(it.fb.cy, it.cy, it.tb.cy, flyU));
         it.ghost.style.opacity = String(gOp);
-        it.ghost.style.transform = `translate(-50%, -50%) scale(${blend(1.06, 0.92, flyU).toFixed(3)})`;
+        it.ghost.style.transform = `translate(-50%, -50%) scale(${lerp(1.06, 0.92, flyU).toFixed(3)})`;
         if (it.pill !== null) {
           it.pill.style.opacity = String(bOp);
-          it.pill.style.transform = `translate(-50%, -50%) scale(${blend(0.84, 1, bIn).toFixed(3)})`;
+          it.pill.style.transform = `translate(-50%, -50%) scale(${lerp(0.84, 1, bIn).toFixed(3)})`;
         }
       }
     }
@@ -1217,7 +1170,7 @@
         dur,
         (raw) => {
           svg.style.opacity = String(fadeEnvelope(raw, 0.22, 0.56, 0.22));
-          for (const c of cards) c.style.opacity = String(outCubic(unit(raw / 0.18)));
+          for (const c of cards) c.style.opacity = String(easeOut(raw / 0.18));
           this.stepSubFlyer(raw, flyer, geom);
           this.stepSubBeats(raw, parts, () => {
             if (!beatCue) {
@@ -1236,7 +1189,7 @@
 
     private computeSubGeom(
       fromEl: HTMLElement | null,
-      cardBox: RootBox,
+      cardBox: LessonAnimBox,
       fromSlot: string,
       fromIds: readonly string[],
     ) {
@@ -1264,7 +1217,7 @@
       };
     }
 
-    private resolveSubSource(fromSlot: string, fromIds: readonly string[]): RootBox | null {
+    private resolveSubSource(fromSlot: string, fromIds: readonly string[]): LessonAnimBox | null {
       const slotEl = this.findSlot(fromSlot);
       if (slotEl !== null) return this.boxInRoot(slotEl);
       const firstId = fromIds.at(0);
@@ -1294,14 +1247,14 @@
         startY: number;
         ctrlX: number;
         ctrlY: number;
-        toBox: RootBox;
+        toBox: LessonAnimBox;
       },
     ): HTMLElement | null {
       const grp = card.dataset['group'] ?? 'b';
       const stroke = grp === 'a' ? 'var(--th-accent)' : 'var(--th-alert)';
       const arrId = `${this.uid}-sub-arr`;
       svg.replaceChildren(
-        makeArrowDefs([[arrId, stroke]]),
+        arrowDefs([[arrId, stroke]], { refX: 7 }),
         shape('path', {
           d: `M ${geom.startX.toFixed(1)} ${geom.startY.toFixed(1)} Q ${geom.ctrlX.toFixed(1)} ${geom.ctrlY.toFixed(1)} ${geom.toBox.cx.toFixed(1)} ${geom.toBox.t.toFixed(1)}`,
           fill: 'none',
@@ -1319,8 +1272,8 @@
         grp === 'b' ? 'lg-es-fly-ribbon lg-es-fly-amber' : 'lg-es-fly-ribbon',
       );
       for (const child of geom.fromEl.childNodes) flyer.append(child.cloneNode(true));
-      flyer.style.left = pxStr(geom.startX);
-      flyer.style.top = pxStr(geom.startY);
+      flyer.style.left = px(geom.startX);
+      flyer.style.top = px(geom.startY);
       flyer.style.opacity = '0';
       fx.append(flyer);
       return flyer;
@@ -1329,16 +1282,16 @@
     private stepSubFlyer(
       raw: number,
       flyer: HTMLElement | null,
-      geom: { startX: number; startY: number; ctrlX: number; ctrlY: number; toBox: RootBox },
+      geom: { startX: number; startY: number; ctrlX: number; ctrlY: number; toBox: LessonAnimBox },
     ): void {
       if (flyer === null) return;
-      const flyU = inOutCubic(unit((raw - 0.1) / 0.36));
-      flyer.style.left = pxStr(bezier(geom.startX, geom.ctrlX, geom.toBox.cx, flyU));
-      flyer.style.top = pxStr(bezier(geom.startY, geom.ctrlY, geom.toBox.cy, flyU));
+      const flyU = easeInOut((raw - 0.1) / 0.36);
+      flyer.style.left = px(quad(geom.startX, geom.ctrlX, geom.toBox.cx, flyU));
+      flyer.style.top = px(quad(geom.startY, geom.ctrlY, geom.toBox.cy, flyU));
       flyer.style.opacity = String(
-        Math.min(outCubic(unit((raw - 0.08) / 0.12)), 1 - unit((raw - 0.44) / 0.1)),
+        Math.min(easeOut((raw - 0.08) / 0.12), 1 - clamp01((raw - 0.44) / 0.1)),
       );
-      flyer.style.transform = `translate(-50%, -50%) scale(${blend(1.06, 1, flyU).toFixed(3)})`;
+      flyer.style.transform = `translate(-50%, -50%) scale(${lerp(1.06, 1, flyU).toFixed(3)})`;
     }
 
     private stepSubBeats(raw: number, parts: SubTargets, onBeat: () => void): void {
@@ -1349,10 +1302,10 @@
         fromScale: number,
       ) => {
         if (el === null) return;
-        const u = outCubic(unit((raw - start) / span));
+        const u = easeOut((raw - start) / span);
         el.style.opacity = String(u);
         el.style.transform =
-          fromScale === 1 ? 'none' : `scale(${blend(fromScale, 1, u).toFixed(3)})`;
+          fromScale === 1 ? 'none' : `scale(${lerp(fromScale, 1, u).toFixed(3)})`;
       };
       revealPart(parts.fromEl, 0.42, 0.14, 0.92);
       revealPart(parts.bridgeEl, 0.5, 0.14, 0.7);
@@ -1375,7 +1328,7 @@
 
       const paths = keepIds
         .map((id) => this.boxInRoot(this.findById(id)))
-        .filter((b): b is RootBox => b !== null)
+        .filter((b): b is LessonAnimBox => b !== null)
         .map((sb, idx) => {
           const cx = (sb.cx + vBox.cx) / 2 + (idx % 2 === 0 ? -36 : 36);
           const cy = (sb.b + vBox.t) / 2;
@@ -1395,9 +1348,9 @@
         dur,
         (raw) => {
           svg.style.opacity = String(fadeEnvelope(raw, 0.3, 0.64, 0.32));
-          const vU = outCubic(unit((raw - 0.34) / 0.56));
+          const vU = easeOut((raw - 0.34) / 0.56);
           vEl.style.opacity = String(vU);
-          vEl.style.transform = `scale(${blend(0.86, 1, vU).toFixed(3)})`;
+          vEl.style.transform = `scale(${lerp(0.86, 1, vU).toFixed(3)})`;
         },
         () => {
           this.root.classList.remove('lg-es-animating');

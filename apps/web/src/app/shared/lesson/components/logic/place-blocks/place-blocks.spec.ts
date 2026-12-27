@@ -7,8 +7,6 @@ import {
   drawLectureControl,
   removeStages,
 } from '../../../engine/testing/stage-controls';
-import '../../base/sound/sound';
-import '../../teach/teach-paper/teach-paper';
 import './place-blocks';
 
 const DIGITS = {
