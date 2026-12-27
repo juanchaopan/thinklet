@@ -260,13 +260,14 @@ params:
   parts:
     - tag: (a)
       input:
-        kind: multi
+        shape: chips
+        multi: true
         prompt: 下面哪些数字填入方框后，能让这个数被 3 整除？
         options:
-          - { id: '2', label: '2' }
-          - { id: '4', label: '4' }
-          - { id: '5', label: '5' }
-          - { id: '8', label: '8' }
+          - { id: '2', text: '2' }
+          - { id: '4', text: '4' }
+          - { id: '5', text: '5' }
+          - { id: '8', text: '8' }
       answer:
         set: ['2', '5', '8']
 ```

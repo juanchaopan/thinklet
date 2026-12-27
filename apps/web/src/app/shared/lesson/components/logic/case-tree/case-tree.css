@@ -232,6 +232,9 @@
   padding: 2px 9px;
   border-radius: 999px;
   white-space: nowrap;
+}
+
+.lg-ct-stamp.lg-ct-anim-stamp {
   animation: lg-ct-pop 0.32s cubic-bezier(0.22, 1.35, 0.36, 1) both;
 }
 

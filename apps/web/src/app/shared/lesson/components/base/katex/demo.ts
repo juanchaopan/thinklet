@@ -39,7 +39,7 @@
   ComponentDemo.show({
     title: '公式排版 katex',
     about:
-      '把 LaTeX 数学公式同步排版成纯 HTML 与本地 .woff2 字体的基础组件，零外网请求。支持独立公式与中文内联 $...$ 混排。',
+      '把 LaTeX 公式同步排版成纯 HTML 与本地 .woff2 字体的基础组件，零外网请求。支持独立公式与中文内联 $...$ 混排。',
     actions: [
       {
         label: '渲染示例公式',

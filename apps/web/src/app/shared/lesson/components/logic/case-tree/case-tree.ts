@@ -67,9 +67,25 @@
   interface TreeRenderOpts {
     readonly noAnim?: boolean;
     readonly newOpen?: readonly string[];
+    readonly newStamps?: readonly string[];
     readonly newChips?: readonly string[];
     readonly newSummary?: boolean;
   }
+
+  interface TreeAnimIds {
+    readonly open: readonly string[];
+    readonly stamps: readonly string[];
+    readonly chips: readonly string[];
+  }
+
+  const resolveAnimIds = (opts: TreeRenderOpts): TreeAnimIds =>
+    opts.noAnim === true
+      ? { open: [], stamps: [], chips: [] }
+      : {
+          open: opts.newOpen ?? [],
+          stamps: opts.newStamps ?? [],
+          chips: opts.newChips ?? [],
+        };
 
   const MIN_TREE_K = 0.68;
 
@@ -374,6 +390,9 @@
       hurry: boolean,
     ): Promise<void> {
       const { ids, newly } = this.prepareBranches(v);
+      const newStamps = ids.filter((id) =>
+        kind === 'keep' ? !this.state.kept.includes(id) : !this.state.dismissed.includes(id),
+      );
       if (kind === 'keep') {
         appendDistinct(this.state.kept, ids);
         this.state.dismissed = excludeIds(this.state.dismissed, ids);
@@ -386,7 +405,7 @@
         for (const id of ids) this.state.branchLabels[id] = custom;
       }
       this.cue(kind === 'keep' ? 'pop' : 'cancel', hurry);
-      this.render({ noAnim: hurry, newOpen: newly });
+      this.render({ noAnim: hurry, newOpen: newly, newStamps });
       return this.settle(hurry, 420);
     }
 
@@ -566,20 +585,20 @@
     }
 
     private render(opts: TreeRenderOpts): void {
-      const noAnim = opts.noAnim === true;
-      const newOpen = noAnim ? [] : (opts.newOpen ?? []);
-      const newChips = noAnim ? [] : (opts.newChips ?? []);
+      const anim = resolveAnimIds(opts);
       const s = this.state;
       this.root.classList.toggle('lg-ct-has-spot', s.spotlighted.length > 0);
 
       const children: HTMLElement[] = [];
       if (s.title !== '' || s.badge !== '') children.push(this.buildHeader());
-      children.push(this.buildCanvas(newOpen, newChips));
-      if (s.summary !== '') children.push(this.buildSummary(!noAnim && opts.newSummary === true));
+      children.push(this.buildCanvas(anim));
+      if (s.summary !== '') {
+        children.push(this.buildSummary(opts.noAnim !== true && opts.newSummary === true));
+      }
       this.appendCaption(children);
       this.root.replaceChildren(...children);
       if (this.view !== null) TeachPaper.fitScale(this.root, '--lg-ct-k', this.view, MIN_TREE_K);
-      this.drawConnectors(newOpen);
+      this.drawConnectors(anim.open);
     }
 
     private appendCaption(into: HTMLElement[]): void {
@@ -596,7 +615,7 @@
       return head;
     }
 
-    private buildCanvas(newOpen: readonly string[], newChips: readonly string[]): HTMLElement {
+    private buildCanvas(anim: TreeAnimIds): HTMLElement {
       const s = this.state;
       const canvas = element('div', 'lg-ct-canvas');
       const rootNode = element('div', 'lg-ct-root');
@@ -607,17 +626,13 @@
 
       const lanes = element('div', 'lg-ct-lanes');
       for (const b of s.branches) {
-        if (s.opened.includes(b.id)) lanes.append(this.buildBranchCard(b, newOpen, newChips));
+        if (s.opened.includes(b.id)) lanes.append(this.buildBranchCard(b, anim));
       }
       canvas.append(shape('svg', { class: 'lg-ct-svg', 'aria-hidden': 'true' }), rootNode, lanes);
       return canvas;
     }
 
-    private buildBranchCard(
-      b: TreeBranch,
-      newOpen: readonly string[],
-      newChips: readonly string[],
-    ): HTMLElement {
+    private buildBranchCard(b: TreeBranch, anim: TreeAnimIds): HTMLElement {
       const s = this.state;
       const visibleRoots = (b.roots ?? []).filter((r) => s.revealedRoots.includes(r.id));
       const card = element('div', 'lg-ct-card');
@@ -631,18 +646,18 @@
         'lg-ct-has-spot-child',
         visibleRoots.some((r) => s.spotlighted.includes(r.id)),
       );
-      if (newOpen.includes(b.id)) card.classList.add('lg-ct-anim-open');
+      if (anim.open.includes(b.id)) card.classList.add('lg-ct-anim-open');
 
-      card.append(this.buildBranchHit(b));
+      card.append(this.buildBranchHit(b, anim.stamps.includes(b.id)));
       if (visibleRoots.length > 0) {
         const roots = element('div', 'lg-ct-roots');
-        for (const r of visibleRoots) roots.append(this.buildRootChip(r, newChips));
+        for (const r of visibleRoots) roots.append(this.buildRootChip(r, anim.chips));
         card.append(roots);
       }
       return card;
     }
 
-    private buildBranchHit(b: TreeBranch): HTMLButtonElement {
+    private buildBranchHit(b: TreeBranch, animateStamp: boolean): HTMLButtonElement {
       const s = this.state;
       const hit = element('button', 'lg-ct-card-hit');
       hit.type = 'button';
@@ -650,7 +665,7 @@
       const cond = element('div', 'lg-ct-cond');
       writeMath(cond, b.cond);
       top.append(cond);
-      const stamp = this.buildStamp(b);
+      const stamp = this.buildStamp(b, animateStamp);
       if (stamp !== null) top.append(stamp);
       hit.append(top);
       if (b.body !== undefined && b.body !== '') {
@@ -667,20 +682,21 @@
       return hit;
     }
 
-    private buildStamp(b: TreeBranch): HTMLElement | null {
+    private buildStamp(b: TreeBranch, animate: boolean): HTMLElement | null {
       const s = this.state;
       const custom = s.branchLabels[b.id];
+      const animCls = animate ? ' lg-ct-anim-stamp' : '';
       if (s.kept.includes(b.id)) {
         return element(
           'div',
-          'lg-ct-stamp lg-ct-stamp-keep',
+          `lg-ct-stamp lg-ct-stamp-keep${animCls}`,
           `✓ ${custom || b.keepLabel || '成立'}`,
         );
       }
       if (s.dismissed.includes(b.id)) {
         return element(
           'div',
-          'lg-ct-stamp lg-ct-stamp-drop',
+          `lg-ct-stamp lg-ct-stamp-drop${animCls}`,
           `✕ ${custom || b.dropLabel || '矛盾'}`,
         );
       }

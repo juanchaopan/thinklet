@@ -88,6 +88,9 @@ describe('case-tree', () => {
     await instance.call('branch.keep', { ids: ['c1', 'c2'] });
     expect(cue).toHaveBeenCalledWith('pop');
     expect(part(host, '[data-id="c1"]').classList.contains('lg-ct-keep')).toBe(true);
+    expect(part(host, '[data-id="c1"] .lg-ct-stamp').classList.contains('lg-ct-anim-stamp')).toBe(
+      true,
+    );
 
     await instance.call('branch.dismiss', { ids: ['c3'], label: '矛盾无解' });
     expect(cue).toHaveBeenCalledWith('cancel');
@@ -134,6 +137,9 @@ describe('case-tree', () => {
       caption: '按 $a > 4$ 划掉 $3, 4$，留下 $5, 8$',
     });
     await instance.call('branch.dismiss', { ids: ['neg'] }, { hurry: true });
+    expect(part(host, '[data-id="neg"] .lg-ct-stamp').classList.contains('lg-ct-anim-stamp')).toBe(
+      false,
+    );
     expect(part(host, '[data-id="a5"]').classList.contains('lg-ct-rchip-keep')).toBe(true);
     expect(part(host, '[data-id="a3"]').classList.contains('lg-ct-rchip-drop')).toBe(true);
     await expectNoAxeViolations(host);
