@@ -34,6 +34,7 @@
     "circle-of-fifths",
     "orchestra"
   ],
+  "logic": ["expr-canvas", "short-division", "place-blocks"],
   "base": [
     "runtime",
     "demo-kit",

@@ -61,16 +61,20 @@ describe('the index', () => {
     ]);
   });
 
-  it('keeps logic-compatible teach and feedback components free of piano, abcjs, and music/*', () => {
+  it('keeps logic-compatible teach, feedback and logic components free of piano, abcjs, and music/*', () => {
     const resolved = withNeeds(COMPONENT_INDEX, [
       'statement',
       'question-text',
       'conclusion-stack',
       'feedback-sound',
       'katex',
+      'expr-canvas',
+      'short-division',
+      'place-blocks',
     ]);
     expect(resolved).toContain('katex');
     expect(resolved).toContain('sound');
+    expect(resolved).toContain('teach-paper');
     expect(resolved).not.toContain('piano');
     expect(resolved).not.toContain('abcjs');
     expect(
