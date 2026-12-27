@@ -1,0 +1,93 @@
+workflow: logic-practice
+theme: starlab
+components:
+  blocks: place-blocks
+  answer: logic-answer
+params:
+  title: 位值展开与打包练习
+  prompt: 运用完全展开、整体打包与倒序和差，解出多位数算式
+  parts:
+    - tag: (a)
+      text: '用整体打包法把下列字母多位数拆成倍数和整体积木块，点击下方积木填入空槽：'
+      input:
+        shape: slots
+        tag: 整体打包
+        prompt: '把正确的数填入对应空槽'
+        parts:
+          - { text: '$\overline{abab} =$' }
+          - { slot: { id: k1, placeholder: '乘数' } }
+          - { text: '$\times \overline{ab}$；$\overline{abcabc} =$' }
+          - { slot: { id: k2, placeholder: '乘数' } }
+          - { text: '$\times \overline{abc}$；$\overline{5ab} =$' }
+          - { slot: { id: k3, placeholder: '前面的数' } }
+          - { text: '$+ \overline{ab}$。' }
+        pool:
+          - { id: '101', tex: '101' }
+          - { id: '1001', tex: '1001' }
+          - { id: '500', tex: '500' }
+          - { id: '11', tex: '11' }
+          - { id: '50', tex: '50' }
+      points:
+        - { item: k1, answer: '101' }
+        - { item: k2, answer: '1001' }
+        - { item: k3, answer: '500' }
+
+    - tag: (b)
+      text: '有一个三位数 $\overline{2ab}$（首位是 $2$）。如果把首位的 $2$ 挪到末尾变成 $\overline{ab2}$，新数比原数大 $117$。求原来的三位数 $\overline{2ab}$。'
+      blocks:
+        source: { label: '原数与新数', tex: '\overline{2ab} \longrightarrow \overline{ab2}' }
+        mode: blocks
+        blocks:
+          - { id: b1, tex: '2', tag: '首位', tone: amber }
+          - { id: b2, tex: '\overline{ab}', tag: '整体块', tone: blue }
+        cutAfter: [0]
+        cutLabel: 整体打包
+      input:
+        shape: keypad
+        tag: 移位打包
+        prompt: '输入原来的三位数 $\overline{2ab}$'
+        parts:
+          - { text: '原三位数 $=$' }
+          - { field: { id: num } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: num, answer: '235' }
+
+    - tag: (c)
+      text: '一个两位数 $\overline{ab}$ 加上它的倒序数 $\overline{ba}$，结果等于 $143$。如果已知 $a - b = 3$，求原来的两位数 $\overline{ab}$。'
+      input:
+        shape: keypad
+        tag: 倒序数和
+        prompt: '算出原来的两位数 $\overline{ab}$'
+        parts:
+          - { text: '$\overline{ab} =$' }
+          - { field: { id: ab } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: ab, answer: '85' }
+
+    - tag: (d)
+      text: '一个四位数写成 $\overline{abab}$（$a \neq 0$），把它除以两位数 $\overline{ab}$ 后再加上 $19$，结果是多少？'
+      input:
+        shape: keypad
+        tag: 重复数速算
+        prompt: '输入最终计算结果'
+        parts:
+          - { text: '$\overline{abab} \div \overline{ab} + 19 =$' }
+          - { field: { id: val } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: val, answer: '120' }
+
+    - tag: (e)
+      text: '任意一个三位数 $\overline{abc}$（$a > c$）减去它的倒序数 $\overline{cba}$，所得的差一定能被下面哪个数整除？'
+      input:
+        shape: chips
+        tag: 倒序差性质
+        prompt: '选出一定能整除 $\overline{abc} - \overline{cba}$ 的数'
+        options:
+          - { id: a, tex: '37' }
+          - { id: b, tex: '99' }
+          - { id: c, tex: '101' }
+          - { id: d, tex: '111' }
+      answer: b

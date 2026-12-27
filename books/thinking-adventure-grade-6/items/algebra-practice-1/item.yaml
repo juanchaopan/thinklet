@@ -1,0 +1,67 @@
+workflow: logic-practice
+theme: starlab
+components:
+  canvas: expr-canvas
+  system: equation-system
+  answer: logic-answer
+
+params:
+  title: '字母式化简与整体代入练习'
+  prompt: '从里往外去括号，打包整体巧移项，单数次方变号、单独的数不动'
+  parts:
+    - tag: '(a)'
+      text: '先化简字母式 $3x - \bigl[2x - (4x - 5) + 1\bigr]$，再求当 $x = 2$ 时它的值。'
+      canvas:
+        tokens:
+          - { id: t1, tex: '3x' }
+          - { id: t2, tex: '-\bigl[2x - (4x - 5) + 1\bigr]' }
+      input:
+        shape: keypad
+        tag: '化简求值'
+        prompt: '填入 $x = 2$ 时的结果：'
+        parts:
+          - { text: '当 $x = 2$ 时，原式 $=$ ' }
+          - { field: { id: '原式' } }
+      # verify: 3x - [2x - 4x + 5 + 1] = 3x - [-2x + 6] = 5x - 6; at x=2 -> 4.
+      points:
+        - item: '原式'
+          answer: ['4']
+
+    - tag: '(b)'
+      text: '已知 $2a^2 - 3a + 4 = 9$，请用整体代入法求 $-6a^2 + 9a + 20$ 的值。'
+      system:
+        brace: false
+        equations:
+          - { id: eq1, tag: '已知', tex: '2a^2 - 3a + 4 = 9' }
+          - { id: eq2, tag: '求值', tex: '-6a^2 + 9a + 20 = \;?' }
+      input:
+        shape: keypad
+        tag: '整体代入'
+        prompt: '填入计算结果：'
+        parts:
+          - { text: '$-6a^2 + 9a + 20 =$ ' }
+          - { field: { id: '结果' } }
+      # verify: 2a^2 - 3a = 5 -> -3*(2a^2 - 3a) + 20 = -15 + 20 = 5.
+      points:
+        - item: '结果'
+          answer: ['5']
+
+    - tag: '(c)'
+      text: '已知式子 $mx^5 + nx^3 + px - 7$ 在 $x = 3$ 时的值是 $25$，求它在 $x = -3$ 时的值。'
+      canvas:
+        tokens:
+          - { id: o1, tex: 'mx^5' }
+          - { id: o2, tex: '+nx^3' }
+          - { id: o3, tex: '+px' }
+          - { id: o4, tex: '-7' }
+      input:
+        shape: keypad
+        tag: '相反数代入'
+        prompt: '填入 $x = -3$ 时的值：'
+        parts:
+          - { text: '当 $x = -3$ 时，原式 $=$ ' }
+          - { field: { id: '原式' } }
+      # verify: odd_part(3) - 7 = 25 => odd_part(3) = 32; at x=-3: -32 - 7 = -39.
+      points:
+        - item: '原式'
+          answer: ['-39']

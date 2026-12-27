@@ -1,0 +1,91 @@
+workflow: logic-practice
+theme: starlab
+components:
+  blocks: place-blocks
+  answer: logic-answer
+params:
+  title: 三位切开、试除与多解练习
+  prompt: 灵活运用三位切开、试除法和按情况分开看，找出全部符合条件的数
+  parts:
+    - tag: (a)
+      text: '六位数 $\overline{4725A8}$ 能被 $7$ 整除，求数字 $A$ 的所有可能值（按任意顺序填入）。'
+      blocks:
+        source: { label: '六位数', tex: '\overline{4725A8}' }
+        mode: blocks
+        blocks:
+          - { id: hi, tex: '472', tag: '前三位', tone: blue }
+          - { id: lo, tex: '\overline{5A8}', tag: '后三位', tone: amber }
+        cutAfter: [0]
+        cutLabel: 三位一刀
+      input:
+        shape: multi-entry
+        count: 2
+        tag: 多解填空
+        prompt: '填入数字 $A$ 的全部合法值（顺序不限）'
+        prefix: '$A =$'
+        joiner: ' 或 '
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      answer:
+        set: ['2', '9']
+
+    - tag: (b)
+      text: '已知六位数 $345527$，从右三位切开求差得 $527 - 345 = 182$。请选出 $345527$ 能被整除的全部因数：'
+      input:
+        shape: chips
+        multi: true
+        tag: 多选检验
+        prompt: '勾选全部能整除 $345527$ 的数'
+        options:
+          - { id: '3', tex: '3' }
+          - { id: '7', tex: '7' }
+          - { id: '11', tex: '11' }
+          - { id: '13', tex: '13' }
+      answer:
+        set: ['7', '13']
+
+    - tag: (c)
+      text: '四位数 $\overline{75\square\square}$ 能被 $37$ 整除，这个四位数最大是多少？'
+      input:
+        shape: keypad
+        tag: 试除求最大
+        prompt: '填入最大的四位数'
+        parts:
+          - { text: '最大四位数 $=$' }
+          - { field: { id: max } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: max, answer: '7585' }
+
+    - tag: (d)
+      text: '四位数 $\overline{52\square\square}$ 能被 $23$ 整除，这个四位数最小是多少？'
+      input:
+        shape: keypad
+        tag: 试除求最小
+        prompt: '填入最小的四位数'
+        parts:
+          - { text: '最小四位数 $=$' }
+          - { field: { id: min } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: min, answer: '5221' }
+
+    - tag: (e)
+      text: '五位数 $\overline{6A41B}$ 能被 $45$ 整除，请写出数字 $A$ 所有可能的值（按任意顺序填入）。'
+      blocks:
+        source: { label: '五位数', tex: '\overline{6A41B}' }
+        mode: blocks
+        blocks:
+          - { id: hd, tex: '\overline{6A41}', tag: '前四位', tone: blue }
+          - { id: tl, tex: 'B', tag: '末位', tone: amber }
+        cutAfter: [0]
+        cutLabel: 先看末位
+      input:
+        shape: multi-entry
+        count: 2
+        tag: 多解填空
+        prompt: '填入数字 $A$ 的全部可能值（顺序不限）'
+        prefix: '$A =$'
+        joiner: ' 或 '
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      answer:
+        set: ['2', '7']

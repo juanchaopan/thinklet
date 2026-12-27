@@ -1,0 +1,387 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有四小问，围绕最大公因数和最小公倍数展开：(a) 用短除梯子推出两数通用规律，(b) 避开三数短除常见坑，(c) 和 (d) 已知公因数、和或公倍数，反推原来的两个数。",
+    "hash": "ad9f1b57942b7f6f"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "只要画好短除梯子，再把底下的互质条件盯紧，这些题都有一条清晰的路。我们从 (a) 开始。",
+    "hash": "b03d2886c8117fed"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "就像 12 和 18 同时除以最大公因数 6，现在我们把 A 和 B 同时除以 m，看看底下剩下什么。",
+    "hash": "8673acd27f2814f3"
+  },
+  "parts-0-actions-0-after.mp3": {
+    "path": "parts.0.actions.0.after",
+    "text": "底下剩下商 a 和 b，所以原数可以写成 A = ma，B = mb。",
+    "hash": "445ef591c143c875"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "最大公因数 m 已经一次性提干净了，我们检查一下底下的商 a 和 b 有什么关系。",
+    "hash": "9ff1acdc9953d4f4"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "a 和 b 一定互质，也就是 (a, b) = 1！如果它们还能再提出大于 1 的公因数，m 就不是最大的公因数了。",
+    "hash": "7533ded97f92ebe0"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "先看短除梯子的左边，把这一列圈出来。",
+    "hash": "30a1eeaa492e3284"
+  },
+  "parts-0-actions-2-after.mp3": {
+    "path": "parts.0.actions.2.after",
+    "text": "左边圈出来的就是最大公因数 (A, B) = m。",
+    "hash": "dfbe6148a9cc99f4"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "再沿着梯子的左边和底下，围出一个大 L 形连乘起来。",
+    "hash": "856191746d187f73"
+  },
+  "parts-0-actions-3-after.mp3": {
+    "path": "parts.0.actions.3.after",
+    "text": "最小公倍数就是 m × a × b！因为 ma 已经是 A，再乘上和 a 互质的 b，刚好凑齐 B 的全部因数，一点也不多余。",
+    "hash": "6dab6654c15d7cb9"
+  },
+  "parts-0-actions-4-say.mp3": {
+    "path": "parts.0.actions.4.say",
+    "text": "现在把最大公因数 m 和最小公倍数 m × a × b 乘在一起，排成一行：m × m × a × b。",
+    "hash": "03b4369444901829"
+  },
+  "parts-0-actions-5-say.mp3": {
+    "path": "parts.0.actions.5.say",
+    "text": "交换一下中间两项的位置，让第一个 m 牵住 a，第二个 m 牵住 b。",
+    "hash": "cbb1a018afe2a10f"
+  },
+  "parts-0-actions-6-say.mp3": {
+    "path": "parts.0.actions.6.say",
+    "text": "把前面的 m × a 和后面的 m × b 各自打包合并，看看变回什么。",
+    "hash": "b340e76755b0a9fe"
+  },
+  "parts-0-actions-6-after.mp3": {
+    "path": "parts.0.actions.6.after",
+    "text": "前面合成 A，后面合成 B！所以对任意两个正整数，最大公因数乘最小公倍数，永远等于两数之积 A × B。",
+    "hash": "354ef3482523d54f"
+  },
+  "parts-0-actions-7-say.mp3": {
+    "path": "parts.0.actions.7.say",
+    "text": "顺着 A = ma、B = mb，再看看两数的和与差：A 加减 B 可以写成 ma 加减 mb。",
+    "hash": "a84e632d860f4e7d"
+  },
+  "parts-0-actions-8-say.mp3": {
+    "path": "parts.0.actions.8.say",
+    "text": "两项里都有相同的因数 m，我们把公因数 m 提出来。",
+    "hash": "2deb2d78f58142de"
+  },
+  "parts-0-actions-8-after.mp3": {
+    "path": "parts.0.actions.8.after",
+    "text": "得到 m(a ± b)！这说明最大公因数 m，也一定能整除两数之和与两数之差。",
+    "hash": "a4dd7d0c49358532"
+  },
+  "parts-0-actions-9-say.mp3": {
+    "path": "parts.0.actions.9.say",
+    "text": "再单独看最小公倍数与最大公因数的和差：把 [A, B] 换成 mab，把 (A, B) 换成 m，就写成 mab 加减 m。",
+    "hash": "e896f1ac220d072a"
+  },
+  "parts-0-actions-10-say.mp3": {
+    "path": "parts.0.actions.10.say",
+    "text": "同样提取公因数 m，注意后面的 m 其实是 m × 1，看看提完 m 括号里会留下什么。",
+    "hash": "8ce3f199f5c3edc4"
+  },
+  "parts-0-actions-10-after.mp3": {
+    "path": "parts.0.actions.10.after",
+    "text": "括号里留下 1，得到 m(ab ± 1)！以后碰到给公倍数与公因数之和或之差的题，提一个 m 就能立刻缩小范围。",
+    "hash": "bda16dcb139234e7"
+  },
+  "parts-0-lines-setup.mp3": {
+    "path": "parts.0.lines.setup",
+    "text": "先看 (a)：设两个正整数 A 和 B 的最大公因数是 m，我们要用短除梯子推出最小公倍数、两数乘积以及和差的通用规律。先把 A 和 B 放进梯子，提出最大公因数 m。",
+    "hash": "f58c29dc2f1a7a68"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "马上用刚推出的规律算一道：两数最大公因数是 6，最小公倍数是 72，其中一个是 18，另一个数是多少？",
+    "hash": "77a5339f8c56bf3f"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "算得很稳！6 × 72 = 432，432 除以 18 正好等于 24！",
+    "hash": "537282c72ad42695"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "记住两数乘积规律：最大公因数 × 最小公倍数 = 两数之积。算算 6 × 72 ÷ 18，再选一次！",
+    "hash": "c6cb24f5a7e8ee9e"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "一起算：6 × 72 ÷ 18 = 24。代回去检验：18 和 24 的最大公因数正是 6，最小公倍数正是 72。",
+    "hash": "d17f0bc828180a81"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "12、18、20 三个数能同时除以 2，商 6、9、10 后三数再没有共同因数，我们先圈出左边定出最大公因数。",
+    "hash": "ba119438da7b1568"
+  },
+  "parts-1-actions-0-after.mp3": {
+    "path": "parts.1.actions.0.after",
+    "text": "最大公因数是 2！不过求最小公倍数绝不能停在这里，只要任意两个数还能除，就得继续往下除！",
+    "hash": "2fdd1385613eef70"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "先把 12、18、20 同时除以 2 的商写到下一层，再看看哪两个数还能继续除。",
+    "hash": "e1c182e4c3722c2c"
+  },
+  "parts-1-actions-1-after.mp3": {
+    "path": "parts.1.actions.1.after",
+    "text": "得到 6、9、10！其中 6 和 9 还能同时除以 3，除不动的 10 就标上虚线箭头原样照抄下来。",
+    "hash": "7c14472f813ef3a2"
+  },
+  "parts-1-actions-2-say.mp3": {
+    "path": "parts.1.actions.2.say",
+    "text": "把 6 和 9 除以 3，10 原样抄下来，写出下一层。",
+    "hash": "ea698bfde697b36d"
+  },
+  "parts-1-actions-2-after.mp3": {
+    "path": "parts.1.actions.2.after",
+    "text": "这一行是 2、3、10！注意 2 和 10 还能同时除以 2，这次换除不动的 3 标上箭头照抄下来。",
+    "hash": "9769122a593a904c"
+  },
+  "parts-1-actions-3-say.mp3": {
+    "path": "parts.1.actions.3.say",
+    "text": "再把 2 和 10 同时除以 2，3 照抄下来，写出底行。",
+    "hash": "620d73d0921dc86d"
+  },
+  "parts-1-actions-3-after.mp3": {
+    "path": "parts.1.actions.3.after",
+    "text": "最后底行剩下 1、3、5。",
+    "hash": "6b148872423901fc"
+  },
+  "parts-1-actions-4-say.mp3": {
+    "path": "parts.1.actions.4.say",
+    "text": "检查底行的 1、3、5，看看任意两个数还能不能再同时除。",
+    "hash": "a946997beedb78df"
+  },
+  "parts-1-actions-4-after.mp3": {
+    "path": "parts.1.actions.4.after",
+    "text": "任意两个数都没有大于 1 的公因数了，达到两两互质，这才真正除完！",
+    "hash": "341dad54adb5d8cb"
+  },
+  "parts-1-actions-5-say.mp3": {
+    "path": "parts.1.actions.5.say",
+    "text": "现在沿着左边和底行围出大 L 形，把这一圈数全部连乘起来。",
+    "hash": "997fb2f6971fc7cd"
+  },
+  "parts-1-actions-5-after.mp3": {
+    "path": "parts.1.actions.5.after",
+    "text": "最小公倍数是 180！顺便验一下：2 × 180 = 360，而 12 × 18 × 20 = 4320，完全不相等，所以乘积规律只对两个数成立。",
+    "hash": "2b27333dd108b989"
+  },
+  "parts-1-actions-6-say.mp3": {
+    "path": "parts.1.actions.6.say",
+    "text": "再单独记住两个数论里很爱考的规律。先看质数 2：除了 2 以外，所有质数都是奇数，比如 3、5、7、11。",
+    "hash": "b556db7f87ff1da1"
+  },
+  "parts-1-actions-6-after.mp3": {
+    "path": "parts.1.actions.6.after",
+    "text": "因为奇数加奇数一定是偶数，像 2 + 3 = 5 这样两个质数相加得到奇数时，必须一偶一奇，所以其中一定藏着唯一的偶数质数 2！",
+    "hash": "db291a1559cf1d77"
+  },
+  "parts-1-actions-7-say.mp3": {
+    "path": "parts.1.actions.7.say",
+    "text": "再看平方数的因数个数。拿 36 当例子把因数成对列出来：1 配 36、2 配 18、3 配 12、4 配 9，前四对都是两两成双。",
+    "hash": "ef6d7fe1fcfb2a67"
+  },
+  "parts-1-actions-7-after.mp3": {
+    "path": "parts.1.actions.7.after",
+    "text": "唯独正中间 6 × 6 = 36，6 只能自己配自己，单独落了单！4 对共 8 个加上落单的 6，一共 9 个——所以只有平方数的因数个数是奇数。",
+    "hash": "8ac7dc3dd85c3d22"
+  },
+  "parts-1-lines-setup.mp3": {
+    "path": "parts.1.lines.setup",
+    "text": "来看 (b)：题目给出一组三个数 12、18、20，要用短除法求它们的最大公因数和最小公倍数。三个数一起短除，最容易踩的坑是什么呢？",
+    "hash": "b4f76e4d3d8eb553"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "考考你三数短除！算出 10、15、18 的最小公倍数，记得除到任意两数都不能再同时除哦。",
+    "hash": "b460b34fe7e8b5ce"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "稳稳避坑！先除 5 得 2、3、18，再除 2 得 1、3、9，再除 3 得 1、1、3，连乘正好是 90！",
+    "hash": "2438dcaa67f496d2"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "检查一下有没有停早了哦：10、15、18 依次提 5、提 2、提 3，底行剩 1、1、3，再乘一遍试试！",
+    "hash": "d190d0555d5ceb60"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "一起看短除：先除以 5 得 2、3、18，再除以 2 得 1、3、9，再除以 3 得 1、1、3，L 形连乘 5 × 2 × 3 × 1 × 1 × 3 = 90。",
+    "hash": "3b5068e4a088da79"
+  },
+  "parts-2-actions-0-say.mp3": {
+    "path": "parts.2.actions.0.say",
+    "text": "已知最大公因数是 6，先把 A 和 B 同时除以 6，写出底下的商。",
+    "hash": "754d775211b6d45e"
+  },
+  "parts-2-actions-0-after.mp3": {
+    "path": "parts.2.actions.0.after",
+    "text": "底下得到商 a 和 b，于是 A = 6a，B = 6b。",
+    "hash": "39788186506ce110"
+  },
+  "parts-2-actions-1-say.mp3": {
+    "path": "parts.2.actions.1.say",
+    "text": "标出底行 a 和 b 最关键的约束条件。",
+    "hash": "78b1cbf48bca2b13"
+  },
+  "parts-2-actions-1-after.mp3": {
+    "path": "parts.2.actions.1.after",
+    "text": "因为 A < B，所以 a < b，而且 a 和 b 必须互质！",
+    "hash": "6acf5bb4e8833c3f"
+  },
+  "parts-2-actions-2-say.mp3": {
+    "path": "parts.2.actions.2.say",
+    "text": "把 A = 6a、B = 6b 代进 A + B = 72，提取公因数 6，列出算式 6(a + b) = 72。",
+    "hash": "a15bd90c2e95698a"
+  },
+  "parts-2-actions-3-say.mp3": {
+    "path": "parts.2.actions.3.say",
+    "text": "把左边的系数 6 滑落到 72 下方作除数。",
+    "hash": "681f428a62960c70"
+  },
+  "parts-2-actions-4-say.mp3": {
+    "path": "parts.2.actions.4.say",
+    "text": "把右边的 72 除以 6 算出来。",
+    "hash": "baea1343a99f817f"
+  },
+  "parts-2-actions-4-after.mp3": {
+    "path": "parts.2.actions.4.after",
+    "text": "得到 a + b = 12！接下来把 12 拆成两个正整数相加，可不是全都算对哦。",
+    "hash": "efdeb3445c56cf30"
+  },
+  "parts-2-actions-5-say.mp3": {
+    "path": "parts.2.actions.5.say",
+    "text": "从小到大写出全部 5 组拆法：(1,11)、(2,10)、(3,9)、(4,8)、(5,7)。",
+    "hash": "bd6f2fbb2f9744e9"
+  },
+  "parts-2-actions-6-say.mp3": {
+    "path": "parts.2.actions.6.say",
+    "text": "逐组检查互质！(2,10) 有公因数 2，(3,9) 有公因数 3，(4,8) 有公因数 4，代回去最大公因数会变大，全是假答案！",
+    "hash": "0a26f7f24d3a65c7"
+  },
+  "parts-2-actions-6-after.mp3": {
+    "path": "parts.2.actions.6.after",
+    "text": "只留下互质的 (1,11) 和 (5,7)，各自乘回 6，就得到两组正确答案：(6, 66) 和 (30, 42)！",
+    "hash": "e5284ee5b7af4fa7"
+  },
+  "parts-2-lines-setup.mp3": {
+    "path": "parts.2.lines.setup",
+    "text": "来看 (c)：已知两个正整数 A 小于 B，它们的最大公因数是 6、两数之和是 72，题目要我们反推出所有符合条件的数对。",
+    "hash": "cd2b9447fbfee4cc"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "请你动手把真答案挑出来：下面哪几组数对既满足和为 72，又满足最大公因数正好是 6？可以多选哦。",
+    "hash": "4b3cc85bb524fb1c"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "火眼金睛！(12, 60) 的最大公因数是 12，(18, 54) 的最大公因数是 18，只有 (6, 66) 和 (30, 42) 正好是 6！",
+    "hash": "8190e391f2cb8fd2"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "把每组数对都除以 6，看看剩下的两个商是不是互质哦，不互质的要排除，再选一次！",
+    "hash": "25e605d0da560302"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "一起核对：除以 6 后只有 (1, 11) 和 (5, 7) 互质，所以答案是 (6, 66) 和 (30, 42)。",
+    "hash": "e92d7785e9a020fc"
+  },
+  "parts-3-actions-0-say.mp3": {
+    "path": "parts.3.actions.0.say",
+    "text": "由前面推出来的性质，A + B = m(a + b) = 56，最小公倍数 mab = 105，所以 m 是 56 和 105 的公因数。我们先把它们同时除以 7。",
+    "hash": "4ab5670b60b7d98f"
+  },
+  "parts-3-actions-0-after.mp3": {
+    "path": "parts.3.actions.0.after",
+    "text": "底下得到商 8 和 15。",
+    "hash": "6bcf8b5e92cfdfe2"
+  },
+  "parts-3-actions-1-say.mp3": {
+    "path": "parts.3.actions.1.say",
+    "text": "检查底行的 8 和 15，看看还能不能再除。",
+    "hash": "f2a0b104c193ec8b"
+  },
+  "parts-3-actions-1-after.mp3": {
+    "path": "parts.3.actions.1.after",
+    "text": "8 和 15 互质，已经除到底了。",
+    "hash": "adea70e2405f83cb"
+  },
+  "parts-3-actions-2-say.mp3": {
+    "path": "parts.3.actions.2.say",
+    "text": "圈出短除梯子左边，定出 56 和 105 的最大公因数。",
+    "hash": "87780e87c16840ca"
+  },
+  "parts-3-actions-2-after.mp3": {
+    "path": "parts.3.actions.2.after",
+    "text": "最大公因数是 7，所以 m 只能试 1 或 7！先试 m = 1：105 的因数对里 1 + 105 = 106、3 + 35 = 38，根本凑不出 a + b = 56，排除。",
+    "hash": "87fd9985c696fb88"
+  },
+  "parts-3-actions-3-say.mp3": {
+    "path": "parts.3.actions.3.say",
+    "text": "再试 m = 7：用 56 ÷ 7 得到 a + b = 8，用 105 ÷ 7 得到 ab = 15，两条条件都摆出来。",
+    "hash": "b3876e1262d24204"
+  },
+  "parts-3-actions-4-say.mp3": {
+    "path": "parts.3.actions.4.say",
+    "text": "把这两条条件合起来看：哪两个数的和是 8、积是 15 呢？",
+    "hash": "92e000391ba89e8d"
+  },
+  "parts-3-actions-4-after.mp3": {
+    "path": "parts.3.actions.4.after",
+    "text": "立刻锁定 a = 3、b = 5！再验一下互质铁律：3 和 5 的最大公因数是 1，稳稳过关！",
+    "hash": "fd5af64e1953e2f2"
+  },
+  "parts-3-actions-5-say.mp3": {
+    "path": "parts.3.actions.5.say",
+    "text": "乘回 m = 7，锁定唯一答案 A = 21、B = 35。代回检验：21 + 35 = 56，[21, 35] = 105，严丝合缝！",
+    "hash": "b10dd880a9eec838"
+  },
+  "parts-3-lines-setup.mp3": {
+    "path": "parts.3.lines.setup",
+    "text": "最后看 (d)：已知两个正整数 A 小于 B，满足 A + B = 56、最小公倍数是 105，要我们求出 A 和 B。没直接给最大公因数，怎么先锁出公因数 m 呢？",
+    "hash": "69a920a97255a873"
+  },
+  "parts-3-lines-choose-ask.mp3": {
+    "path": "parts.3.lines.choose.ask",
+    "text": "轮到你来检查假答案啦！已知 ab = 24 且 a < b，下面哪几组数对是互质的？可以多选哦。",
+    "hash": "b78065042503fdf3"
+  },
+  "parts-3-lines-choose-right.mp3": {
+    "path": "parts.3.lines.choose.right",
+    "text": "眼力真好！(2, 12) 和 (4, 6) 都有公因数 2，必须划掉；只有 (1, 24) 和 (3, 8) 互质！",
+    "hash": "4126f7b2160bfd27"
+  },
+  "parts-3-lines-choose-hint.mp3": {
+    "path": "parts.3.lines.choose.hint",
+    "text": "逐个检查一下哦：两个偶数能互质吗？把有公因数 2 的数对去掉，再确认一次！",
+    "hash": "c6c1c53920febe13"
+  },
+  "parts-3-lines-choose-demo.mp3": {
+    "path": "parts.3.lines.choose.demo",
+    "text": "一起核对：(2, 12) 和 (4, 6) 都是偶数，有公因数 2，属于假答案；只有 (1, 24) 和 (3, 8) 互质。",
+    "hash": "e1cca51c65f81d5f"
+  }
+}

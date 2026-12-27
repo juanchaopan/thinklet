@@ -1,0 +1,89 @@
+workflow: logic-practice
+theme: starlab
+components:
+  canvas: expr-canvas
+  system: equation-system
+  answer: logic-answer
+params:
+  title: 卡范围、防借位与数位计数练习
+  prompt: 用估大估小卡范围、减号防借位与数位分析，解出进阶位值算式
+  parts:
+    - tag: (a)
+      text: '已知数字 $a, b, c$（$a \neq 0$）满足 $\overline{abc} + \overline{ab} + a = 514$，求三位数 $\overline{abc}$。'
+      canvas:
+        tokens:
+          - { id: t1, tex: '\overline{abc}', tone: blue }
+          - { id: op1, tex: '+', role: op }
+          - { id: t2, tex: '\overline{ab}' }
+          - { id: op2, tex: '+', role: op }
+          - { id: t3, tex: 'a' }
+          - { id: eq, tex: '=', role: rel }
+          - { id: rhs, tex: '514' }
+      input:
+        shape: keypad
+        tag: 卡范围推理
+        prompt: '输入三位数 $\overline{abc}$'
+        parts:
+          - { text: '$\overline{abc} =$' }
+          - { field: { id: abc } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: abc, answer: '464' }
+
+    - tag: (b)
+      text: '已知 $10a - b = 74$，其中 $a, b$ 都是 $0 \sim 9$ 的一位数字，求两位数 $\overline{ab}$。'
+      input:
+        shape: keypad
+        tag: 减号防借位
+        prompt: '算出两位数 $\overline{ab}$'
+        parts:
+          - { text: '$\overline{ab} =$' }
+          - { field: { id: ab } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: ab, answer: '86' }
+
+    - tag: (c)
+      text: '满足 $\overline{abc} - \overline{cba} = 594$，且 $\overline{abc}$ 与 $\overline{cba}$ 都是三位数的 $\overline{abc}$ 一共有多少个？'
+      input:
+        shape: keypad
+        tag: 数位计数
+        prompt: '输入满足条件的三位数总个数'
+        parts:
+          - { text: '共有' }
+          - { field: { id: cnt } }
+          - { text: '个' }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: cnt, answer: '30' }
+
+    - tag: (d)
+      text: '已知两位数 $\overline{ab}$ 满足 $\overline{ab} - \overline{ba} = 27$，且数字和 $a + b$ 是 $3$ 的倍数（$a, b$ 均为 $1 \sim 9$ 的数字）。请写出 $\overline{ab}$ 所有可能的值（按任意顺序填入）。'
+      input:
+        shape: multi-entry
+        count: 2
+        tag: 多解填空
+        prompt: '填入两位数 $\overline{ab}$ 的全部合法值（顺序不限）'
+        prefix: '$\overline{ab} =$'
+        joiner: ' 或 '
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      answer:
+        set: ['63', '96']
+
+    - tag: (e)
+      text: '已知三位数 $\overline{abc}$ 和它的倒序数 $\overline{cba}$ 满足 $\overline{abc} + \overline{cba} = 968$，且 $a - c = 4$（$\overline{abc}$ 与 $\overline{cba}$ 都是三位数），求三位数 $\overline{abc}$。'
+      system:
+        brace: true
+        equations:
+          - { id: e1, tag: '①', tex: '\overline{abc} + \overline{cba} = 968' }
+          - { id: e2, tag: '②', tex: 'a - c = 4' }
+      input:
+        shape: keypad
+        tag: 倒序和推理
+        prompt: '输入三位数 $\overline{abc}$'
+        parts:
+          - { text: '$\overline{abc} =$' }
+          - { field: { id: abc } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: abc, answer: '682' }

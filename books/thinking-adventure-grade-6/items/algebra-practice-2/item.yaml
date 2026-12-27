@@ -1,0 +1,85 @@
+workflow: logic-practice
+theme: starlab
+components:
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: '最小是 0 的数与未知字母练习'
+  prompt: '两个都不小于 0 的数相加等于 0，最大值看清加和减，结果不含哪一项就让它前面的数变成 0'
+  parts:
+    - tag: '(a)'
+      text: '已知 $|x - 2| + (y + 3)^2 = 0$，求字母式 $x^2 - 2xy + y$ 的值。'
+      canvas:
+        tokens:
+          - { id: a1, tex: '|x - 2|' }
+          - { id: a2, tex: '+(y + 3)^2' }
+          - { id: eq, tex: '=', role: rel }
+          - { id: z0, tex: '0' }
+      input:
+        shape: keypad
+        tag: '0 + 0 = 0 求值'
+        prompt: '填入最终结果：'
+        parts:
+          - { text: '$x^2 - 2xy + y =$ ' }
+          - { field: { id: '原式' } }
+      # verify: x=2, y=-3 -> 4 - 2(2)(-3) + (-3) = 4 + 12 - 3 = 13.
+      points:
+        - item: '原式'
+          answer: ['13']
+
+    - tag: '(b)'
+      text: '已知 $T = 18 - 3|x + 5|$。请判断 $T$ 的最大值是多少，以及当 $x$ 等于多少时取到这个最大值。'
+      canvas:
+        tokens:
+          - { id: vt, tex: 'T' }
+          - { id: eq, tex: '=', role: rel }
+          - { id: c18, tex: '18' }
+          - { id: m3, tex: '-3|x + 5|' }
+      input:
+        shape: slots
+        tag: '最大值与条件'
+        prompt: '点击下方候选块，依次填入最大值，以及什么时候取到这个最大值：'
+        parts:
+          - { text: '$T$ 的最大值是 ' }
+          - { slot: { id: '最大值', placeholder: '选最大值' } }
+          - { text: '，此时 ' }
+          - { slot: { id: '条件', placeholder: '选条件' } }
+        pool:
+          - { id: '18', tex: '18' }
+          - { id: '15', tex: '15' }
+          - { id: '3', tex: '3' }
+          - { id: 'x=-5', tex: 'x = -5' }
+          - { id: 'x=5', tex: 'x = 5' }
+          - { id: 'x=0', tex: 'x = 0' }
+      # verify: |x+5| >= 0 -> T <= 18, attained at x = -5.
+      points:
+        - item: '最大值'
+          answer: ['18']
+        - item: '条件'
+          answer: ['x=-5']
+
+    - tag: '(c)'
+      text: '已知式子 $(m + 2)x^2 - 3xy + 4x^2 + (n - 5)xy + 7$ 化简后的结果跟 $x$、$y$ 等于多少都没关系，求未知字母 $m$ 和 $n$ 的值。'
+      canvas:
+        tokens:
+          - { id: c1, tex: '(m + 2)x^2' }
+          - { id: c2, tex: '-3xy' }
+          - { id: c3, tex: '+4x^2' }
+          - { id: c4, tex: '+(n - 5)xy' }
+          - { id: c5, tex: '+7' }
+      input:
+        shape: keypad
+        tag: '求未知字母'
+        prompt: '点击对应方框，分别填入 $m$ 和 $n$ 的值：'
+        parts:
+          - { text: '$m =$ ' }
+          - { field: { id: 'm' } }
+          - { text: ' ， $n =$ ' }
+          - { field: { id: 'n' } }
+      # verify: m + 2 + 4 = 0 => m = -6; -3 + n - 5 = 0 => n = 8.
+      points:
+        - item: 'm'
+          answer: ['-6']
+        - item: 'n'
+          answer: ['8']

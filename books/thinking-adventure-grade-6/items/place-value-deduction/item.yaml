@@ -1,0 +1,851 @@
+workflow: divisibility-check
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  blocks: place-blocks
+  canvas: expr-canvas
+  tree: case-tree
+  answer: logic-answer
+params:
+  title: 位值原理与算式推理
+  prompt: 把多位数拆成积木块：完全展开、整体打包、倒序和差，再估大估小夹出范围、防减号借位
+  narration: narration
+  statement:
+    - tag: 题目
+      parts:
+        - text: '头上加横线的字母代表多位数（如 $\overline{abc}$），把它们按数位拆开或整体打包，就能像算式一样推理。'
+    - tag: (a)
+      parts:
+        - text: '把 $\overline{abc}$、$\overline{2ab}$、$\overline{abab}$ 按数位'
+        - text: '完全展开'
+          mark: m_exp
+          as: glow
+        - text: '与'
+        - text: '整体打包'
+          mark: m_pack
+          as: line
+        - text: '。'
+    - tag: (b)
+      parts:
+        - text: '算清两位、三位数的'
+        - text: '倒序和差'
+          mark: m_rev
+          as: glow
+        - text: '，看清算式里'
+        - text: '抵消消失的十位 $b$'
+          mark: m_canb
+          as: line
+        - text: '。'
+    - tag: (c)
+      parts:
+        - text: '解方程'
+        - text: '$\overline{abc} + \overline{ab} + a = 327$'
+          mark: m_eq327
+          as: glow
+        - text: '（$a \neq 0$），用高位'
+        - text: '估大估小夹出范围'
+          mark: m_bnd
+          as: line
+        - text: '定出每个数字。'
+    - tag: (d)
+      parts:
+        - text: '遇到'
+        - text: '$10b - d = 46$'
+          mark: m_sub46
+          as: glow
+        - text: '（$b, d$ 为 $0 \sim 9$ 的数字），学会'
+        - text: '移项变加号防借位'
+          mark: m_bor
+          as: line
+        - text: '。'
+  lines:
+    read.question:
+      text: '这道题有四小问，专门练多位数里的字母推理：(a) 把多位数按数位拆开或整体打包，(b) 算两位数和三位数的倒序和差，(c) 估大估小卡范围找字母，(d) 避开减号借位的坑。'
+      say: '这道题有四小问，专门练多位数里的字母推理：第一小问，把多位数按数位拆开或整体打包；第二小问，算两位数和三位数的倒序和差；第三小问，估大估小卡范围找字母；第四小问，避开减号借位的坑。'
+    read.ask:
+      text: '多位数就像按数位拼起来的积木块，该拆就拆，该打包就打包。我们从 (a) 开始。'
+      say: '多位数就像按数位拼起来的积木块，该拆就拆，该打包就打包。我们从第一小问开始。'
+  parts:
+    - tag: (a)
+      mark: [m_exp, m_pack]
+      blocks:
+        source: { label: '三位数', tex: '\overline{abc}' }
+        mode: blocks
+        blocks:
+          - { id: w_abc, tex: '\overline{abc}', tone: blue }
+      actions:
+        - target: blocks
+          op: slice
+          mark: [m_exp]
+          arg:
+            blocks:
+              - { id: d100, tex: '100a', tag: '百位', tone: blue }
+              - { id: d10, tex: '10b', tag: '十位', tone: teal, op: '+' }
+              - { id: d1, tex: 'c', tag: '个位', tone: amber, op: '+' }
+            cutAfter: [0, 1]
+            cutLabel: 按位拆开
+          say:
+            text: '头上带一横的 abc 表示三位数，绝不是 a × b × c！我们按百位、十位、个位把它切开。'
+            say: '头上带一横的 a b c 表示三位数，绝不是 a 乘 b 乘 c！我们按百位、十位、个位把它切开。'
+          after:
+            text: '百位上的 a 是 100a，十位上的 b 是 10b，个位是 c，合起来写成 100a + 10b + c，这就叫按数位完全展开。'
+            say: '百位上的 a 是一百 a，十位上的 b 是十 b，个位是 c，合起来写成一百 a 加十 b 加 c，这就叫按数位完全展开。'
+        - target: blocks
+          op: check
+          mark: [m_exp]
+          arg:
+            keep: [d100, d10, d1]
+          say:
+            text: '记住隐含条件：每个字母都是 0 到 9 的一位数字，而且最高位 a 不能是 0。'
+            say: '记住隐含条件：每个字母都是零到九的一位数字，而且最高位 a 不能是零。'
+          conclusion:
+            parts:
+              - text: '完全展开：$\overline{abc} = 100a + 10b + c$（$a \neq 0$）'
+        - target: blocks
+          op: load
+          mark: [m_pack]
+          arg:
+            source: { label: '重复四位数', tex: '\overline{abab}' }
+            mode: blocks
+            blocks:
+              - { id: w_abab, tex: '\overline{abab}', tone: blue }
+          say:
+            text: '不过，碰到重复出现的数字块时，千万别全拆碎！看四位数 abab，就像两个 ab 拼在一起。'
+            say: '不过，碰到重复出现的数字块时，千万别全拆碎！看四位数 a b a b，就像两个 a b 拼在一起。'
+        - target: blocks
+          op: slice
+          mark: [m_pack]
+          arg:
+            blocks:
+              - { id: hi, tex: '100\,\overline{ab}', tag: '前两位', tone: blue }
+              - { id: lo, tex: '1\,\overline{ab}', tag: '后两位', tone: amber, op: '+' }
+            cutAfter: 0
+            cutLabel: 两位切开
+          say:
+            text: '我们从中间切一刀，把重复出现的两段 ab 拆成前两位和后两位。'
+            say: '我们从中间切一刀，把重复出现的两段 a b 拆成前两位和后两位。'
+          after:
+            text: '前面的 ab 占在千位和百位，等于 100 个 ab；后面的 ab 就是 1 个 ab。'
+            say: '前面的 a b 占在千位和百位，等于一百个 a b；后面的 a b 就是一份 a b。'
+        - target: blocks
+          op: bundle
+          mark: [m_pack]
+          arg:
+            ids: [hi, lo]
+            result: { id: pack101, tex: '101\,\overline{ab}', tone: teal }
+          say:
+            text: '把这两块相同结构的 ab 打包合在一起，看看一共是多少个 ab。'
+            say: '把这两块相同结构的 a b 打包合在一起，看看一共是多少个 a b。'
+          after:
+            text: '100 加 1 等于 101，所以 abab 永远等于 101 乘两位数 ab！同理，2ab 打包成 200 + ab，六位数 abcabc 打包成 1001 乘 abc。'
+            say: '一百加一等于一百零一，所以 a b a b 永远等于一百零一乘两位数 a b！同理，二 a b 打包成二百加 a b，六位数 a b c a b c 打包成一千零一乘 a b c。'
+          conclusion:
+            parts:
+              - text: '整体打包：$\overline{2ab}=200+\overline{ab}$，$\overline{abab}=101\overline{ab}$，$\overline{abcabc}=1001\overline{abc}$'
+      options:
+        shape: chips
+        tag: 整体打包
+        prompt: '把六位数 $\overline{abcabc}$ 整体打包，它一定等于多少乘 $\overline{abc}$？'
+        options:
+          - { id: '11', tex: '11' }
+          - { id: '101', tex: '101' }
+          - { id: '1001', tex: '1001' }
+          - { id: '10001', tex: '10001' }
+      answer: '1001'
+      demo: '1001'
+      lines:
+        inspect:
+          text: '先看 (a)：题目给出带横线的多位数 abc、2ab 和 abab，要我们学会按数位完全展开与整体打包。什么时候该拆开，什么时候该打包呢？'
+          say: '先看第一小问：题目给出带横线的多位数 a b c、二 a b 和 a b a b，要我们学会按数位完全展开与整体打包。什么时候该拆开，什么时候该打包呢？'
+        choose.ask:
+          text: '来试一下整体打包：六位数 abcabc 一定等于多少乘三位数 abc？'
+          say: '来试一下整体打包：六位数 a b c a b c 一定等于多少乘三位数 a b c？'
+        choose.right:
+          text: '答得飞快！前面一个 abc 放大了 1000 倍，加后面 1 个 abc，正好是 1001 乘 abc！'
+          say: '答得飞快！前面一个 a b c 放大了一千倍，加后面一个 a b c，正好是一千零一乘 a b c！'
+        choose.hint:
+          text: '数一数前面的 abc 往左挪了三位，放大了多少倍？再加上后面的 1 份 abc，再选一次！'
+          say: '数一数前面的 a b c 往左挪了三位，放大了多少倍？再加上后面的一份 a b c，再选一次！'
+        choose.demo:
+          text: '一起看：abcabc = 1000 × abc + 1 × abc = 1001 × abc，所以选 1001。'
+          say: '一起看：a b c a b c 等于一千乘 a b c 加一乘 a b c，等于一千零一乘 a b c，所以选一千零一。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - text: '$\overline{abcabc} = 1001 \times \overline{abc}$'
+
+    - tag: (b)
+      mark: [m_rev, m_canb]
+      blocks:
+        source: { label: '两位倒序和', tex: '\overline{ab} + \overline{ba}' }
+        mode: blocks
+        blocks:
+          - { id: ab, tex: '10a + b', tag: '原数', tone: blue }
+          - { id: ba, tex: '10b + a', tag: '倒序数', tone: amber, op: '+' }
+      canvas:
+        tokens:
+          - { id: a10, tex: '10a' }
+          - { id: pb, tex: '+ b', tone: amber }
+          - { id: b10, tex: '+ 10b' }
+          - { id: pa, tex: '+ a', tone: blue }
+      actions:
+        - target: canvas
+          op: load
+          mark: [m_rev]
+          arg:
+            history: ['\overline{ab} + \overline{ba}']
+            tokens:
+              - { id: a10, tex: '10a' }
+              - { id: pb, tex: '+ b', tone: amber }
+              - { id: b10, tex: '+ 10b' }
+              - { id: pa, tex: '+ a', tone: blue }
+          say:
+            text: '把两位数 ab 和倒序数 ba 展开相加，排成一行：10a + b + 10b + a。'
+            say: '把两位数 a b 和倒序数 b a 展开相加，排成一行：十 a 加 b 加十 b 加 a。'
+        - target: canvas
+          op: move
+          mark: [m_rev]
+          arg:
+            fly:
+              - { id: pa, toId: pa, toTex: '+ a', tone: blue, flip: false, arc: up }
+              - { id: pb, toId: pb, toTex: '+ b', tone: amber, flip: false, arc: down }
+            historyTex: '\overline{ab} + \overline{ba} = 10a + b + 10b + a'
+            nextTokens:
+              - { id: a10, tex: '10a' }
+              - { id: pa, tex: '+ a', tone: blue }
+              - { id: b10, tex: '+ 10b' }
+              - { id: pb, tex: '+ b', tone: amber }
+          say:
+            text: '让相同的字母飞到一块儿，准备合并同类项！'
+            say: '让相同的字母飞到一块儿，准备合并同类项！'
+        - target: canvas
+          op: merge
+          mark: [m_rev]
+          arg:
+            groups:
+              - { ids: [a10, pa], tone: blue }
+              - { ids: [b10, pb], tone: amber }
+            historyTex: '(10a + a) + (10b + b)'
+            nextTokens:
+              - { id: a11, tex: '11a', tone: blue }
+              - { id: b11, tex: '+ 11b', tone: amber }
+          say:
+            text: '把排在一起的同类项分别合并。'
+            say: '把排在一起的同类项分别合并。'
+          after:
+            text: '10a 加 a 得 11a，10b 加 b 得 11b。'
+            say: '十 a 加 a 得十一 a，十 b 加 b 得十一 b。'
+        - target: canvas
+          op: pack
+          mark: [m_rev]
+          arg:
+            ids: [a11, b11]
+            toId: f11
+            historyTex: '11a + 11b'
+            nextTokens:
+              - { id: f11, tex: '11(a + b)', tone: teal }
+          say:
+            text: '两项前面都有 11，把公因数 11 提出来。'
+            say: '两项前面都有十一，把公因数十一提出来。'
+          after:
+            text: '得到 11(a + b)！任何两位数加上它的倒序数，结果一定是 11 的倍数，正好是数字和的 11 倍。'
+            say: '得到十一乘括号 a 加 b！任何两位数加上它的倒序数，结果一定是十一的倍数，正好是数字和的十一倍。'
+          conclusion:
+            parts:
+              - text: '两位倒序和：$\overline{ab}+\overline{ba}=11(a+b)$'
+        - target: canvas-solo
+          op: load
+          mark: [m_rev]
+          arg:
+            history: ['\overline{ab} - \overline{ba}']
+            tokens:
+              - { id: a10, tex: '10a' }
+              - { id: pb, tex: '+ b' }
+              - { id: mb10, tex: '- 10b' }
+              - { id: ma, tex: '- a' }
+          say:
+            text: '再推一下两位数的倒序差：ab 减 ba 展开去括号，得到 10a + b - 10b - a。'
+            say: '再推一下两位数的倒序差：a b 减 b a 展开去括号，得到十 a 加 b 减十 b 减 a。'
+        - target: canvas-solo
+          op: merge
+          mark: [m_rev]
+          arg:
+            groups:
+              - { ids: [a10, ma], toId: a9, tone: blue }
+              - { ids: [pb, mb10], toId: b9, tone: amber }
+            historyTex: '10a + b - 10b - a'
+            nextTokens:
+              - { id: a9, tex: '9a', tone: blue }
+              - { id: b9, tex: '- 9b', tone: amber }
+          say:
+            text: '把带 a 的两项和带 b 的两项分别合并起来。'
+            say: '把带 a 的两项和带 b 的两项分别合并起来。'
+          after:
+            text: '10a 减 a 剩 9a，加 b 减 10b 变成减 9b。'
+            say: '十 a 减 a 剩九 a，加 b 减十 b 变成减九 b。'
+        - target: canvas-solo
+          op: pack
+          mark: [m_rev]
+          arg:
+            ids: [a9, b9]
+            toId: f9
+            historyTex: '9a - 9b'
+            nextTokens:
+              - { id: f9, tex: '9(a - b)', tone: teal }
+          say:
+            text: '再把两项共同的因数 9 提出来。'
+            say: '再把两项共同的因数九提出来。'
+          after:
+            text: '得到 9(a - b)！任何两位数减去它的倒序数，结果一定是 9 的倍数，正好是十位与个位之差的 9 倍。'
+            say: '得到九乘括号 a 减 b！任何两位数减去它的倒序数，结果一定是九的倍数，正好是十位与个位之差的九倍。'
+          conclusion:
+            parts:
+              - text: '两位倒序差：$\overline{ab}-\overline{ba}=9(a-b)$'
+        - target: canvas-solo
+          op: load
+          mark: [m_canb]
+          arg:
+            history: ['\overline{abc} - \overline{cba}']
+            tokens:
+              - { id: a100, tex: '100a' }
+              - { id: pb10, tex: '+ 10b', tone: wrong }
+              - { id: pc, tex: '+ c' }
+              - { id: mc100, tex: '- 100c' }
+              - { id: mb10, tex: '- 10b', tone: wrong }
+              - { id: ma, tex: '- a' }
+          say:
+            text: '再看三位数 abc 减倒序数 cba！展开去掉括号，盯紧里面的 +10b 和 -10b——'
+            say: '再看三位数 a b c 减倒序数 c b a！展开去掉括号，盯紧里面的加十 b 和减十 b——'
+        - target: canvas-solo
+          op: cancel
+          mark: [m_canb]
+          arg:
+            pairs: [[pb10, mb10]]
+            badge: '0'
+            historyTex: '100a + 10b + c - 100c - 10b - a'
+            nextTokens:
+              - { id: a100, tex: '100a' }
+              - { id: pc, tex: '+ c' }
+              - { id: mc100, tex: '- 100c' }
+              - { id: ma, tex: '- a' }
+          say:
+            text: '把这一加一减的 +10b 和 -10b 对撞抵消。'
+            say: '把这一加一减的加十 b 和减十 b 对撞抵消。'
+          after:
+            text: '抵消成 0 了，十位 b 彻底从算式里消失了！'
+            say: '抵消成零了，十位 b 彻底从算式里消失了！'
+        - target: canvas-solo
+          op: move
+          mark: [m_canb]
+          arg:
+            fly:
+              - { id: ma, toId: ma, toTex: '- a', tone: blue, flip: false, arc: up }
+            historyTex: '100a + c - 100c - a'
+            nextTokens:
+              - { id: a100, tex: '100a' }
+              - { id: ma, tex: '- a', tone: blue }
+              - { id: pc, tex: '+ c' }
+              - { id: mc100, tex: '- 100c' }
+          say:
+            text: '把减 a 挪到 100a 旁边。'
+            say: '把减 a 挪到一百 a 旁边。'
+        - target: canvas-solo
+          op: merge
+          mark: [m_canb]
+          arg:
+            groups:
+              - { ids: [a100, ma], toId: a99, tone: blue }
+              - { ids: [pc, mc100], toId: c99, tone: teal }
+            historyTex: '100a - a + c - 100c'
+            nextTokens:
+              - { id: a99, tex: '99a', tone: blue }
+              - { id: c99, tex: '- 99c', tone: teal }
+          say:
+            text: '把相邻的同类项合并起来。'
+            say: '把相邻的同类项合并起来。'
+          after:
+            text: '剩下 99a 减 99c。'
+            say: '剩下九十九 a 减九十九 c。'
+        - target: canvas-solo
+          op: pack
+          mark: [m_canb]
+          arg:
+            ids: [a99, c99]
+            toId: f99
+            historyTex: '99a - 99c'
+            nextTokens:
+              - { id: f99, tex: '99(a - c)', tone: teal }
+          say:
+            text: '提出两项的公因数 99。'
+            say: '提出两项的公因数九十九。'
+          after:
+            text: '结果是 99(a - c)！特别留心，算式里没出现的十位 b 从 0 到 9 全都能填，数个数时千万别漏！'
+            say: '结果是九十九乘括号 a 减 c！特别留心，算式里没出现的十位 b 从零到九全都能填，数个数时千万别漏！'
+          conclusion:
+            parts:
+              - text: '三位倒序差：$\overline{abc}-\overline{cba}=99(a-c)$，十位 $b$ 可填 $0\sim 9$'
+      options:
+        shape: chips
+        tag: 没出现的数位
+        prompt: '满足 $\overline{abc} - \overline{cba} = 396$ 且 $a = 7$ 的三位数 $\overline{abc}$ 共有多少个？'
+        options:
+          - { id: '1', text: '1 个' }
+          - { id: '9', text: '9 个' }
+          - { id: '10', text: '10 个' }
+          - { id: '11', text: '11 个' }
+      answer: '10'
+      demo: '10'
+      lines:
+        inspect:
+          text: '来看 (b)：题目要我们算清两位数 ab 与倒序数 ba 的和差，以及三位数 abc 减倒序数 cba 的结果，看看展开后会出现什么特别好算的规律。'
+          say: '来看第二小问：题目要我们算清两位数 a b 与倒序数 b a 的和差，以及三位数 a b c 减倒序数 c b a 的结果，看看展开后会出现什么特别好算的规律。'
+        choose.ask:
+          text: '考考你！三位数 abc 减倒序数 cba 等于 396，已知 a = 7，这样的三位数共有几个？'
+          say: '考考你！三位数 a b c 减倒序数 c b a 等于三百九十六，已知 a 等于七，这样的三位数共有几个？'
+        choose.right:
+          text: '真机灵！a = 7 定出 c = 3，而算式里没出现的十位 b 从 0 到 9 都能填，一共 10 个三位数！'
+          say: '真机灵！a 等于七定出 c 等于三，而算式里没出现的十位 b 从零到九都能填，一共十个三位数！'
+        choose.hint:
+          text: '想想十位 b 能不能填 0 哦！比如 703 减 307 也等于 396。从 0 数到 9 一共有几个？'
+          say: '想想十位 b 能不能填零哦！比如七百零三减三百零七也等于三百九十六。从零数到九一共有几个？'
+        choose.demo:
+          text: '一起核对：99(7 - c) = 396 得 c = 3；被抵消掉的十位 b 可以填 0 到 9，共 10 个不同的三位数。'
+          say: '一起核对：九十九乘括号七减 c 等于三百九十六，得 c 等于三；被抵消掉的十位 b 可以填零到九，共十个不同的三位数。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - text: '$a=7,\;c=3$ 固定，十位 $b$ 可填 $0\sim 9$，共 $10$ 个'
+
+    - tag: (c)
+      mark: [m_eq327, m_bnd]
+      blocks:
+        source: { label: '原方程', tex: '\overline{abc} + \overline{ab} + a = 327' }
+        mode: blocks
+        blocks:
+          - { id: b_abc, tex: '\overline{abc}', tag: '三位数', tone: blue }
+          - { id: b_ab, tex: '\overline{ab}', tag: '两位数', tone: teal, op: '+' }
+          - { id: b_a, tex: 'a', tag: '一位数', tone: amber, op: '+' }
+      canvas:
+        tokens:
+          - { id: t_abc, tex: '\overline{abc}', tone: blue }
+          - { id: t_ab, tex: '+ \overline{ab}' }
+          - { id: t_a, tex: '+ a' }
+          - { id: eq, tex: '=', role: rel }
+          - { id: r327, tex: '327' }
+      tree:
+        root: '$111a + (11b + c) = 327$（$0 \le 11b + c \le 108$）'
+        branches:
+          - id: a1
+            cond: '试 $a = 1$'
+            body: '$11b + c = 216 > 108$'
+            dropLabel: '✕ 太小'
+            hidden: true
+          - id: a2
+            cond: '试 $a = 2$'
+            body: '$11b + c = 105 \le 108$'
+            keepLabel: '✓ 唯一合法'
+            hidden: true
+          - id: a3
+            cond: '试 $a = 3$'
+            body: '$111 \times 3 = 333 > 327$'
+            dropLabel: '✕ 太大'
+            hidden: true
+      actions:
+        - target: canvas-solo
+          op: load
+          mark: [m_eq327]
+          arg:
+            history: []
+            tokens:
+              - { id: t_abc, tex: '\overline{abc}', tone: blue }
+              - { id: t_ab, tex: '+ \overline{ab}' }
+              - { id: t_a, tex: '+ a' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r327, tex: '327' }
+          say:
+            text: '先把整条方程摆到算式台上：三位数 abc 加两位数 ab 加 a 等于 327。我们先按数位一项一项展开。'
+            say: '先把整条方程摆到算式台上：三位数 a b c 加两位数 a b 加 a 等于三百二十七。我们先按数位一项一项展开。'
+        - target: canvas-solo
+          op: split
+          mark: [m_eq327]
+          arg:
+            id: t_abc
+            toIds: [a100, pb10, pc]
+            historyTex: '\overline{abc} + \overline{ab} + a = 327'
+            nextTokens:
+              - { id: a100, tex: '100a', tone: blue }
+              - { id: pb10, tex: '+ 10b' }
+              - { id: pc, tex: '+ c' }
+              - { id: t_ab, tex: '+ \overline{ab}' }
+              - { id: t_a, tex: '+ a' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r327, tex: '327' }
+          say:
+            text: '先拆第一项，把三位数 abc 按数位完全展开。'
+            say: '先拆第一项，把三位数 a b c 按数位完全展开。'
+          after:
+            text: '展开成了 100a + 10b + c。'
+            say: '展开成了一百 a 加十 b 加 c。'
+        - target: canvas-solo
+          op: split
+          mark: [m_eq327]
+          arg:
+            id: t_ab
+            toIds: [pa10, pb]
+            historyTex: '100a + 10b + c + \overline{ab} + a = 327'
+            nextTokens:
+              - { id: a100, tex: '100a', tone: blue }
+              - { id: pb10, tex: '+ 10b' }
+              - { id: pc, tex: '+ c' }
+              - { id: pa10, tex: '+ 10a', tone: blue }
+              - { id: pb, tex: '+ b' }
+              - { id: t_a, tex: '+ a' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r327, tex: '327' }
+          say:
+            text: '再把后面的两位数 ab 也按数位拆开。'
+            say: '再把后面的两位数 a b 也按数位拆开。'
+          after:
+            text: '拆成 + 10a + b 后，整条式子全变成单个字母的项了，接下来把同类项依次合并！'
+            say: '拆成加十 a 加 b 后，整条式子全变成单个字母的项了，接下来把同类项依次合并！'
+        - target: canvas-solo
+          op: merge
+          mark: [m_eq327]
+          arg:
+            groups:
+              - { ids: [a100, pa10, t_a], toId: a111, tone: blue }
+            historyTex: '100a + 10b + c + 10a + b + a = 327'
+            nextTokens:
+              - { id: a111, tex: '111a', tone: blue }
+              - { id: pb10, tex: '+ 10b' }
+              - { id: pc, tex: '+ c' }
+              - { id: pb, tex: '+ b' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r327, tex: '327' }
+          say:
+            text: '先把式子里带 a 的三项合在一起。'
+            say: '先把式子里带 a 的三项合在一起。'
+          after:
+            text: '100a 加 10a 加 a，正好合并成 111a！'
+            say: '一百 a 加十 a 加 a，正好合并成一百一十一 a！'
+        - target: canvas-solo
+          op: merge
+          mark: [m_eq327]
+          arg:
+            groups:
+              - { ids: [pb10, pb], toId: b11, tone: teal }
+            historyTex: '111a + 10b + c + b = 327'
+            nextTokens:
+              - { id: a111, tex: '111a', tone: blue }
+              - { id: b11, tex: '+ 11b', tone: teal }
+              - { id: pc, tex: '+ c' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r327, tex: '327' }
+          say:
+            text: '再把带 b 的两项也合并起来。'
+            say: '再把带 b 的两项也合并起来。'
+          after:
+            text: '方程化简成 111a + 11b + c = 327！三个未知数只有一个方程，靠每个字母都在 0 到 9 之间就能卡出范围！'
+            say: '方程化简成一百一十一 a 加十一 b 加 c 等于三百二十七！三个未知数只有一个方程，靠每个字母都在零到九之间就能卡出范围！'
+        - target: blocks
+          op: load
+          mark: [m_bnd]
+          arg:
+            source: { label: '化简方程', tex: '111a + (11b + c) = 327' }
+            mode: bound
+            bound:
+              low: '0'
+              lowNote: '$b=0,\;c=0$'
+              target: '11b + c'
+              high: '108'
+              highNote: '$b=9,\;c=9$'
+              verdict: '$219 \le 111a \le 327 \to a = 2$'
+              showLow: false
+              showHigh: false
+              showVerdict: false
+          say:
+            text: '把低位 11b + c 看成一整块，用估大估小把它的上下范围先夹出来。'
+            say: '把低位十一 b 加 c 看成一整块，用估大估小把它的上下范围先夹出来。'
+        - target: blocks
+          op: bound
+          mark: [m_bnd]
+          arg:
+            showLow: true
+          say:
+            text: '先估小：让 b 和 c 都取最小的数字 0，看看 11b + c 的下界是多少。'
+            say: '先估小：让 b 和 c 都取最小的数字零，看看十一 b 加 c 的下界是多少。'
+          after:
+            text: '11b + c 最小等于 0。'
+            say: '十一 b 加 c 最小等于零。'
+        - target: blocks
+          op: bound
+          mark: [m_bnd]
+          arg:
+            showHigh: true
+          say:
+            text: '再估大：让 b 和 c 最大都填 9，标出 11b + c 的上界。'
+            say: '再估大：让 b 和 c 最大都填九，标出十一 b 加 c 的上界。'
+          after:
+            text: '11 × 9 + 9 = 108！也就是说，低位这块再怎么变，也逃不出 0 到 108 这个范围。'
+            say: '十一乘九加九等于一百零八！也就是说，低位这块再怎么变，也逃不出零到一百零八这个范围。'
+        - target: blocks
+          op: bound
+          mark: [m_bnd]
+          arg:
+            showVerdict: true
+          say:
+            text: '用总和 327 减去低位的范围 0 到 108，就能卡出最高位 111a 的范围。'
+            say: '用总和三百二十七减去低位的范围零到一百零八，就能卡出最高位一百一十一 a 的范围。'
+          after:
+            text: '111a 被死死卡在 219 到 327 之间，这里面 111 的倍数只有 222，所以百位 a 只能等于 2！'
+            say: '一百一十一 a 被死死卡在二百一十九到三百二十七之间，这里面一百一十一的倍数只有二百二十二，所以百位 a 只能等于二！'
+        - target: tree
+          op: open
+          mark: [m_bnd]
+          arg:
+            ids: [a1, a2, a3]
+          say:
+            text: '我们把 a = 1、2、3 这三个候选分支展开，逐个验一验。'
+            say: '我们把 a 等于一、二、三这三个候选分支展开，逐个验一验。'
+          after:
+            text: 'a = 1 剩 216 远超上限 108，a = 3 光 111 × 3 = 333 就超了 327，只有 a = 2 剩下的 105 落在范围内。'
+            say: 'a 等于一剩二百一十六远超上限一百零八，a 等于三光一百一十一乘三等于三百三十三就超了三百二十七，只有 a 等于二剩下的一百零五落在范围内。'
+        - target: tree
+          op: dismiss
+          mark: [m_bnd]
+          arg:
+            ids: [a1, a3]
+          say:
+            text: '太小和太大统统排除！'
+            say: '太小和太大统统排除！'
+        - target: tree
+          op: keep
+          mark: [m_bnd]
+          arg:
+            ids: [a2]
+          say:
+            text: '只留下唯一合法的 a = 2！'
+            say: '只留下唯一合法的 a 等于二！'
+        - target: canvas-solo
+          op: load
+          mark: [m_bnd]
+          arg:
+            history: ['111 \times 2 + 11b + c = 327']
+            tokens:
+              - { id: b11, tex: '11b', tone: teal }
+              - { id: pc, tex: '+ c', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r105, tex: '105' }
+          say:
+            text: '把 a = 2 代进去，327 减 222 等于 105，剩下 11b + c = 105。'
+            say: '把 a 等于二代进去，三百二十七减二百二十二等于一百零五，剩下十一 b 加 c 等于一百零五。'
+          after:
+            text: '再来一次估大估小：c 最大是 9，所以 11b 至少是 105 - 9 = 96，夹在 96 到 105 之间的 11 的倍数只有 99，因此只能取 b = 9！'
+            say: '再来一次估大估小：c 最大是九，所以十一 b 至少是一百零五减九等于九十六，夹在九十六到一百零五之间的十一的倍数只有九十九，因此只能取 b 等于九！'
+        - target: canvas-solo
+          op: merge
+          mark: [m_bnd]
+          arg:
+            groups:
+              - { ids: [b11, pc, eq, r105], toId: ans, tone: teal }
+            historyTex: 'b = 9,\; c = 105 - 99 = 6'
+            nextTokens:
+              - { id: ans, tex: '\overline{abc} = 296', tone: teal }
+          say:
+            text: '把 b = 9 代回 11b + c = 105，算出最后的个位 c 和整个三位数。'
+            say: '把 b 等于九代回十一 b 加 c 等于一百零五，算出最后的个位 c 和整个三位数。'
+          after:
+            text: '105 减 99 得 c = 6，三位数就是 296！代回原方程检验：296 + 29 + 2 = 327，完全吻合！'
+            say: '一百零五减九十九得 c 等于六，三位数就是二百九十六！代回原方程检验：二百九十六加二十九加二等于三百二十七，完全吻合！'
+          conclusion:
+            parts:
+              - text: '高位卡范围：$0 \le 11b+c \le 108$ 锁死 $a=2$，顺推得 $296$'
+      options:
+        shape: chips
+        tag: 高位卡范围
+        prompt: '用同样的方法解 $\overline{abc} + \overline{ab} + a = 247$（$a \neq 0$），三位数 $\overline{abc}$ 是多少？'
+        options:
+          - { id: '199', tex: '199' }
+          - { id: '223', tex: '223' }
+          - { id: '232', tex: '232' }
+          - { id: '247', tex: '247' }
+      answer: '223'
+      demo: '223'
+      lines:
+        inspect:
+          text: '来看 (c)：已知方程 abc + ab + a = 327，其中首位 a 不为 0，要我们求出三位数 abc。三个未知数却只有一个方程，怎么靠每个数字都在 0 到 9 之间把它们一位一位锁出来？'
+          say: '来看第三小问：已知方程三位数 a b c 加两位数 a b 加 a 等于三百二十七，其中首位 a 不为零，要我们求出三位数 a b c。三个未知数却只有一个方程，怎么靠每个数字都在零到九之间把它们一位一位锁出来？'
+        choose.ask:
+          text: '请你用高位卡范围解一道相似的题：abc + ab + a = 247，三位数 abc 是多少？'
+          say: '请你用高位卡范围解一道相似的题：三位数 a b c 加两位数 a b 加 a 等于二百四十七，三位数 a b c 是多少？'
+        choose.right:
+          text: '推得又快又准！a = 2 剩下 11b + c = 25，顺推 b = 2、c = 3，检验 223 + 22 + 2 = 247！'
+          say: '推得又快又准！a 等于二剩下十一 b 加 c 等于二十五，顺推 b 等于二、c 等于三，检验二百二十三加二十二加二等于二百四十七！'
+        choose.hint:
+          text: '先化简成 111a + 11b + c = 247，因为 11b + c 最多 108，先定出百位 a = 2，再算 247 - 222 = 25，试试看！'
+          say: '先化简成一百一十一 a 加十一 b 加 c 等于二百四十七，因为十一 b 加 c 最多一百零八，先定出百位 a 等于二，再算二百四十七减二百二十二等于二十五，试试看！'
+        choose.demo:
+          text: '一起核对：111a + 11b + c = 247，a = 2 时 11b + c = 25，得 b = 2、c = 3，所以三位数是 223。'
+          say: '一起核对：一百一十一 a 加十一 b 加 c 等于二百四十七，a 等于二时十一 b 加 c 等于二十五，得 b 等于二、c 等于三，所以三位数是二百二十三。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - text: '$223 + 22 + 2 = 247$'
+
+    - tag: (d)
+      mark: [m_sub46, m_bor]
+      blocks:
+        source: { label: '原方程', tex: '10b - d = 46' }
+        mode: blocks
+        blocks:
+          - { id: bb10, tex: '10b', tag: '整十数', tone: blue }
+          - { id: bd, tex: 'd', tag: '$0 \sim 9$', tone: amber, op: '-' }
+      canvas:
+        tokens:
+          - { id: b10, tex: '10b' }
+          - { id: md, tex: '- d', tone: amber }
+          - { id: eq, tex: '=', role: rel }
+          - { id: n46, tex: '46' }
+      tree:
+        root: '$10b - d = 46$（$b, d$ 为 $0 \sim 9$ 的数字）'
+        branches:
+          - id: w4
+            cond: '直觉猜 $b = 4$'
+            body: '$40 - d = 46$，越减越小'
+            dropLabel: '✕ 借位踩坑'
+            hidden: true
+      actions:
+        - target: tree
+          op: open
+          mark: [m_sub46]
+          arg:
+            ids: [w4]
+          say:
+            text: '看到 10b - d = 46，如果顺手看着十位 4 直接猜 b = 4，我们展开看看会发生什么。'
+            say: '看到十 b 减 d 等于四十六，如果顺手看着十位四直接猜 b 等于四，我们展开看看会发生什么。'
+          after:
+            text: '代进去变成 40 - d = 46，40 越减越小，怎么可能等于 46 呢？'
+            say: '代进去变成四十减 d 等于四十六，四十越减越小，怎么可能等于四十六呢？'
+        - target: tree
+          op: dismiss
+          mark: [m_sub46]
+          arg:
+            ids: [w4]
+          say:
+            text: '40 本来就比 46 小，减号一定会向前借位！直接划掉这个错想法。'
+            say: '四十本来就比四十六小，减号一定会向前借位！直接划掉这个错想法。'
+          after:
+            text: '带减号时很容易被借位迷惑，有没有办法让它一眼看清呢？'
+            say: '带减号时很容易被借位迷惑，有没有办法让它一眼看清呢？'
+        - target: canvas-solo
+          op: load
+          mark: [m_bor]
+          arg:
+            history: []
+            tokens:
+              - { id: b10, tex: '10b' }
+              - { id: md, tex: '- d', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: n46, tex: '46' }
+          say:
+            text: '把 10b - d = 46 搬到算式台上，盯紧左边这个会让人借位算错的减 d——'
+            say: '把十 b 减 d 等于四十六搬到算式台上，盯紧左边这个会让人借位算错的减 d——'
+        - target: canvas-solo
+          op: move
+          mark: [m_bor]
+          arg:
+            fly:
+              - { id: md, toId: pd, toTex: '+ d', tone: amber, arc: up, badge: 变号 }
+            historyTex: '10b - d = 46'
+            nextTokens:
+              - { id: b10, tex: '10b' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: n46, tex: '46' }
+              - { id: pd, tex: '+ d', tone: amber }
+          say:
+            text: '防借位的办法特别简单：把左边的减 d 移到等号右边去变号。'
+            say: '防借位的办法特别简单：把左边的减 d 移到等号右边去变号。'
+          after:
+            text: '变成了 10b = 46 + d！换成加号就没有借位干扰，马上就能估大估小夹出 10b 的范围。'
+            say: '变成了十 b 等于四十六加 d！换成加号就没有借位干扰，马上就能估大估小夹出十 b 的范围。'
+        - target: blocks
+          op: load
+          mark: [m_bor]
+          arg:
+            source: { label: '移项变加号', tex: '10b = 46 + d' }
+            mode: bound
+            bound:
+              low: '46'
+              lowNote: '$d = 0$'
+              target: '10b'
+              high: '55'
+              highNote: '$d = 9$'
+              verdict: '$10b = 50 \to b = 5,\; d = 4$'
+              showLow: true
+              showHigh: false
+              showVerdict: false
+          say:
+            text: '变成加号就清楚多了：d 最小是 0，所以整十数 10b 最小不小于 46。'
+            say: '变成加号就清楚多了：d 最小是零，所以整十数十 b 最小不小于四十六。'
+        - target: blocks
+          op: bound
+          mark: [m_bor]
+          arg:
+            showHigh: true
+          say:
+            text: '再估大：让 d 取最大的数字 9，标出 10b 的上界。'
+            say: '再估大：让 d 取最大的数字九，标出十 b 的上界。'
+          after:
+            text: '46 + 9 = 55，所以 10b 最大不超过 55。'
+            say: '四十六加九等于五十五，所以十 b 最大不超过五十五。'
+        - target: blocks
+          op: bound
+          mark: [m_bor]
+          arg:
+            showVerdict: true
+          say:
+            text: '看看 46 和 55 之间夹着哪一个整十数，锁定 b 和 d。'
+            say: '看看四十六和五十五之间夹着哪一个整十数，锁定 b 和 d。'
+          after:
+            text: '唯一的整十数就是 50，所以 b = 5、d = 4！代回 50 - 4 = 46 稳稳成立，以后带减号的位值式子先移项变加号就不踩坑了。'
+            say: '唯一的整十数就是五十，所以 b 等于五、d 等于四！代回五十减四等于四十六稳稳成立，以后带减号的位值式子先移项变加号就不踩坑了。'
+          conclusion:
+            parts:
+              - text: '减号防借位：$10b-d=46 \to 46\le 10b\le 55$，故 $b=5,\;d=4$'
+      options:
+        shape: chips
+        tag: 借位防坑
+        prompt: '已知 $10a - c = 62$（$a, c$ 为 $0 \sim 9$ 的数字），求 $a$ 和 $c$'
+        options:
+          - { id: a6_c2, tex: 'a = 6,\;\; c = 2' }
+          - { id: a7_c8, tex: 'a = 7,\;\; c = 8' }
+          - { id: a7_c2, tex: 'a = 7,\;\; c = 2' }
+          - { id: a6_c8, tex: 'a = 6,\;\; c = 8' }
+      answer: a7_c8
+      demo: a7_c8
+      lines:
+        inspect:
+          text: '最后看 (d)：已知方程 10b - d = 46，其中 b 和 d 都是 0 到 9 的一位数字，要我们求出 b 和 d。遇到这种带减号的位值式子，为什么一眼猜 b = 4 会踩坑？'
+          say: '最后看第四小问：已知方程十 b 减 d 等于四十六，其中 b 和 d 都是零到九的一位数字，要我们求出 b 和 d。遇到这种带减号的位值式子，为什么一眼猜 b 等于四会踩坑？'
+        choose.ask:
+          text: '趁热打铁练一道！已知 10a - c = 62，a 和 c 都是 0 到 9 的数字，它们分别是多少？'
+          say: '趁热打铁练一道！已知十 a 减 c 等于六十二，a 和 c 都是零到九的数字，它们分别是多少？'
+        choose.right:
+          text: '完美避坑！移项得 10a = 62 + c，唯一的整十数是 70，所以 a = 7、c = 8！'
+          say: '完美避坑！移项得十 a 等于六十二加 c，唯一的整十数是七十，所以 a 等于七、c 等于八！'
+        choose.hint:
+          text: '别看 62 的十位直接选 6 哦！把减 c 移到右边，找出落在 62 到 71 之间的整十数，再试一次！'
+          say: '别看六十二的十位直接选六哦！把减 c 移到右边，找出落在六十二到七十一之间的整十数，再试一次！'
+        choose.demo:
+          text: '一起核对：移项得 10a = 62 + c，夹在 62 到 71 之间的整十数只有 70，所以 a = 7，c = 8。'
+          say: '一起核对：移项得十 a 等于六十二加 c，夹在六十二到七十一之间的整十数只有七十，所以 a 等于七，c 等于八。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - text: '位值推理：$10a-c=62 \to 10a=70$，得 $a=7,\;c=8$'

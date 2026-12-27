@@ -1,0 +1,87 @@
+workflow: logic-practice
+theme: starlab
+components:
+  canvas: expr-canvas
+  system: equation-system
+  answer: logic-answer
+
+params:
+  title: '整体替换与巧解方程'
+  prompt: '先看清楚方程的样子，用整体相加减、把括号当整体替换和拆数凑分子的方法巧妙解题'
+  parts:
+    - tag: '(a)'
+      text: '下面这组方程里，x 和 y 前面的数正好对调了。请先把两道式子整体相加、整体相减，算出 $x + y$，再解出 $x$ 和 $y$：'
+      system:
+        brace: true
+        equations:
+          - { id: eq1, tag: '①', tex: '37x + 23y = 166' }
+          - { id: eq2, tag: '②', tex: '23x + 37y = 194' }
+      input:
+        shape: keypad
+        tag: '先求整体再求解'
+        prompt: '依次填入 $x + y$、$x$ 和 $y$ 的值：'
+        parts:
+          - { tex: 'x + y =' }
+          - { field: { id: sum } }
+          - { text: '；' }
+          - { tex: 'x =' }
+          - { field: { id: x } }
+          - { text: '，' }
+          - { tex: 'y =' }
+          - { field: { id: y } }
+      # verify: 60(x+y)=360 -> x+y=6; 14(y-x)=28 -> y-x=2 -> x=2, y=4.
+      points:
+        - item: sum
+          answer: ['6']
+        - item: x
+          answer: ['2']
+        - item: y
+          answer: ['4']
+
+    - tag: '(b)'
+      text: '已知关于 $m, n$ 的方程组 $\begin{cases} a_1 m + b_1 n = c_1 \\ a_2 m + b_2 n = c_2 \end{cases}$ 的解是 $m = 4,\; n = -3$。不用先求前面的未知字母，请把括号当成整体来替换，直接求出下面这个长得一样的方程组的解 $x$ 和 $y$：'
+      system:
+        brace: true
+        equations:
+          - { id: t1, tag: '①', tex: 'a_1(x + 2) + b_1(2y - 1) = c_1' }
+          - { id: t2, tag: '②', tex: 'a_2(x + 2) + b_2(2y - 1) = c_2' }
+          - { id: ref, tag: '已知', tex: 'm = 4,\quad n = -3', derived: true }
+      input:
+        shape: keypad
+        tag: '整体替换'
+        prompt: '填入下面方程组的解：'
+        parts:
+          - { tex: 'x =' }
+          - { field: { id: x } }
+          - { text: '，' }
+          - { tex: 'y =' }
+          - { field: { id: y } }
+      # verify: x + 2 = 4 -> x = 2; 2y - 1 = -3 -> y = -1.
+      points:
+        - item: x
+          answer: ['2']
+        - item: y
+          answer: ['-1']
+
+    - tag: '(c)'
+      text: '先看看分子里减掉的数和分母相加等于多少！把右边的 $3$ 拆成三个 $1$，移到左边和三个分数分别相减，凑出一样的分子，巧解方程：$\dfrac{x - 3}{101} + \dfrac{x - 2}{102} + \dfrac{x - 1}{103} = 3$。'
+      canvas:
+        tokens:
+          - { id: f1, tex: '\frac{x - 3}{101}' }
+          - { id: p1, tex: '+', role: op }
+          - { id: f2, tex: '\frac{x - 2}{102}' }
+          - { id: p2, tex: '+', role: op }
+          - { id: f3, tex: '\frac{x - 1}{103}' }
+          - { id: eq, tex: '=', role: rel }
+          - { id: r3, tex: '3' }
+      input:
+        shape: keypad
+        tag: '巧算求解'
+        prompt: '填入方程的解：'
+        parts:
+          - { tex: 'x =' }
+          - { field: { id: x } }
+      # verify: (x-104)*(1/101 + 1/102 + 1/103) = 0 -> x = 104.
+      points:
+        - item: x
+          answer: ['104']

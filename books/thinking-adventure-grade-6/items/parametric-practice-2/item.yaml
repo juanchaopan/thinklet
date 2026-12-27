@@ -1,0 +1,89 @@
+workflow: logic-practice
+theme: starlab
+components:
+  tree: case-tree
+  system: equation-system
+  answer: logic-answer
+params:
+  title: "整数解检验与固定不变的解"
+  prompt: "分清正整数解和全部整数解（千万别漏掉负因数），遇到固定不变的解就把字母 k 当成主角来整理"
+  parts:
+    - tag: "(a)"
+      text: "关于 $x$ 的方程 $(m - 3)x = 8$ 的解 $x$ 是正整数，而且整数 $m$ 满足 $m > 4$。请选出全部符合条件的整数 $m$："
+      tree:
+        title: ""
+        badge: ""
+        root: "$(m - 3)x = 8$（$x$ 为正整数，$m > 4$）"
+        branches:
+          - { id: c1, cond: "$m = 3$", body: "$0 \\cdot x = 8$" }
+          - { id: c2, cond: "$m \\neq 3$", body: "$x = \\dfrac{8}{m - 3}$" }
+        caption: ""
+      input:
+        shape: chips
+        multi: true
+        tag: "多选题"
+        prompt: "点选全部符合条件的 $m$（顺序不限）："
+        hint: "注意必须比 4 大，不能等于 4"
+        options:
+          - { id: m3, tex: "m = 3" }
+          - { id: m4, tex: "m = 4" }
+          - { id: m5, tex: "m = 5" }
+          - { id: m6, tex: "m = 6" }
+          - { id: m7, tex: "m = 7" }
+          - { id: m11, tex: "m = 11" }
+      # verify: m != 3 -> x = 8/(m-3). Positive divisors of 8 are 1, 2, 4, 8 -> m in {4, 5, 7, 11}.
+      # Filter m > 4: m = 4 fails; valid values are m = 5 (x=4), m = 7 (x=2), m = 11 (x=1).
+      answer:
+        set: [m5, m7, m11]
+
+    - tag: "(b)"
+      text: "关于 $x$ 的方程 $(k + 1)x = 3$ 的解 $x$ 是整数（正整数和负整数都算哦！）。请把全部符合条件的整数 $k$ 填进去，顺序不限："
+      tree:
+        title: ""
+        badge: ""
+        root: "$(k + 1)x = 3$（$x$ 为整数）"
+        branches:
+          - { id: pos, cond: "正因数", body: "$k + 1 > 0$" }
+          - { id: neg, cond: "负因数", body: "$k + 1 < 0$" }
+        caption: ""
+      input:
+        shape: multi-entry
+        tag: "找出全部答案"
+        prompt: "把全部 $4$ 个整数 $k$ 填入下面任意框里："
+        hint: "四个框不用管先后顺序，填全就对"
+        prefix: "$k =$"
+        joiner: " 或 "
+        count: 4
+      # verify: k != -1 -> x = 3/(k+1) is an integer <=> k + 1 in {1, -1, 3, -3}
+      # <=> k in {0, -2, 2, -4}.
+      # check: k=0 -> x=3; k=-2 -> x=-3; k=2 -> x=1; k=-4 -> x=-1. All 4 are integers!
+      answer:
+        set: ["0", "-2", "2", "-4"]
+
+    - tag: "(c)"
+      text: "不管字母 $k$ 取什么数，关于 $x$ 的方程 $\\frac{kx + a}{3} = 2 + \\frac{x - bk}{6}$ 的解都固定不变，始终是 $x = 2$。请先把 $x = 2$ 代进去，再把字母 $k$ 当成主角来整理，求出未知字母 $a$ 和 $b$ 的值。"
+      system:
+        title: ""
+        badge: ""
+        brace: false
+        equations:
+          - { id: d1, tag: "原式", tex: "\\frac{kx + a}{3} = 2 + \\frac{x - bk}{6}" }
+          - { id: d2, tag: "条件", tex: "x = 2\\;\\text{对任意 } k \\text{ 都成立}" }
+        caption: ""
+      input:
+        shape: keypad
+        tag: "求两个字母"
+        prompt: "依次填入字母 $a$ 和 $b$ 的值："
+        parts:
+          - { tex: "a =" }
+          - { field: { id: a } }
+          - { text: "，" }
+          - { tex: "b =" }
+          - { field: { id: b } }
+      # verify: substitute x = 2 -> (2k + a)/3 = 2 + (2 - bk)/6.
+      # multiply by 6 -> 2(2k + a) = 12 + 2 - bk -> 4k + 2a = 14 - bk -> (4 + b)k = 14 - 2a.
+      # holds for all k <=> 4 + b = 0 and 14 - 2a = 0 <=> b = -4 and a = 7.
+      # check: LHS = (2k + 7)/3; RHS = 2 + (2 + 4k)/6 = (14 + 4k)/6 = (2k + 7)/3 identically!
+      points:
+        - { item: a, answer: ["7"] }
+        - { item: b, answer: ["-4"] }

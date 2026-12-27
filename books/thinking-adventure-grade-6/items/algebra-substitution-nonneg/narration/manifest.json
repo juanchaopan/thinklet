@@ -1,0 +1,402 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有五小问，专门练字母式的化简和求值：去括号合并、单数次方整体代入、两个都不小于 0 的数相加等于 0、找最大值，还有让某一项消失。",
+    "hash": "44762d6c8808c179"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "字母多也别慌，看清结构就能一步一步拆解。我们从 (a) 开始！",
+    "hash": "c5fae46b565c5bd6"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "第一步，用分配律把 2 分别乘进第一个括号，后面的先原样保留。",
+    "hash": "9fe1f3acc4190ff7"
+  },
+  "parts-0-actions-0-after.mp3": {
+    "path": "parts.0.actions.0.after",
+    "text": "展开后得到 6x 减 10。",
+    "hash": "e23ff3129f0ac01a"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "第二步，打开带减号的括号：括号前面是减号，去掉括号时里面每一项都要变号！",
+    "hash": "7aa855262fa48cad"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "6x 变成了负 6x，减 4 变成了加 4，每一项都稳稳变了号！",
+    "hash": "be17d5fe657e2632"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "看，6x 和负 6x 正好一正一负，让它们碰在一起！",
+    "hash": "676324d25e777512"
+  },
+  "parts-0-actions-2-after.mp3": {
+    "path": "parts.0.actions.2.after",
+    "text": "直接抵消成 0 啦，式子顿时清爽了一大半。",
+    "hash": "991cc3c8eecbed70"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "再把负 10 和加 4 这两个单独的数合在一起。",
+    "hash": "9f770afded8d82d2"
+  },
+  "parts-0-actions-3-after.mp3": {
+    "path": "parts.0.actions.3.after",
+    "text": "负 10 加 4 等于负 6。",
+    "hash": "ceb732c0c2569389"
+  },
+  "parts-0-actions-4-say.mp3": {
+    "path": "parts.0.actions.4.say",
+    "text": "习惯把带字母的 3x 挪到最前面排整齐。",
+    "hash": "7cc734ff5b7dc07c"
+  },
+  "parts-0-actions-4-after.mp3": {
+    "path": "parts.0.actions.4.after",
+    "text": "整理好了，最终化简结果就是 3x 减 6！",
+    "hash": "209e28e86624ce51"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "来看 (a) 题，要求化简字母式 2(3x - 5) - (6x - 4) + 3x。里面有两个括号，我们按顺序一个一个打开，注意看括号前面的符号。",
+    "hash": "065c2f8de4d7a849"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "轮到你来化简一题！小心第二个括号前面的减号，算算化简后是哪一个？",
+    "hash": "77179ec8683dc8e1"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "太棒了！展开得 6x 减 3 减 6x 加 5 加 x，6x 抵消，负 3 加 5 得正 2，结果就是 x 加 2！",
+    "hash": "8276662abb241aad"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "注意第二个括号前面是减号，去掉括号后 -(6x - 5) 变成 -6x + 5，再抵消 6x 试试看！",
+    "hash": "b8cbf5ffd556e18a"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "一起核对：6x - 3 - 6x + 5 + x，6x 和 -6x 抵消，-3 + 5 = 2，所以化简结果是 x + 2。",
+    "hash": "0c647f840d85e8c6"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "先把题目给的条件用起来：把 x 等于 2 代进式子，就得到 p 乘 2 的三次方加 q 乘 2 加 5 等于 19。",
+    "hash": "23b8b428bd3e84db"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "先算 2 的三次方，再把带 p 和 q 的前两项打包成一个整体。",
+    "hash": "0ba05d1af83b8202"
+  },
+  "parts-1-actions-1-after.mp3": {
+    "path": "parts.1.actions.1.after",
+    "text": "打成了 8p 加 2q！虽然单求不出 p 和 q，但把它们捆成一个包就能一起算。",
+    "hash": "3337ebc8212b90d2"
+  },
+  "parts-1-actions-2-say.mp3": {
+    "path": "parts.1.actions.2.say",
+    "text": "把不带字母的加 5 移到等号右边，跨过等号记得要变号。",
+    "hash": "d59622e1f8f16303"
+  },
+  "parts-1-actions-2-after.mp3": {
+    "path": "parts.1.actions.2.after",
+    "text": "加 5 移到右边变成了减 5。",
+    "hash": "e16a4de131e10634"
+  },
+  "parts-1-actions-3-say.mp3": {
+    "path": "parts.1.actions.3.say",
+    "text": "把等号右边的 19 减 5 算出来。",
+    "hash": "ac3cc2af4eaf98e2"
+  },
+  "parts-1-actions-3-after.mp3": {
+    "path": "parts.1.actions.3.after",
+    "text": "19 减 5 等于 14！这样就算出了整个包：8p 加 2q 等于 14，一会儿直接拿来用。",
+    "hash": "dacf39146eec729f"
+  },
+  "parts-1-actions-4-say.mp3": {
+    "path": "parts.1.actions.4.say",
+    "text": "现在把 x 换成负 2。注意看：三次方和一次方都是单数次方，负号会跑出来；后面的加 5 不带 x，稳稳留在原地不动！",
+    "hash": "1d45f255c853670f"
+  },
+  "parts-1-actions-4-after.mp3": {
+    "path": "parts.1.actions.4.after",
+    "text": "所以并不是把 19 直接变成负 19，只有带 x 的部分才会整体变号。",
+    "hash": "a361add881345007"
+  },
+  "parts-1-actions-5-say.mp3": {
+    "path": "parts.1.actions.5.say",
+    "text": "把前面两项里的负号一起提出来，打包成一个整体。",
+    "hash": "a3779692e2cc87c4"
+  },
+  "parts-1-actions-5-after.mp3": {
+    "path": "parts.1.actions.5.after",
+    "text": "正好变成了负的 8p 加 2q！",
+    "hash": "4a1b2723638e5558"
+  },
+  "parts-1-actions-6-say.mp3": {
+    "path": "parts.1.actions.6.say",
+    "text": "把刚才算出的 8p 加 2q 等于 14 整个代进括号里。",
+    "hash": "e40951382a38c310"
+  },
+  "parts-1-actions-6-after.mp3": {
+    "path": "parts.1.actions.6.after",
+    "text": "前面这一整块立刻变成了负 14。",
+    "hash": "8da1a50ed0b63405"
+  },
+  "parts-1-actions-7-say.mp3": {
+    "path": "parts.1.actions.7.say",
+    "text": "最后把负 14 和不变的加 5 合在一起算一下。",
+    "hash": "e358923bc882a288"
+  },
+  "parts-1-actions-7-after.mp3": {
+    "path": "parts.1.actions.7.after",
+    "text": "负 14 加 5 等于负 9！记住啦，单独的数不动守老家。",
+    "hash": "f4f6cc2217556110"
+  },
+  "parts-1-lines-present.mp3": {
+    "path": "parts.1.lines.present",
+    "text": "来看 (b) 题：已知字母式 px³ + qx + 5 在 x = 2 时等于 19，求它在 x = -2 时的值。虽然没给 p 和 q 各自是几，我们先把 x = 2 代进去找找线索！",
+    "hash": "97798060ad693a54"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "来练一题吧！x 等于 1 时式子等于 11，那 x 等于负 1 时等于多少？小心后面的减 3 哦！",
+    "hash": "7e3216543998091a"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "真棒，没掉陷阱！先算出 a 加 b 等于 14，整体变号成负 14，再减 3 就是负 17！",
+    "hash": "121b94e230527c8e"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "别直接把 11 变负 11 哦！先从 a + b - 3 = 11 算出 a + b = 14，再整体变号，接着减去不变的 3！",
+    "hash": "921b865324563703"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "答案是 -17。先由 a + b - 3 = 11 算出 a + b = 14；代 x = -1 得 -14 - 3 = -17。",
+    "hash": "1e40eb02dfad6c66"
+  },
+  "parts-2-actions-0-say.mp3": {
+    "path": "parts.2.actions.0.say",
+    "text": "第一项是绝对值，第二项是平方，它们都不小于 0。你想想：如果第一个数大于 0，第二个数为了凑出 0 就必须是负数——可是平方可能是负数吗？不可能！",
+    "hash": "a57104356073854a"
+  },
+  "parts-2-actions-0-after.mp3": {
+    "path": "parts.2.actions.0.after",
+    "text": "反过来也一样，谁都不能比 0 大，所以两项都只能乖乖等于 0！",
+    "hash": "bcce7822827b763f"
+  },
+  "parts-2-actions-1-say.mp3": {
+    "path": "parts.2.actions.1.say",
+    "text": "先把第一部分绝对值单独拆出来，它只能等于 0。",
+    "hash": "0983ba3dc47dc987"
+  },
+  "parts-2-actions-1-after.mp3": {
+    "path": "parts.2.actions.1.after",
+    "text": "写出了 |a - 3| = 0。",
+    "hash": "9eb5b5c191e9908e"
+  },
+  "parts-2-actions-2-say.mp3": {
+    "path": "parts.2.actions.2.say",
+    "text": "a 减 3 等于 0，我们把减 3 移项解出 a。",
+    "hash": "06c7359627e57747"
+  },
+  "parts-2-actions-2-after.mp3": {
+    "path": "parts.2.actions.2.after",
+    "text": "移项得出 a 等于 3。",
+    "hash": "76370430a07909fe"
+  },
+  "parts-2-actions-3-say.mp3": {
+    "path": "parts.2.actions.3.say",
+    "text": "再把第二部分的平方单独拆出来，它同样只能等于 0。",
+    "hash": "d01572dbb605097f"
+  },
+  "parts-2-actions-3-after.mp3": {
+    "path": "parts.2.actions.3.after",
+    "text": "写出了 (b + 2)² = 0。",
+    "hash": "00360b3fa256cc76"
+  },
+  "parts-2-actions-4-say.mp3": {
+    "path": "parts.2.actions.4.say",
+    "text": "b 加 2 等于 0，再把加 2 移项解出 b。",
+    "hash": "79222c291a1c8a35"
+  },
+  "parts-2-actions-4-after.mp3": {
+    "path": "parts.2.actions.4.after",
+    "text": "算出 b 等于负 2！只用一个式子，就稳稳定出了两个未知数！",
+    "hash": "c3213d9815e8cd12"
+  },
+  "parts-2-actions-5-say.mp3": {
+    "path": "parts.2.actions.5.say",
+    "text": "a 和 b 都算出来了，我们把最终结果汇总一下！",
+    "hash": "765e5ef42509afa6"
+  },
+  "parts-2-actions-5-after.mp3": {
+    "path": "parts.2.actions.5.after",
+    "text": "结果就是 a = 3、b = -2！两个不小于 0 的数相加等于 0，每个都只能等于 0。",
+    "hash": "8322c66ced7ea96b"
+  },
+  "parts-2-lines-present.mp3": {
+    "path": "parts.2.lines.present",
+    "text": "来看 (c) 题：已知 |a - 3| + (b + 2)² = 0，求 a 和 b 的值。一个方程里藏着两个未知数，仔细看看左边这两项有什么特别！",
+    "hash": "1dd4e22880c38732"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "来试一题！绝对值加平方等于 0，那 m 加 n 等于多少呢？慢慢算，注意正负号哦！",
+    "hash": "6b9ab1b7e6db2d79"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "完全正确！m 等于负 4，n 等于正 5，合在一起正好等于 1！",
+    "hash": "20b5c0fd0a918b6c"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "两个都不小于 0 的数相加等于 0，那每一个都只能等于 0：先解 m + 4 = 0 和 n - 5 = 0，再相加看看！",
+    "hash": "f0f036492115fdf5"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "答案是 1。由 m + 4 = 0 得 m = -4，由 n - 5 = 0 得 n = 5，所以 m + n = 1。",
+    "hash": "4cb1c8eed8e73719"
+  },
+  "parts-3-actions-0-say.mp3": {
+    "path": "parts.3.actions.0.say",
+    "text": "10 减去一个数，减得越少，剩得越多！盯住后面被减掉的 (x - 4)²：不管 x 是几，平方都最小是 0。",
+    "hash": "a46a89dc3d30eac5"
+  },
+  "parts-3-actions-0-after.mp3": {
+    "path": "parts.3.actions.0.after",
+    "text": "也就是说，最少就是减 0，不可能减得比 0 更少了。",
+    "hash": "7bb45378c968fc87"
+  },
+  "parts-3-actions-1-say.mp3": {
+    "path": "parts.3.actions.1.say",
+    "text": "那怎么让这个平方等于 0 呢？试试把 x 等于 4 代进去！",
+    "hash": "3d168a41d4b7034e"
+  },
+  "parts-3-actions-1-after.mp3": {
+    "path": "parts.3.actions.1.after",
+    "text": "x 减 4 正好等于 0，整个平方变成了减 0！说明这个最小值稳稳能取到。",
+    "hash": "2fe5fe77359e8c00"
+  },
+  "parts-3-actions-2-say.mp3": {
+    "path": "parts.3.actions.2.say",
+    "text": "现在把 10 和减 0 合在一起算一下。",
+    "hash": "32642c9e20d5325b"
+  },
+  "parts-3-actions-2-after.mp3": {
+    "path": "parts.3.actions.2.after",
+    "text": "10 减 0 等于 10，所以它的最大值就是 10！",
+    "hash": "1d0cc8a598f0b86d"
+  },
+  "parts-3-lines-present.mp3": {
+    "path": "parts.3.lines.present",
+    "text": "来看 (d) 题，要求字母式 10 - (x - 4)² 的最大值。先想想，10 减去一个数，什么时候剩得最多呢？",
+    "hash": "7d6463fb002b6e4b"
+  },
+  "parts-3-lines-choose-ask.mp3": {
+    "path": "parts.3.lines.choose.ask",
+    "text": "轮到你啦！15 减去一个平方，最大能等于多少？",
+    "hash": "4279a22f0485d3a4"
+  },
+  "parts-3-lines-choose-right.mp3": {
+    "path": "parts.3.lines.choose.right",
+    "text": "答得真快！当 x 等于负 2 时，平方变成 0，一点都不减，最大值就是 15！",
+    "hash": "ee58f353b2f83382"
+  },
+  "parts-3-lines-choose-hint.mp3": {
+    "path": "parts.3.lines.choose.hint",
+    "text": "想让 15 减一个不小于 0 的数剩得最多，就要减得越少越好。最少能减几呢？",
+    "hash": "47171b2946839c55"
+  },
+  "parts-3-lines-choose-demo.mp3": {
+    "path": "parts.3.lines.choose.demo",
+    "text": "答案是 15。因为 (x + 2)² 最小是 0，当 x = -2 时减去 0，剩下最大值 15。",
+    "hash": "71d760500f61c1dd"
+  },
+  "parts-4-actions-0-say.mp3": {
+    "path": "parts.4.actions.0.say",
+    "text": "后面还藏着一个负 2x²！先把两个带 x² 的项排到一起，其余项原样不动。",
+    "hash": "e0f021d53cfab99e"
+  },
+  "parts-4-actions-0-after.mp3": {
+    "path": "parts.4.actions.0.after",
+    "text": "一定要先找全全部同类项，才不会漏算。",
+    "hash": "d9bf87c35f8b6e14"
+  },
+  "parts-4-actions-1-say.mp3": {
+    "path": "parts.4.actions.1.say",
+    "text": "现在把这两个同类项合在一起，算算 x² 前面的数。",
+    "hash": "9004489f5bd1e8ad"
+  },
+  "parts-4-actions-1-after.mp3": {
+    "path": "parts.4.actions.1.after",
+    "text": "合完变成 (k - 5)x²！现在只剩这一个 x² 项了，怎样才能让它彻底消失呢？",
+    "hash": "a9b58780ac866e62"
+  },
+  "parts-4-actions-2-say.mp3": {
+    "path": "parts.4.actions.2.say",
+    "text": "0 乘任何数都等于 0！想让 x² 项完全消失，就让它前面的数 k 减 5 等于 0！",
+    "hash": "fc4aee37a5443630"
+  },
+  "parts-4-actions-2-after.mp3": {
+    "path": "parts.4.actions.2.after",
+    "text": "记住这个办法：先合并全部 x² 项，再让它前面的数等于 0。",
+    "hash": "fef7ecc217ef83b8"
+  },
+  "parts-4-actions-3-say.mp3": {
+    "path": "parts.4.actions.3.say",
+    "text": "把左边的减 5 移到等号右边，跨过等号记得变号。",
+    "hash": "cedd679a94a87baa"
+  },
+  "parts-4-actions-3-after.mp3": {
+    "path": "parts.4.actions.3.after",
+    "text": "减 5 移过去变成了加 5。",
+    "hash": "3548780d6c6fd0bc"
+  },
+  "parts-4-actions-4-say.mp3": {
+    "path": "parts.4.actions.4.say",
+    "text": "最后把右边的 0 加 5 算出来。",
+    "hash": "846d65359e329010"
+  },
+  "parts-4-actions-4-after.mp3": {
+    "path": "parts.4.actions.4.after",
+    "text": "0 加 5 等于 5，轻松算出 k 等于 5！",
+    "hash": "013a5ffd0cca7bdc"
+  },
+  "parts-4-lines-present.mp3": {
+    "path": "parts.4.lines.present",
+    "text": "来看 (e) 题：式子 (k - 3)x² + 4x - 2x² + 7 化简后不含 x² 项，求 k 的值。别急着让 k 减 3 等于 0，仔细瞧瞧后面还藏着什么！",
+    "hash": "5986f57d946c6ae0"
+  },
+  "parts-4-lines-choose-ask.mp3": {
+    "path": "parts.4.lines.choose.ask",
+    "text": "换你试一题！先把所有 x² 项合在一起，再让它前面的数等于 0，算出 a 是多少？",
+    "hash": "532dba3063b74395"
+  },
+  "parts-4-lines-choose-right.mp3": {
+    "path": "parts.4.lines.choose.right",
+    "text": "算得真稳！a 加 1 减 5 是 a 减 4，让 a 减 4 等于 0，立刻算出 a 等于 4！",
+    "hash": "296daa452c1753c7"
+  },
+  "parts-4-lines-choose-hint.mp3": {
+    "path": "parts.4.lines.choose.hint",
+    "text": "先把 (a + 1)x² 和 -5x² 合并成 (a + 1 - 5)x²，再让括号里等于 0 试试看！",
+    "hash": "11df38bd72cc5060"
+  },
+  "parts-4-lines-choose-demo.mp3": {
+    "path": "parts.4.lines.choose.demo",
+    "text": "答案是 4。合并 x² 项得 (a - 4)x²，让 a - 4 = 0，解得 a = 4。",
+    "hash": "4c3978e3d7400fdd"
+  }
+}

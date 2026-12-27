@@ -1,0 +1,93 @@
+workflow: logic-practice
+theme: starlab
+components:
+  blocks: place-blocks
+  answer: logic-answer
+params:
+  title: 整除特征基础练习
+  prompt: 运用看数尾、看数和与互质拆分，判断数的整除关系
+  parts:
+    - tag: (a)
+      text: '下面四个五位数中，哪一个能被 $8$ 整除？'
+      input:
+        shape: chips
+        tag: 数尾判定
+        prompt: '选出能被 $8$ 整除的数'
+        options:
+          - { id: a, tex: '57124' }
+          - { id: b, tex: '83216' }
+          - { id: c, tex: '64310' }
+          - { id: d, tex: '91428' }
+      answer: b
+
+    - tag: (b)
+      text: '五位数 $\overline{7A258}$ 能被 $9$ 整除，那么数字 $A$ 是多少？'
+      input:
+        shape: keypad
+        tag: 数和判定
+        prompt: '填入数字 $A$'
+        parts:
+          - { text: '$A =$' }
+          - { field: { id: a } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: a, answer: '5' }
+
+    - tag: (c)
+      text: '要判断一个含未知数字的六位数能否被 $72$ 整除，应该如何拆分 $72$，并且按什么顺序确定特征？'
+      input:
+        shape: slots
+        tag: 互质拆分
+        prompt: '点击下方积木填入对应空槽'
+        parts:
+          - { text: '把 $72$ 拆成互质组合' }
+          - { slot: { id: pair, placeholder: '互质乘积' } }
+          - { text: '，填数时先定' }
+          - { slot: { id: first, placeholder: '第一步' } }
+          - { text: '，再定' }
+          - { slot: { id: second, placeholder: '第二步' } }
+          - { text: '。' }
+        pool:
+          - { id: p_8x9, tex: '8 \times 9' }
+          - { id: p_6x12, tex: '6 \times 12' }
+          - { id: p_4x18, tex: '4 \times 18' }
+          - { id: p_8, label: '数尾（被 $8$ 整除）' }
+          - { id: p_9, label: '数和（被 $9$ 整除）' }
+      points:
+        - { item: pair, answer: p_8x9 }
+        - { item: first, answer: p_8 }
+        - { item: second, answer: p_9 }
+
+    - tag: (d)
+      text: '五位数 $\overline{A631B}$ 能被 $72$ 整除（首位 $A \neq 0$），求 $A + B$ 的值。'
+      blocks:
+        source: { label: '五位数', tex: '\overline{A631B}' }
+        mode: blocks
+        blocks:
+          - { id: b1, tex: '\overline{A6}', tag: '前两位', tone: blue }
+          - { id: b2, tex: '\overline{31B}', tag: '末三位', tone: amber }
+        cutAfter: [0]
+        cutLabel: 末三位
+      input:
+        shape: keypad
+        tag: 先尾后和
+        prompt: '输入 $A + B$ 的计算结果'
+        parts:
+          - { text: '$A + B =$' }
+          - { field: { id: sum } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: sum, answer: '8' }
+
+    - tag: (e)
+      text: '下面四个四位数中，能被 $99$ 整除的是哪一个？'
+      input:
+        shape: chips
+        tag: 99 整除判定
+        prompt: '选出能被 $99$ 整除的四位数'
+        options:
+          - { id: a, tex: '4256' }
+          - { id: b, tex: '6336' }
+          - { id: c, tex: '5147' }
+          - { id: d, tex: '7236' }
+      answer: b

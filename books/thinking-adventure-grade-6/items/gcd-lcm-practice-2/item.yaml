@@ -1,0 +1,86 @@
+workflow: logic-practice
+theme: starlab
+components:
+  ladder: short-division
+  system: equation-system
+  answer: logic-answer
+params:
+  title: 短除反推与检验假答案练习
+  prompt: 已知公因数、公倍数与和差关系，用短除模型反推全部正确答案
+  parts:
+    - tag: (a)
+      text: '两个正整数 $A < B$ 满足最大公因数 $(A,B) = 8$，且两数之和 $A + B = 80$。请写出较小数 $A$ 所有可能的值（按任意顺序填入）。'
+      ladder:
+        rows:
+          - { id: r1, divisor: '8', values: ['A', 'B'] }
+        bottom: ['a', 'b']
+        progressive: false
+      input:
+        shape: multi-entry
+        count: 2
+        tag: 多解填空
+        prompt: '填入较小数 $A$ 的全部可能值（顺序不限）'
+        prefix: '较小数 $A =$'
+        joiner: ' 或 '
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      answer:
+        set: ['8', '24']
+
+    - tag: (b)
+      text: '两个正整数 $A < B$ 满足 $B - A = 6$，且最小公倍数 $[A,B] = 120$，求较大数 $B$ 的值。'
+      input:
+        shape: keypad
+        tag: 差与公倍数
+        prompt: '算出较大数 $B$'
+        parts:
+          - { text: '$B =$' }
+          - { field: { id: b } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: b, answer: '30' }
+
+    - tag: (c)
+      text: '两个正整数 $A < B$ 互不整除（即 $B$ 不是 $A$ 的倍数），已知 $(A,B) = 7$，且 $[A,B] - (A,B) = 98$，求 $A + B$ 的值。'
+      input:
+        shape: keypad
+        tag: 公倍减公因
+        prompt: '算出 $A + B$'
+        parts:
+          - { text: '$A + B =$' }
+          - { field: { id: sum } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: sum, answer: '56' }
+
+    - tag: (d)
+      text: '已知两个正整数 $A < B$ 满足 $(A,B) = 4$，且 $[A,B] = 144$。请选出所有满足条件的数对 $(A, B)$：'
+      input:
+        shape: chips
+        multi: true
+        tag: 找出全部答案
+        prompt: '勾选全部满足 $(A,B) = 4$ 且 $[A,B] = 144$ 的数对'
+        options:
+          - { id: p1, tex: '(4,\; 144)' }
+          - { id: p2, tex: '(8,\; 72)' }
+          - { id: p3, tex: '(12,\; 48)' }
+          - { id: p4, tex: '(16,\; 36)' }
+      answer:
+        set: [p1, p4]
+
+    - tag: (e)
+      text: '两个班的人数分别为 $A$ 和 $B$（$A < B$），已知 $A + B = 63$，且最小公倍数 $[A,B] = 90$，求两班相差多少人（即 $B - A$）？'
+      system:
+        brace: true
+        equations:
+          - { id: e1, tag: '①', tex: 'A + B = 63' }
+          - { id: e2, tag: '②', tex: '[A, B] = 90' }
+      input:
+        shape: keypad
+        tag: 和与公倍数
+        prompt: '填入两班人数之差 $B - A$'
+        parts:
+          - { text: '$B - A =$' }
+          - { field: { id: diff } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: diff, answer: '27' }

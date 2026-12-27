@@ -1,0 +1,844 @@
+workflow: expr-transform
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  canvas: expr-canvas
+  system: equation-system
+  answer: logic-answer
+
+params:
+  title: '解方程、方程组与整体替换'
+  prompt: '一步步做好去分母、移项变号和整理合并，再学着用整体眼光巧解方程组、换元与回代'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '按顺序练四类方程与方程组：去分母解方程、系数互换巧消元、换元与回代、外框一样的方程组整体对应：'
+    - tag: '(a)'
+      parts:
+        - text: '解带分母的方程：'
+        - tex: '\frac{3x - 2}{2} - 2 = \frac{x + 3}{4}'
+          mark: eq1
+          as: glow
+    - tag: '(b)'
+      parts:
+        - text: '巧解系数互换的方程组：'
+        - tex: '\begin{cases} 29x + 21y = 129 \\ 21x + 29y = 121 \end{cases}'
+          mark: sys1
+          as: glow
+    - tag: '(c)'
+      parts:
+        - text: '用换元法解方程组：'
+        - tex: '\begin{cases} 3(x + 1) + 2(y - 2) = 11 \\ 5(x + 1) - (y - 2) = 14 \end{cases}'
+          mark: sub1
+          as: line
+    - tag: '(d)'
+      parts:
+        - text: '已知 $\begin{cases} a_1 m + b_1 n = c_1 \\ a_2 m + b_2 n = c_2 \end{cases}$ 的解为 $m = 3,\; n = 2$，直接求 '
+        - tex: '\begin{cases} a_1(x + 1) + b_1(y - 2) = c_1 \\ a_2(x + 1) + b_2(y - 2) = c_2 \end{cases}'
+          mark: iso1
+          as: glow
+        - text: ' 的解。'
+
+  lines:
+    read.question:
+      text: '这道题有四小问：(a) 解带分母的一元一次方程，(b) 巧解系数互换的方程组，(c) 用换元和回代解带括号的方程组，(d) 直接用整体对应解长得一样的方程组。'
+      say: '这道题有四小问：第一小问，解带分母的一元一次方程；第二小问，巧解系数互换的方程组；第三小问，用换元和回代解带括号的方程组；第四小问，直接用整体对应解长得一样的方程组。'
+    read.ask:
+      text: '我们从 (a) 开始，一步只做一件事，把每一步变形看清！'
+      say: '我们从第一小问开始，一步只做一件事，把每一步变形看清！'
+
+  parts:
+    - tag: '(a)'
+      kind: expr
+      mark: [eq1]
+      canvas:
+        tokens:
+          - { id: f1, tex: '\frac{3x - 2}{2}' }
+          - { id: m2, tex: '-2' }
+          - { id: eq, tex: '=', role: rel }
+          - { id: f2, tex: '\frac{x + 3}{4}' }
+      lines:
+        present:
+          text: '来看 (a) 题，要求解方程 (3x - 2)/2 - 2 = (x + 3)/4。分母分别是 2 和 4，最小公倍数是 4，想一口气去掉分母，两边该怎么乘呢？'
+          say: '来看第一小问，要求解方程二分之三 x 减二，减二，等于四分之 x 加三。分母分别是二和四，最小公倍数是四，想一口气去掉分母，两边该怎么乘呢？'
+        choose.ask:
+          text: '轮到你啦！解方程 (x + 1)/2 - 1 = (x - 1)/3，小心减 1 别漏乘最小公倍数 6 哦。'
+          say: '轮到你啦！解方程二分之 x 加一，减一，等于三分之 x 减一。小心减一别漏乘最小公倍数六哦。'
+        choose.right:
+          text: '太棒了！两边同乘 6 化简得 3x - 3 = 2x - 2，移项算出 x = 1，真仔细！'
+          say: '太棒了！两边同乘六，化简得三 x 减三等于二 x 减二，移项算出 x 等于一，真仔细！'
+        choose.hint:
+          text: '再检查一下：左边的减 1 乘 6 会变成减 6，展开括号后再移项试试看。'
+          say: '再检查一下：左边的减一乘六会变成减六，展开括号后再移项试试看。'
+        choose.demo:
+          text: '看这里：同乘 6 得 3x + 3 - 6 = 2x - 2，也就是 3x - 3 = 2x - 2，算出 x = 1。'
+          say: '看这里：同乘六得三 x 加三减六等于二 x 减二，也就是三 x 减三等于二 x 减二，算出 x 等于一。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '\frac{x+1}{2} - 1 = \frac{x-1}{3}' }
+            - { op: '→' }
+            - { tex: 'x = 1' }
+      actions:
+        - target: canvas
+          op: highlight
+          mark: [eq1]
+          arg: [f1, m2, f2]
+          say:
+            text: '等式就像天平，两边每一项都必须同时乘 4——不光两个分数要乘 4，中间单独的减 2 也必须乘 4！'
+            say: '等式就像天平，两边每一项都必须同时乘四，不光两个分数要乘四，中间单独的减二也必须乘四！'
+          after:
+            text: '如果只乘分数、漏乘了减 2，天平两边就会歪掉，等式就不成立了。'
+            say: '如果只乘分数、漏乘了减二，天平两边就会歪掉，等式就不成立了。'
+        - target: canvas
+          op: load
+          mark: [eq1]
+          arg:
+            history:
+              - '\frac{3x - 2}{2} - 2 = \frac{x + 3}{4}'
+            tokens:
+              - { id: fac2, tex: '2', tone: blue }
+              - { id: lp, tex: '(' }
+              - { id: t3x, tex: '3x' }
+              - { id: tm2, tex: '-2' }
+              - { id: rp, tex: ')' }
+              - { id: lm8, tex: '-8' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rx, tex: 'x' }
+              - { id: rp3, tex: '+3' }
+          say:
+            text: '现在每一项同乘 4：第一项约掉 2 变成 2(3x - 2)，减 2 乘 4 变成减 8，右边约掉 4 变成 x + 3，分母全消掉啦！'
+            say: '现在每一项同乘四：第一项约掉二变成二乘括号三 x 减二，减二乘四变成减八，右边约掉四变成 x 加三，分母全消掉啦！'
+          after:
+            text: '先看清去分母后的新方程：2(3x - 2) - 8 = x + 3，下面我们再一步步去括号。'
+            say: '先看清去分母后的新方程：二乘括号三 x 减二，减八，等于 x 加三，下面我们再一步步去括号。'
+          conclusion:
+            parts:
+              - { text: '去分母：两边每一项同乘最小公倍数，单独的数不漏乘' }
+        - target: canvas
+          op: distribute
+          mark: [eq1]
+          arg:
+            factorId: fac2
+            targets: [t3x, tm2]
+            historyTex: '2(3x - 2) - 8 = x + 3'
+            nextTokens:
+              - { id: l6x, tex: '6x', tone: blue }
+              - { id: lm4, tex: '-4', tone: blue }
+              - { id: lm8, tex: '-8' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rx, tex: 'x' }
+              - { id: rp3, tex: '+3' }
+          say:
+            text: '第二步去括号：用乘法分配律把外面的 2 分别乘进 3x 和减 2，其余项先原样不动。'
+            say: '第二步去括号：用乘法分配律把外面的二分别乘进三 x 和减二，其余项先原样不动。'
+          after:
+            text: '展开得到 6x 减 4！别忘了 2 也要乘到后面的减 2 上。'
+            say: '展开得到六 x 减四！别忘了二也要乘到后面的减二上。'
+        - target: canvas
+          op: merge
+          mark: [eq1]
+          arg:
+            groups:
+              - { ids: [lm4, lm8], tone: amber }
+            historyTex: '6x - 4 - 8 = x + 3'
+            nextTokens:
+              - { id: l6x, tex: '6x' }
+              - { id: lm12, tex: '-12', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rx, tex: 'x' }
+              - { id: rp3, tex: '+3' }
+          say:
+            text: '先把左边的减 4 和减 8 合在一起，右边先不动。'
+            say: '先把左边的减四和减八合在一起，右边先不动。'
+          after:
+            text: '减 4 再减 8，合成了减 12。'
+            say: '减四再减八，合成了减十二。'
+        - target: canvas
+          op: move
+          mark: [eq1]
+          arg:
+            historyTex: '6x - 12 = x + 3'
+            fly:
+              - { id: rx, toId: lmx, toTex: '-x', tone: blue, arc: up, badge: '变号' }
+              - { id: lm12, toId: rp12, toTex: '+12', tone: amber, arc: down, badge: '变号' }
+            nextTokens:
+              - { id: l6x, tex: '6x' }
+              - { id: lmx, tex: '-x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rp3, tex: '3' }
+              - { id: rp12, tex: '+12', tone: amber }
+          say:
+            text: '接下来移项，把含 x 的移到左边、单独的数移到右边，跨过等号都要变号！'
+            say: '接下来移项，把含 x 的移到左边、单独的数移到右边，跨过等号都要变号！'
+          after:
+            text: '右边的 x 移到左边变成了减 x，左边的减 12 移到右边变成了加 12。'
+            say: '右边的 x 移到左边变成了减 x，左边的减十二移到右边变成了加十二。'
+          conclusion:
+            parts:
+              - { text: '移项变号：' }
+              - { tex: '6x - x = 3 + 12' }
+        - target: canvas
+          op: merge
+          mark: [eq1]
+          arg:
+            groups:
+              - { ids: [l6x, lmx], tone: blue }
+            historyTex: '6x - x = 3 + 12'
+            nextTokens:
+              - { id: c5, tex: '5', tone: blue }
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rp3, tex: '3' }
+              - { id: rp12, tex: '+12' }
+          say:
+            text: '先合并等号左边的 6x 减 x，右边原样不动。'
+            say: '先合并等号左边的六 x 减 x，右边原样不动。'
+          after:
+            text: '6x 减 x 合并成了 5x。'
+            say: '六 x 减 x 合并成了五 x。'
+        - target: canvas
+          op: merge
+          mark: [eq1]
+          arg:
+            groups:
+              - { ids: [rp3, rp12], tone: amber }
+            historyTex: '5x = 3 + 12'
+            nextTokens:
+              - { id: c5, tex: '5' }
+              - { id: vx, tex: 'x' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r15, tex: '15', tone: amber }
+          say:
+            text: '再把等号右边的 3 加 12 合在一起。'
+            say: '再把等号右边的三加十二合在一起。'
+          after:
+            text: '3 加 12 等于 15，方程整理成了 5x 等于 15。'
+            say: '三加十二等于十五，方程整理成了五 x 等于十五。'
+        - target: canvas
+          op: divide
+          mark: [eq1]
+          arg:
+            coeffId: c5
+            numId: r15
+            historyTex: '5x = 15'
+            nextTokens:
+              - { id: vx, tex: 'x' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: frac, tex: '\frac{15}{5}', tone: teal }
+          say:
+            text: '把 x 前面的系数 5 移到等号右边作除数。'
+            say: '把 x 前面的系数五移到等号右边作除数。'
+          after:
+            text: '右边写成了五分之十五。'
+            say: '右边写成了五分之十五。'
+        - target: canvas
+          op: split
+          mark: [eq1]
+          arg:
+            id: frac
+            toIds: [res3]
+            historyTex: 'x = \frac{15}{5}'
+            nextTokens:
+              - { id: vx, tex: 'x' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: res3, tex: '3', tone: teal }
+          say:
+            text: '最后把五分之十五约分算出来！'
+            say: '最后把五分之十五约分算出来！'
+          after:
+            text: '算出 x 等于 3！代回原方程检查，左右两边都是二分之三，稳稳正确！'
+            say: '算出 x 等于三！代回原方程检查，左右两边都是二分之三，稳稳正确！'
+          conclusion:
+            parts:
+              - { tex: '5x = 15' }
+              - { op: '→' }
+              - { tex: 'x = 3' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '方程 $\dfrac{x + 1}{2} - 1 = \dfrac{x - 1}{3}$ 的解是：'
+        options:
+          - { id: a, tex: 'x = 1' }
+          - { id: b, tex: 'x = -4' }
+          - { id: c, tex: 'x = 5' }
+          - { id: d, tex: 'x = -1' }
+      # verify: 3(x+1) - 6 = 2(x-1) => 3x - 3 = 2x - 2 => x = 1.
+      answer: a
+      demo: a
+
+    - tag: '(b)'
+      kind: system
+      mark: [sys1]
+      system:
+        brace: true
+        equations:
+          - { id: eq1, tag: '①', tex: '29x + 21y = 129' }
+          - { id: eq2, tag: '②', tex: '21x + 29y = 121' }
+          - { id: eq3, tag: '③', opBadge: '① + ②', tex: '50x + 50y = 250', hidden: true, derived: true }
+          - { id: eq3s, tag: '③', opBadge: '÷ 50', tex: 'x + y = 5', hidden: true, derived: true }
+          - { id: eq4, tag: '④', opBadge: '① − ②', tex: '8x - 8y = 8', hidden: true, derived: true }
+          - { id: eq4s, tag: '④', opBadge: '÷ 8', tex: 'x - y = 1', hidden: true, derived: true }
+          - { id: eq5, tag: '⑤', opBadge: '③ + ④', tex: '2x = 6', hidden: true, derived: true }
+          - { id: eq5s, tag: '⑤', opBadge: '÷ 2', tex: 'x = 3', hidden: true, derived: true }
+          - { id: eq6, tag: '⑥', opBadge: '代入 ③', tex: 'y = 5 - 3 = 2', hidden: true, derived: true }
+      lines:
+        present:
+          text: '来看 (b) 题，要求巧解方程组 29x + 21y = 129 和 21x + 29y = 121。两行里的系数 29 和 21 正好互换，而且加起来刚好是 50！'
+          say: '来看第二小问，要求巧解方程组二十九 x 加二十一 y 等于一百二十九，和二十一 x 加二十九 y 等于一百二十一。两行里的系数二十九和二十一正好互换，而且加起来刚好是五十！'
+        choose.ask:
+          text: '用同样的方法试一题！下面这个系数互换的方程组，不用先单求 x 和 y，直接把两式相加，x 加 y 等于几？'
+          say: '用同样的方法试一题！下面这个系数互换的方程组，不用先单求 x 和 y，直接把两式相加，x 加 y 等于几？'
+        choose.right:
+          text: '又快又准！两式相加得 30x + 30y = 150，两边同除以 30，立刻算出 x + y = 5！'
+          say: '又快又准！两式相加得三十 x 加三十 y 等于一百五十，两边同除以三十，立刻算出 x 加 y 等于五！'
+        choose.hint:
+          text: '把两道方程直接相加：13 加 17 等于 30，右边 77 加 73 等于 150，再同除以 30 试试看！'
+          say: '把两道方程直接相加：十三加十七等于三十，右边七十七加七十三等于一百五十，再同除以三十试试看！'
+        choose.demo:
+          text: '答案是 5。两式相加得 30x + 30y = 150，两边同除以 30 得 x + y = 5。'
+          say: '答案是五。两式相加得三十 x 加三十 y 等于一百五十，两边同除以三十得 x 加 y 等于五。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '30x + 30y = 150' }
+            - { op: '→' }
+            - { tex: 'x + y = 5' }
+      actions:
+        - target: system
+          op: derive
+          mark: [sys1]
+          arg:
+            id: eq3
+            fromIds: [eq1, eq2]
+          say:
+            text: '先把 ① 和 ② 两道方程直接相加，看看会发生什么！'
+            say: '先把一式和二式直接相加，看看会发生什么！'
+          after:
+            text: '得到 50x 加 50y 等于 250，两边系数一下子整齐了！'
+            say: '得到五十 x 加五十 y 等于二百五十，两边系数一下子整齐了！'
+        - target: system
+          op: derive
+          mark: [sys1]
+          arg:
+            id: eq3s
+            fromIds: [eq3]
+          say:
+            text: '这三个数都是 50 的倍数，两边同时除以 50 化简一下！'
+            say: '这三个数都是五十的倍数，两边同时除以五十化简一下！'
+          after:
+            text: '一下子变成了干干净净的 x + y = 5，又大又难算的 29 和 21 全不见了！'
+            say: '一下子变成了干干净净的 x 加 y 等于五，又大又难算的二十九和二十一全不见了！'
+        - target: system
+          op: derive
+          mark: [sys1]
+          arg:
+            id: eq4
+            fromIds: [eq1, eq2]
+          say:
+            text: '接着把 ① 减 ②，两式相减看看！'
+            say: '接着把一式减二式，两式相减看看！'
+          after:
+            text: '得到 8x 减 8y 等于 8，全都是 8 的倍数！'
+            say: '得到八 x 减八 y 等于八，全都是八的倍数！'
+        - target: system
+          op: derive
+          mark: [sys1]
+          arg:
+            id: eq4s
+            fromIds: [eq4]
+          say:
+            text: '两边同时除以 8 化简一下！'
+            say: '两边同时除以八化简一下！'
+          after:
+            text: '马上得出 x - y = 1！系数互换时，先整体相加再整体相减，大数全都不见了。'
+            say: '马上得出 x 减 y 等于一！系数互换时，先整体相加再整体相减，大数全都不见了。'
+          conclusion:
+            parts:
+              - { text: '系数互换先加再减：' }
+              - { tex: 'x + y = 5,\; x - y = 1' }
+        - target: system
+          op: derive
+          mark: [sys1]
+          arg:
+            id: eq5
+            fromIds: [eq3s, eq4s]
+          say:
+            text: '看 ③ 和 ④，一个加 y、一个减 y，把它们相加就能消掉 y！'
+            say: '看三式和四式，一个加 y、一个减 y，把它们相加就能消掉 y！'
+          after:
+            text: '正 y 和负 y 抵消，得到 2x 等于 6。'
+            say: '正 y 和负 y 抵消，得到二 x 等于六。'
+        - target: system
+          op: derive
+          mark: [sys1]
+          arg:
+            id: eq5s
+            fromIds: [eq5]
+          say:
+            text: '两边同时除以 2，解出 x。'
+            say: '两边同时除以二，解出 x。'
+          after:
+            text: '算出 x 等于 3。'
+            say: '算出 x 等于三。'
+        - target: system
+          op: derive
+          mark: [sys1]
+          arg:
+            id: eq6
+            fromIds: [eq3s, eq5s]
+          say:
+            text: '再把 x 等于 3 代回 ③，算出 y。'
+            say: '再把 x 等于三代回三式，算出 y。'
+          after:
+            text: 'y 等于 5 减 3，算出 y 等于 2。'
+            say: 'y 等于五减三，算出 y 等于二。'
+        - target: system
+          op: verdict
+          mark: [sys1]
+          arg:
+            tex: 'x = 3,\quad y = 2'
+            keepIds: [eq5s, eq6]
+          say:
+            text: '把 x 等于 3、y 等于 2 代回原方程验算一下，两行都成立，我们来写出最终解！'
+            say: '把 x 等于三、y 等于二代回原方程验算一下，两行都成立，我们来写出最终解！'
+          after:
+            text: '方程组的解就是 x = 3、y = 2！'
+            say: '方程组的解就是 x 等于三，y 等于二！'
+          conclusion:
+            parts:
+              - { text: '解得：' }
+              - { tex: 'x = 3,\; y = 2' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '在方程组 $\begin{cases} 13x + 17y = 77 \\ 17x + 13y = 73 \end{cases}$ 中，$x + y = ?$'
+        options:
+          - { id: a, tex: '4' }
+          - { id: b, tex: '5' }
+          - { id: c, tex: '6' }
+          - { id: d, tex: '7' }
+      # verify: 30x + 30y = 150 => x + y = 5. (x=2, y=3)
+      answer: b
+      demo: b
+
+    - tag: '(c)'
+      kind: system
+      mark: [sub1]
+      system:
+        brace: true
+        equations:
+          - id: eq1
+            tag: '①'
+            parts:
+              - { tex: '3' }
+              - { slot: x1, group: a, tex: '(x + 1)' }
+              - { tex: '+ 2' }
+              - { slot: y1, group: b, tex: '(y - 2)' }
+              - { tex: '= 11' }
+          - id: eq2
+            tag: '②'
+            parts:
+              - { tex: '5' }
+              - { slot: x2, group: a, tex: '(x + 1)' }
+              - { tex: '-' }
+              - { slot: y2, group: b, tex: '(y - 2)' }
+              - { tex: '= 14' }
+          - id: s1
+            tag: '③'
+            opBadge: '设元'
+            tone: teal
+            hidden: true
+            derived: true
+            parts:
+              - { tex: '3' }
+              - { slot: m1, group: a, tex: 'm' }
+              - { tex: '+ 2' }
+              - { slot: n1, group: b, tex: 'n' }
+              - { tex: '= 11' }
+          - id: s2
+            tag: '④'
+            opBadge: '设元'
+            tone: teal
+            hidden: true
+            derived: true
+            parts:
+              - { tex: '5' }
+              - { slot: m2, group: a, tex: 'm' }
+              - { tex: '-' }
+              - { slot: n2, group: b, tex: 'n' }
+              - { tex: '= 14' }
+          - { id: s2x2, tag: '⑤', opBadge: '④ × 2', tex: '10m - 2n = 28', hidden: true, derived: true }
+          - { id: elim, tag: '⑥', opBadge: '③ + ⑤', tex: '13m = 39', hidden: true, derived: true }
+          - id: mVal
+            tag: '⑦'
+            opBadge: '÷ 13'
+            tone: teal
+            hidden: true
+            derived: true
+            parts:
+              - { slot: mv, group: a, tex: 'm = 3' }
+          - id: nVal
+            tag: '⑧'
+            opBadge: '代入 ④'
+            tone: teal
+            hidden: true
+            derived: true
+            parts:
+              - { slot: nv, group: b, tex: 'n = 1' }
+        substitution:
+          title: '换元与回代'
+          pairs:
+            - { id: f1, group: a, from: 'x + 1', to: 'm', hidden: true }
+            - { id: f2, group: b, from: 'y - 2', to: 'n', hidden: true }
+            - { id: b1, group: a, from: 'm', to: 'x + 1', value: '3', result: 'x = 2', hidden: true }
+            - { id: b2, group: b, from: 'n', to: 'y - 2', value: '1', result: 'y = 3', hidden: true }
+      lines:
+        present:
+          text: '来看 (c) 题，要求解方程组 3(x + 1) + 2(y - 2) = 11 和 5(x + 1) - (y - 2) = 14。两行里反复出现 (x + 1) 和 (y - 2)，我们给它们起个短名字来巧解！'
+          say: '来看第三小问，要求解方程组三乘括号 x 加一，加二乘括号 y 减二，等于十一，和五乘括号 x 加一，减括号 y 减二，等于十四。两行里反复出现 x 加一和 y 减二，我们给它们起个短名字来巧解！'
+        choose.ask:
+          text: '试一试回代这一步！假如换元已经算出 m = 4、n = 2，其中 m = x - 1、n = y + 1，那 x 和 y 是多少？'
+          say: '试一试回代这一步！假如换元已经算出 m 等于四，n 等于二，其中 m 等于 x 减一，n 等于 y 加一，那 x 和 y 是多少？'
+        choose.right:
+          text: '又快又稳！x - 1 = 4 得 x = 5，y + 1 = 2 得 y = 1！'
+          say: '又快又稳！x 减一等于四得 x 等于五，y 加一等于二得 y 等于一！'
+        choose.hint:
+          text: '把 m = 4 代回 x - 1 = 4，把 n = 2 代回 y + 1 = 2，分别移项算算看！'
+          say: '把 m 等于四代回 x 减一等于四，把 n 等于二代回 y 加一等于二，分别移项算算看！'
+        choose.demo:
+          text: '一起核对：x - 1 = 4 得 x = 5；y + 1 = 2 得 y = 1。'
+          say: '一起核对：x 减一等于四得 x 等于五；y 加一等于二得 y 等于一。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: 'x - 1 = 4,\; y + 1 = 2' }
+            - { op: '→' }
+            - { tex: 'x = 5,\; y = 1' }
+      actions:
+        - target: system
+          op: substitute
+          mark: [sub1]
+          arg:
+            reveal: [f1]
+            groups: [a]
+            fromSlot: x1
+            fromIds: [eq1]
+          say:
+            text: '先把蓝色括号 (x + 1) 整个设成 m。'
+            say: '先把蓝色括号 x 加一整个设成 m。'
+        - target: system
+          op: substitute
+          mark: [sub1]
+          arg:
+            reveal: [f2]
+            groups: [b]
+            fromSlot: y1
+            fromIds: [eq1]
+          say:
+            text: '再把橙色括号 (y - 2) 整个设成 n。'
+            say: '再把橙色括号 y 减二整个设成 n。'
+        - target: system
+          op: derive
+          mark: [sub1]
+          arg:
+            id: s1
+            fromIds: [eq1]
+          say:
+            text: '把 m 和 n 换进第一道方程，看看它变成什么样！'
+            say: '把 m 和 n 换进第一道方程，看看它变成什么样！'
+          after:
+            text: '立刻变成 3m 加 2n 等于 11，清爽多了！'
+            say: '立刻变成三 m 加二 n 等于十一，清爽多了！'
+        - target: system
+          op: derive
+          mark: [sub1]
+          arg:
+            id: s2
+            fromIds: [eq2]
+          say:
+            text: '再把 m 和 n 换进第二道方程。'
+            say: '再把 m 和 n 换进第二道方程。'
+          after:
+            text: '变成 5m 减 n 等于 14！括号全消失了，新方程组比原来清爽得多，现在可以安心消元了！'
+            say: '变成五 m 减 n 等于十四！括号全消失了，新方程组比原来清爽得多，现在可以安心消元了！'
+        - target: system
+          op: derive
+          mark: [sub1]
+          arg:
+            id: s2x2
+            fromIds: [s2]
+          say:
+            text: '看 ③ 里是加 2n，④ 里是减 n，我们把 ④ 两边同乘 2，给它凑成一对！'
+            say: '看三式里是加二 n，四式里是减 n，我们把四式两边同乘二，给它凑成一对！'
+          after:
+            text: '得到 10m 减 2n 等于 28，和 ③ 里的加 2n 正好一正一负！'
+            say: '得到十 m 减二 n 等于二十八，和三式里的加二 n 正好一正一负！'
+        - target: system
+          op: derive
+          mark: [sub1]
+          arg:
+            id: elim
+            fromIds: [s1, s2x2]
+          say:
+            text: '现在把 ③ 和 ⑤ 相加，把 n 消掉！'
+            say: '现在把三式和五式相加，把 n 消掉！'
+          after:
+            text: '正负 2n 抵消，得到 13m 等于 39。'
+            say: '正负二 n 抵消，得到十三 m 等于三十九。'
+        - target: system
+          op: derive
+          mark: [sub1]
+          arg:
+            id: mVal
+            fromIds: [elim]
+          say:
+            text: '两边同时除以 13，解出 m。'
+            say: '两边同时除以十三，解出 m。'
+          after:
+            text: '算出 m 等于 3！'
+            say: '算出 m 等于三！'
+        - target: system
+          op: derive
+          mark: [sub1]
+          arg:
+            id: nVal
+            fromIds: [s2, mVal]
+          say:
+            text: '再把 m 等于 3 代入 ④，算一算 n 是多少。'
+            say: '再把 m 等于三代入四式，算一算 n 是多少。'
+          after:
+            text: '5 乘 3 减 n 等于 14，算出 n 等于 1！先别急着收工，题目问的是 x 和 y，必须回代。'
+            say: '五乘三减 n 等于十四，算出 n 等于一！先别急着收工，题目问的是 x 和 y，必须回代。'
+          conclusion:
+            parts:
+              - { text: '先解出新未知数：' }
+              - { tex: 'm = 3,\; n = 1' }
+        - target: system
+          op: substitute
+          mark: [sub1]
+          arg:
+            reveal: [b1]
+            groups: [a]
+            fromSlot: mv
+            fromIds: [mVal]
+          say:
+            text: '先把 m 等于 3 代回 x + 1，解出 x。'
+            say: '先把 m 等于三代回 x 加一，解出 x。'
+          after:
+            text: 'x 加 1 等于 3，算出 x 等于 2。'
+            say: 'x 加一等于三，算出 x 等于二。'
+        - target: system
+          op: substitute
+          mark: [sub1]
+          arg:
+            reveal: [b2]
+            groups: [b]
+            fromSlot: nv
+            fromIds: [nVal]
+          say:
+            text: '再把 n 等于 1 代回 y - 2，解出 y。'
+            say: '再把 n 等于一代回 y 减二，解出 y。'
+          after:
+            text: 'y 减 2 等于 1，算出 y 等于 3！'
+            say: 'y 减二等于一，算出 y 等于三！'
+        - target: system
+          op: verdict
+          mark: [sub1]
+          arg:
+            tex: 'x = 2,\quad y = 3'
+            keepIds: [mVal, nVal]
+          say:
+            text: 'x 和 y 都回代出来啦，我们把最终答案收拢一下！'
+            say: 'x 和 y 都回代出来啦，我们把最终答案收拢一下！'
+          after:
+            text: '解得 x = 2、y = 3！记住换元三步：设元化简、解新未知数、最后一定要回代！'
+            say: '解得 x 等于二，y 等于三！记住换元三步：设元化简、解新未知数、最后一定要回代！'
+          conclusion:
+            parts:
+              - { text: '设元求解再回代：' }
+              - { tex: 'x = 2,\; y = 3' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '换元算出 $m = 4,\; n = 2$，其中 $m = x - 1,\; n = y + 1$，回代解得 $(x, y)$ 为：'
+        options:
+          - { id: a, tex: 'x = 5,\; y = 1' }
+          - { id: b, tex: 'x = 3,\; y = 3' }
+          - { id: c, tex: 'x = 5,\; y = 3' }
+          - { id: d, tex: 'x = 3,\; y = 1' }
+      # verify: x - 1 = 4 => x = 5; y + 1 = 2 => y = 1.
+      answer: a
+      demo: a
+
+    - tag: '(d)'
+      kind: system
+      mark: [iso1]
+      system:
+        brace: true
+        equations:
+          - id: ref1
+            tag: '已知①'
+            parts:
+              - { tex: 'a_1' }
+              - { slot: m1, group: a, tex: 'm' }
+              - { tex: '+ b_1' }
+              - { slot: n1, group: b, tex: 'n' }
+              - { tex: '= c_1' }
+          - id: ref2
+            tag: '已知②'
+            parts:
+              - { tex: 'a_2' }
+              - { slot: m2, group: a, tex: 'm' }
+              - { tex: '+ b_2' }
+              - { slot: n2, group: b, tex: 'n' }
+              - { tex: '= c_2' }
+          - id: refSol
+            tag: '已知解'
+            derived: true
+            parts:
+              - { slot: ms, group: a, tex: 'm = 3' }
+              - { tex: ',\quad' }
+              - { slot: ns, group: b, tex: 'n = 2' }
+          - id: t1
+            tag: '目标①'
+            derived: true
+            parts:
+              - { tex: 'a_1' }
+              - { slot: x1, group: a, tex: '(x + 1)' }
+              - { tex: '+ b_1' }
+              - { slot: y1, group: b, tex: '(y - 2)' }
+              - { tex: '= c_1' }
+          - id: t2
+            tag: '目标②'
+            derived: true
+            parts:
+              - { tex: 'a_2' }
+              - { slot: x2, group: a, tex: '(x + 1)' }
+              - { tex: '+ b_2' }
+              - { slot: y2, group: b, tex: '(y - 2)' }
+              - { tex: '= c_2' }
+        substitution:
+          title: '同位整体替换'
+          pairs:
+            - { id: p1, group: a, from: 'm', to: 'x + 1', value: '3', result: 'x = 2', hidden: true }
+            - { id: p2, group: b, from: 'n', to: 'y - 2', value: '2', result: 'y = 4', hidden: true }
+      lines:
+        present:
+          text: '来看 (d) 题：已知上面这组方程的解是 m = 3、n = 2，要我们直接求下面把 m 换成 (x + 1)、n 换成 (y - 2) 后新方程组的解。上下两组外框一模一样，根本不用求前面的字母！'
+          say: '来看第四小问：已知上面这组方程的解是 m 等于三、n 等于二，要我们直接求下面把 m 换成 x 加一、n 换成 y 减二后新方程组的解。上下两组外框一模一样，根本不用求前面的字母！'
+        choose.ask:
+          text: '考考你！已知解是 m = 3、n = 2，把 m 的位置换成 2x - 1，n 的位置换成 y + 3，新解是哪一组？'
+          say: '考考你！已知解是 m 等于三，n 等于二，把 m 的位置换成二 x 减一，n 的位置换成 y 加三，新解是哪一组？'
+        choose.right:
+          text: '算得真准！2x - 1 = 3 得 x = 2，y + 3 = 2 得 y = -1，又快又稳！'
+          say: '算得真准！二 x 减一等于三得 x 等于二，y 加三等于二得 y 等于负一，又快又稳！'
+        choose.hint:
+          text: '别着急，把 2x - 1 = 3 和 y + 3 = 2 分别移项变号算一遍，注意加 3 移过去变减 3 哦。'
+          say: '别着急，把二 x 减一等于三和 y 加三等于二分别移项算一遍，注意加三移过去变减三哦。'
+        choose.demo:
+          text: '一起核对：2x - 1 = 3 得 x = 2；y + 3 = 2 得 y = 2 - 3 = -1。'
+          say: '一起核对：二 x 减一等于三得 x 等于二；y 加三等于二得 y 等于二减三，等于负一。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '2x - 1 = 3,\; y + 3 = 2' }
+            - { op: '→' }
+            - { tex: 'x = 2,\; y = -1' }
+      actions:
+        - target: system
+          op: align
+          mark: [iso1]
+          arg:
+            groups: [a]
+            links:
+              - { from: m1, to: x1, group: a, label: '相同位置' }
+          say:
+            text: '先对齐蓝色框，看看下面方程组里谁坐在上面 m 的位置！'
+            say: '先对齐蓝色框，看看下面方程组里谁坐在上面 m 的位置！'
+          after:
+            text: '正是括号 (x + 1) 占着 m 的位置！'
+            say: '正是括号 x 加一占着 m 的位置！'
+        - target: system
+          op: align
+          mark: [iso1]
+          arg:
+            groups: [b]
+            links:
+              - { from: n1, to: y1, group: b, label: '相同位置' }
+          say:
+            text: '再对齐橙色框，看看下面谁坐在 n 的位置！'
+            say: '再对齐橙色框，看看下面谁坐在 n 的位置！'
+          after:
+            text: '括号 (y - 2) 正好占着 n 的位置！外框和右边全一模一样，根本不用求前面的字母！'
+            say: '括号 y 减二正好占着 n 的位置！外框和右边全一模一样，根本不用求前面的字母！'
+        - target: system
+          op: substitute
+          mark: [iso1]
+          arg:
+            reveal: [p1]
+            groups: [a]
+            fromSlot: ms
+            fromIds: [refSol]
+          say:
+            text: '直接让 x + 1 等于已知解里 m 的值 3，来解出 x。'
+            say: '直接让 x 加一等于已知解里 m 的值三，来解出 x。'
+          after:
+            text: '一步算出 x 等于 2！'
+            say: '一步算出 x 等于二！'
+        - target: system
+          op: substitute
+          mark: [iso1]
+          arg:
+            reveal: [p2]
+            groups: [b]
+            fromSlot: ns
+            fromIds: [refSol]
+          say:
+            text: '同样让 y - 2 等于 n 的值 2，来解出 y。'
+            say: '同样让 y 减二等于 n 的值二，来解出 y。'
+          after:
+            text: '一步算出 y 等于 4！'
+            say: '一步算出 y 等于四！'
+        - target: system
+          op: verdict
+          mark: [iso1]
+          arg:
+            tex: 'x = 2,\quad y = 4'
+            keepIds: [t1, t2]
+          say:
+            text: '两个未知数都直接算出来了，我们写出最终答案！'
+            say: '两个未知数都直接算出来了，我们写出最终答案！'
+          after:
+            text: '解得 x = 2、y = 4！外框完全一样的方程组，相同位置直接对应相等。'
+            say: '解得 x 等于二，y 等于四！外框完全一样的方程组，相同位置直接对应相等。'
+          conclusion:
+            parts:
+              - { text: '外框相同对号入座：' }
+              - { tex: 'x + 1 = 3,\; y - 2 = 2' }
+              - { op: '→' }
+              - { tex: 'x = 2,\; y = 4' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '整体对应 $2x - 1 = 3$ 且 $y + 3 = 2$，解得 $(x, y)$ 为：'
+        options:
+          - { id: a, tex: 'x = 2,\; y = -1' }
+          - { id: b, tex: 'x = 2,\; y = 5' }
+          - { id: c, tex: 'x = 1,\; y = -1' }
+          - { id: d, tex: 'x = 5,\; y = -1' }
+      # verify: 2x - 1 = 3 -> x = 2; y + 3 = 2 -> y = -1.
+      answer: a
+      demo: a

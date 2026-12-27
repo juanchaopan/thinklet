@@ -1,0 +1,95 @@
+workflow: logic-practice
+theme: starlab
+components:
+  canvas: expr-canvas
+  blocks: place-blocks
+  answer: logic-answer
+
+params:
+  title: '乘方连加、拆分数抵消与估大估小'
+  prompt: '借一还一算连加，把分数拆成相减留首尾，估大估小夹出范围'
+  parts:
+    - tag: '(a)'
+      text: '请用「借一还一」的方法巧算：$2 + 2^2 + 2^3 + 2^4 + 2^5 + 2^6$。'
+      canvas:
+        tokens:
+          - { id: a1, tex: '2' }
+          - { id: a2, tex: '+2^2' }
+          - { id: a3, tex: '+2^3' }
+          - { id: a4, tex: '+2^4' }
+          - { id: a5, tex: '+2^5' }
+          - { id: a6, tex: '+2^6' }
+      input:
+        shape: keypad
+        tag: '乘方连加'
+        prompt: '填入计算结果：'
+        parts:
+          - { text: '原式 $=$ ' }
+          - { field: { id: '原式' } }
+      # verify: 2^7 - 2 = 128 - 2 = 126.
+      points:
+        - item: '原式'
+          answer: ['126']
+
+    - tag: '(b)'
+      text: '把每个分数拆成两个分数相减，让中间成对抵消，巧算下面算式，并以最简分数作答：$\dfrac{1}{1 \times 2} + \dfrac{1}{2 \times 3} + \dfrac{1}{3 \times 4} + \dfrac{1}{4 \times 5} + \dfrac{1}{5 \times 6}$。'
+      canvas:
+        tokens:
+          - { id: f1, tex: '\frac{1}{1 \times 2}' }
+          - { id: f2, tex: '+\frac{1}{2 \times 3}' }
+          - { id: f3, tex: '+\frac{1}{3 \times 4}' }
+          - { id: f4, tex: '+\frac{1}{4 \times 5}' }
+          - { id: f5, tex: '+\frac{1}{5 \times 6}' }
+      input:
+        shape: keypad
+        tag: '拆分数抵消'
+        prompt: '填入最简分数：'
+        hint: '用斜杠 / 输入分数，例如 3/4'
+        parts:
+          - { text: '原式 $=$ ' }
+          - { field: { id: '原式' } }
+      # verify: 1 - 1/6 = 5/6.
+      points:
+        - item: '原式'
+          answer: ['5/6']
+
+    - tag: '(c)'
+      text: '设 $M = \dfrac{1}{20} + \dfrac{1}{21} + \dfrac{1}{22} + \dots + \dfrac{1}{29}$（共 $10$ 项），先全往小里估、全往大里估，夹出 $M$ 的范围，再找出 $\dfrac{1}{M}$ 的整数部分。'
+      blocks:
+        mode: bound
+        source:
+          label: '原式'
+          tex: 'M = \frac{1}{20} + \frac{1}{21} + \frac{1}{22} + \dots + \frac{1}{29}'
+        bound:
+          low: '?'
+          target: 'M'
+          high: '?'
+          showLow: false
+          showHigh: false
+          showVerdict: false
+      input:
+        shape: slots
+        tag: '估大估小'
+        prompt: '从下方候选块中依次填入估小的数、估大的数和整数部分：'
+        parts:
+          - { text: '估一估得 ' }
+          - { slot: { id: '下界', placeholder: '估小的数' } }
+          - { text: ' $< M <$ ' }
+          - { slot: { id: '上界', placeholder: '估大的数' } }
+          - { text: '，取倒数得 $\dfrac{1}{M}$ 的整数部分是 ' }
+          - { slot: { id: '整数部分', placeholder: '整数' } }
+        pool:
+          - { id: '10/29', tex: '\frac{10}{29}' }
+          - { id: '9/29', tex: '\frac{9}{29}' }
+          - { id: '1/2', tex: '\frac{1}{2}' }
+          - { id: '1/3', tex: '\frac{1}{3}' }
+          - { id: '2', tex: '2' }
+          - { id: '3', tex: '3' }
+      # verify: 10/29 < M < 10/20 = 1/2 => 2 < 1/M < 2.9 => floor(1/M) = 2.
+      points:
+        - item: '下界'
+          answer: ['10/29']
+        - item: '上界'
+          answer: ['1/2']
+        - item: '整数部分'
+          answer: ['2']
