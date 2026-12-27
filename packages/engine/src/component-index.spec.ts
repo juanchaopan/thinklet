@@ -61,6 +61,14 @@ describe('the index', () => {
     ]);
   });
 
+  it('registers anim-kit in base with no interfaces and no dependencies', () => {
+    expect(componentEntry(COMPONENT_INDEX, 'anim-kit')).toEqual({
+      category: 'base',
+      implements: [],
+      needs: [],
+    });
+  });
+
   it('keeps logic-compatible teach, feedback and logic components free of piano, abcjs, and music/*', () => {
     const resolved = withNeeds(COMPONENT_INDEX, [
       'statement',
