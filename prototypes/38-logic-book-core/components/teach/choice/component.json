@@ -1,0 +1,15 @@
+{
+  "needs": [
+    "piano",
+    "sound",
+    "abcjs",
+    "font-cormorant-garamond"
+  ],
+  "scripts": [
+    "choice.js",
+    "interface.js"
+  ],
+  "styles": [
+    "choice.css"
+  ]
+}

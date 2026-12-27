@@ -1,0 +1,37 @@
+title: 思维探险六级
+units:
+  - lecture: divisibility-rules
+    free: true
+    practices:
+      - divisibility-practice-1
+      - divisibility-practice-2
+  - lecture: gcd-lcm-shortdiv
+    free: true
+    practices:
+      - gcd-lcm-practice-1
+      - gcd-lcm-practice-2
+  - lecture: place-value-deduction
+    free: true
+    practices:
+      - place-value-practice-1
+      - place-value-practice-2
+  - lecture: clever-calc-powers
+    free: true
+    practices:
+      - clever-calc-practice-1
+      - clever-calc-practice-2
+  - lecture: algebra-substitution-nonneg
+    free: true
+    practices:
+      - algebra-practice-1
+      - algebra-practice-2
+  - lecture: equations-substitution
+    free: true
+    practices:
+      - equations-practice-1
+      - equations-practice-2
+  - lecture: parametric-equations
+    free: true
+    practices:
+      - parametric-practice-1
+      - parametric-practice-2

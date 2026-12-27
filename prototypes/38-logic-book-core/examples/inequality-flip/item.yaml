@@ -1,0 +1,174 @@
+workflow: expr-transform
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  canvas: expr-canvas
+  answer: logic-answer
+params:
+  title: "不等式：除以负数要变号"
+  prompt: "像解方程一样先移项、再合并，最后两边同除以负数时，记得把不等号方向翻过来"
+  narration: narration
+  statement:
+    - tag: "(a)"
+      parts:
+        - { text: "解关于 $x$ 的不等式：" }
+        - { tex: "-2x + 3 > 7", mark: ineq, as: glow }
+        - { text: "。" }
+  lines:
+    read.question:
+      text: "这道示例题带你看一道一元一次不等式：解 -2x + 3 > 7。"
+      say: "这道示例题带你看一道一元一次不等式：解负二 x 加三大于七。"
+    read.ask:
+      text: "移项和合并和解方程一模一样，最后除以负数时有一个关键动作，我们一步一步看。"
+      say: "移项和合并和解方程一模一样，最后除以负数时有一个关键动作，我们一步一步看。"
+  parts:
+    - kind: expr
+      tag: "(a)"
+      mark: [ineq]
+      canvas:
+        title: ""
+        badge: ""
+        history: []
+        tokens:
+          - { id: m2, tex: "-2" }
+          - { id: vx, tex: "x" }
+          - { id: p3, tex: "+3" }
+          - { id: rel, tex: ">", role: rel }
+          - { id: r7, tex: "7" }
+        caption: ""
+      actions:
+        - target: canvas
+          op: move
+          mark: [ineq]
+          say:
+            text: "第一步先移项：把左边的 +3 移到不等号右边，跨过去记得变号，不等号方向不变。"
+            say: "第一步先移项：把左边的加三移到不等号右边，跨过去记得变号，不等号方向不变。"
+          after:
+            text: "+3 移到右边变成了 -3，大于号保持不动。"
+            say: "加三移到右边变成了减三，大于号保持不动。"
+          arg:
+            historyTex: "-2x + 3 > 7"
+            fly:
+              - { id: p3, toId: m3, toTex: "-3", tone: amber, arc: up, badge: "变号" }
+            nextTokens:
+              - { id: m2, tex: "-2" }
+              - { id: vx, tex: "x" }
+              - { id: rel, tex: ">", role: rel }
+              - { id: r7, tex: "7" }
+              - { id: m3, tex: "-3", tone: amber }
+            caption: ""
+        - target: canvas
+          op: merge
+          mark: [ineq]
+          say:
+            text: "第二步合并右边，把 7 减 3 算出来。"
+            say: "第二步合并右边，把七减三算出来。"
+          after:
+            text: "7 减 3 等于 4，不等式整理成了 -2x > 4。"
+            say: "七减三等于四，不等式整理成了负二 x 大于四。"
+          arg:
+            historyTex: "-2x > 7 - 3"
+            groups:
+              - { ids: [r7, m3], toId: r4, tone: blue }
+            nextTokens:
+              - { id: m2, tex: "-2" }
+              - { id: vx, tex: "x" }
+              - { id: rel, tex: ">", role: rel }
+              - { id: r4, tex: "4", tone: blue }
+            caption: ""
+          conclusion:
+            from: [present]
+            parts:
+              - { text: "移项合并：" }
+              - { tex: "-2x > 4" }
+        - target: canvas
+          op: divide
+          mark: [ineq]
+          say:
+            text: "关键一步来了！两边同时除以负数 -2，系数 -2 移到 4 下面当分母，注意看中间的大于号会发生什么变化！"
+            say: "关键一步来了！两边同时除以负数负二，系数负二移到四下面当分母，注意看中间的大于号会发生什么变化！"
+          after:
+            text: "除以负数，大于号翻成了小于号！现在变成 x 小于负二分之四。"
+            say: "除以负数，大于号翻成了小于号！现在变成 x 小于负二分之四。"
+          arg:
+            coeffId: m2
+            numId: r4
+            flipRel:
+              id: rel
+              toTex: "<"
+              badge: "除负数变号"
+            historyTex: "-2x > 4"
+            nextTokens:
+              - { id: vx, tex: "x" }
+              - { id: rel, tex: "<", role: rel, tone: amber }
+              - { id: frac, tex: "\\frac{4}{-2}", tone: teal }
+            caption: ""
+          conclusion:
+            from: [present]
+            parts:
+              - { text: "同除负数变号：" }
+              - { tex: "x < \\frac{4}{-2}" }
+        - target: canvas
+          op: merge
+          mark: [ineq]
+          say:
+            text: "最后化简右边的分数，算算 4 除以 -2 是多少。"
+            say: "最后化简右边的分数，算算四除以负二是多少。"
+          after:
+            text: "4 除以 -2 等于 -2，所以最终解得 x < -2！"
+            say: "四除以负二等于负二，所以最终解得 x 小于负二！"
+          arg:
+            historyTex: "x < \\frac{4}{-2}"
+            groups:
+              - { ids: [frac], toId: ans, tone: teal }
+            nextTokens:
+              - { id: vx, tex: "x" }
+              - { id: rel, tex: "<", role: rel }
+              - { id: ans, tex: "-2", tone: teal }
+            caption: ""
+          conclusion:
+            from: [present]
+            parts:
+              - { text: "化简得：" }
+              - { tex: "x < -2" }
+      options:
+        shape: chips
+        tag: "单选"
+        prompt: "仿照刚才的步骤，解不等式 $-3x + 1 > 7$，结果是："
+        options:
+          - { id: a, tex: "x < -2" }
+          - { id: b, tex: "x > -2" }
+          - { id: c, tex: "x < 2" }
+          - { id: d, tex: "x > 2" }
+      # verify: -3x + 1 > 7 -> -3x > 6 -> divide by -3 (flip > to <) -> x < -2.
+      answer: a
+      demo: a
+      lines:
+        present:
+          text: "来看这道不等式，要求解 -2x + 3 > 7 中 x 的范围。左边 x 前面带着负号 -2，一会儿除以它时要格外小心。"
+          say: "来看这道不等式，要求解负二 x 加三大于七中 x 的范围。左边 x 前面带着负号负二，一会儿除以它时要格外小心。"
+        choose.ask:
+          text: "轮到你试一试！解不等式 -3x + 1 > 7，选出正确的结果吧。"
+          say: "轮到你试一试！解不等式负三 x 加一大于七，选出正确的结果吧。"
+        choose.right:
+          text: "完全正确！先移项得 -3x > 6，再两边同除以 -3 并翻号，得到 x < -2！"
+          say: "完全正确！先移项得负三 x 大于六，再两边同除以负三并翻号，得到 x 小于负二！"
+        choose.hint:
+          text: "检查两步：移项后是 -3x > 6，除以负数 -3 时别忘了把大于号翻成小于号哦。"
+          say: "检查两步：移项后是负三 x 大于六，除以负数负三时别忘了把大于号翻成小于号哦。"
+        choose.demo:
+          text: "一起算一遍：-3x > 7 - 1 = 6，两边同除以 -3 并且翻号，结果是 x < -2。"
+          say: "一起算一遍：负三 x 大于七减一等于六，两边同除以负三并且翻号，结果是 x 小于负二。"
+      conclusions:
+        present:
+          parts:
+            - { text: "解不等式：" }
+            - { tex: "-2x + 3 > 7" }
+        answer:
+          from: [present]
+          final: true
+          parts:
+            - { text: "试一试解得：" }
+            - { tex: "x < -2" }

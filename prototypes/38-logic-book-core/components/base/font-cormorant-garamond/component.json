@@ -1,0 +1,5 @@
+{
+  "needs": [],
+  "scripts": ["font-cormorant-garamond.js"],
+  "styles": ["font-cormorant-garamond.css"]
+}

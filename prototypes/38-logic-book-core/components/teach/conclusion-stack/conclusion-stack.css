@@ -1,0 +1,109 @@
+/* ---------- Conclusion stack component: it defines its whole look here and takes nothing from the page ---------- */
+/* Colours: every colour is a theme constant, var(--th-<name>) (engine/theme.js), set by the stage or the page; the component names them once below as its own aliases and writes an alpha variant with color-mix against transparent. The board is one of the lecture's controls, so it wears their look (stage-glass): one dark glass panel, its edge the board's boundary; conclusions written on the glass in the glass's ink, step numbers and the rings and lines that say what a conclusion is built on in the glass's violet light, the answer on the button's violet. The conclusion being worked out is a blank: a dashed outline in the glass's soft ink, its step number in a dashed ring, its words not shown. */
+/* Layout: with nothing on it there is no panel. Covering its place, the panel fills it and the conclusions stand as a wheel: the one in focus in the middle at full size, the ones before and after smaller and fainter the farther they are, fading before the panel's ends; in a tall place it turns up and down, in a short wide strip left and right. A place that takes its height from the board gets the height of a sideways wheel; a lower place gets a board as low as it is. Given a view, the panel is only as long as its conclusions one after another (a list, no fade) and takes the whole view as a wheel once they do not fit. A blank is as big as its conclusion will be, so filling it moves nothing. It never shows a scrollbar. */
+/* Motion: the panel opens along its length as the first slip comes and grows with each one after; the wheel turns under a finger, a mouse wheel or a mouse drag, following the hand one for one, and glides to the nearest conclusion when let go. A new conclusion flies in from where it was reached, onto its blank where it has one, over every other control when the player lifts it into its flight layer; a blank filled without a flight inks in. Every glide starts very gently and settles gently. */
+.tl-cs {
+  --tl-ink: var(--th-glass-ink);
+  --tl-ink-soft: color-mix(in srgb, var(--th-glass-ink) 66%, transparent);
+  --tl-ink-faint: color-mix(in srgb, var(--th-glass-ink) 42%, transparent);
+  --tl-glow: var(--th-glass-accent);
+  --tl-glow-soft: color-mix(in srgb, var(--th-glass-accent) 30%, transparent);
+  /* Pale violet ink for step numbers: the glass's accent lifted toward light. */
+  --tl-tint: color-mix(in srgb, var(--th-glass-accent) 30%, var(--th-light));
+  --tl-face: var(--th-glass);
+  --tl-face-hi: var(--th-glass-hi);
+  --tl-edge: color-mix(in srgb, var(--th-light) 10%, transparent);
+  --tl-row: color-mix(in srgb, var(--th-light) 7%, transparent);
+  --tl-btn: var(--th-button);
+  --tl-btn-hi: var(--th-button-hi);
+  --tl-serif: "Cormorant Garamond", "Times New Roman", "Songti SC", serif;
+  --tl-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  --tl-ease: cubic-bezier(.6, 0, .25, 1);
+  position: relative; box-sizing: border-box; width: 100%; height: 100%; color: var(--tl-ink);
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+}
+/* Nothing on it, no board: it takes no room, so a row that takes its height from the board closes. */
+.tl-cs[hidden] { display: none; }
+/* The wrapper a flying copy travels in, wherever it flies: it wears the board's look and lies over the box it is put in, the board's own panel or the player's flight layer, taking no touch. */
+.tl-cs.tl-cs-air { position: absolute; inset: 0; width: auto; height: auto; pointer-events: none; }
+/* The height the board asks of a place that takes its height from it: a sideways wheel's; never more than a place that has a height of its own. */
+.tl-cs-ask { height: 92px; max-height: 100%; pointer-events: none; }
+/* Given a view: as long as its conclusions, the size set by the component, opening and growing along its length. */
+.tl-cs.tl-cs-own { transition: height .52s var(--tl-ease), width .52s var(--tl-ease); }
+.tl-cs-own .tl-cs-ask { display: none; }
+/* The glass panel: the board's whole face and its visible edge. */
+.tl-cs-panel { position: absolute; inset: 0; border-radius: 22px; pointer-events: none; }
+.tl-cs-x .tl-cs-panel { border-radius: 20px; }
+.tl-cs-view { position: absolute; inset: 0; overflow: hidden; touch-action: none; outline: none; border-radius: 22px; }
+/* The edge fade is a mask, which reads only the alpha of its colours; it fades a wheel out before the panel's ends. A list shows every conclusion whole and has none. */
+.tl-cs-y:not(.tl-cs-list) .tl-cs-view { -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--th-dark) 14%, var(--th-dark) 86%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, var(--th-dark) 14%, var(--th-dark) 86%, transparent 100%); }
+.tl-cs-x:not(.tl-cs-list) .tl-cs-view { -webkit-mask-image: linear-gradient(to right, transparent 0, var(--th-dark) 12%, var(--th-dark) 88%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, var(--th-dark) 12%, var(--th-dark) 88%, transparent 100%); }
+.tl-cs-view.tl-cs-grab { cursor: grabbing; }
+.tl-cs-view:focus-visible { outline: 2px solid var(--tl-glow); outline-offset: -3px; }
+/* The lines from the conclusions an answer is built on to the rings on its edge; under the conclusions, so a line ends at a ring's rim. */
+.tl-cs-links { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+.tl-cs-links path { fill: none; stroke: var(--tl-glow); stroke-width: 1.8; stroke-linecap: round; }
+.tl-cs-links circle { fill: var(--tl-glow); }
+/* A conclusion: written on the glass, no card of its own; the one in focus sits on a faint lighter row. */
+.tl-cs-slip { position: absolute; left: 0; top: 0; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; min-height: 56px; padding: 11px 14px 12px 10px; border-radius: 14px; transform-origin: 50% 50%; will-change: transform, opacity; cursor: pointer; color: var(--tl-ink);
+  background: transparent; transition: background-color .3s, box-shadow .3s, color .3s; }
+.tl-cs-practice .tl-cs-slip { cursor: default; }
+@media (hover: hover) { .tl-cs:not(.tl-cs-practice) .tl-cs-slip:not(.tl-cs-pending):hover { background-color: var(--tl-row); } }
+.tl-cs-slip.tl-cs-focus { background-color: var(--tl-row); box-shadow: inset 0 0 0 1px var(--tl-edge); }
+/* The conclusion that answers the question: on the button's violet, sealed with ∴. */
+.tl-cs-slip.tl-cs-final { background: radial-gradient(circle at 26% 20%, var(--tl-btn-hi), var(--tl-btn) 70%); box-shadow: 0 12px 24px -12px var(--tl-btn), inset 0 0 0 1px color-mix(in srgb, var(--th-light) 18%, transparent); }
+/* The blank of the conclusion being worked out: no face, a dashed outline drawn inside the slip so it is the slip's size; its number in a dashed ring, the answer's seal as a dashed diamond; its words and rings kept in place but not shown. It cannot be tapped. */
+.tl-cs-slip.tl-cs-pending, .tl-cs-slip.tl-cs-pending.tl-cs-focus, .tl-cs-slip.tl-cs-pending.tl-cs-final { cursor: default; background: transparent; box-shadow: none; }
+.tl-cs-slip.tl-cs-pending::after { content: ""; position: absolute; inset: 0; border: 1.5px dashed var(--tl-ink-faint); border-radius: inherit; pointer-events: none; }
+.tl-cs-pending .tl-cs-body, .tl-cs-pending .tl-cs-refs { visibility: hidden; }
+.tl-cs-pending .tl-cs-num { background: transparent; border-style: dashed; border-color: var(--tl-ink-faint); color: var(--tl-ink-soft); }
+.tl-cs-pending .tl-cs-seal { color: var(--tl-ink-soft); }
+.tl-cs-pending .tl-cs-seal::before { background: transparent; border: 1.5px dashed var(--tl-ink-faint); box-shadow: none; }
+/* A conclusion flying in: the slip waits unseen in its place on the panel while a lifted copy on its own glass, a colour with no blur of what lies behind it, crosses the screen to it. */
+.tl-cs-slip.tl-cs-landing { visibility: hidden !important; }
+.tl-cs-slip.tl-cs-flyer { z-index: 9; transition: none; pointer-events: none; will-change: transform, opacity; background: var(--tl-face); box-shadow: 0 0 0 1.5px var(--tl-glow-soft), 0 0 28px -6px var(--tl-glow-soft), 0 18px 32px -14px var(--tl-face); }
+.tl-cs-slip.tl-cs-flyer.tl-cs-final { background: radial-gradient(circle at 26% 20%, var(--tl-btn-hi), var(--tl-btn) 70%); }
+.tl-cs-flyer .tl-cs-seal { visibility: hidden; }
+/* A step number in a ring of violet light; its face is the glass, so a line ends at its rim. */
+.tl-cs-num { flex: none; width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; position: relative; z-index: 2; background: var(--tl-face); border: 1.5px solid var(--tl-glow); font: 800 14px/1 var(--tl-sans); font-variant-numeric: lining-nums tabular-nums; color: var(--tl-tint); }
+.tl-cs-seal { flex: none; width: 34px; height: 34px; display: grid; place-items: center; position: relative; color: var(--tl-btn); font: 700 24px/1 var(--tl-serif); }
+.tl-cs-seal::before { content: ""; position: absolute; inset: 5px; box-sizing: border-box; border-radius: 5px; transform: rotate(45deg); background: var(--tl-ink); box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--th-dark) 40%, transparent); }
+.tl-cs-seal span { position: relative; margin-top: -3px; }
+/* The steps a conclusion is built on, as rings on its top edge, big enough to read. */
+.tl-cs-refs { position: absolute; top: -12px; left: 10px; display: flex; gap: 5px; pointer-events: none; z-index: 2; }
+.tl-cs-ref { width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: var(--tl-face); border: 1.5px solid var(--tl-glow); font: 800 13px/1 var(--tl-sans); font-variant-numeric: lining-nums tabular-nums; color: var(--tl-tint); }
+.tl-cs-body { position: relative; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font: 500 21px/1.25 var(--tl-serif); }
+.tl-cs-x .tl-cs-body { font-size: 18px; gap: 2px 8px; }
+.tl-cs-x .tl-cs-slip { min-height: 50px; padding: 9px 12px 10px 9px; column-gap: 10px; }
+.tl-cs-x .tl-cs-num { width: 24px; height: 24px; font-size: 12px; }
+.tl-cs-x .tl-cs-ref { width: 22px; height: 22px; font-size: 12px; }
+.tl-cs-x .tl-cs-refs { top: -10px; }
+.tl-cs-text:lang(zh), .tl-cs-zh { font-family: var(--tl-sans); font-weight: 500; font-size: .84em; }
+.tl-cs-gloss { flex-basis: 100%; margin-top: -1px; font: italic 500 .74em/1.2 var(--tl-serif); color: var(--tl-ink-soft); }
+.tl-cs-term { font-style: italic; font-weight: 600; }
+.tl-cs-op { display: inline-flex; color: var(--tl-ink-soft); }
+.tl-cs-final .tl-cs-op { color: var(--tl-ink); }
+.tl-cs-op svg { width: .9em; height: .9em; stroke: currentColor; fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.tl-cs-text svg { fill: currentColor; }
+/* A short stave in the glass's ink, cropped to what is drawn on it; its lines stop at the crop. */
+.tl-cs-staff { line-height: 0; color: var(--tl-ink); max-width: 100%; }
+.tl-cs-staff svg { display: block; overflow: hidden; max-width: 100%; height: auto; }
+.tl-cs-staff svg path, .tl-cs-staff svg text { fill: currentColor; }
+.tl-cs-staff svg [stroke]:not([stroke="none"]) { stroke: currentColor; }
+/* A lit conclusion: a ring of violet light, its words tinted. */
+.tl-cs-slip.tl-lit { color: var(--tl-tint); box-shadow: inset 0 0 0 1.5px var(--tl-glow), 0 0 20px -6px var(--tl-glow-soft); }
+.tl-cs-slip.tl-lit .tl-cs-staff, .tl-cs-slip.tl-lit .tl-cs-op { color: var(--tl-tint); }
+.tl-cs-slip.tl-cs-final.tl-lit { color: var(--tl-ink); box-shadow: 0 0 0 2px var(--tl-glow), 0 0 22px -4px var(--tl-glow-soft); }
+.tl-cs-slip.tl-cs-down { background-color: var(--tl-glow-soft); }
+/* A hidden conclusion lies under a lighter pane of glass with a dashed question box: missing by shape, not only by colour. */
+.tl-cs-hidden > :not(.tl-cs-cover) { visibility: hidden; }
+.tl-cs-cover { position: absolute; inset: -3px -6px; z-index: 1; display: flex; align-items: center; padding-left: 6px; border-radius: 8px;
+  background: var(--tl-face-hi); box-shadow: inset 0 0 0 1px var(--tl-edge); transition: transform .45s cubic-bezier(.3, .8, .3, 1), opacity .45s; }
+.tl-cs-cover.off { transform: translateX(40%); opacity: 0; }
+.tl-cs-q { display: inline-flex; align-items: center; justify-content: center; min-width: 2.2em; height: 1.2em; padding: 0 .3em; border: 1.5px dashed var(--tl-ink-soft); border-radius: 5px; font: italic 600 18px/1 var(--tl-serif); color: var(--tl-ink-soft); }
+.tl-cs-ink { animation: tl-cs-ink .55s cubic-bezier(.2, .8, .3, 1) both; }
+.tl-cs-over { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+.tl-cs-ripple { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 2px solid var(--tl-glow); animation: tl-cs-ripple .55s cubic-bezier(.1, .9, .2, 1) forwards; }
+@keyframes tl-cs-ink { from { opacity: 0; filter: blur(4px); transform: scale(1.12); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes tl-cs-ripple { from { transform: scale(.4); opacity: .9; } to { transform: scale(2.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tl-cs, .tl-cs *, .tl-cs *::before { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

@@ -1,0 +1,746 @@
+workflow: expr-transform
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  canvas: expr-canvas
+  system: equation-system
+  answer: logic-answer
+
+params:
+  title: '字母式化简、整体代入与最小是 0 的数'
+  prompt: '先去括号再合并，单数次方整体会变号；两个都不小于 0 的数相加等于 0，结果不含哪一项就让它前面的数变成 0'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '观察字母式的结构，一步一步完成去括号化简、整体代入、利用“最小是 0”求解和消去指定项：'
+    - tag: '(a)'
+      parts:
+        - text: '化简：'
+        - tex: '2(3x - 5) - (6x - 4) + 3x'
+          mark: simp
+          as: glow
+    - tag: '(b)'
+      parts:
+        - text: '已知 '
+        - tex: 'px^3 + qx + 5'
+          mark: odd
+          as: line
+        - text: ' 在 $x = 2$ 时值为 $19$，求它在 $x = -2$ 时的值。'
+    - tag: '(c)'
+      parts:
+        - text: '已知 '
+        - tex: '|a - 3| + (b + 2)^2 = 0'
+          mark: nonneg
+          as: glow
+        - text: '，求 $a$ 和 $b$ 的值。'
+    - tag: '(d)'
+      parts:
+        - text: '求字母式 '
+        - tex: '10 - (x - 4)^2'
+          mark: maxv
+          as: line
+        - text: ' 的最大值。'
+    - tag: '(e)'
+      parts:
+        - text: '若式子 '
+        - tex: '(k - 3)x^2 + 4x - 2x^2 + 7'
+          mark: indep
+          as: glow
+        - text: ' 化简后不含 $x^2$ 项，求 $k$ 的值。'
+
+  lines:
+    read.question:
+      text: '这道题有五小问，专门练字母式的化简和求值：去括号合并、单数次方整体代入、两个都不小于 0 的数相加等于 0、找最大值，还有让某一项消失。'
+      say: '这道题有五小问，专门练字母式的化简和求值：去括号合并、单数次方整体代入、两个都不小于零的数相加等于零、找最大值，还有让某一项消失。'
+    read.ask:
+      text: '字母多也别慌，看清结构就能一步一步拆解。我们从 (a) 开始！'
+      say: '字母多也别慌，看清结构就能一步一步拆解。我们从第一小问开始！'
+
+  parts:
+    - tag: '(a)'
+      kind: expr
+      mark: [simp]
+      canvas:
+        tokens:
+          - { id: f2, tex: '2' }
+          - { id: lp, tex: '(' }
+          - { id: a3x, tex: '3x' }
+          - { id: am5, tex: '-5' }
+          - { id: rp, tex: ')' }
+          - { id: sec, tex: '-(6x - 4)' }
+          - { id: p3x, tex: '+3x' }
+      lines:
+        present:
+          text: '来看 (a) 题，要求化简字母式 2(3x - 5) - (6x - 4) + 3x。里面有两个括号，我们按顺序一个一个打开，注意看括号前面的符号。'
+          say: '来看第一小问，要求化简字母式二乘括号三 x 减五，减括号六 x 减四，加三 x。里面有两个括号，我们按顺序一个一个打开，注意看括号前面的符号。'
+        choose.ask:
+          text: '轮到你来化简一题！小心第二个括号前面的减号，算算化简后是哪一个？'
+          say: '轮到你来化简一题！小心第二个括号前面的减号，算算化简后是哪一个？'
+        choose.right:
+          text: '太棒了！展开得 6x 减 3 减 6x 加 5 加 x，6x 抵消，负 3 加 5 得正 2，结果就是 x 加 2！'
+          say: '太棒了！展开得六 x 减三减六 x 加五加 x，六 x 抵消，负三加五得正二，结果就是 x 加二！'
+        choose.hint:
+          text: '注意第二个括号前面是减号，去掉括号后 -(6x - 5) 变成 -6x + 5，再抵消 6x 试试看！'
+          say: '注意第二个括号前面是减号，去掉括号后变成负六 x 加五，再抵消六 x 试试看！'
+        choose.demo:
+          text: '一起核对：6x - 3 - 6x + 5 + x，6x 和 -6x 抵消，-3 + 5 = 2，所以化简结果是 x + 2。'
+          say: '一起核对：六 x 减三减六 x 加五加 x，六 x 和负六 x 抵消，负三加五等于二，所以化简结果是 x 加二。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '3(2x - 1) - (6x - 5) + x = x + 2' }
+      actions:
+        - target: canvas
+          op: distribute
+          mark: [simp]
+          arg:
+            factorId: f2
+            targets: [a3x, am5]
+            historyTex: '2(3x - 5) - (6x - 4) + 3x'
+            nextTokens:
+              - { id: t6x, tex: '6x', tone: blue }
+              - { id: tm10, tex: '-10', tone: blue }
+              - { id: sec, tex: '-(6x - 4)' }
+              - { id: p3x, tex: '+3x' }
+          say:
+            text: '第一步，用分配律把 2 分别乘进第一个括号，后面的先原样保留。'
+            say: '第一步，用分配律把二分别乘进第一个括号，后面的先原样保留。'
+          after:
+            text: '展开后得到 6x 减 10。'
+            say: '展开后得到六 x 减十。'
+        - target: canvas
+          op: split
+          mark: [simp]
+          arg:
+            id: sec
+            toIds: [tm6x, tp4]
+            historyTex: '6x - 10 - (6x - 4) + 3x'
+            nextTokens:
+              - { id: t6x, tex: '6x' }
+              - { id: tm10, tex: '-10' }
+              - { id: tm6x, tex: '-6x', tone: amber }
+              - { id: tp4, tex: '+4', tone: amber }
+              - { id: p3x, tex: '+3x' }
+          say:
+            text: '第二步，打开带减号的括号：括号前面是减号，去掉括号时里面每一项都要变号！'
+            say: '第二步，打开带减号的括号：括号前面是减号，去掉括号时里面每一项都要变号！'
+          after:
+            text: '6x 变成了负 6x，减 4 变成了加 4，每一项都稳稳变了号！'
+            say: '六 x 变成了负六 x，减四变成了加四，每一项都稳稳变了号！'
+        - target: canvas
+          op: cancel
+          mark: [simp]
+          arg:
+            pairs: [[t6x, tm6x]]
+            badge: '0'
+            historyTex: '6x - 10 - 6x + 4 + 3x'
+            nextTokens:
+              - { id: tm10, tex: '-10' }
+              - { id: tp4, tex: '+4' }
+              - { id: p3x, tex: '+3x' }
+          say:
+            text: '看，6x 和负 6x 正好一正一负，让它们碰在一起！'
+            say: '看，六 x 和负六 x 正好一正一负，让它们碰在一起！'
+          after:
+            text: '直接抵消成 0 啦，式子顿时清爽了一大半。'
+            say: '直接抵消成零啦，式子顿时清爽了一大半。'
+        - target: canvas
+          op: merge
+          mark: [simp]
+          arg:
+            groups:
+              - { ids: [tm10, tp4], tone: amber }
+            historyTex: '-10 + 4 + 3x'
+            nextTokens:
+              - { id: tm6, tex: '-6', tone: amber }
+              - { id: p3x, tex: '+3x' }
+          say:
+            text: '再把负 10 和加 4 这两个单独的数合在一起。'
+            say: '再把负十和加四这两个单独的数合在一起。'
+          after:
+            text: '负 10 加 4 等于负 6。'
+            say: '负十加四等于负六。'
+        - target: canvas
+          op: move
+          mark: [simp]
+          arg:
+            historyTex: '-6 + 3x'
+            fly:
+              - { id: p3x, toId: p3x, toTex: '3x', tone: teal, arc: up, flip: false, badge: '调序' }
+            nextTokens:
+              - { id: p3x, tex: '3x', tone: teal }
+              - { id: tm6, tex: '-6' }
+          say:
+            text: '习惯把带字母的 3x 挪到最前面排整齐。'
+            say: '习惯把带字母的三 x 挪到最前面排整齐。'
+          after:
+            text: '整理好了，最终化简结果就是 3x 减 6！'
+            say: '整理好了，最终化简结果就是三 x 减六！'
+          conclusion:
+            parts:
+              - { tex: '2(3x - 5) - (6x - 4) + 3x = 3x - 6' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '化简：$3(2x - 1) - (6x - 5) + x = ?$'
+        options:
+          - { id: a, tex: 'x - 8' }
+          - { id: b, tex: 'x + 2' }
+          - { id: c, tex: 'x - 2' }
+          - { id: d, tex: '7x + 2' }
+      # verify: 6x - 3 - 6x + 5 + x = x + 2.
+      answer: b
+      demo: b
+
+    - tag: '(b)'
+      kind: expr
+      mark: [odd]
+      canvas:
+        tokens:
+          - { id: px3, tex: 'px^3' }
+          - { id: qx, tex: '+qx' }
+          - { id: orig5, tex: '+5' }
+      lines:
+        present:
+          text: '来看 (b) 题：已知字母式 px³ + qx + 5 在 x = 2 时等于 19，求它在 x = -2 时的值。虽然没给 p 和 q 各自是几，我们先把 x = 2 代进去找找线索！'
+          say: '来看第二小问：已知字母式 p x 的三次方加 q x 加五，在 x 等于二时等于十九，求它在 x 等于负二时的值。虽然没给 p 和 q 各自是几，我们先把 x 等于二代进去找找线索！'
+        choose.ask:
+          text: '来练一题吧！x 等于 1 时式子等于 11，那 x 等于负 1 时等于多少？小心后面的减 3 哦！'
+          say: '来练一题吧！x 等于一时式子等于十一，那 x 等于负一时等于多少？小心后面的减三哦！'
+        choose.right:
+          text: '真棒，没掉陷阱！先算出 a 加 b 等于 14，整体变号成负 14，再减 3 就是负 17！'
+          say: '真棒，没掉陷阱！先算出 a 加 b 等于十四，整体变号成负十四，再减三就是负十七！'
+        choose.hint:
+          text: '别直接把 11 变负 11 哦！先从 a + b - 3 = 11 算出 a + b = 14，再整体变号，接着减去不变的 3！'
+          say: '别直接把十一变负十一哦！先算出 a 加 b 等于十四，再整体变号，接着减去不变的三！'
+        choose.demo:
+          text: '答案是 -17。先由 a + b - 3 = 11 算出 a + b = 14；代 x = -1 得 -14 - 3 = -17。'
+          say: '答案是负十七。先算出 a 加 b 等于十四，再整体变号成负十四，减去不变的三，等于负十七。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: 'a + b = 14' }
+            - { op: '→' }
+            - { tex: '-(a + b) - 3 = -17' }
+      actions:
+        - target: canvas
+          op: load
+          mark: [odd]
+          arg:
+            history:
+              - 'px^3 + qx + 5'
+            tokens:
+              - { id: p23, tex: 'p \cdot 2^3' }
+              - { id: q2, tex: '+q \cdot 2' }
+              - { id: c5, tex: '+5' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r19, tex: '19' }
+          say:
+            text: '先把题目给的条件用起来：把 x 等于 2 代进式子，就得到 p 乘 2 的三次方加 q 乘 2 加 5 等于 19。'
+            say: '先把题目给的条件用起来：把 x 等于二代进式子，就得到 p 乘二的三次方加 q 乘二加五等于十九。'
+        - target: canvas
+          op: pack
+          mark: [odd]
+          arg:
+            ids: [p23, q2]
+            toId: oddblk
+            historyTex: 'p \cdot 2^3 + q \cdot 2 + 5 = 19'
+            nextTokens:
+              - { id: oddblk, tex: '(8p + 2q)', tone: blue }
+              - { id: c5, tex: '+5' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r19, tex: '19' }
+          say:
+            text: '先算 2 的三次方，再把带 p 和 q 的前两项打包成一个整体。'
+            say: '先算二的三次方，再把带 p 和 q 的前两项打包成一个整体。'
+          after:
+            text: '打成了 8p 加 2q！虽然单求不出 p 和 q，但把它们捆成一个包就能一起算。'
+            say: '打成了八 p 加二 q！虽然单求不出 p 和 q，但把它们捆成一个包就能一起算。'
+        - target: canvas
+          op: move
+          mark: [odd]
+          arg:
+            historyTex: '(8p + 2q) + 5 = 19'
+            fly:
+              - { id: c5, toId: m5, toTex: '-5', tone: amber, arc: up, badge: '变号' }
+            nextTokens:
+              - { id: oddblk, tex: '(8p + 2q)' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r19, tex: '19' }
+              - { id: m5, tex: '-5', tone: amber }
+          say:
+            text: '把不带字母的加 5 移到等号右边，跨过等号记得要变号。'
+            say: '把不带字母的加五移到等号右边，跨过等号记得要变号。'
+          after:
+            text: '加 5 移到右边变成了减 5。'
+            say: '加五移到右边变成了减五。'
+        - target: canvas
+          op: merge
+          mark: [odd]
+          arg:
+            groups:
+              - { ids: [r19, m5], tone: teal }
+            historyTex: '(8p + 2q) = 19 - 5'
+            nextTokens:
+              - { id: oddblk, tex: '(8p + 2q)' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: v14, tex: '14', tone: teal }
+          say:
+            text: '把等号右边的 19 减 5 算出来。'
+            say: '把等号右边的十九减五算出来。'
+          after:
+            text: '19 减 5 等于 14！这样就算出了整个包：8p 加 2q 等于 14，一会儿直接拿来用。'
+            say: '十九减五等于十四！这样就算出了整个包：八 p 加二 q 等于十四，一会儿直接拿来用。'
+          conclusion:
+            parts:
+              - { text: '算出单数次方整体：' }
+              - { tex: '8p + 2q = 14' }
+        - target: canvas
+          op: load
+          mark: [odd]
+          arg:
+            history:
+              - '8p + 2q = 14'
+            tokens:
+              - { id: np23, tex: 'p(-2)^3' }
+              - { id: nq2, tex: '+q(-2)' }
+              - { id: keep5, tex: '+5' }
+          say:
+            text: '现在把 x 换成负 2。注意看：三次方和一次方都是单数次方，负号会跑出来；后面的加 5 不带 x，稳稳留在原地不动！'
+            say: '现在把 x 换成负二。注意看：三次方和一次方都是单数次方，负号会跑出来；后面的加五不带 x，稳稳留在原地不动！'
+          after:
+            text: '所以并不是把 19 直接变成负 19，只有带 x 的部分才会整体变号。'
+            say: '所以并不是把十九直接变成负十九，只有带 x 的部分才会整体变号。'
+        - target: canvas
+          op: pack
+          mark: [odd]
+          arg:
+            ids: [np23, nq2]
+            toId: negblk
+            historyTex: 'p(-2)^3 + q(-2) + 5'
+            nextTokens:
+              - { id: negblk, tex: '-(8p + 2q)', tone: blue }
+              - { id: keep5, tex: '+5' }
+          say:
+            text: '把前面两项里的负号一起提出来，打包成一个整体。'
+            say: '把前面两项里的负号一起提出来，打包成一个整体。'
+          after:
+            text: '正好变成了负的 8p 加 2q！'
+            say: '正好变成了负的八 p 加二 q！'
+        - target: canvas
+          op: split
+          mark: [odd]
+          arg:
+            id: negblk
+            toIds: [vm14]
+            historyTex: '-(8p + 2q) + 5'
+            nextTokens:
+              - { id: vm14, tex: '-14', tone: blue }
+              - { id: keep5, tex: '+5' }
+          say:
+            text: '把刚才算出的 8p 加 2q 等于 14 整个代进括号里。'
+            say: '把刚才算出的八 p 加二 q 等于十四整个代进括号里。'
+          after:
+            text: '前面这一整块立刻变成了负 14。'
+            say: '前面这一整块立刻变成了负十四。'
+        - target: canvas
+          op: merge
+          mark: [odd]
+          arg:
+            groups:
+              - { ids: [vm14, keep5], tone: teal }
+            historyTex: '-14 + 5'
+            nextTokens:
+              - { id: ans, tex: '-9', tone: teal }
+          say:
+            text: '最后把负 14 和不变的加 5 合在一起算一下。'
+            say: '最后把负十四和不变的加五合在一起算一下。'
+          after:
+            text: '负 14 加 5 等于负 9！记住啦，单独的数不动守老家。'
+            say: '负十四加五等于负九！记住啦，单独的数不动守老家。'
+          conclusion:
+            parts:
+              - { tex: 'x = -2' }
+              - { text: ' 时：' }
+              - { tex: '-14 + 5 = -9' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '已知 $ax^3 + bx - 3$ 在 $x = 1$ 时值为 $11$，求它在 $x = -1$ 时的值：'
+        options:
+          - { id: a, tex: '-11' }
+          - { id: b, tex: '-17' }
+          - { id: c, tex: '-14' }
+          - { id: d, tex: '11' }
+      # verify: x=1 => a+b-3=11 => a+b=14; x=-1 => -(a+b)-3 = -14-3 = -17.
+      answer: b
+      demo: b
+
+    - tag: '(c)'
+      kind: system
+      mark: [nonneg]
+      system:
+        brace: false
+        equations:
+          - id: e0
+            tag: '原式'
+            parts:
+              - { slot: s1, group: a, tex: '|a - 3|' }
+              - { tex: '+' }
+              - { slot: s2, group: b, tex: '(b + 2)^2' }
+              - { tex: '= 0' }
+          - { id: da1, tag: '①', opBadge: '必为 0', tex: '|a - 3| = 0', hidden: true, derived: true }
+          - { id: da2, tag: '①', opBadge: '移项', tex: 'a = 3', hidden: true, derived: true }
+          - { id: db1, tag: '②', opBadge: '必为 0', tex: '(b + 2)^2 = 0', hidden: true, derived: true }
+          - { id: db2, tag: '②', opBadge: '移项', tex: 'b = -2', hidden: true, derived: true }
+      lines:
+        present:
+          text: '来看 (c) 题：已知 |a - 3| + (b + 2)² = 0，求 a 和 b 的值。一个方程里藏着两个未知数，仔细看看左边这两项有什么特别！'
+          say: '来看第三小问：已知绝对值 a 减三，加上 b 加二的平方，等于零，求 a 和 b 的值。一个方程里藏着两个未知数，仔细看看左边这两项有什么特别！'
+        choose.ask:
+          text: '来试一题！绝对值加平方等于 0，那 m 加 n 等于多少呢？慢慢算，注意正负号哦！'
+          say: '来试一题！绝对值加平方等于零，那 m 加 n 等于多少呢？慢慢算，注意正负号哦！'
+        choose.right:
+          text: '完全正确！m 等于负 4，n 等于正 5，合在一起正好等于 1！'
+          say: '完全正确！m 等于负四，n 等于正五，合在一起正好等于一！'
+        choose.hint:
+          text: '两个都不小于 0 的数相加等于 0，那每一个都只能等于 0：先解 m + 4 = 0 和 n - 5 = 0，再相加看看！'
+          say: '两个都不小于零的数相加等于零，那每一个都只能等于零：先解 m 加四等于零和 n 减五等于零，再相加看看！'
+        choose.demo:
+          text: '答案是 1。由 m + 4 = 0 得 m = -4，由 n - 5 = 0 得 n = 5，所以 m + n = 1。'
+          say: '答案是一。m 等于负四，n 等于五，加起来正好等于一。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: 'm = -4,\; n = 5' }
+            - { op: '→' }
+            - { tex: 'm + n = 1' }
+      actions:
+        - target: system
+          op: highlight
+          mark: [nonneg]
+          arg: [e0]
+          say:
+            text: '第一项是绝对值，第二项是平方，它们都不小于 0。你想想：如果第一个数大于 0，第二个数为了凑出 0 就必须是负数——可是平方可能是负数吗？不可能！'
+            say: '第一项是绝对值，第二项是平方，它们都不小于零。你想想：如果第一个数大于零，第二个数为了凑出零就必须是负数，可是平方可能是负数吗？不可能！'
+          after:
+            text: '反过来也一样，谁都不能比 0 大，所以两项都只能乖乖等于 0！'
+            say: '反过来也一样，谁都不能比零大，所以两项都只能乖乖等于零！'
+        - target: system
+          op: derive
+          mark: [nonneg]
+          arg:
+            id: da1
+            fromIds: [e0]
+          say:
+            text: '先把第一部分绝对值单独拆出来，它只能等于 0。'
+            say: '先把第一部分绝对值单独拆出来，它只能等于零。'
+          after:
+            text: '写出了 |a - 3| = 0。'
+            say: '写出了绝对值 a 减三等于零。'
+        - target: system
+          op: derive
+          mark: [nonneg]
+          arg:
+            id: da2
+            fromIds: [da1]
+          say:
+            text: 'a 减 3 等于 0，我们把减 3 移项解出 a。'
+            say: 'a 减三等于零，我们把减三移项解出 a。'
+          after:
+            text: '移项得出 a 等于 3。'
+            say: '移项得出 a 等于三。'
+        - target: system
+          op: derive
+          mark: [nonneg]
+          arg:
+            id: db1
+            fromIds: [e0]
+          say:
+            text: '再把第二部分的平方单独拆出来，它同样只能等于 0。'
+            say: '再把第二部分的平方单独拆出来，它同样只能等于零。'
+          after:
+            text: '写出了 (b + 2)² = 0。'
+            say: '写出了 b 加二的平方等于零。'
+        - target: system
+          op: derive
+          mark: [nonneg]
+          arg:
+            id: db2
+            fromIds: [db1]
+          say:
+            text: 'b 加 2 等于 0，再把加 2 移项解出 b。'
+            say: 'b 加二等于零，再把加二移项解出 b。'
+          after:
+            text: '算出 b 等于负 2！只用一个式子，就稳稳定出了两个未知数！'
+            say: '算出 b 等于负二！只用一个式子，就稳稳定出了两个未知数！'
+        - target: system
+          op: verdict
+          mark: [nonneg]
+          arg:
+            tex: 'a = 3,\quad b = -2'
+            keepIds: [da2, db2]
+          say:
+            text: 'a 和 b 都算出来了，我们把最终结果汇总一下！'
+            say: 'a 和 b 都算出来了，我们把最终结果汇总一下！'
+          after:
+            text: '结果就是 a = 3、b = -2！两个不小于 0 的数相加等于 0，每个都只能等于 0。'
+            say: '结果就是 a 等于三，b 等于负二！两个不小于零的数相加等于零，每个都只能等于零。'
+          conclusion:
+            parts:
+              - { text: '两个不小于 0 的数相加等于 0，则每个都只能等于 0：' }
+              - { tex: 'a = 3,\; b = -2' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '若 $|m + 4| + (n - 5)^2 = 0$，则 $m + n = ?$'
+        options:
+          - { id: a, tex: '-9' }
+          - { id: b, tex: '-1' }
+          - { id: c, tex: '1' }
+          - { id: d, tex: '9' }
+      # verify: m = -4, n = 5 -> m + n = 1.
+      answer: c
+      demo: c
+
+    - tag: '(d)'
+      kind: expr
+      mark: [maxv]
+      canvas:
+        tokens:
+          - { id: c10, tex: '10' }
+          - { id: sq, tex: '-(x - 4)^2' }
+      lines:
+        present:
+          text: '来看 (d) 题，要求字母式 10 - (x - 4)² 的最大值。先想想，10 减去一个数，什么时候剩得最多呢？'
+          say: '来看第四小问，要求字母式十减括号 x 减四的平方的最大值。先想想，十减去一个数，什么时候剩得最多呢？'
+        choose.ask:
+          text: '轮到你啦！15 减去一个平方，最大能等于多少？'
+          say: '轮到你啦！十五减去一个平方，最大能等于多少？'
+        choose.right:
+          text: '答得真快！当 x 等于负 2 时，平方变成 0，一点都不减，最大值就是 15！'
+          say: '答得真快！当 x 等于负二时，平方变成零，一点都不减，最大值就是十五！'
+        choose.hint:
+          text: '想让 15 减一个不小于 0 的数剩得最多，就要减得越少越好。最少能减几呢？'
+          say: '想让十五减一个不小于零的数剩得最多，就要减得越少越好。最少能减几呢？'
+        choose.demo:
+          text: '答案是 15。因为 (x + 2)² 最小是 0，当 x = -2 时减去 0，剩下最大值 15。'
+          say: '答案是十五。因为平方最小是零，当 x 等于负二时减去零，剩下最大值十五。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '15 - (x + 2)^2' }
+            - { text: ' 最大值是 15（当 ' }
+            - { tex: 'x = -2' }
+            - { text: ' 时）' }
+      actions:
+        - target: canvas
+          op: highlight
+          mark: [maxv]
+          arg: [sq]
+          say:
+            text: '10 减去一个数，减得越少，剩得越多！盯住后面被减掉的 (x - 4)²：不管 x 是几，平方都最小是 0。'
+            say: '十减去一个数，减得越少，剩得越多！盯住后面被减掉的平方：不管 x 是几，平方都最小是零。'
+          after:
+            text: '也就是说，最少就是减 0，不可能减得比 0 更少了。'
+            say: '也就是说，最少就是减零，不可能减得比零更少了。'
+        - target: canvas
+          op: split
+          mark: [maxv]
+          arg:
+            id: sq
+            toIds: [z0]
+            historyTex: '10 - (x - 4)^2'
+            nextTokens:
+              - { id: c10, tex: '10' }
+              - { id: z0, tex: '-0', tone: amber }
+          say:
+            text: '那怎么让这个平方等于 0 呢？试试把 x 等于 4 代进去！'
+            say: '那怎么让这个平方等于零呢？试试把 x 等于四代进去！'
+          after:
+            text: 'x 减 4 正好等于 0，整个平方变成了减 0！说明这个最小值稳稳能取到。'
+            say: 'x 减四正好等于零，整个平方变成了减零！说明这个最小值稳稳能取到。'
+        - target: canvas
+          op: merge
+          mark: [maxv]
+          arg:
+            groups:
+              - { ids: [c10, z0], tone: teal }
+            historyTex: '10 - 0'
+            nextTokens:
+              - { id: ans10, tex: '10', tone: teal }
+          say:
+            text: '现在把 10 和减 0 合在一起算一下。'
+            say: '现在把十和减零合在一起算一下。'
+          after:
+            text: '10 减 0 等于 10，所以它的最大值就是 10！'
+            say: '十减零等于十，所以它的最大值就是十！'
+          conclusion:
+            parts:
+              - { tex: 'x = 4' }
+              - { text: ' 时，' }
+              - { tex: '10 - (x - 4)^2' }
+              - { text: ' 最大值是 10' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '求 $15 - (x + 2)^2$ 的最大值：'
+        options:
+          - { id: a, tex: '13' }
+          - { id: b, tex: '15' }
+          - { id: c, tex: '17' }
+          - { id: d, tex: '11' }
+      # verify: (x+2)^2 >= 0 -> 15 - (x+2)^2 <= 15, attained at x = -2.
+      answer: b
+      demo: b
+
+    - tag: '(e)'
+      kind: expr
+      mark: [indep]
+      canvas:
+        tokens:
+          - { id: x1, tex: '(k - 3)x^2' }
+          - { id: x4, tex: '+4x' }
+          - { id: x2, tex: '-2x^2' }
+          - { id: c7, tex: '+7' }
+      lines:
+        present:
+          text: '来看 (e) 题：式子 (k - 3)x² + 4x - 2x² + 7 化简后不含 x² 项，求 k 的值。别急着让 k 减 3 等于 0，仔细瞧瞧后面还藏着什么！'
+          say: '来看第五小问：式子括号 k 减三乘 x 平方，加四 x，减二 x 平方，加七，化简后不含 x 平方项，求 k 的值。别急着让 k 减三等于零，仔细瞧瞧后面还藏着什么！'
+        choose.ask:
+          text: '换你试一题！先把所有 x² 项合在一起，再让它前面的数等于 0，算出 a 是多少？'
+          say: '换你试一题！先把所有 x 平方项合在一起，再让它前面的数等于零，算出 a 是多少？'
+        choose.right:
+          text: '算得真稳！a 加 1 减 5 是 a 减 4，让 a 减 4 等于 0，立刻算出 a 等于 4！'
+          say: '算得真稳！a 加一减五是 a 减四，让 a 减四等于零，立刻算出 a 等于四！'
+        choose.hint:
+          text: '先把 (a + 1)x² 和 -5x² 合并成 (a + 1 - 5)x²，再让括号里等于 0 试试看！'
+          say: '先把两个 x 平方项合并成 a 加一减五，再让它等于零试试看！'
+        choose.demo:
+          text: '答案是 4。合并 x² 项得 (a - 4)x²，让 a - 4 = 0，解得 a = 4。'
+          say: '答案是四。合并 x 平方项得到 a 减四，让 a 减四等于零，解得 a 等于四。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: 'a + 1 - 5 = 0' }
+            - { op: '→' }
+            - { tex: 'a = 4' }
+      actions:
+        - target: canvas
+          op: move
+          mark: [indep]
+          arg:
+            historyTex: '(k - 3)x^2 + 4x - 2x^2 + 7'
+            fly:
+              - { id: x2, toId: x2, toTex: '-2x^2', tone: blue, arc: up, flip: false, badge: '归类' }
+            nextTokens:
+              - { id: x1, tex: '(k - 3)x^2' }
+              - { id: x2, tex: '-2x^2', tone: blue }
+              - { id: x4, tex: '+4x' }
+              - { id: c7, tex: '+7' }
+          say:
+            text: '后面还藏着一个负 2x²！先把两个带 x² 的项排到一起，其余项原样不动。'
+            say: '后面还藏着一个负二 x 平方！先把两个带 x 平方的项排到一起，其余项原样不动。'
+          after:
+            text: '一定要先找全全部同类项，才不会漏算。'
+            say: '一定要先找全全部同类项，才不会漏算。'
+        - target: canvas
+          op: merge
+          mark: [indep]
+          arg:
+            groups:
+              - { ids: [x1, x2], tone: blue }
+            historyTex: '(k - 3)x^2 - 2x^2 + 4x + 7'
+            nextTokens:
+              - { id: xall, tex: '(k - 5)x^2', tone: amber }
+              - { id: x4, tex: '+4x' }
+              - { id: c7, tex: '+7' }
+          say:
+            text: '现在把这两个同类项合在一起，算算 x² 前面的数。'
+            say: '现在把这两个同类项合在一起，算算 x 平方前面的数。'
+          after:
+            text: '合完变成 (k - 5)x²！现在只剩这一个 x² 项了，怎样才能让它彻底消失呢？'
+            say: '合完变成括号 k 减五乘 x 平方！现在只剩这一个 x 平方项了，怎样才能让它彻底消失呢？'
+        - target: canvas
+          op: load
+          mark: [indep]
+          arg:
+            history:
+              - '(k - 5)x^2 + 4x + 7'
+            tokens:
+              - { id: vk, tex: 'k' }
+              - { id: m5, tex: '-5' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: z0, tex: '0' }
+          say:
+            text: '0 乘任何数都等于 0！想让 x² 项完全消失，就让它前面的数 k 减 5 等于 0！'
+            say: '零乘任何数都等于零！想让 x 平方项完全消失，就让它前面的数 k 减五等于零！'
+          after:
+            text: '记住这个办法：先合并全部 x² 项，再让它前面的数等于 0。'
+            say: '记住这个办法：先合并全部 x 平方项，再让它前面的数等于零。'
+        - target: canvas
+          op: move
+          mark: [indep]
+          arg:
+            historyTex: 'k - 5 = 0'
+            fly:
+              - { id: m5, toId: p5, toTex: '+5', tone: amber, arc: up, badge: '变号' }
+            nextTokens:
+              - { id: vk, tex: 'k' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: z0, tex: '0' }
+              - { id: p5, tex: '+5', tone: amber }
+          say:
+            text: '把左边的减 5 移到等号右边，跨过等号记得变号。'
+            say: '把左边的减五移到等号右边，跨过等号记得变号。'
+          after:
+            text: '减 5 移过去变成了加 5。'
+            say: '减五移过去变成了加五。'
+        - target: canvas
+          op: merge
+          mark: [indep]
+          arg:
+            groups:
+              - { ids: [z0, p5], tone: teal }
+            historyTex: 'k = 0 + 5'
+            nextTokens:
+              - { id: vk, tex: 'k' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: ans5, tex: '5', tone: teal }
+          say:
+            text: '最后把右边的 0 加 5 算出来。'
+            say: '最后把右边的零加五算出来。'
+          after:
+            text: '0 加 5 等于 5，轻松算出 k 等于 5！'
+            say: '零加五等于五，轻松算出 k 等于五！'
+          conclusion:
+            parts:
+              - { tex: 'k - 5 = 0' }
+              - { op: '→' }
+              - { tex: 'k = 5' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '若式子 $(a + 1)x^2 - 5x^2 + 3x - 2$ 化简后不含 $x^2$ 项，求 $a$ 的值：'
+        options:
+          - { id: a, tex: '-1' }
+          - { id: b, tex: '4' }
+          - { id: c, tex: '5' }
+          - { id: d, tex: '6' }
+      # verify: (a + 1 - 5)x^2 = (a - 4)x^2 -> a - 4 = 0 -> a = 4.
+      answer: b
+      demo: b

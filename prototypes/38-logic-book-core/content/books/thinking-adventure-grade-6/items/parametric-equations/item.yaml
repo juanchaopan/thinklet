@@ -1,0 +1,391 @@
+workflow: case-split-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  canvas: expr-canvas
+  tree: case-tree
+  answer: logic-answer
+params:
+  title: "带字母的方程：分情况讨论"
+  prompt: "先把含 x 的放左边、不含 x 的放右边，再按情况分开看，算出答案后一定要代回去检查"
+  narration: narration
+  statement:
+    - tag: "(a)"
+      parts:
+        - { text: "按未知字母 $a, b$ 的不同情况，讨论关于 $x$ 的方程 " }
+        - { tex: "ax - 3 = 2x + b", mark: peq, as: glow }
+        - { text: " 的解。" }
+    - tag: "(b)"
+      parts:
+        - { text: "已知整数 $a$ 满足 " }
+        - { tex: "a > 4", mark: cond_gt, as: line }
+        - { text: "，且方程 " }
+        - { tex: "(a - 2)x = 6", mark: int_eq, as: glow }
+        - { text: " 有正整数解，找出全部符合条件的 $a$。" }
+  lines:
+    read.question:
+      text: "这道题有两小问，都是带未知字母的方程：(a) 按字母 a 和 b 的不同情况，讨论方程 ax - 3 = 2x + b 是唯一解、无数解还是无解；(b) 已知 a > 4 且 (a - 2)x = 6 有正整数解，找出全部符合条件的整数 a。"
+      say: "这道题有两小问，都是带未知字母的方程：第一问，按字母 a 和 b 的不同情况，讨论方程 a x 减三等于二 x 加 b，是唯一解、无数解还是无解；第二问，已知 a 大于四，而且括号 a 减二乘 x 等于六有正整数解，找出全部符合条件的整数 a。"
+    read.ask:
+      text: "遇到带字母的方程，先整理成标准形，再找准分叉点一枝一枝检查。我们从 (a) 开始。"
+      say: "遇到带字母的方程，先整理成标准形，再找准分叉点一枝一枝检查。我们从第一问开始。"
+  parts:
+    - tag: "(a)"
+      mark: [peq]
+      canvas:
+        title: ""
+        badge: ""
+        tokens:
+          - { id: lax, tex: "ax" }
+          - { id: lm3, tex: "-3" }
+          - { id: eq, tex: "=", role: rel }
+          - { id: r2x, tex: "2x" }
+          - { id: rpb, tex: "+b" }
+        caption: ""
+      prepare:
+        - op: move
+          mark: [peq]
+          say:
+            text: "先把 x 当成未知数主角，把右边的 2x 移到等号左边，跨过等号记得变号。"
+            say: "先把 x 当成未知数主角，把右边的二 x 移到等号左边，跨过等号记得变号。"
+          after:
+            text: "2x 移到左边变成了减 2x。"
+            say: "二 x 移到左边变成了减二 x。"
+          arg:
+            historyTex: "ax - 3 = 2x + b"
+            fly:
+              - { id: r2x, toId: lm2x, toTex: "-2x", tone: blue, arc: up, badge: "变号" }
+            nextTokens:
+              - { id: lax, tex: "ax" }
+              - { id: lm2x, tex: "-2x", tone: blue }
+              - { id: lm3, tex: "-3" }
+              - { id: eq, tex: "=", role: rel }
+              - { id: rpb, tex: "b" }
+            caption: ""
+        - op: move
+          mark: [peq]
+          say:
+            text: "再把不含 x 的减 3 移到等号右边，跨过等号同样要变号。"
+            say: "再把不含 x 的减三移到等号右边，跨过等号同样要变号。"
+          after:
+            text: "减 3 移过去变成了加 3。"
+            say: "减三移过去变成了加三。"
+          arg:
+            historyTex: "ax - 2x - 3 = b"
+            fly:
+              - { id: lm3, toId: rp3, toTex: "+3", tone: amber, arc: down, badge: "变号" }
+            nextTokens:
+              - { id: lax, tex: "ax" }
+              - { id: lm2x, tex: "-2x" }
+              - { id: eq, tex: "=", role: rel }
+              - { id: rpb, tex: "b" }
+              - { id: rp3, tex: "+3", tone: amber }
+            caption: ""
+        - op: pack
+          mark: [peq]
+          say:
+            text: "左边两项都带着 x，我们把公因数 x 提出来，整理成标准形！"
+            say: "左边两项都带着 x，我们把公因数 x 提出来，整理成标准形！"
+          after:
+            text: "整理成了 (a - 2)x = b + 3！想一想，平时我们会把 x 前面的数直接除到右边，可万一 a - 2 等于 0 呢？"
+            say: "整理成了括号 a 减二乘 x 等于 b 加三！想一想，平时我们会把 x 前面的数直接除到右边，可万一 a 减二等于零呢？"
+          arg:
+            historyTex: "ax - 2x = b + 3"
+            ids: [lax, lm2x]
+            toId: lhs
+            tone: teal
+            nextTokens:
+              - { id: lhs, tex: "(a - 2)x", tone: teal }
+              - { id: eq, tex: "=", role: rel }
+              - { id: rpb, tex: "b" }
+              - { id: rp3, tex: "+3" }
+            caption: ""
+          conclusion:
+            parts:
+              - { text: "整理成标准形：" }
+              - { tex: "(a - 2)x = b + 3" }
+      tree:
+        title: ""
+        badge: ""
+        root: "$(a - 2)x = b + 3$"
+        branches:
+          - id: b_uniq
+            hidden: true
+            cond: "$a \\neq 2$"
+            body: "$x = \\dfrac{b + 3}{a - 2}$"
+            keepLabel: "唯一解"
+          - id: b_inf
+            hidden: true
+            cond: "$a = 2$ 且 $b = -3$"
+            body: "$0 \\cdot x = 0$"
+            keepLabel: "无数解"
+          - id: b_none
+            hidden: true
+            cond: "$a = 2$ 且 $b \\neq -3$"
+            body: "$0 \\cdot x = b + 3$"
+            dropLabel: "无解"
+        caption: ""
+      branches:
+        - op: open
+          say:
+            text: "先看第一枝：如果 a 不等于 2，那 x 前面的 a - 2 就不是 0，可以放心移到右边当除数！"
+            say: "先看第一枝：如果 a 不等于二，那 x 前面的 a 减二就不是零，可以放心移到右边当除数！"
+          after:
+            text: "两边同除得到 x 等于 a - 2 分之 b + 3。只有先确认除数不是 0，做除法才是安全的。"
+            say: "两边同除得到 x 等于 a 减二分之 b 加三。只有先确认除数不是零，做除法才是安全的。"
+          arg: { ids: [b_uniq] }
+        - op: keep
+          say:
+            text: "不管 a 和 b 取什么具体值，只要 a 不等于 2，就能稳稳算出一个确定的 x，我们给这一枝盖章！"
+            say: "不管 a 和 b 取什么具体值，只要 a 不等于二，就能稳稳算出一个确定的 x，我们给这一枝盖章！"
+          after:
+            text: "盖上了“唯一解”！"
+            say: "盖上了唯一解！"
+          arg: { ids: [b_uniq] }
+          conclusion:
+            from: [root]
+            parts:
+              - { text: "$a \\neq 2$ 时唯一解：" }
+              - { tex: "x = \\frac{b + 3}{a - 2}" }
+        - op: open
+          say:
+            text: "如果 a 等于 2，a - 2 就是 0，绝对不能除以 0！我们把 a = 2 代回原方程，先展开右边 b + 3 也等于 0 这一枝。"
+            say: "如果 a 等于二，a 减二就是零，绝对不能除以零！我们把 a 等于二代回原方程，先展开右边 b 加三也等于零这一枝。"
+          after:
+            text: "方程变成了 0 乘 x 等于 0！左边永远是 0，右边也是 0，随便代几个 x 试试看吧。"
+            say: "方程变成了零乘 x 等于零！左边永远是零，右边也是零，随便代几个 x 试试看吧。"
+          arg: { ids: [b_inf] }
+        - op: keep
+          say:
+            text: "x 取 1 时 0 = 0 成立，x 取 100 时还是 0 = 0，不管 x 取几都成立，给这一枝定个结论！"
+            say: "x 取一时零等于零成立，x 取一百时还是零等于零，不管 x 取几都成立，给这一枝定个结论！"
+          after:
+            text: "盖上了“无数解”！0 乘 x 等于 0 时，任何数都能让等式成立。"
+            say: "盖上了无数解！零乘 x 等于零时，任何数都能让等式成立。"
+          arg: { ids: [b_inf] }
+        - op: open
+          say:
+            text: "再展开第三枝：同样是 a 等于 2，但如果右边 b + 3 不等于 0，也就是 b 不等于负 3 呢？"
+            say: "再展开第三枝：同样是 a 等于二，但如果右边 b 加三不等于零，也就是 b 不等于负三呢？"
+          after:
+            text: "方程变成了 0 乘 x 等于 b + 3：左边永远是 0，右边却不是 0！"
+            say: "方程变成了零乘 x 等于 b 加三：左边永远是零，右边却不是零！"
+          arg: { ids: [b_none] }
+        - op: dismiss
+          say:
+            text: "0 不可能等于一个不是 0 的数，不管 x 换成几都救不回来，矛盾了，把这一枝划掉！"
+            say: "零不可能等于一个不是零的数，不管 x 换成几都救不回来，矛盾了，把这一枝划掉！"
+          after:
+            text: "划上了红叉“无解”！0 乘 x 等于 0 是无数解，等于非零数是无解，差别全在右边是不是 0！"
+            say: "划上了红叉无解！零乘 x 等于零是无数解，等于非零数是无解，差别全在右边是不是零！"
+          arg: { ids: [b_none] }
+        - op: summary
+          say:
+            text: "三枝都检查完了，我们把三种情况汇总在一起！"
+            say: "三枝都检查完了，我们把三种情况汇总在一起！"
+          after:
+            text: "先看 x 前面的数是不是 0，再看右边是不是 0，唯一解、无数解、无解清清楚楚！"
+            say: "先看 x 前面的数是不是零，再看右边是不是零，唯一解、无数解、无解清清楚楚！"
+          arg:
+            text: "$a \\neq 2$ 唯一解；$a = 2, b = -3$ 无数解；$a = 2, b \\neq -3$ 无解"
+          conclusion:
+            from: [root]
+            parts:
+              - { text: "$a = 2$ 时：$b = -3$ 无数解，$b \\neq -3$ 无解" }
+      options:
+        shape: chips
+        tag: "单选"
+        prompt: "要让方程 $(m + 4)x = n - 5$ 有无数个解，需要满足的条件是："
+        options:
+          - { id: c1, text: "$m = -4$ 且 $n = 5$" }
+          - { id: c2, text: "$m = -4$ 且 $n \\neq 5$" }
+          - { id: c3, text: "$m \\neq -4$ 且 $n = 5$" }
+          - { id: c4, text: "$m = 4$ 且 $n = -5$" }
+      # verify: (m + 4)x = n - 5 has infinitely many solutions <=> m + 4 = 0 and n - 5 = 0 <=> m = -4 and n = 5.
+      answer: c1
+      demo: c1
+      lines:
+        prepare-open:
+          text: "来看 (a) 题：关于 x 的方程 ax - 3 = 2x + b，要按字母 a 和 b 的不同情况讨论它的解。先把 a 和 b 当成普通数字，把含 x 的项集中到左边、不含 x 的项移到右边！"
+          say: "来看第一小问：关于 x 的方程 a x 减三等于二 x 加 b，要按字母 a 和 b 的不同情况讨论它的解。先把 a 和 b 当成普通数字，把含 x 的项集中到左边、不含 x 的项移到右边！"
+        root:
+          text: "以前解 5x = 15 可以直接除以 5，但现在 x 前面是 a - 2。因为 0 不能当除数，我们不能直接把 a - 2 除过去，必须按 a - 2 等不等于 0 分叉讨论！"
+          say: "以前解五 x 等于十五可以直接除以五，但现在 x 前面是 a 减二。因为零不能当除数，我们不能直接把 a 减二除过去，必须按 a 减二等不等于零分叉讨论！"
+        choose.ask:
+          text: "来试一题！方程 (m + 4)x = n - 5 要有无数个解，m 和 n 要满足哪一组条件？"
+          say: "来试一题！方程括号 m 加四乘 x 等于 n 减五，要有无数个解，m 和 n 要满足哪一组条件？"
+        choose.right:
+          text: "答对了！m + 4 = 0 得 m = -4，n - 5 = 0 得 n = 5，正好变成 0 乘 x 等于 0！"
+          say: "答对了！m 加四等于零得 m 等于负四，n 减五等于零得 n 等于五，正好变成零乘 x 等于零！"
+        choose.hint:
+          text: "再想想：两边都要等于 0，让 m + 4 = 0 且 n - 5 = 0，注意正负号哦。"
+          say: "再想想：两边都要等于零，让 m 加四等于零，且 n 减五等于零，注意正负号哦。"
+        choose.demo:
+          text: "要对任意 x 都成立，左右两边都要等于 0，这样就算出 m = -4 且 n = 5。"
+          say: "要对任意 x 都成立，左右两边都要等于零，这样就算出 m 等于负四，且 n 等于五。"
+      conclusions:
+        root:
+          parts:
+            - { text: "分叉点：看 $a - 2$ 是否等于 $0$" }
+        answer:
+          from: [root]
+          final: true
+          parts:
+            - { text: "无数解条件：" }
+            - { tex: "m = -4\\;\\text{且}\\;n = 5" }
+
+    - tag: "(b)"
+      mark: [int_eq]
+      tree:
+        title: ""
+        badge: ""
+        root: "$(a - 2)x = 6$（$x$ 为正整数，$a > 4$）"
+        branches:
+          - id: br_zero
+            hidden: true
+            cond: "$a = 2$"
+            body: "$0 \\cdot x = 6$"
+            dropLabel: "矛盾"
+          - id: br_ok
+            hidden: true
+            cond: "$a \\neq 2$"
+            body: "$x = \\dfrac{6}{a - 2}$"
+            keepLabel: "成立"
+            roots:
+              - { id: r3, label: "$a = 3$", hidden: true }
+              - { id: r4, label: "$a = 4$", hidden: true }
+              - { id: r5, label: "$a = 5$", hidden: true }
+              - { id: r8, label: "$a = 8$", hidden: true }
+        caption: ""
+      branches:
+        - op: open
+          mark: [int_eq]
+          say:
+            text: "先看第一枝：如果 a 等于 2，把 a = 2 代进方程看看。"
+            say: "先看第一枝：如果 a 等于二，把 a 等于二代进方程看看。"
+          after:
+            text: "方程变成了 0 乘 x 等于 6。"
+            say: "方程变成了零乘 x 等于六。"
+          arg: { ids: [br_zero] }
+        - op: dismiss
+          mark: [int_eq]
+          say:
+            text: "左边永远是 0，右边却是 6，矛盾了，我们把这一枝划掉排除！"
+            say: "左边永远是零，右边却是六，矛盾了，我们把这一枝划掉排除！"
+          after:
+            text: "a = 2 划叉排除了！排除了除数为 0 的情况，下一步做除法才安全。"
+            say: "a 等于二划叉排除了！排除了除数为零的情况，下一步做除法才安全。"
+          arg: { ids: [br_zero] }
+        - op: open
+          mark: [int_eq]
+          say:
+            text: "再展开第二枝：当 a 不等于 2 时，我们可以放心两边同时除以 a - 2。"
+            say: "再展开第二枝：当 a 不等于二时，我们可以放心两边同时除以 a 减二。"
+          after:
+            text: "得到 x 等于 a - 2 分之 6。"
+            say: "得到 x 等于 a 减二分之六。"
+          arg: { ids: [br_ok] }
+        - op: test
+          mark: [int_eq]
+          say:
+            text: "要让 x 是正整数，分母 a - 2 必须是 6 的正因数 1、2、3、6，我们分别加 2 列出所有候选的 a！"
+            say: "要让 x 是正整数，分母 a 减二必须是六的正因数一、二、三、六，我们分别加二列出所有候选的 a！"
+          after:
+            text: "算出了四个候选：a = 3、4、5、8！先别急着全写进答案，回头看看题目还有没有别的条件。"
+            say: "算出了四个候选：a 等于三、四、五、八！先别急着全写进答案，回头看看题目还有没有别的条件。"
+          arg:
+            reveal: [r3, r4, r5, r8]
+          conclusion:
+            from: [root]
+            parts:
+              - { text: "$a - 2$ 是 $6$ 的正因数，候选 $a$：" }
+              - { tex: "3,\\;4,\\;5,\\;8" }
+        - op: test
+          mark: [cond_gt]
+          say:
+            text: "代回去检查题目条件 a > 4：看看 3 和 4 够不够大，不符合的划掉！"
+            say: "代回去检查题目条件 a 大于四：看看三和四够不够大，不符合的划掉！"
+          after:
+            text: "3 和 4 都被划掉舍去了！虽然它们能让 x 是正整数，但不满足 a > 4。"
+            say: "三和四都被划掉舍去了！虽然它们能让 x 是正整数，但不满足 a 大于四。"
+          arg:
+            dismiss: [r3, r4]
+        - op: test
+          mark: [cond_gt]
+          say:
+            text: "再检查剩下的 5 和 8：a = 5 时 x = 2，a = 8 时 x = 1，看看它们能不能通过检验！"
+            say: "再检查剩下的五和八：a 等于五时 x 等于二，a 等于八时 x 等于一，看看它们能不能通过检验！"
+          after:
+            text: "都打上绿勾保留啦！每一条条件都代回去验过，5 和 8 稳稳通过！"
+            say: "都打上绿勾保留啦！每一条条件都代回去验过，五和八稳稳通过！"
+          arg:
+            keep: [r5, r8]
+        - op: keep
+          mark: [cond_gt]
+          say:
+            text: "这一枝筛选完成，我们给它盖上标记！"
+            say: "这一枝筛选完成，我们给它盖上标记！"
+          after:
+            text: "盖上了“成立”！"
+            say: "盖上了成立！"
+          arg: { ids: [br_ok] }
+        - op: summary
+          mark: [cond_gt]
+          say:
+            text: "两枝都查清了，我们把最后留下的答案汇总出来！"
+            say: "两枝都查清了，我们把最后留下的答案汇总出来！"
+          after:
+            text: "符合条件的整数 a 只有 5 和 8。算出候选解后，千万记得把每个数代回去检查条件哦！"
+            say: "符合条件的整数 a 只有五和八。算出候选解后，千万记得把每个数代回去检查条件哦！"
+          arg:
+            text: "$a = 5$ 或 $a = 8$"
+          conclusion:
+            from: [root]
+            parts:
+              - { text: "检验 $a > 4$ 后保留：" }
+              - { tex: "a = 5\\;\\text{或}\\;8" }
+      options:
+        shape: chips
+        multi: true
+        tag: "多选"
+        prompt: "选出让 $(k - 1)x = 4$ 有正整数解，而且 $k > 2$ 的全部整数 $k$："
+        hint: "可多选，顺序不限，选齐后点「确认所选」"
+        options:
+          - { id: k1, tex: "k = 1" }
+          - { id: k2, tex: "k = 2" }
+          - { id: k3, tex: "k = 3" }
+          - { id: k4, tex: "k = 4" }
+          - { id: k5, tex: "k = 5" }
+      # verify: k != 1 -> x = 4/(k-1). Positive divisors of 4 are 1, 2, 4 -> k in {2, 3, 5}.
+      # Filter k > 2: k = 2 fails; valid k are 3 (x = 2) and 5 (x = 1).
+      answer:
+        set: [k3, k5]
+      demo: [k3, k5]
+      lines:
+        root:
+          text: "来看 (b) 题：已知整数 a > 4，且方程 (a - 2)x = 6 有正整数解，要求找出全部符合条件的 a。还是先看 x 前面的 a - 2 等不等于 0，再找正因数逐个检验！"
+          say: "来看第二小问：已知整数 a 大于四，且方程括号 a 减二乘 x 等于六有正整数解，要求找出全部符合条件的 a。还是先看 x 前面的 a 减二等不等于零，再找正因数逐个检验！"
+        choose.ask:
+          text: "最后练一道多选题！方程 (k - 1)x = 4 有正整数解，而且 k > 2，选出全部符合条件的 k 吧。"
+          say: "最后练一道多选题！方程括号 k 减一乘 x 等于四有正整数解，而且 k 大于二，选出全部符合条件的 k 吧。"
+        choose.right:
+          text: "真棒！4 的正因数是 1、2、4，算出 k 为 2、3、5，再筛掉 k = 2，正好剩 3 和 5！"
+          say: "真棒！四的正因数是一、二、四，算出 k 为二、三、五，再筛掉 k 等于二，正好剩三和五！"
+        choose.hint:
+          text: "检查两条：k - 1 要是 4 的正因数，而且 k 必须比 2 大，所以 k = 2 要舍去哦！"
+          say: "检查两条：k 减一要是四的正因数，而且 k 必须比二大，所以 k 等于二要舍去哦！"
+        choose.demo:
+          text: "一起理一遍：k - 1 是 1、2、4，得 k 为 2、3、5；因为 k > 2，舍去 2，保留 3 和 5。"
+          say: "一起理一遍：k 减一是一、二、四，得 k 为二、三、五；因为 k 大于二，舍去二，保留三和五。"
+      conclusions:
+        root:
+          parts:
+            - { text: "先排除 $a = 2$，再按正因数检验" }
+        answer:
+          from: [root]
+          final: true
+          parts:
+            - { text: "检验结果：" }
+            - { tex: "k = 3\\;\\text{或}\\;5" }

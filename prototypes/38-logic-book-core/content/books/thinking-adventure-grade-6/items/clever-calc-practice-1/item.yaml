@@ -1,0 +1,65 @@
+workflow: logic-practice
+theme: starlab
+components:
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: '巧算与乘方基础练习'
+  prompt: '先判乘方正负，再找公因数和算出来是 0 的括号，一步一步稳稳算'
+  parts:
+    - tag: '(a)'
+      text: '下面五个式子中，哪些式子的计算结果是「负数」？（多选，把所有结果为负数的选项全部选出来）'
+      input:
+        shape: chips
+        multi: true
+        tag: '多选题'
+        prompt: '选出全部结果为负数的式子：'
+        hint: '可多选，顺序不限'
+        options:
+          - { id: a, tex: '(-2)^4' }
+          - { id: b, tex: '-2^4' }
+          - { id: c, tex: '(-1)^{2025}' }
+          - { id: d, tex: '-(-3)^2' }
+          - { id: e, tex: '-(-2)^3' }
+      # verify: a=+16, b=-16, c=-1, d=-9, e=+8 -> negatives: {b, c, d}.
+      answer:
+        set: [b, c, d]
+
+    - tag: '(b)'
+      text: '请用提取公因数的方法巧算：$7.5 \times 18 - 7.5 \times 12 + 75 \times 0.4$。'
+      canvas:
+        tokens:
+          - { id: p1, tex: '7.5 \times 18' }
+          - { id: p2, tex: '-7.5 \times 12' }
+          - { id: p3, tex: '+75 \times 0.4' }
+      input:
+        shape: keypad
+        tag: '提取公因数'
+        prompt: '填入计算结果：'
+        parts:
+          - { text: '原式 $=$ ' }
+          - { field: { id: '原式' } }
+      # verify: 7.5*(18 - 12 + 4) = 7.5*10 = 75.
+      points:
+        - item: '原式'
+          answer: ['75']
+
+    - tag: '(c)'
+      text: '巧算下面式子的值：$\dfrac{3^{10} - 3^9}{3^8} + \bigl((-4)^2 - 4^2\bigr) \times 1999 + (-1)^{2026} \times 5$。'
+      canvas:
+        tokens:
+          - { id: s1, tex: '\dfrac{3^{10} - 3^9}{3^8}' }
+          - { id: s2, tex: '+\bigl((-4)^2 - 4^2\bigr) \times 1999' }
+          - { id: s3, tex: '+(-1)^{2026} \times 5' }
+      input:
+        shape: keypad
+        tag: '混合巧算'
+        prompt: '输入最终化简结果：'
+        parts:
+          - { text: '原式 $=$ ' }
+          - { field: { id: '原式' } }
+      # verify: (3^10 - 3^9)/3^8 = 9 - 3 = 6; ((-4)^2 - 4^2)*1999 = 0; (-1)^2026*5 = 5; total = 11.
+      points:
+        - item: '原式'
+          answer: ['11']

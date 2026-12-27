@@ -1,0 +1,167 @@
+{
+  "summary": [
+    {
+      "kind": "lecture",
+      "name": "divisibility-rules",
+      "segCount": 5,
+      "katexCount": 31,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "lecture",
+      "name": "gcd-lcm-shortdiv",
+      "segCount": 5,
+      "katexCount": 39,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "lecture",
+      "name": "place-value-deduction",
+      "segCount": 5,
+      "katexCount": 27,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "lecture",
+      "name": "clever-calc-powers",
+      "segCount": 6,
+      "katexCount": 26,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "lecture",
+      "name": "algebra-substitution-nonneg",
+      "segCount": 6,
+      "katexCount": 23,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "lecture",
+      "name": "equations-substitution",
+      "segCount": 5,
+      "katexCount": 22,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "lecture",
+      "name": "parametric-equations",
+      "segCount": 3,
+      "katexCount": 26,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "lecture",
+      "name": "inequality-flip",
+      "segCount": 2,
+      "katexCount": 17,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "divisibility-practice-1",
+      "segCount": 5,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "divisibility-practice-2",
+      "segCount": 5,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "gcd-lcm-practice-1",
+      "segCount": 5,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "gcd-lcm-practice-2",
+      "segCount": 5,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "place-value-practice-1",
+      "segCount": 5,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "place-value-practice-2",
+      "segCount": 5,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "clever-calc-practice-1",
+      "segCount": 3,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "clever-calc-practice-2",
+      "segCount": 3,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "algebra-practice-1",
+      "segCount": 3,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "algebra-practice-2",
+      "segCount": 3,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "equations-practice-1",
+      "segCount": 3,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "equations-practice-2",
+      "segCount": 3,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "parametric-practice-1",
+      "segCount": 3,
+      "ok": true,
+      "errs": []
+    },
+    {
+      "kind": "practice",
+      "name": "parametric-practice-2",
+      "segCount": 3,
+      "ok": true,
+      "errs": []
+    }
+  ],
+  "failures": []
+}

@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>分情况与检验树（case-tree）· 组件确认页</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --canvas: #f7f4ef;
+  --surface: #ffffff;
+  --line: #ebe6dc;
+  --line-strong: #d9d3c7;
+  --ink: #161a2b;
+  --ink-soft: #4b5168;
+  --ink-muted: #6a6e7e;
+  --accent: #2563eb;
+  --accent-bg: #edf2ff;
+  --teal: #0ea5a4;
+  --teal-bg: #e6f7f7;
+  --boundary: #2f6bff;
+  --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.6; }
+.wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+header { display: grid; gap: 10px; }
+h1 { font-size: 30px; font-weight: 800; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; font-weight: 800; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--ink-soft); max-width: 72ch; }
+.tagline { justify-self: start; font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 3px 10px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.what { color: var(--ink-soft); font-size: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.back-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px;
+  border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface);
+  color: var(--accent); font-size: 14px; font-weight: 700; text-decoration: none;
+}
+.back-link:hover { background: var(--accent-bg); }
+.preview-note {
+  font-size: 14px;
+  color: #0b5c5d;
+  background: var(--teal-bg);
+  border: 1px solid #bde8e8;
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+
+/* Starlab stage (owned by the player, not by the component) */
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background:
+    radial-gradient(70% 60% at 16% 10%, color-mix(in srgb, var(--th-frame-glow-a, #6fb6ff) 24%, transparent), transparent 68%),
+    radial-gradient(60% 55% at 86% 14%, color-mix(in srgb, var(--th-frame-glow-b, #8f80ff) 20%, transparent), transparent 68%),
+    radial-gradient(85% 65% at 50% 108%, color-mix(in srgb, var(--th-frame-glow-c, #72e3d0) 18%, transparent), transparent 68%),
+    linear-gradient(160deg, var(--th-backdrop-a, #162344), var(--th-backdrop-b, #0e162c) 55%, var(--th-backdrop-c, #080d1b));
+  padding: clamp(18px, 4vw, 36px) clamp(14px, 3vw, 30px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  isolation: isolate;
+}
+.stage-head { color: var(--th-glass-ink, #f4f8ff); font-size: clamp(17px, 2.4vw, 22px); font-weight: 800; }
+.main-box { width: 100%; max-width: 780px; margin: 0 auto; }
+.narrow-box {
+  width: 360px;
+  max-width: 100%;
+  margin: 0 auto;
+  outline: 1.5px dotted color-mix(in srgb, var(--th-frame-glow-a, #6fb6ff) 65%, transparent);
+  outline-offset: 6px;
+  border-radius: 14px;
+}
+.narrow-box.tight-h {
+  height: 300px;
+  display: flex;
+  align-items: center;
+}
+
+/* Dashed outline that marks exactly what the component is on this demo page. */
+body[data-boundary="on"] .lg-ct { outline: 1.5px dashed var(--boundary); outline-offset: 6px; }
+body[data-boundary="on"] .lg-ct::before {
+  content: "分情况与检验树";
+  position: absolute;
+  top: -18px;
+  left: 10px;
+  z-index: 12;
+  font: 700 11px/1 var(--font);
+  color: #fff;
+  background: var(--boundary);
+  padding: 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* Workflow simulator (not part of the component) */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+button.chip {
+  font: inherit;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color .1s, transform .1s, border-color .1s;
+}
+button.chip:hover { background: var(--accent-bg); border-color: #b8cdfa; }
+button.chip:active { transform: scale(.97); }
+button.chip[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+button.chip:focus { outline: none; }
+button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chip-group { display: grid; gap: 6px; }
+.chip-group > span { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.log {
+  font: 13px/1.6 var(--mono);
+  background: #f3f6fc;
+  color: #1c2c4d;
+  border: 1px solid #d7e2f5;
+  border-radius: 14px;
+  padding: 12px 14px;
+  min-height: 76px;
+  max-height: 170px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.log:empty::before { content: "还没有事件。可以点树上的分支卡片或候选值小标签，或用上面的按钮发指令。"; font-family: var(--font); color: var(--ink-muted); }
+.log .t { color: #6a80a8; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-muted); font-weight: 700; white-space: nowrap; }
+td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; border-radius: 6px; }
+.tablebox { overflow-x: auto; }
+@media (prefers-reduced-motion: reduce) { button.chip { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="tagline">组件 4 / 6 · 显示类 · 直接画在画面上</span>
+    <h1>分情况与检验树（case-tree）</h1>
+    <p class="lede">一道题不能一口气算到底，必须按条件分成几种情况讨论，或者先找出几个候选答案再逐个检查去假留真时用。蓝色虚线框住的就是分情况与检验树本身：顶上是出发的条件或式子，中间用真正的 SVG 曲线连向一条条生长出来的分支卡片，卡片里还能挂一排候选值小标签逐个打勾或划掉，最下面是总结论。宽屏上横向扇形展开，窄屏上自动折成一列并切换为左侧树干连线。所有颜色取自 <code>starlab</code> 主题常量，框外面的深蓝背景、标题和下面的按钮都不属于它。</p>
+    <div class="toolbar">
+      <button class="chip" type="button" id="toggle-boundary" aria-pressed="true">显示组件边界</button>
+      <a class="back-link" href="../../../components-index.html">← 返回组件目录</a>
+    </div>
+  </header>
+
+  <section class="stage" aria-label="题目画面">
+    <p class="stage-head" id="stage-q">带字母方程分三种情况：讨论 $(a-2)x = b+3$ 的解</p>
+    <div class="main-box" id="main"></div>
+  </section>
+
+  <section class="panel">
+    <h2>模拟流程：发给分情况与检验树的指令</h2>
+    <p class="what">这些按钮不属于组件，是在模拟流程一步一步发给分情况与检验树的指令；记录框列出它发出的 <code>branch.tap</code> 事件。点卡片上报分支编号，点卡片里的候选值小标签单独上报那个候选值的编号。</p>
+
+    <div class="chip-group"><span>切换预设场景（branch.load）</span><div class="chips">
+      <button class="chip" type="button" data-preset="param3" aria-pressed="true">带字母方程分三种情况 (a-2)x=b+3</button>
+      <button class="chip" type="button" data-preset="intRoots" aria-pressed="false">正整数解逐个检查 (a-2)x=6, a&gt;4</button>
+      <button class="chip" type="button" data-preset="zeroZero" aria-pressed="false">绝对值与平方 0+0=0</button>
+    </div></div>
+
+    <div class="preview-note">未来扩展预告：同一套分情况与检验树无需改接口，就能直接承载「绝对值分段去符号」（如 |x − 2| + |x + 1| = 5 按零点分成 x &lt; −1、−1 ≤ x ≤ 2、x &gt; 2 三支并逐支验根）以及不等式符号分类讨论。</div>
+
+    <div class="chip-group"><span>生长与判定分支</span><div class="chips">
+      <button class="chip" type="button" data-cmd="openNext">生长下一支（branch.open）</button>
+      <button class="chip" type="button" data-cmd="openAll">展开全部分支（branch.open）</button>
+      <button class="chip" type="button" data-cmd="keepBranch">标成立（branch.keep）</button>
+      <button class="chip" type="button" data-cmd="dismissBranch">标矛盾/无解（branch.dismiss）</button>
+    </div></div>
+
+    <div class="chip-group"><span>候选值逐个检验与总结</span><div class="chips">
+      <button class="chip" type="button" data-cmd="revealRoots">亮出全部候选值（branch.test reveal）</button>
+      <button class="chip" type="button" data-cmd="checkRoots">划假留真（branch.test keep/dismiss）</button>
+      <button class="chip" type="button" data-cmd="showSummary">亮出总结论（branch.summary）</button>
+    </div></div>
+
+    <div class="chip-group"><span>指点、回放与清除</span><div class="chips">
+      <button class="chip" type="button" data-cmd="highlight">亮起首支（point.highlight）</button>
+      <button class="chip" type="button" data-cmd="spotlight">聚光重点支（point.spotlight）</button>
+      <button class="chip" type="button" data-cmd="pointClear">取消亮起（point.clear）</button>
+      <button class="chip" type="button" data-cmd="restoreDone">直接摆成讲完的样子</button>
+      <button class="chip" type="button" data-cmd="clearAll">清除</button>
+    </div></div>
+
+    <div class="log" id="log" aria-live="polite" aria-label="分情况与检验树发出的事件"></div>
+  </section>
+
+  <section class="panel">
+    <h2>放不下时</h2>
+    <p class="what">同一棵树放进 360px 窄点线框里，并且和上面的模拟按钮同步：宽度不足时分支自动从横向扇形折叠为竖排列表，SVG 连线同时切换成左侧树干加圆角支线，绝不重叠遮字；点「给矮高 300px」会调用 <code>fit({ width: 360, height: 300 })</code> 整体缩排并重算 SVG 连线。</p>
+    <div class="toolbar">
+      <button class="chip" type="button" id="toggle-tight" aria-pressed="false">给矮高 300px（fit 缩排）</button>
+    </div>
+    <div class="stage">
+      <div class="narrow-box" id="narrow-box"><div id="narrow"></div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>它的接口（低耦合）</h2>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>方向</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>输入</td><td><code>title</code>、<code>badge</code>、<code>root</code>（顶层出发式/条件）、<code>branches: [{ id, cond, body?, note?, keepLabel?, dropLabel?, hidden?, roots?: [{ id, label, hidden? }] }]</code>、<code>summary</code>、<code>caption</code>。</td></tr>
+          <tr><td>外观</td><td>纸面渐变底板、蓝色边框根节点、自动跟随尺寸的 SVG 贝塞尔连线（宽屏扇形、窄屏左侧树干）、成立绿章与矛盾红章、候选值小标签；颜色全部取自 <code>var(--th-*)</code> 与 <code>color-mix</code> 主题常量，零硬编码颜色。</td></tr>
+          <tr><td>指令</td><td><code>branch.load</code> 载入树结构；<code>branch.open</code> 生长一条或多条分支并画出连线；<code>branch.keep</code> 给分支盖成立印章；<code>branch.dismiss</code> 给分支盖矛盾/无解印章并将连线变为红色虚线；<code>branch.test</code> 亮出或逐个划掉/保留候选值；<code>branch.summary</code> 亮出底部总结论；<code>point.highlight</code>、<code>point.spotlight</code>、<code>point.clear</code>；<code>positions.rect</code> 返回根节点、任意分支、候选值或总结条的位置。</td></tr>
+          <tr><td>事件</td><td><code>branch.tap { id }</code>：点分支卡片上报分支编号，点候选值小标签上报候选值编号。</td></tr>
+          <tr><td>状态与恢复</td><td><code>getState()</code> / <code>setState(s)</code> 立即无动画还原全部展开、印章、候选值与总结状态并同步画好连线；<code>stop()</code> 立刻停掉动画与计时器；内置 <code>ResizeObserver</code> 实时校准连线；自动遵循 <code>prefers-reduced-motion: reduce</code>。</td></tr>
+          <tr><td>依赖</td><td><code>sound</code>（点击与轻动效音）、<code>katex</code>（本地公式排版）。不依赖任何其他业务组件。</td></tr>
+          <tr><td>放不下时</td><td><code>fluid: true</code>，360px 窄屏自动折叠为单列左干连线；<code>fit({ width, height })</code> 高度不够时通过 <code>--lg-ct-k</code> 缩放到最低 0.68 倍并即时重绘连线，<code>fit(null)</code> 还原。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script src="../../../engine/vendor/js-yaml.js"></script>
+<script src="../../../engine/registry.js"></script>
+<script src="../../../engine/theme.js"></script>
+<script>
+(function () {
+  var THEME = '../../../content/themes/starlab.yaml';
+  var COMPONENTS = '../../../components/';
+  var NAME = 'case-tree';
+
+  var PRESETS = {
+    param3: {
+      question: '带字母方程分三种情况：讨论 $(a-2)x = b+3$ 的解',
+      init: {
+        title: '',
+        badge: '',
+        root: '$(a - 2)x = b + 3$',
+        branches: [
+          { id: 'c1', cond: '$a \\neq 2$', body: '$x = \\dfrac{b+3}{a-2}$', keepLabel: '唯一解', hidden: true },
+          { id: 'c2', cond: '$a = 2$ 且 $b = -3$', body: '$0 \\cdot x = 0$', keepLabel: '无数解', hidden: true },
+          { id: 'c3', cond: '$a = 2$ 且 $b \\neq -3$', body: '$0 \\cdot x = b+3$', dropLabel: '无解', hidden: true }
+        ],
+        caption: ''
+      },
+      keepIds: ['c1', 'c2'],
+      dropIds: ['c3'],
+      summaryText: '$a\\neq 2$ 唯一解；$a=2,b=-3$ 无数解；$a=2,b\\neq -3$ 无解',
+      done: {
+        title: '',
+        badge: '',
+        root: '$(a - 2)x = b + 3$',
+        branches: [
+          { id: 'c1', cond: '$a \\neq 2$', body: '$x = \\dfrac{b+3}{a-2}$', keepLabel: '唯一解', hidden: false },
+          { id: 'c2', cond: '$a = 2$ 且 $b = -3$', body: '$0 \\cdot x = 0$', keepLabel: '无数解', hidden: false },
+          { id: 'c3', cond: '$a = 2$ 且 $b \\neq -3$', body: '$0 \\cdot x = b+3$', dropLabel: '无解', hidden: false }
+        ],
+        opened: ['c1', 'c2', 'c3'],
+        kept: ['c1', 'c2'],
+        dismissed: ['c3'],
+        branchLabels: {},
+        revealedRoots: [],
+        keptRoots: [],
+        dismissedRoots: [],
+        summary: '$a\\neq 2$ 唯一解；$a=2,b=-3$ 无数解；$a=2,b\\neq -3$ 无解',
+        caption: '',
+        highlighted: [],
+        spotlighted: []
+      }
+    },
+    intRoots: {
+      question: '正整数解逐个检查：$(a-2)x = 6$ 有正整数解，且整数 $a > 4$，求 $a$',
+      init: {
+        title: '',
+        badge: '',
+        root: '$(a - 2)x = 6$（$x$ 为正整数，$a > 4$）',
+        branches: [
+          {
+            id: 'pos',
+            cond: '$a-2$ 是 $6$ 的正因数',
+            body: '$a - 2 = 1,\\, 2,\\, 3,\\, 6$',
+            keepLabel: '留真值',
+            hidden: false,
+            roots: [
+              { id: 'a3', label: '$a = 3$', hidden: true },
+              { id: 'a4', label: '$a = 4$', hidden: true },
+              { id: 'a5', label: '$a = 5$', hidden: true },
+              { id: 'a8', label: '$a = 8$', hidden: true }
+            ]
+          },
+          {
+            id: 'neg',
+            cond: '$a-2 \\le 0$',
+            body: '左边 $\\le 0$，右边 $= 6$',
+            dropLabel: '矛盾',
+            hidden: true
+          }
+        ],
+        caption: ''
+      },
+      keepIds: ['pos'],
+      dropIds: ['neg'],
+      revealRoots: ['a3', 'a4', 'a5', 'a8'],
+      keepRoots: ['a5', 'a8'],
+      dropRoots: ['a3', 'a4'],
+      summaryText: '$a = 5$ 或 $a = 8$',
+      done: {
+        title: '',
+        badge: '',
+        root: '$(a - 2)x = 6$（$x$ 为正整数，$a > 4$）',
+        branches: [
+          {
+            id: 'pos',
+            cond: '$a-2$ 是 $6$ 的正因数',
+            body: '$a - 2 = 1,\\, 2,\\, 3,\\, 6$',
+            keepLabel: '留真值',
+            hidden: false,
+            roots: [
+              { id: 'a3', label: '$a = 3$', hidden: false },
+              { id: 'a4', label: '$a = 4$', hidden: false },
+              { id: 'a5', label: '$a = 5$', hidden: false },
+              { id: 'a8', label: '$a = 8$', hidden: false }
+            ]
+          },
+          {
+            id: 'neg',
+            cond: '$a-2 \\le 0$',
+            body: '左边 $\\le 0$，右边 $= 6$',
+            dropLabel: '矛盾',
+            hidden: false
+          }
+        ],
+        opened: ['pos', 'neg'],
+        kept: ['pos'],
+        dismissed: ['neg'],
+        branchLabels: {},
+        revealedRoots: ['a3', 'a4', 'a5', 'a8'],
+        keptRoots: ['a5', 'a8'],
+        dismissedRoots: ['a3', 'a4'],
+        summary: '$a = 5$ 或 $a = 8$',
+        caption: '',
+        highlighted: [],
+        spotlighted: []
+      }
+    },
+    zeroZero: {
+      question: '绝对值与平方 $0+0=0$：已知 $|x-3| + (y+2)^2 = 0$，求 $x$ 和 $y$',
+      init: {
+        title: '',
+        badge: '',
+        root: '$|x - 3| + (y + 2)^2 = 0$',
+        branches: [
+          { id: 'z1', cond: '$|x - 3| \\ge 0$', body: '$|x - 3| = 0$', keepLabel: '必为 0', hidden: true },
+          { id: 'z2', cond: '$(y + 2)^2 \\ge 0$', body: '$(y + 2)^2 = 0$', keepLabel: '必为 0', hidden: true },
+          { id: 'z3', cond: '若有一块 $> 0$', body: '另一块必须 $< 0$', dropLabel: '不可能', hidden: true }
+        ],
+        caption: ''
+      },
+      keepIds: ['z1', 'z2'],
+      dropIds: ['z3'],
+      summaryText: '$x = 3$，$y = -2$',
+      done: {
+        title: '',
+        badge: '',
+        root: '$|x - 3| + (y + 2)^2 = 0$',
+        branches: [
+          { id: 'z1', cond: '$|x - 3| \\ge 0$', body: '$|x - 3| = 0$', keepLabel: '必为 0', hidden: false },
+          { id: 'z2', cond: '$(y + 2)^2 \\ge 0$', body: '$(y + 2)^2 = 0$', keepLabel: '必为 0', hidden: false },
+          { id: 'z3', cond: '若有一块 $> 0$', body: '另一块必须 $< 0$', dropLabel: '不可能', hidden: false }
+        ],
+        opened: ['z1', 'z2', 'z3'],
+        kept: ['z1', 'z2'],
+        dismissed: ['z3'],
+        branchLabels: {},
+        revealedRoots: [],
+        keptRoots: [],
+        dismissedRoots: [],
+        summary: '$x = 3$，$y = -2$',
+        caption: '',
+        highlighted: [],
+        spotlighted: []
+      }
+    }
+  };
+
+  var currentPreset = 'param3';
+  var tightMode = false;
+  var trees = [];
+  var logEl = document.getElementById('log');
+  var qEl = document.getElementById('stage-q');
+  var narrowBox = document.getElementById('narrow-box');
+  var t0 = performance.now();
+
+  function log(text) {
+    var d = document.createElement('div');
+    var t = ((performance.now() - t0) / 1000).toFixed(1);
+    d.innerHTML = '<span class="t">' + t + 's</span> ' + String(text).replace(/</g, '&lt;');
+    logEl.appendChild(d);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function syncNarrowFit() {
+    if (!trees[1]) return;
+    if (tightMode) trees[1].fit({ width: 360, height: 300 });
+    else trees[1].fit(null);
+  }
+
+  function applyPreset(key) {
+    currentPreset = key;
+    var p = PRESETS[key];
+    document.querySelectorAll('[data-preset]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-preset') === key));
+    });
+    qEl.innerHTML = window.LessonMath ? LessonMath.richHtml(p.question) : p.question;
+    trees.forEach(function (tr) { tr.call('branch.load', p.init, {}); });
+    syncNarrowFit();
+    log('→ branch.load (' + key + ')');
+  }
+
+  document.body.setAttribute('data-boundary', 'on');
+  var boundaryBtn = document.getElementById('toggle-boundary');
+  boundaryBtn.addEventListener('click', function () {
+    var on = document.body.getAttribute('data-boundary') !== 'on';
+    document.body.setAttribute('data-boundary', on ? 'on' : 'off');
+    boundaryBtn.setAttribute('aria-pressed', String(on));
+  });
+
+  var tightBtn = document.getElementById('toggle-tight');
+  tightBtn.addEventListener('click', function () {
+    tightMode = !tightMode;
+    narrowBox.classList.toggle('tight-h', tightMode);
+    tightBtn.setAttribute('aria-pressed', String(tightMode));
+    tightBtn.textContent = tightMode ? '恢复自然高度（fit(null)）' : '给矮高 300px（fit 缩排）';
+    syncNarrowFit();
+    log('→ 窄屏容器 ' + (tightMode ? 'fit({ width: 360, height: 300 })' : 'fit(null)'));
+  });
+
+  function start() {
+    var def = LessonComponents.get(NAME);
+    trees = [
+      def.create(document.getElementById('main'), PRESETS[currentPreset].init, {}),
+      def.create(document.getElementById('narrow'), PRESETS[currentPreset].init, {})
+    ];
+    trees.forEach(function (tr, idx) {
+      tr.on(function (ev) {
+        log((idx ? '[360px] ' : '[主舞台] ') + ev.name + ' id=' + ev.id);
+      });
+    });
+    qEl.innerHTML = window.LessonMath ? LessonMath.richHtml(PRESETS[currentPreset].question) : PRESETS[currentPreset].question;
+    window.demo = { trees: trees, presets: PRESETS, applyPreset: applyPreset };
+
+    document.querySelectorAll('[data-preset]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        applyPreset(btn.getAttribute('data-preset'));
+      });
+    });
+
+    document.querySelectorAll('[data-cmd]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var cmd = btn.getAttribute('data-cmd');
+        var p = PRESETS[currentPreset];
+        var st = trees[0].getState();
+
+        if (cmd === 'openNext') {
+          var closed = st.branches.filter(function (b) { return st.opened.indexOf(String(b.id)) < 0; });
+          if (!closed.length) { log('→ 所有分支都已展开'); return; }
+          var nextId = String(closed[0].id);
+          trees.forEach(function (tr) {
+            Promise.resolve(tr.call('branch.open', { ids: [nextId], caption: '展开分支：' + closed[0].cond }, {})).then(syncNarrowFit);
+          });
+          log('→ branch.open [' + nextId + ']');
+          return;
+        }
+        if (cmd === 'openAll') {
+          var allIds = st.branches.map(function (b) { return String(b.id); });
+          trees.forEach(function (tr) {
+            Promise.resolve(tr.call('branch.open', { ids: allIds, caption: '全部分支展开，连线自动对齐' }, {})).then(syncNarrowFit);
+          });
+          log('→ branch.open ' + JSON.stringify(allIds));
+          return;
+        }
+        if (cmd === 'keepBranch') {
+          trees.forEach(function (tr) {
+            Promise.resolve(tr.call('branch.keep', { ids: p.keepIds, caption: '标出成立的有效分支' }, {})).then(syncNarrowFit);
+          });
+          log('→ branch.keep ' + JSON.stringify(p.keepIds));
+          return;
+        }
+        if (cmd === 'dismissBranch') {
+          trees.forEach(function (tr) {
+            Promise.resolve(tr.call('branch.dismiss', { ids: p.dropIds, caption: '矛盾分支盖红章，连线变虚线' }, {})).then(syncNarrowFit);
+          });
+          log('→ branch.dismiss ' + JSON.stringify(p.dropIds));
+          return;
+        }
+        if (cmd === 'revealRoots') {
+          if (currentPreset !== 'intRoots') applyPreset('intRoots');
+          var ip = PRESETS.intRoots;
+          trees.forEach(function (tr) {
+            Promise.resolve(tr.call('branch.test', { reveal: ip.revealRoots, caption: '按 6 的正因数列出全部 4 个候选值' }, {})).then(syncNarrowFit);
+          });
+          log('→ branch.test reveal ' + JSON.stringify(ip.revealRoots));
+          return;
+        }
+        if (cmd === 'checkRoots') {
+          if (currentPreset !== 'intRoots') applyPreset('intRoots');
+          var ip2 = PRESETS.intRoots;
+          trees.forEach(function (tr) {
+            Promise.resolve(tr.call('branch.test', {
+              reveal: ip2.revealRoots,
+              keep: ip2.keepRoots,
+              dismiss: ip2.dropRoots,
+              caption: '按 $a > 4$ 逐个检查：划掉 $3, 4$，留下 $5, 8$'
+            }, {})).then(syncNarrowFit);
+          });
+          log('→ branch.test keep=' + JSON.stringify(ip2.keepRoots) + ' dismiss=' + JSON.stringify(ip2.dropRoots));
+          return;
+        }
+        if (cmd === 'showSummary') {
+          trees.forEach(function (tr) {
+            Promise.resolve(tr.call('branch.summary', { text: p.summaryText, caption: '汇总各分支结论' }, {})).then(syncNarrowFit);
+          });
+          log('→ branch.summary');
+          return;
+        }
+        if (cmd === 'highlight') {
+          var firstOpen = st.opened[0] || 'root';
+          trees.forEach(function (tr) { tr.call('point.highlight', [firstOpen], {}); });
+          log('→ point.highlight [' + firstOpen + ']');
+          return;
+        }
+        if (cmd === 'spotlight') {
+          var focusId = st.opened.length ? st.opened[st.opened.length - 1] : 'root';
+          trees.forEach(function (tr) { tr.call('point.spotlight', [focusId], {}); });
+          log('→ point.spotlight [' + focusId + ']');
+          return;
+        }
+        if (cmd === 'pointClear') {
+          trees.forEach(function (tr) { tr.call('point.clear', null, {}); });
+          log('→ point.clear');
+          return;
+        }
+        if (cmd === 'restoreDone') {
+          trees.forEach(function (tr) { tr.setState(p.done); });
+          syncNarrowFit();
+          log('→ setState (直接摆成讲完的样子)');
+          return;
+        }
+        if (cmd === 'clearAll') {
+          trees.forEach(function (tr) { tr.call('branch.load', p.init, {}); });
+          syncNarrowFit();
+          log('→ 清除并回到初始状态');
+        }
+      });
+    });
+  }
+
+  Promise.all([
+    ThemeConstants.load(THEME).then(function (t) { ThemeConstants.apply(document.documentElement, t); }),
+    LessonComponents.load([NAME], COMPONENTS).then(function () { return LessonComponents.preload([NAME]); })
+  ]).then(start).catch(function (err) {
+    log('加载失败：' + (err && err.message || err));
+    console.error(err);
+  });
+})();
+</script>
+</body>
+</html>

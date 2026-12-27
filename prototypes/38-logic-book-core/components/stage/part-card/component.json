@@ -1,0 +1,10 @@
+{
+  "needs": [
+    "stage-glass",
+    "font-cormorant-garamond"
+  ],
+  "scripts": [
+    "part-card.js"
+  ],
+  "styles": []
+}

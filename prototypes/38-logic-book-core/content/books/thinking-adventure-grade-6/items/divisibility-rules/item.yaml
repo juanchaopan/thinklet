@@ -1,0 +1,981 @@
+workflow: divisibility-check
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  blocks: place-blocks
+  canvas: expr-canvas
+  tree: case-tree
+  answer: logic-answer
+params:
+  title: 整除的特征与三位切开法
+  prompt: 看懂数尾、数和、数差三大整除规律，学会合数互质拆分，并用试除法找最大和最小的数
+  narration: narration
+  statement:
+    - tag: 题目
+      parts:
+        - text: '不用列长除法，借助数位拆块与算式推理，判断一个多位数能不能被指定数整除。'
+    - tag: (a)
+      parts:
+        - text: '判断 $3724$ 能否被 $4$ 整除、三位数 $\overline{abc}$ 能否被 $9$ 整除，总结'
+        - text: '看数尾'
+          mark: m_tail
+          as: glow
+        - text: '与'
+        - text: '看数和'
+          mark: m_sum
+          as: line
+        - text: '的规律。'
+    - tag: (b)
+      parts:
+        - text: '判断六位数'
+        - text: '$148358$'
+          mark: m_148
+          as: glow
+        - text: '能否被 $7$、$11$、$13$ 整除，用'
+        - text: '三位切开看数差'
+          mark: m_1001
+          as: line
+        - text: '来判断。'
+    - tag: (c)
+      parts:
+        - text: '五位数 $\overline{5A38B}$ 能被'
+        - text: '$36$'
+          mark: m_36
+          as: glow
+        - text: '整除，用'
+        - text: '互质拆分先尾后和'
+          mark: m_5a38b
+          as: line
+        - text: '找出所有可能的数。'
+    - tag: (d)
+      parts:
+        - text: '四位数 $\overline{64\square\square}$ 能被 $29$ 整除，用试除法分别求'
+        - text: '最大数'
+          mark: m_max
+          as: glow
+        - text: '与'
+        - text: '最小数'
+          mark: m_min
+          as: line
+        - text: '。'
+  lines:
+    read.question:
+      text: '这道题有四小问，带你把整除判断一次理顺：(a) 看数尾和看数和，(b) 三位切开判断 7、11、13，(c) 把 36 这样的合数拆成互质因数找未知数字，(d) 用试除法找最大和最小的四位数。'
+      say: '这道题有四小问，带你把整除判断一次理顺：第一小问，看数尾和看数和；第二小问，三位切开判断七、十一、十三；第三小问，把三十六这样的合数拆成互质因数找未知数字；第四小问，用试除法找最大和最小的四位数。'
+    read.ask:
+      text: '我们从 (a) 开始，一道一道来看。'
+      say: '我们从第一小问开始，一道一道来看。'
+  parts:
+    - tag: (a)
+      mark: [m_tail]
+      blocks:
+        source: { label: '原数', tex: '3724' }
+        mode: blocks
+        blocks:
+          - { id: whole, tex: '3724', tone: blue }
+      canvas:
+        tokens:
+          - { id: n3724, tex: '3724' }
+          - { id: eq, tex: '=', role: rel }
+          - { id: head, tex: '37 \times 100', tone: blue }
+          - { id: op_p, tex: '+', role: op }
+          - { id: tail, tex: '24' }
+      actions:
+        - target: blocks
+          op: slice
+          mark: [m_tail]
+          arg:
+            blocks:
+              - { id: hi, tex: '3700', tag: '百位以上', tone: blue }
+              - { id: lo, tex: '24', tag: '末两位', tone: amber, op: '+' }
+            cutAfter: 0
+            cutLabel: 末两位
+          say:
+            text: '判断 3724 能不能被 4 整除，我们先从末两位前切一刀，把整百部分和末两位分开。'
+            say: '判断三千七百二十四能不能被四整除，我们先从末两位前切一刀，把整百部分和末两位分开。'
+          after:
+            text: '3724 分成了 3700 加 24 两块。'
+            say: '三千七百二十四分成了三千七百加二十四两块。'
+        - target: canvas
+          op: load
+          mark: [m_tail]
+          arg:
+            history: []
+            tokens:
+              - { id: n3724, tex: '3724' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: head, tex: '37 \times 100', tone: blue }
+              - { id: op_p, tex: '+', role: op }
+              - { id: tail, tex: '24' }
+          say:
+            text: '把拆开的结果写成算式：3724 = 37 × 100 + 24。注意前面这个 100，它藏着 4 的秘密！'
+            say: '把拆开的结果写成算式：三千七百二十四等于三十七乘一百加二十四。注意前面这个一百，它藏着四的秘密！'
+        - target: canvas
+          op: split
+          mark: [m_tail]
+          arg:
+            id: head
+            toIds: [head4]
+            historyTex: '3724 = 37 \times 100 + 24'
+            nextTokens:
+              - { id: n3724, tex: '3724' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: head4, tex: '37 \times 4 \times 25', tone: teal }
+              - { id: op_p, tex: '+', role: op }
+              - { id: tail, tex: '24' }
+          say:
+            text: '把算式里的 100 拆开，看看里面是不是藏着因数 4。'
+            say: '把算式里的一百拆开，看看里面是不是藏着因数四。'
+          after:
+            text: '100 拆成了 4 × 25，前面的 37 × 100 天生是 4 和 25 的倍数，只需看末两位 24 ÷ 4 = 6 整除。同理，2 和 5 看末 1 位，4 和 25 看末 2 位，8 和 125 看末 3 位。'
+            say: '一百拆成了四乘二十五，前面的三十七乘一百天生是四和二十五的倍数，只需看末两位二十四除以四等于六整除。同理，二和五看末一位，四和二十五看末两位，八和一百二十五看末三位。'
+          conclusion:
+            parts:
+              - text: '看数尾：$2,5$ 看末 $1$ 位，$4,25$ 看末 $2$ 位，$8,125$ 看末 $3$ 位'
+        - target: blocks
+          op: load
+          mark: [m_sum]
+          arg:
+            source: { label: '具体数', tex: '324' }
+            mode: blocks
+            blocks:
+              - { id: w324, tex: '324', tone: blue }
+          say:
+            text: '接着看“看数和”。先拿具体数 324 感受一下：为什么判断被 9 整除要看各位数字和？'
+            say: '接着看看数和。先拿具体数三百二十四感受一下：为什么判断被九整除要看各位数字和？'
+        - target: blocks
+          op: slice
+          mark: [m_sum]
+          arg:
+            blocks:
+              - { id: c300, tex: '3 \times 99 + 3', tag: '300', tone: teal }
+              - { id: c20, tex: '2 \times 9 + 2', tag: '20', tone: teal, op: '+' }
+              - { id: c4, tex: '4', tag: '个位', tone: amber, op: '+' }
+            cutAfter: [0, 1]
+            cutLabel: 拆出 9 的倍数
+          say:
+            text: '我们把 324 按百位、十位、个位切开，从百位和十位里分别凑出 9 的倍数。'
+            say: '我们把三百二十四按百位、十位、个位切开，从百位和十位里分别凑出九的倍数。'
+          after:
+            text: '300 拆成 3 × 99 + 3，20 拆成 2 × 9 + 2，个位剩 4。前面的 99 和 9 全是 9 的倍数直接放行，留下的零头刚好就是数字和 3 + 2 + 4 = 9！'
+            say: '三百拆成三乘九十九加三，二十拆成二乘九加二，个位剩四。前面的九十九和九全是九的倍数直接放行，留下的零头刚好就是数字和三加二加四等于九！'
+        - target: canvas-solo
+          op: load
+          mark: [m_sum]
+          arg:
+            history: ['\overline{abc}']
+            tokens:
+              - { id: a100, tex: '100a', tone: blue }
+              - { id: op1, tex: '+', role: op }
+              - { id: b10, tex: '10b' }
+              - { id: op2, tex: '+', role: op }
+              - { id: tc, tex: 'c' }
+          say:
+            text: '换成任意三位数 abc，道理一模一样：先按位值写成 100a + 10b + c。'
+            say: '换成任意三位数 a b c，道理一模一样：先按位值写成一百 a 加十 b 加 c。'
+        - target: canvas-solo
+          op: split
+          mark: [m_sum]
+          arg:
+            id: a100
+            toIds: [a99, sp1, ta]
+            historyTex: '100a + 10b + c'
+            nextTokens:
+              - { id: a99, tex: '99a', tone: teal }
+              - { id: sp1, tex: '+', role: op }
+              - { id: ta, tex: 'a', tone: amber }
+              - { id: op1, tex: '+', role: op }
+              - { id: b10, tex: '10b' }
+              - { id: op2, tex: '+', role: op }
+              - { id: tc, tex: 'c' }
+          say:
+            text: '先把百位的 100a 拆开，剥出 9 的倍数。'
+            say: '先把百位的一百 a 拆开，剥出九的倍数。'
+          after:
+            text: '100a 拆成了 99a 加 a。'
+            say: '一百 a 拆成了九十九 a 加 a。'
+        - target: canvas-solo
+          op: split
+          mark: [m_sum]
+          arg:
+            id: b10
+            toIds: [b9, sp2, tb]
+            historyTex: '99a + a + 10b + c'
+            nextTokens:
+              - { id: a99, tex: '99a', tone: teal }
+              - { id: sp1, tex: '+', role: op }
+              - { id: ta, tex: 'a', tone: amber }
+              - { id: op1, tex: '+', role: op }
+              - { id: b9, tex: '9b', tone: teal }
+              - { id: sp2, tex: '+', role: op }
+              - { id: tb, tex: 'b', tone: amber }
+              - { id: op2, tex: '+', role: op }
+              - { id: tc, tex: 'c' }
+          say:
+            text: '再把十位的 10b 也照样拆开。'
+            say: '再把十位的十 b 也照样拆开。'
+          after:
+            text: '10b 拆成了 9b 加 b。'
+            say: '十 b 拆成了九 b 加 b。'
+        - target: canvas-solo
+          op: move
+          mark: [m_sum]
+          arg:
+            fly:
+              - { id: b9, toId: b9, toTex: '9b', tone: teal, flip: false, arc: up }
+              - { id: ta, toId: ta, toTex: 'a', tone: amber, flip: false, arc: down }
+            historyTex: '99a + a + 9b + b + c'
+            nextTokens:
+              - { id: a99, tex: '99a', tone: teal }
+              - { id: sp1, tex: '+', role: op }
+              - { id: b9, tex: '9b', tone: teal }
+              - { id: op1, tex: '+', role: op }
+              - { id: ta, tex: 'a', tone: amber }
+              - { id: sp2, tex: '+', role: op }
+              - { id: tb, tex: 'b', tone: amber }
+              - { id: op2, tex: '+', role: op }
+              - { id: tc, tex: 'c' }
+          say:
+            text: '让带 9 的项聚到左边，零头字母排到右边。'
+            say: '让带九的项聚到左边，零头字母排到右边。'
+        - target: canvas-solo
+          op: pack
+          mark: [m_sum]
+          arg:
+            ids: [a99, b9]
+            toId: m9
+            historyTex: '99a + 9b + a + b + c'
+            nextTokens:
+              - { id: m9, tex: '9(11a + b)', tone: teal }
+              - { id: op1, tex: '+', role: op }
+              - { id: ta, tex: 'a', tone: amber }
+              - { id: sp2, tex: '+', role: op }
+              - { id: tb, tex: 'b', tone: amber }
+              - { id: op2, tex: '+', role: op }
+              - { id: tc, tex: 'c' }
+          say:
+            text: '左边 99a 和 9b 都有因数 9，我们把公因数 9 提出来。'
+            say: '左边九十九 a 和九 b 都有因数九，我们把公因数九提出来。'
+          after:
+            text: '变成 9(11a + b) 了！不管是 3 还是 9，这一大片天生就能整除，直接站到一边去！'
+            say: '变成九乘括号十一 a 加 b 了！不管是三还是九，这一大片天生就能整除，直接站到一边去！'
+        - target: canvas-solo
+          op: merge
+          mark: [m_sum]
+          arg:
+            groups:
+              - { ids: [ta, sp2, tb, op2, tc], toId: dsum, tone: amber }
+            historyTex: '9(11a + b) + a + b + c'
+            nextTokens:
+              - { id: m9, tex: '9(11a + b)', tone: teal }
+              - { id: op1, tex: '+', role: op }
+              - { id: dsum, tex: '(a + b + c)', tone: amber }
+          say:
+            text: '现在把右边剩下的零头字母打包合在一起，看看留下来的是什么。'
+            say: '现在把右边剩下的零头字母打包合在一起，看看留下来的是什么。'
+          after:
+            text: '正好是各位数字和 (a + b + c)！只要它能被 3 或 9 整除，整个数就整除；同理，99 按两位一段相加，999 按三位一段相加。'
+            say: '正好是各位数字和 a 加 b 加 c！只要它能被三或九整除，整个数就整除；同理，九十九按两位一段相加，九百九十九按三位一段相加。'
+          conclusion:
+            parts:
+              - text: '看数和：$3,9$ 看数字和；$99$ 两位一段加，$999$ 三位一段加'
+      options:
+        shape: chips
+        tag: 动手检验
+        prompt: '下面四个四位数里，哪一个能同时被 $4$ 和 $9$ 整除？'
+        options:
+          - { id: A, text: 'A. $3516$' }
+          - { id: B, text: 'B. $3528$' }
+          - { id: C, text: 'C. $3542$' }
+          - { id: D, text: 'D. $3560$' }
+      answer: B
+      demo: B
+      lines:
+        inspect:
+          text: '先看 (a)：题目要我们判断 3724 能不能被 4 整除、三位数 abc 能不能被 9 整除，并总结出看数尾和看数和的规律。'
+          say: '先看第一小问：题目要我们判断三千七百二十四能不能被四整除、三位数 a b c 能不能被九整除，并总结出看数尾和看数和的规律。'
+        choose.ask:
+          text: '轮到你来试一试：下面四个四位数里，哪一个能同时被 4 和 9 整除？'
+          say: '轮到你来试一试：下面四个四位数里，哪一个能同时被四和九整除？'
+        choose.right:
+          text: '选得很准！3528 末两位 28 能被 4 整除，各位数字和 3 + 5 + 2 + 8 = 18 也能被 9 整除。'
+          say: '选得很准！三千五百二十八末两位二十八能被四整除，各位数字和三加五加二加八等于十八，也能被九整除。'
+        choose.hint:
+          text: '两关都要过哦：先看末两位能不能被 4 整除，再把四个数字加起来看是不是 9 的倍数，再试一次！'
+          say: '两关都要过哦：先看末两位能不能被四整除，再把四个数字加起来看是不是九的倍数，再试一次！'
+        choose.demo:
+          text: '一起核对：3542 末两位 42 不能被 4 整除；3516 数字和 15、3560 数字和 14 都不能被 9 整除；只有 3528 同时满足！'
+          say: '一起核对：三千五百四十二末两位四十二不能被四整除；三千五百一十六数字和十五、三千五百六十数字和十四都不能被九整除；只有三千五百二十八同时满足！'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - text: '$3528$ 末两位 $28$ 被 $4$ 整除，数字和 $18$ 被 $9$ 整除'
+
+    - tag: (b)
+      mark: [m_148, m_1001]
+      blocks:
+        source: { label: '原数', tex: '148358' }
+        mode: blocks
+        blocks:
+          - { id: whole, tex: '148358', tone: blue }
+      canvas:
+        tokens:
+          - { id: p7, tex: '7', tone: blue }
+          - { id: m1, tex: '\times', role: op }
+          - { id: p11, tex: '11', tone: blue }
+          - { id: m2, tex: '\times', role: op }
+          - { id: p13, tex: '13', tone: blue }
+      actions:
+        - target: canvas-solo
+          op: load
+          mark: [m_1001]
+          arg:
+            history: []
+            tokens:
+              - { id: p7, tex: '7', tone: blue }
+              - { id: m1, tex: '\times', role: op }
+              - { id: p11, tex: '11', tone: blue }
+              - { id: m2, tex: '\times', role: op }
+              - { id: p13, tex: '13', tone: blue }
+          say:
+            text: '先看 7、11、13 这三个数：它们都是质数，任意两个之间都没有大于 1 的公因数，也就是两两互质。'
+            say: '先看七、十一、十三这三个数：它们都是质数，任意两个之间都没有大于一的公因数，也就是两两互质。'
+          after:
+            text: '把这三个两两互质的质数乘在一起，会出现一个非常特别的数，我们来算算看！'
+            say: '把这三个两两互质的质数乘在一起，会出现一个非常特别的数，我们来算算看！'
+        - target: canvas-solo
+          op: merge
+          mark: [m_1001]
+          arg:
+            groups:
+              - { ids: [p7, m1, p11, m2, p13], toId: n1001, tone: teal }
+            historyTex: '7 \times 11 \times 13'
+            nextTokens:
+              - { id: n1001, tex: '1001', tone: teal }
+          say:
+            text: '先把 7、11、13 这三个数乘在一起，看看乘积是多少。'
+            say: '先把七、十一、十三这三个数乘在一起，看看乘积是多少。'
+          after:
+            text: '7 × 11 × 13 正好等于 1001！任何 1001 的倍数都天生能被 7、11、13 整除，所以只要从原数里剥掉 1001 的倍数，只看剩下的零头就行！'
+            say: '七乘十一乘十三正好等于一千零一！任何一千零一的倍数都天生能被七、十一、十三整除，所以只要从原数里剥掉一千零一的倍数，只看剩下的零头就行！'
+        - target: blocks
+          op: slice
+          mark: [m_148]
+          arg:
+            blocks:
+              - { id: hi, tex: '148000', tag: '千位以上', tone: blue }
+              - { id: lo, tex: '358', tag: '后三位', tone: amber, op: '+' }
+            cutAfter: 0
+            cutLabel: 按千位切开
+          say:
+            text: '那怎么从 148358 里剥出 1001 呢？我们先从后三位前面切一刀，把它分成两段。'
+            say: '那怎么从十四万八千三百五十八里剥出一千零一呢？我们先从后三位前面切一刀，把它分成两段。'
+          after:
+            text: '切成了 148000 加 358，也就是 148 × 1000 + 358。盯紧前面的 1000——离想要的 1001 正好只差 1！'
+            say: '切成了十四万八千加三百五十八，也就是一百四十八乘一千加三百五十八。盯紧前面的一千——离想要的一千零一正好只差一！'
+        - target: canvas
+          op: load
+          mark: [m_148, m_1001]
+          arg:
+            history: ['148358 = 148000 + 358']
+            tokens:
+              - { id: f148, tex: '148' }
+              - { id: mul, tex: '\times', role: op }
+              - { id: t1000, tex: '1000', tone: blue }
+              - { id: p358, tex: '+ 358' }
+          say:
+            text: '把它写成算式：148 × 1000 + 358。手里有 1000，心里想要 1001，该怎么改写？'
+            say: '把它写成算式：一百四十八乘一千加三百五十八。手里有一千，心里想要一千零一，该怎么改写？'
+        - target: canvas
+          op: split
+          mark: [m_1001]
+          arg:
+            id: t1000
+            toIds: [lp, t1001, tm1, rp]
+            historyTex: '148 \times 1000 + 358'
+            nextTokens:
+              - { id: f148, tex: '148' }
+              - { id: mul, tex: '\times', role: op }
+              - { id: lp, tex: '(' }
+              - { id: t1001, tex: '1001', tone: teal }
+              - { id: tm1, tex: '- 1', tone: amber }
+              - { id: rp, tex: ')' }
+              - { id: p358, tex: '+ 358' }
+          say:
+            text: '1000 比 1001 刚好少 1，我们用 1001 把算式里的 1000 改写开。'
+            say: '一千比一千零一刚好少一，我们用一千零一把算式里的一千改写开。'
+          after:
+            text: '1000 改写成了 (1001 - 1)，1001 已经稳稳请进算式里了。'
+            say: '一千改写成了括号一千零一减一，一千零一已经稳稳请进算式里了。'
+        - target: canvas
+          op: distribute
+          mark: [m_1001]
+          arg:
+            factorId: f148
+            targets: [t1001, tm1]
+            historyTex: '148 \times (1001 - 1) + 358'
+            nextTokens:
+              - { id: b1001, tex: '148 \times 1001', tone: teal }
+              - { id: m148, tex: '- 148', tone: amber }
+              - { id: p358, tex: '+ 358' }
+          say:
+            text: '接下来用乘法分配律，把外面的 148 分别乘进括号里。'
+            say: '接下来用乘法分配律，把外面的一百四十八分别乘进括号里。'
+          after:
+            text: '展开得到 148 × 1001 - 148 + 358！前面 148 × 1001 一定是 7、11、13 的倍数，真正决定结果的只剩后面的 358 减 148。'
+            say: '展开得到一百四十八乘一千零一减一百四十八加三百五十八！前面一百四十八乘一千零一一定是七、十一、十三的倍数，真正决定结果的只剩后面的三百五十八减一百四十八。'
+        - target: canvas
+          op: merge
+          mark: [m_1001]
+          arg:
+            groups:
+              - { ids: [m148, p358], toId: p210, tone: amber }
+            historyTex: '148 \times 1001 - 148 + 358'
+            nextTokens:
+              - { id: b1001, tex: '148 \times 1001', tone: teal }
+              - { id: p210, tex: '+ 210', tone: amber }
+          say:
+            text: '现在把后面的减 148 和加 358 合并起来，算算它们的差是多少。'
+            say: '现在把后面的减一百四十八和加三百五十八合并起来，算算它们的差是多少。'
+          after:
+            text: '差是 210！拿 210 来试：除以 7 得 30 除尽，除以 11 余 1，除以 13 余 2，所以 148358 能被 7 整除，不能被 11 和 13 整除。'
+            say: '差是二百一十！拿二百一十来试：除以七得三十除尽，除以十一余一，除以十三余二，所以十四万八千三百五十八能被七整除，不能被十一和十三整除。'
+        - target: blocks
+          op: bundle
+          mark: [m_1001]
+          arg:
+            ids: [hi, lo]
+            result: { id: diff, tex: '358 - 148 = 210', tone: teal }
+          say:
+            text: '把上面切开的两段合起来求差，总结出判断 7、11、13 的通用方法。'
+            say: '把上面切开的两段合起来求差，总结出判断七、十一、十三的通用方法。'
+          after:
+            text: '从右每三位切一段，用奇数段和减偶数段和，像这里的 358 - 148 = 210，只要算这一个小差，就能同时判断 7、11、13！'
+            say: '从右每三位切一段，用奇数段和减偶数段和，像这里的三百五十八减一百四十八等于二百一十，只要算这一个小差，就能同时判断七、十一、十三！'
+          conclusion:
+            parts:
+              - text: '看数差：$1001 = 7 \times 11 \times 13$，由 $1000 = 1001 - 1$ 得三位切开看奇偶段差'
+        - target: canvas-solo
+          op: load
+          mark: [m_148]
+          arg:
+            history: ['\overline{abc}']
+            tokens:
+              - { id: a100, tex: '100a', tone: blue }
+              - { id: op1, tex: '+', role: op }
+              - { id: b10, tex: '10b' }
+              - { id: op2, tex: '+', role: op }
+              - { id: tc, tex: 'c' }
+          say:
+            text: '如果只判断 11，还可以一位一位来看。先拿三位数 abc，按位值写成 100a + 10b + c。'
+            say: '如果只判断十一，还可以一位一位来看。先拿三位数 a b c，按位值写成一百 a 加十 b 加 c。'
+          after:
+            text: '思路和找 1001 一样——从 100 和 10 里分别凑出离它们最近的 11 的倍数！'
+            say: '思路和找一千零一一样——从一百和十里分别凑出离它们最近的十一的倍数！'
+        - target: canvas-solo
+          op: split
+          mark: [m_148]
+          arg:
+            id: a100
+            toIds: [a99, sp1, pa]
+            historyTex: '100a + 10b + c'
+            nextTokens:
+              - { id: a99, tex: '99a', tone: teal }
+              - { id: sp1, tex: '+', role: op }
+              - { id: pa, tex: 'a', tone: amber }
+              - { id: op1, tex: '+', role: op }
+              - { id: b10, tex: '10b' }
+              - { id: op2, tex: '+', role: op }
+              - { id: tc, tex: 'c' }
+          say:
+            text: '离 100 最近的 11 的倍数是 99，我们先把百位的 100a 拆开。'
+            say: '离一百最近的十一的倍数是九十九，我们先把百位的一百 a 拆开。'
+          after:
+            text: '100a 拆成了 99a 加 a。'
+            say: '一百 a 拆成了九十九 a 加 a。'
+        - target: canvas-solo
+          op: split
+          mark: [m_148]
+          arg:
+            id: b10
+            toIds: [b11, mb]
+            historyTex: '99a + a + 10b + c'
+            nextTokens:
+              - { id: a99, tex: '99a', tone: teal }
+              - { id: sp1, tex: '+', role: op }
+              - { id: pa, tex: 'a', tone: amber }
+              - { id: op1, tex: '+', role: op }
+              - { id: b11, tex: '11b', tone: teal }
+              - { id: mb, tex: '- b', tone: amber }
+              - { id: op2, tex: '+', role: op }
+              - { id: tc, tex: 'c' }
+          say:
+            text: '离 10 最近的 11 的倍数是 11，比 10 多 1，再把十位的 10b 拆开。'
+            say: '离十最近的十一的倍数是十一，比十多一，再把十位的十 b 拆开。'
+          after:
+            text: '10b 拆成了 11b 减 b！看留下的零头：+a、-b、+c，正好一加一减交替出现！'
+            say: '十 b 拆成了十一 b 减 b！看留下的零头：加 a、减 b、加 c，正好一加一减交替出现！'
+        - target: canvas-solo
+          op: move
+          mark: [m_148]
+          arg:
+            fly:
+              - { id: b11, toId: b11, toTex: '11b', tone: teal, flip: false, arc: up }
+              - { id: pa, toId: pa, toTex: 'a', tone: amber, flip: false, arc: down }
+            historyTex: '99a + a + 11b - b + c'
+            nextTokens:
+              - { id: a99, tex: '99a', tone: teal }
+              - { id: sp1, tex: '+', role: op }
+              - { id: b11, tex: '11b', tone: teal }
+              - { id: op1, tex: '+', role: op }
+              - { id: pa, tex: 'a', tone: amber }
+              - { id: mb, tex: '- b', tone: amber }
+              - { id: op2, tex: '+', role: op }
+              - { id: tc, tex: 'c' }
+          say:
+            text: '把 99a 和 11b 聚到左边，把零头 a、减 b、加 c 排到右边。'
+            say: '把九十九 a 和十一 b 聚到左边，把零头 a、减 b、加 c 排到右边。'
+        - target: canvas-solo
+          op: pack
+          mark: [m_148]
+          arg:
+            ids: [a99, b11]
+            toId: m11
+            historyTex: '99a + 11b + a - b + c'
+            nextTokens:
+              - { id: m11, tex: '11(9a + b)', tone: teal }
+              - { id: op1, tex: '+', role: op }
+              - { id: pa, tex: 'a', tone: amber }
+              - { id: mb, tex: '- b', tone: amber }
+              - { id: op2, tex: '+', role: op }
+              - { id: tc, tex: 'c' }
+          say:
+            text: '左边 99a 和 11b 都能被 11 整除，把公因数 11 提出来。'
+            say: '左边九十九 a 和十一 b 都能被十一整除，把公因数十一提出来。'
+          after:
+            text: '左边合成了 11(9a + b) 直接放行，真正决定结果的只剩右边的 a - b + c，也就是奇数位和减偶数位和！'
+            say: '左边合成了十一乘括号九 a 加 b 直接放行，真正决定结果的只剩右边的 a 减 b 加 c，也就是奇数位和减偶数位和！'
+        - target: blocks
+          op: load
+          mark: [m_148]
+          arg:
+            source: { label: '11 的复核', tex: '148358' }
+            mode: blocks
+            blocks:
+              - { id: d6, tex: '1', tag: '偶', tone: amber, compact: true }
+              - { id: d5, tex: '4', tag: '奇', tone: blue, compact: true }
+              - { id: d4, tex: '8', tag: '偶', tone: amber, compact: true }
+              - { id: d3, tex: '3', tag: '奇', tone: blue, compact: true }
+              - { id: d2, tex: '5', tag: '偶', tone: amber, compact: true }
+              - { id: d1, tex: '8', tag: '奇', tone: blue, compact: true }
+          say:
+            text: '现在把 148358 按位排开，从右往左标出奇偶位：蓝色 8、3、4 在奇数位，橙色 5、8、1 在偶数位。'
+            say: '现在把十四万八千三百五十八按位排开，从右往左标出奇偶位：蓝色八、三、四在奇数位，橙色五、八、一在偶数位。'
+        - target: blocks
+          op: group
+          mark: [m_148]
+          arg:
+            groups:
+              - { id: odd, from: [d1, d3, d5], tex: '8 + 3 + 4 = 15', tag: '奇数位和', tone: blue }
+              - { id: even, from: [d2, d4, d6], tex: '5 + 8 + 1 = 14', tag: '偶数位和', tone: amber, op: '-' }
+            keepSourceChips: true
+          say:
+            text: '把蓝色奇数位归到左边相加，橙色偶数位归到右边相加。'
+            say: '把蓝色奇数位归到左边相加，橙色偶数位归到右边相加。'
+          after:
+            text: '奇数位和是 8 + 3 + 4 = 15，偶数位和是 5 + 8 + 1 = 14！'
+            say: '奇数位和是八加三加四等于十五，偶数位和是五加八加一等于十四！'
+        - target: blocks
+          op: bundle
+          mark: [m_148]
+          arg:
+            ids: [odd, even]
+            result: { id: rem11, tex: '15 - 14 = 1', tone: wrong }
+          say:
+            text: '现在把奇数位和 15 减去偶数位和 14，算算差是多少。'
+            say: '现在把奇数位和十五减去偶数位和十四，算算差是多少。'
+          after:
+            text: '15 减 14 余 1，和刚才三位切开算出来的余数一模一样！只有这个差是 11 的倍数（包括 0）时，原数才能被 11 整除。'
+            say: '十五减十四余一，和刚才三位切开算出来的余数一模一样！只有这个差是十一的倍数，包括零时，原数才能被十一整除。'
+          conclusion:
+            parts:
+              - text: '$11$ 的规律：奇数位和与偶数位和之差是 $11$ 的倍数'
+      options:
+        shape: chips
+        multi: true
+        tag: 动手检验
+        prompt: '六位数 $312598$ 从右三位切开，差是 $598 - 312 = 286$，它能被哪些数整除？'
+        options:
+          - { id: '7', tex: '7' }
+          - { id: '11', tex: '11' }
+          - { id: '13', tex: '13' }
+          - { id: '9', tex: '9' }
+      answer:
+        set: ['11', '13']
+      demo: ['11', '13']
+      lines:
+        inspect:
+          text: '来到 (b)：要判断六位数 148358 能不能被 7、11、13 整除，我们先看看 7、11、13 这三个数有什么特点。'
+          say: '来到第二小问：要判断六位数十四万八千三百五十八能不能被七、十一、十三整除，我们先看看七、十一、十三这三个数有什么特点。'
+        choose.ask:
+          text: '轮到你来试一试：六位数 312598 从右三位切开，差是 286。它能被下面哪些数整除？可以多选哦。'
+          say: '轮到你来试一试：六位数三一二五九八从右三位切开，差是二百八十六。它能被下面哪些数整除？可以多选哦。'
+        choose.right:
+          text: '算得很准！286 = 2 × 11 × 13，能被 11 和 13 整除；除以 7 余 6，数字和 28 也不能被 9 整除。'
+          say: '算得很准！二百八十六等于二乘十一乘十三，能被十一和十三整除；除以七余六，数字和二十八也不能被九整除。'
+        choose.hint:
+          text: '分别算算 286 除以 7、11、13 能不能除尽，再把各位数字加起来看看是不是 9 的倍数，再试一次！'
+          say: '分别算算二百八十六除以七、十一、十三能不能除尽，再把各位数字加起来看看是不是九的倍数，再试一次！'
+        choose.demo:
+          text: '一起看答案：286 = 2 × 11 × 13，所以 312598 能被 11 和 13 整除，不能被 7 和 9 整除。'
+          say: '一起看答案：二百八十六等于二乘十一乘十三，所以三一二五九八能被十一和十三整除，不能被七和九整除。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - text: '$286 = 2 \times 11 \times 13$，故 $312598$ 能被 $11$ 和 $13$ 整除'
+
+    - tag: (c)
+      mark: [m_36, m_5a38b]
+      blocks:
+        source: { label: '合数拆分', tex: '36' }
+        mode: blocks
+        blocks:
+          - { id: w36, tex: '36', tone: blue }
+      tree:
+        root: '$\overline{5A38B}$ 被 $4$ 和 $9$ 整除，先定末两位 $\overline{8B}$'
+        branches:
+          - id: b0
+            cond: '$B = 0$（末两位 $80$）'
+            body: '数字和 $16 + A \to A = 2$'
+            keepLabel: '✓ 52380'
+            hidden: true
+          - id: b4
+            cond: '$B = 4$（末两位 $84$）'
+            body: '数字和 $20 + A \to A = 7$'
+            keepLabel: '✓ 57384'
+            hidden: true
+          - id: b8
+            cond: '$B = 8$（末两位 $88$）'
+            body: '数字和 $24 + A \to A = 3$'
+            keepLabel: '✓ 53388'
+            hidden: true
+      actions:
+        - target: blocks
+          op: slice
+          mark: [m_36]
+          arg:
+            blocks:
+              - { id: c66, tex: '6 \times 6', tag: '反例 12', tone: amber }
+              - { id: c49, tex: '4 \times 9', tag: '(4, 9) = 1', tone: blue }
+            cutAfter: 0
+            cutLabel: 两种拆法
+          say:
+            text: '碰到 36 这样的合数，我们把它拆成两个数相乘，对比一下常见的两种拆法。'
+            say: '碰到三十六这样的合数，我们把它拆成两个数相乘，对比一下常见的两种拆法。'
+          after:
+            text: '有 6 × 6 和 4 × 9 两种。试试 12：12 能被 6 整除，却根本不能被 36 整除！'
+            say: '有六乘六和四乘九两种。试试十二：十二能被六整除，却根本不能被三十六整除！'
+        - target: blocks
+          op: check
+          mark: [m_36]
+          arg:
+            dismiss: [c66]
+            keep: [c49]
+          say:
+            text: '因为 6 和 6 不互质，公因数 2 和 3 算重了！我们划掉 6 × 6，留下互质的 4 × 9。'
+            say: '因为六和六不互质，公因数二和三算重了！我们划掉六乘六，留下互质的四乘九。'
+          after:
+            text: '拆成互质的两个因数后，质因数各管各的互不重叠，同时满足才一定能被原合数整除，比如 45 = 5 × 9、72 = 8 × 9。'
+            say: '拆成互质的两个因数后，质因数各管各的互不重叠，同时满足才一定能被原合数整除，比如四十五等于五乘九、七十二等于八乘九。'
+          conclusion:
+            parts:
+              - text: '合数拆成互质因数：$36 = 4 \times 9$（不能拆成 $6 \times 6$）'
+        - target: blocks
+          op: load
+          mark: [m_5a38b]
+          arg:
+            source: { label: '五位数', tex: '\overline{5A38B}' }
+            mode: blocks
+            blocks:
+              - { id: w5, tex: '\overline{5A38B}', tone: blue }
+          say:
+            text: '现在来看五位数 5A38B。有两个未知数字，记住顺序：先看数尾缩小范围，再看数和！'
+            say: '现在来看五位数五 A 三八 B。有两个未知数字，记住顺序：先看数尾缩小范围，再看数和！'
+        - target: blocks
+          op: slice
+          mark: [m_5a38b]
+          arg:
+            blocks:
+              - { id: p_hi, tex: '\overline{5A3}', tag: '前三位', tone: blue }
+              - { id: p_lo, tex: '\overline{8B}', tag: '末两位被 4 整除', tone: amber }
+            cutAfter: 0
+            cutLabel: 先尾后和
+          say:
+            text: '先把五位数从末两位前切开，单独把 8B 拎出来看能不能被 4 整除。'
+            say: '先把五位数从末两位前切开，单独把八 B 拎出来看能不能被四整除。'
+          after:
+            text: '末两位 8B 能被 4 整除只有 80、84、88，所以 B 只能是 0、4、8！接着再分三种情况用数字和定出 A。'
+            say: '末两位八 B 能被四整除只有八十、八十四、八十八，所以 B 只能是零、四、八！接着再分三种情况用数字和定出 A。'
+        - target: tree
+          op: open
+          mark: [m_5a38b]
+          arg:
+            ids: [b0]
+          say:
+            text: '先打开第一种情况，看看 B = 0、末两位是 80 时，A 应该填几。'
+            say: '先打开第一种情况，看看 B 等于零、末两位是八十时，A 应该填几。'
+          after:
+            text: '已知数字和 5 + 3 + 8 + 0 = 16，16 + A 凑 9 的倍数 18，算出 A = 2，得到 52380。'
+            say: '已知数字和五加三加八加零等于十六，十六加 A 凑九的倍数十八，算出 A 等于二，得到五二三八零。'
+        - target: tree
+          op: open
+          mark: [m_5a38b]
+          arg:
+            ids: [b4]
+          say:
+            text: '再展开第二种情况，试试 B = 4、末两位是 84。'
+            say: '再展开第二种情况，试试 B 等于四、末两位是八十四。'
+          after:
+            text: '数字和 20 + A 凑 27，算出 A = 7，得到 57384。'
+            say: '数字和二十加 A 凑二十七，算出 A 等于七，得到五七三八四。'
+        - target: tree
+          op: open
+          mark: [m_5a38b]
+          arg:
+            ids: [b8]
+          say:
+            text: '接着看最后一种情况，B = 8、末两位是 88。'
+            say: '接着看最后一种情况，B 等于八、末两位是八十八。'
+          after:
+            text: '数字和 24 + A 凑 27，算出 A = 3，得到 53388。'
+            say: '数字和二十四加 A 凑二十七，算出 A 等于三，得到五三三八八。'
+        - target: tree
+          op: keep
+          mark: [m_5a38b]
+          arg:
+            ids: [b0, b4, b8]
+          say:
+            text: '三种情况都经得起检验，全部打勾保留！'
+            say: '三种情况都经得起检验，全部打勾保留！'
+        - target: tree
+          op: summary
+          mark: [m_5a38b]
+          arg:
+            text: '共 $3$ 组答案：$52380$、$57384$、$53388$'
+          say:
+            text: '把这三种情况汇总到一起。'
+            say: '把这三种情况汇总到一起。'
+          after:
+            text: '一共 3 组答案：52380、57384、53388。先尾后和，一个也不会漏！'
+            say: '一共三组答案：五二三八零、五七三八四、五三三八八。先尾后和，一个也不会漏！'
+          conclusion:
+            parts:
+              - text: '多字母先尾后和：先定 $B$ 缩范围，再分情况看数和定 $A$'
+      options:
+        shape: chips
+        tag: 先尾后和
+        prompt: '五位偶数 $\overline{4A72B}$ 能被 $45$ 整除，数字 $A$ 等于多少？'
+        options:
+          - { id: '2', tex: 'A = 2' }
+          - { id: '5', tex: 'A = 5' }
+          - { id: '8', tex: 'A = 8' }
+          - { id: '0', tex: 'A = 0' }
+      answer: '5'
+      demo: '5'
+      lines:
+        inspect:
+          text: '来看 (c)：已知五位数 5A38B 能被 36 整除，要找出所有可能的五位数。面对 36 这样的合数，该怎么拆，A 和 B 又该先定谁？'
+          say: '来看第三小问：已知五位数五 A 三八 B 能被三十六整除，要找出所有可能的五位数。面对三十六这样的合数，该怎么拆，A 和 B 又该先定谁？'
+        choose.ask:
+          text: '请你来试一试：五位偶数 4A72B 能被 45 整除。先拆 45 定出末位 B，再算出 A 是几吧。'
+          say: '请你来试一试：五位偶数四 A 七二 B 能被四十五整除。先拆四十五定出末位 B，再算出 A 是几吧。'
+        choose.right:
+          text: '非常精准！45 = 5 × 9，偶数锁死 B = 0，再算数字和 13 + A 凑 18，得出 A = 5。'
+          say: '非常精准！四十五拆成五乘九，偶数锁死 B 等于零，再算数字和十三加 A 凑十八，得出 A 等于五。'
+        choose.hint:
+          text: '先定末位 B 哦：能被 5 整除又是偶数，B 只能是 0。再把各位数字加起来凑 9 的倍数，试一次！'
+          say: '先定末位 B 哦：能被五整除又是偶数，B 只能是零。再把各位数字加起来凑九的倍数，试一次！'
+        choose.demo:
+          text: '一起核对：45 = 5 × 9，偶数锁死 B = 0；各位数字和 4 + A + 7 + 2 + 0 = 13 + A 凑 18，所以 A = 5。'
+          say: '一起核对：四十五等于五乘九，偶数锁死 B 等于零；各位数字和四加 A 加七加二加零等于十三加 A，凑十八，所以 A 等于五。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - text: '$45 = 5 \times 9$，偶数定 $B = 0$，数和定 $A = 5$'
+
+    - tag: (d)
+      mark: [m_max, m_min]
+      blocks:
+        source: { label: '四位数', tex: '\overline{64\square\square}' }
+        mode: bound
+        bound:
+          low: '6400'
+          lowNote: '全填 $0$'
+          target: '\overline{64\square\square}'
+          high: '6499'
+          highNote: '全填 $9$'
+          verdict: '最小 $6409$，最大 $6496$'
+          showLow: false
+          showHigh: false
+          showVerdict: false
+      canvas:
+        tokens:
+          - { id: n99, tex: '6499' }
+          - { id: eq, tex: '=', role: rel }
+          - { id: m224, tex: '29 \times 224' }
+          - { id: rem3, tex: '+ 3', tone: amber }
+      actions:
+        - target: blocks
+          op: bound
+          mark: [m_max]
+          arg:
+            showHigh: true
+          say:
+            text: '遇到 29 这样没有简单整除特征的除数，就用试除法。求最大数，先把后两位全填 9，标出最大上界。'
+            say: '遇到二十九这样没有简单整除特征的除数，就用试除法。求最大数，先把后两位全填九，标出最大上界。'
+          after:
+            text: '上界是 6499。接下来用 6499 除以 29，看看它比 29 的整倍数多出多少。'
+            say: '上界是六千四百九十九。接下来用六千四百九十九除以二十九，看看它比二十九的整倍数多出多少。'
+        - target: canvas
+          op: load
+          mark: [m_max]
+          arg:
+            history: []
+            tokens:
+              - { id: n99, tex: '6499' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: m224, tex: '29 \times 224' }
+              - { id: rem3, tex: '+ 3', tone: amber }
+          say:
+            text: '用试除法算一算：6499 除以 29，商 224 余 3，写成带余算式就是 6499 = 29 × 224 + 3。'
+            say: '用试除法算一算：六千四百九十九除以二十九，商二百二十四余三，写成带余算式就是六千四百九十九等于二十九乘二百二十四加三。'
+        - target: canvas
+          op: move
+          mark: [m_max]
+          arg:
+            fly:
+              - { id: rem3, toId: remL, toTex: '- 3', tone: amber, arc: up, badge: 变号 }
+            historyTex: '6499 = 29 \times 224 + 3'
+            nextTokens:
+              - { id: n99, tex: '6499' }
+              - { id: remL, tex: '- 3', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: m224, tex: '29 \times 224' }
+          say:
+            text: '把右边多出来的余数 3 移到等号左边变号。'
+            say: '把右边多出来的余数三移到等号左边变号。'
+          after:
+            text: '变成 6499 - 3 = 29 × 224，右边正好是 29 的整倍数！'
+            say: '变成六千四百九十九减三等于二十九乘二百二十四，右边正好是二十九的整倍数！'
+        - target: canvas
+          op: merge
+          mark: [m_max]
+          arg:
+            groups:
+              - { ids: [n99, remL], tone: teal }
+            historyTex: '6499 - 3 = 29 \times 224'
+            nextTokens:
+              - { id: maxv, tex: '6496', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: m224, tex: '29 \times 224' }
+          say:
+            text: '算一下左边的 6499 减 3。'
+            say: '算一下左边的六千四百九十九减三。'
+          after:
+            text: '得到 6496，这就是最大的四位数！回头看一眼前两位还是 64，没有退位，稳稳符合要求。'
+            say: '得到六千四百九十六，这就是最大的四位数！回头看一眼前两位还是六四，没有退位，稳稳符合要求。'
+          conclusion:
+            parts:
+              - text: '求最大先填 $9$ 再减余数：$6499 - 3 = 6496$'
+        - target: blocks
+          op: bound
+          mark: [m_min]
+          arg:
+            showLow: true
+          say:
+            text: '再求最小数：这次把后两位全填 0，标出最小下界。'
+            say: '再求最小数：这次把后两位全填零，标出最小下界。'
+          after:
+            text: '下界是 6400，除以 29 商 220 余 20。注意不能减余数，一减前两位就变 63 了，得往上补齐成下一个 29 的倍数！'
+            say: '下界是六千四百，除以二十九商二百二十余二十。注意不能减余数，一减前两位就变六十三了，得往上补齐成下一个二十九的倍数！'
+        - target: canvas
+          op: load
+          mark: [m_min]
+          arg:
+            history: ['6400 \div 29 = 220 \cdots 20']
+            tokens:
+              - { id: n00, tex: '6400' }
+              - { id: add9, tex: '+ (29 - 20)', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: m221, tex: '29 \times 221' }
+          say:
+            text: '离下一个 29 的倍数还差 29 减 20 等于 9，给 6400 补上 9。'
+            say: '离下一个二十九的倍数还差二十九减二十等于九，给六千四百补上九。'
+        - target: canvas
+          op: merge
+          mark: [m_min]
+          arg:
+            groups:
+              - { ids: [n00, add9], tone: teal }
+            historyTex: '6400 + 9 = 29 \times 221'
+            nextTokens:
+              - { id: minv, tex: '6409', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: m221, tex: '29 \times 221' }
+          say:
+            text: '把左边 6400 和补上的 9 合在一起算一算。'
+            say: '把左边六千四百和补上的九合在一起算一算。'
+          after:
+            text: '得到 6409，这就是最小的四位数！提醒一下，如果全填 0 一除刚好余 0，那 6400 自己就已经是最小的，不用再加。'
+            say: '得到六千四百零九，这就是最小的四位数！提醒一下，如果全填零一除刚好余零，那六千四百自己就已经是最小的，不用再加。'
+          conclusion:
+            parts:
+              - text: '求最小先填 $0$ 再补余数：$6400 + (29 - 20) = 6409$'
+        - target: blocks
+          op: bound
+          mark: [m_max, m_min]
+          arg:
+            showVerdict: true
+          say:
+            text: '把算出的最小数和最大数一起标到范围条上。'
+            say: '把算出的最小数和最大数一起标到范围条上。'
+          after:
+            text: '两端一卡，最小 6409、最大 6496 全部稳稳锁定！'
+            say: '两端一卡，最小六千四百零九、最大六千四百九十六全部稳稳锁定！'
+      options:
+        shape: chips
+        tag: 填 9 减余
+        prompt: '四位数 $\overline{35\square\square}$ 能被 $29$ 整除，这个四位数最大是多少？'
+        options:
+          - { id: '3567', tex: '3567' }
+          - { id: '3590', tex: '3590' }
+          - { id: '3596', tex: '3596' }
+          - { id: '3599', tex: '3599' }
+      answer: '3596'
+      demo: '3596'
+      lines:
+        inspect:
+          text: '最后看 (d)：已知四位数 64□□ 能被 29 整除，题目要我们分别求出其中最大和最小的四位数。遇到 29 这样没有简单整除特征的除数，该怎么用试除法稳稳找出来？'
+          say: '最后看第四小问：已知四位数六四框框能被二十九整除，题目要我们分别求出其中最大和最小的四位数。遇到二十九这样没有简单整除特征的除数，该怎么用试除法稳稳找出来？'
+        choose.ask:
+          text: '趁热打铁算一道：四位数 35□□ 能被 29 整除，先把后两位填 9 再减余数，选出最大的四位数！'
+          say: '趁热打铁算一道：四位数三五框框能被二十九整除，先把后两位填九再减余数，选出最大的四位数！'
+        choose.right:
+          text: '算得太棒了！3599 除以 29 商 124 余 3，减掉余数 3 就是 3596！'
+          say: '算得太棒了！三千五百九十九除以二十九商一百二十四余三，减掉余数三就是三千五百九十六！'
+        choose.hint:
+          text: '先算 3599 除以 29 余几：29 × 124 = 3596，看看多出来的余数是多少，减掉它再试一次！'
+          say: '先算三千五百九十九除以二十九余几：二十九乘一百二十四等于三千五百九十六，看看多出来的余数是多少，减掉它再试一次！'
+        choose.demo:
+          text: '一起核对：3599 = 29 × 124 + 3，减掉余数 3，最大的四位数是 3596。'
+          say: '一起核对：三千五百九十九等于二十九乘一百二十四加三，减掉余数三，最大的四位数是三千五百九十六。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - text: '试除求最大：$3599 - 3 = 3596$（$29 \times 124$）'

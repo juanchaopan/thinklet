@@ -1,0 +1,473 @@
+/* logic/short-division — Live short-division ladder for 2-number, 3-number
+   (with carried-down unchanged cells), and algebraic short division.
+   Uses only --th-* theme constants and avoids descendant span selectors
+   so KaTeX internal <span> nodes are never styled unexpectedly. */
+
+.lg-sd {
+  --lg-sd-k: 1;
+  --lg-sd-cols: 2;
+  container-type: inline-size;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: calc(18px * var(--lg-sd-k));
+  padding: calc(14px * var(--lg-sd-k)) calc(16px * var(--lg-sd-k));
+  background: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 54%, transparent);
+  box-shadow:
+    0 12px 28px color-mix(in srgb, var(--th-shade) 16%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--th-light) 92%, transparent);
+  color: var(--th-ink);
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--lg-sd-k));
+  position: relative;
+  overflow: visible;
+}
+
+.lg-sd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(8px * var(--lg-sd-k));
+  font-size: calc(13px * var(--lg-sd-k));
+  font-weight: 700;
+  color: var(--th-accent-ink);
+  line-height: 1.35;
+}
+
+.lg-sd-title {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6px * var(--lg-sd-k));
+  min-width: 0;
+}
+
+.lg-sd-dot {
+  width: calc(7px * var(--lg-sd-k));
+  height: calc(7px * var(--lg-sd-k));
+  border-radius: 50%;
+  background: var(--th-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--th-accent) 20%, transparent);
+  flex: 0 0 auto;
+}
+
+.lg-sd-badge {
+  font-size: calc(11.5px * var(--lg-sd-k));
+  font-weight: 700;
+  color: var(--th-ink-soft);
+  background: color-mix(in srgb, var(--th-accent) 10%, var(--th-sheet-a));
+  border: 1px solid color-mix(in srgb, var(--th-accent) 24%, transparent);
+  padding: calc(2px * var(--lg-sd-k)) calc(10px * var(--lg-sd-k));
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Main ladder paper surface */
+.lg-sd-stage {
+  position: relative;
+  border-radius: calc(14px * var(--lg-sd-k));
+  background:
+    radial-gradient(
+      90% 80% at 50% 0%,
+      color-mix(in srgb, var(--th-light-warm) 50%, transparent),
+      transparent 72%
+    ),
+    color-mix(in srgb, var(--th-sheet-a) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-edge) 44%, transparent);
+  padding: calc(14px * var(--lg-sd-k)) calc(14px * var(--lg-sd-k)) calc(16px * var(--lg-sd-k));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(12px * var(--lg-sd-k));
+  overflow: visible;
+}
+
+.lg-sd-ladder-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  padding: calc(4px * var(--lg-sd-k)) calc(14px * var(--lg-sd-k)) calc(12px * var(--lg-sd-k)) calc(22px * var(--lg-sd-k));
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.lg-sd-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.lg-sd-table {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  row-gap: calc(10px * var(--lg-sd-k));
+  column-gap: calc(8px * var(--lg-sd-k));
+  position: relative;
+  z-index: 2;
+}
+
+.lg-sd-headers {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--lg-sd-cols), minmax(calc(50px * var(--lg-sd-k)), 1fr));
+  gap: calc(12px * var(--lg-sd-k));
+  padding: 0 calc(14px * var(--lg-sd-k));
+  margin-bottom: calc(-4px * var(--lg-sd-k));
+}
+
+.lg-sd-hdr-cell {
+  text-align: center;
+  font-size: calc(12px * var(--lg-sd-k));
+  font-weight: 700;
+  color: var(--th-ink-soft);
+}
+
+.lg-sd-div {
+  grid-column: 1;
+  justify-self: end;
+  min-width: calc(42px * var(--lg-sd-k));
+  min-height: calc(36px * var(--lg-sd-k));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(20px * var(--lg-sd-k));
+  font-weight: 700;
+  color: var(--th-accent-ink);
+  background: color-mix(in srgb, var(--th-accent) 11%, var(--th-sheet-a));
+  border: 2px solid color-mix(in srgb, var(--th-accent) 26%, transparent);
+  border-radius: calc(10px * var(--lg-sd-k));
+  padding: calc(2px * var(--lg-sd-k)) calc(9px * var(--lg-sd-k));
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+  transition:
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.24s ease,
+    opacity 0.28s ease,
+    transform 0.24s ease;
+}
+
+.lg-sd-div:hover {
+  background: color-mix(in srgb, var(--th-accent) 18%, var(--th-sheet-a));
+}
+
+.lg-sd-div:focus-visible,
+.lg-sd-cell:focus-visible,
+.lg-sd-bot-cell:focus-visible {
+  outline: 2.5px solid var(--th-accent);
+  outline-offset: 2px;
+}
+
+.lg-sd-row-vals {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--lg-sd-cols), minmax(calc(50px * var(--lg-sd-k)), 1fr));
+  gap: calc(12px * var(--lg-sd-k));
+  padding: calc(5px * var(--lg-sd-k)) calc(14px * var(--lg-sd-k)) calc(6px * var(--lg-sd-k));
+  border-left: 2.5px solid var(--th-ink);
+  border-bottom: 2.5px solid var(--th-ink);
+  border-bottom-left-radius: calc(7px * var(--lg-sd-k));
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.lg-sd-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(34px * var(--lg-sd-k));
+  padding: calc(2px * var(--lg-sd-k)) calc(8px * var(--lg-sd-k));
+  border-radius: calc(9px * var(--lg-sd-k));
+  border: 1.5px solid transparent;
+  font-size: calc(21px * var(--lg-sd-k));
+  font-weight: 700;
+  color: var(--th-ink-strong);
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+  transition:
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.24s ease,
+    opacity 0.28s ease,
+    transform 0.24s ease;
+}
+
+.lg-sd-cell:hover {
+  background: color-mix(in srgb, var(--th-accent) 8%, var(--th-sheet-a));
+}
+
+.lg-sd-cell.lg-sd-carried {
+  background: color-mix(in srgb, var(--th-alert) 15%, var(--th-sheet-a));
+  border-color: color-mix(in srgb, var(--th-alert) 78%, transparent);
+  border-style: dashed;
+  color: var(--th-ink-strong);
+}
+
+.lg-sd-cell.lg-sd-carried-land,
+.lg-sd-bot-cell.lg-sd-carried-land {
+  background: color-mix(in srgb, var(--th-alert) 11%, var(--th-sheet-a));
+  border-color: color-mix(in srgb, var(--th-alert) 62%, transparent);
+  border-style: dashed;
+}
+
+.lg-sd-note {
+  grid-column: 3;
+  justify-self: start;
+  font-size: calc(12px * var(--lg-sd-k));
+  font-weight: 600;
+  color: var(--th-ink-soft);
+  padding: calc(2px * var(--lg-sd-k)) calc(8px * var(--lg-sd-k));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--th-paper-b) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-edge) 45%, transparent);
+  white-space: nowrap;
+}
+
+.lg-sd-note-empty {
+  grid-column: 3;
+  min-width: 0;
+}
+
+/* Bottom quotient row */
+.lg-sd-bot-vals {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--lg-sd-cols), minmax(calc(50px * var(--lg-sd-k)), 1fr));
+  gap: calc(12px * var(--lg-sd-k));
+  padding: calc(3px * var(--lg-sd-k)) calc(14px * var(--lg-sd-k));
+}
+
+.lg-sd-bot-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(36px * var(--lg-sd-k));
+  padding: calc(2px * var(--lg-sd-k)) calc(9px * var(--lg-sd-k));
+  border-radius: calc(10px * var(--lg-sd-k));
+  font-size: calc(21px * var(--lg-sd-k));
+  font-weight: 700;
+  color: var(--th-ink-strong);
+  background: color-mix(in srgb, var(--th-wood-a) 13%, var(--th-sheet-a));
+  border: 1.5px solid color-mix(in srgb, var(--th-wood-a) 68%, transparent);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.24s ease,
+    opacity 0.28s ease,
+    transform 0.24s ease;
+}
+
+.lg-sd-bot-cell:hover {
+  background: color-mix(in srgb, var(--th-wood-a) 22%, var(--th-sheet-a));
+}
+
+/* Hidden / progressive drop-in states */
+.lg-sd-hidden {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.95);
+  pointer-events: none;
+}
+
+.lg-sd-enter {
+  animation: lg-sd-drop-in 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* GCD, LCM, Coprime, Highlight, Spotlight states */
+.lg-sd-gcd {
+  background: color-mix(in srgb, var(--th-accent) 18%, var(--th-sheet-a));
+  border-color: var(--th-accent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--th-accent) 32%, transparent),
+    0 6px 14px color-mix(in srgb, var(--th-accent) 22%, transparent);
+}
+
+.lg-sd-lcm {
+  background: color-mix(in srgb, var(--th-wood-a) 20%, var(--th-sheet-a));
+  border-color: var(--th-wood-a);
+  color: var(--th-ink-strong);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--th-wood-a) 34%, transparent),
+    0 6px 14px color-mix(in srgb, var(--th-wood-a) 22%, transparent);
+}
+
+.lg-sd-cop-ok {
+  border-color: var(--th-wood-a);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--th-wood-a) 34%, transparent);
+}
+
+.lg-sd-cop-warn {
+  background: color-mix(in srgb, var(--th-alert) 22%, var(--th-sheet-a));
+  border-color: var(--th-wrong);
+  color: var(--th-wrong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--th-wrong) 28%, transparent);
+}
+
+.lg-sd-lit {
+  border-color: var(--th-accent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--th-accent) 34%, transparent),
+    0 6px 14px color-mix(in srgb, var(--th-accent) 18%, transparent);
+}
+
+.lg-sd-table.lg-sd-spot .lg-sd-div,
+.lg-sd-table.lg-sd-spot .lg-sd-cell,
+.lg-sd-table.lg-sd-spot .lg-sd-bot-cell,
+.lg-sd-table.lg-sd-spot .lg-sd-note {
+  opacity: 0.24;
+}
+
+.lg-sd-table.lg-sd-spot .lg-sd-spot-on {
+  opacity: 1;
+  transform: scale(1.04);
+  border-color: var(--th-accent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--th-accent) 28%, transparent),
+    0 8px 18px color-mix(in srgb, var(--th-accent) 20%, transparent);
+}
+
+/* Result & verification pills */
+.lg-sd-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: calc(8px * var(--lg-sd-k));
+  max-width: 100%;
+}
+
+.lg-sd-pills:empty {
+  display: none;
+}
+
+.lg-sd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6px * var(--lg-sd-k));
+  padding: calc(5px * var(--lg-sd-k)) calc(14px * var(--lg-sd-k));
+  border-radius: 999px;
+  font-size: calc(14.5px * var(--lg-sd-k));
+  font-weight: 700;
+  animation: lg-sd-fade-up 0.32s ease both;
+}
+
+.lg-sd-pill-gcd {
+  background: color-mix(in srgb, var(--th-accent) 14%, var(--th-sheet-a));
+  border: 1.5px solid var(--th-accent);
+  color: var(--th-accent-ink);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--th-accent) 18%, transparent);
+}
+
+.lg-sd-pill-lcm {
+  background: color-mix(in srgb, var(--th-wood-a) 15%, var(--th-sheet-a));
+  border: 1.5px solid var(--th-wood-a);
+  color: var(--th-ink-strong);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--th-wood-a) 20%, transparent);
+}
+
+.lg-sd-pill-ok {
+  background: var(--th-wood-a);
+  color: var(--th-wood-ink);
+  border: 1.5px solid var(--th-wood-b);
+}
+
+.lg-sd-pill-warn {
+  background: color-mix(in srgb, var(--th-alert) 24%, var(--th-sheet-a));
+  border: 1.5px solid var(--th-wrong);
+  color: var(--th-wrong);
+}
+
+.lg-sd-caption {
+  align-self: center;
+  font-size: calc(13.5px * var(--lg-sd-k));
+  font-weight: 600;
+  color: var(--th-caption);
+  background: color-mix(in srgb, var(--th-sheet-a) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-edge) 48%, transparent);
+  padding: calc(4px * var(--lg-sd-k)) calc(14px * var(--lg-sd-k));
+  border-radius: 999px;
+  text-align: center;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.lg-sd-caption:empty {
+  display: none;
+}
+
+@keyframes lg-sd-drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lg-sd-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@container (max-width: 440px) {
+  .lg-sd {
+    padding: calc(10px * var(--lg-sd-k)) calc(10px * var(--lg-sd-k));
+    gap: calc(7px * var(--lg-sd-k));
+  }
+  .lg-sd-stage {
+    padding: calc(10px * var(--lg-sd-k)) calc(8px * var(--lg-sd-k)) calc(12px * var(--lg-sd-k));
+  }
+  .lg-sd-ladder-wrap {
+    padding: calc(2px * var(--lg-sd-k)) calc(6px * var(--lg-sd-k)) calc(10px * var(--lg-sd-k)) calc(16px * var(--lg-sd-k));
+  }
+  .lg-sd-table {
+    row-gap: calc(7px * var(--lg-sd-k));
+    column-gap: calc(5px * var(--lg-sd-k));
+  }
+  .lg-sd-div,
+  .lg-sd-cell,
+  .lg-sd-bot-cell {
+    font-size: calc(17px * var(--lg-sd-k));
+    min-height: calc(30px * var(--lg-sd-k));
+    padding: calc(2px * var(--lg-sd-k)) calc(5px * var(--lg-sd-k));
+  }
+  .lg-sd-div {
+    min-width: calc(32px * var(--lg-sd-k));
+  }
+  .lg-sd-row-vals,
+  .lg-sd-bot-vals,
+  .lg-sd-headers {
+    grid-template-columns: repeat(var(--lg-sd-cols), minmax(calc(38px * var(--lg-sd-k)), 1fr));
+    gap: calc(7px * var(--lg-sd-k));
+    padding-left: calc(8px * var(--lg-sd-k));
+    padding-right: calc(8px * var(--lg-sd-k));
+  }
+  .lg-sd-note {
+    font-size: calc(10.5px * var(--lg-sd-k));
+    padding: 1px 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep step-by-step ladder drop-in teaching animation intact; soften decorative hover transitions only. */
+  .lg-sd-div,
+  .lg-sd-cell,
+  .lg-sd-bot-cell {
+    transition: none;
+  }
+}

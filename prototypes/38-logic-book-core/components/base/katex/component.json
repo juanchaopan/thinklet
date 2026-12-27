@@ -1,0 +1,5 @@
+{
+  "needs": [],
+  "scripts": ["katex.min.js", "katex-bridge.js"],
+  "styles": ["katex.min.css"]
+}

@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>数位与分块板（place-blocks）· 组件确认页</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --canvas: #f7f4ef;
+  --surface: #ffffff;
+  --line: #ebe6dc;
+  --line-strong: #d9d3c7;
+  --ink: #161a2b;
+  --ink-soft: #4b5168;
+  --ink-muted: #6a6e7e;
+  --accent: #2563eb;
+  --accent-bg: #edf2ff;
+  --boundary: #2f6bff;
+  --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.6; }
+.wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+header { display: grid; gap: 10px; }
+h1 { font-size: 30px; font-weight: 800; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; font-weight: 800; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--ink-soft); max-width: 72ch; }
+.tagline { justify-self: start; font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 3px 10px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.what { color: var(--ink-soft); font-size: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.back-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px;
+  border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface);
+  color: var(--accent); font-size: 14px; font-weight: 700; text-decoration: none;
+}
+.back-link:hover { background: var(--accent-bg); }
+
+/* Starlab stage (owned by the player, not by the component) */
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background:
+    radial-gradient(70% 60% at 16% 10%, color-mix(in srgb, var(--th-frame-glow-a, #6fb6ff) 24%, transparent), transparent 68%),
+    radial-gradient(60% 55% at 86% 14%, color-mix(in srgb, var(--th-frame-glow-b, #8f80ff) 20%, transparent), transparent 68%),
+    radial-gradient(85% 65% at 50% 108%, color-mix(in srgb, var(--th-frame-glow-c, #72e3d0) 18%, transparent), transparent 68%),
+    linear-gradient(160deg, var(--th-backdrop-a, #162344), var(--th-backdrop-b, #0e162c) 55%, var(--th-backdrop-c, #080d1b));
+  padding: clamp(18px, 4vw, 36px) clamp(14px, 3vw, 30px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  isolation: isolate;
+}
+.stage-head { color: var(--th-glass-ink, #f4f8ff); font-size: clamp(17px, 2.4vw, 22px); font-weight: 800; }
+.main-box { width: 100%; max-width: 720px; margin: 0 auto; }
+.narrow-box {
+  width: 360px;
+  max-width: 100%;
+  margin: 0 auto;
+  outline: 1.5px dotted color-mix(in srgb, var(--th-frame-glow-a, #6fb6ff) 65%, transparent);
+  outline-offset: 6px;
+  border-radius: 14px;
+}
+.narrow-box.tight-h {
+  height: 220px;
+  display: flex;
+  align-items: center;
+}
+
+/* Dashed outline that marks exactly what the component is on this demo page. */
+body[data-boundary="on"] .lg-pb { outline: 1.5px dashed var(--boundary); outline-offset: 6px; }
+body[data-boundary="on"] .lg-pb::before {
+  content: "数位与分块板";
+  position: absolute;
+  top: -18px;
+  left: 10px;
+  z-index: 12;
+  font: 700 11px/1 var(--font);
+  color: #fff;
+  background: var(--boundary);
+  padding: 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* Workflow simulator (not part of the component) */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+button.chip {
+  font: inherit;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color .1s, transform .1s, border-color .1s;
+}
+button.chip:hover { background: var(--accent-bg); border-color: #b8cdfa; }
+button.chip:active { transform: scale(.97); }
+button.chip[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+button.chip:focus { outline: none; }
+button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chip-group { display: grid; gap: 6px; }
+.chip-group > span { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.log {
+  font: 13px/1.6 var(--mono);
+  background: #f3f6fc;
+  color: #1c2c4d;
+  border: 1px solid #d7e2f5;
+  border-radius: 14px;
+  padding: 12px 14px;
+  min-height: 76px;
+  max-height: 170px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.log:empty::before { content: "还没有事件。可以点画板上的任意块，或用上面的按钮发指令。"; font-family: var(--font); color: var(--ink-muted); }
+.log .t { color: #6a80a8; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-muted); font-weight: 700; white-space: nowrap; }
+td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; border-radius: 6px; }
+.tablebox { overflow-x: auto; }
+@media (prefers-reduced-motion: reduce) { button.chip { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="tagline">组件 3 / 6 · 显示类 · 直接画在画面上</span>
+    <h1>数位与分块板（place-blocks）</h1>
+    <p class="lede">把一个多位数按位切开、把重复出现的块打包成一个整体，或者用“估小、估大”把一个不好算的数卡出范围时用。蓝色虚线框住的就是数位与分块板本身：上面一行显示原数或原式，中间是分块与虚线切口（或者上下界卡尺与锁整结论），下面一行写当前提示。所有颜色都取自 <code>starlab</code> 主题常量，框外面的深蓝背景、标题和下面的指令按钮都不属于它。</p>
+    <div class="toolbar">
+      <button class="chip" type="button" id="toggle-boundary" aria-pressed="true">显示组件边界</button>
+      <a class="back-link" href="../../../components-index.html">← 返回组件目录</a>
+    </div>
+  </header>
+
+  <section class="stage" aria-label="题目画面">
+    <p class="stage-head" id="stage-q">三位切开：判断 148358 能不能被 7、11、13 整除</p>
+    <div class="main-box" id="main"></div>
+  </section>
+
+  <section class="panel">
+    <h2>模拟流程：发给数位与分块板的指令</h2>
+    <p class="what">这些按钮不属于组件，是在模拟流程文件一步一步发给数位与分块板的指令；记录框列出它发出的 <code>blocks.tap</code> 事件。点上面的任意分块或上下界卡片都会上报编号。</p>
+
+    <div class="chip-group"><span>切换预设场景（blocks.load）</span><div class="chips">
+      <button class="chip" type="button" data-preset="slice148" aria-pressed="true">三位切开 148358</button>
+      <button class="chip" type="button" data-preset="group11" aria-pressed="false">奇偶位剥离 148358</button>
+      <button class="chip" type="button" data-preset="bundleAbab" aria-pressed="false">重复数打包 abab</button>
+      <button class="chip" type="button" data-preset="boundQ" aria-pressed="false">估大估小卡范围 Q</button>
+    </div></div>
+
+    <div class="chip-group"><span>分块、切开、分组与打包</span><div class="chips">
+      <button class="chip" type="button" data-cmd="sliceNow">虚线切开（blocks.slice）</button>
+      <button class="chip" type="button" data-cmd="groupNow">按色剥离分组（blocks.group）</button>
+      <button class="chip" type="button" data-cmd="bundleNow">同类块打包（blocks.bundle）</button>
+      <button class="chip" type="button" data-cmd="checkKeepDrop">核对：标成立与划掉（blocks.check）</button>
+    </div></div>
+
+    <div class="chip-group"><span>估大估小卡范围（blocks.bound）</span><div class="chips">
+      <button class="chip" type="button" data-cmd="showLow">亮出下界（估小）</button>
+      <button class="chip" type="button" data-cmd="showHigh">亮出上界（估大）</button>
+      <button class="chip" type="button" data-cmd="showVerdict">锁住整数部分</button>
+    </div></div>
+
+    <div class="chip-group"><span>指点、回放与清除</span><div class="chips">
+      <button class="chip" type="button" data-cmd="highlight">亮起第一块（point.highlight）</button>
+      <button class="chip" type="button" data-cmd="spotlight">聚光重点块（point.spotlight）</button>
+      <button class="chip" type="button" data-cmd="pointClear">取消亮起（point.clear）</button>
+      <button class="chip" type="button" data-cmd="restoreDone">直接摆成讲完的样子</button>
+      <button class="chip" type="button" data-cmd="clearAll">清除</button>
+    </div></div>
+
+    <div class="log" id="log" aria-live="polite" aria-label="数位与分块板发出的事件"></div>
+  </section>
+
+  <section class="panel">
+    <h2>放不下时</h2>
+    <p class="what">同一块组件放进 360px 窄点线框里，并且和上面的模拟按钮保持同步：宽窄不够时分块自动换行、上下界卡尺竖排折行；点「给矮高 220px」会调用 <code>fit({ width: 360, height: 220 })</code>，整体平滑缩小（不小于 0.68 倍）保证完整落在框内。</p>
+    <div class="toolbar">
+      <button class="chip" type="button" id="toggle-tight" aria-pressed="false">给矮高 220px（fit 缩排）</button>
+    </div>
+    <div class="stage">
+      <div class="narrow-box" id="narrow-box"><div id="narrow"></div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>它的接口（低耦合）</h2>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>方向</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>输入</td><td><code>title</code>、<code>badge</code>、<code>source</code>（原数或原式）、<code>mode</code>（<code>blocks</code> 或 <code>bound</code>）、<code>blocks: [{ id, tex?, text?, tag?, tone?, hidden?, op? }]</code>、<code>bound: { low, target, high, lowNote?, highNote?, verdict?, showLow?, showHigh?, showVerdict? }</code>、<code>caption</code>。</td></tr>
+          <tr><td>外观</td><td>纸面渐变底板、分块卡片、琥珀色虚线切口、打包汇聚轨迹、青绿/琥珀上下界卡尺与锁整印章，全部使用 <code>var(--th-*)</code> 与 <code>color-mix</code> 主题常量；零硬编码颜色，零外部请求。</td></tr>
+          <tr><td>指令</td><td><code>blocks.load</code> 载入场景；<code>blocks.slice</code> 显露分块并画出虚线切口；<code>blocks.group</code> 把不相邻分块按弧线平滑剥离飞入左右目标组并在顶部保留同色原数对照条；<code>blocks.bundle</code> 将多块平滑打包成一块；<code>blocks.bound</code> 依次亮出下界、上界与锁整结论；<code>blocks.check</code> 给分块打绿色勾或红色划掉；<code>point.highlight</code>、<code>point.spotlight</code>、<code>point.clear</code>；<code>positions.rect</code> 返回指定块或整板的位置。</td></tr>
+          <tr><td>事件</td><td><code>blocks.tap { id }</code>：点到任意分块或上下界/结论卡片时发出它的编号。</td></tr>
+          <tr><td>状态与恢复</td><td><code>getState()</code> / <code>setState(s)</code> 立即无动画还原全部状态；<code>stop()</code> 立刻停掉所有动画与计时器；自动遵循 <code>prefers-reduced-motion: reduce</code>。</td></tr>
+          <tr><td>依赖</td><td><code>sound</code>（点击与轻动效音）、<code>katex</code>（本地公式排版）。不依赖任何其他业务组件，也不知道题干和作答区。</td></tr>
+          <tr><td>放不下时</td><td><code>fluid: true</code>，宽度自适应父容器，360px 窄屏自动换行/竖排；<code>fit({ width, height })</code> 高度不够时通过 <code>--lg-pb-k</code> 整体缩放到最低 0.68 倍，<code>fit(null)</code> 还原。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script src="../../../engine/vendor/js-yaml.js"></script>
+<script src="../../../engine/registry.js"></script>
+<script src="../../../engine/theme.js"></script>
+<script>
+(function () {
+  var THEME = '../../../content/themes/starlab.yaml';
+  var COMPONENTS = '../../../components/';
+  var NAME = 'place-blocks';
+
+  var PRESETS = {
+    group11: {
+      question: '奇偶位剥离：从 148358 中把蓝色奇数位归左、橙色偶数位归右',
+      init: {
+        title: '',
+        badge: '',
+        source: { label: '11 的复核', tex: '148358' },
+        mode: 'blocks',
+        blocks: [
+          { id: 'd6', tex: '1', tag: '偶', tone: 'amber', compact: true },
+          { id: 'd5', tex: '4', tag: '奇', tone: 'blue', compact: true },
+          { id: 'd4', tex: '8', tag: '偶', tone: 'amber', compact: true },
+          { id: 'd3', tex: '3', tag: '奇', tone: 'blue', compact: true },
+          { id: 'd2', tex: '5', tag: '偶', tone: 'amber', compact: true },
+          { id: 'd1', tex: '8', tag: '奇', tone: 'blue', compact: true }
+        ],
+        caption: ''
+      },
+      group: {
+        groups: [
+          { id: 'odd', from: ['d1', 'd3', 'd5'], tex: '8 + 3 + 4 = 15', tag: '奇数位和', tone: 'blue' },
+          { id: 'even', from: ['d2', 'd4', 'd6'], tex: '5 + 8 + 1 = 14', tag: '偶数位和', tone: 'amber', op: '-' }
+        ],
+        keepSourceChips: true
+      },
+      bundle: {
+        ids: ['odd', 'even'],
+        result: { id: 'rem11', tex: '15 - 14 = 1', tone: 'wrong' }
+      },
+      done: {
+        source: {
+          label: '11 的复核',
+          chips: [
+            { tex: '1', tone: 'amber' }, { tex: '4', tone: 'blue' },
+            { tex: '8', tone: 'amber' }, { tex: '3', tone: 'blue' },
+            { tex: '5', tone: 'amber' }, { tex: '8', tone: 'blue' }
+          ]
+        },
+        mode: 'blocks',
+        blocks: [
+          { id: 'odd', tex: '8 + 3 + 4 = 15', tag: '奇数位和', tone: 'blue' },
+          { id: 'even', tex: '5 + 8 + 1 = 14', tag: '偶数位和', tone: 'amber', op: '-' }
+        ]
+      }
+    },
+    slice148: {
+      question: '三位切开：判断 148358 能不能被 7、11、13 整除',
+      init: {
+        title: '',
+        badge: '',
+        source: { label: '原数', tex: '148358' },
+        mode: 'blocks',
+        blocks: [
+          { id: 'whole', tex: '148358', tone: 'blue' }
+        ],
+        caption: ''
+      },
+      slice: {
+        blocks: [
+          { id: 'hi', tex: '148', tag: '前三位', tone: 'blue' },
+          { id: 'lo', tex: '358', tag: '后三位', tone: 'amber' }
+        ],
+        cutAfter: 0,
+        cutLabel: '三位一刀',
+        caption: ''
+      },
+      bundle: {
+        ids: ['hi', 'lo'],
+        result: { id: 'diff', tex: '358 - 148 = 210', tone: 'teal' },
+        caption: ''
+      },
+      check: { keep: ['diff', 'lo'], dismiss: ['hi'], caption: '' },
+      done: {
+        mode: 'blocks',
+        title: '',
+        badge: '',
+        source: { label: '原数', tex: '148358' },
+        blocks: [
+          { id: 'hi', tex: '148', tag: '前三位', tone: 'blue' },
+          { id: 'lo', tex: '358', tag: '后三位', tone: 'amber' },
+          { id: 'diff', tex: '358 - 148 = 210', tone: 'teal', op: '\\to' }
+        ],
+        cutAfter: [0],
+        cutLabel: '三位一刀',
+        kept: ['diff'],
+        dismissed: [],
+        highlighted: [],
+        spotlighted: [],
+        caption: ''
+      }
+    },
+    bundleAbab: {
+      question: '重复数打包：为什么像 3737 这样的四位数一定能被 101 整除？',
+      init: {
+        title: '',
+        badge: '',
+        source: { label: '四位数', tex: '\\overline{abab}' },
+        mode: 'blocks',
+        blocks: [
+          { id: 'b1', tex: '100\\,\\overline{ab}', tone: 'blue' },
+          { id: 'b2', tex: '1\\,\\overline{ab}', tone: 'amber', op: '+' }
+        ],
+        cutAfter: [0],
+        cutLabel: '两位切开',
+        caption: ''
+      },
+      slice: {
+        blocks: [
+          { id: 'b1', tex: '100\\,\\overline{ab}', tone: 'blue' },
+          { id: 'b2', tex: '1\\,\\overline{ab}', tone: 'amber', op: '+' }
+        ],
+        cutAfter: 0,
+        cutLabel: '两位切开',
+        caption: ''
+      },
+      bundle: {
+        ids: ['b1', 'b2'],
+        result: { id: 'packed', tex: '101 \\times \\overline{ab}', tone: 'good' },
+        caption: ''
+      },
+      check: { keep: ['packed', 'b1'], dismiss: [], caption: '' },
+      done: {
+        mode: 'blocks',
+        title: '',
+        badge: '',
+        source: { label: '四位数', tex: '\\overline{abab}' },
+        blocks: [
+          { id: 'packed', tex: '101 \\times \\overline{ab}', tone: 'good' }
+        ],
+        cutAfter: [],
+        cutLabel: '两位切开',
+        kept: ['packed'],
+        dismissed: [],
+        highlighted: [],
+        spotlighted: [],
+        caption: ''
+      }
+    },
+    boundQ: {
+      question: '估大估小卡范围：求 $Q = \\frac{1}{\\frac{1}{10}+\\frac{1}{11}+\\dots+\\frac{1}{19}}$ 的整数部分',
+      init: {
+        title: '',
+        badge: '',
+        source: { label: '原式', tex: 'Q = \\dfrac{1}{\\frac{1}{10}+\\frac{1}{11}+\\cdots+\\frac{1}{19}}' },
+        mode: 'bound',
+        bound: {
+          low: '1',
+          lowNote: '$10 \\times \\frac{1}{10} = 1$',
+          target: 'Q',
+          targetNote: '',
+          high: '1.9',
+          highNote: '$10 \\times \\frac{1}{19} = \\frac{10}{19}$',
+          verdict: '整数部分 $= 1$',
+          showLow: false,
+          showHigh: false,
+          showVerdict: false
+        },
+        caption: ''
+      },
+      done: {
+        mode: 'bound',
+        title: '',
+        badge: '',
+        source: { label: '原式', tex: 'Q = \\dfrac{1}{\\frac{1}{10}+\\frac{1}{11}+\\cdots+\\frac{1}{19}}' },
+        bound: {
+          low: '1',
+          lowNote: '$10 \\times \\frac{1}{10} = 1$',
+          target: 'Q',
+          targetNote: '',
+          high: '1.9',
+          highNote: '$10 \\times \\frac{1}{19} = \\frac{10}{19}$',
+          verdict: '整数部分 $= 1$',
+          showLow: true,
+          showHigh: true,
+          showVerdict: true
+        },
+        kept: [],
+        dismissed: [],
+        highlighted: [],
+        spotlighted: [],
+        caption: ''
+      }
+    }
+  };
+
+  var currentPreset = 'slice148';
+  var tightMode = false;
+  var boards = [];
+  var logEl = document.getElementById('log');
+  var qEl = document.getElementById('stage-q');
+  var narrowBox = document.getElementById('narrow-box');
+  var t0 = performance.now();
+
+  function log(text) {
+    var d = document.createElement('div');
+    var t = ((performance.now() - t0) / 1000).toFixed(1);
+    d.innerHTML = '<span class="t">' + t + 's</span> ' + String(text).replace(/</g, '&lt;');
+    logEl.appendChild(d);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function syncNarrowFit() {
+    if (!boards[1]) return;
+    if (tightMode) boards[1].fit({ width: 360, height: 220 });
+    else boards[1].fit(null);
+  }
+
+  function applyPreset(key) {
+    currentPreset = key;
+    var p = PRESETS[key];
+    document.querySelectorAll('[data-preset]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-preset') === key));
+    });
+    qEl.innerHTML = window.LessonMath ? LessonMath.richHtml(p.question) : p.question;
+    boards.forEach(function (b) { b.call('blocks.load', p.init, {}); });
+    syncNarrowFit();
+    log('→ blocks.load (' + key + ')');
+  }
+
+  function firstVisibleId(b) {
+    var st = b.getState();
+    if (st.mode === 'bound') return 'target';
+    var vis = (st.blocks || []).filter(function (x) { return !x.hidden; });
+    return vis.length ? String(vis[0].id) : 'source';
+  }
+
+  function lastVisibleId(b) {
+    var st = b.getState();
+    if (st.mode === 'bound') return st.bound && st.bound.showVerdict ? 'verdict' : 'target';
+    var vis = (st.blocks || []).filter(function (x) { return !x.hidden; });
+    return vis.length ? String(vis[vis.length - 1].id) : 'source';
+  }
+
+  document.body.setAttribute('data-boundary', 'on');
+  var boundaryBtn = document.getElementById('toggle-boundary');
+  boundaryBtn.addEventListener('click', function () {
+    var on = document.body.getAttribute('data-boundary') !== 'on';
+    document.body.setAttribute('data-boundary', on ? 'on' : 'off');
+    boundaryBtn.setAttribute('aria-pressed', String(on));
+  });
+
+  var tightBtn = document.getElementById('toggle-tight');
+  tightBtn.addEventListener('click', function () {
+    tightMode = !tightMode;
+    narrowBox.classList.toggle('tight-h', tightMode);
+    tightBtn.setAttribute('aria-pressed', String(tightMode));
+    tightBtn.textContent = tightMode ? '恢复自然高度（fit(null)）' : '给矮高 220px（fit 缩排）';
+    syncNarrowFit();
+    log('→ 窄屏容器 ' + (tightMode ? 'fit({ width: 360, height: 220 })' : 'fit(null)'));
+  });
+
+  function start() {
+    var def = LessonComponents.get(NAME);
+    boards = [
+      def.create(document.getElementById('main'), PRESETS[currentPreset].init, {}),
+      def.create(document.getElementById('narrow'), PRESETS[currentPreset].init, {})
+    ];
+    boards.forEach(function (b, idx) {
+      b.on(function (ev) {
+        log((idx ? '[360px] ' : '[主舞台] ') + ev.name + ' id=' + ev.id);
+      });
+    });
+    qEl.innerHTML = window.LessonMath ? LessonMath.richHtml(PRESETS[currentPreset].question) : PRESETS[currentPreset].question;
+    window.demo = { boards: boards, presets: PRESETS, applyPreset: applyPreset };
+
+    document.querySelectorAll('[data-preset]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        applyPreset(btn.getAttribute('data-preset'));
+      });
+    });
+
+    document.querySelectorAll('[data-cmd]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var cmd = btn.getAttribute('data-cmd');
+        var p = PRESETS[currentPreset];
+        if (cmd === 'groupNow') {
+          if (currentPreset !== 'group11') applyPreset('group11');
+          p = PRESETS.group11;
+          if (!boards[0].getState().blocks.some(function (x) { return x.id === 'd1'; })) {
+            boards.forEach(function (b) { b.call('blocks.load', p.init, { hurry: true }); });
+          }
+          boards.forEach(function (b) {
+            Promise.resolve(b.call('blocks.group', p.group, {})).then(syncNarrowFit);
+          });
+          log('→ blocks.group odd=[d1,d3,d5] even=[d2,d4,d6]');
+          return;
+        }
+        if (cmd === 'sliceNow') {
+          if (currentPreset === 'boundQ' || currentPreset === 'group11') applyPreset('slice148');
+          p = PRESETS[currentPreset];
+          boards.forEach(function (b) { b.call('blocks.slice', p.slice, {}); });
+          syncNarrowFit();
+          log('→ blocks.slice');
+          return;
+        }
+        if (cmd === 'bundleNow') {
+          if (currentPreset === 'boundQ') applyPreset('bundleAbab');
+          p = PRESETS[currentPreset];
+          if (currentPreset === 'slice148' && !boards[0].getState().blocks.some(function (x) { return x.id === 'hi'; })) {
+            boards.forEach(function (b) { b.call('blocks.slice', p.slice, { hurry: true }); });
+          }
+          boards.forEach(function (b) {
+            Promise.resolve(b.call('blocks.bundle', p.bundle, {})).then(syncNarrowFit);
+          });
+          log('→ blocks.bundle ' + JSON.stringify(p.bundle.ids));
+          return;
+        }
+        if (cmd === 'checkKeepDrop') {
+          if (currentPreset === 'boundQ') applyPreset('slice148');
+          p = PRESETS[currentPreset];
+          boards.forEach(function (b) {
+            var ids = b.getState().blocks.filter(function (x) { return !x.hidden; }).map(function (x) { return String(x.id); });
+            var payload = ids.length >= 2
+              ? { keep: [ids[ids.length - 1]], dismiss: [ids[0]], caption: '勾出保留块，划掉排除块' }
+              : { keep: ids, caption: '这块结构成立，打勾保留' };
+            b.call('blocks.check', payload, {});
+          });
+          syncNarrowFit();
+          log('→ blocks.check');
+          return;
+        }
+        if (cmd === 'showLow' || cmd === 'showHigh' || cmd === 'showVerdict') {
+          if (currentPreset !== 'boundQ') applyPreset('boundQ');
+          var patch = cmd === 'showLow'
+            ? { showLow: true, caption: '把 10 个分数全放大成 $\\frac{1}{10}$，分母变大，倒数 $Q > 1$' }
+            : cmd === 'showHigh'
+              ? { showHigh: true, caption: '把 10 个分数全缩小成 $\\frac{1}{19}$，分母变小，倒数 $Q < 1.9$' }
+              : { showLow: true, showHigh: true, showVerdict: true, caption: '$1 < Q < 1.9$，整数部分稳稳锁在 $1$' };
+          boards.forEach(function (b) { b.call('blocks.bound', patch, {}); });
+          syncNarrowFit();
+          log('→ blocks.bound ' + cmd);
+          return;
+        }
+        if (cmd === 'highlight') {
+          var hid = firstVisibleId(boards[0]);
+          boards.forEach(function (b) { b.call('point.highlight', [hid], {}); });
+          log('→ point.highlight [' + hid + ']');
+          return;
+        }
+        if (cmd === 'spotlight') {
+          var sid = lastVisibleId(boards[0]);
+          boards.forEach(function (b) { b.call('point.spotlight', [sid], {}); });
+          log('→ point.spotlight [' + sid + ']');
+          return;
+        }
+        if (cmd === 'pointClear') {
+          boards.forEach(function (b) { b.call('point.clear', null, {}); });
+          log('→ point.clear');
+          return;
+        }
+        if (cmd === 'restoreDone') {
+          boards.forEach(function (b) { b.setState(p.done); });
+          syncNarrowFit();
+          log('→ setState (直接摆成讲完的样子)');
+          return;
+        }
+        if (cmd === 'clearAll') {
+          boards.forEach(function (b) { b.call('blocks.load', p.init, {}); });
+          syncNarrowFit();
+          log('→ 清除并回到初始状态');
+        }
+      });
+    });
+  }
+
+  Promise.all([
+    ThemeConstants.load(THEME).then(function (t) { ThemeConstants.apply(document.documentElement, t); }),
+    LessonComponents.load([NAME], COMPONENTS).then(function () { return LessonComponents.preload([NAME]); })
+  ]).then(start).catch(function (err) {
+    log('加载失败：' + (err && err.message || err));
+    console.error(err);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,869 @@
+workflow: expr-transform
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  canvas: expr-canvas
+  blocks: place-blocks
+  answer: logic-answer
+
+params:
+  title: '巧算、乘方与估大估小'
+  prompt: '看清括号定正负，挪挪小数点提公因数；借一还一滚雪球，拆分数抵消、估大估小夹范围'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '巧算下面五类复杂算式，先观察结构，再选合适的方法一步一步变形：'
+    - tag: '(a)'
+      parts:
+        - text: '看清乘方正负并巧算：'
+        - tex: '(-2)^4 + (-2^4)'
+          mark: pow
+          as: glow
+        - text: ' $+$ '
+        - tex: '12 \times \left(\frac{1}{3} - \frac{1}{4}\right)'
+          mark: dist
+          as: line
+    - tag: '(b)'
+      parts:
+        - text: '巧算：'
+        - tex: '3.6 \times 14 - 3.6 \times 11'
+          mark: same
+          as: glow
+        - text: ' $+$ '
+        - tex: '36 \times 0.7'
+          mark: shift
+          as: line
+    - tag: '(c)'
+      parts:
+        - text: '巧算：'
+        - tex: '2 + 2^2 + 2^3 + 2^4 + 2^5'
+          mark: powsum
+          as: glow
+    - tag: '(d)'
+      parts:
+        - text: '巧算：'
+        - tex: '\frac{1}{2 \times 3} + \frac{1}{3 \times 4} + \frac{1}{4 \times 5} + \frac{1}{5 \times 6}'
+          mark: tele
+          as: line
+    - tag: '(e)'
+      parts:
+        - text: '求 '
+        - tex: 'Q = \frac{20}{21} + \frac{20}{22} + \frac{20}{23} + \frac{20}{24}'
+          mark: est
+          as: glow
+        - text: ' 的整数部分。'
+
+  lines:
+    read.question:
+      text: '这道题有五小问，专门练复杂算式的巧算：看乘方括号定正负、挪小数点提公因数、借一还一算连加、拆分数成对抵消，还有估大估小夹范围。'
+      say: '这道题有五小问，专门练复杂算式的巧算：看乘方括号定正负、挪小数点提公因数、借一还一算连加、拆分数成对抵消，还有估大估小夹范围。'
+    read.ask:
+      text: '先看看每一道算式的特点，我们从 (a) 开始，一道一道来看。'
+      say: '先看看每一道算式的特点，我们从第一小问开始，一道一道来看。'
+
+  parts:
+    - tag: '(a)'
+      kind: expr
+      mark: [pow]
+      canvas:
+        tokens:
+          - { id: p1, tex: '(-2)^4' }
+          - { id: p2, tex: '+(-2^4)' }
+          - { id: f12, tex: '+12' }
+          - { id: mul, tex: '\times', role: op }
+          - { id: lp, tex: '(' }
+          - { id: t1, tex: '\frac{1}{3}' }
+          - { id: t2, tex: '-\frac{1}{4}' }
+          - { id: rp, tex: ')' }
+      lines:
+        present:
+          text: '来看 (a) 题，要求巧算 (-2)⁴ + (-2⁴) + 12 × (1/3 - 1/4)。先看最前面两个乘方，只差一对括号，正负却大不一样。'
+          say: '来看第一小问，要求巧算括号里负二的四次方，加负的二的四次方，再加十二乘括号三分之一减四分之一。先看最前面两个乘方，只差一对括号，正负却大不一样。'
+        choose.ask:
+          text: '轮到你来试一题！先看前两项正负，再用分配律拆括号，算算等于多少？'
+          say: '轮到你来试一题！先看前两项正负，再用分配律拆括号，算算等于多少？'
+        choose.right:
+          text: '算得真准！前两项一正一负抵消成 0，后面 6 乘括号算得 3 减 2，正好等于 1！'
+          say: '算得真准！前两项一正一负抵消成零，后面六乘括号算得三减二，正好等于一！'
+        choose.hint:
+          text: '别着急，(-3)² 是正 9，减 3² 是减 9，先抵消成 0；再把 6 分别乘进二分之一和负三分之一试试看！'
+          say: '别着急，括号里负三的平方是正九，减三的平方是减九，先抵消成零；再把六分别乘进二分之一和负三分之一试试看！'
+        choose.demo:
+          text: '一起看：(-3)² 减 3² 等于 0，剩下 6 乘二分之一得 3，减 6 乘三分之一得 2，3 减 2 等于 1。'
+          say: '一起看：括号里负三的平方减三的平方等于零，剩下六乘二分之一得三，减六乘三分之一得二，三减二等于一。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '(-3)^2 - 3^2 + 6 \times (\frac{1}{2} - \frac{1}{3}) = 1' }
+      actions:
+        - target: canvas
+          op: split
+          mark: [pow]
+          arg:
+            id: p1
+            toIds: [v16]
+            historyTex: '(-2)^4 + (-2^4) + 12 \times (\frac{1}{3} - \frac{1}{4})'
+            nextTokens:
+              - { id: v16, tex: '16', tone: blue }
+              - { id: p2, tex: '+(-2^4)' }
+              - { id: f12, tex: '+12' }
+              - { id: mul, tex: '\times', role: op }
+              - { id: lp, tex: '(' }
+              - { id: t1, tex: '\frac{1}{3}' }
+              - { id: t2, tex: '-\frac{1}{4}' }
+              - { id: rp, tex: ')' }
+          say:
+            text: '先算 (-2)⁴：负号包在括号里面，是 4 个 -2 连乘，双数个负号得正，我们来算算看！'
+            say: '先算括号里负二的四次方：负号包在括号里面，是四个负二连乘，双数个负号得正，我们来算算看！'
+          after:
+            text: '算出来是正 16！括号把负号一起包进了底数里。'
+            say: '算出来是正十六！括号把负号一起包进了底数里。'
+        - target: canvas
+          op: split
+          mark: [pow]
+          arg:
+            id: p2
+            toIds: [vm16]
+            historyTex: '16 + (-2^4) + 12 \times (\frac{1}{3} - \frac{1}{4})'
+            nextTokens:
+              - { id: v16, tex: '16' }
+              - { id: vm16, tex: '-16', tone: amber }
+              - { id: f12, tex: '+12' }
+              - { id: mul, tex: '\times', role: op }
+              - { id: lp, tex: '(' }
+              - { id: t1, tex: '\frac{1}{3}' }
+              - { id: t2, tex: '-\frac{1}{4}' }
+              - { id: rp, tex: ')' }
+          say:
+            text: '再看 -2⁴：这次负号在括号外面，不在底数里，得先算 2 的四次方，再添上负号。'
+            say: '再看负的二的四次方：这次负号在括号外面，不在底数里，得先算二的四次方，再添上负号。'
+          after:
+            text: '结果是 -16！同样是 2 的四次方，有没有括号，正负结果完全相反！'
+            say: '结果是负十六！同样是二的四次方，有没有括号，正负结果完全相反！'
+        - target: canvas
+          op: cancel
+          mark: [pow]
+          arg:
+            pairs: [[v16, vm16]]
+            badge: '0'
+            historyTex: '16 - 16 + 12 \times (\frac{1}{3} - \frac{1}{4})'
+            nextTokens:
+              - { id: f12, tex: '12' }
+              - { id: mul, tex: '\times', role: op }
+              - { id: lp, tex: '(' }
+              - { id: t1, tex: '\frac{1}{3}' }
+              - { id: t2, tex: '-\frac{1}{4}' }
+              - { id: rp, tex: ')' }
+          say:
+            text: '现在前面是正 16 和负 16，一正一负正好是一对相反数，让它们碰在一起！'
+            say: '现在前面是正十六和负十六，一正一负正好是一对相反数，让它们碰在一起！'
+          after:
+            text: '直接抵消成 0 啦！括号决定乘方的底数，有没有括号，正负可能正好相反。'
+            say: '直接抵消成零啦！括号决定乘方的底数，有没有括号，正负可能正好相反。'
+          conclusion:
+            parts:
+              - { text: '括号决定乘方底数：' }
+              - { tex: '(-2)^4 = 16,\; -2^4 = -16' }
+              - { text: '，相加抵消成 0' }
+        - target: canvas
+          op: distribute
+          mark: [dist]
+          arg:
+            factorId: f12
+            targets: [t1, t2]
+            historyTex: '12 \times (\frac{1}{3} - \frac{1}{4})'
+            nextTokens:
+              - { id: d1, tex: '4', tone: blue }
+              - { id: d2, tex: '-3', tone: amber }
+          say:
+            text: '12 刚好是 3 和 4 的公倍数，我们用乘法分配律把 12 分别乘进括号里。'
+            say: '十二刚好是三和四的公倍数，我们用乘法分配律把十二分别乘进括号里。'
+          after:
+            text: '12 乘三分之一得 4，乘负四分之一得负 3，分数一下子全变成整数了！'
+            say: '十二乘三分之一得四，乘负四分之一得负三，分数一下子全变成整数了！'
+        - target: canvas
+          op: merge
+          mark: [dist]
+          arg:
+            groups:
+              - { ids: [d1, d2], tone: teal }
+            historyTex: '4 - 3'
+            nextTokens:
+              - { id: res1, tex: '1', tone: teal }
+          say:
+            text: '最后把 4 和负 3 合在一起算一下。'
+            say: '最后把四和负三合在一起算一下。'
+          after:
+            text: '4 减 3 等于 1，全程不用通分就轻松搞定啦！'
+            say: '四减三等于一，全程不用通分就轻松搞定啦！'
+          conclusion:
+            parts:
+              - { tex: '12 \times (\frac{1}{3} - \frac{1}{4}) = 4 - 3 = 1' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '巧算：$(-3)^2 - 3^2 + 6 \times \left(\frac{1}{2} - \frac{1}{3}\right) = ?$'
+        options:
+          - { id: a, tex: '0' }
+          - { id: b, tex: '1' }
+          - { id: c, tex: '19' }
+          - { id: d, tex: '7' }
+      # verify: (-3)^2 = 9, -3^2 = -9 -> 0; 6*(1/2 - 1/3) = 3 - 2 = 1.
+      answer: b
+      demo: b
+
+    - tag: '(b)'
+      kind: expr
+      mark: [same, shift]
+      canvas:
+        tokens:
+          - { id: k1, tex: '3.6 \times 14' }
+          - { id: k2, tex: '-3.6 \times 11' }
+          - { id: plus, tex: '+', role: op }
+          - { id: s36, tex: '36' }
+          - { id: mul, tex: '\times', role: op }
+          - { id: s07, tex: '0.7' }
+      lines:
+        present:
+          text: '来看 (b) 题，要求巧算 3.6 × 14 - 3.6 × 11 + 36 × 0.7。前两项里都有 3.6，最后一项却写着 36 乘 0.7，它们之间藏着什么联系呢？'
+          say: '来看第二小问，要求巧算三点六乘十四，减三点六乘十一，加三十六乘零点七。前两项里都有三点六，最后一项却写着三十六乘零点七，它们之间藏着什么联系呢？'
+        choose.ask:
+          text: '换你来试一题！先看前两项正负，再挪挪小数点提公因数，算一算等于多少？'
+          say: '换你来试一题！先看前两项正负，再挪挪小数点提公因数，算一算等于多少？'
+        choose.right:
+          text: '算得真准！前两项抵消成 0，后面提公因数 2.5 乘 10，正好等于 25！'
+          say: '算得真准！前两项抵消成零，后面提公因数二点五乘十，正好等于二十五！'
+        choose.hint:
+          text: '别着急，(-3)² 减 3² 正好抵消成 0；再把 25 乘 0.6 改写成 2.5 乘 6 试试看！'
+          say: '别着急，括号里负三的平方减三的平方正好抵消成零；再把二十五乘零点六改写成二点五乘六试试看！'
+        choose.demo:
+          text: '答案是 25。前两项抵消成 0，后面提出 2.5，括号里 13 减 9 加 6 等于 10，2.5 乘 10 得 25。'
+          say: '答案是二十五。前两项抵消成零，后面提出二点五，括号里十三减九加六等于十，二点五乘十得二十五。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '(-3)^2 - 3^2 + 2.5 \times 13 - 2.5 \times 9 + 25 \times 0.6 = 25' }
+      actions:
+        - target: canvas
+          op: move
+          mark: [shift]
+          arg:
+            historyTex: '3.6 \times 14 - 3.6 \times 11 + 36 \times 0.7'
+            fly:
+              - { id: s36, toId: s36, toTex: '3.6', tone: blue, arc: up, flip: false, badge: '÷10' }
+              - { id: s07, toId: s07, toTex: '7', tone: teal, arc: down, flip: false, badge: '×10' }
+            nextTokens:
+              - { id: k1, tex: '3.6 \times 14' }
+              - { id: k2, tex: '-3.6 \times 11' }
+              - { id: plus, tex: '+', role: op }
+              - { id: s36, tex: '3.6', tone: blue }
+              - { id: mul, tex: '\times', role: op }
+              - { id: s07, tex: '7', tone: teal }
+          say:
+            text: '36 和 3.6 正好差 10 倍！我们把 36 缩小 10 倍，同时把 0.7 扩大 10 倍，一个缩、一个扩，乘积不变！'
+            say: '三十六和三点六正好差十倍！我们把三十六缩小十倍，同时把零点七扩大十倍，一个缩、一个扩，乘积不变！'
+          after:
+            text: '变成了 3.6 乘 7！这样一挪小数点，三项里全都有 3.6 了。'
+            say: '变成了三点六乘七！这样一挪小数点，三项里全都有三点六了。'
+        - target: canvas
+          op: pack
+          mark: [same, shift]
+          arg:
+            ids: [k1, k2, s36, mul, s07]
+            toId: cf
+            historyTex: '3.6 \times 14 - 3.6 \times 11 + 3.6 \times 7'
+            nextTokens:
+              - { id: cf, tex: '3.6', tone: blue }
+              - { id: xop, tex: '\times', role: op }
+              - { id: lp, tex: '(' }
+              - { id: n14, tex: '14' }
+              - { id: nm11, tex: '-11' }
+              - { id: np7, tex: '+7' }
+              - { id: rp, tex: ')' }
+          say:
+            text: '现在三项都有 3.6，我们把公因数 3.6 提到括号外面，把剩下的数装进括号里。'
+            say: '现在三项都有三点六，我们把公因数三点六提到括号外面，把剩下的数装进括号里。'
+          after:
+            text: '括号里变成了 14 减 11 加 7，全是整数，算起来就轻松多了。'
+            say: '括号里变成了十四减十一加七，全是整数，算起来就轻松多了。'
+        - target: canvas
+          op: merge
+          mark: [same, shift]
+          arg:
+            groups:
+              - { ids: [lp, n14, nm11, np7, rp], tone: teal }
+            historyTex: '3.6 \times (14 - 11 + 7)'
+            nextTokens:
+              - { id: cf, tex: '3.6' }
+              - { id: xop, tex: '\times', role: op }
+              - { id: n10, tex: '10', tone: teal }
+          say:
+            text: '先把括号里的 14、减 11 和加 7 合在一起算一算。'
+            say: '先把括号里的十四、减十一和加七合在一起算一算。'
+          after:
+            text: '14 减 11 得 3，再加 7 刚好凑成整十！'
+            say: '十四减十一得三，再加七刚好凑成整十！'
+        - target: canvas
+          op: merge
+          mark: [same, shift]
+          arg:
+            groups:
+              - { ids: [cf, xop, n10], tone: teal }
+            historyTex: '3.6 \times 10'
+            nextTokens:
+              - { id: ans36, tex: '36', tone: teal }
+          say:
+            text: '最后把 3.6 和 10 乘起来。'
+            say: '最后把三点六和十乘起来。'
+          after:
+            text: '3.6 乘 10 等于 36，不用列竖式就稳稳算出来啦！'
+            say: '三点六乘十等于三十六，不用列竖式就稳稳算出来啦！'
+          conclusion:
+            parts:
+              - { text: '挪小数点凑公因数：' }
+              - { tex: '3.6 \times (14 - 11 + 7) = 36' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '巧算：$(-3)^2 - 3^2 + 2.5 \times 13 - 2.5 \times 9 + 25 \times 0.6 = ?$'
+        options:
+          - { id: a, tex: '7' }
+          - { id: b, tex: '25' }
+          - { id: c, tex: '43' }
+          - { id: d, tex: '16' }
+      # verify: (-3)^2 - 3^2 = 0; 25*0.6 = 2.5*6; 2.5*(13 - 9 + 6) = 2.5*10 = 25.
+      answer: b
+      demo: b
+
+    - tag: '(c)'
+      kind: expr
+      mark: [powsum]
+      canvas:
+        tokens:
+          - { id: a2, tex: '2' }
+          - { id: a4, tex: '+2^2' }
+          - { id: a8, tex: '+2^3' }
+          - { id: a16, tex: '+2^4' }
+          - { id: a32, tex: '+2^5' }
+      lines:
+        present:
+          text: '来看 (c) 题，要求巧算 2 + 2² + 2³ + 2⁴ + 2⁵。每一项都是前一项的 2 倍，我们看看它们能不能像滚雪球一样合起来！'
+          say: '来看第三小问，要求巧算二加二的平方，加二的三次方，加二的四次方，加二的五次方。每一项都是前一项的二倍，我们看看它们能不能像滚雪球一样合起来！'
+        choose.ask:
+          text: '趁热打铁试一题！这次从 1 开始加，一直加到 2 的五次方，想想开头应该借几呢？'
+          say: '趁热打铁试一题！这次从一开始加，一直加到二的五次方，想想开头应该借几呢？'
+        choose.right:
+          text: '答对啦！从 1 开始就借 1 还 1，一路滚成 2 的六次方减 1，就是 63！'
+          say: '答对啦！从一开始就借一还一，一路滚成二的六次方减一，就是六十三！'
+        choose.hint:
+          text: '第一项是 1，试试在前面借一个加 1、末尾还一个减 1，看看最后变成 2 的几次方再减几！'
+          say: '第一项是一，试试在前面借一个加一、末尾还一个减一，看看最后变成二的几次方再减几！'
+        choose.demo:
+          text: '答案是 63。借 1 还 1 后一路合并成 2 的六次方减 1，也就是 64 减 1 等于 63。'
+          say: '答案是六十三。借一还一后一路合并成二的六次方减一，也就是六十四减一等于六十三。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '1 + 2 + 2^2 + 2^3 + 2^4 + 2^5 = 2^6 - 1 = 63' }
+      actions:
+        - target: canvas
+          op: highlight
+          mark: [powsum]
+          arg: [a2, a4]
+          say:
+            text: '两个 2 才能合成 2²，现在最前面只有一个 2，孤单单的合不起来。'
+            say: '两个二才能合成二的平方，现在最前面只有一个二，孤单单的合不起来。'
+          after:
+            text: '要是借来一个 2，就能启动滚雪球；为了总和不变，末尾必须还一个减 2！'
+            say: '要是借来一个二，就能启动滚雪球；为了总和不变，末尾必须还一个减二！'
+        - target: canvas
+          op: load
+          mark: [powsum]
+          arg:
+            history:
+              - '2 + 2^2 + 2^3 + 2^4 + 2^5'
+            tokens:
+              - { id: b2, tex: '2', tone: amber }
+              - { id: a2, tex: '+2' }
+              - { id: a4, tex: '+2^2' }
+              - { id: a8, tex: '+2^3' }
+              - { id: a16, tex: '+2^4' }
+              - { id: a32, tex: '+2^5' }
+              - { id: m2, tex: '-2', tone: amber }
+          say:
+            text: '好，我们在最前面借一个 2，末尾同时还一个减 2，总和一点不变，却刚好凑出一对 2！'
+            say: '好，我们在最前面借一个二，末尾同时还一个减二，总和一点不变，却刚好凑出一对二！'
+          after:
+            text: '先看清借完后的样子：最前面凑出了一对 2，末尾挂着还回去的减 2。下面开始滚雪球！'
+            say: '先看清借完后的样子：最前面凑出了一对二，末尾挂着还回去的减二。下面开始滚雪球！'
+        - target: canvas
+          op: merge
+          mark: [powsum]
+          arg:
+            groups:
+              - { ids: [b2, a2], tone: teal }
+            historyTex: '2 + 2 + 2^2 + 2^3 + 2^4 + 2^5 - 2'
+            nextTokens:
+              - { id: c4, tex: '2^2', tone: teal }
+              - { id: a4, tex: '+2^2' }
+              - { id: a8, tex: '+2^3' }
+              - { id: a16, tex: '+2^4' }
+              - { id: a32, tex: '+2^5' }
+              - { id: m2, tex: '-2' }
+          say:
+            text: '第一步，先把最前面这一对 2 合在一起！'
+            say: '第一步，先把最前面这一对二合在一起！'
+          after:
+            text: '两个 2 合成了 2²，正好碰上后面的 2²！两个相同的 2 的乘方相加，次数就会加 1。'
+            say: '两个二合成了二的平方，正好碰上后面的二的平方！两个相同的二的乘方相加，次数就会加一。'
+          conclusion:
+            parts:
+              - { text: '两个一样的 2 的乘方相加，次数加 1：' }
+              - { tex: '2^n + 2^n = 2^{n+1}' }
+        - target: canvas
+          op: merge
+          mark: [powsum]
+          arg:
+            groups:
+              - { ids: [c4, a4], tone: teal }
+            historyTex: '2^2 + 2^2 + 2^3 + 2^4 + 2^5 - 2'
+            nextTokens:
+              - { id: c8, tex: '2^3', tone: teal }
+              - { id: a8, tex: '+2^3' }
+              - { id: a16, tex: '+2^4' }
+              - { id: a32, tex: '+2^5' }
+              - { id: m2, tex: '-2' }
+          say:
+            text: '接着把这一对 2² 合起来！'
+            say: '接着把这一对二的平方合起来！'
+          after:
+            text: '合成了 2³，雪球滚起来啦！'
+            say: '合成了二的三次方，雪球滚起来啦！'
+        - target: canvas
+          op: merge
+          mark: [powsum]
+          arg:
+            groups:
+              - { ids: [c8, a8], tone: teal }
+            historyTex: '2^3 + 2^3 + 2^4 + 2^5 - 2'
+            nextTokens:
+              - { id: c16, tex: '2^4', tone: teal }
+              - { id: a16, tex: '+2^4' }
+              - { id: a32, tex: '+2^5' }
+              - { id: m2, tex: '-2' }
+          say:
+            text: '再把这一对 2³ 合起来！'
+            say: '再把这一对二的三次方合起来！'
+          after:
+            text: '又合成了 2⁴！'
+            say: '又合成了二的四次方！'
+        - target: canvas
+          op: merge
+          mark: [powsum]
+          arg:
+            groups:
+              - { ids: [c16, a16], tone: teal }
+            historyTex: '2^4 + 2^4 + 2^5 - 2'
+            nextTokens:
+              - { id: c32, tex: '2^5', tone: teal }
+              - { id: a32, tex: '+2^5' }
+              - { id: m2, tex: '-2' }
+          say:
+            text: '把这一对 2⁴ 也合起来！'
+            say: '把这一对二的四次方也合起来！'
+          after:
+            text: '合成了 2⁵，只差最后一滚！'
+            say: '合成了二的五次方，只差最后一滚！'
+        - target: canvas
+          op: merge
+          mark: [powsum]
+          arg:
+            groups:
+              - { ids: [c32, a32], tone: teal }
+            historyTex: '2^5 + 2^5 - 2'
+            nextTokens:
+              - { id: p6, tex: '2^6', tone: teal }
+              - { id: m2, tex: '-2' }
+          say:
+            text: '最后一滚，把这两个 2⁵ 合在一起！'
+            say: '最后一滚，把这两个二的五次方合在一起！'
+          after:
+            text: '合成了 2⁶，整串缩成 2⁶ 减 2！借来一个 2 启动连锁合并，最后可别忘了把借的 2 还回去。'
+            say: '合成了二的六次方，整串缩成二的六次方减二！借来一个二启动连锁合并，最后可别忘了把借的二还回去。'
+        - target: canvas
+          op: split
+          mark: [powsum]
+          arg:
+            id: p6
+            toIds: [n64]
+            historyTex: '2^6 - 2'
+            nextTokens:
+              - { id: n64, tex: '64', tone: blue }
+              - { id: m2, tex: '-2' }
+          say:
+            text: '把 2⁶ 展开算出来。'
+            say: '把二的六次方展开算出来。'
+          after:
+            text: '2 的六次方等于 64。'
+            say: '二的六次方等于六十四。'
+        - target: canvas
+          op: merge
+          mark: [powsum]
+          arg:
+            groups:
+              - { ids: [n64, m2], tone: teal }
+            historyTex: '64 - 2'
+            nextTokens:
+              - { id: v62, tex: '62', tone: teal }
+          say:
+            text: '最后再把末尾借来的 2 减掉。'
+            say: '最后再把末尾借来的二减掉。'
+          after:
+            text: '64 减 2 等于 62，是不是比硬算轻松多啦？'
+            say: '六十四减二等于六十二，是不是比硬算轻松多啦？'
+          conclusion:
+            parts:
+              - { text: '借一还一：' }
+              - { tex: '2 + 2^2 + \dots + 2^5 = 2^6 - 2 = 62' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '借一还一巧算：$1 + 2 + 2^2 + 2^3 + 2^4 + 2^5 = ?$'
+        options:
+          - { id: a, tex: '62' }
+          - { id: b, tex: '63' }
+          - { id: c, tex: '64' }
+          - { id: d, tex: '65' }
+      # verify: borrow +1 and -1 => 2^6 - 1 = 64 - 1 = 63.
+      answer: b
+      demo: b
+
+    - tag: '(d)'
+      kind: expr
+      mark: [tele]
+      canvas:
+        tokens:
+          - { id: s0, tex: '\frac{1}{2 \times 3}' }
+      lines:
+        present:
+          text: '来看 (d) 题，要求巧算二乘三分之一，加三乘四分之一，加四乘五分之一，再加五乘六分之一。分母都是相邻自然数相乘，我们先拿出第一个分数二乘三分之一，看看它能怎么拆！'
+          say: '来看第四小问，要求巧算二乘三分之一，加三乘四分之一，加四乘五分之一，再加五乘六分之一。分母都是相邻自然数相乘，我们先拿出第一个分数二乘三分之一，看看它能怎么拆！'
+        choose.ask:
+          text: '用同样的方法试一题！把三个分数拆成相减，抵消中间项，算一算结果是多少？'
+          say: '用同样的方法试一题！把三个分数拆成相减，抵消中间项，算一算结果是多少？'
+        choose.right:
+          text: '太棒了！中间的四分之一和五分之一全抵消掉，只剩三分之一减六分之一，等于六分之一！'
+          say: '太棒了！中间的四分之一和五分之一全抵消掉，只剩三分之一减六分之一，等于六分之一！'
+        choose.hint:
+          text: '拆开后中间一减一加全抵消成 0，只留最前面的三分之一和最后面的减六分之一，再相减看看！'
+          say: '拆开后中间一减一加全抵消成零，只留最前面的三分之一和最后面的减六分之一，再相减看看！'
+        choose.demo:
+          text: '答案是六分之一：拆开抵消后只剩三分之一减六分之一，也就是六分之二减六分之一，等于六分之一。'
+          say: '答案是六分之一：拆开抵消后只剩三分之一减六分之一，也就是六分之二减六分之一，等于六分之一。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '\frac{1}{3 \times 4} + \frac{1}{4 \times 5} + \frac{1}{5 \times 6} = \frac{1}{3} - \frac{1}{6} = \frac{1}{6}' }
+      actions:
+        - target: canvas
+          op: split
+          mark: [tele]
+          arg:
+            id: s0
+            toIds: [s1]
+            historyTex: '\frac{1}{2 \times 3}'
+            nextTokens:
+              - { id: s1, tex: '\frac{3 - 2}{2 \times 3}', tone: blue }
+          say:
+            text: '怎么把乘积变成相减呢？看分母是 2 和 3，它们正好差 1，我们把分子 1 写成这两个数的差！'
+            say: '怎么把乘积变成相减呢？看分母是二和三，它们正好差一，我们把分子一写成这两个数的差！'
+          after:
+            text: '分子变成了 3 减 2，大小还是 1，一点没变，只是换了个写法。'
+            say: '分子变成了三减二，大小还是一，一点没变，只是换了个写法。'
+        - target: canvas
+          op: split
+          mark: [tele]
+          arg:
+            id: s1
+            toIds: [p3, p2]
+            historyTex: '\frac{3 - 2}{2 \times 3}'
+            nextTokens:
+              - { id: p3, tex: '\frac{3}{2 \times 3}', tone: teal }
+              - { id: p2, tex: '-\frac{2}{2 \times 3}', tone: amber }
+          say:
+            text: '把它们拆成两个分数相减。'
+            say: '把它们拆成两个分数相减。'
+        - target: canvas
+          op: merge
+          mark: [tele]
+          arg:
+            groups:
+              - { ids: [p3], toId: q2, tone: teal }
+              - { ids: [p2], toId: q3, tone: amber }
+            historyTex: '\frac{3}{2 \times 3} - \frac{2}{2 \times 3}'
+            nextTokens:
+              - { id: q2, tex: '\frac{1}{2}', tone: teal }
+              - { id: q3, tex: '-\frac{1}{3}', tone: amber }
+          say:
+            text: '前面分子分母都有 3，后面都有 2，我们把它们分别约分！'
+            say: '前面分子分母都有三，后面都有二，我们把它们分别约分！'
+          after:
+            text: '约完正好剩二分之一减三分之一！相邻两数乘积的倒数，天生就能拆成两个分数相减。'
+            say: '约完正好剩二分之一减三分之一！相邻两数乘积的倒数，天生就能拆成两个分数相减。'
+          conclusion:
+            parts:
+              - { text: '相邻两数乘积的倒数可拆成相减：' }
+              - { tex: '\frac{1}{2 \times 3} = \frac{1}{2} - \frac{1}{3}' }
+        - target: canvas
+          op: load
+          mark: [tele]
+          arg:
+            history:
+              - '\frac{1}{2 \times 3} = \frac{1}{2} - \frac{1}{3}'
+            tokens:
+              - { id: t1, tex: '\frac{1}{2 \times 3}' }
+              - { id: t2, tex: '+\frac{1}{3 \times 4}' }
+              - { id: t3, tex: '+\frac{1}{4 \times 5}' }
+              - { id: t4, tex: '+\frac{1}{5 \times 6}' }
+          say:
+            text: '现在把原题的四个分数全部摆上来。'
+            say: '现在把原题的四个分数全部摆上来。'
+          after:
+            text: '先看清这四项：分母分别是 2×3、3×4、4×5、5×6，首尾相连。下面用刚才推出的拆法一项一项拆开！'
+            say: '先看清这四项：分母分别是二乘三、三乘四、四乘五、五乘六，首尾相连。下面用刚才推出的拆法一项一项拆开！'
+        - target: canvas
+          op: split
+          mark: [tele]
+          arg:
+            id: t1
+            toIds: [f1, f2m]
+            historyTex: '\frac{1}{2 \times 3} + \frac{1}{3 \times 4} + \frac{1}{4 \times 5} + \frac{1}{5 \times 6}'
+            nextTokens:
+              - { id: f1, tex: '\frac{1}{2}', tone: teal }
+              - { id: f2m, tex: '-\frac{1}{3}', tone: amber }
+              - { id: t2, tex: '+\frac{1}{3 \times 4}' }
+              - { id: t3, tex: '+\frac{1}{4 \times 5}' }
+              - { id: t4, tex: '+\frac{1}{5 \times 6}' }
+          say:
+            text: '先按刚才的规律，把第一项拆开。'
+            say: '先按刚才的规律，把第一项拆开。'
+          after:
+            text: '拆成了二分之一减三分之一。'
+            say: '拆成了二分之一减三分之一。'
+        - target: canvas
+          op: split
+          mark: [tele]
+          arg:
+            id: t2
+            toIds: [f2p, f3m]
+            nextTokens:
+              - { id: f1, tex: '\frac{1}{2}' }
+              - { id: f2m, tex: '-\frac{1}{3}' }
+              - { id: f2p, tex: '+\frac{1}{3}', tone: amber }
+              - { id: f3m, tex: '-\frac{1}{4}', tone: blue }
+              - { id: t3, tex: '+\frac{1}{4 \times 5}' }
+              - { id: t4, tex: '+\frac{1}{5 \times 6}' }
+          say:
+            text: '接着把第二项也拆成两个分数相减。'
+            say: '接着把第二项也拆成两个分数相减。'
+          after:
+            text: '拆成了加三分之一减四分之一！你看，减三分之一正好碰上了加三分之一，一减一加能互相抵消！'
+            say: '拆成了加三分之一减四分之一！你看，减三分之一正好碰上了加三分之一，一减一加能互相抵消！'
+        - target: canvas
+          op: split
+          mark: [tele]
+          arg:
+            id: t3
+            toIds: [f3p, f4m]
+            nextTokens:
+              - { id: f1, tex: '\frac{1}{2}' }
+              - { id: f2m, tex: '-\frac{1}{3}' }
+              - { id: f2p, tex: '+\frac{1}{3}' }
+              - { id: f3m, tex: '-\frac{1}{4}' }
+              - { id: f3p, tex: '+\frac{1}{4}', tone: blue }
+              - { id: f4m, tex: '-\frac{1}{5}', tone: amber }
+              - { id: t4, tex: '+\frac{1}{5 \times 6}' }
+          say:
+            text: '第三项也照样子拆开。'
+            say: '第三项也照样子拆开。'
+          after:
+            text: '拆成了加四分之一减五分之一。'
+            say: '拆成了加四分之一减五分之一。'
+        - target: canvas
+          op: split
+          mark: [tele]
+          arg:
+            id: t4
+            toIds: [f4p, f5]
+            nextTokens:
+              - { id: f1, tex: '\frac{1}{2}' }
+              - { id: f2m, tex: '-\frac{1}{3}' }
+              - { id: f2p, tex: '+\frac{1}{3}' }
+              - { id: f3m, tex: '-\frac{1}{4}' }
+              - { id: f3p, tex: '+\frac{1}{4}' }
+              - { id: f4m, tex: '-\frac{1}{5}' }
+              - { id: f4p, tex: '+\frac{1}{5}', tone: amber }
+              - { id: f5, tex: '-\frac{1}{6}', tone: teal }
+          say:
+            text: '再把最后一项也拆开。'
+            say: '再把最后一项也拆开。'
+          after:
+            text: '拆成了加五分之一减六分之一，四项全拆开啦！'
+            say: '拆成了加五分之一减六分之一，四项全拆开啦！'
+        - target: canvas
+          op: cancel
+          mark: [tele]
+          arg:
+            pairs:
+              - [f2m, f2p]
+              - [f3m, f3p]
+              - [f4m, f4p]
+            badge: '0'
+            historyTex: '\frac{1}{2} - \frac{1}{3} + \frac{1}{3} - \frac{1}{4} + \frac{1}{4} - \frac{1}{5} + \frac{1}{5} - \frac{1}{6}'
+            nextTokens:
+              - { id: f1, tex: '\frac{1}{2}' }
+              - { id: f5, tex: '-\frac{1}{6}' }
+          say:
+            text: '看中间的三分之一、四分之一、五分之一，全都是一减一加，让它们成对抵消吧！'
+            say: '看中间的三分之一、四分之一、五分之一，全都是一减一加，让它们成对抵消吧！'
+          after:
+            text: '全抵消成 0 啦！长长一串只剩最前面和最后面两个分数，清爽极了！'
+            say: '全抵消成零啦！长长一串只剩最前面和最后面两个分数，清爽极了！'
+        - target: canvas
+          op: merge
+          mark: [tele]
+          arg:
+            groups:
+              - { ids: [f1, f5], tone: teal }
+            historyTex: '\frac{1}{2} - \frac{1}{6}'
+            nextTokens:
+              - { id: ans3, tex: '\frac{1}{3}', tone: teal }
+          say:
+            text: '最后把剩下的一头一尾相减：二分之一减六分之一。'
+            say: '最后把剩下的一头一尾相减：二分之一减六分之一。'
+          after:
+            text: '等于六分之二，约分得三分之一！'
+            say: '等于六分之二，约分得三分之一！'
+          conclusion:
+            parts:
+              - { text: '拆分数抵消留首尾：' }
+              - { tex: '\frac{1}{2} - \frac{1}{6} = \frac{1}{3}' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '巧算：$\dfrac{1}{3 \times 4} + \dfrac{1}{4 \times 5} + \dfrac{1}{5 \times 6} = ?$'
+        options:
+          - { id: a, tex: '\frac{1}{6}' }
+          - { id: b, tex: '\frac{1}{3}' }
+          - { id: c, tex: '\frac{1}{2}' }
+          - { id: d, tex: '\frac{1}{12}' }
+      # verify: (1/3 - 1/4) + (1/4 - 1/5) + (1/5 - 1/6) = 1/3 - 1/6 = 1/6.
+      answer: a
+      demo: a
+
+    - tag: '(e)'
+      kind: bound
+      mark: [est]
+      blocks:
+        mode: bound
+        source:
+          label: '原式'
+          tex: 'Q = \frac{20}{21} + \frac{20}{22} + \frac{20}{23} + \frac{20}{24}'
+        bound:
+          low: '3\frac{1}{3}'
+          lowNote: '$4 \times \frac{20}{24} = 3\frac{1}{3}$'
+          target: 'Q'
+          high: '3\frac{17}{21}'
+          highNote: '$4 \times \frac{20}{21} = 3\frac{17}{21}$'
+          verdict: '整数部分 $= 3$'
+          showLow: false
+          showHigh: false
+          showVerdict: false
+      lines:
+        present:
+          text: '来看 (e) 题，已知 Q = 20/21 + 20/22 + 20/23 + 20/24，求 Q 的整数部分。不用硬通分，先看看这四个分数里谁最小、谁最大！'
+          say: '来看第五小问，已知 Q 等于二十一分之二十，加二十二分之二十，加二十三分之二十，加二十四分之二十，求 Q 的整数部分。不用硬通分，先看看这四个分数里谁最小、谁最大！'
+        choose.ask:
+          text: '用估大估小试一题！三个分数相加，全换成最小的、再全换成最大的，看看 S 的整数部分是几？'
+          say: '用估大估小试一题！三个分数相加，全换成最小的、再全换成最大的，看看 S 的整数部分是几？'
+        choose.right:
+          text: '真厉害！估小是二又十三分之四，估大是二又十一分之八，两头都在 2 和 3 之间，整数部分一定是 2！'
+          say: '真厉害！估小是二又十三分之四，估大是二又十一分之八，两头都在二和三之间，整数部分一定是二！'
+        choose.hint:
+          text: '共有 3 个分数：全换成最小的十三分之十，乘 3 是二又十三分之四；全换成最大的十一分之十，乘 3 是二又十一分之八，夹在哪两个整数之间呢？'
+          say: '共有三个分数：全换成最小的十三分之十，乘三是二又十三分之四；全换成最大的十一分之十，乘三是二又十一分之八，夹在哪两个整数之间呢？'
+        choose.demo:
+          text: '答案是 2。因为二又十三分之四小于 S 小于二又十一分之八，所以 S 的整数部分稳稳是 2。'
+          say: '答案是二。因为二又十三分之四小于 S 小于二又十一分之八，所以 S 的整数部分稳稳是二。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '2\frac{4}{13} < S < 2\frac{8}{11}' }
+            - { op: '→' }
+            - { text: '整数部分是 2' }
+      actions:
+        - target: blocks
+          op: bound
+          mark: [est]
+          arg:
+            showLow: true
+          say:
+            text: '第一步，全往小里估：分子都是 20，分母越大分数越小，我们把 4 个分数全换成最小的二十四分之二十，算算下界！'
+            say: '第一步，全往小里估：分子都是二十，分母越大分数越小，我们把四个分数全换成最小的二十四分之二十，算算下界！'
+          after:
+            text: '4 乘二十四分之二十等于三又三分之一。把大的都换小了，所以真正的 Q 一定大于三又三分之一。'
+            say: '四乘二十四分之二十等于三又三分之一。把大的都换小了，所以真正的 Q 一定大于三又三分之一。'
+        - target: blocks
+          op: bound
+          mark: [est]
+          arg:
+            showHigh: true
+          say:
+            text: '第二步，全往大里估：把 4 个分数全换成最大的二十一分之二十，算算上界！'
+            say: '第二步，全往大里估：把四个分数全换成最大的二十一分之二十，算算上界！'
+          after:
+            text: '4 乘二十一分之二十等于三又二十一分之十七。把小的都换大了，所以真正的 Q 一定小于三又二十一分之十七。'
+            say: '四乘二十一分之二十等于三又二十一分之十七。把小的都换大了，所以真正的 Q 一定小于三又二十一分之十七。'
+        - target: blocks
+          op: bound
+          mark: [est]
+          arg:
+            showVerdict: true
+          say:
+            text: '看看上下界：三又三分之一和三又二十一分之十七都在 3 和 4 之间，把 Q 牢牢夹住了，结论马上出来！'
+            say: '看看上下界：三又三分之一和三又二十一分之十七都在三和四之间，把 Q 牢牢夹住了，结论马上出来！'
+          after:
+            text: 'Q 的整数部分一定是 3，一次通分都不用做！用最小项估小、最大项估大，就能稳稳夹出范围。'
+            say: 'Q 的整数部分一定是三，一次通分都不用做！用最小项估小、最大项估大，就能稳稳夹出范围。'
+          conclusion:
+            parts:
+              - { text: '最小项估小、最大项估大：' }
+              - { tex: '3\frac{1}{3} < Q < 3\frac{17}{21}' }
+              - { op: '→' }
+              - { text: '整数部分是 3' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '求 $S = \dfrac{10}{11} + \dfrac{10}{12} + \dfrac{10}{13}$ 的整数部分：'
+        options:
+          - { id: a, tex: '1' }
+          - { id: b, tex: '2' }
+          - { id: c, tex: '3' }
+          - { id: d, tex: '4' }
+      # verify: 3*(10/13) = 30/13 = 2 + 4/13 < S < 3*(10/11) = 30/11 = 2 + 8/11 -> floor(S) = 2.
+      answer: b
+      demo: b

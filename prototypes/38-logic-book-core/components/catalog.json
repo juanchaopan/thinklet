@@ -1,0 +1,26 @@
+{
+  "stage": [
+    "stage-glass",
+    "close",
+    "question-menu",
+    "question-title",
+    "part-switch",
+    "part-card",
+    "scene-prev",
+    "scene-next",
+    "replay",
+    "narration",
+    "submit-button",
+    "feedback-sound"
+  ],
+  "teach": ["conclusion-stack", "statement", "question-text"],
+  "logic": [
+    "expr-canvas",
+    "short-division",
+    "place-blocks",
+    "case-tree",
+    "equation-system",
+    "logic-answer"
+  ],
+  "base": ["sound", "katex", "font-cormorant-garamond", "font-caveat"]
+}

@@ -1,0 +1,15 @@
+{
+  "needs": [
+    "sound",
+    "abcjs",
+    "font-cormorant-garamond",
+    "font-caveat"
+  ],
+  "scripts": [
+    "fill.js",
+    "interface.js"
+  ],
+  "styles": [
+    "fill.css"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "needs": ["sound", "katex"],
+  "implements": ["system", "point", "positions"],
+  "scripts": ["equation-system.js"],
+  "styles": ["equation-system.css"]
+}

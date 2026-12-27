@@ -1,0 +1,77 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道示例题带你看一道一元一次不等式：解 -2x + 3 > 7。",
+    "hash": "2b6fb2bb4b1ff087"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "移项和合并和解方程一模一样，最后除以负数时有一个关键动作，我们一步一步看。",
+    "hash": "41dec6e4172ee544"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "第一步先移项：把左边的 +3 移到不等号右边，跨过去记得变号，不等号方向不变。",
+    "hash": "7328c891b4ccd6be"
+  },
+  "parts-0-actions-0-after.mp3": {
+    "path": "parts.0.actions.0.after",
+    "text": "+3 移到右边变成了 -3，大于号保持不动。",
+    "hash": "fb712a33c6d77bdc"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "第二步合并右边，把 7 减 3 算出来。",
+    "hash": "b8b77684c02a48c3"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "7 减 3 等于 4，不等式整理成了 -2x > 4。",
+    "hash": "8fa90d7d2ff8d3a2"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "关键一步来了！两边同时除以负数 -2，系数 -2 移到 4 下面当分母，注意看中间的大于号会发生什么变化！",
+    "hash": "5c348f7ff524d627"
+  },
+  "parts-0-actions-2-after.mp3": {
+    "path": "parts.0.actions.2.after",
+    "text": "除以负数，大于号翻成了小于号！现在变成 x 小于负二分之四。",
+    "hash": "e89d338b1dae076c"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "最后化简右边的分数，算算 4 除以 -2 是多少。",
+    "hash": "fde4303fb0571016"
+  },
+  "parts-0-actions-3-after.mp3": {
+    "path": "parts.0.actions.3.after",
+    "text": "4 除以 -2 等于 -2，所以最终解得 x < -2！",
+    "hash": "5a8bfcd30c495e97"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "来看这道不等式，要求解 -2x + 3 > 7 中 x 的范围。左边 x 前面带着负号 -2，一会儿除以它时要格外小心。",
+    "hash": "e4ef34cae2c79ee0"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "轮到你试一试！解不等式 -3x + 1 > 7，选出正确的结果吧。",
+    "hash": "2dfe2c48c1e4e94e"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "完全正确！先移项得 -3x > 6，再两边同除以 -3 并翻号，得到 x < -2！",
+    "hash": "13279f2538107809"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "检查两步：移项后是 -3x > 6，除以负数 -3 时别忘了把大于号翻成小于号哦。",
+    "hash": "0c6de19f4b07ef60"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "一起算一遍：-3x > 7 - 1 = 6，两边同除以 -3 并且翻号，结果是 x < -2。",
+    "hash": "65277cb416d67252"
+  }
+}

@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>逻辑作答组件</title>
+<link rel="icon" href="data:,">
+<style>
+/* Layout: a live starlab stage holding logic-answer (outlined with a dashed
+   boundary), a preset switcher across all 5 interactive modes, a workflow
+   simulator panel with live event logging (answer.given / answer.taken),
+   a synced 360px narrow + tight-height box, and the low-coupling contract table. */
+:root {
+  --canvas: #f7f4ef;
+  --surface: #ffffff;
+  --line: #ebe6dc;
+  --line-strong: #d9d3c7;
+  --ink: #161a2b;
+  --ink-soft: #4b5168;
+  --ink-muted: #6a6e7e;
+  --accent: #2563eb;
+  --accent-soft: #eef4ff;
+  --boundary: #2f6bff;
+  --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+}
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.6; overflow-anchor: none; }
+.wrap { max-width: 960px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+h1 { font-size: 30px; font-weight: 800; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; font-weight: 800; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.head-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.tagline { font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.back-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; padding: 4px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); background: var(--surface); }
+.back-link:hover { background: var(--accent-soft); }
+.lede { color: var(--ink-soft); max-width: 72ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.panel .what { color: var(--ink-soft); font-size: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---------- Live starlab stage (owned by the player, not by the component) ---------- */
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  padding: clamp(18px, 4vw, 36px) clamp(12px, 3vw, 28px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  isolation: isolate;
+  background:
+    radial-gradient(60% 50% at 15% 10%, color-mix(in srgb, var(--th-accent, #2563eb) 28%, transparent), transparent 70%),
+    radial-gradient(50% 55% at 88% 12%, color-mix(in srgb, var(--th-wood-a, #0ea5a4) 22%, transparent), transparent 70%),
+    linear-gradient(155deg, var(--th-backdrop-a, #162344), var(--th-backdrop-b, #0e162c) 55%, var(--th-backdrop-c, #080d1b));
+  box-shadow: 0 22px 50px -28px color-mix(in srgb, var(--th-shade, #0e172a) 65%, transparent);
+}
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 120px 18px color-mix(in srgb, var(--th-dark, #060a14) 36%, transparent);
+  border-radius: inherit;
+  z-index: 0;
+}
+.stage > * { position: relative; z-index: 1; }
+.stage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.stage-head .q { color: var(--th-glass-ink, #f4f8ff); font-size: clamp(16px, 2.3vw, 20px); font-weight: 800; }
+.mode-pill { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--th-glass-hi, #1d2c52) 92%, transparent); color: var(--th-glass-ink, #f4f8ff); border: 1px solid color-mix(in srgb, var(--th-glass-accent, #60a5fa) 35%, transparent); }
+.main-box { width: 100%; max-width: 680px; margin: 0 auto; }
+.submit-mock { justify-self: end; font: 700 13px/1 var(--font); color: color-mix(in srgb, var(--th-glass-ink, #f4f8ff) 78%, transparent); border: 1.5px dashed color-mix(in srgb, var(--th-glass-accent, #60a5fa) 45%, transparent); border-radius: 999px; padding: 10px 16px; }
+.narrow-box { width: 360px; max-width: 100%; margin: 0 auto; outline: 1.5px dotted color-mix(in srgb, var(--th-staff, #304569) 65%, transparent); outline-offset: 6px; border-radius: 16px; }
+.narrow-box.tight-cap { max-height: 210px; overflow: auto; }
+
+/* Dashed outline that marks exactly what the component is on this demo page. */
+body[data-boundary="on"] .lg-ans { outline: 1.5px dashed var(--boundary); outline-offset: 6px; }
+body[data-boundary="on"] .lg-ans::before {
+  content: "逻辑作答组件";
+  position: absolute;
+  top: -19px;
+  left: 10px;
+  z-index: 12;
+  font: 700 11px/1 var(--font);
+  color: #fff;
+  background: var(--boundary);
+  padding: 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* ---------- Workflow simulator (not part of the component) ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+button.chip {
+  font: inherit;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color .12s, transform .1s, border-color .12s;
+}
+button.chip:hover { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+button.chip:active { transform: scale(.97); }
+button.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+button.chip:focus { outline: none; }
+button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chip-group { display: grid; gap: 6px; }
+.chip-group > span { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.log {
+  font: 13px/1.6 var(--mono);
+  background: #f2f6ff;
+  color: #162447;
+  border: 1px solid #d5e2ff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  min-height: 92px;
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.log .t { color: #647aa8; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-muted); font-weight: 700; white-space: nowrap; }
+td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; border-radius: 6px; }
+.tablebox { overflow-x: auto; }
+@media (prefers-reduced-motion: reduce) { button.chip { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:10px">
+    <div class="head-top">
+      <span class="tagline">组件 6 / 6 · 交互作答类 · 直接画在画面上</span>
+      <a class="back-link" href="../../../components-index.html">← 返回独立组件目录</a>
+    </div>
+    <h1>逻辑作答</h1>
+    <p class="lede">蓝色虚线框住的就是逻辑作答组件，一套组件覆盖 5 种轻操作形态：单选卡片、无序多选集合、积木槽位填入、数字分数键盘（输入 <code>3/4</code> 实时排成分数，支持电脑实体键盘 <code>0-9</code>、<code>-</code>、<code>/</code>、<code>.</code>、<code>Backspace</code>、<code>Escape</code> 和 <code>Tab</code> 切框）、以及无序多解多框。组件本身不知道正确答案，只向流程汇报 <code>answer.given</code> 与 <code>answer.taken</code>，再按流程指令画出聚光、划掉干扰项、对错标记和参考答案。</p>
+    <div class="toolbar">
+      <button class="chip" type="button" id="toggle-boundary" aria-pressed="true">显示组件边界</button>
+    </div>
+  </header>
+
+  <section class="stage" aria-label="作答舞台">
+    <div class="stage-head">
+      <p class="q" id="stage-title">形态 1 · 单选卡片（chips）</p>
+      <span class="mode-pill" id="mode-pill">当前：练习模式</span>
+    </div>
+    <div class="main-box" id="main-host"></div>
+    <div class="submit-mock">「提交」按钮（播放器的，不属于作答组件）</div>
+  </section>
+
+  <section class="panel">
+    <h2>模拟流程：切换 5 种形态与下发指令</h2>
+    <p class="what">在上方舞台直接点选、填槽或敲键盘作答，记录框会实时列出 <code>answer.given</code> 和 <code>answer.taken</code> 事件载荷。切到「讲题模式」时，无序多选卡片会出现「确认所选」按钮，方便孩子挑齐再交。</p>
+
+    <div class="chip-group"><span>切换 5 种交互形态</span><div class="chips">
+      <button class="chip" type="button" data-preset="chips" aria-pressed="true">单选卡片 chips</button>
+      <button class="chip" type="button" data-preset="multi" aria-pressed="false">无序多选集合 chips(multi)</button>
+      <button class="chip" type="button" data-preset="slots" aria-pressed="false">槽位填入 slots</button>
+      <button class="chip" type="button" data-preset="keypad" aria-pressed="false">数字分数键盘 keypad</button>
+      <button class="chip" type="button" data-preset="multi-entry" aria-pressed="false">无序多解多框 multi-entry</button>
+    </div></div>
+
+    <div class="chip-group"><span>讲题指点与核对</span><div class="chips">
+      <button class="chip" type="button" data-cmd="spotlight">聚光某项（point.spotlight）</button>
+      <button class="chip" type="button" data-cmd="strike">划掉干扰项（strike）</button>
+      <button class="chip" type="button" data-cmd="point-clear">熄灭指点（point.clear）</button>
+      <button class="chip" type="button" data-cmd="check-right">判对（answer.check ✓）</button>
+      <button class="chip" type="button" data-cmd="check-wrong">判错（answer.check ✕）</button>
+      <button class="chip" type="button" data-cmd="reveal">亮正解（answer.reveal）</button>
+      <button class="chip" type="button" data-cmd="demo">老师演示答（answer.demo）</button>
+    </div></div>
+
+    <div class="chip-group"><span>锁住、模式与状态</span><div class="chips">
+      <button class="chip" type="button" data-cmd="lock" aria-pressed="false">锁住（answer.lock）</button>
+      <button class="chip" type="button" data-cmd="clear">清空（answer.clear）</button>
+      <button class="chip" type="button" data-cmd="finish">直接摆成答完的样子（setState）</button>
+      <button class="chip" type="button" id="mode-btn" aria-pressed="false">切到讲题模式</button>
+      <button class="chip" type="button" data-cmd="rect">测首项位置（positions.rect）</button>
+    </div></div>
+
+    <div class="log" id="log" aria-live="polite" aria-label="作答事件与指令记录"></div>
+  </section>
+
+  <section class="panel">
+    <h2>放不下时：360px 窄屏与矮高容器</h2>
+    <p class="what">点线框固定 360 像素宽，与主舞台同步切换形态和接收所有模拟按钮指令（实体键盘输入归主舞台专用，避免双框同写）。点「只给 190px 高」会触发 <code>fit({ width, height: 190 })</code> 按 <code>--lg-ak</code> 缩放到最低 0.72 倍；点「放得下」调用 <code>fit(null)</code> 恢复原大。</p>
+    <div class="toolbar">
+      <button class="chip" type="button" id="narrow-tight" aria-pressed="false">只给 190px 高（fit）</button>
+      <button class="chip" type="button" id="narrow-loose" aria-pressed="true">放得下（fit(null)）</button>
+    </div>
+    <div class="stage">
+      <div class="narrow-box" id="narrow-box">
+        <div id="narrow-host"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>它的接口（低耦合）</h2>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>方向</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>输入</td><td><code>shape</code>：<code>chips</code>（设 <code>multi: true</code> 即无序多选集合）、<code>slots</code>、<code>keypad</code>、<code>multi-entry</code>；<code>tag</code>、<code>prompt</code>、<code>hint</code>；各形态对应的 <code>options</code>、<code>parts</code>、<code>pool</code>、<code>keys</code>、<code>count</code>、<code>prefix</code>、<code>joiner</code>；环境 <code>env.mode</code>（<code>practice</code> 或 <code>lecture</code>）。</td></tr>
+          <tr><td>能力接口</td><td><code>answer</code>、<code>point</code>、<code>strike</code>、<code>positions</code>。</td></tr>
+          <tr><td>指令</td><td><code>answer.lock(true/false)</code> 锁住或解锁；<code>answer.clear</code> 清空作答与判定（保留已划掉的干扰项供重试）；<code>answer.check({ item, value }, ctx, right)</code> 画对错；<code>answer.reveal({ item, value })</code> 亮出参考答案；<code>answer.demo({ item, value })</code> 演示作答；<code>strike(ids)</code> 划掉干扰项；<code>point.highlight</code>、<code>point.spotlight</code>（聚光指定项并淡化其余项）、<code>point.clear</code>；<code>positions.rect(id?)</code> 返回指定选项/槽位/输入框或整块屏幕矩形。</td></tr>
+          <tr><td>事件</td><td><code>{ name: 'answer.given', item, value }</code>（集合型 <code>value</code> 为数组）；<code>{ name: 'answer.taken', item }</code>（清空或取消选择时）。</td></tr>
+          <tr><td>键盘与状态</td><td>在 <code>keypad</code> 与 <code>multi-entry</code> 形态支持电脑实体键盘 <code>0-9</code>、<code>-</code>、<code>/</code>、<code>.</code>、<code>Backspace</code>、<code>Escape</code> 及 <code>Tab</code>/<code>Shift+Tab</code> 切换输入框；组件脱离页面后自动移除 <code>document</code> 键盘监听。<code>getState()</code> / <code>setState(s)</code> 立即无动画还原；<code>fit(view)</code> 按 <code>--lg-ak</code> 缩排至最低 0.72，<code>fit(null)</code> 还原。</td></tr>
+          <tr><td>外观与依赖</td><td>依赖 <code>sound</code>（触感点击声）与 <code>katex</code>（本地公式与分数实时排版），零 <code>music/</code> 依赖，零外部请求。全部颜色取自 <code>--th-*</code> 主题常量，遵循 <code>prefers-reduced-motion: reduce</code>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script src="../../../engine/vendor/js-yaml.js"></script>
+<script src="../../../engine/registry.js"></script>
+<script src="../../../engine/theme.js"></script>
+<script>
+var THEME_URL = '../../../content/themes/starlab.yaml';
+var COMPONENT = 'logic-answer';
+
+var PRESETS = {
+  chips: {
+    heading: '形态 1 · 单选卡片（chips）',
+    input: {
+      shape: 'chips',
+      tag: '单选',
+      prompt: '下面四个四位数里，哪一个能同时被 $4$ 和 $9$ 整除？',
+      hint: '',
+      options: [
+        { id: 'A', text: 'A. $3516$' },
+        { id: 'B', text: 'B. $3528$' },
+        { id: 'C', text: 'C. $3542$' },
+        { id: 'D', text: 'D. $3560$' }
+      ]
+    },
+    spotlight: ['B'],
+    strike: ['C', 'D'],
+    demo: { item: null, value: 'B' },
+    reveal: { item: null, value: 'B' },
+    checkItem: null,
+    rectId: 'B',
+    finishedState: {
+      locked: true, selected: ['B'], values: {}, struck: ['C', 'D'],
+      lit: [], spotlight: false, checks: { '': true }, revealed: {}, activeField: ''
+    }
+  },
+  multi: {
+    heading: '形态 2 · 无序多选集合（chips, multi: true）',
+    input: {
+      shape: 'chips',
+      multi: true,
+      tag: '多选集合',
+      prompt: '下面哪些数既是偶数又能被 $3$ 整除？',
+      hint: '',
+      options: [
+        { id: '18', tex: '18' },
+        { id: '27', tex: '27' },
+        { id: '42', tex: '42' },
+        { id: '50', tex: '50' }
+      ]
+    },
+    spotlight: ['18', '42'],
+    strike: ['27', '50'],
+    demo: { item: null, value: ['18', '42'] },
+    reveal: { item: null, value: ['18', '42'] },
+    checkItem: null,
+    rectId: '18',
+    finishedState: {
+      locked: true, selected: ['18', '42'], values: {}, struck: ['27', '50'],
+      lit: [], spotlight: false, checks: { '': true }, revealed: {}, activeField: ''
+    }
+  },
+  slots: {
+    heading: '形态 3 · 槽位填入（slots）',
+    input: {
+      shape: 'slots',
+      tag: '填槽',
+      prompt: '十位数字是 $a$、个位数字是 $b$ 的两位数，拆成数位和：',
+      hint: '',
+      parts: [
+        { text: '这个两位数 = ' },
+        { slot: { id: 'tens', placeholder: '十位部分' } },
+        { text: ' $+$ ' },
+        { slot: { id: 'ones', placeholder: '个位部分' } }
+      ],
+      pool: [
+        { id: '10a', tex: '10a' },
+        { id: 'a', tex: 'a' },
+        { id: '10b', tex: '10b' },
+        { id: 'b', tex: 'b' }
+      ]
+    },
+    spotlight: ['tens'],
+    strike: [],
+    demo: { item: null, value: { tens: '10a', ones: 'b' } },
+    reveal: { tens: '10a', ones: 'b' },
+    checkItems: ['tens', 'ones'],
+    rectId: 'tens',
+    finishedState: {
+      locked: true, selected: [], values: { tens: '10a', ones: 'b' }, struck: [],
+      lit: [], spotlight: false, checks: { tens: true, ones: true }, revealed: {}, activeField: 'tens'
+    }
+  },
+  keypad: {
+    heading: '形态 4 · 数字分数键盘（keypad，支持实体键盘）',
+    input: {
+      shape: 'keypad',
+      tag: '键盘输入',
+      prompt: '解方程 $3x - 5 = 2$，写出 $x$：',
+      hint: '',
+      parts: [
+        { tex: 'x =' },
+        { field: { id: 'x' } }
+      ]
+    },
+    spotlight: ['x'],
+    strike: [],
+    demo: { item: 'x', value: '7/3' },
+    reveal: { item: 'x', value: '7/3' },
+    checkItem: 'x',
+    rectId: 'x',
+    finishedState: {
+      locked: true, selected: [], values: { x: '7/3' }, struck: [],
+      lit: [], spotlight: false, checks: { x: true }, revealed: {}, activeField: 'x'
+    }
+  },
+  'multi-entry': {
+    heading: '形态 5 · 无序多解多框（multi-entry，Tab 切框）',
+    input: {
+      shape: 'multi-entry',
+      tag: '双解集合',
+      prompt: '数轴上点 $x$ 到 $2$ 的距离等于 $3$，写出 $x$ 的两个值：',
+      hint: '',
+      count: 2,
+      prefix: '$x = $',
+      joiner: ' 或 '
+    },
+    spotlight: ['0'],
+    strike: [],
+    demo: { item: null, value: ['5', '-1'] },
+    reveal: { item: null, value: ['5', '-1'] },
+    checkItem: null,
+    rectId: '0',
+    finishedState: {
+      locked: true, selected: [], values: { '0': '5', '1': '-1' }, struck: [],
+      lit: [], spotlight: false, checks: { '': true }, revealed: {}, activeField: '0'
+    }
+  }
+};
+
+function assemble() {
+  document.body.setAttribute('data-boundary', 'on');
+  var logEl = document.getElementById('log');
+  var t0 = performance.now();
+  function log(who, msg) {
+    var d = document.createElement('div');
+    var dt = ((performance.now() - t0) / 1000).toFixed(1);
+    d.innerHTML = '<span class="t">' + dt + 's [' + who + ']</span> ' + String(msg).replace(/</g, '&lt;');
+    logEl.appendChild(d);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  var def = LessonComponents.get(COMPONENT);
+  var mainHost = document.getElementById('main-host');
+  var narrowHost = document.getElementById('narrow-host');
+  var curKey = 'chips';
+  var curMode = 'practice';
+  var tightMode = false;
+  var main = null;
+  var narrow = null;
+
+  var lockBtn = document.querySelector('[data-cmd="lock"]');
+  var modeBtn = document.getElementById('mode-btn');
+  var modePill = document.getElementById('mode-pill');
+
+  function applyNarrowFit() {
+    var box = document.getElementById('narrow-box');
+    box.classList.toggle('tight-cap', tightMode);
+    if (tightMode) narrow.fit({ width: box.clientWidth, height: 190 });
+    else narrow.fit(null);
+  }
+
+  function mountPreset(key) {
+    curKey = key;
+    var p = PRESETS[key];
+    document.getElementById('stage-title').textContent = p.heading;
+    document.querySelectorAll('[data-preset]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.preset === key));
+    });
+    mainHost.innerHTML = '';
+    narrowHost.innerHTML = '';
+    main = def.create(mainHost, p.input, { mode: curMode });
+    narrow = def.create(narrowHost, Object.assign({ keyboard: false }, p.input), { mode: curMode });
+    main.on(function (ev) { log('主舞台事件', JSON.stringify(ev)); });
+    narrow.on(function (ev) { log('360px窄框事件', JSON.stringify(ev)); });
+    lockBtn.setAttribute('aria-pressed', 'false');
+    applyNarrowFit();
+    window.demoLogicAnswer = { main: main, narrow: narrow, presets: PRESETS, commands: commands };
+  }
+
+  function each(fn) {
+    fn(main);
+    fn(narrow);
+    if (tightMode) applyNarrowFit();
+  }
+
+  document.querySelectorAll('[data-preset]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      mountPreset(b.dataset.preset);
+      log('流程', '切换形态 → ' + b.dataset.preset + '（' + curMode + '）');
+    });
+  });
+
+  var commands = {
+    spotlight: function () {
+      var p = PRESETS[curKey];
+      each(function (inst) { inst.call('point.spotlight', p.spotlight); });
+      log('流程', 'point.spotlight ' + JSON.stringify(p.spotlight));
+    },
+    strike: function () {
+      var p = PRESETS[curKey];
+      if (!p.strike.length) {
+        log('流程', '当前形态无干扰卡片，切到单选 chips 可演示划掉干扰项');
+        return;
+      }
+      each(function (inst) { inst.call('strike', p.strike); });
+      log('流程', 'strike ' + JSON.stringify(p.strike));
+    },
+    'point-clear': function () {
+      each(function (inst) { inst.call('point.clear'); });
+      log('流程', 'point.clear');
+    },
+    'check-right': function () {
+      var p = PRESETS[curKey];
+      each(function (inst) {
+        if (p.checkItems) {
+          p.checkItems.forEach(function (id) { inst.call('answer.check', { item: id }, {}, true); });
+        } else {
+          inst.call('answer.check', { item: p.checkItem }, {}, true);
+        }
+        inst.call('answer.lock', true);
+      });
+      lockBtn.setAttribute('aria-pressed', 'true');
+      log('流程', 'answer.check (right = true) + answer.lock(true)');
+    },
+    'check-wrong': function () {
+      var p = PRESETS[curKey];
+      each(function (inst) {
+        if (p.checkItems) {
+          p.checkItems.forEach(function (id) {
+            inst.call('answer.check', { item: id }, {}, false);
+          });
+        } else {
+          inst.call('answer.check', { item: p.checkItem }, {}, false);
+        }
+        inst.call('answer.lock', true);
+      });
+      lockBtn.setAttribute('aria-pressed', 'true');
+      log('流程', 'answer.check (right = false) + answer.lock(true)');
+    },
+    reveal: function () {
+      var p = PRESETS[curKey];
+      each(function (inst) {
+        if (p.checkItems) {
+          p.checkItems.forEach(function (id) {
+            inst.call('answer.reveal', { item: id, value: p.reveal[id] });
+          });
+        } else {
+          inst.call('answer.reveal', p.reveal);
+        }
+      });
+      log('流程', 'answer.reveal ' + JSON.stringify(p.reveal));
+    },
+    demo: function () {
+      var p = PRESETS[curKey];
+      each(function (inst) { inst.call('answer.demo', p.demo); });
+      log('流程', 'answer.demo ' + JSON.stringify(p.demo));
+    },
+    lock: function () {
+      var nextLocked = !main.locked;
+      each(function (inst) { inst.call('answer.lock', nextLocked); });
+      lockBtn.setAttribute('aria-pressed', String(nextLocked));
+      log('流程', 'answer.lock(' + nextLocked + ')');
+    },
+    clear: function () {
+      each(function (inst) {
+        inst.setState({
+          locked: false, selected: [], values: {}, struck: [],
+          lit: [], spotlight: false, checks: {}, revealed: {}, activeField: inst.firstFieldId()
+        });
+      });
+      lockBtn.setAttribute('aria-pressed', 'false');
+      log('流程', '清空作答、划掉、高亮与锁住状态');
+    },
+    finish: function () {
+      var p = PRESETS[curKey];
+      each(function (inst) { inst.setState(p.finishedState); });
+      lockBtn.setAttribute('aria-pressed', 'true');
+      log('流程', 'setState() 直接摆成答完的样子（无动画）');
+    },
+    rect: function () {
+      var p = PRESETS[curKey];
+      var r = main.call('positions.rect', p.rectId);
+      log('测位置', 'positions.rect("' + p.rectId + '") → ' + JSON.stringify(r && {
+        left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height)
+      }));
+    }
+  };
+
+  document.querySelectorAll('[data-cmd]').forEach(function (b) {
+    b.addEventListener('click', function () { commands[b.dataset.cmd](); });
+  });
+
+  modeBtn.addEventListener('click', function () {
+    curMode = curMode === 'practice' ? 'lecture' : 'practice';
+    var isLecture = curMode === 'lecture';
+    modeBtn.setAttribute('aria-pressed', String(isLecture));
+    modeBtn.textContent = isLecture ? '切到练习模式' : '切到讲题模式';
+    modePill.textContent = isLecture ? '当前：讲题模式' : '当前：练习模式';
+    mountPreset(curKey);
+    log('流程', 'env.mode 切换为 ' + curMode);
+  });
+
+  var tightBtn = document.getElementById('narrow-tight');
+  var looseBtn = document.getElementById('narrow-loose');
+  tightBtn.addEventListener('click', function () {
+    tightMode = true;
+    tightBtn.setAttribute('aria-pressed', 'true');
+    looseBtn.setAttribute('aria-pressed', 'false');
+    applyNarrowFit();
+    log('360px窄框', 'fit({ width: 360, height: 190 })');
+  });
+  looseBtn.addEventListener('click', function () {
+    tightMode = false;
+    tightBtn.setAttribute('aria-pressed', 'false');
+    looseBtn.setAttribute('aria-pressed', 'true');
+    applyNarrowFit();
+    log('360px窄框', 'fit(null)');
+  });
+
+  var boundaryBtn = document.getElementById('toggle-boundary');
+  boundaryBtn.addEventListener('click', function () {
+    var on = document.body.getAttribute('data-boundary') !== 'on';
+    document.body.setAttribute('data-boundary', on ? 'on' : 'off');
+    boundaryBtn.setAttribute('aria-pressed', String(on));
+  });
+
+  mountPreset('chips');
+}
+
+Promise.all([
+  ThemeConstants.load(THEME_URL).then(function (t) {
+    ThemeConstants.apply(document.documentElement, t);
+  }),
+  LessonComponents.load([COMPONENT], '../../').then(function () {
+    return LessonComponents.preload([COMPONENT]);
+  })
+]).then(assemble, function (err) {
+  var el = document.getElementById('log');
+  if (el) el.textContent = '加载出错：' + (err && err.message || err);
+});
+</script>
+</body>
+</html>

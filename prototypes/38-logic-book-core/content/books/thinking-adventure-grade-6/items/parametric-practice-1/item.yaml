@@ -1,0 +1,95 @@
+workflow: logic-practice
+theme: starlab
+components:
+  tree: case-tree
+  system: equation-system
+  answer: logic-answer
+params:
+  title: "带字母的方程：分情况讨论、错解还原与同解方程"
+  prompt: "先把方程整理成 ( )x = 数 的样子分情况看，错题将错就错算字母，同解方程先解不含字母的那一道"
+  parts:
+    - tag: "(a)"
+      text: "关于 $x$ 的方程 $mx - 2 = 3x + n$，移项整理成 $(m - 3)x = n + 2$ 的样子。请从下面的选项里点选条件，把三种解的情况补充完整："
+      tree:
+        title: ""
+        badge: ""
+        root: "$(m - 3)x = n + 2$"
+        branches:
+          - { id: br1, cond: "① 唯一解", body: "$x$ 前的数 $\\neq 0$" }
+          - { id: br2, cond: "② 无数解", body: "$0 \\cdot x = 0$" }
+          - { id: br3, cond: "③ 无解", body: "$0 \\cdot x = \\text{非 } 0$" }
+        caption: ""
+      input:
+        shape: slots
+        tag: "填选条件"
+        prompt: "依次点选条件，填入三个空位："
+        parts:
+          - { text: "① 唯一解：" }
+          - { slot: { id: s1, placeholder: "选条件" } }
+          - { text: "； ② 无数解：" }
+          - { slot: { id: s2, placeholder: "选条件" } }
+          - { text: "； ③ 无解：" }
+          - { slot: { id: s3, placeholder: "选条件" } }
+        pool:
+          - { id: uniq, label: "$m \\neq 3$" }
+          - { id: inf, label: "$m = 3$ 且 $n = -2$" }
+          - { id: none, label: "$m = 3$ 且 $n \\neq -2$" }
+          - { id: trap, label: "$m = -3$ 且 $n = 2$" }
+      # verify: (m-3)x = n+2 -> unique: m-3 != 0 (m != 3); infinite: m=3 and n=-2; none: m=3 and n != -2.
+      points:
+        - { item: s1, answer: ["uniq"] }
+        - { item: s2, answer: ["inf"] }
+        - { item: s3, answer: ["none"] }
+
+    - tag: "(b)"
+      text: "小宇解方程 $\\frac{2x - 1}{3} = \\frac{x + a}{2} - 1$ 时，去分母两边同乘 $6$，却漏乘了右边的 $-1$，其他步骤全对，最后错算成 $x = 4$。请先「将错就错」算出未知字母 $a$，再代回原方程求出正确的解 $x$。"
+      system:
+        title: ""
+        badge: ""
+        brace: false
+        equations:
+          - { id: orig, tag: "原式", tex: "\\frac{2x - 1}{3} = \\frac{x + a}{2} - 1" }
+          - { id: wrong, tag: "错式", tex: "2(2x - 1) = 3(x + a) - 1 \\quad (x = 4)" }
+        caption: ""
+      input:
+        shape: keypad
+        tag: "分两步求解"
+        prompt: "依次填入字母 $a$ 和原方程正确的解 $x$："
+        parts:
+          - { tex: "a =" }
+          - { field: { id: a } }
+          - { text: "，原方程正确解 " }
+          - { tex: "x =" }
+          - { field: { id: x } }
+      # verify: plug x = 4 into wrong eq 2(2x - 1) = 3(x + a) - 1:
+      # 2(8 - 1) = 3(4 + a) - 1 -> 14 = 12 + 3a - 1 -> 14 = 11 + 3a -> 3a = 3 -> a = 1.
+      # plug a = 1 into original eq (2x - 1)/3 = (x + 1)/2 - 1, multiply by 6:
+      # 2(2x - 1) = 3(x + 1) - 6 -> 4x - 2 = 3x - 3 -> x = -1.
+      # check original with a = 1, x = -1: LHS = (-2-1)/3 = -1; RHS = (-1+1)/2 - 1 = -1.
+      points:
+        - { item: a, answer: ["1"] }
+        - { item: x, answer: ["-1"] }
+
+    - tag: "(c)"
+      text: "已知关于 $x$ 的两个方程 $2(x - 1) = 3x - 5$ 和 $\\frac{2x + k}{3} + 1 = \\frac{x - k}{6}$ 的解完全相同（同解方程），请算出字母 $k$ 的值。"
+      system:
+        title: ""
+        badge: ""
+        brace: true
+        equations:
+          - { id: eq1, tag: "①", tex: "2(x - 1) = 3x - 5" }
+          - { id: eq2, tag: "②", tex: "\\frac{2x + k}{3} + 1 = \\frac{x - k}{6}" }
+        caption: ""
+      input:
+        shape: keypad
+        tag: "代入求字母"
+        prompt: "填入字母 $k$ 的值："
+        parts:
+          - { tex: "k =" }
+          - { field: { id: k } }
+      # verify: eq1: 2x - 2 = 3x - 5 -> x = 3. Check: 2(3-1)=4, 3(3)-5=4.
+      # plug x = 3 into eq2: (6 + k)/3 + 1 = (3 - k)/6.
+      # multiply by 6: 2(6 + k) + 6 = 3 - k -> 18 + 2k = 3 - k -> 3k = -15 -> k = -5.
+      # check eq2 with x = 3, k = -5: LHS = (6 - 5)/3 + 1 = 4/3; RHS = (3 - (-5))/6 = 8/6 = 4/3.
+      points:
+        - { item: k, answer: ["-5"] }

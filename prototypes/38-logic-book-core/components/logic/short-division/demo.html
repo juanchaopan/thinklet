@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>短除梯子（short-division）组件演示</title>
+<link rel="icon" href="data:,">
+<style>
+/* Demo chrome following #20 style; the component itself uses only starlab --th-* constants. */
+:root {
+  --canvas: #f7f4ef;
+  --surface: #ffffff;
+  --line: #ebe6dc;
+  --line-strong: #d9d3c7;
+  --ink: #161a2b;
+  --ink-soft: #4b5168;
+  --ink-muted: #6a6e7e;
+  --accent: #2563eb;
+  --boundary: #2f6bff;
+  --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.6; }
+.wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+header { display: grid; gap: 10px; }
+h1 { font-size: 28px; font-weight: 800; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; font-weight: 800; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--ink-soft); max-width: 72ch; }
+.tagline {
+  justify-self: start;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #e8f0ff;
+  color: #1d4ed8;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+.what { color: var(--ink-soft); font-size: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.back-link {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #cddcff;
+  background: #f3f7ff;
+}
+.back-link:hover { background: #e6efff; }
+
+/* Starlab stage frame (belongs to player/demo, not to the component) */
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  background:
+    radial-gradient(68% 58% at 16% 10%, color-mix(in srgb, var(--th-frame-glow-a, #6fb6ff) 24%, transparent), transparent 70%),
+    radial-gradient(62% 54% at 86% 12%, color-mix(in srgb, var(--th-frame-glow-b, #8f80ff) 22%, transparent), transparent 70%),
+    radial-gradient(80% 60% at 50% 105%, color-mix(in srgb, var(--th-frame-glow-c, #72e3d0) 20%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--th-backdrop-a, #162344), var(--th-backdrop-b, #0e162c) 55%, var(--th-backdrop-c, #080d1b));
+  padding: clamp(18px, 4vw, 34px) clamp(12px, 3vw, 28px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  box-shadow: 0 22px 46px -22px color-mix(in srgb, var(--th-dark, #060a14) 70%, transparent);
+}
+.stage-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  color: var(--th-glass-ink, #f4f8ff);
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.mode-pill {
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--th-glass-accent, #60a5fa) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-glass-accent, #60a5fa) 45%, transparent);
+  color: var(--th-glass-ink, #f4f8ff);
+}
+.main-box { width: 100%; max-width: 720px; margin: 0 auto; }
+.narrow-box {
+  width: 360px;
+  max-width: 100%;
+  margin: 0 auto;
+  outline: 1.5px dotted color-mix(in srgb, var(--th-glass-accent, #60a5fa) 85%, transparent);
+  outline-offset: 6px;
+  border-radius: 18px;
+}
+.narrow-box.is-tight {
+  height: 190px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+/* Dashed boundary marker for confirming component ownership */
+body[data-boundary="on"] .lg-sd {
+  outline: 1.5px dashed var(--boundary);
+  outline-offset: 6px;
+}
+body[data-boundary="on"] .lg-sd::before {
+  content: "短除梯子";
+  position: absolute;
+  top: -19px;
+  left: 10px;
+  z-index: 20;
+  font: 700 11px/1 var(--font);
+  color: #fff;
+  background: var(--boundary);
+  padding: 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* Simulator buttons */
+.chip-group { display: grid; gap: 6px; }
+.chip-group > span { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+button.chip {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color .12s, border-color .12s, transform .1s;
+}
+button.chip:hover { background: #f2f6ff; border-color: #aac3ff; }
+button.chip:active { transform: scale(.97); }
+button.chip[aria-pressed="true"] { background: #e8f0ff; border-color: #88aefb; color: #1d4ed8; }
+button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.log {
+  font: 12.5px/1.6 var(--mono);
+  background: #f4f7fc;
+  color: #1e2d4d;
+  border: 1px solid #dbe5f5;
+  border-radius: 14px;
+  padding: 12px 14px;
+  min-height: 76px;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.log:empty::before {
+  content: "还没有事件。点梯子里的除数或商，或点上方按钮给组件发指令。";
+  font-family: var(--font);
+  color: var(--ink-muted);
+}
+.log .t { color: #7388b0; }
+
+.tablebox { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-muted); font-weight: 700; white-space: nowrap; width: 6em; }
+td code { font: 12.5px var(--mono); background: var(--canvas); padding: 1px 5px; border-radius: 6px; }
+</style>
+</head>
+<body data-boundary="on">
+<div class="wrap">
+  <header>
+    <span class="tagline">组件 2 / 6 · 显示类 · 直接画在画面上</span>
+    <h1>短除梯子（short-division）</h1>
+    <p class="lede">蓝色虚线框里就是短除梯子：专门画两数短除、三数短除（支持把除不动的数用虚线箭头原样照抄落位）和字母模型短除（如 <code>A, B ÷ m → a, b</code>）。它可以一层一层下落展开、左边发亮框出最大公因数、L 形绕亮最小公倍数，并在底部检验底商是否互质或提醒停早了；颜色全取自 <code>starlab</code> 主题。</p>
+    <div class="toolbar">
+      <button class="chip" type="button" id="toggle-boundary" aria-pressed="true">显示组件边界</button>
+      <a class="back-link" href="../../../components-index.html">← 返回 6 个组件目录</a>
+    </div>
+  </header>
+
+  <section class="stage" aria-label="组件实时舞台">
+    <div class="stage-top">
+      <span>starlab 舞台示意（点击除数或商的格子会发出事件）</span>
+      <span class="mode-pill" id="mode-pill">当前：讲题模式（点击带轻提示音）</span>
+    </div>
+    <div class="main-box" id="main"></div>
+  </section>
+
+  <section class="panel">
+    <h2>模拟流程：发给短除梯子的指令</h2>
+    <p class="what">先切换三种常见短除模型，再按「下一步落层」逐步展开，或测试最大公因数、L 形最小公倍数、底商互质与停早提醒。指令同步发给上方主舞台和下方 360px 窄盒。</p>
+
+    <div class="chip-group">
+      <span>示例切换</span>
+      <div class="chips">
+        <button class="chip" type="button" data-cmd="preset-two" aria-pressed="false">两数热身 12 和 18</button>
+        <button class="chip" type="button" data-cmd="preset-alg" aria-pressed="false">字母模型 A、B</button>
+        <button class="chip" type="button" data-cmd="preset-three" aria-pressed="true">三数短除 12、18、20（含除不动照抄）</button>
+      </div>
+    </div>
+
+    <div class="chip-group">
+      <span>推演指令</span>
+      <div class="chips">
+        <button class="chip" type="button" data-cmd="step">下一步落层</button>
+        <button class="chip" type="button" data-cmd="gcd">亮最大公因数</button>
+        <button class="chip" type="button" data-cmd="lcm">L 形亮最小公倍数</button>
+        <button class="chip" type="button" data-cmd="coprime-ok">检验底商互质</button>
+        <button class="chip" type="button" data-cmd="coprime-warn">提醒停早了</button>
+      </div>
+    </div>
+
+    <div class="chip-group">
+      <span>状态与标注</span>
+      <div class="chips">
+        <button class="chip" type="button" data-cmd="spotlight">聚光除数</button>
+        <button class="chip" type="button" data-cmd="highlight">高亮底商</button>
+        <button class="chip" type="button" data-cmd="restore">直接摆成讲完的样子</button>
+        <button class="chip" type="button" data-cmd="clear">清除</button>
+        <button class="chip" type="button" id="toggle-mode" data-cmd="toggle-mode" aria-pressed="false">切到练习模式</button>
+      </div>
+    </div>
+
+    <div class="log" id="log" aria-live="polite" aria-label="指令与事件记录"></div>
+  </section>
+
+  <section class="panel">
+    <h2>放不下时</h2>
+    <p class="what">同一个梯子放进 360 像素宽的点线框里，列宽自动贴紧，虚线照抄箭头与 L 形光框重新按像素对齐；点「矮高度（360×190）」调用 <code>fit({ width: 360, height: 190 })</code> 自动缩紧字号与层距。</p>
+    <div class="toolbar">
+      <button class="chip" type="button" id="fit-tight" aria-pressed="false">矮高度（360×190）</button>
+      <button class="chip" type="button" id="fit-normal" aria-pressed="true">正常高度</button>
+    </div>
+    <div class="stage">
+      <div class="narrow-box" id="narrow"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>它的接口（低耦合）</h2>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>方向</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>输入</td><td>初始 <code>{ title?, badge?, headers?, rows: [{ id, divisor, values, carried?: number[], note? }], bottom: string[], progressive?: boolean, caption? }</code>；<code>env.mode</code> 区分 <code>lecture</code> 与 <code>practice</code>。</td></tr>
+          <tr><td>外观</td><td>严格列对齐的短除网格、SVG 像素对齐虚线照抄箭头、左侧钴蓝最大公因数括号、L 形青碧最小公倍数光框与结果小胶囊；颜色全取自 <code>--th-*</code> 主题常量。</td></tr>
+          <tr><td>命令</td><td><code>ladder.load</code>、<code>ladder.step</code>（逐层下落或指定 <code>id</code> / <code>'bottom'</code>）、<code>ladder.gcd</code>、<code>ladder.lcm</code>、<code>ladder.coprime</code>（<code>✓ 互质</code> / <code>⚠ 还能继续除</code>）、<code>point.highlight</code>、<code>point.spotlight</code>、<code>point.clear</code>、<code>positions.rect</code>。</td></tr>
+          <tr><td>事件</td><td><code>{ name: 'ladder.tap', id }</code>：点击除数格（如 <code>r1-div</code>）、行内数格（如 <code>r2-2</code>）或底商格（如 <code>bot-0</code>）时发出；练习模式静默。</td></tr>
+          <tr><td>状态</td><td><code>getState()</code> / <code>setState(s)</code> 保存并瞬间无动画恢复已展开层级、最大公因数/最小公倍数框、互质标记与高亮；<code>stop()</code> 清理动画与定时器。</td></tr>
+          <tr><td>放不下时</td><td>声明 <code>fluid: true</code>，窄屏按容器查询收紧格宽并重算 SVG 连线；<code>fit({ width, height })</code> 压低缩放系数 <code>--lg-sd-k</code>，<code>fit(null)</code> 复原。</td></tr>
+          <tr><td>依赖</td><td><code>sound</code>、<code>katex</code>；零 <code>music/</code> 依赖，零外部网络请求。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script src="../../../engine/vendor/js-yaml.js"></script>
+<script src="../../../engine/theme.js"></script>
+<script src="../../../engine/registry.js"></script>
+<script>
+(function () {
+  var THEME = '../../../content/themes/starlab.yaml';
+  var COMPONENTS = '../../../components/';
+  var logEl = document.getElementById('log');
+  var t0 = performance.now();
+
+  function log(text) {
+    var line = document.createElement('div');
+    line.innerHTML = '<span class="t">' + ((performance.now() - t0) / 1000).toFixed(1) + 's</span> ' +
+      String(text).replace(/</g, '&lt;');
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  var boundaryBtn = document.getElementById('toggle-boundary');
+  boundaryBtn.addEventListener('click', function () {
+    var on = document.body.getAttribute('data-boundary') !== 'on';
+    document.body.setAttribute('data-boundary', on ? 'on' : 'off');
+    boundaryBtn.setAttribute('aria-pressed', String(on));
+  });
+
+  var PRESETS = {
+    two: {
+      title: '',
+      badge: '',
+      headers: [],
+      rows: [
+        { id: 'r1', divisor: '2', values: ['12', '18'] },
+        { id: 'r2', divisor: '3', values: ['6', '9'] }
+      ],
+      bottom: ['2', '3'],
+      progressive: true,
+      caption: '',
+      gcdFormula: '$(12, 18) = 2 \\times 3 = 6$',
+      lcmFormula: '$[12, 18] = 2 \\times 3 \\times 2 \\times 3 = 36$'
+    },
+    alg: {
+      title: '',
+      badge: '',
+      headers: [],
+      rows: [
+        { id: 'r1', divisor: 'm', values: ['A', 'B'] }
+      ],
+      bottom: ['a', 'b'],
+      progressive: true,
+      caption: '',
+      gcdFormula: '$(A, B) = m$',
+      lcmFormula: '$[A, B] = m \\cdot a \\cdot b$'
+    },
+    three: {
+      title: '',
+      badge: '',
+      headers: [],
+      rows: [
+        { id: 'r1', divisor: '2', values: ['12', '18', '20'] },
+        { id: 'r2', divisor: '3', values: ['6', '9', '10'], carried: [2] },
+        { id: 'r3', divisor: '2', values: ['2', '3', '10'], carried: [1] }
+      ],
+      bottom: ['1', '3', '5'],
+      progressive: true,
+      caption: '',
+      gcdFormula: '$(12, 18, 20) = 2$',
+      lcmFormula: '$[12, 18, 20] = 2 \\times 3 \\times 2 \\times 1 \\times 3 \\times 5 = 180$'
+    }
+  };
+
+  var DONE_THREE = {
+    title: '',
+    badge: '',
+    headers: [],
+    rows: PRESETS.three.rows,
+    bottom: PRESETS.three.bottom,
+    progressive: false,
+    revealed: ['r1', 'r2', 'r3', 'bottom'],
+    caption: '',
+    gcd: null,
+    lcm: { formula: PRESETS.three.lcmFormula },
+    coprime: { ok: true, label: '✓ 两两互质' },
+    highlighted: [],
+    spotlight: null
+  };
+
+  var env = { mode: 'lecture' };
+  var currentPreset = 'three';
+  var instances = [];
+
+  function setPresetButton(key) {
+    currentPreset = key;
+    ['two', 'alg', 'three'].forEach(function (k) {
+      var b = document.querySelector('[data-cmd="preset-' + k + '"]');
+      if (b) b.setAttribute('aria-pressed', String(k === key));
+    });
+  }
+
+  function sendAll(cmd, payload) {
+    return Promise.all(instances.map(function (c) {
+      return Promise.resolve(c.call(cmd, payload, {}));
+    }));
+  }
+
+  function start() {
+    var def = LessonComponents.get('short-division');
+    var mainHost = document.getElementById('main');
+    var narrowHost = document.getElementById('narrow');
+
+    var mainComp = def.create(mainHost, PRESETS.three, env);
+    var narrowComp = def.create(narrowHost, PRESETS.three, env);
+    instances = [mainComp, narrowComp];
+
+    instances.forEach(function (c, i) {
+      c.on(function (ev) {
+        log((i === 0 ? '[主梯子] ' : '[窄盒] ') + ev.name + ' ' + JSON.stringify({ id: ev.id, mode: env.mode }));
+      });
+    });
+
+    window.demo = { instances: instances, env: env, presets: PRESETS, done: DONE_THREE };
+
+    var fitTightBtn = document.getElementById('fit-tight');
+    var fitNormalBtn = document.getElementById('fit-normal');
+    fitTightBtn.addEventListener('click', function () {
+      narrowHost.classList.add('is-tight');
+      narrowComp.fit({ width: 360, height: 190 });
+      fitTightBtn.setAttribute('aria-pressed', 'true');
+      fitNormalBtn.setAttribute('aria-pressed', 'false');
+      log('→ 窄盒 fit({ width: 360, height: 190 })');
+    });
+    fitNormalBtn.addEventListener('click', function () {
+      narrowHost.classList.remove('is-tight');
+      narrowComp.fit(null);
+      fitTightBtn.setAttribute('aria-pressed', 'false');
+      fitNormalBtn.setAttribute('aria-pressed', 'true');
+      log('→ 窄盒 fit(null)');
+    });
+
+    document.querySelectorAll('[data-cmd]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var cmd = btn.getAttribute('data-cmd');
+        var p = PRESETS[currentPreset];
+
+        if (cmd === 'preset-two') {
+          setPresetButton('two');
+          sendAll('ladder.load', PRESETS.two);
+          log('→ ladder.load (两数热身 12 和 18)');
+          return;
+        }
+        if (cmd === 'preset-alg') {
+          setPresetButton('alg');
+          sendAll('ladder.load', PRESETS.alg);
+          log('→ ladder.load (字母模型 A、B)');
+          return;
+        }
+        if (cmd === 'preset-three') {
+          setPresetButton('three');
+          sendAll('ladder.load', PRESETS.three);
+          log('→ ladder.load (三数短除 12、18、20)');
+          return;
+        }
+
+        if (cmd === 'step') {
+          sendAll('ladder.step');
+          log('→ ladder.step (落下一层)');
+          return;
+        }
+
+        if (cmd === 'gcd') {
+          sendAll('ladder.gcd', { formula: p.gcdFormula });
+          log('→ ladder.gcd (亮最大公因数)');
+          return;
+        }
+
+        if (cmd === 'lcm') {
+          sendAll('ladder.lcm', { formula: p.lcmFormula });
+          log('→ ladder.lcm (L 形亮最小公倍数)');
+          return;
+        }
+
+        if (cmd === 'coprime-ok') {
+          sendAll('ladder.step', { id: 'bottom' });
+          sendAll('ladder.coprime', {
+            ok: true,
+            label: currentPreset === 'three' ? '✓ 两两互质' : '✓ 互质',
+            caption: '底商没有大于 1 的公因数了，短除结束！'
+          });
+          log('→ ladder.coprime { ok: true }');
+          return;
+        }
+
+        if (cmd === 'coprime-warn') {
+          // Demonstrate warning about stopping early when two bottom quotients still share a factor
+          if (currentPreset === 'three') {
+            sendAll('ladder.load', {
+              title: '三数短除（停早了提醒示意）',
+              badge: '易错提醒',
+              headers: ['第 1 数', '第 2 数', '第 3 数'],
+              rows: [
+                { id: 'r1', divisor: '2', values: ['12', '18', '20'], note: '三数同除 2' },
+                { id: 'r2', divisor: '3', values: ['6', '9', '10'], carried: [2], note: '10 除不动照抄' }
+              ],
+              bottom: ['2', '3', '10'],
+              progressive: false
+            });
+            sendAll('ladder.coprime', {
+              ok: false,
+              ids: ['bot-0', 'bot-2'],
+              label: '⚠ 还能继续除（2 和 10 还能除以 2）',
+              caption: '求三数最小公倍数不能停在这里：2 和 10 还有公因数 2！'
+            });
+            log('→ ladder.coprime { ok: false, ids: ["bot-0", "bot-2"] }');
+          } else {
+            sendAll('ladder.step', { id: 'bottom' });
+            sendAll('ladder.coprime', {
+              ok: false,
+              label: '⚠ 还能继续除',
+              caption: '底商还有公因数，别停早了，继续往下除！'
+            });
+            log('→ ladder.coprime { ok: false }');
+          }
+          return;
+        }
+
+        if (cmd === 'spotlight') {
+          var divIds = (mainComp.getState().rows || []).map(function (r) { return r.id + '-div'; });
+          sendAll('point.spotlight', divIds);
+          log('→ point.spotlight ' + JSON.stringify(divIds));
+          return;
+        }
+
+        if (cmd === 'highlight') {
+          sendAll('ladder.step', { id: 'bottom' });
+          sendAll('point.highlight', ['bottom', 'bot-0', 'bot-1', 'bot-2']);
+          log('→ point.highlight ["bottom", ...]');
+          return;
+        }
+
+        if (cmd === 'restore') {
+          setPresetButton('three');
+          instances.forEach(function (c) { c.setState(DONE_THREE); });
+          log('→ setState (无动画瞬间还原讲完状态)');
+          return;
+        }
+
+        if (cmd === 'clear') {
+          sendAll('point.clear');
+          log('→ point.clear (清除高亮、聚光与公式框)');
+          return;
+        }
+
+        if (cmd === 'toggle-mode') {
+          var isPractice = env.mode === 'practice';
+          env.mode = isPractice ? 'lecture' : 'practice';
+          btn.setAttribute('aria-pressed', String(env.mode === 'practice'));
+          btn.textContent = env.mode === 'practice' ? '切回讲题模式' : '切到练习模式';
+          document.getElementById('mode-pill').textContent = env.mode === 'practice'
+            ? '当前：练习模式（点击静默，不播提示音）'
+            : '当前：讲题模式（点击带轻提示音）';
+          log('→ 切换模式：' + env.mode);
+        }
+      });
+    });
+  }
+
+  Promise.all([
+    ThemeConstants.load(THEME).then(function (t) { ThemeConstants.apply(document.documentElement, t); }),
+    LessonComponents.load(['short-division'], COMPONENTS).then(function () {
+      return LessonComponents.preload(['short-division']);
+    })
+  ]).then(start, function (err) {
+    log('加载出错：' + (err && err.message || err));
+  });
+})();
+</script>
+</body>
+</html>

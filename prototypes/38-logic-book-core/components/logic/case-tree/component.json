@@ -1,0 +1,6 @@
+{
+  "needs": ["sound", "katex"],
+  "implements": ["branch", "point", "positions"],
+  "scripts": ["case-tree.js"],
+  "styles": ["case-tree.css"]
+}

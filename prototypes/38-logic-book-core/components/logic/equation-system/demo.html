@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>方程组联立板组件</title>
+<link rel="icon" href="data:,">
+<style>
+/* Layout: a live starlab stage holding the equation-system board (outlined with
+   a dashed boundary), a workflow simulator with 3 presets and command buttons,
+   a live event log, a 360px narrow + tight-height box to inspect overflow
+   scaling, and the low-coupling interface table. */
+:root {
+  --canvas: #f7f4ef;
+  --surface: #ffffff;
+  --line: #ebe6dc;
+  --line-strong: #d9d3c7;
+  --ink: #161a2b;
+  --ink-soft: #4b5168;
+  --ink-muted: #6a6e7e;
+  --accent: #2563eb;
+  --accent-soft: #eef4ff;
+  --boundary: #2f6bff;
+  --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+}
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.6; overflow-anchor: none; }
+.wrap { max-width: 960px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+h1 { font-size: 30px; font-weight: 800; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; font-weight: 800; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.head-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.tagline { font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.back-link { font-size: 13px; font-weight: 700; color: var(--accent); text-decoration: none; padding: 4px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); background: var(--surface); }
+.back-link:hover { background: var(--accent-soft); }
+.lede { color: var(--ink-soft); max-width: 72ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.panel .what { color: var(--ink-soft); font-size: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---------- Live starlab stage (owned by the player, not by the component) ---------- */
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  padding: clamp(18px, 4vw, 36px) clamp(12px, 3vw, 28px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  isolation: isolate;
+  background:
+    radial-gradient(60% 50% at 15% 10%, color-mix(in srgb, var(--th-accent, #2563eb) 28%, transparent), transparent 70%),
+    radial-gradient(50% 55% at 88% 12%, color-mix(in srgb, var(--th-wood-a, #0ea5a4) 22%, transparent), transparent 70%),
+    linear-gradient(155deg, var(--th-backdrop-a, #162344), var(--th-backdrop-b, #0e162c) 55%, var(--th-backdrop-c, #080d1b));
+  box-shadow: 0 22px 50px -28px color-mix(in srgb, var(--th-shade, #0e172a) 65%, transparent);
+}
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 120px 18px color-mix(in srgb, var(--th-dark, #060a14) 36%, transparent);
+  border-radius: inherit;
+  z-index: 0;
+}
+.stage > * { position: relative; z-index: 1; }
+.stage-head { color: var(--th-glass-ink, #f4f8ff); font-size: clamp(16px, 2.3vw, 20px); font-weight: 800; }
+.main-box { width: 100%; max-width: 740px; margin: 0 auto; }
+.narrow-box { width: 360px; max-width: 100%; margin: 0 auto; outline: 1.5px dotted color-mix(in srgb, var(--th-staff, #304569) 65%, transparent); outline-offset: 6px; border-radius: 16px; transition: max-height .2s ease; }
+.narrow-box.tight-cap { max-height: 260px; overflow: auto; }
+
+/* Dashed outline that marks exactly what the component is on this demo page. */
+body[data-boundary="on"] .lg-es { outline: 1.5px dashed var(--boundary); outline-offset: 6px; }
+body[data-boundary="on"] .lg-es::before {
+  content: "方程组联立板";
+  position: absolute;
+  top: -19px;
+  left: 10px;
+  z-index: 12;
+  font: 700 11px/1 var(--font);
+  color: #fff;
+  background: var(--boundary);
+  padding: 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* ---------- Workflow simulator (not part of the component) ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+button.chip {
+  font: inherit;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color .12s, transform .1s, border-color .12s;
+}
+button.chip:hover { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+button.chip:active { transform: scale(.97); }
+button.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+button.chip:focus { outline: none; }
+button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chip-group { display: grid; gap: 6px; }
+.chip-group > span { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.log {
+  font: 13px/1.6 var(--mono);
+  background: #f2f6ff;
+  color: #162447;
+  border: 1px solid #d5e2ff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  min-height: 84px;
+  max-height: 190px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.log .t { color: #647aa8; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-muted); font-weight: 700; white-space: nowrap; }
+td code { font: 13px var(--mono); background: var(--canvas); padding: 1px 5px; border-radius: 6px; }
+.tablebox { overflow-x: auto; }
+@media (prefers-reduced-motion: reduce) { button.chip { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:10px">
+    <div class="head-top">
+      <span class="tagline">组件 5 / 6 · 显示类 · 直接画在画面上</span>
+      <a class="back-link" href="../../../components-index.html">← 返回独立组件目录</a>
+    </div>
+    <h1>方程组联立板</h1>
+    <p class="lede">蓝色虚线框住的就是方程组联立板：把一组标号方程（①、②……）用大括号整整齐齐联立起来，两式相加相减时亮起参与运算的原方程、平滑滑出新方程；遇到长得一样的方程组时，用发光箭头把已知的值直接整体替换到括号里；最后用绿色解卡定格最终答案。所有公式用本地 KaTeX 排版，颜色全部取自 <code>starlab</code> 主题常量，点击任意一行方程会向流程报出它的编号。</p>
+    <div class="toolbar">
+      <button class="chip" type="button" id="toggle-boundary" aria-pressed="true">显示组件边界</button>
+    </div>
+  </header>
+
+  <section class="stage" aria-label="讲题舞台">
+    <p class="stage-head" id="stage-title">预设 1 · 系数互换方程组：两式相加再相减，秒算 x + y 与 x − y</p>
+    <div class="main-box" id="main-host"></div>
+  </section>
+
+  <section class="panel">
+    <h2>模拟流程：发给方程组联立板的指令</h2>
+    <p class="what">这些按钮不属于组件，用来模拟讲题流程一步一步给组件下指令；下方记录框实时显示指令和孩子点方程行时组件发出的 <code>system.tap</code> 事件。切换预设可查看三种常见题型。</p>
+
+    <div class="chip-group"><span>切换预设（system.load）</span><div class="chips">
+      <button class="chip" type="button" data-preset="swap" aria-pressed="true">系数互换方程组 29x+21y=129</button>
+      <button class="chip" type="button" data-preset="sub" aria-pressed="false">长得一样的方程组整体替换</button>
+      <button class="chip" type="button" data-preset="wrong" aria-pressed="false">错解方程与原方程对照</button>
+    </div></div>
+
+    <div class="chip-group"><span>推演、位置对齐、替换与定格</span><div class="chips">
+      <button class="chip" type="button" data-cmd="derive">推演下一步（system.derive）</button>
+      <button class="chip" type="button" data-cmd="align">框出对应位置（system.align）</button>
+      <button class="chip" type="button" data-cmd="substitute">整体代换进括号（system.substitute）</button>
+      <button class="chip" type="button" data-cmd="verdict">亮出最终解（system.verdict）</button>
+    </div></div>
+
+    <div class="chip-group"><span>指点、测位置与状态</span><div class="chips">
+      <button class="chip" type="button" data-cmd="highlight">亮起 ① 和 ②（point.highlight）</button>
+      <button class="chip" type="button" data-cmd="spotlight">聚光第 2 式（point.spotlight）</button>
+      <button class="chip" type="button" data-cmd="point-clear">熄灭指点（point.clear）</button>
+      <button class="chip" type="button" data-cmd="rect">测第 1 式位置（positions.rect）</button>
+      <button class="chip" type="button" data-cmd="finish">直接摆成讲完的样子（setState）</button>
+      <button class="chip" type="button" data-cmd="clear">清除（重置当前预设）</button>
+    </div></div>
+
+    <div class="log" id="log" aria-live="polite" aria-label="组件事件与指令记录"></div>
+  </section>
+
+  <section class="panel">
+    <h2>放不下时：360px 窄屏与矮高容器</h2>
+    <p class="what">点线框固定为 360 像素宽，与上方主舞台同步接收切换预设和全部模拟指令。点「只给 260px 高」会调用 <code>fit({ width, height: 260 })</code>，字号、行距和大括号一起按比例收紧（最小到 0.70 倍）；点「放得下」会调用 <code>fit(null)</code> 还原。</p>
+    <div class="toolbar">
+      <button class="chip" type="button" id="narrow-tight" aria-pressed="false">只给 260px 高（fit）</button>
+      <button class="chip" type="button" id="narrow-loose" aria-pressed="true">放得下（fit(null)）</button>
+    </div>
+    <div class="stage">
+      <div class="narrow-box" id="narrow-box">
+        <div id="narrow-host"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>它的接口（低耦合）</h2>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>方向</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>输入</td><td><code>title</code>、<code>badge</code>、<code>brace</code>（是否画左侧大括号）、<code>equations</code>（每项 <code>{ id, tag, tex?, text?, parts?, opBadge?, note?, tone?, hidden?, derived?, inBrace? }</code>，其中 <code>parts</code> 可把式子拆成骨架与可框选的对应槽位）、<code>substitution</code>（<code>{ title?, pairs: [{ id?, from, to, value?, result?, note?, hidden? }] }</code>）、<code>verdict</code>、<code>caption</code>。</td></tr>
+          <tr><td>能力接口</td><td><code>system</code>、<code>point</code>、<code>positions</code>。</td></tr>
+          <tr><td>指令</td><td><code>system.load</code> 载入一组方程；<code>system.align</code> 淡化相同骨架、同色框出对应槽位并画槽位对槽位连线（展示“为什么括号占的就是字母的位置”）；<code>system.derive</code> 亮起来源方程（<code>fromIds</code>）并让公式光带沿弧线汇入新方程；<code>system.substitute</code> 从已知槽位飞出数值并依次点亮替换对照；<code>system.verdict</code> 盖上绿色解卡并标亮保留方程（<code>keepIds</code>）；<code>point.highlight</code>、<code>point.spotlight</code>、<code>point.clear</code>；<code>positions.rect</code> 返回屏幕矩形。</td></tr>
+          <tr><td>事件</td><td><code>{ name: 'system.tap', id }</code>：点某一行方程或替换卡时发给流程。</td></tr>
+          <tr><td>状态与缩放</td><td><code>getState()</code> / <code>setState(s)</code> 立即无动画还原当前状态（回看上一幕或跳过动画时用）；<code>stop()</code> 停止待完成过渡；<code>fit(view)</code> 按给定高度缩放 <code>--lg-esk</code>（最低 0.70），<code>fit(null)</code> 恢复原大。</td></tr>
+          <tr><td>外观与依赖</td><td>依赖 <code>sound</code>（按键触感与轻动效音）与 <code>katex</code>（本地公式排版），零外部请求，零 <code>music/</code> 依赖。全部颜色取自 <code>--th-*</code> 主题常量；遵循 <code>prefers-reduced-motion: reduce</code>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script src="../../../engine/vendor/js-yaml.js"></script>
+<script src="../../../engine/registry.js"></script>
+<script src="../../../engine/theme.js"></script>
+<script>
+var THEME_URL = '../../../content/themes/starlab.yaml';
+var COMPONENT = 'equation-system';
+
+var PRESETS = {
+  swap: {
+    heading: '预设 1 · 系数互换方程组：两式相加再相减',
+    load: {
+      title: '',
+      badge: '',
+      brace: true,
+      equations: [
+        { id: 'eq1', tag: '①', tex: '29x + 21y = 129' },
+        { id: 'eq2', tag: '②', tex: '21x + 29y = 121' },
+        { id: 'eq3', tag: '③', opBadge: '① + ②', tex: '50x + 50y = 250', hidden: true, derived: true },
+        { id: 'eq3s', tag: '③', opBadge: '÷ 50', tex: 'x + y = 5', hidden: true, derived: true },
+        { id: 'eq4', tag: '④', opBadge: '① − ②', tex: '8x - 8y = 8', hidden: true, derived: true },
+        { id: 'eq4s', tag: '④', opBadge: '÷ 8', tex: 'x - y = 1', hidden: true, derived: true }
+      ],
+      caption: ''
+    },
+    derives: [
+      { id: 'eq3', fromIds: ['eq1', 'eq2'], caption: '' },
+      { id: 'eq3s', fromIds: ['eq3'], caption: '' },
+      { id: 'eq4', fromIds: ['eq1', 'eq2'], caption: '' },
+      { id: 'eq4s', fromIds: ['eq4'], caption: '' }
+    ],
+    substitutes: [],
+    verdict: { tex: 'x = 3,\\quad y = 2', keepIds: ['eq3s', 'eq4s'], caption: '' }
+  },
+  sub: {
+    heading: '预设 2 · 换元法：先把括号换成 m、n → 算出 m、n → 再回代求 x、y',
+    load: {
+      title: '',
+      badge: '',
+      brace: true,
+      equations: [
+        {
+          id: 'eq1', tag: '①',
+          parts: [
+            { tex: '3' }, { slot: 'x1', group: 'a', tex: '(x + 1)' },
+            { tex: '+' }, { tex: '2' }, { slot: 'y1', group: 'b', tex: '(y - 2)' },
+            { tex: '= 11' }
+          ]
+        },
+        {
+          id: 'eq2', tag: '②',
+          parts: [
+            { tex: '5' }, { slot: 'x2', group: 'a', tex: '(x + 1)' },
+            { tex: '-' }, { slot: 'y2', group: 'b', tex: '(y - 2)' },
+            { tex: '= 14' }
+          ]
+        },
+        {
+          id: 's1', tag: '换元①', opBadge: '换元', tone: 'teal', hidden: true, derived: true,
+          parts: [
+            { tex: '3' }, { slot: 'm1', group: 'a', tex: 'm' },
+            { tex: '+' }, { tex: '2' }, { slot: 'n1', group: 'b', tex: 'n' },
+            { tex: '= 11' }
+          ]
+        },
+        {
+          id: 's2', tag: '换元②', opBadge: '换元', tone: 'teal', hidden: true, derived: true,
+          parts: [
+            { tex: '5' }, { slot: 'm2', group: 'a', tex: 'm' },
+            { tex: '-' }, { slot: 'n2', group: 'b', tex: 'n' },
+            { tex: '= 14' }
+          ]
+        },
+        {
+          id: 'mnSol', tag: '解得', opBadge: '先解 m, n', tone: 'teal', hidden: true, derived: true,
+          parts: [
+            { slot: 'mv', group: 'a', tex: 'm = 3' },
+            { tex: ',\\qquad' },
+            { slot: 'nv', group: 'b', tex: 'n = 1' }
+          ]
+        }
+      ],
+      substitution: {
+        title: '换元与回代',
+        pairs: [
+          { id: 'f1', group: 'a', from: 'x + 1', to: 'm', hidden: true },
+          { id: 'f2', group: 'b', from: 'y - 2', to: 'n', hidden: true },
+          { id: 'b1', group: 'a', from: 'm', to: 'x + 1', value: '3', hidden: true },
+          { id: 'b2', group: 'b', from: 'n', to: 'y - 2', value: '1', hidden: true }
+        ]
+      },
+      caption: ''
+    },
+    aligns: [
+      { groups: ['a'], links: [{ from: 'x1', to: 'm1', group: 'a', label: '整体换成 m' }], caption: '' },
+      { groups: ['b'], links: [{ from: 'y1', to: 'n1', group: 'b', label: '整体换成 n' }], caption: '' }
+    ],
+    derives: [
+      { id: 's1', fromIds: ['eq1'], caption: '' },
+      { id: 's2', fromIds: ['eq2'], caption: '' },
+      { id: 'mnSol', fromIds: ['s1', 's2'], caption: '' }
+    ],
+    substitutes: [
+      { reveal: ['f1'], groups: ['a'], fromSlot: 'x1', fromIds: ['eq1'], caption: '' },
+      { reveal: ['f2'], groups: ['b'], fromSlot: 'y1', fromIds: ['eq1'], caption: '' },
+      { reveal: ['b1'], groups: ['a'], fromSlot: 'mv', fromIds: ['mnSol'], caption: '' },
+      { reveal: ['b2'], groups: ['b'], fromSlot: 'nv', fromIds: ['mnSol'], caption: '' }
+    ],
+    verdict: { tex: 'x = 2,\\quad y = 3', keepIds: ['mnSol'], caption: '' }
+  },
+  wrong: {
+    heading: '预设 3 · 错解方程与原方程对照',
+    load: {
+      title: '',
+      badge: '',
+      brace: true,
+      equations: [
+        { id: 'eq1', tag: '①', tex: 'ax + 5y = 15' },
+        { id: 'eq2', tag: '②', tex: '4x - by = -2' },
+        { id: 'w1', tag: '代入 ②', opBadge: 'x = −3, y = −1', tex: '4(-3) - b(-1) = -2', tone: 'wrong', hidden: true, derived: true },
+        { id: 'w2', tag: '代入 ①', opBadge: 'x = 5, y = 4', tex: '5a + 5(4) = 15', tone: 'wrong', hidden: true, derived: true },
+        { id: 'ok', tag: '还原', opBadge: 'a = −1, b = 10', tex: '-x + 5y = 15,\\quad 4x - 10y = -2', tone: 'teal', hidden: true, derived: true }
+      ],
+      caption: ''
+    },
+    derives: [
+      { id: 'w1', fromIds: ['eq2'], caption: '' },
+      { id: 'w2', fromIds: ['eq1'], caption: '' },
+      { id: 'ok', fromIds: ['eq1', 'eq2'], caption: '' }
+    ],
+    substitutes: [],
+    verdict: { tex: 'x = 14,\\quad y = \\frac{29}{5}', keepIds: ['ok'], caption: '' }
+  }
+};
+
+function assemble() {
+  document.body.setAttribute('data-boundary', 'on');
+  var logEl = document.getElementById('log');
+  var t0 = performance.now();
+  function log(who, msg) {
+    var d = document.createElement('div');
+    var dt = ((performance.now() - t0) / 1000).toFixed(1);
+    d.innerHTML = '<span class="t">' + dt + 's [' + who + ']</span> ' + String(msg).replace(/</g, '&lt;');
+    logEl.appendChild(d);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  var def = LessonComponents.get(COMPONENT);
+  var main = def.create(document.getElementById('main-host'), PRESETS.swap.load, { mode: 'lecture' });
+  var narrow = def.create(document.getElementById('narrow-host'), PRESETS.swap.load, { mode: 'lecture' });
+  main.on(function (ev) { log('主舞台', JSON.stringify(ev)); });
+  narrow.on(function (ev) { log('360px窄框', JSON.stringify(ev)); });
+
+  var curKey = 'swap';
+  var deriveIdx = 0;
+  var alignIdx = 0;
+  var subIdx = 0;
+  var tightMode = false;
+
+  function applyNarrowFit() {
+    var box = document.getElementById('narrow-box');
+    box.classList.toggle('tight-cap', tightMode);
+    if (tightMode) narrow.fit({ width: box.clientWidth, height: 260 });
+    else narrow.fit(null);
+  }
+
+  function each(fn) {
+    fn(main);
+    fn(narrow);
+    if (tightMode) applyNarrowFit();
+  }
+
+  function loadPreset(key) {
+    curKey = key;
+    deriveIdx = 0;
+    alignIdx = 0;
+    subIdx = 0;
+    var p = PRESETS[key];
+    document.getElementById('stage-title').textContent = p.heading;
+    document.querySelectorAll('[data-preset]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.preset === key));
+    });
+    each(function (inst) { inst.call('system.load', p.load); });
+    log('流程', 'system.load → ' + key);
+  }
+
+  document.querySelectorAll('[data-preset]').forEach(function (b) {
+    b.addEventListener('click', function () { loadPreset(b.dataset.preset); });
+  });
+
+  var commands = {
+    derive: function () {
+      var p = PRESETS[curKey];
+      if (!p.derives.length) {
+        if (p.aligns && p.aligns.length) { commands.align(); return; }
+        log('流程', '当前预设没有待推演步骤');
+        return;
+      }
+      var step = p.derives[deriveIdx % p.derives.length];
+      deriveIdx++;
+      each(function (inst) { inst.call('system.derive', step); });
+      log('流程', 'system.derive ' + JSON.stringify({ id: step.id || (step.eq && step.eq.id), fromIds: step.fromIds }));
+    },
+    align: function () {
+      var p = PRESETS[curKey];
+      if (!p.aligns || !p.aligns.length) {
+        loadPreset('sub');
+        p = PRESETS.sub;
+      }
+      var step = p.aligns[alignIdx % p.aligns.length];
+      alignIdx++;
+      each(function (inst) { inst.call('system.align', step); });
+      log('流程', 'system.align ' + JSON.stringify(step.links.map(function (l) { return l.from + '→' + l.to; })));
+    },
+    substitute: function () {
+      var p = PRESETS[curKey];
+      if (!p.substitutes.length) {
+        loadPreset('sub');
+        p = PRESETS.sub;
+      }
+      var step = p.substitutes[subIdx % p.substitutes.length];
+      subIdx++;
+      each(function (inst) { inst.call('system.substitute', step); });
+      log('流程', 'system.substitute ' + JSON.stringify(step.reveal));
+    },
+    verdict: function () {
+      var p = PRESETS[curKey];
+      each(function (inst) { inst.call('system.verdict', p.verdict); });
+      log('流程', 'system.verdict ' + (p.verdict.tex || p.verdict.text));
+    },
+    highlight: function () {
+      each(function (inst) { inst.call('point.highlight', ['eq1', 'eq2']); });
+      log('流程', 'point.highlight ["eq1", "eq2"]');
+    },
+    spotlight: function () {
+      each(function (inst) { inst.call('point.spotlight', ['eq2']); });
+      log('流程', 'point.spotlight ["eq2"]');
+    },
+    'point-clear': function () {
+      each(function (inst) { inst.call('point.clear'); });
+      log('流程', 'point.clear');
+    },
+    rect: function () {
+      var r = main.call('positions.rect', 'eq1');
+      log('测位置', 'positions.rect("eq1") → ' + JSON.stringify(r && {
+        left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height)
+      }));
+    },
+    finish: function () {
+      var p = PRESETS[curKey];
+      // Build finished state offline via hurry commands, then restore via setState (instant, zero animation).
+      var temp = document.createElement('div');
+      var probe = def.create(temp, p.load, { mode: 'lecture' });
+      (p.aligns || []).forEach(function (st) { probe.call('system.align', st, { hurry: true }); });
+      p.derives.forEach(function (st) { probe.call('system.derive', st, { hurry: true }); });
+      p.substitutes.forEach(function (st) { probe.call('system.substitute', st, { hurry: true }); });
+      probe.call('system.verdict', p.verdict, { hurry: true });
+      var snap = probe.getState();
+      each(function (inst) { inst.setState(snap); });
+      alignIdx = (p.aligns || []).length;
+      deriveIdx = p.derives.length;
+      subIdx = p.substitutes.length;
+      log('流程', 'setState() 直接摆成讲完的样子（无动画）');
+    },
+    clear: function () {
+      deriveIdx = 0;
+      subIdx = 0;
+      each(function (inst) { inst.call('system.clear'); });
+      log('流程', 'system.clear 重置当前预设');
+    }
+  };
+
+  document.querySelectorAll('[data-cmd]').forEach(function (b) {
+    b.addEventListener('click', function () { commands[b.dataset.cmd](); });
+  });
+
+  var tightBtn = document.getElementById('narrow-tight');
+  var looseBtn = document.getElementById('narrow-loose');
+  tightBtn.addEventListener('click', function () {
+    tightMode = true;
+    tightBtn.setAttribute('aria-pressed', 'true');
+    looseBtn.setAttribute('aria-pressed', 'false');
+    applyNarrowFit();
+    log('360px窄框', 'fit({ width: 360, height: 260 })');
+  });
+  looseBtn.addEventListener('click', function () {
+    tightMode = false;
+    tightBtn.setAttribute('aria-pressed', 'false');
+    looseBtn.setAttribute('aria-pressed', 'true');
+    applyNarrowFit();
+    log('360px窄框', 'fit(null)');
+  });
+
+  var boundaryBtn = document.getElementById('toggle-boundary');
+  boundaryBtn.addEventListener('click', function () {
+    var on = document.body.getAttribute('data-boundary') !== 'on';
+    document.body.setAttribute('data-boundary', on ? 'on' : 'off');
+    boundaryBtn.setAttribute('aria-pressed', String(on));
+  });
+
+  window.demoEquationSystem = { main: main, narrow: narrow, presets: PRESETS, commands: commands };
+}
+
+Promise.all([
+  ThemeConstants.load(THEME_URL).then(function (t) {
+    ThemeConstants.apply(document.documentElement, t);
+  }),
+  LessonComponents.load([COMPONENT], '../../').then(function () {
+    return LessonComponents.preload([COMPONENT]);
+  })
+]).then(assemble, function (err) {
+  var el = document.getElementById('log');
+  if (el) el.textContent = '加载出错：' + (err && err.message || err);
+});
+</script>
+</body>
+</html>

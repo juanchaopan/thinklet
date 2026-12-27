@@ -1,0 +1,91 @@
+workflow: logic-practice
+theme: starlab
+components:
+  ladder: short-division
+  answer: logic-answer
+params:
+  title: 短除模型与质数合数基础练习
+  prompt: 掌握两数通用规律、三数短除、唯一的偶数质数 2 与平方数规律
+  parts:
+    - tag: (a)
+      text: '两个正整数的最大公因数是 $12$，最小公倍数是 $180$。如果其中一个数是 $36$，另一个数是多少？'
+      input:
+        shape: keypad
+        tag: 两数规律
+        prompt: '算出另一个数'
+        parts:
+          - { text: '另一个数 $=$' }
+          - { field: { id: b } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: b, answer: '60' }
+
+    - tag: (b)
+      text: '三盏信号灯分别每 $14$ 分钟、$21$ 分钟和 $30$ 分钟亮一次。如果现在同时亮起，至少再过多少分钟它们会再次同时亮起？'
+      input:
+        shape: keypad
+        tag: 三数最小公倍数
+        prompt: '输入至少再过的分钟数'
+        parts:
+          - { text: '至少再过' }
+          - { field: { id: lcm } }
+          - { text: '分钟' }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: lcm, answer: '210' }
+
+    - tag: (c)
+      text: '设两正整数 $A, B$ 的最大公因数为 $m$，且 $A = ma,\; B = mb$（其中 $(a,b) = 1$），请把对应的字母表达式填入空槽：'
+      ladder:
+        rows:
+          - { id: r1, divisor: 'm', values: ['A', 'B'] }
+        bottom: ['a', 'b']
+        progressive: false
+      input:
+        shape: slots
+        tag: 短除字母换算
+        prompt: '点击下方积木块依次填入空槽'
+        parts:
+          - { text: '最小公倍数 $[A,B] =$' }
+          - { slot: { id: lcm, placeholder: '公倍数' } }
+          - { text: '，两数之和 $A + B =$' }
+          - { slot: { id: sum, placeholder: '两数和' } }
+          - { text: '，公倍数与公因数之差 $[A,B] - (A,B) =$' }
+          - { slot: { id: diff, placeholder: '公倍减公因' } }
+          - { text: '。' }
+        pool:
+          - { id: mab, tex: 'mab' }
+          - { id: m_ab, tex: 'm(a + b)' }
+          - { id: m_ab1, tex: 'm(ab - 1)' }
+          - { id: m2ab, tex: 'm^2ab' }
+          - { id: ab, tex: 'ab' }
+      points:
+        - { item: lcm, answer: mab }
+        - { item: sum, answer: m_ab }
+        - { item: diff, answer: m_ab1 }
+
+    - tag: (d)
+      text: '有两个质数 $p$ 和 $q$，已知它们的和 $p + q = 39$，求这两个质数的乘积 $p \times q$。'
+      input:
+        shape: keypad
+        tag: 偶数质数
+        prompt: '输入两个质数的乘积'
+        parts:
+          - { text: '$p \times q =$' }
+          - { field: { id: prod } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: prod, answer: '74' }
+
+    - tag: (e)
+      text: '走廊里有 $50$ 盏拉线灯，编号为 $1$ 到 $50$，一开始全关着。第 $1$ 轮把 $1$ 的倍数号灯各拉一次，第 $2$ 轮把 $2$ 的倍数号灯各拉一次……直到第 $50$ 轮把 $50$ 的倍数号灯拉一次。全部结束后，共有多少盏灯亮着？'
+      input:
+        shape: chips
+        tag: 拉线灯开关
+        prompt: '选出最后亮着的灯的盏数'
+        options:
+          - { id: a, text: '5 盏' }
+          - { id: b, text: '7 盏' }
+          - { id: c, text: '8 盏' }
+          - { id: d, text: '25 盏' }
+      answer: b

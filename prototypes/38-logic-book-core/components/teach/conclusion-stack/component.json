@@ -1,0 +1,5 @@
+{
+  "needs": ["sound", "stage-glass", "katex", "font-cormorant-garamond"],
+  "scripts": ["conclusion-stack.js", "interface.js"],
+  "styles": ["conclusion-stack.css"]
+}

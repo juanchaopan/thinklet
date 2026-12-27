@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>算式变形画布（expr-canvas）组件演示</title>
+<link rel="icon" href="data:,">
+<style>
+/* Demo chrome following #20 style; the component itself uses only starlab --th-* constants. */
+:root {
+  --canvas: #f7f4ef;
+  --surface: #ffffff;
+  --line: #ebe6dc;
+  --line-strong: #d9d3c7;
+  --ink: #161a2b;
+  --ink-soft: #4b5168;
+  --ink-muted: #6a6e7e;
+  --accent: #2563eb;
+  --boundary: #2f6bff;
+  --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.6; }
+.wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+header { display: grid; gap: 10px; }
+h1 { font-size: 28px; font-weight: 800; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; font-weight: 800; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--ink-soft); max-width: 72ch; }
+.tagline {
+  justify-self: start;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #e8f0ff;
+  color: #1d4ed8;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+.what { color: var(--ink-soft); font-size: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.back-link {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #cddcff;
+  background: #f3f7ff;
+}
+.back-link:hover { background: #e6efff; }
+
+/* Starlab stage frame (belongs to player/demo, not to the component) */
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  background:
+    radial-gradient(68% 58% at 16% 10%, color-mix(in srgb, var(--th-frame-glow-a, #6fb6ff) 24%, transparent), transparent 70%),
+    radial-gradient(62% 54% at 86% 12%, color-mix(in srgb, var(--th-frame-glow-b, #8f80ff) 22%, transparent), transparent 70%),
+    radial-gradient(80% 60% at 50% 105%, color-mix(in srgb, var(--th-frame-glow-c, #72e3d0) 20%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--th-backdrop-a, #162344), var(--th-backdrop-b, #0e162c) 55%, var(--th-backdrop-c, #080d1b));
+  padding: clamp(18px, 4vw, 34px) clamp(12px, 3vw, 28px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  box-shadow: 0 22px 46px -22px color-mix(in srgb, var(--th-dark, #060a14) 70%, transparent);
+}
+.stage-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  color: var(--th-glass-ink, #f4f8ff);
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.mode-pill {
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--th-glass-accent, #60a5fa) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-glass-accent, #60a5fa) 45%, transparent);
+  color: var(--th-glass-ink, #f4f8ff);
+}
+.main-box { width: 100%; max-width: 780px; margin: 0 auto; }
+.narrow-box {
+  width: 360px;
+  max-width: 100%;
+  margin: 0 auto;
+  outline: 1.5px dotted color-mix(in srgb, var(--th-glass-accent, #60a5fa) 85%, transparent);
+  outline-offset: 6px;
+  border-radius: 18px;
+}
+.narrow-box.is-tight {
+  height: 150px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+/* Dashed boundary marker for confirming component ownership */
+body[data-boundary="on"] .lg-ec {
+  outline: 1.5px dashed var(--boundary);
+  outline-offset: 6px;
+}
+body[data-boundary="on"] .lg-ec::before {
+  content: "算式变形画布";
+  position: absolute;
+  top: -19px;
+  left: 10px;
+  z-index: 20;
+  font: 700 11px/1 var(--font);
+  color: #fff;
+  background: var(--boundary);
+  padding: 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* Simulator buttons */
+.chip-group { display: grid; gap: 6px; }
+.chip-group > span { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+button.chip {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color .12s, border-color .12s, transform .1s;
+}
+button.chip:hover { background: #f2f6ff; border-color: #aac3ff; }
+button.chip:active { transform: scale(.97); }
+button.chip[aria-pressed="true"] { background: #e8f0ff; border-color: #88aefb; color: #1d4ed8; }
+button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.log {
+  font: 12.5px/1.6 var(--mono);
+  background: #f4f7fc;
+  color: #1e2d4d;
+  border: 1px solid #dbe5f5;
+  border-radius: 14px;
+  padding: 12px 14px;
+  min-height: 76px;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.log:empty::before {
+  content: "还没有事件。点画布里的任意一项，或点上方按钮给组件发指令。";
+  font-family: var(--font);
+  color: var(--ink-muted);
+}
+.log .t { color: #7388b0; }
+
+.tablebox { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-muted); font-weight: 700; white-space: nowrap; width: 6em; }
+td code { font: 12.5px var(--mono); background: var(--canvas); padding: 1px 5px; border-radius: 6px; }
+</style>
+</head>
+<body data-boundary="on">
+<div class="wrap">
+  <header>
+    <span class="tagline">组件 1 / 6 · 显示类 · 直接画在画面上</span>
+    <h1>算式变形画布（expr-canvas）</h1>
+    <p class="lede">蓝色虚线框里就是算式变形画布：专门画一行可动态变形的算式、等式或不等式（支持 <code>=</code>、<code>&gt;</code>、<code>&lt;</code>、<code>≥</code>、<code>≤</code>、<code>≠</code> 和纯算式），上面可选放走过的历史小条，下面可选放一句提示。它负责把拆项、提公因数、移项飞越变号、合并同类项、相反项归零、括号展开和系数滑落作分母做顺滑，颜色全取自 <code>starlab</code> 主题；外面的深色舞台和下面的按钮都不属于它。</p>
+    <div class="toolbar">
+      <button class="chip" type="button" id="toggle-boundary" aria-pressed="true">显示组件边界</button>
+      <a class="back-link" href="../../../components-index.html">← 返回 6 个组件目录</a>
+    </div>
+  </header>
+
+  <section class="stage" aria-label="组件实时舞台">
+    <div class="stage-top">
+      <span>starlab 舞台示意（点击算式中的任意一项会发出事件）</span>
+      <span class="mode-pill" id="mode-pill">当前：讲题模式（点击带轻提示音）</span>
+    </div>
+    <div class="main-box" id="main"></div>
+  </section>
+
+  <section class="panel">
+    <h2>模拟流程：发给算式变形画布的指令</h2>
+    <p class="what">下面按钮模拟流程脚本发给画布的指令，同时发给上方主画布和下方 360px 窄盒。任意顺序点动效按钮都会平滑演给孩子看，记录框里实时列出指令与点击事件。</p>
+
+    <div class="chip-group">
+      <span>示例切换</span>
+      <div class="chips">
+        <button class="chip" type="button" data-cmd="preset-eq" aria-pressed="true">一元一次方程</button>
+        <button class="chip" type="button" data-cmd="preset-split" aria-pressed="false">拆项与提公因数</button>
+        <button class="chip" type="button" data-cmd="preset-ineq" aria-pressed="false">不等式除负数变号（前瞻）</button>
+      </div>
+    </div>
+
+    <div class="chip-group">
+      <span>每步动画指令</span>
+      <div class="chips">
+        <button class="chip" type="button" data-cmd="distribute">分配律展开</button>
+        <button class="chip" type="button" data-cmd="move">移项变号</button>
+        <button class="chip" type="button" data-cmd="merge">合并同类项</button>
+        <button class="chip" type="button" data-cmd="cancel">相反项抵消</button>
+        <button class="chip" type="button" data-cmd="divide">系数作除数</button>
+        <button class="chip" type="button" data-cmd="split">拆项</button>
+        <button class="chip" type="button" data-cmd="pack">打包提公因数</button>
+      </div>
+    </div>
+
+    <div class="chip-group">
+      <span>状态与标注</span>
+      <div class="chips">
+        <button class="chip" type="button" data-cmd="spotlight">聚光某项</button>
+        <button class="chip" type="button" data-cmd="highlight">高亮</button>
+        <button class="chip" type="button" data-cmd="restore">直接摆成讲完的样子</button>
+        <button class="chip" type="button" data-cmd="clear">清除</button>
+        <button class="chip" type="button" id="toggle-mode" data-cmd="toggle-mode" aria-pressed="false">切到练习模式</button>
+      </div>
+    </div>
+
+    <div class="log" id="log" aria-live="polite" aria-label="指令与事件记录"></div>
+  </section>
+
+  <section class="panel">
+    <h2>放不下时</h2>
+    <p class="what">把同一个画布放进 360 像素宽的点线框里，算式项自动折行贴紧宽度；切到「矮高度（360×150）」时调用 <code>fit({ width: 360, height: 150 })</code>，字号与间距等比缩紧，不裁切、不撑破。上方流程按钮会同步发给它。</p>
+    <div class="toolbar">
+      <button class="chip" type="button" id="fit-tight" aria-pressed="false">矮高度（360×150）</button>
+      <button class="chip" type="button" id="fit-normal" aria-pressed="true">正常高度</button>
+    </div>
+    <div class="stage">
+      <div class="narrow-box" id="narrow"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>它的接口（低耦合）</h2>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>方向</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>输入</td><td>初始 <code>{ title?, badge?, tokens: [{ id, tex, role?, tone? }], history?, caption? }</code>；<code>env.mode</code> 区分 <code>lecture</code> 与 <code>practice</code>。</td></tr>
+          <tr><td>外观</td><td>浅冷白卡片、历史轨迹小胶囊、单行本地 KaTeX 公式与底部提示条；全部颜色取自 <code>--th-*</code> 主题常量，无硬编码色值。</td></tr>
+          <tr><td>命令</td><td><code>transform.load</code> / <code>transform.set</code>、<code>transform.split</code>、<code>transform.pack</code>、<code>transform.move</code>、<code>transform.merge</code>、<code>transform.cancel</code>、<code>transform.distribute</code>、<code>transform.divide</code>（支持 <code>flipRel</code> 除负数变号）、<code>point.highlight</code>、<code>point.spotlight</code>、<code>point.clear</code>、<code>positions.rect</code>。</td></tr>
+          <tr><td>事件</td><td><code>{ name: 'expr.tap', id }</code>：孩子点击某一项时发出；讲题模式伴随轻触音效，练习模式静默。</td></tr>
+          <tr><td>状态</td><td><code>getState()</code> / <code>setState(s)</code> 保存和无动画瞬间还原当前算式项、历史轨迹、提示文字、高亮与聚光状态；<code>stop()</code> 立刻停掉动画与计时器。</td></tr>
+          <tr><td>放不下时</td><td>声明 <code>fluid: true</code>，窄屏自动折行并按容器查询缩字；<code>fit({ width, height })</code> 在矮高区域自动压低缩放系数 <code>--lg-ec-k</code>，<code>fit(null)</code> 复原。</td></tr>
+          <tr><td>依赖</td><td><code>sound</code>、<code>katex</code>；零 <code>music/</code> 依赖，零外部网络请求。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script src="../../../engine/vendor/js-yaml.js"></script>
+<script src="../../../engine/theme.js"></script>
+<script src="../../../engine/registry.js"></script>
+<script>
+(function () {
+  var THEME = '../../../content/themes/starlab.yaml';
+  var COMPONENTS = '../../../components/';
+  var logEl = document.getElementById('log');
+  var t0 = performance.now();
+
+  function log(text) {
+    var line = document.createElement('div');
+    line.innerHTML = '<span class="t">' + ((performance.now() - t0) / 1000).toFixed(1) + 's</span> ' +
+      String(text).replace(/</g, '&lt;');
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  var boundaryBtn = document.getElementById('toggle-boundary');
+  boundaryBtn.addEventListener('click', function () {
+    var on = document.body.getAttribute('data-boundary') !== 'on';
+    document.body.setAttribute('data-boundary', on ? 'on' : 'off');
+    boundaryBtn.setAttribute('aria-pressed', String(on));
+  });
+
+  // Three rich presets demonstrating equations, splitting/factoring, and inequalities
+  var PRESETS = {
+    eq: {
+      title: '',
+      badge: '',
+      history: [],
+      tokens: [
+        { id: 'f2', tex: '2', tone: 'blue' },
+        { id: 'lp', tex: '(' },
+        { id: 'x1', tex: 'x' },
+        { id: 'p3', tex: '+3' },
+        { id: 'rp', tex: ')' },
+        { id: 'eq', tex: '=', role: 'rel' },
+        { id: 'tx', tex: 'x' },
+        { id: 't11', tex: '+11' }
+      ],
+      caption: ''
+    },
+    split: {
+      title: '',
+      badge: '',
+      history: [],
+      tokens: [
+        { id: 't100', tex: '100a', tone: 'blue' },
+        { id: 'op1', tex: '+', role: 'op' },
+        { id: 't10', tex: '10b' },
+        { id: 'op2', tex: '+', role: 'op' },
+        { id: 'tc', tex: 'c' }
+      ],
+      caption: ''
+    },
+    ineq: {
+      title: '',
+      badge: '',
+      history: ['5 - 3x > 11'],
+      tokens: [
+        { id: 'cneg', tex: '-3', tone: 'amber' },
+        { id: 'vx', tex: 'x' },
+        { id: 'rel', tex: '>', role: 'rel' },
+        { id: 'rhs', tex: '6', tone: 'blue' }
+      ],
+      caption: ''
+    }
+  };
+
+  var DONE_STATE = {
+    title: '',
+    badge: '',
+    history: ['2(x+3)=x+11', '2x+6=x+11', '2x-x=11-6'],
+    tokens: [
+      { id: 'xres', tex: 'x', tone: 'teal' },
+      { id: 'eq', tex: '=', role: 'rel' },
+      { id: 'ans', tex: '5', tone: 'teal' }
+    ],
+    caption: '',
+    highlighted: ['xres', 'ans'],
+    spotlight: null
+  };
+
+  var env = { mode: 'lecture' };
+  var currentPreset = 'eq';
+  var instances = [];
+
+  function setPresetButton(name) {
+    currentPreset = name;
+    ['eq', 'split', 'ineq'].forEach(function (k) {
+      var b = document.querySelector('[data-cmd="preset-' + k + '"]');
+      if (b) b.setAttribute('aria-pressed', String(k === name));
+    });
+  }
+
+  function sendAll(cmd, payload) {
+    return Promise.all(instances.map(function (c) {
+      return Promise.resolve(c.call(cmd, payload, {}));
+    }));
+  }
+
+  function ensureTokens(presetKey, tokens, history, caption, title, badge) {
+    setPresetButton(presetKey);
+    return sendAll('transform.load', {
+      title: title,
+      badge: badge,
+      history: history || [],
+      tokens: tokens,
+      caption: caption || ''
+    });
+  }
+
+  function start() {
+    var def = LessonComponents.get('expr-canvas');
+    var mainHost = document.getElementById('main');
+    var narrowHost = document.getElementById('narrow');
+
+    var mainComp = def.create(mainHost, PRESETS.eq, env);
+    var narrowComp = def.create(narrowHost, PRESETS.eq, env);
+    instances = [mainComp, narrowComp];
+
+    instances.forEach(function (c, i) {
+      c.on(function (ev) {
+        log((i === 0 ? '[主画布] ' : '[窄盒] ') + ev.name + ' ' + JSON.stringify({ id: ev.id, mode: env.mode }));
+      });
+    });
+
+    window.demo = { instances: instances, env: env, presets: PRESETS, done: DONE_STATE };
+
+    // Narrow fit toggle
+    var fitTightBtn = document.getElementById('fit-tight');
+    var fitNormalBtn = document.getElementById('fit-normal');
+    fitTightBtn.addEventListener('click', function () {
+      narrowHost.classList.add('is-tight');
+      narrowComp.fit({ width: 360, height: 150 });
+      fitTightBtn.setAttribute('aria-pressed', 'true');
+      fitNormalBtn.setAttribute('aria-pressed', 'false');
+      log('→ 窄盒 fit({ width: 360, height: 150 })');
+    });
+    fitNormalBtn.addEventListener('click', function () {
+      narrowHost.classList.remove('is-tight');
+      narrowComp.fit(null);
+      fitTightBtn.setAttribute('aria-pressed', 'false');
+      fitNormalBtn.setAttribute('aria-pressed', 'true');
+      log('→ 窄盒 fit(null)');
+    });
+
+    // Simulator commands
+    document.querySelectorAll('[data-cmd]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var cmd = btn.getAttribute('data-cmd');
+        if (cmd === 'preset-eq') {
+          setPresetButton('eq');
+          sendAll('transform.load', PRESETS.eq);
+          log('→ transform.load (一元一次方程)');
+          return;
+        }
+        if (cmd === 'preset-split') {
+          setPresetButton('split');
+          sendAll('transform.load', PRESETS.split);
+          log('→ transform.load (拆项与提公因数)');
+          return;
+        }
+        if (cmd === 'preset-ineq') {
+          setPresetButton('ineq');
+          sendAll('transform.load', PRESETS.ineq);
+          log('→ transform.load (不等式除负数变号)');
+          return;
+        }
+
+        if (cmd === 'distribute') {
+          ensureTokens('eq', PRESETS.eq.tokens, [], '', '', '');
+          sendAll('transform.distribute', {
+            factorId: 'f2',
+            targets: ['x1', 'p3'],
+            historyTex: '2(x+3)=x+11',
+            nextTokens: [
+              { id: 't2x', tex: '2x', tone: 'blue' },
+              { id: 't6', tex: '+6', tone: 'blue' },
+              { id: 'eq', tex: '=', role: 'rel' },
+              { id: 'tx', tex: 'x' },
+              { id: 't11', tex: '+11' }
+            ],
+            caption: ''
+          });
+          log('→ transform.distribute (只展开左边，右边原样左移不提前着色)');
+          return;
+        }
+
+        if (cmd === 'move') {
+          ensureTokens('eq', [
+            { id: 't2x', tex: '2x' },
+            { id: 't6', tex: '+6', tone: 'amber' },
+            { id: 'eq', tex: '=', role: 'rel' },
+            { id: 'tx', tex: 'x', tone: 'blue' },
+            { id: 't11', tex: '+11' }
+          ], ['2(x+3)=x+11'], '', '', '');
+          sendAll('transform.move', {
+            fly: [
+              { id: 'tx', toId: 'mx', toTex: '-x', tone: 'blue', arc: 'up', badge: '变号' },
+              { id: 't6', toId: 'm6', toTex: '-6', tone: 'amber', arc: 'down', badge: '变号' }
+            ],
+            historyTex: '2x+6=x+11',
+            nextTokens: [
+              { id: 't2x', tex: '2x' },
+              { id: 'mx', tex: '-x', tone: 'blue' },
+              { id: 'eq', tex: '=', role: 'rel' },
+              { id: 't11', tex: '11' },
+              { id: 'm6', tex: '-6', tone: 'amber' }
+            ],
+            caption: ''
+          });
+          log('→ transform.move (x 与 +6 跨等号 3D 变号，未动项保持原色)');
+          return;
+        }
+
+        if (cmd === 'merge') {
+          ensureTokens('eq', [
+            { id: 't2x', tex: '2x', tone: 'blue' },
+            { id: 'mx', tex: '-x', tone: 'blue' },
+            { id: 'eq', tex: '=', role: 'rel' },
+            { id: 't11', tex: '11' },
+            { id: 'm6', tex: '-6' }
+          ], ['2(x+3)=x+11', '2x+6=x+11'], '', '', '');
+          sendAll('transform.merge', {
+            groups: [
+              { ids: ['t2x', 'mx'], tone: 'blue' }
+            ],
+            historyTex: '2x-x=11-6',
+            nextTokens: [
+              { id: 'xres', tex: 'x', tone: 'blue' },
+              { id: 'eq', tex: '=', role: 'rel' },
+              { id: 't11', tex: '11' },
+              { id: 'm6', tex: '-6' }
+            ],
+            caption: ''
+          });
+          log('→ transform.merge (只合并左边 2x 与 -x，右边 11 - 6 原样平移)');
+          return;
+        }
+
+        if (cmd === 'cancel') {
+          ensureTokens('eq', [
+            { id: 'c1', tex: '3x' },
+            { id: 'cp', tex: '+4', tone: 'wrong' },
+            { id: 'cm', tex: '-4', tone: 'wrong' },
+            { id: 'eq', tex: '=', role: 'rel' },
+            { id: 'cr', tex: '15' }
+          ], ['3x+4-4=15'], '', '', '');
+          sendAll('transform.cancel', {
+            pairs: [['cp', 'cm']],
+            badge: '0',
+            historyTex: '3x+4-4=15',
+            nextTokens: [
+              { id: 'c1', tex: '3x' },
+              { id: 'eq', tex: '=', role: 'rel' },
+              { id: 'cr', tex: '15' }
+            ],
+            caption: ''
+          });
+          log('→ transform.cancel (+4 与 -4 碰撞归零，未动项保持原色)');
+          return;
+        }
+
+        if (cmd === 'divide') {
+          if (currentPreset === 'ineq') {
+            ensureTokens('ineq', PRESETS.ineq.tokens, PRESETS.ineq.history, '', '', '');
+            sendAll('transform.divide', {
+              coeffId: 'cneg',
+              numId: 'rhs',
+              flipRel: { id: 'rel', toTex: '<', badge: '除负数变号' },
+              historyTex: '-3x > 6',
+              nextTokens: [
+                { id: 'vx', tex: 'x' },
+                { id: 'rel', tex: '<', role: 'rel', tone: 'amber' },
+                { id: 'frac', tex: '\\frac{6}{-3}', tone: 'teal' }
+              ],
+              caption: ''
+            });
+            log('→ transform.divide (带 flipRel 除负数变号，只写到分数形式)');
+          } else {
+            ensureTokens('eq', [
+              { id: 'c3', tex: '3', tone: 'teal' },
+              { id: 'vx', tex: 'x' },
+              { id: 'eq', tex: '=', role: 'rel' },
+              { id: 'n15', tex: '15' }
+            ], ['3x=15'], '', '', '');
+            sendAll('transform.divide', {
+              coeffId: 'c3',
+              numId: 'n15',
+              historyTex: '3x=15',
+              nextTokens: [
+                { id: 'vx', tex: 'x' },
+                { id: 'eq', tex: '=', role: 'rel' },
+                { id: 'ans', tex: '\\frac{15}{3}', tone: 'teal' }
+              ],
+              caption: ''
+            });
+            log('→ transform.divide (系数 3 滑落到 15 下方，只到 x = 15/3)');
+          }
+          return;
+        }
+
+        if (cmd === 'split') {
+          ensureTokens('split', PRESETS.split.tokens, [], '', '', '');
+          sendAll('transform.split', {
+            id: 't100',
+            toIds: ['t99', 'sp1', 'ta'],
+            historyTex: '100a+10b+c',
+            nextTokens: [
+              { id: 't99', tex: '99a', tone: 'teal' },
+              { id: 'sp1', tex: '+', role: 'op' },
+              { id: 'ta', tex: 'a', tone: 'amber' },
+              { id: 'op1', tex: '+', role: 'op' },
+              { id: 't10', tex: '10b' },
+              { id: 'op2', tex: '+', role: 'op' },
+              { id: 'tc', tex: 'c' }
+            ],
+            caption: ''
+          });
+          log('→ transform.split (100a → 99a + a)');
+          return;
+        }
+
+        if (cmd === 'pack') {
+          ensureTokens('split', [
+            { id: 'p99a', tex: '99a', tone: 'teal' },
+            { id: 'op1', tex: '+', role: 'op' },
+            { id: 'p9b', tex: '9b', tone: 'teal' },
+            { id: 'op2', tex: '+', role: 'op' },
+            { id: 'rest', tex: '(a+b+c)', tone: 'amber' }
+          ], ['100a+10b+c'], '', '', '');
+          sendAll('transform.pack', {
+            ids: ['p99a', 'p9b'],
+            toId: 'fact',
+            historyTex: '99a+9b+(a+b+c)',
+            nextTokens: [
+              { id: 'fact', tex: '9(11a+b)', tone: 'teal' },
+              { id: 'op2', tex: '+', role: 'op' },
+              { id: 'rest', tex: '(a+b+c)', tone: 'amber' }
+            ],
+            caption: ''
+          });
+          log('→ transform.pack (99a + 9b → 9(11a+b))');
+          return;
+        }
+
+        if (cmd === 'spotlight') {
+          var toks = mainComp.getState().tokens || [];
+          var pick = toks[0] ? [toks[0].id] : [];
+          sendAll('point.spotlight', pick);
+          log('→ point.spotlight ' + JSON.stringify(pick));
+          return;
+        }
+
+        if (cmd === 'highlight') {
+          var toks2 = mainComp.getState().tokens || [];
+          var pick2 = toks2.slice(0, 2).map(function (t) { return t.id; });
+          sendAll('point.highlight', pick2);
+          log('→ point.highlight ' + JSON.stringify(pick2));
+          return;
+        }
+
+        if (cmd === 'restore') {
+          instances.forEach(function (c) { c.setState(DONE_STATE); });
+          log('→ setState (无动画瞬间还原讲完状态)');
+          return;
+        }
+
+        if (cmd === 'clear') {
+          sendAll('point.clear');
+          log('→ point.clear (清除高亮与聚光)');
+          return;
+        }
+
+        if (cmd === 'toggle-mode') {
+          var isPractice = env.mode === 'practice';
+          env.mode = isPractice ? 'lecture' : 'practice';
+          btn.setAttribute('aria-pressed', String(env.mode === 'practice'));
+          btn.textContent = env.mode === 'practice' ? '切回讲题模式' : '切到练习模式';
+          document.getElementById('mode-pill').textContent = env.mode === 'practice'
+            ? '当前：练习模式（点击静默，不播提示音）'
+            : '当前：讲题模式（点击带轻提示音）';
+          log('→ 切换模式：' + env.mode);
+        }
+      });
+    });
+  }
+
+  Promise.all([
+    ThemeConstants.load(THEME).then(function (t) { ThemeConstants.apply(document.documentElement, t); }),
+    LessonComponents.load(['expr-canvas'], COMPONENTS).then(function () {
+      return LessonComponents.preload(['expr-canvas']);
+    })
+  ]).then(start, function (err) {
+    log('加载出错：' + (err && err.message || err));
+  });
+})();
+</script>
+</body>
+</html>

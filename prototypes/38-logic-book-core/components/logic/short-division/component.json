@@ -1,0 +1,6 @@
+{
+  "needs": ["sound", "katex"],
+  "implements": ["ladder", "point", "positions"],
+  "scripts": ["short-division.js"],
+  "styles": ["short-division.css"]
+}

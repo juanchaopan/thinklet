@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>《思维探险六级》独立组件确认目录 (#38)</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --canvas: #f7f4ef;
+  --surface: #ffffff;
+  --line: #ebe6dc;
+  --ink: #161a2b;
+  --ink-soft: #4b5168;
+  --ink-muted: #6a6e7e;
+  --accent: #2f5be8;
+  --accent-bg: #edf2ff;
+  --teal: #0f8b8d;
+  --teal-bg: #e6f7f7;
+  --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.65; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; display: grid; gap: 24px; }
+header { display: grid; gap: 10px; }
+.badge { justify-self: start; font-size: 12px; font-weight: 700; padding: 3px 11px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); letter-spacing: .04em; }
+h1 { margin: 0; font-size: 28px; font-weight: 800; }
+.lede { margin: 0; color: var(--ink-soft); max-width: 72ch; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.card {
+  display: grid; gap: 10px; align-content: start;
+  padding: 20px; border-radius: 20px; background: var(--surface);
+  border: 1px solid var(--line); text-decoration: none; color: inherit;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 12px 28px rgba(47, 91, 232, .1); }
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.num { font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: var(--accent-bg); color: var(--accent); }
+.kind { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--teal-bg); color: var(--teal); }
+.card h2 { margin: 0; font-size: 19px; font-weight: 800; }
+.card code { font: 13px var(--mono); color: var(--ink-muted); }
+.card p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.ifaces { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.ifaces span { font: 600 12px var(--mono); padding: 2px 8px; border-radius: 7px; background: var(--canvas); color: var(--ink-soft); border: 1px solid var(--line); }
+.cta { font-size: 14px; font-weight: 700; color: var(--accent); margin-top: 4px; }
+.note { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; display: grid; gap: 8px; font-size: 14px; color: var(--ink-soft); }
+.note h3 { margin: 0; font-size: 16px; color: var(--ink); }
+.note ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">Issue #38 · Design 第 1 步 · 独立组件逐一验收</span>
+    <h1>逻辑思维 6 个独立前瞻组件</h1>
+    <p class="lede">每个组件只负责一种可跨书复用的视觉或交互思维模型，全部只引用 <code>starlab</code> 主题常量、零 <code>music/</code> 依赖、零外部网络请求。点开下方任意卡片，可在英皇乐理同款演示页里切换「显示组件边界」、点模拟流程按钮、看事件日志、测 360px 窄屏与矮高「放不下时」的缩排表现，以及查看低耦合接口表。</p>
+  </header>
+
+  <section class="grid">
+    <a class="card" href="components/logic/expr-canvas/demo.html">
+      <div class="card-top"><span class="num">组件 1 / 6</span><span class="kind">显示类</span></div>
+      <h2>算式变形画布</h2>
+      <code>logic/expr-canvas</code>
+      <p>支持 <code>= &gt; &lt; ≥ ≤ ≠</code> 与纯算式的 60fps 连续物理变形：拆项、打包提公因数、移项飞越 3D 变号、合并同类项、相反项碰撞归零、分配律飞入、系数滑落作分母（含未来不等式除负变号）。</p>
+      <div class="ifaces"><span>transform</span><span>point</span><span>positions</span></div>
+      <span class="cta">打开组件演示页 →</span>
+    </a>
+
+    <a class="card" href="components/logic/short-division/demo.html">
+      <div class="card-top"><span class="num">组件 2 / 6</span><span class="kind">显示类</span></div>
+      <h2>短除梯子</h2>
+      <code>logic/short-division</code>
+      <p>支持两数、三数（除不动照抄落位）和字母模型短除：逐层下落动画、左侧亮最大公因数、L 形亮最小公倍数、底商互质检验与停早提醒。</p>
+      <div class="ifaces"><span>ladder</span><span>point</span><span>positions</span></div>
+      <span class="cta">打开组件演示页 →</span>
+    </a>
+
+    <a class="card" href="components/logic/place-blocks/demo.html">
+      <div class="card-top"><span class="num">组件 3 / 6</span><span class="kind">显示类</span></div>
+      <h2>数位与分块板</h2>
+      <code>logic/place-blocks</code>
+      <p>支持按数位拆块、虚线切段（三位切开/两位切开）、重复块整体打包（<code>abab = 101×ab</code>），以及估大估小夹出整数范围的上下界卡尺。</p>
+      <div class="ifaces"><span>blocks</span><span>point</span><span>positions</span></div>
+      <span class="cta">打开组件演示页 →</span>
+    </a>
+
+    <a class="card" href="components/logic/case-tree/demo.html">
+      <div class="card-top"><span class="num">组件 4 / 6</span><span class="kind">显示类</span></div>
+      <h2>分情况与检验树</h2>
+      <code>logic/case-tree</code>
+      <p>带 SVG 连线的分情况决策与验根树：逐支生长、标成立/划矛盾支、候选值逐个检验划假留真。通用于合数整除、互质反推、0+0=0、带字母方程及未来绝对值与不等式分段。</p>
+      <div class="ifaces"><span>branch</span><span>point</span><span>positions</span></div>
+      <span class="cta">打开组件演示页 →</span>
+    </a>
+
+    <a class="card" href="components/logic/equation-system/demo.html">
+      <div class="card-top"><span class="num">组件 5 / 6</span><span class="kind">显示类</span></div>
+      <h2>方程组联立板</h2>
+      <code>logic/equation-system</code>
+      <p>大括号联立标号方程（①、②、③），支持两式相加减滑入新方程、对齐高亮，以及长得一样的方程组括号整体替换对照与错解对照。</p>
+      <div class="ifaces"><span>system</span><span>point</span><span>positions</span></div>
+      <span class="cta">打开组件演示页 →</span>
+    </a>
+
+    <a class="card" href="components/logic/logic-answer/demo.html">
+      <div class="card-top"><span class="num">组件 6 / 6</span><span class="kind">交互作答类</span></div>
+      <h2>逻辑作答</h2>
+      <code>logic/logic-answer</code>
+      <p>四种轻操作作答形态：单选/无序多选集合卡片（支持聚光与划掉干扰项）、槽位填入、数字分数键盘（实时分数排版 + 实体键盘）、无序多解多框集合；完整支持讲题与练习双模式。</p>
+      <div class="ifaces"><span>answer</span><span>point</span><span>strike</span><span>positions</span></div>
+      <span class="cta">打开组件演示页 →</span>
+    </a>
+  </section>
+
+  <section class="note">
+    <h3>本批复用的基础与跨学科组件（均已脱离音乐依赖）</h3>
+    <ul>
+      <li><code>base/katex</code>：本地打包的离线 KaTeX 公式排版（零外部网络请求）。</li>
+      <li><code>base/sound</code>：全站通用合成反馈音（对/错/通关和弦与轻动效提示音），<code>stage/feedback-sound</code> 不再依赖 <code>music/piano</code>。</li>
+      <li><code>teach/statement</code>、<code>teach/question-text</code>、<code>teach/conclusion-stack</code>：扩展本地 KaTeX 支持，用于读题居中→顶部 <code>strip</code> 滑移、常驻题干与结论板飞入/接收 <code>exit: fly</code>。</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>

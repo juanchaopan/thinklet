@@ -1,0 +1,93 @@
+/* ---------- Word card component: it defines its whole look here; every colour is a theme constant (--th-*) and nothing else comes from the page ---------- */
+/* The look follows the other lesson components: warm card stock with grain and a folded corner, the word in a large italic serif, a violet stamp for the language, violet light on the letters being looked at, ink braces and meanings written under the parts. Every length is a full size times the factor --tl-wc-k the component sets for the room it is given; the factor is a registered number, so a change of size glides. */
+@property --tl-wc-k { syntax: "<number>"; inherits: true; initial-value: 1; }
+.tl-wc {
+  --tl-paper-a: var(--th-paper-a);
+  --tl-paper-b: var(--th-paper-b);
+  --tl-paper-shadow: color-mix(in srgb, var(--th-shade) 45%, transparent);
+  --tl-light: var(--th-light);
+  --tl-shade: var(--th-shade);
+  --tl-edge: var(--th-edge);
+  --tl-ink: var(--th-ink);
+  --tl-ink-soft: color-mix(in srgb, var(--th-ink-soft) 85%, var(--th-wood-b));
+  --tl-rule: color-mix(in srgb, var(--th-edge) 30%, transparent);
+  --tl-glow: var(--th-accent);
+  --tl-glow-soft: color-mix(in srgb, var(--th-accent) 28%, transparent);
+  --tl-glow-ink: var(--th-accent-ink);
+  --tl-stock-under: color-mix(in srgb, var(--th-light-warm) 30%, var(--th-paper-back));
+  --tl-grain: var(--th-edge);
+  --tl-grain-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  /* Latin letters in the serif; Chinese falls through to a Song face. */
+  --tl-serif: "Cormorant Garamond", "Times New Roman", "Songti SC", serif;
+  --tl-text: "Cormorant Garamond", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+  --tl-ease: cubic-bezier(.6, 0, .25, 1);
+  --tl-wc-k: 1;
+  --tl-wc-term: calc(46px * var(--tl-wc-k));
+  --tl-wc-kin: calc(26px * var(--tl-wc-k));
+  --tl-wc-gloss: calc(17px * var(--tl-wc-k));
+  --tl-wc-from: calc(17px * var(--tl-wc-k));
+  position: relative; width: 100%; min-width: 0;
+  transition: --tl-wc-k .55s var(--tl-ease);
+}
+/* One row while the cards fit at a factor above the floor; at the floor, cards that still do not fit go on to the next row. */
+.tl-wc-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 18px; padding: 4px 0 10px; }
+
+/* ---------- The card ---------- */
+.tl-wc-card { position: relative; flex: 0 0 auto; min-width: 0; max-width: 900px; overflow: hidden; display: grid; align-content: start; justify-items: center; gap: calc(4px * var(--tl-wc-k)); padding: calc(12px * var(--tl-wc-k)) calc(24px * var(--tl-wc-k)) calc(20px * var(--tl-wc-k)); border-radius: 7px; color: var(--tl-ink); cursor: default; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(90% 60% at 30% 0%, color-mix(in srgb, var(--tl-light) 80%, transparent), transparent 70%), linear-gradient(180deg, var(--tl-paper-a), var(--tl-paper-b));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tl-light) 90%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--tl-edge) 12%, transparent), 0 2px 4px color-mix(in srgb, var(--tl-shade) 10%, transparent), 0 22px 40px -14px var(--tl-paper-shadow);
+  transition: max-width .55s var(--tl-ease), padding .55s var(--tl-ease), margin .55s var(--tl-ease), opacity .4s, transform .55s var(--tl-ease), box-shadow .45s; }
+.tl-wc-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .6; mix-blend-mode: multiply; border-radius: inherit; background: var(--tl-grain); -webkit-mask-image: var(--tl-grain-mask); mask-image: var(--tl-grain-mask); }
+/* A folded bottom-right corner: the card is a real piece of card stock. */
+.tl-wc-card::before { content: ""; position: absolute; right: 0; bottom: 0; width: calc(20px * var(--tl-wc-k)); height: calc(20px * var(--tl-wc-k)); border-radius: 0 0 7px 0; pointer-events: none; z-index: 2;
+  background: linear-gradient(315deg, transparent 50%, var(--tl-stock-under) 50%, var(--tl-paper-b) 72%, color-mix(in srgb, var(--th-light-warm) 25%, var(--tl-paper-a)) 100%); box-shadow: -2px -2px 5px -2px color-mix(in srgb, var(--tl-shade) 30%, transparent); }
+/* The card in front stands a little nearer the light; the others fold away to nothing. */
+.tl-wc-lead { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tl-light) 90%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--tl-edge) 12%, transparent), 0 4px 8px color-mix(in srgb, var(--tl-shade) 12%, transparent), 0 30px 50px -16px var(--tl-paper-shadow); }
+.tl-wc-away { max-width: 0; padding-left: 0; padding-right: 0; margin: 0 -9px; opacity: 0; transform: scale(.92); }
+.tl-wc-still, .tl-wc-still * { transition: none !important; }
+
+/* ---------- Tag and stamp ---------- */
+.tl-wc-head { justify-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: calc(12px * var(--tl-wc-k)); min-height: calc(26px * var(--tl-wc-k)); }
+.tl-wc-tag { font: italic 600 calc(19px * var(--tl-wc-k))/1 var(--tl-serif); font-variant-numeric: lining-nums; color: var(--tl-ink-soft); white-space: nowrap; }
+.tl-wc-stamp { font: 600 calc(14px * var(--tl-wc-k))/1 var(--tl-text); letter-spacing: .12em; color: var(--tl-glow-ink); padding: .3em .55em .3em .65em; border-radius: 5px; white-space: nowrap; opacity: 0; transform: rotate(-4deg);
+  box-shadow: inset 0 0 0 1.6px color-mix(in srgb, var(--tl-glow) 75%, transparent), inset 0 0 0 4px color-mix(in srgb, var(--tl-glow) 8%, transparent); background: color-mix(in srgb, var(--tl-glow) 6%, transparent); }
+.tl-wc-stamp:empty { padding: 0; box-shadow: none; }
+.tl-wc-stamp.tl-wc-stamped { opacity: .92; animation: tl-wc-stamp .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+
+/* ---------- The word and its parts ---------- */
+/* The word's grid is set in the word's type size, so the column widths and the cut gap the component writes in ems follow the factor. */
+.tl-wc-word { display: grid; grid-auto-flow: column; justify-content: center; align-items: start; column-gap: 0; font-size: var(--tl-wc-term); transition: column-gap .62s var(--tl-ease); }
+/* A column is as wide as the component sets it, and so is its one track; what is written under a part may be wider while the word is whole, centred and out of sight until the cut makes room. */
+.tl-wc-col { position: relative; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; row-gap: calc(2px * var(--tl-wc-k)); transition: width .62s var(--tl-ease); }
+.tl-wc-from { min-height: 1.25em; font: italic 500 var(--tl-wc-from)/1.25 var(--tl-serif); color: var(--tl-ink-soft); white-space: nowrap; opacity: 0; transform: translateY(5px); transition: opacity .45s, transform .45s; }
+.tl-wc-term { font: italic 600 var(--tl-wc-term)/1.08 var(--tl-serif); letter-spacing: .005em; white-space: nowrap; }
+.tl-wc-ch { position: relative; display: inline-block; transition: color .35s, text-shadow .35s; }
+.tl-wc-ch::after { content: ""; position: absolute; left: 4%; right: 4%; bottom: .06em; height: max(2px, .065em); border-radius: 2px; background: var(--tl-glow); transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s var(--tl-ease); }
+.tl-wc-ch.tl-lit { color: var(--tl-glow-ink); text-shadow: 0 0 16px var(--tl-glow-soft); }
+.tl-wc-ch.tl-lit::after { transform: scaleX(1); }
+/* A dashed cut runs down between two parts once the word is cut. */
+.tl-wc-col + .tl-wc-col::before { content: ""; position: absolute; left: calc(var(--tl-wc-cut, .35em) / -2); top: calc(var(--tl-wc-from) * 1.25 + .12em); height: .95em; border-left: 1.5px dashed var(--tl-rule); opacity: 0; transform: scaleY(.3); transition: opacity .4s, transform .5s var(--tl-ease); }
+.tl-wc-cut .tl-wc-col + .tl-wc-col::before, .tl-wc-kinned .tl-wc-col + .tl-wc-col::before { opacity: 1; transform: none; transition-delay: .25s; }
+.tl-wc-space + .tl-wc-col::before, .tl-wc-col + .tl-wc-space::before { display: none; }
+/* The brace is drawn in from left to right by uncovering it, which holds at any scale a stage draws the component at. */
+.tl-wc-brace { width: calc(100% - 4px); height: calc(11px * var(--tl-wc-k)); overflow: visible; clip-path: inset(0 100% 0 0); transition: clip-path .5s var(--tl-ease); }
+.tl-wc-brace path { fill: none; stroke: var(--tl-ink-soft); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.tl-wc-gloss { min-height: 1.35em; font: 500 var(--tl-wc-gloss)/1.35 var(--tl-text); color: var(--tl-ink); white-space: nowrap; opacity: 0; transform: translateY(-4px); transition: opacity .45s, transform .45s; }
+.tl-wc-link { width: 0; height: calc(12px * var(--tl-wc-k)); border-left: 1.5px dotted var(--tl-ink-soft); opacity: 0; transform: scaleY(0); transform-origin: 50% 0; transition: opacity .3s, transform .35s var(--tl-ease); }
+.tl-wc-kin { min-height: 1.15em; font: italic 600 var(--tl-wc-kin)/1.15 var(--tl-serif); color: var(--tl-ink-soft); white-space: nowrap; opacity: 0; transform: translateY(-6px); transition: opacity .45s, transform .45s, color .3s; }
+.tl-wc-kin.tl-wc-differs { color: var(--tl-glow-ink); }
+.tl-wc-note { margin-top: calc(6px * var(--tl-wc-k)); min-height: 1.35em; font: 500 calc(var(--tl-wc-gloss) - 1px)/1.35 var(--tl-text); color: var(--tl-ink-soft); text-align: center; white-space: nowrap; opacity: 0; transition: opacity .45s; }
+
+/* ---------- Written in, column by column ---------- */
+.tl-wc-written .tl-wc-from, .tl-wc-written .tl-wc-gloss { opacity: 1; transform: none; transition-delay: var(--tl-wc-delay, 0ms); }
+.tl-wc-written .tl-wc-brace { clip-path: inset(0); transition-delay: var(--tl-wc-delay, 0ms); }
+.tl-wc-kin-written .tl-wc-link { opacity: 1; transform: none; transition-delay: var(--tl-wc-delay, 0ms); }
+.tl-wc-kin-written .tl-wc-kin { opacity: 1; transform: none; transition-delay: calc(var(--tl-wc-delay, 0ms) + 150ms); }
+.tl-wc-kin-written .tl-wc-note { opacity: 1; transition-delay: var(--tl-wc-end, 0ms); }
+
+/* ---------- Small: the gaps between cards close up ---------- */
+.tl-wc-small .tl-wc-row { gap: 10px; }
+.tl-wc-small .tl-wc-away { margin: 0 -5px; }
+
+@keyframes tl-wc-stamp { from { opacity: 0; transform: rotate(-12deg) scale(1.7); filter: blur(2px); } 60% { opacity: 1; transform: rotate(-3deg) scale(.94); filter: none; } to { opacity: .92; transform: rotate(-4deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .tl-wc, .tl-wc *, .tl-wc-card { transition: none !important; animation: none !important; } }

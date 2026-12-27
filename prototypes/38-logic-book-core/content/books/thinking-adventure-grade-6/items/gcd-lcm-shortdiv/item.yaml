@@ -1,0 +1,713 @@
+workflow: short-division-model
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  ladder: short-division
+  canvas: expr-canvas
+  answer: logic-answer
+params:
+  title: 公因数、公倍数的短除模型与反推
+  prompt: 用短除梯子建起互质字母模型，掌握两数通用规律、三数避坑与反推验互质
+  narration: narration
+  statement:
+    - tag: 题目
+      parts:
+        - text: '借助短除梯子把最大公因数和最小公倍数写成简洁的算式，学会避坑与反推原数。'
+    - tag: (a)
+      parts:
+        - text: '设两正整数的最大公因数'
+        - text: '$(A, B) = m$'
+          mark: m_gcd
+          as: glow
+        - text: '，用短除梯子推出 $[A, B] = mab$、'
+        - text: '$(A, B) \times [A, B] = A \times B$'
+          mark: m_prod
+          as: line
+        - text: '与和差变形。'
+    - tag: (b)
+      parts:
+        - text: '用短除法求'
+        - text: '$12, 18, 20$'
+          mark: m_three
+          as: glow
+        - text: '的最大公因数和最小公倍数，避开'
+        - text: '三数停早陷阱'
+          mark: m_trap
+          as: line
+        - text: '，顺记质数 $2$ 与平方数特点。'
+    - tag: (c)
+      parts:
+        - text: '已知正整数 $A < B$ 满足'
+        - text: '$(A, B) = 6$'
+          mark: m_g6
+          as: glow
+        - text: '且'
+        - text: '$A + B = 72$'
+          mark: m_s72
+          as: line
+        - text: '，反推所有数对并筛去假答案。'
+    - tag: (d)
+      parts:
+        - text: '已知正整数 $A < B$ 满足'
+        - text: '$A + B = 56$'
+          mark: m_56
+          as: glow
+        - text: '且'
+        - text: '$[A, B] = 105$'
+          mark: m_105
+          as: line
+        - text: '，先锁公因数 $m$，求出 $A$ 和 $B$。'
+  lines:
+    read.question:
+      text: '这道题有四小问，围绕最大公因数和最小公倍数展开：(a) 用短除梯子推出两数通用规律，(b) 避开三数短除常见坑，(c) 和 (d) 已知公因数、和或公倍数，反推原来的两个数。'
+      say: '这道题有四小问，围绕最大公因数和最小公倍数展开：第一小问，用短除梯子推出两数通用规律；第二小问，避开三数短除常见坑；第三小问和第四小问，已知公因数、和或公倍数，反推原来的两个数。'
+    read.ask:
+      text: '只要画好短除梯子，再把底下的互质条件盯紧，这些题都有一条清晰的路。我们从 (a) 开始。'
+      say: '只要画好短除梯子，再把底下的互质条件盯紧，这些题都有一条清晰的路。我们从第一小问开始。'
+  parts:
+    - tag: (a)
+      mark: [m_gcd]
+      ladder:
+        rows:
+          - { id: r1, divisor: 'm', values: ['A', 'B'] }
+        bottom: ['a', 'b']
+        progressive: true
+      canvas:
+        tokens:
+          - { id: m1, tex: 'm' }
+          - { id: mul1, tex: '\times', role: op }
+          - { id: m2, tex: 'm', tone: blue }
+          - { id: mul2, tex: '\times', role: op }
+          - { id: ta, tex: 'a', tone: amber }
+          - { id: mul3, tex: '\times', role: op }
+          - { id: tb, tex: 'b' }
+      actions:
+        - target: ladder
+          op: step
+          mark: [m_gcd]
+          arg:
+            id: bottom
+          say:
+            text: '就像 12 和 18 同时除以最大公因数 6，现在我们把 A 和 B 同时除以 m，看看底下剩下什么。'
+            say: '就像十二和十八同时除以最大公因数六，现在我们把 A 和 B 同时除以 m，看看底下剩下什么。'
+          after:
+            text: '底下剩下商 a 和 b，所以原数可以写成 A = ma，B = mb。'
+            say: '底下剩下商 a 和 b，所以原数可以写成 A 等于 m a，B 等于 m b。'
+        - target: ladder
+          op: coprime
+          mark: [m_gcd]
+          arg:
+            ok: true
+            label: '✓ 互质'
+          say:
+            text: '最大公因数 m 已经一次性提干净了，我们检查一下底下的商 a 和 b 有什么关系。'
+            say: '最大公因数 m 已经一次性提干净了，我们检查一下底下的商 a 和 b 有什么关系。'
+          after:
+            text: 'a 和 b 一定互质，也就是 (a, b) = 1！如果它们还能再提出大于 1 的公因数，m 就不是最大的公因数了。'
+            say: 'a 和 b 一定互质，也就是 a 和 b 的最大公因数等于一！如果它们还能再提出大于一的公因数，m 就不是最大的公因数了。'
+          conclusion:
+            parts:
+              - text: '短除模型：$(A,B)=m$，则 $A=ma,\;B=mb$，且 $(a,b)=1$'
+        - target: ladder
+          op: gcd
+          mark: [m_gcd]
+          arg:
+            formula: '$(A, B) = m$'
+          say:
+            text: '先看短除梯子的左边，把这一列圈出来。'
+            say: '先看短除梯子的左边，把这一列圈出来。'
+          after:
+            text: '左边圈出来的就是最大公因数 (A, B) = m。'
+            say: '左边圈出来的就是最大公因数 m。'
+        - target: ladder
+          op: lcm
+          mark: [m_prod]
+          arg:
+            formula: '$[A, B] = m \cdot a \cdot b$'
+          say:
+            text: '再沿着梯子的左边和底下，围出一个大 L 形连乘起来。'
+            say: '再沿着梯子的左边和底下，围出一个大 L 形连乘起来。'
+          after:
+            text: '最小公倍数就是 m × a × b！因为 ma 已经是 A，再乘上和 a 互质的 b，刚好凑齐 B 的全部因数，一点也不多余。'
+            say: '最小公倍数就是 m 乘 a 乘 b！因为 m a 已经是 A，再乘上和 a 互质的 b，刚好凑齐 B 的全部因数，一点也不多余。'
+        - target: canvas
+          op: load
+          mark: [m_prod]
+          arg:
+            history: ['(A, B) \times [A, B]']
+            tokens:
+              - { id: m1, tex: 'm' }
+              - { id: mul1, tex: '\times', role: op }
+              - { id: m2, tex: 'm', tone: blue }
+              - { id: mul2, tex: '\times', role: op }
+              - { id: ta, tex: 'a', tone: amber }
+              - { id: mul3, tex: '\times', role: op }
+              - { id: tb, tex: 'b' }
+          say:
+            text: '现在把最大公因数 m 和最小公倍数 m × a × b 乘在一起，排成一行：m × m × a × b。'
+            say: '现在把最大公因数 m 和最小公倍数 m 乘 a 乘 b 乘在一起，排成一行：m 乘 m 乘 a 乘 b。'
+        - target: canvas
+          op: move
+          mark: [m_prod]
+          arg:
+            fly:
+              - { id: ta, toId: ta, toTex: 'a', tone: amber, flip: false, arc: up }
+              - { id: m2, toId: m2, toTex: 'm', tone: blue, flip: false, arc: down }
+            historyTex: '(A, B) \times [A, B] = m \times mab'
+            nextTokens:
+              - { id: m1, tex: 'm' }
+              - { id: mul1, tex: '\times', role: op }
+              - { id: ta, tex: 'a', tone: amber }
+              - { id: mul2, tex: '\times', role: op }
+              - { id: m2, tex: 'm', tone: blue }
+              - { id: mul3, tex: '\times', role: op }
+              - { id: tb, tex: 'b' }
+          say:
+            text: '交换一下中间两项的位置，让第一个 m 牵住 a，第二个 m 牵住 b。'
+            say: '交换一下中间两项的位置，让第一个 m 牵住 a，第二个 m 牵住 b。'
+        - target: canvas
+          op: merge
+          mark: [m_prod]
+          arg:
+            groups:
+              - { ids: [m1, mul1, ta], toId: vA, tone: teal }
+              - { ids: [m2, mul3, tb], toId: vB, tone: blue }
+            historyTex: '(m \times a) \times (m \times b)'
+            nextTokens:
+              - { id: vA, tex: 'A', tone: teal }
+              - { id: mul2, tex: '\times', role: op }
+              - { id: vB, tex: 'B', tone: blue }
+          say:
+            text: '把前面的 m × a 和后面的 m × b 各自打包合并，看看变回什么。'
+            say: '把前面的 m 乘 a 和后面的 m 乘 b 各自打包合并，看看变回什么。'
+          after:
+            text: '前面合成 A，后面合成 B！所以对任意两个正整数，最大公因数乘最小公倍数，永远等于两数之积 A × B。'
+            say: '前面合成 A，后面合成 B！所以对任意两个正整数，最大公因数乘最小公倍数，永远等于两数之积 A 乘 B。'
+          conclusion:
+            parts:
+              - text: '两数规律：$[A,B]=mab$，$(A,B)\times[A,B]=A\times B$'
+        - target: canvas-solo
+          op: load
+          mark: [m_prod]
+          arg:
+            history: ['A \pm B']
+            tokens:
+              - { id: ma, tex: 'ma', tone: blue }
+              - { id: pm, tex: '\pm', role: op }
+              - { id: mb, tex: 'mb', tone: blue }
+          say:
+            text: '顺着 A = ma、B = mb，再看看两数的和与差：A 加减 B 可以写成 ma 加减 mb。'
+            say: '顺着 A 等于 m a、B 等于 m b，再看看两数的和与差：A 加减 B 可以写成 m a 加减 m b。'
+        - target: canvas-solo
+          op: pack
+          mark: [m_prod]
+          arg:
+            ids: [ma, mb]
+            toId: fac
+            historyTex: 'A \pm B = ma \pm mb'
+            nextTokens:
+              - { id: fac, tex: 'm(a \pm b)', tone: teal }
+          say:
+            text: '两项里都有相同的因数 m，我们把公因数 m 提出来。'
+            say: '两项里都有相同的因数 m，我们把公因数 m 提出来。'
+          after:
+            text: '得到 m(a ± b)！这说明最大公因数 m，也一定能整除两数之和与两数之差。'
+            say: '得到 m 乘括号 a 加减 b！这说明最大公因数 m，也一定能整除两数之和与两数之差。'
+          conclusion:
+            parts:
+              - text: '和差变形：$A\pm B=m(a\pm b)$，$m$ 一定整除 $A\pm B$'
+        - target: canvas-solo
+          op: load
+          mark: [m_prod]
+          arg:
+            history: ['[A, B] \pm (A, B)']
+            tokens:
+              - { id: mab, tex: 'mab', tone: blue }
+              - { id: pm2, tex: '\pm', role: op }
+              - { id: mm, tex: 'm', tone: blue }
+          say:
+            text: '再单独看最小公倍数与最大公因数的和差：把 [A, B] 换成 mab，把 (A, B) 换成 m，就写成 mab 加减 m。'
+            say: '再单独看最小公倍数与最大公因数的和差：把最小公倍数换成 m a b，把最大公因数换成 m，就写成 m a b 加减 m。'
+        - target: canvas-solo
+          op: pack
+          mark: [m_prod]
+          arg:
+            ids: [mab, mm]
+            toId: fac2
+            historyTex: '[A, B] \pm (A, B) = mab \pm m'
+            nextTokens:
+              - { id: fac2, tex: 'm(ab \pm 1)', tone: teal }
+          say:
+            text: '同样提取公因数 m，注意后面的 m 其实是 m × 1，看看提完 m 括号里会留下什么。'
+            say: '同样提取公因数 m，注意后面的 m 其实是 m 乘一，看看提完 m 括号里会留下什么。'
+          after:
+            text: '括号里留下 1，得到 m(ab ± 1)！以后碰到给公倍数与公因数之和或之差的题，提一个 m 就能立刻缩小范围。'
+            say: '括号里留下一，得到 m 乘括号 a b 加减一！以后碰到给公倍数与公因数之和或之差的题，提一个 m 就能立刻缩小范围。'
+          conclusion:
+            parts:
+              - text: '倍因和差：$[A,B]\pm(A,B)=m(ab\pm 1)$'
+      options:
+        shape: chips
+        tag: 两数规律
+        prompt: '两个正整数的最大公因数是 $6$，最小公倍数是 $72$。如果其中一个数是 $18$，另一个数是多少？'
+        options:
+          - { id: '12', tex: '12' }
+          - { id: '24', tex: '24' }
+          - { id: '36', tex: '36' }
+          - { id: '48', tex: '48' }
+      answer: '24'
+      demo: '24'
+      lines:
+        setup:
+          text: '先看 (a)：设两个正整数 A 和 B 的最大公因数是 m，我们要用短除梯子推出最小公倍数、两数乘积以及和差的通用规律。先把 A 和 B 放进梯子，提出最大公因数 m。'
+          say: '先看第一小问：设两个正整数 A 和 B 的最大公因数是 m，我们要用短除梯子推出最小公倍数、两数乘积以及和差的通用规律。先把 A 和 B 放进梯子，提出最大公因数 m。'
+        choose.ask:
+          text: '马上用刚推出的规律算一道：两数最大公因数是 6，最小公倍数是 72，其中一个是 18，另一个数是多少？'
+          say: '马上用刚推出的规律算一道：两数最大公因数是六，最小公倍数是七十二，其中一个是十八，另一个数是多少？'
+        choose.right:
+          text: '算得很稳！6 × 72 = 432，432 除以 18 正好等于 24！'
+          say: '算得很稳！六乘七十二等于四百三十二，四百三十二除以十八正好等于二十四！'
+        choose.hint:
+          text: '记住两数乘积规律：最大公因数 × 最小公倍数 = 两数之积。算算 6 × 72 ÷ 18，再选一次！'
+          say: '记住两数乘积规律：最大公因数乘最小公倍数等于两数之积。算算六乘七十二再除以十八，再选一次！'
+        choose.demo:
+          text: '一起算：6 × 72 ÷ 18 = 24。代回去检验：18 和 24 的最大公因数正是 6，最小公倍数正是 72。'
+          say: '一起算：六乘七十二除以十八等于二十四。代回去检验：十八和二十四的最大公因数正是六，最小公倍数正是七十二。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - text: '$6 \times 72 \div 18 = 24$'
+
+    - tag: (b)
+      mark: [m_three, m_trap]
+      ladder:
+        rows:
+          - { id: r1, divisor: '2', values: ['12', '18', '20'] }
+          - { id: r2, divisor: '3', values: ['6', '9', '10'], carried: [2] }
+          - { id: r3, divisor: '2', values: ['2', '3', '10'], carried: [1] }
+        bottom: ['1', '3', '5']
+        progressive: true
+      canvas:
+        tokens:
+          - { id: p2, tex: '2', tone: blue }
+          - { id: op_p, tex: '+', role: op }
+          - { id: p3, tex: '3' }
+          - { id: eq, tex: '=', role: rel }
+          - { id: p5, tex: '5', tone: amber }
+      actions:
+        - target: ladder
+          op: gcd
+          mark: [m_three]
+          arg:
+            rows: [r1]
+            formula: '$(12, 18, 20) = 2$'
+          say:
+            text: '12、18、20 三个数能同时除以 2，商 6、9、10 后三数再没有共同因数，我们先圈出左边定出最大公因数。'
+            say: '十二、十八、二十三个数能同时除以二，商六、九、十后三数再没有共同因数，我们先圈出左边定出最大公因数。'
+          after:
+            text: '最大公因数是 2！不过求最小公倍数绝不能停在这里，只要任意两个数还能除，就得继续往下除！'
+            say: '最大公因数是二！不过求最小公倍数绝不能停在这里，只要任意两个数还能除，就得继续往下除！'
+        - target: ladder
+          op: step
+          mark: [m_trap]
+          arg:
+            id: r2
+          say:
+            text: '先把 12、18、20 同时除以 2 的商写到下一层，再看看哪两个数还能继续除。'
+            say: '先把十二、十八、二十同时除以二的商写到下一层，再看看哪两个数还能继续除。'
+          after:
+            text: '得到 6、9、10！其中 6 和 9 还能同时除以 3，除不动的 10 就标上虚线箭头原样照抄下来。'
+            say: '得到六、九、十！其中六和九还能同时除以三，除不动的十就标上虚线箭头原样照抄下来。'
+        - target: ladder
+          op: step
+          mark: [m_trap]
+          arg:
+            id: r3
+          say:
+            text: '把 6 和 9 除以 3，10 原样抄下来，写出下一层。'
+            say: '把六和九除以三，十原样抄下来，写出下一层。'
+          after:
+            text: '这一行是 2、3、10！注意 2 和 10 还能同时除以 2，这次换除不动的 3 标上箭头照抄下来。'
+            say: '这一行是二、三、十！注意二和十还能同时除以二，这次换除不动的三标上箭头照抄下来。'
+        - target: ladder
+          op: step
+          mark: [m_trap]
+          arg:
+            id: bottom
+          say:
+            text: '再把 2 和 10 同时除以 2，3 照抄下来，写出底行。'
+            say: '再把二和十同时除以二，三照抄下来，写出底行。'
+          after:
+            text: '最后底行剩下 1、3、5。'
+            say: '最后底行剩下一、三、五。'
+        - target: ladder
+          op: coprime
+          mark: [m_trap]
+          arg:
+            ok: true
+            label: '✓ 两两互质'
+          say:
+            text: '检查底行的 1、3、5，看看任意两个数还能不能再同时除。'
+            say: '检查底行的一、三、五，看看任意两个数还能不能再同时除。'
+          after:
+            text: '任意两个数都没有大于 1 的公因数了，达到两两互质，这才真正除完！'
+            say: '任意两个数都没有大于一的公因数了，达到两两互质，这才真正除完！'
+        - target: ladder
+          op: lcm
+          mark: [m_trap]
+          arg:
+            formula: '$[12, 18, 20] = 2 \times 3 \times 2 \times 1 \times 3 \times 5 = 180$'
+          say:
+            text: '现在沿着左边和底行围出大 L 形，把这一圈数全部连乘起来。'
+            say: '现在沿着左边和底行围出大 L 形，把这一圈数全部连乘起来。'
+          after:
+            text: '最小公倍数是 180！顺便验一下：2 × 180 = 360，而 12 × 18 × 20 = 4320，完全不相等，所以乘积规律只对两个数成立。'
+            say: '最小公倍数是一百八十！顺便验一下：二乘一百八十等于三百六十，而十二乘十八乘二十等于四千三百二十，完全不相等，所以乘积规律只对两个数成立。'
+          conclusion:
+            parts:
+              - text: '三数求最小公倍数要除到两两互质，且 $(A,B,C)[A,B,C] \neq ABC$'
+        - target: canvas-solo
+          op: load
+          mark: [m_trap]
+          arg:
+            history: ['\text{奇数} + \text{奇数} = \text{偶数}']
+            tokens:
+              - { id: p2, tex: '2', tone: blue }
+              - { id: op_p, tex: '+', role: op }
+              - { id: p3, tex: '3' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: p5, tex: '5', tone: amber }
+          say:
+            text: '再单独记住两个数论里很爱考的规律。先看质数 2：除了 2 以外，所有质数都是奇数，比如 3、5、7、11。'
+            say: '再单独记住两个数论里很爱考的规律。先看质数二：除了二以外，所有质数都是奇数，比如三、五、七、十一。'
+          after:
+            text: '因为奇数加奇数一定是偶数，像 2 + 3 = 5 这样两个质数相加得到奇数时，必须一偶一奇，所以其中一定藏着唯一的偶数质数 2！'
+            say: '因为奇数加奇数一定是偶数，像二加三等于五这样两个质数相加得到奇数时，必须一偶一奇，所以其中一定藏着唯一的偶数质数二！'
+          conclusion:
+            parts:
+              - text: '唯一偶质数是 $2$：两质数和（或差）为奇数时，必有一个是 $2$'
+        - target: canvas-solo
+          op: load
+          mark: [m_trap]
+          arg:
+            history: ['36 = 1\times 36 = 2\times 18 = 3\times 12 = 4\times 9 = 6\times 6']
+            tokens:
+              - { id: f1, tex: '(1, 36)' }
+              - { id: f2, tex: '(2, 18)' }
+              - { id: f3, tex: '(3, 12)' }
+              - { id: f4, tex: '(4, 9)' }
+              - { id: f6, tex: '6', tone: amber }
+          say:
+            text: '再看平方数的因数个数。拿 36 当例子把因数成对列出来：1 配 36、2 配 18、3 配 12、4 配 9，前四对都是两两成双。'
+            say: '再看平方数的因数个数。拿三十六当例子把因数成对列出来：一配三十六、二配十八、三配十二、四配九，前四对都是两两成双。'
+          after:
+            text: '唯独正中间 6 × 6 = 36，6 只能自己配自己，单独落了单！4 对共 8 个加上落单的 6，一共 9 个——所以只有平方数的因数个数是奇数。'
+            say: '唯独正中间六乘六等于三十六，六只能自己配自己，单独落了单！四对共八个加上落单的六，一共九个——所以只有平方数的因数个数是奇数。'
+          conclusion:
+            parts:
+              - text: '平方数的因数个数是奇数（中间因数自己配自己）'
+      options:
+        shape: chips
+        tag: 三数短除
+        prompt: '求 $[10,\; 15,\; 18]$ 的值'
+        options:
+          - { id: '45', tex: '45' }
+          - { id: '90', tex: '90' }
+          - { id: '180', tex: '180' }
+          - { id: '270', tex: '270' }
+      answer: '90'
+      demo: '90'
+      lines:
+        setup:
+          text: '来看 (b)：题目给出一组三个数 12、18、20，要用短除法求它们的最大公因数和最小公倍数。三个数一起短除，最容易踩的坑是什么呢？'
+          say: '来看第二小问：题目给出一组三个数十二、十八、二十，要用短除法求它们的最大公因数和最小公倍数。三个数一起短除，最容易踩的坑是什么呢？'
+        choose.ask:
+          text: '考考你三数短除！算出 10、15、18 的最小公倍数，记得除到任意两数都不能再同时除哦。'
+          say: '考考你三数短除！算出十、十五、十八的最小公倍数，记得除到任意两数都不能再同时除哦。'
+        choose.right:
+          text: '稳稳避坑！先除 5 得 2、3、18，再除 2 得 1、3、9，再除 3 得 1、1、3，连乘正好是 90！'
+          say: '稳稳避坑！先除五得二、三、十八，再除二得一、三、九，再除三得一、一、三，连乘正好是九十！'
+        choose.hint:
+          text: '检查一下有没有停早了哦：10、15、18 依次提 5、提 2、提 3，底行剩 1、1、3，再乘一遍试试！'
+          say: '检查一下有没有停早了哦：十、十五、十八依次提五、提二、提三，底行剩一、一、三，再乘一遍试试！'
+        choose.demo:
+          text: '一起看短除：先除以 5 得 2、3、18，再除以 2 得 1、3、9，再除以 3 得 1、1、3，L 形连乘 5 × 2 × 3 × 1 × 1 × 3 = 90。'
+          say: '一起看短除：先除以五得二、三、十八，再除以二得一、三、九，再除以三得一、一、三，L 形连乘五乘二乘三乘一乘一乘三等于九十。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - text: '三数短除到两两互质：$[10, 15, 18] = 90$'
+
+    - tag: (c)
+      mark: [m_g6, m_s72]
+      ladder:
+        rows:
+          - { id: r1, divisor: '6', values: ['A', 'B'] }
+        bottom: ['a', 'b']
+        progressive: true
+      canvas:
+        tokens:
+          - { id: c6, tex: '6', tone: blue }
+          - { id: ab, tex: '(a + b)' }
+          - { id: eq, tex: '=', role: rel }
+          - { id: r72, tex: '72' }
+      actions:
+        - target: ladder
+          op: step
+          mark: [m_g6]
+          arg:
+            id: bottom
+          say:
+            text: '已知最大公因数是 6，先把 A 和 B 同时除以 6，写出底下的商。'
+            say: '已知最大公因数是六，先把 A 和 B 同时除以六，写出底下的商。'
+          after:
+            text: '底下得到商 a 和 b，于是 A = 6a，B = 6b。'
+            say: '底下得到商 a 和 b，于是 A 等于六 a，B 等于六 b。'
+        - target: ladder
+          op: coprime
+          mark: [m_g6]
+          arg:
+            ok: true
+            label: '✓ 互质'
+          say:
+            text: '标出底行 a 和 b 最关键的约束条件。'
+            say: '标出底行 a 和 b 最关键的约束条件。'
+          after:
+            text: '因为 A < B，所以 a < b，而且 a 和 b 必须互质！'
+            say: '因为 A 小于 B，所以 a 小于 b，而且 a 和 b 必须互质！'
+        - target: canvas
+          op: load
+          mark: [m_s72]
+          arg:
+            history: ['A + B = 72']
+            tokens:
+              - { id: c6, tex: '6', tone: blue }
+              - { id: ab, tex: '(a + b)' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r72, tex: '72' }
+          say:
+            text: '把 A = 6a、B = 6b 代进 A + B = 72，提取公因数 6，列出算式 6(a + b) = 72。'
+            say: '把 A 等于六 a、B 等于六 b 代进 A 加 B 等于七十二，提取公因数六，列出算式六倍括号 a 加 b 等于七十二。'
+        - target: canvas
+          op: divide
+          mark: [m_s72]
+          arg:
+            coeffId: c6
+            numId: r72
+            historyTex: '6(a + b) = 72'
+            nextTokens:
+              - { id: ab, tex: 'a + b' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: frac, tex: '\frac{72}{6}', tone: teal }
+          say:
+            text: '把左边的系数 6 滑落到 72 下方作除数。'
+            say: '把左边的系数六滑落到七十二下方作除数。'
+        - target: canvas
+          op: merge
+          mark: [m_s72]
+          arg:
+            groups:
+              - { ids: [frac], tone: teal }
+            historyTex: 'a + b = \frac{72}{6}'
+            nextTokens:
+              - { id: ab, tex: 'a + b' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: v12, tex: '12', tone: teal }
+          say:
+            text: '把右边的 72 除以 6 算出来。'
+            say: '把右边的七十二除以六算出来。'
+          after:
+            text: '得到 a + b = 12！接下来把 12 拆成两个正整数相加，可不是全都算对哦。'
+            say: '得到 a 加 b 等于十二！接下来把十二拆成两个正整数相加，可不是全都算对哦。'
+          conclusion:
+            parts:
+              - text: '由 $(A,B)=6$、$A+B=72$ 得 $a+b=12$ 且 $(a,b)=1$'
+        - target: canvas-solo
+          op: load
+          mark: [m_s72]
+          arg:
+            history: ['a + b = 12,\; a < b']
+            tokens:
+              - { id: p1, tex: '(1,11)' }
+              - { id: p2, tex: '(2,10)' }
+              - { id: p3, tex: '(3,9)' }
+              - { id: p4, tex: '(4,8)' }
+              - { id: p5, tex: '(5,7)' }
+          say:
+            text: '从小到大写出全部 5 组拆法：(1,11)、(2,10)、(3,9)、(4,8)、(5,7)。'
+            say: '从小到大写出全部五组拆法：一和十一、二和十、三和九、四和八、五和七。'
+        - target: canvas-solo
+          op: highlight
+          mark: [m_g6]
+          arg: [p1, p5]
+          say:
+            text: '逐组检查互质！(2,10) 有公因数 2，(3,9) 有公因数 3，(4,8) 有公因数 4，代回去最大公因数会变大，全是假答案！'
+            say: '逐组检查互质！二和十有公因数二，三和九有公因数三，四和八有公因数四，代回去最大公因数会变大，全是假答案！'
+          after:
+            text: '只留下互质的 (1,11) 和 (5,7)，各自乘回 6，就得到两组正确答案：(6, 66) 和 (30, 42)！'
+            say: '只留下互质的一和十一、五和七，各自乘回六，就得到两组正确答案：六和六十六、三十和四十二！'
+          conclusion:
+            parts:
+              - text: '划掉假答案后，剩下 $(6, 66)$ 与 $(30, 42)$'
+      options:
+        shape: chips
+        multi: true
+        tag: 检验互质
+        prompt: '在 $A < B$ 且 $A + B = 72$ 的条件下，哪几组数对的最大公因数恰好是 $6$？'
+        options:
+          - { id: '6_66', tex: '(6,\; 66)' }
+          - { id: '12_60', tex: '(12,\; 60)' }
+          - { id: '18_54', tex: '(18,\; 54)' }
+          - { id: '30_42', tex: '(30,\; 42)' }
+      answer:
+        set: ['6_66', '30_42']
+      demo: ['6_66', '30_42']
+      lines:
+        setup:
+          text: '来看 (c)：已知两个正整数 A 小于 B，它们的最大公因数是 6、两数之和是 72，题目要我们反推出所有符合条件的数对。'
+          say: '来看第三小问：已知两个正整数 A 小于 B，它们的最大公因数是六、两数之和是七十二，题目要我们反推出所有符合条件的数对。'
+        choose.ask:
+          text: '请你动手把真答案挑出来：下面哪几组数对既满足和为 72，又满足最大公因数正好是 6？可以多选哦。'
+          say: '请你动手把真答案挑出来：下面哪几组数对既满足和为七十二，又满足最大公因数正好是六？可以多选哦。'
+        choose.right:
+          text: '火眼金睛！(12, 60) 的最大公因数是 12，(18, 54) 的最大公因数是 18，只有 (6, 66) 和 (30, 42) 正好是 6！'
+          say: '火眼金睛！十二和六十的最大公因数是十二，十八和五十四的最大公因数是十八，只有六和六十六、三十和四十二正好是六！'
+        choose.hint:
+          text: '把每组数对都除以 6，看看剩下的两个商是不是互质哦，不互质的要排除，再选一次！'
+          say: '把每组数对都除以六，看看剩下的两个商是不是互质哦，不互质的要排除，再选一次！'
+        choose.demo:
+          text: '一起核对：除以 6 后只有 (1, 11) 和 (5, 7) 互质，所以答案是 (6, 66) 和 (30, 42)。'
+          say: '一起核对：除以六后只有一和十一、五和七互质，所以答案是六和六十六、三十和四十二。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - text: '满足条件的数对：$(6, 66)$ 和 $(30, 42)$'
+
+    - tag: (d)
+      mark: [m_56, m_105]
+      ladder:
+        rows:
+          - { id: r1, divisor: '7', values: ['56', '105'] }
+        bottom: ['8', '15']
+        progressive: true
+      canvas:
+        tokens:
+          - { id: s1, tex: 'a + b = 8', tone: blue }
+          - { id: sep, tex: ',\quad' }
+          - { id: s2, tex: 'ab = 15', tone: amber }
+      actions:
+        - target: ladder
+          op: step
+          mark: [m_56, m_105]
+          arg:
+            id: bottom
+          say:
+            text: '由前面推出来的性质，A + B = m(a + b) = 56，最小公倍数 mab = 105，所以 m 是 56 和 105 的公因数。我们先把它们同时除以 7。'
+            say: '由前面推出来的性质，A 加 B 等于 m 乘括号 a 加 b 等于五十六，最小公倍数 m a b 等于一百零五，所以 m 是五十六和一百零五的公因数。我们先把它们同时除以七。'
+          after:
+            text: '底下得到商 8 和 15。'
+            say: '底下得到商八和十五。'
+        - target: ladder
+          op: coprime
+          mark: [m_56, m_105]
+          arg:
+            ok: true
+            label: '✓ 互质'
+          say:
+            text: '检查底行的 8 和 15，看看还能不能再除。'
+            say: '检查底行的八和十五，看看还能不能再除。'
+          after:
+            text: '8 和 15 互质，已经除到底了。'
+            say: '八和十五互质，已经除到底了。'
+        - target: ladder
+          op: gcd
+          mark: [m_56, m_105]
+          arg:
+            formula: '$(56, 105) = 7$'
+          say:
+            text: '圈出短除梯子左边，定出 56 和 105 的最大公因数。'
+            say: '圈出短除梯子左边，定出五十六和一百零五的最大公因数。'
+          after:
+            text: '最大公因数是 7，所以 m 只能试 1 或 7！先试 m = 1：105 的因数对里 1 + 105 = 106、3 + 35 = 38，根本凑不出 a + b = 56，排除。'
+            say: '最大公因数是七，所以 m 只能试一或七！先试 m 等于一：一百零五的因数对里一加一百零五等于一百零六、三加三十五等于三十八，根本凑不出 a 加 b 等于五十六，排除。'
+        - target: canvas
+          op: load
+          mark: [m_56, m_105]
+          arg:
+            history: ['m = 7']
+            tokens:
+              - { id: s1, tex: 'a + b = 8', tone: blue }
+              - { id: sep, tex: ',\quad' }
+              - { id: s2, tex: 'ab = 15', tone: amber }
+          say:
+            text: '再试 m = 7：用 56 ÷ 7 得到 a + b = 8，用 105 ÷ 7 得到 ab = 15，两条条件都摆出来。'
+            say: '再试 m 等于七：用五十六除以七得到 a 加 b 等于八，用一百零五除以七得到 a b 等于十五，两条条件都摆出来。'
+        - target: canvas
+          op: merge
+          mark: [m_56, m_105]
+          arg:
+            groups:
+              - { ids: [s1, sep, s2], toId: abpair, tone: teal }
+            historyTex: 'm = 7 \to a + b = 8,\; ab = 15'
+            nextTokens:
+              - { id: abpair, tex: '(a, b) = (3, 5)', tone: teal }
+          say:
+            text: '把这两条条件合起来看：哪两个数的和是 8、积是 15 呢？'
+            say: '把这两条条件合起来看：哪两个数的和是八、积是十五呢？'
+          after:
+            text: '立刻锁定 a = 3、b = 5！再验一下互质铁律：3 和 5 的最大公因数是 1，稳稳过关！'
+            say: '立刻锁定 a 等于三、b 等于五！再验一下互质铁律：三和五的最大公因数是一，稳稳过关！'
+        - target: canvas-solo
+          op: load
+          mark: [m_56, m_105]
+          arg:
+            history: ['A = 7 \times 3,\; B = 7 \times 5']
+            tokens:
+              - { id: vA, tex: 'A = 21', tone: blue }
+              - { id: sep, tex: ',\quad' }
+              - { id: vB, tex: 'B = 35', tone: teal }
+          say:
+            text: '乘回 m = 7，锁定唯一答案 A = 21、B = 35。代回检验：21 + 35 = 56，[21, 35] = 105，严丝合缝！'
+            say: '乘回 m 等于七，锁定唯一答案 A 等于二十一、B 等于三十五。代回检验：二十一加三十五等于五十六，最小公倍数是一百零五，严丝合缝！'
+          conclusion:
+            parts:
+              - text: '由 $(56,105)=7$ 锁死 $m=7$，唯一答案 $(21, 35)$'
+      options:
+        shape: chips
+        multi: true
+        tag: 检验互质
+        prompt: '满足 $ab = 24$、$a < b$ 且 $a$ 与 $b$ 互质的数对 $(a, b)$ 有哪些？'
+        options:
+          - { id: '1_24', tex: '(1,\; 24)' }
+          - { id: '2_12', tex: '(2,\; 12)' }
+          - { id: '3_8', tex: '(3,\; 8)' }
+          - { id: '4_6', tex: '(4,\; 6)' }
+      answer:
+        set: ['1_24', '3_8']
+      demo: ['1_24', '3_8']
+      lines:
+        setup:
+          text: '最后看 (d)：已知两个正整数 A 小于 B，满足 A + B = 56、最小公倍数是 105，要我们求出 A 和 B。没直接给最大公因数，怎么先锁出公因数 m 呢？'
+          say: '最后看第四小问：已知两个正整数 A 小于 B，满足 A 加 B 等于五十六、最小公倍数是一百零五，要我们求出 A 和 B。没直接给最大公因数，怎么先锁出公因数 m 呢？'
+        choose.ask:
+          text: '轮到你来检查假答案啦！已知 ab = 24 且 a < b，下面哪几组数对是互质的？可以多选哦。'
+          say: '轮到你来检查假答案啦！已知 a 乘 b 等于二十四且 a 小于 b，下面哪几组数对是互质的？可以多选哦。'
+        choose.right:
+          text: '眼力真好！(2, 12) 和 (4, 6) 都有公因数 2，必须划掉；只有 (1, 24) 和 (3, 8) 互质！'
+          say: '眼力真好！二和十二、四和六都有公因数二，必须划掉；只有一和二十四、三和八互质！'
+        choose.hint:
+          text: '逐个检查一下哦：两个偶数能互质吗？把有公因数 2 的数对去掉，再确认一次！'
+          say: '逐个检查一下哦：两个偶数能互质吗？把有公因数二的数对去掉，再确认一次！'
+        choose.demo:
+          text: '一起核对：(2, 12) 和 (4, 6) 都是偶数，有公因数 2，属于假答案；只有 (1, 24) 和 (3, 8) 互质。'
+          say: '一起核对：二和十二、四和六都是偶数，有公因数二，属于假答案；只有一和二十四、三和八互质。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - text: '短除反推铁律：算出 $(a,b)$ 后必验 $(a,b)=1$，本题选 $(1,24)$ 与 $(3,8)$'
