@@ -1,0 +1,480 @@
+/* logic/logic-answer — Structured answering control: single/multi choice chips,
+   slot builder, 4x4 calculator keypad and unordered multi-solution set entry.
+   Uses theme constants (--th-*) and color-mix() exclusively; every interactive
+   control preserves at least a 44x44px touch target. */
+
+.lg-ans {
+  --lg-ak: 1;
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: calc(18px * var(--lg-ak));
+  padding: calc(14px * var(--lg-ak)) calc(16px * var(--lg-ak));
+  background: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 50%, transparent);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--th-shade) 12%, transparent);
+  color: var(--th-ink);
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--lg-ak));
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Instant state restoration suppresses transitions and animations. */
+.lg-ans.lg-ans-still,
+.lg-ans.lg-ans-still * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.lg-ans-prompt {
+  font-size: calc(15.5px * var(--lg-ak));
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--th-ink-strong);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(6px * var(--lg-ak));
+}
+
+.lg-ans-tag {
+  background: var(--th-wood-a);
+  color: var(--th-wood-ink);
+  font-size: calc(12px * var(--lg-ak));
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 7px;
+}
+
+.lg-ans-sub {
+  font-size: calc(12.5px * var(--lg-ak));
+  color: var(--th-ink-soft);
+  font-weight: 600;
+}
+
+/* Chips grid (single or unordered multi-set) */
+.lg-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: calc(8px * var(--lg-ak));
+}
+
+.lg-chip {
+  min-width: 44px;
+  min-height: max(44px, calc(48px * var(--lg-ak)));
+  padding: calc(8px * var(--lg-ak)) calc(12px * var(--lg-ak));
+  border-radius: calc(13px * var(--lg-ak));
+  background: var(--th-sheet-a);
+  border: 2px solid color-mix(in srgb, var(--th-edge) 55%, transparent);
+  color: var(--th-ink-strong);
+  font: inherit;
+  font-size: calc(16px * var(--lg-ak));
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    transform 0.12s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    opacity 0.25s ease,
+    filter 0.25s ease,
+    box-shadow 0.2s ease;
+}
+
+.lg-chip-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lg-chip:hover:not(:disabled) {
+  border-color: var(--th-accent);
+}
+
+.lg-chip:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.lg-chip:focus,
+.lg-slot:focus,
+.lg-pool-btn:focus,
+.lg-key:focus,
+.lg-set-submit:focus,
+.lg-add-btn:focus,
+.lg-cap-del:focus {
+  outline: none;
+}
+
+.lg-chip:focus-visible,
+.lg-slot:focus-visible,
+.lg-pool-btn:focus-visible,
+.lg-key:focus-visible,
+.lg-set-submit:focus-visible,
+.lg-add-btn:focus-visible,
+.lg-cap-del:focus-visible {
+  outline: 2.5px solid var(--th-accent);
+  outline-offset: 2px;
+}
+
+.lg-chip.picked {
+  background: color-mix(in srgb, var(--th-accent) 13%, var(--th-sheet-a));
+  border-color: var(--th-accent);
+  color: var(--th-accent-ink);
+}
+
+.lg-chip.struck {
+  opacity: 0.56;
+  cursor: not-allowed;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--th-wrong) 56%, transparent);
+}
+
+.lg-chip.struck .lg-chip-label {
+  text-decoration: line-through;
+  text-decoration-color: var(--th-wrong);
+  text-decoration-thickness: 2px;
+}
+
+.lg-chip.right {
+  background: color-mix(in srgb, var(--th-glass-right) 14%, var(--th-sheet-a));
+  border-color: var(--th-glass-right);
+}
+
+.lg-chip.wrong {
+  background: color-mix(in srgb, var(--th-wrong) 11%, var(--th-sheet-a));
+  border-color: var(--th-wrong);
+  border-style: dashed;
+}
+
+.lg-chip.reveal {
+  border-color: var(--th-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--th-accent) 30%, transparent);
+}
+
+.lg-chip.lit,
+.lg-slot.lit {
+  border-color: var(--th-alert);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--th-alert) 42%, transparent);
+}
+
+.lg-chip.dim,
+.lg-slot.dim {
+  opacity: 0.32;
+  filter: saturate(0.5);
+}
+
+.lg-chip-box {
+  width: calc(24px * var(--lg-ak));
+  height: calc(24px * var(--lg-ak));
+  min-width: 20px;
+  min-height: 20px;
+  border-radius: 7px;
+  border: 2px solid var(--th-edge);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(13px * var(--lg-ak));
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.lg-chip.picked .lg-chip-box {
+  background: color-mix(in srgb, var(--th-accent) 88%, var(--th-dark));
+  border-color: var(--th-accent);
+  color: var(--th-light);
+}
+
+.lg-chip.right .lg-chip-box {
+  background: color-mix(in srgb, var(--th-glass-right) 90%, var(--th-dark));
+  border-color: var(--th-glass-right);
+  color: var(--th-glass-right-ink);
+}
+
+.lg-chip.wrong .lg-chip-box {
+  background: color-mix(in srgb, var(--th-wrong) 90%, var(--th-dark));
+  border-color: var(--th-wrong);
+  color: var(--th-light);
+}
+
+.lg-chip.reveal .lg-chip-box {
+  background: color-mix(in srgb, var(--th-accent) 16%, var(--th-sheet-a));
+  border-color: var(--th-accent);
+  color: var(--th-accent-ink);
+}
+
+/* Slots & keypad sentence */
+.lg-sent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(8px * var(--lg-ak));
+  padding: calc(10px * var(--lg-ak)) calc(12px * var(--lg-ak));
+  border-radius: calc(13px * var(--lg-ak));
+  background: var(--th-sheet-a);
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 45%, transparent);
+  font-size: calc(17px * var(--lg-ak));
+  line-height: 1.65;
+}
+
+.lg-sent-text {
+  display: inline-flex;
+  align-items: center;
+}
+
+.lg-slot {
+  min-width: max(44px, calc(72px * var(--lg-ak)));
+  min-height: max(44px, calc(44px * var(--lg-ak)));
+  padding: calc(4px * var(--lg-ak)) calc(12px * var(--lg-ak));
+  border-radius: 10px;
+  border: 2px dashed var(--th-accent);
+  background: color-mix(in srgb, var(--th-accent) 6%, var(--th-sheet-a));
+  color: var(--th-accent-ink);
+  font: inherit;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.18s ease,
+    opacity 0.25s ease;
+}
+
+.lg-slot-placeholder {
+  color: var(--th-ink-soft);
+  font-size: calc(13.5px * var(--lg-ak));
+  font-weight: 600;
+}
+
+.lg-slot.active {
+  border-style: solid;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--th-accent) 26%, transparent);
+  background: var(--th-light);
+}
+
+.lg-slot.filled {
+  border-style: solid;
+  background: color-mix(in srgb, var(--th-accent) 13%, var(--th-sheet-a));
+}
+
+.lg-slot.right {
+  border-color: var(--th-glass-right);
+  background: color-mix(in srgb, var(--th-glass-right) 15%, var(--th-sheet-a));
+  color: var(--th-ink-strong);
+}
+
+.lg-slot.wrong {
+  border-color: var(--th-wrong);
+  border-style: dashed;
+  background: color-mix(in srgb, var(--th-wrong) 11%, var(--th-sheet-a));
+  color: color-mix(in srgb, var(--th-wrong) 82%, var(--th-ink-strong));
+}
+
+/* Unordered multi-solution capsule strip (set-entry mode) */
+.lg-capsules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(8px * var(--lg-ak));
+}
+
+.lg-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: calc(12px * var(--lg-ak));
+  border-radius: 999px;
+  border: 1.5px solid var(--th-accent);
+  background: color-mix(in srgb, var(--th-accent) 12%, var(--th-sheet-a));
+  color: var(--th-ink-strong);
+  font-size: calc(16px * var(--lg-ak));
+  font-weight: 700;
+}
+
+.lg-capsule.right {
+  border-color: var(--th-glass-right);
+  background: color-mix(in srgb, var(--th-glass-right) 15%, var(--th-sheet-a));
+}
+
+.lg-capsule.wrong {
+  border-color: var(--th-wrong);
+  border-style: dashed;
+  background: color-mix(in srgb, var(--th-wrong) 10%, var(--th-sheet-a));
+  color: color-mix(in srgb, var(--th-wrong) 82%, var(--th-ink-strong));
+}
+
+.lg-cap-del {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--th-ink-soft);
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: calc(16px * var(--lg-ak));
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.lg-cap-del:hover:not(:disabled) {
+  color: color-mix(in srgb, var(--th-wrong) 82%, var(--th-ink-strong));
+  background: color-mix(in srgb, var(--th-wrong) 10%, transparent);
+}
+
+.lg-add-btn,
+.lg-set-submit {
+  appearance: none;
+  min-width: 44px;
+  min-height: max(44px, calc(44px * var(--lg-ak)));
+  padding: 0 calc(18px * var(--lg-ak));
+  border-radius: 999px;
+  border: 0;
+  background: var(--th-button);
+  color: var(--th-light);
+  font: inherit;
+  font-size: calc(14px * var(--lg-ak));
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lg-add-btn:hover:not(:disabled),
+.lg-set-submit:hover:not(:disabled) {
+  background: var(--th-button-hi);
+}
+
+.lg-add-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.lg-reveal-note {
+  font-size: calc(14px * var(--lg-ak));
+  font-weight: 700;
+  color: var(--th-accent-ink);
+  padding: calc(4px * var(--lg-ak)) calc(10px * var(--lg-ak));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--th-accent) 10%, var(--th-sheet-a));
+  border: 1px solid color-mix(in srgb, var(--th-accent) 35%, transparent);
+  align-self: flex-start;
+}
+
+.lg-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(7px * var(--lg-ak));
+}
+
+.lg-pool-btn {
+  min-width: 44px;
+  min-height: max(44px, calc(44px * var(--lg-ak)));
+  padding: calc(6px * var(--lg-ak)) calc(14px * var(--lg-ak));
+  border-radius: 11px;
+  border: 1.5px solid var(--th-edge);
+  background: var(--th-sheet-a);
+  color: var(--th-ink-strong);
+  font: inherit;
+  font-size: calc(15px * var(--lg-ak));
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.lg-pool-btn:hover:not(:disabled) {
+  border-color: var(--th-accent);
+}
+
+.lg-pool-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Structured 4x4 calculator keypad */
+.lg-keypad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  grid-template-rows: repeat(4, minmax(max(44px, calc(46px * var(--lg-ak))), auto));
+  gap: calc(7px * var(--lg-ak));
+  width: 100%;
+  max-width: calc(400px * var(--lg-ak));
+  margin: calc(2px * var(--lg-ak)) auto 0;
+}
+
+.lg-key {
+  min-width: 44px;
+  min-height: max(44px, calc(46px * var(--lg-ak)));
+  border-radius: 11px;
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 65%, transparent);
+  background: var(--th-sheet-a);
+  color: var(--th-ink-strong);
+  font: inherit;
+  font-size: calc(17px * var(--lg-ak));
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 0.08s ease,
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.lg-key:hover:not(:disabled) {
+  border-color: var(--th-accent);
+}
+
+.lg-key.sym {
+  background: color-mix(in srgb, var(--th-accent) 9%, var(--th-sheet-a));
+  border-color: color-mix(in srgb, var(--th-accent) 32%, transparent);
+  color: var(--th-accent-ink);
+  font-size: calc(18px * var(--lg-ak));
+}
+
+.lg-key.util {
+  background: var(--th-paper-b);
+  color: var(--th-ink-soft);
+  font-size: calc(14px * var(--lg-ak));
+}
+
+.lg-key:active:not(:disabled) {
+  transform: scale(0.95);
+  background: color-mix(in srgb, var(--th-accent) 14%, var(--th-sheet-a));
+}
+
+.lg-set-submit {
+  align-self: flex-end;
+}
+
+@container (max-width: 440px) {
+  .lg-ans {
+    padding: calc(11px * var(--lg-ak)) calc(12px * var(--lg-ak));
+  }
+  .lg-chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lg-keypad {
+    grid-template-columns: repeat(4, minmax(44px, 1fr));
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-ans,
+  .lg-ans * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

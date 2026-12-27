@@ -71,6 +71,9 @@ describe('the index', () => {
       'expr-canvas',
       'short-division',
       'place-blocks',
+      'case-tree',
+      'equation-system',
+      'logic-answer',
     ]);
     expect(resolved).toContain('katex');
     expect(resolved).toContain('sound');
