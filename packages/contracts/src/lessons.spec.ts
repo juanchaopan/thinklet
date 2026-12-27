@@ -213,6 +213,37 @@ describe('practiceSubmissionRequestSchema', () => {
       { path: '', code: 'invalid' },
     ]);
   });
+
+  it('enforces size bounds on answer strings, arrays, keys and entry counts', () => {
+    const maxAnswers = Object.fromEntries(
+      Array.from({ length: 64 }, (_, index) => [`p${index}`, 'a'.repeat(256)]),
+    );
+    expect(practiceSubmissionRequestSchema.safeParse({ answers: maxAnswers }).success).toBe(true);
+    expect(
+      practiceSubmissionRequestSchema.safeParse({
+        answers: { ['k'.repeat(128)]: Array.from({ length: 64 }, (_, index) => String(index)) },
+      }).success,
+    ).toBe(true);
+
+    expect(
+      fieldErrorsOf(practiceSubmissionRequestSchema, { answers: { a: 'x'.repeat(257) } }),
+    ).toEqual([{ path: 'answers.a', code: 'invalid' }]);
+    expect(
+      fieldErrorsOf(practiceSubmissionRequestSchema, {
+        answers: { a: Array.from({ length: 65 }, (_, index) => String(index)) },
+      }),
+    ).toEqual([{ path: 'answers.a', code: 'invalid' }]);
+    const longKey = 'k'.repeat(129);
+    expect(fieldErrorsOf(practiceSubmissionRequestSchema, { answers: { [longKey]: '1' } })).toEqual(
+      [{ path: `answers.${longKey}`, code: 'invalid' }],
+    );
+    const tooManyEntries = Object.fromEntries(
+      Array.from({ length: 65 }, (_, index) => [`p${index}`, '1']),
+    );
+    expect(fieldErrorsOf(practiceSubmissionRequestSchema, { answers: tooManyEntries })).toEqual([
+      { path: 'answers', code: 'too_long' },
+    ]);
+  });
 });
 
 describe('practiceSubmissionResponseSchema', () => {

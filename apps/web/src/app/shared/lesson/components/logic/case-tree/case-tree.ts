@@ -72,26 +72,9 @@
   }
 
   const MIN_TREE_K = 0.68;
-  const HAN_CHAR = /[\u4e00-\u9fff]/;
 
   const util = LessonComponents.util;
-  const { element, shape, text, record, words } = TeachPaper;
-
-  const appendKatex = (target: Element, tex: string): void => {
-    const math = globalThis.LessonKatex;
-    target.append(math === undefined ? tex : math.renderToNode(tex, false));
-  };
-
-  const appendMath = (target: Element, item: TreeContent | undefined): void => {
-    if (item === undefined || item === '') return;
-    if (typeof item === 'object') {
-      if (item.tex) appendKatex(target, item.tex);
-      else if (item.text) TeachPaper.write(target, item.text);
-      return;
-    }
-    if (item.includes('$') || HAN_CHAR.test(item)) TeachPaper.write(target, item);
-    else appendKatex(target, item);
-  };
+  const { element, shape, text, record, words, writeMath } = TeachPaper;
 
   const readTreeContent = (raw: unknown): TreeContent => {
     if (typeof raw === 'object' && raw !== null) {
@@ -229,14 +212,17 @@
   class CaseTree extends LessonComponents.Base implements LessonComponentInstance {
     readonly call: TeachCall;
     private readonly root = element('div', 'lg-ct');
+    private readonly quiet: boolean;
     private readonly resizeObserver: ResizeObserver | null = null;
     private state: CaseTreeState;
+    private view: LessonSize | null = null;
     private drawRaf = 0;
     private timers: number[] = [];
     private animResolve: (() => void) | null = null;
 
-    constructor(host: HTMLElement, input: unknown) {
+    constructor(host: HTMLElement, input: unknown, env: LessonComponentEnvironment) {
       super();
+      this.quiet = env['mode'] === 'practice';
       this.state = initTreeState(input);
       this.call = this.createCommands();
       Sound.pressable(this.root);
@@ -258,20 +244,16 @@
       this.render({ noAnim: true });
     }
 
-    override stop(): void {
-      this.cancelAnim();
-      if (!this.root.isConnected) this.resizeObserver?.disconnect();
+    override fit(view: LessonSize | null): null {
+      this.view = TeachPaper.view(view);
+      TeachPaper.fitScale(this.root, '--lg-ct-k', this.view, MIN_TREE_K);
+      this.drawConnectors();
+      return null;
     }
 
-    override fit(view: LessonSize | null): null {
-      const box = TeachPaper.view(view);
-      const ratio =
-        box !== null && this.root.offsetHeight > 0 ? box.height / this.root.offsetHeight : 1;
-      const scale = ratio < 1 ? Math.max(MIN_TREE_K, ratio).toFixed(3) : '1';
-      this.root.style.setProperty('--lg-ct-k', scale);
-      this.drawConnectors();
-      this.scheduleDraw();
-      return null;
+    override stop(): void {
+      this.cancelAnim();
+      TeachPaper.onDetach(this.root, () => this.resizeObserver?.disconnect());
     }
 
     override getState(): CaseTreeState {
@@ -284,6 +266,10 @@
         this.state = initTreeState(next);
         this.render({ noAnim: true });
       }
+    }
+
+    private cue(kind: LessonSoundCueKind, hurry: boolean): void {
+      if (!hurry && !this.quiet) Sound.cue(kind);
     }
 
     private createCommands(): TeachCall {
@@ -377,7 +363,7 @@
 
     private openBranches(v: Readonly<Record<string, unknown>>, hurry: boolean): Promise<void> {
       const { newly } = this.prepareBranches(v);
-      if (!hurry) Sound.cue('branch');
+      this.cue('branch', hurry);
       this.render({ noAnim: hurry, newOpen: newly });
       return this.settle(hurry, 480);
     }
@@ -399,7 +385,7 @@
         const custom = text(v['label']);
         for (const id of ids) this.state.branchLabels[id] = custom;
       }
-      if (!hurry) Sound.cue(kind === 'keep' ? 'pop' : 'cancel');
+      this.cue(kind === 'keep' ? 'pop' : 'cancel', hurry);
       this.render({ noAnim: hurry, newOpen: newly });
       return this.settle(hurry, 420);
     }
@@ -418,7 +404,7 @@
       appendDistinct(this.state.dismissedRoots, dropIds);
       this.state.keptRoots = excludeIds(this.state.keptRoots, dropIds);
       if (v['caption'] !== undefined) this.state.caption = text(v['caption']);
-      if (!hurry) Sound.cue(dropIds.length > 0 && keepIds.length === 0 ? 'cancel' : 'pop');
+      this.cue(dropIds.length > 0 && keepIds.length === 0 ? 'cancel' : 'pop', hurry);
       this.render({ noAnim: hurry, newOpen, newChips });
       return this.settle(hurry, 400);
     }
@@ -442,7 +428,7 @@
       const wasEmpty = this.state.summary === '';
       if (sm['text'] !== undefined) this.state.summary = text(sm['text']);
       if (sm['caption'] !== undefined) this.state.caption = text(sm['caption']);
-      if (!hurry) Sound.cue('pop');
+      this.cue('pop', hurry);
       this.render({ noAnim: hurry, newSummary: wasEmpty && this.state.summary !== '' });
       return this.settle(hurry, 400);
     }
@@ -592,8 +578,8 @@
       if (s.summary !== '') children.push(this.buildSummary(!noAnim && opts.newSummary === true));
       this.appendCaption(children);
       this.root.replaceChildren(...children);
+      if (this.view !== null) TeachPaper.fitScale(this.root, '--lg-ct-k', this.view, MIN_TREE_K);
       this.drawConnectors(newOpen);
-      if (newOpen.length === 0) this.scheduleDraw();
     }
 
     private appendCaption(into: HTMLElement[]): void {
@@ -617,7 +603,7 @@
       rootNode.dataset['id'] = 'root';
       if (s.highlighted.includes('root')) rootNode.classList.add('lg-ct-lit');
       if (s.spotlighted.includes('root')) rootNode.classList.add('lg-ct-spot');
-      appendMath(rootNode, s.root);
+      writeMath(rootNode, s.root);
 
       const lanes = element('div', 'lg-ct-lanes');
       for (const b of s.branches) {
@@ -662,14 +648,14 @@
       hit.type = 'button';
       const top = element('div', 'lg-ct-card-top');
       const cond = element('div', 'lg-ct-cond');
-      appendMath(cond, b.cond);
+      writeMath(cond, b.cond);
       top.append(cond);
       const stamp = this.buildStamp(b);
       if (stamp !== null) top.append(stamp);
       hit.append(top);
       if (b.body !== undefined && b.body !== '') {
         const body = element('div', 'lg-ct-body');
-        appendMath(body, b.body);
+        writeMath(body, b.body);
         hit.append(body);
       }
       if (b.note !== undefined && b.note !== '') {
@@ -720,7 +706,7 @@
         chip.append(mark);
       }
       const label = element('span', 'lg-ct-rlabel');
-      appendMath(label, r.label);
+      writeMath(label, r.label);
       chip.append(label);
       chip.setAttribute('aria-label', label.textContent.trim() || r.id);
       return chip;
@@ -743,6 +729,6 @@
   LessonComponents.register('case-tree', {
     interfaces: ['branch', 'point', 'positions'],
     fluid: true,
-    create: (host, input) => new CaseTree(host, input),
+    create: (host, input, env) => new CaseTree(host, input, env),
   });
 }

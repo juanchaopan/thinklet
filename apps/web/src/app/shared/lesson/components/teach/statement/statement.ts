@@ -138,12 +138,7 @@
           said.append(words);
         }
         if (part.tex !== '') {
-          const math = globalThis.LessonKatex;
-          words.append(
-            math === undefined
-              ? document.createTextNode(part.tex)
-              : math.renderToNode(part.tex, false),
-          );
+          words.append(TeachPaper.mathNode(part.tex));
         } else {
           TeachPaper.write(words, part.text);
         }

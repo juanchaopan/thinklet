@@ -129,7 +129,7 @@
   let uidSeq = 0;
 
   const util = LessonComponents.util;
-  const { element, shape, text, record } = TeachPaper;
+  const { element, mathNode, shape, text, record } = TeachPaper;
 
   const clamp01 = (t: number): number => Math.max(0, Math.min(1, t));
   const easeOut = (t: number): number => 1 - Math.pow(1 - clamp01(t), 3);
@@ -144,13 +144,8 @@
   };
   const px = (value: number): string => `${value.toFixed(1)}px`;
 
-  const texNode = (tex: string): Node => {
-    const math = globalThis.LessonKatex;
-    return math === undefined ? document.createTextNode(tex) : math.renderToNode(tex, false);
-  };
-
   const setTex = (target: HTMLElement, tex: string): void => {
-    target.replaceChildren(texNode(tex));
+    target.replaceChildren(mathNode(tex));
     if (target.getAttribute('role') === 'button') {
       target.setAttribute('aria-label', target.textContent.trim() || tex);
     }
@@ -360,6 +355,7 @@
     private raf = 0;
     private settleTimer = 0;
     private animResolve: (() => void) | null = null;
+    private pendingCommit: (() => void) | null = null;
 
     constructor(host: HTMLElement, input: unknown, env: LessonComponentEnvironment) {
       super();
@@ -386,7 +382,7 @@
     }
 
     override stop(): void {
-      this.cancelAnim();
+      this.cancelAnim(true);
       this.render();
     }
 
@@ -401,7 +397,7 @@
     }
 
     override setState(raw: unknown): void {
-      this.cancelAnim();
+      this.cancelAnim(false);
       const s = record(raw);
       if (Object.keys(s).length > 0) {
         this.state = {
@@ -458,11 +454,14 @@
       tok.click();
     }
 
-    private cancelAnim(): void {
+    private cancelAnim(commitPending = true): void {
       if (this.raf !== 0) cancelAnimationFrame(this.raf);
       this.raf = 0;
       if (this.settleTimer !== 0) window.clearTimeout(this.settleTimer);
       this.settleTimer = 0;
+      const commit = this.pendingCommit;
+      this.pendingCommit = null;
+      if (commitPending && commit !== null) commit();
       this.root.querySelector('.lg-ec-stage')?.classList.remove('lg-ec-animating');
       const resolve = this.animResolve;
       this.animResolve = null;
@@ -470,17 +469,11 @@
     }
 
     private applyFit(): void {
-      this.root.style.setProperty('--lg-ec-k', '1');
-      if (this.view !== null && this.root.offsetHeight > this.view.height) {
-        this.root.style.setProperty(
-          '--lg-ec-k',
-          Math.max(MIN_K, this.view.height / this.root.offsetHeight).toFixed(3),
-        );
-      }
+      TeachPaper.fitScale(this.root, '--lg-ec-k', this.view, MIN_K);
     }
 
     private loadTransform(raw: unknown): void {
-      this.cancelAnim();
+      this.cancelAnim(false);
       const v = record(raw);
       if (v['title'] !== undefined) this.state.title = text(v['title']);
       if (v['badge'] !== undefined) this.state.badge = text(v['badge']);
@@ -568,7 +561,7 @@
 
     private buildHistoryChip(tex: string, step: number, fresh: boolean): HTMLElement {
       const chip = element('div', fresh ? 'lg-ec-hchip lg-ec-hchip-new' : 'lg-ec-hchip');
-      chip.append(element('i', 'lg-ec-hstep', `#${step}`), texNode(tex));
+      chip.append(element('i', 'lg-ec-hstep', `#${step}`), mathNode(tex));
       return chip;
     }
 
@@ -579,7 +572,7 @@
     }
 
     private buildTokenEl(tok: ExprToken): HTMLElement {
-      const el = element('div', 'lg-ec-tok');
+      const el = element('div', 'lg-ec-tok tl-hit');
       if (this.state.highlighted.includes(tok.id)) el.classList.add('lg-ec-lit');
       if (this.state.spotlight?.includes(tok.id) === true) el.classList.add('lg-ec-spot-on');
       el.tabIndex = 0;
@@ -732,6 +725,7 @@
       onCommit: () => void,
     ): Promise<void> {
       const start = performance.now();
+      this.pendingCommit = onCommit;
       return new Promise((resolve) => {
         this.animResolve = resolve;
         const step = (now: number): void => {
@@ -744,6 +738,7 @@
             return;
           }
           this.raf = 0;
+          this.pendingCommit = null;
           onCommit();
           this.settleTimer = window.setTimeout(() => {
             this.settleTimer = 0;

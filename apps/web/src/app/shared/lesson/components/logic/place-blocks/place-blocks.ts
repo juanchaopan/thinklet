@@ -130,10 +130,9 @@
 
   const MIN_K = 0.68;
   const BLOCK_TONES = new Set<string>(['blue', 'amber', 'teal', 'good', 'wrong']);
-  const CJK_RE = /[\u4e00-\u9fff]/;
 
   const util = LessonComponents.util;
-  const { element, shape, text, record } = TeachPaper;
+  const { element, shape, text, record, writeMath } = TeachPaper;
 
   const smoothInOut = (t: number): number => {
     const x = Math.max(0, Math.min(1, t));
@@ -145,23 +144,6 @@
   const toneOf = (raw: unknown): BlockTone | undefined => {
     const s = text(raw);
     return BLOCK_TONES.has(s) ? (s as BlockTone) : undefined;
-  };
-
-  const renderTex = (tex: string): Node => {
-    const math = globalThis.LessonKatex;
-    return math === undefined ? document.createTextNode(tex) : math.renderToNode(tex, false);
-  };
-
-  const writeContent = (target: Element, item: RichItem | undefined): void => {
-    if (item === undefined) return;
-    if (typeof item === 'object') {
-      if (item.tex !== undefined && item.tex !== '') target.append(renderTex(item.tex));
-      else if (item.text !== undefined && item.text !== '') TeachPaper.write(target, item.text);
-      return;
-    }
-    if (item === '') return;
-    if (item.includes('$') || CJK_RE.test(item)) TeachPaper.write(target, item);
-    else target.append(renderTex(item));
   };
 
   const labelOfItem = (item: RichItem | undefined): string => {
@@ -374,14 +356,18 @@
 
   class PlaceBlocks extends LessonComponents.Base implements LessonComponentInstance {
     private readonly root = element('div', 'lg-pb');
+    private readonly quiet: boolean;
     private readonly dispatch: TeachCall;
     private state: PlaceBlocksState;
+    private view: LessonSize | null = null;
     private raf = 0;
     private timers: number[] = [];
     private animResolve: (() => void) | null = null;
+    private pendingCommit: (() => void) | null = null;
 
-    constructor(host: HTMLElement, input: unknown) {
+    constructor(host: HTMLElement, input: unknown, env: LessonComponentEnvironment) {
       super();
+      this.quiet = env['mode'] === 'practice';
       this.state = buildState(input);
       this.dispatch = this.buildCommands();
       Sound.pressable(this.root);
@@ -395,7 +381,8 @@
     }
 
     override stop(): void {
-      this.cancelAnim();
+      this.cancelAnim(true);
+      this.render({ noAnim: true });
     }
 
     call(name: string, value?: unknown, context?: unknown, extra?: unknown): unknown {
@@ -403,15 +390,8 @@
     }
 
     override fit(view: LessonSize | null): null {
-      const box = TeachPaper.view(view);
-      this.root.style.setProperty('--lg-pb-k', '1');
-      const fullHeight = this.root.offsetHeight;
-      if (box !== null && fullHeight > box.height) {
-        this.root.style.setProperty(
-          '--lg-pb-k',
-          Math.max(MIN_K, box.height / fullHeight).toFixed(3),
-        );
-      }
+      this.view = TeachPaper.view(view);
+      TeachPaper.fitScale(this.root, '--lg-pb-k', this.view, MIN_K);
       return null;
     }
 
@@ -420,11 +400,15 @@
     }
 
     override setState(next: unknown): void {
-      this.cancelAnim();
+      this.cancelAnim(false);
       if (next !== null && typeof next === 'object') {
         this.state = buildState(next);
         this.render({ noAnim: true });
       }
+    }
+
+    private cue(kind: LessonSoundCueKind, hurry = false): void {
+      if (!hurry && !this.quiet) Sound.cue(kind);
     }
 
     private buildCommands(): TeachCall {
@@ -471,11 +455,14 @@
       });
     }
 
-    private cancelAnim(): void {
+    private cancelAnim(commitPending = true): void {
       if (this.raf !== 0) cancelAnimationFrame(this.raf);
       this.raf = 0;
       for (const id of this.timers) window.clearTimeout(id);
       this.timers = [];
+      const commit = this.pendingCommit;
+      this.pendingCommit = null;
+      if (commitPending && commit !== null) commit();
       this.root.querySelector('.lg-pb-fx')?.replaceChildren();
       const resolve = this.animResolve;
       this.animResolve = null;
@@ -495,7 +482,7 @@
     }
 
     private loadBoard(v: unknown): void {
-      this.cancelAnim();
+      this.cancelAnim(false);
       this.state = buildState(v);
       this.render({ noAnim: true });
     }
@@ -525,8 +512,8 @@
         keepIds,
       );
       if (v['caption'] !== undefined) s.caption = text(v['caption']);
-      if (!hurry && (keepIds.length > 0 || dropIds.length > 0)) {
-        Sound.cue(dropIds.length > 0 && keepIds.length === 0 ? 'cancel' : 'pop');
+      if (keepIds.length > 0 || dropIds.length > 0) {
+        this.cue(dropIds.length > 0 && keepIds.length === 0 ? 'cancel' : 'pop', hurry);
       }
       this.render({ noAnim: hurry });
     }
@@ -554,6 +541,7 @@
         children.push(cap);
       }
       this.root.replaceChildren(...children);
+      if (this.view !== null) TeachPaper.fitScale(this.root, '--lg-pb-k', this.view, MIN_K);
     }
 
     private buildHeader(): HTMLElement {
@@ -574,13 +562,13 @@
         for (const ch of source.chips) {
           const chip = element('span', 'lg-pb-chip');
           if (ch.tone !== undefined) chip.dataset['tone'] = ch.tone;
-          writeContent(chip, ch);
+          writeMath(chip, ch);
           strip.append(chip);
         }
         box.append(strip);
       } else {
         const val = element('div', 'lg-pb-source-val');
-        writeContent(val, source);
+        writeMath(val, source);
         box.append(val);
       }
       return box;
@@ -593,7 +581,7 @@
       visible.forEach((b, idx) => {
         if (idx > 0 && b.op !== undefined) {
           const op = element('div', 'lg-pb-op');
-          writeContent(op, b.op);
+          writeMath(op, b.op);
           row.append(op);
         }
         row.append(this.buildBlockCard(b, idx, noAnim, opts));
@@ -620,7 +608,7 @@
       card.tabIndex = 0;
 
       const val = element('div', 'lg-pb-val');
-      writeContent(val, b);
+      writeMath(val, b);
       card.append(val);
       if (b.tag !== undefined) {
         const tag = element('div', 'lg-pb-tag');
@@ -749,7 +737,7 @@
       card.tabIndex = 0;
       card.append(element('div', 'lg-pb-brole', spec.role));
       const val = element('div', 'lg-pb-bval');
-      if (spec.shown) writeContent(val, spec.val);
+      if (spec.shown) writeMath(val, spec.val);
       else val.append('?');
       card.append(val);
       if (spec.shown && spec.note !== '') {
@@ -788,7 +776,7 @@
       const icon = element('div', 'lg-pb-verdict-icon', '✓');
       icon.setAttribute('aria-hidden', 'true');
       const body = element('div', 'lg-pb-verdict-text');
-      writeContent(body, verdict);
+      writeMath(body, verdict);
       pill.append(icon, body);
       return pill;
     }
@@ -801,7 +789,7 @@
       if (v['cutAfter'] !== undefined) s.cutAfter = normCuts(v['cutAfter']);
       if (v['cutLabel'] !== undefined) s.cutLabel = text(v['cutLabel']);
       if (v['caption'] !== undefined) s.caption = text(v['caption']);
-      if (!hurry) Sound.cue('split');
+      this.cue('split', hurry);
       this.render({ noAnim: hurry, sliceAnim: !hurry, revealedIds });
       return hurry ? Promise.resolve() : this.waitSettle(480);
     }
@@ -976,7 +964,7 @@
         ghosts.push(this.appendGhost(fx, src));
         flyers.push(this.appendGroupFlyer(fx, src, { cx, cy, tx: dst.cx, ty: dst.cy, arcLift }));
       }
-      Sound.cue('move');
+      this.cue('move');
       return this.runGroupFrames(fx, svg, { ghosts, flyers, destEls, dur: opts.dur });
     }
 
@@ -1073,7 +1061,7 @@
         child.style.opacity = '';
         child.style.transform = '';
       }
-      Sound.cue('merge');
+      this.cue('merge');
       this.animResolve = null;
       resolve();
     }
@@ -1094,7 +1082,8 @@
         return Promise.resolve();
       }
       for (const src of sources) src.el.classList.add('lg-pb-bundling');
-      Sound.cue('move');
+      this.pendingCommit = () => applyEnd(false);
+      this.cue('move');
       const dur = typeof v['duration'] === 'number' && v['duration'] > 0 ? v['duration'] : 620;
       return this.animateBundleFlight(fx.layer, sources, dur, applyEnd);
     }
@@ -1233,7 +1222,8 @@
           return;
         }
         this.raf = 0;
-        Sound.cue('merge');
+        this.pendingCommit = null;
+        this.cue('merge');
         applyEnd(true);
         this.schedule(() => {
           if (this.animResolve !== resolve) return;
@@ -1265,14 +1255,14 @@
     }
 
     private cueBound(shown: { newLow: boolean; newHigh: boolean; newVerdict: boolean }): void {
-      if (shown.newVerdict) Sound.cue('pop');
-      else if (shown.newLow || shown.newHigh) Sound.cue('branch');
+      if (shown.newVerdict) this.cue('pop');
+      else if (shown.newLow || shown.newHigh) this.cue('branch');
     }
   }
 
   LessonComponents.register('place-blocks', {
     interfaces: ['blocks', 'point', 'positions'],
     fluid: true,
-    create: (host, input) => new PlaceBlocks(host, input),
+    create: (host, input, env) => new PlaceBlocks(host, input, env),
   });
 }

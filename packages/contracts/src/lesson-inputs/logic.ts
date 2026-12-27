@@ -38,7 +38,7 @@ export const exprCanvasInputsSchema = z
     caption: z.string().optional(),
     mode: z.enum(['lecture', 'practice']).optional(),
   })
-  .refine((inputs) => distinct(inputs.tokens.map((token) => token.id)), {
+  .refine((inputs) => hasDistinctIds(inputs.tokens), {
     message: 'every token has an id of its own',
     path: ['tokens'],
   });
@@ -67,7 +67,7 @@ export const shortDivisionInputsSchema = z
     caption: z.string().optional(),
     mode: z.enum(['lecture', 'practice']).optional(),
   })
-  .refine((inputs) => distinct(inputs.rows.map((row) => row.id)), {
+  .refine((inputs) => hasDistinctIds(inputs.rows), {
     message: 'every row has an id of its own',
     path: ['rows'],
   });
@@ -153,7 +153,7 @@ export const placeBlocksInputsSchema = z
     kept: z.array(z.string().min(1)).optional(),
     dismissed: z.array(z.string().min(1)).optional(),
   })
-  .refine((inputs) => distinct((inputs.blocks ?? []).map((block) => block.id)), {
+  .refine((inputs) => hasDistinctIds(inputs.blocks), {
     message: 'every block has an id of its own',
     path: ['blocks'],
   });
@@ -194,15 +194,14 @@ export const caseTreeInputsSchema = z
     summary: z.string().optional(),
     caption: z.string().optional(),
   })
-  .refine((inputs) => distinct(inputs.branches.map((branch) => branch.id)), {
+  .refine((inputs) => hasDistinctIds(inputs.branches), {
     message: 'every branch has an id of its own',
     path: ['branches'],
   })
-  .refine(
-    (inputs) =>
-      distinct(inputs.branches.flatMap((branch) => (branch.roots ?? []).map((chip) => chip.id))),
-    { message: 'every root chip has an id of its own', path: ['branches'] },
-  );
+  .refine((inputs) => hasDistinctIds(inputs.branches.flatMap((branch) => branch.roots ?? [])), {
+    message: 'every root chip has an id of its own',
+    path: ['branches'],
+  });
 export type CaseTreeInputs = z.infer<typeof caseTreeInputsSchema>;
 
 /** One skeletal or slot-aligned fragment inside an equation row. */
@@ -268,7 +267,7 @@ export const equationSystemInputsSchema = z
     verdict: richOrTexSchema.optional(),
     caption: z.string().optional(),
   })
-  .refine((inputs) => distinct(inputs.equations.map((equation) => equation.id)), {
+  .refine((inputs) => hasDistinctIds(inputs.equations), {
     message: 'every equation has an id of its own',
     path: ['equations'],
   });

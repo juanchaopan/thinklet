@@ -22,13 +22,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Instant state restoration suppresses transitions and animations. */
-.lg-ans.lg-ans-still,
-.lg-ans.lg-ans-still * {
-  animation: none !important;
-  transition: none !important;
-}
-
 .lg-ans-prompt {
   font-size: calc(15.5px * var(--lg-ak));
   line-height: 1.5;

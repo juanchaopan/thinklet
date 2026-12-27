@@ -230,4 +230,94 @@ describe('logic-answer', () => {
       return shown;
     });
   });
+
+  it('never traps Tab, respects inert/modal boundaries, highlights single/set-point checks and renders pool labels on reveal', () => {
+    // Multi-field keypad: Tab is never prevented; ArrowRight moves focus; inert & dialogs block keys.
+    const multiKeypad = drawControl(
+      'logic-answer',
+      {
+        shape: 'keypad',
+        keypad: 'int',
+        parts: [{ field: { id: 'a' } }, { text: ',' }, { field: { id: 'b' } }],
+      },
+      'top',
+    );
+    const tabEv = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    document.dispatchEvent(tabEv);
+    expect(tabEv.defaultPrevented).toBe(false);
+
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+    );
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '9', bubbles: true }));
+    expect(multiKeypad.events.at(-1)).toEqual({ name: 'answer.given', item: 'b', value: '9' });
+
+    const eventsBeforeInert = multiKeypad.events.length;
+    multiKeypad.host.setAttribute('inert', '');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '4', bubbles: true }));
+    expect(multiKeypad.events).toHaveLength(eventsBeforeInert);
+    multiKeypad.host.removeAttribute('inert');
+
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    document.body.append(dialog);
+    try {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+      expect(multiKeypad.events).toHaveLength(eventsBeforeInert);
+    } finally {
+      dialog.remove();
+    }
+
+    // Single-point keypad highlights .right/.wrong on item: null check.
+    const singleKeypad = drawControl('logic-answer', FRACTION_KEYPAD, 'bottom');
+    singleKeypad.instance.call('answer.check', { item: null }, {}, true);
+    expect(part(singleKeypad.host, '[data-field="x"]').classList.contains('right')).toBe(true);
+    singleKeypad.instance.call('answer.check', { item: null }, {}, false);
+    expect(part(singleKeypad.host, '[data-field="x"]').classList.contains('wrong')).toBe(true);
+
+    // Single-point slots and setPoint: true slots highlight .right/.wrong and render pool labels on reveal.
+    const setSlots = drawControl(
+      'logic-answer',
+      {
+        shape: 'slots',
+        setPoint: true,
+        parts: [{ slot: { id: 's1' } }, { text: '和' }, { slot: { id: 's2' } }],
+        pool: [
+          { id: 'p1', label: '质数 2' },
+          { id: 'p2', tex: '3^2' },
+        ],
+      },
+      'top',
+    );
+    setSlots.instance.call('answer.check', { item: null }, {}, true);
+    expect(part(setSlots.host, '[data-slot="s1"]').classList.contains('right')).toBe(true);
+    expect(part(setSlots.host, '[data-slot="s2"]').classList.contains('right')).toBe(true);
+    setSlots.instance.call('answer.reveal', { item: null, value: ['p1', 'p2'] });
+    const revealNote = part(setSlots.host, '.lg-reveal-note');
+    expect(revealNote.textContent).toContain('质数 2');
+    expect(revealNote.textContent).not.toContain('p1');
+    expect(revealNote.querySelector('.katex')).not.toBeNull();
+
+    const singleSlot = drawControl(
+      'logic-answer',
+      {
+        shape: 'slots',
+        parts: [{ slot: { id: 'only' } }],
+        pool: [{ id: 'p1', label: '甲' }],
+      },
+      'bottom',
+    );
+    singleSlot.instance.call('answer.check', { item: null }, {}, false);
+    expect(part(singleSlot.host, '[data-slot="only"]').classList.contains('wrong')).toBe(true);
+
+    // Dynamic set-entry capsules are capped at 32 items.
+    const capped = drawControl('logic-answer', SET_ENTRY, 'top');
+    capped.instance.setState({
+      entries: Array.from({ length: 32 }, (_, idx) => String(idx + 1)),
+      values: { draft: '99' },
+    });
+    expect((part(capped.host, '[data-add-entry="1"]') as HTMLButtonElement).disabled).toBe(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(capped.host.querySelectorAll('.lg-capsule')).toHaveLength(32);
+  });
 });

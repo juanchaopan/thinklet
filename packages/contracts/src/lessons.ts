@@ -83,26 +83,38 @@ export const lessonItemResponseSchema = z.strictObject({
   files: z.string().min(1),
 });
 
+/** Upper bounds guarding practice submissions against oversized payloads and set allocations. */
+const MAX_ANSWER_STRING_LENGTH = 256;
+const MAX_ANSWER_ARRAY_ITEMS = 64;
+const MAX_ANSWER_KEY_LENGTH = 128;
+const MAX_ANSWER_ENTRIES = 64;
+
 /** A plain scalar answer value for one answer point. */
-const answerScalarSchema = z.union([z.string(), z.number(), z.boolean()], { error: 'invalid' });
+const answerScalarSchema = z.union(
+  [z.string().max(MAX_ANSWER_STRING_LENGTH), z.number(), z.boolean()],
+  { error: 'invalid' },
+);
 
 /**
  * A child's answer to one answer point: a plain scalar, or an array of plain
  * scalars for unordered multi-selection and multi-solution set points (an
  * empty array counts as unanswered).
  */
-export const answerValueSchema = z.union([answerScalarSchema, z.array(answerScalarSchema)], {
-  error: 'invalid',
-});
+export const answerValueSchema = z.union(
+  [answerScalarSchema, z.array(answerScalarSchema).max(MAX_ANSWER_ARRAY_ITEMS)],
+  { error: 'invalid' },
+);
 
 /**
  * Request body of `POST /api/child/books/{bookId}/items/{name}/parts/{tag}/submission`:
  * the child's answers by point id (unanswered points omitted).
  */
 export const practiceSubmissionRequestSchema = z.strictObject({
-  answers: z.record(z.string(), answerValueSchema, {
-    error: (issue) => (issue.input === undefined ? 'required' : 'invalid'),
-  }),
+  answers: z
+    .record(z.string().max(MAX_ANSWER_KEY_LENGTH), answerValueSchema, {
+      error: (issue) => (issue.input === undefined ? 'required' : 'invalid'),
+    })
+    .refine((record) => Object.keys(record).length <= MAX_ANSWER_ENTRIES, { error: 'too_long' }),
 });
 
 /**

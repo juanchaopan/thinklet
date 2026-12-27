@@ -23,13 +23,6 @@
   touch-action: manipulation;
 }
 
-/* Instant state restoration suppresses transitions and keyframe motion. */
-.lg-es-still,
-.lg-es-still * {
-  transition: none !important;
-  animation: none !important;
-}
-
 .lg-es-head {
   display: flex;
   align-items: center;

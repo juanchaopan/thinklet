@@ -573,9 +573,7 @@
     /** A part's LaTeX formula rendered locally via KaTeX when loaded. */
     private formula(tex: string): HTMLElement {
       const holder = element('span', 'tl-cs-tex');
-      const math = globalThis.LessonKatex;
-      if (math !== undefined) math.render(tex, holder, false);
-      else holder.append(tex);
+      holder.append(TeachPaper.mathNode(tex));
       return holder;
     }
 

@@ -64,6 +64,7 @@ describe('content-reader', () => {
       expect(parseTex('   ')).toEqual(['公式不能是空的']);
       expect(parseTex('\\frac{1}{2').length).toBeGreaterThan(0);
       expect(parseTex('\\unknowncommand{x}').length).toBeGreaterThan(0);
+      expect(parseTex('\\def\\a{\\a\\a}\\a').length).toBeGreaterThan(0);
     });
   });
 

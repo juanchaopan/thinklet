@@ -31,6 +31,9 @@
         throwOnError: true,
         strict: false,
         output: 'html',
+        trust: false,
+        maxExpand: 1000,
+        maxSize: 20,
       });
     } catch {
       renderFallback(tex, target);

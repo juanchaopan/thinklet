@@ -80,4 +80,23 @@ describe('katex', () => {
       host.remove();
     }
   });
+
+  it('blocks untrusted LaTeX commands such as \\href and \\includegraphics from creating links or images', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    try {
+      for (const untrusted of [
+        String.raw`\href{javascript:alert(1)}{x}`,
+        String.raw`\includegraphics{https://example.com/a.png}`,
+      ]) {
+        const box = document.createElement('div');
+        LessonKatex?.render(untrusted, box, false);
+        host.append(box);
+      }
+      expect(host.querySelector('a')).toBeNull();
+      expect(host.querySelector('img')).toBeNull();
+    } finally {
+      host.remove();
+    }
+  });
 });

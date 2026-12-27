@@ -2,7 +2,11 @@ import { userEvent } from 'vitest/browser';
 import { expectNoAxeViolations } from '../../../../../../testing/accessibility';
 import { useLogicTools } from '../../../../../../testing/logic-tools';
 import { expectToolAtEverySize, part } from '../../../../../../testing/teach-tools';
-import { drawLectureControl, removeStages } from '../../../engine/testing/stage-controls';
+import {
+  drawControl,
+  drawLectureControl,
+  removeStages,
+} from '../../../engine/testing/stage-controls';
 import '../../base/sound/sound';
 import '../../teach/teach-paper/teach-paper';
 import './place-blocks';
@@ -162,12 +166,33 @@ describe('place-blocks', () => {
     expect(instance.getState()).toEqual(saved);
 
     instance.call('blocks.load', DIGITS);
-    const pending = instance.call('blocks.group', {
+    const pendingGroup = instance.call('blocks.group', {
       ...GROUPS_PAYLOAD,
       duration: 5000,
     }) as Promise<void>;
     instance.stop();
-    await pending;
+    await pendingGroup;
+    for (const block of host.querySelectorAll<HTMLElement>('.lg-pb-block')) {
+      expect(block.style.opacity).toBe('');
+      expect(block.style.transform).toBe('');
+    }
+
+    const pendingBundle = instance.call('blocks.bundle', {
+      ids: ['odd', 'even'],
+      duration: 5000,
+      result: { id: 'merged', tex: '-7', tone: 'teal' },
+    }) as Promise<void>;
+    instance.stop();
+    await pendingBundle;
+    expect(host.querySelector('[data-id="merged"]')).not.toBeNull();
+    expect(host.querySelector('[data-id="odd"]')).toBeNull();
+    expect(host.querySelectorAll('.lg-pb-bundling')).toHaveLength(0);
+
+    // Practice mode suppresses Sound.cue calls.
+    const cue = vi.spyOn(Sound, 'cue');
+    const practice = drawControl('place-blocks', DIGITS, 'bottom');
+    await practice.instance.call('blocks.group', GROUPS_PAYLOAD);
+    expect(cue).not.toHaveBeenCalled();
 
     const root = part(host, '.lg-pb');
     instance.fit({ width: 360, height: 60 });

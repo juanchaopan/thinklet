@@ -163,6 +163,11 @@ describe('case-tree', () => {
     await pending;
 
     const root = part(host, '.lg-ct');
+    const tightView = { width: 360, height: 180 };
+    instance.fit(tightView);
+    const firstScale = root.style.getPropertyValue('--lg-ct-k');
+    instance.fit(tightView);
+    expect(root.style.getPropertyValue('--lg-ct-k')).toBe(firstScale);
     instance.fit({ width: 360, height: 40 });
     expect(Number(root.style.getPropertyValue('--lg-ct-k'))).toBeCloseTo(0.68, 2);
     instance.fit(null);

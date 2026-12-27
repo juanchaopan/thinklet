@@ -241,5 +241,11 @@ describe('scorePart', () => {
       scalars: [],
       sets: [['x', 'y']],
     });
+    expect(
+      matchesAccepted(
+        Array.from({ length: 65 }, () => 'c'),
+        spec,
+      ),
+    ).toBe(false);
   });
 });

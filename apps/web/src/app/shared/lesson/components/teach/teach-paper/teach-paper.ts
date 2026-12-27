@@ -46,6 +46,7 @@
     b: -1,
   };
   const ACCIDENTAL = /(♯|♭|♮|𝄪|𝄫)/u;
+  const HAN_CHAR = /[\u4e00-\u9fff]/;
   const PITCH_NAME = /^([A-Ga-g])(#|b|♯|♭|♮|𝄪|𝄫)?(-?\d)$/u;
   /** Score-library ornament decoration names mapped to their canonical kind. */
   const ORNAMENTS: Readonly<Record<string, OrnamentKind | undefined>> = {
@@ -228,6 +229,30 @@
       return;
     }
     writePlain(into, said);
+  };
+
+  const mathNode = (tex: string): Node => {
+    const math = globalThis.LessonKatex;
+    return math === undefined ? document.createTextNode(tex) : math.renderToNode(tex, false);
+  };
+
+  const writeMath = (into: Element, content: unknown): void => {
+    if (content === undefined || content === null || content === '') return;
+    if (typeof content === 'object') {
+      const obj = record(content);
+      const tex = text(obj['tex']);
+      if (tex !== '') {
+        into.append(mathNode(tex));
+        return;
+      }
+      const plain = text(obj['text']);
+      if (plain !== '') write(into, plain);
+      return;
+    }
+    const said = text(content);
+    if (said === '') return;
+    if (said.includes('$') || HAN_CHAR.test(said)) write(into, said);
+    else into.append(mathNode(said));
   };
 
   // ---------- Pitches and ornaments ----------
@@ -684,6 +709,29 @@
   const view = (given: LessonSize | null): LessonSize | null =>
     given !== null && given.width > 0 && given.height > 0 ? { ...given } : null;
 
+  const fitScale = (
+    root: HTMLElement,
+    prop: string,
+    limits: LessonSize | null,
+    min: number,
+  ): void => {
+    root.style.setProperty(prop, '1');
+    const height = root.offsetHeight;
+    if (limits !== null && height > limits.height) {
+      root.style.setProperty(prop, Math.max(min, limits.height / height).toFixed(3));
+    }
+  };
+
+  const onDetach = (root: Element, clean: () => void): void => {
+    if (!root.isConnected) {
+      clean();
+      return;
+    }
+    queueMicrotask(() => {
+      if (!root.isConnected) clean();
+    });
+  };
+
   const keyboard = (root: HTMLElement, onKey: (event: KeyboardEvent) => void): void => {
     root.addEventListener('keydown', onKey);
     root.addEventListener('keyup', (event) => {
@@ -699,11 +747,15 @@
     mount,
     commands,
     view,
+    fitScale,
+    onDetach,
     keyboard,
     element,
     shape,
     drawing,
     write,
+    mathNode,
+    writeMath,
     offScreen,
     staff,
     signsOf,

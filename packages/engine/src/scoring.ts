@@ -136,6 +136,9 @@ export function isAnswerGiven(value: unknown): boolean {
   return true;
 }
 
+/** Defensive upper bound on elements accepted in one unordered answer set. */
+const MAX_SET_ANSWERS = 64;
+
 /**
  * Whether a child's given value matches an accepted-answer spec:
  * - Scalars match only scalar specs (never set-only specs).
@@ -147,7 +150,9 @@ export function matchesAccepted(given: unknown, spec: AcceptedAnswers): boolean 
     return spec.scalars.includes(String(given));
   }
   if (Array.isArray(given)) {
-    if (spec.sets.length === 0 || given.length === 0) return false;
+    if (spec.sets.length === 0 || given.length === 0 || given.length > MAX_SET_ANSWERS) {
+      return false;
+    }
     if (!given.every((entry) => isScalar(entry) && String(entry) !== '')) return false;
     const givenSet = new Set(given.map(String));
     return spec.sets.some(

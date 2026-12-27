@@ -79,6 +79,7 @@
   }
 
   const MIN_ANS_K = 0.72;
+  const MAX_CAPSULE_ENTRIES = 32;
   const FRAC_RE = /^(-?\d+)\/(\d+)$/;
   const KEY_RE = /^[0-9\-/.]$/;
   const INPUT_TAGS = /^(INPUT|TEXTAREA|SELECT)$/;
@@ -97,12 +98,7 @@
   };
 
   const util = LessonComponents.util;
-  const { element, text, record } = TeachPaper;
-
-  const texNode = (tex: string): Node => {
-    const math = globalThis.LessonKatex;
-    return math === undefined ? document.createTextNode(tex) : math.renderToNode(tex, false);
-  };
+  const { element, mathNode, text, record, words, writeMath } = TeachPaper;
 
   const writeFormattedVal = (target: Element, raw: string, placeholder = '待填'): void => {
     if (raw === '') {
@@ -111,11 +107,10 @@
     }
     const frac = FRAC_RE.exec(raw);
     if (frac !== null) {
-      target.append(texNode(`\\frac{${frac[1]}}{${frac[2]}}`));
+      target.append(mathNode(`\\frac{${frac[1]}}{${frac[2]}}`));
       return;
     }
-    if (raw.includes('$')) TeachPaper.write(target, raw);
-    else target.append(texNode(raw));
+    writeMath(target, raw);
   };
 
   const dedupeStrings = (items: readonly string[]): string[] => {
@@ -299,6 +294,7 @@
     private readonly lecture: boolean;
     private readonly root = element('div', 'lg-ans');
     private readonly onKey: (ev: KeyboardEvent) => void;
+    private view: LessonSize | null = null;
     private state: LogicAnswerState;
 
     constructor(host: HTMLElement, rawInput: unknown, env: LessonComponentEnvironment) {
@@ -315,19 +311,12 @@
     }
 
     override stop(): void {
-      if (!this.root.isConnected) document.removeEventListener('keydown', this.onKey);
+      TeachPaper.onDetach(this.root, () => this.cleanup());
     }
 
     override fit(view: LessonSize | null): null {
-      const limits = TeachPaper.view(view);
-      this.root.style.setProperty('--lg-ak', '1');
-      const naturalH = this.root.offsetHeight;
-      if (limits !== null && naturalH > limits.height) {
-        this.root.style.setProperty(
-          '--lg-ak',
-          Math.max(MIN_ANS_K, limits.height / naturalH).toFixed(3),
-        );
-      }
+      this.view = TeachPaper.view(view);
+      TeachPaper.fitScale(this.root, '--lg-ak', this.view, MIN_ANS_K);
       return null;
     }
 
@@ -338,13 +327,11 @@
     override setState(raw: unknown): void {
       const s = record(raw);
       if (Object.keys(s).length === 0) return;
-      const values: Record<string, string> = {};
-      for (const [k, v] of Object.entries(record(s['values']))) values[k] = text(v);
       this.state = {
         locked: s['locked'] === true,
         selected: util.list(s['selected']).map(text),
-        values,
-        entries: dedupeStrings(util.list(s['entries']).map(text)),
+        values: words(s['values']),
+        entries: dedupeStrings(util.list(s['entries']).map(text)).slice(0, MAX_CAPSULE_ENTRIES),
         struck: util.list(s['struck']).map(text),
         lit: util.list(s['lit']).map(text),
         spotlight: s['spotlight'] === true,
@@ -353,6 +340,10 @@
         activeField: text(s['activeField']) || this.firstFieldId(),
       };
       this.render(true);
+    }
+
+    private cleanup(): void {
+      document.removeEventListener('keydown', this.onKey);
     }
 
     private blankState(): LogicAnswerState {
@@ -469,7 +460,10 @@
         );
         this.state.checks[dk] = true;
       } else if (this.input.shape === 'set-entry') {
-        this.state.entries = dedupeStrings(Array.isArray(dv) ? dv.map(text) : [text(dv)]);
+        this.state.entries = dedupeStrings(Array.isArray(dv) ? dv.map(text) : [text(dv)]).slice(
+          0,
+          MAX_CAPSULE_ENTRIES,
+        );
         Reflect.deleteProperty(this.state.values, 'draft');
         this.state.checks[''] = true;
       } else {
@@ -552,13 +546,22 @@
       );
     }
 
+    private isKeyBlocked(): boolean {
+      if (!this.input.keyboard || this.state.locked || !this.isKeypadShape()) return true;
+      if (this.root.closest('[inert], [aria-hidden="true"], [hidden]') !== null) return true;
+      return (
+        document.querySelector('[role="dialog"]:not([hidden])') !== null &&
+        this.root.closest('[role="dialog"]') === null
+      );
+    }
+
     private handleKey(ev: KeyboardEvent): void {
       if (!this.root.isConnected) {
-        document.removeEventListener('keydown', this.onKey);
+        this.cleanup();
         return;
       }
-      if (!this.input.keyboard || this.state.locked || !this.isKeypadShape()) return;
-      if (ev.ctrlKey || ev.metaKey || ev.altKey || !this.isKeyTargetOurs(ev.target)) return;
+      if (this.isKeyBlocked() || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (!this.isKeyTargetOurs(ev.target)) return;
       this.processPhysicalKey(ev);
     }
 
@@ -582,10 +585,16 @@
       return true;
     }
 
+    private mappedKeyFor(k: string): string | null {
+      if (k === 'Backspace') return '⌫';
+      if (k === 'Escape') return '清空';
+      return KEY_RE.test(k) && this.isAllowedChar(k) ? k : null;
+    }
+
     private processPhysicalKey(ev: KeyboardEvent): void {
       const k = ev.key;
-      if (k === 'Tab') {
-        if (this.cycleActiveField(ev.shiftKey)) ev.preventDefault();
+      if (k === 'ArrowLeft' || k === 'ArrowRight') {
+        if (this.cycleActiveField(k === 'ArrowLeft')) ev.preventDefault();
         return;
       }
       if (k === 'Enter' && this.input.shape === 'set-entry') {
@@ -593,16 +602,11 @@
         this.commitDraftEntry();
         return;
       }
-      if (k === 'Backspace' || k === 'Escape') {
+      const mapped = this.mappedKeyFor(k);
+      if (mapped !== null) {
         ev.preventDefault();
         Sound.tap();
-        this.pressKey(k === 'Backspace' ? '⌫' : '清空');
-        return;
-      }
-      if (KEY_RE.test(k) && this.isAllowedChar(k)) {
-        ev.preventDefault();
-        Sound.tap();
-        this.pressKey(k);
+        this.pressKey(mapped);
       }
     }
 
@@ -674,7 +678,10 @@
       if (this.state.locked) return;
       const draft = (this.state.values['draft'] ?? '').trim();
       if (draft === '') return;
-      if (!this.state.entries.includes(draft)) this.state.entries.push(draft);
+      if (!this.state.entries.includes(draft)) {
+        if (this.state.entries.length >= MAX_CAPSULE_ENTRIES) return;
+        this.state.entries.push(draft);
+      }
       Reflect.deleteProperty(this.state.values, 'draft');
       Sound.tap();
       this.emitSet(this.state.entries);
@@ -689,7 +696,6 @@
     }
 
     private render(instant: boolean): void {
-      this.root.classList.toggle('lg-ans-still', instant);
       const spotOn = this.state.spotlight && this.state.lit.length > 0;
       const nodes: HTMLElement[] = [];
       if (this.input.prompt !== '' || this.input.tag !== '') nodes.push(this.buildPrompt());
@@ -700,10 +706,8 @@
       }
       nodes.push(...this.buildShapeBody(spotOn));
       this.root.replaceChildren(...nodes);
-      if (instant) {
-        this.root.getBoundingClientRect();
-        this.root.classList.remove('lg-ans-still');
-      }
+      if (this.view !== null) TeachPaper.fitScale(this.root, '--lg-ak', this.view, MIN_ANS_K);
+      if (instant) TeachPaper.hold(this.root);
     }
 
     private buildPrompt(): HTMLElement {
@@ -771,7 +775,7 @@
       });
 
       const label = element('span', 'lg-chip-label');
-      if (opt.tex !== undefined) label.append(texNode(opt.tex));
+      if (opt.tex !== undefined) label.append(mathNode(opt.tex));
       else TeachPaper.write(label, opt.text ?? opt.id);
       const box = element('span', 'lg-chip-box', icon);
       box.setAttribute('aria-hidden', 'true');
@@ -845,8 +849,14 @@
       btn.classList.toggle('filled', val !== '');
       btn.classList.toggle('lit', lit);
       btn.classList.toggle('dim', spotOn && !lit);
-      if (ckKey in this.state.checks) {
-        btn.classList.add(this.state.checks[ckKey] ? 'right' : 'wrong');
+      const ck =
+        ckKey in this.state.checks
+          ? this.state.checks[ckKey]
+          : '' in this.state.checks
+            ? this.state.checks['']
+            : undefined;
+      if (ck !== undefined) {
+        btn.classList.add(ck ? 'right' : 'wrong');
       }
       return btn;
     }
@@ -857,7 +867,8 @@
       spotOn: boolean,
     ): HTMLButtonElement {
       const fid = slot.id;
-      const btn = this.createSlotShell(fid, 'slot', fid, spotOn);
+      const ckKey = this.input.setPoint ? '' : fid;
+      const btn = this.createSlotShell(fid, 'slot', ckKey, spotOn);
       this.fillSlotLabel(btn, slot, this.state.values[fid] ?? '', poolMap);
       btn.setAttribute('aria-label', btn.textContent.trim() || fid);
       btn.addEventListener('click', () => this.tapSlot(fid));
@@ -875,7 +886,7 @@
         writeFormattedVal(btn, val, slot.placeholder ?? '点击填入');
         return;
       }
-      if (matched.tex !== undefined) btn.append(texNode(matched.tex));
+      if (matched.tex !== undefined) btn.append(mathNode(matched.tex));
       else TeachPaper.write(btn, matched.label ?? matched.id);
     }
 
@@ -898,7 +909,7 @@
       btn.type = 'button';
       btn.dataset['pool'] = item.id;
       btn.disabled = this.state.locked;
-      if (item.tex !== undefined) btn.append(texNode(item.tex));
+      if (item.tex !== undefined) btn.append(mathNode(item.tex));
       else TeachPaper.write(btn, item.label ?? item.id);
       btn.setAttribute('aria-label', btn.textContent.trim() || item.id);
       btn.addEventListener('click', () => this.pickPool(item.id));
@@ -914,14 +925,17 @@
         if (idx > 0) note.append('；');
         if (k !== '') note.append(`${k} → `);
         const raw = this.state.revealed[k];
-        const first = Array.isArray(raw) ? raw.join(' 、 ') : (raw ?? '');
-        const item = poolMap.get(first);
-        if (item !== undefined) {
-          if (item.tex !== undefined) note.append(texNode(item.tex));
-          else TeachPaper.write(note, item.label ?? item.id);
-        } else {
-          writeFormattedVal(note, first);
-        }
+        const entries = Array.isArray(raw) ? raw : [raw ?? ''];
+        entries.forEach((entry, j) => {
+          if (j > 0) note.append(' 、 ');
+          const item = poolMap.get(entry);
+          if (item !== undefined) {
+            if (item.tex !== undefined) note.append(mathNode(item.tex));
+            else TeachPaper.write(note, item.label ?? item.id);
+          } else {
+            writeFormattedVal(note, entry);
+          }
+        });
       });
       return note;
     }
@@ -954,7 +968,10 @@
       const addBtn = element('button', 'lg-add-btn', '+ 添加');
       addBtn.type = 'button';
       addBtn.dataset['addEntry'] = '1';
-      addBtn.disabled = this.state.locked || (this.state.values['draft'] ?? '').trim() === '';
+      addBtn.disabled =
+        this.state.locked ||
+        (this.state.values['draft'] ?? '').trim() === '' ||
+        this.state.entries.length >= MAX_CAPSULE_ENTRIES;
       addBtn.addEventListener('click', () => this.commitDraftEntry());
       sent.append(addBtn);
 
@@ -1019,7 +1036,7 @@
 
     private buildStaticFragment(p: PromptFragment): HTMLElement {
       const span = element('span', 'lg-sent-text');
-      if (p.tex !== undefined) span.append(texNode(p.tex));
+      if (p.tex !== undefined) span.append(mathNode(p.tex));
       else if (p.text !== undefined) TeachPaper.write(span, p.text);
       return span;
     }

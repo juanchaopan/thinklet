@@ -132,7 +132,7 @@
   let seqId = 0;
 
   const util = LessonComponents.util;
-  const { element, shape, text, record } = TeachPaper;
+  const { element, mathNode, shape, text, record, writeMath } = TeachPaper;
 
   const unit = (t: number): number => Math.max(0, Math.min(1, t));
   const outCubic = (t: number): number => 1 - Math.pow(1 - unit(t), 3);
@@ -147,33 +147,22 @@
   };
   const pxStr = (v: number): string => `${v.toFixed(1)}px`;
 
-  const makeTex = (tex: string): Node => {
-    const math = globalThis.LessonKatex;
-    return math === undefined ? document.createTextNode(tex) : math.renderToNode(tex, false);
-  };
-
-  const writeFormula = (target: Element, raw: string): void => {
-    if (raw === '') return;
-    if (raw.includes('$')) TeachPaper.write(target, raw);
-    else target.append(makeTex(raw));
-  };
-
   const writeSubLeft = (target: Element, pair: SubPair): void => {
     const v = pair.value !== undefined ? String(pair.value) : '';
-    if (v === '') writeFormula(target, pair.from);
-    else if (v.includes('=')) writeFormula(target, v);
-    else if (pair.from.includes('=')) writeFormula(target, pair.from);
-    else target.append(makeTex(`${pair.from} = ${v}`));
+    if (v === '') writeMath(target, pair.from);
+    else if (v.includes('=')) writeMath(target, v);
+    else if (pair.from.includes('=')) writeMath(target, pair.from);
+    else target.append(mathNode(`${pair.from} = ${v}`));
   };
 
   const writeSubRight = (target: Element, pair: SubPair): void => {
     const v = pair.value !== undefined ? String(pair.value) : '';
     if (v === '' || pair.to.includes('=') || v.includes('=')) {
-      writeFormula(target, pair.to);
+      writeMath(target, pair.to);
       return;
     }
     const wrapped = IDENT_RE.test(pair.to.trim()) ? pair.to : `(${pair.to})`;
-    target.append(makeTex(`${wrapped} = ${v}`));
+    target.append(mathNode(`${wrapped} = ${v}`));
   };
 
   const pairIdOf = (pair: SubPair, idx: number): string =>
@@ -348,14 +337,17 @@
     readonly call: TeachCall;
     private readonly uid = `es${++seqId}`;
     private readonly root = element('div', 'lg-es');
+    private readonly quiet: boolean;
     private readonly onDocKey: (ev: KeyboardEvent) => void;
     private initial: unknown;
     private state: EquationSystemState;
+    private view: LessonSize | null = null;
     private raf = 0;
     private pendingResolve: (() => void) | null = null;
 
-    constructor(host: HTMLElement, input: unknown) {
+    constructor(host: HTMLElement, input: unknown, env: LessonComponentEnvironment) {
       super();
+      this.quiet = env['mode'] === 'practice';
       this.initial = util.clone(input ?? {});
       this.state = buildSystemState(input);
       this.call = this.buildCommands();
@@ -367,21 +359,16 @@
       this.render(false);
     }
 
+    override fit(view: LessonSize | null): null {
+      this.view = TeachPaper.view(view);
+      TeachPaper.fitScale(this.root, '--lg-esk', this.view, MIN_ES_K);
+      return null;
+    }
+
     override stop(): void {
       this.cancelAnim();
       resetAnimatedStyles(this.root);
-      if (!this.root.isConnected) document.removeEventListener('keydown', this.onDocKey);
-    }
-
-    override fit(view: LessonSize | null): null {
-      const box = TeachPaper.view(view);
-      this.root.style.setProperty('--lg-esk', '1');
-      const h = this.root.offsetHeight;
-      if (box !== null && h > box.height) {
-        const k = Math.max(MIN_ES_K, box.height / h);
-        this.root.style.setProperty('--lg-esk', k.toFixed(3));
-      }
-      return null;
+      TeachPaper.onDetach(this.root, () => document.removeEventListener('keydown', this.onDocKey));
     }
 
     override getState(): EquationSystemState {
@@ -394,6 +381,14 @@
         this.state = buildSystemState(next);
       }
       this.render(true);
+    }
+
+    private cleanup(): void {
+      document.removeEventListener('keydown', this.onDocKey);
+    }
+
+    private cue(kind: LessonSoundCueKind, hurry = false): void {
+      if (!hurry && !this.quiet) Sound.cue(kind);
     }
 
     private buildCommands(): TeachCall {
@@ -416,7 +411,7 @@
 
     private handleDocKey(ev: KeyboardEvent): void {
       if (!this.root.isConnected) {
-        document.removeEventListener('keydown', this.onDocKey);
+        this.cleanup();
         return;
       }
       if (ev.key === 'Escape' && this.root.contains(document.activeElement)) {
@@ -523,7 +518,7 @@
       const { newly, opLabel } = this.collectDerived(v);
       if (v['fromIds'] !== undefined) this.state.sources = util.list(v['fromIds']).map(text);
       if (v['caption'] !== undefined) this.state.caption = text(v['caption']);
-      if (!hurry) Sound.cue('move');
+      this.cue('move', hurry);
       this.render(hurry);
       if (hurry) return Promise.resolve();
       return this.animateDerive(
@@ -576,7 +571,7 @@
       pushUnique(this.state.activeGroups, util.list(v['groups']).map(text));
       if (v['fromIds'] !== undefined) this.state.sources = util.list(v['fromIds']).map(text);
       if (v['caption'] !== undefined) this.state.caption = text(v['caption']);
-      if (!hurry) Sound.cue('branch');
+      this.cue('branch', hurry);
       this.render(hurry);
     }
 
@@ -667,7 +662,7 @@
       this.state.sources = [];
       if (obj['keepIds'] !== undefined) this.state.kept = util.list(obj['keepIds']).map(text);
       if (obj['caption'] !== undefined) this.state.caption = text(obj['caption']);
-      if (!hurry) Sound.cue('pop');
+      this.cue('pop', hurry);
       this.render(hurry);
       if (hurry) return Promise.resolve();
       return this.animateVerdict(this.state.kept, durationMs(obj['duration'], 1050));
@@ -675,7 +670,6 @@
 
     private render(instant: boolean): void {
       const s = this.state;
-      this.root.classList.toggle('lg-es-still', instant);
       const nodes: HTMLElement[] = [];
       if (s.title !== '' || s.badge !== '') nodes.push(this.buildHead());
       nodes.push(this.buildBoard());
@@ -691,10 +685,8 @@
       fx.append(shape('svg', { class: 'lg-es-fx-svg', 'aria-hidden': 'true' }));
       nodes.push(fx);
       this.root.replaceChildren(...nodes);
-      if (instant) {
-        this.root.getBoundingClientRect();
-        this.root.classList.remove('lg-es-still');
-      }
+      if (this.view !== null) TeachPaper.fitScale(this.root, '--lg-esk', this.view, MIN_ES_K);
+      if (instant) TeachPaper.hold(this.root);
     }
 
     private buildHead(): HTMLElement {
@@ -801,8 +793,7 @@
         target.append(wrap);
         return;
       }
-      if (eq.tex !== undefined) target.append(makeTex(eq.tex));
-      else if (eq.text !== undefined) TeachPaper.write(target, eq.text);
+      writeMath(target, eq);
     }
 
     private buildEqPart(pt: EqPart): HTMLElement {
@@ -813,13 +804,11 @@
         const slot = element('span', on ? 'lg-es-slot lg-es-slot-on' : 'lg-es-slot');
         slot.dataset['slot'] = pt.slot;
         slot.dataset['group'] = grp;
-        if (pt.tex !== undefined) slot.append(makeTex(pt.tex));
-        else if (pt.text !== undefined) TeachPaper.write(slot, pt.text);
+        writeMath(slot, pt);
         return slot;
       }
       const skel = element('span', 'lg-es-part lg-es-part-skel');
-      if (pt.tex !== undefined) skel.append(makeTex(pt.tex));
-      else if (pt.text !== undefined) TeachPaper.write(skel, pt.text);
+      writeMath(skel, pt);
       return skel;
     }
 
@@ -861,7 +850,7 @@
       card.append(from, bridge, to);
       if (p.result !== undefined) {
         const res = element('span', 'lg-es-sub-res');
-        writeFormula(res, p.result);
+        writeMath(res, p.result);
         card.append(res);
       }
       if (p.note !== undefined) {
@@ -877,8 +866,7 @@
       const box = element('div', 'lg-es-verdict');
       box.dataset['id'] = 'verdict';
       const body = element('span', 'lg-es-verdict-body');
-      if (verdict.tex !== undefined) body.append(makeTex(verdict.tex));
-      else if (verdict.text !== undefined) TeachPaper.write(body, verdict.text);
+      writeMath(body, verdict);
       box.append(element('span', 'lg-es-verdict-seal', '✓ 解得'), body);
       return box;
     }
@@ -937,7 +925,7 @@
           this.stepDeriveFrame(raw, { flyers, opEl, halo, targets }, () => {
             if (!sparked) {
               sparked = true;
-              Sound.cue('pop');
+              this.cue('pop');
             }
           });
         },
@@ -1234,7 +1222,7 @@
           this.stepSubBeats(raw, parts, () => {
             if (!beatCue) {
               beatCue = true;
-              Sound.cue('pop');
+              this.cue('pop');
             }
           });
         },
@@ -1424,6 +1412,6 @@
   LessonComponents.register('equation-system', {
     interfaces: ['system', 'point', 'positions'],
     fluid: true,
-    create: (host, input) => new EquationSystem(host, input),
+    create: (host, input, env) => new EquationSystem(host, input, env),
   });
 }

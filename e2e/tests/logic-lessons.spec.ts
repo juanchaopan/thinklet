@@ -111,12 +111,17 @@ function databaseUrl(): string {
 async function expectNoStudyRecords(childId: string, bookId: string): Promise<void> {
   const url = databaseUrl();
   const tables = ['lecture_views', 'practice_results', 'study_sessions'] as const;
-  for (const table of tables) {
-    const rows = await query<{ count: string }>(
-      url,
-      `select count(*)::text as count from ${table} where child_id = $1 and book_id = $2`,
-      [childId, bookId],
-    );
+  const results = await Promise.all(
+    tables.map(async (table) => ({
+      table,
+      rows: await query<{ count: string }>(
+        url,
+        `select count(*)::text as count from ${table} where child_id = $1 and book_id = $2`,
+        [childId, bookId],
+      ),
+    })),
+  );
+  for (const { table, rows } of results) {
     expect(Number(rows[0]?.count ?? '0'), `expected 0 rows in ${table}`).toBe(0);
   }
 }

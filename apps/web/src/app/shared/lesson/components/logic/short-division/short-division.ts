@@ -75,12 +75,7 @@
   let seq = 0;
 
   const util = LessonComponents.util;
-  const { element, shape, text, record } = TeachPaper;
-
-  const mathNode = (tex: string): Node => {
-    const math = globalThis.LessonKatex;
-    return math === undefined ? document.createTextNode(tex) : math.renderToNode(tex, false);
-  };
+  const { element, mathNode, shape, text, record } = TeachPaper;
 
   const writeLabel = (target: HTMLElement, value: string): void => {
     target.replaceChildren();
@@ -226,7 +221,13 @@
       this.root.addEventListener('keydown', (ev) => this.handleKey(ev));
       host.append(this.root);
       if (typeof ResizeObserver !== 'undefined') {
-        this.resizeWatch = new ResizeObserver(() => this.scheduleOverlay());
+        this.resizeWatch = new ResizeObserver(() => {
+          if (!this.root.isConnected) {
+            this.cleanup();
+            return;
+          }
+          this.scheduleOverlay();
+        });
         this.resizeWatch.observe(this.root);
       }
       this.render(false);
@@ -239,7 +240,11 @@
     override stop(): void {
       this.haltPending();
       this.freshId = null;
-      if (!this.root.isConnected) this.resizeWatch?.disconnect();
+      TeachPaper.onDetach(this.root, () => this.cleanup());
+    }
+
+    private cleanup(): void {
+      this.resizeWatch?.disconnect();
     }
 
     override fit(view: LessonSize | null): null {
@@ -300,13 +305,7 @@
     }
 
     private syncScale(): void {
-      this.root.style.setProperty('--lg-sd-k', '1');
-      if (this.room !== null && this.root.offsetHeight > this.room.height) {
-        this.root.style.setProperty(
-          '--lg-sd-k',
-          Math.max(FLOOR_SCALE, this.room.height / this.root.offsetHeight).toFixed(3),
-        );
-      }
+      TeachPaper.fitScale(this.root, '--lg-sd-k', this.room, FLOOR_SCALE);
     }
 
     private isVisible(id: string): boolean {
@@ -549,7 +548,7 @@
     private buildDivisorCell(row: LadderRow, shown: boolean, fresh: boolean): HTMLElement {
       const s = this.data;
       const divId = `${row.id}-div`;
-      const el = element('div', 'lg-sd-div');
+      const el = element('div', 'lg-sd-div tl-hit');
       if (!shown) el.classList.add('lg-sd-hidden');
       if (fresh) el.classList.add('lg-sd-enter');
       this.applyFocusClasses(el, divId, row.id);
@@ -571,7 +570,7 @@
       opts: { shown: boolean; prevCarried: readonly number[] },
     ): HTMLElement {
       const cid = `${row.id}-${cIdx}`;
-      const cell = element('div', 'lg-sd-cell');
+      const cell = element('div', 'lg-sd-cell tl-hit');
       if (row.carried.includes(cIdx)) cell.classList.add('lg-sd-carried');
       if (opts.prevCarried.includes(cIdx)) cell.classList.add('lg-sd-carried-land');
       this.applyFocusClasses(cell, cid, row.id);
@@ -595,7 +594,7 @@
       wrap.dataset['id'] = 'bottom';
       s.bottom.forEach((val, cIdx) => {
         const bid = `bot-${cIdx}`;
-        const cell = element('div', 'lg-sd-bot-cell');
+        const cell = element('div', 'lg-sd-bot-cell tl-hit');
         if (lastCarried.includes(cIdx)) cell.classList.add('lg-sd-carried-land');
         if (s.lcm !== null && shown) cell.classList.add('lg-sd-lcm');
         if (s.coprime !== null && shown) this.applyCoprimeClass(cell, s.coprime, bid);

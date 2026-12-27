@@ -77,7 +77,13 @@ export function parseTex(value: unknown): string[] {
     return ['公式不能是空的'];
   }
   try {
-    katex.renderToString(value, { throwOnError: true, strict: 'ignore' });
+    katex.renderToString(value, {
+      throwOnError: true,
+      strict: 'ignore',
+      trust: false,
+      maxExpand: 1000,
+      maxSize: 20,
+    });
   } catch (error) {
     return [error instanceof Error ? error.message : String(error)];
   }

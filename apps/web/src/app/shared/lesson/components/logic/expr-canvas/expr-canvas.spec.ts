@@ -214,15 +214,19 @@ describe('expr-canvas', () => {
     );
     expect(tokenIds(host)).toEqual(['done']);
 
-    // Starting an animation and stopping immediately settles cleanly.
+    // Starting an animation and stopping immediately commits tokens atomically with history and caption.
     const pending = instance.call('transform.split', {
       id: 'done',
       duration: 5000,
+      historyTex: 'x < -2',
+      caption: '中断时保持一致',
       nextTokens: [{ id: 'after', tex: '-2' }],
     }) as Promise<void>;
     instance.stop();
     await pending;
     expect(host.querySelector('.lg-ec-stage')?.classList.contains('lg-ec-animating')).toBe(false);
+    expect(tokenIds(host)).toEqual(['after']);
+    expect(part(host, '.lg-ec-caption').textContent).toBe('中断时保持一致');
   });
 
   it('handles point highlight/spotlight/clear, tap events, state roundtrip, fit and screenshots', async () => {

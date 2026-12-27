@@ -9,6 +9,9 @@ interface KatexRenderOptions {
   readonly throwOnError?: boolean;
   readonly strict?: boolean | string;
   readonly output?: 'html' | 'mathml' | 'htmlAndMathml';
+  readonly trust?: boolean;
+  readonly maxExpand?: number;
+  readonly maxSize?: number;
 }
 
 /** The vendored KaTeX global set by katex.min.js. */
