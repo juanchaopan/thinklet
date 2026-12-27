@@ -31,7 +31,7 @@ import {
 import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 
 const BOOK_ID = ABRSM_BOOK_ID;
-const SECOND_BOOK_ID = 'carrot-counting';
+const SECOND_BOOK_ID = 'forest-clues';
 const LOAD_TIMEOUT = { timeout: 10_000 };
 
 /** Opens the parent preview route as signed-in parent 林悦. */

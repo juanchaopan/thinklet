@@ -246,23 +246,21 @@ describe('ChildBook', () => {
 
     it('ignores a stale book_not_found from PUT opened after navigating to another book', async () => {
       const delayedOpened = deferred<Response>();
-      const { router, fixture } = await renderChildBook('carrot-counting');
-      expect(screen.getByRole('heading', { level: 1, name: '胡萝卜数数大冒险' })).toBeTruthy();
+      const { router, fixture } = await renderChildBook('forest-clues');
+      expect(screen.getByRole('heading', { level: 1, name: '森林推理大冒险' })).toBeTruthy();
 
       worker.use(http.put(`/api/child/books/${ABRSM_BOOK_ID}/opened`, () => delayedOpened.promise));
       await router.navigate(['/child/books', ABRSM_BOOK_ID]);
       expect(await screen.findByRole('heading', { level: 1, name: ABRSM })).toBeTruthy();
 
-      await router.navigate(['/child/books', 'carrot-counting']);
-      expect(
-        await screen.findByRole('heading', { level: 1, name: '胡萝卜数数大冒险' }),
-      ).toBeTruthy();
+      await router.navigate(['/child/books', 'forest-clues']);
+      expect(await screen.findByRole('heading', { level: 1, name: '森林推理大冒险' })).toBeTruthy();
 
       // The previous book's PUT /opened finally rejects with book_not_found; the current book must stay open.
       delayedOpened.resolve(HttpResponse.json(errorBody('book_not_found'), { status: 404 }));
       await fixture.whenStable();
       expect(screen.queryByRole('dialog', { name: '这本书不在你的书里了' })).toBeNull();
-      expect(screen.getByRole('heading', { level: 1, name: '胡萝卜数数大冒险' })).toBeTruthy();
+      expect(screen.getByRole('heading', { level: 1, name: '森林推理大冒险' })).toBeTruthy();
     });
   });
 

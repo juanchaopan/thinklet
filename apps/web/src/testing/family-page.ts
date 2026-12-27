@@ -116,7 +116,7 @@ export async function expectToast(text: string): Promise<void> {
  * test is over.
  */
 export async function libraryShown(): Promise<void> {
-  await screen.findByRole('link', { name: '胡萝卜数数大冒险' });
+  await screen.findByRole('link', { name: '森林推理大冒险' });
   await Promise.all(Array.from(document.images, (image) => image.decode().catch(() => undefined)));
 }
 

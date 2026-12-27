@@ -33,7 +33,7 @@ import { GRANDMA_FAMILY_ID, LINYUE, LINYUE_FAMILY_ID } from '../../../testing/sa
 import { expectScreenshotsAtEverySize } from '../../../testing/screenshots';
 
 const ABRSM = '英皇乐理五级精讲';
-const CARROTS = '胡萝卜数数大冒险';
+const FOREST = '森林推理大冒险';
 const PIANO_CREDIT =
   '钢琴音色：FluidR3_GM（Frank Wen），由 gleitz/midi-js-soundfonts 转成 MP3，CC BY 3.0';
 
@@ -298,12 +298,12 @@ describe('BookPage', () => {
     });
 
     it('says an inactive book has left the library, hides + and units, and links to its replacement', async () => {
-      const { router } = await renderBook('bunny-counts');
+      const { router } = await renderBook('bunny-sort');
 
       expect(screen.getByText('已下架')).toBeTruthy();
-      expect(retiredNote().textContent?.trim()).toBe(`这本书已下架。可以换成《${CARROTS}》`);
-      const replacement = within(retiredNote()).getByRole('link', { name: `《${CARROTS}》` });
-      expect(replacement.getAttribute('href')).toBe('/books/carrot-counting');
+      expect(retiredNote().textContent?.trim()).toBe(`这本书已下架。可以换成《${FOREST}》`);
+      const replacement = within(retiredNote()).getByRole('link', { name: `《${FOREST}》` });
+      expect(replacement.getAttribute('href')).toBe('/books/forest-clues');
       expect(readerRadio('小米').getAttribute('aria-checked')).toBe('true');
       expect(screen.queryByRole('button', { name: /让更多孩子读/ })).toBeNull();
       expect(screen.queryByRole('region', { name: '目录' })).toBeNull();
@@ -314,19 +314,19 @@ describe('BookPage', () => {
       await userEvent.click(replacement);
       await settled();
 
-      expect(router.url).toBe('/books/carrot-counting');
-      expect(heading().textContent?.trim()).toBe(CARROTS);
-      expect(document.title).toBe(`${CARROTS} - 好奇星球`);
+      expect(router.url).toBe('/books/forest-clues');
+      expect(heading().textContent?.trim()).toBe(FOREST);
+      expect(document.title).toBe(`${FOREST} - 好奇星球`);
       expect(screen.queryByText('这本书已下架。')).toBeNull();
     });
 
     it('only says an inactive book has left the library when nothing replaces it', async () => {
       worker.use(
-        http.get(bookPath('bunny-counts'), () =>
-          HttpResponse.json({ ...fake.card('bunny-counts'), replacement: null }),
+        http.get(bookPath('bunny-sort'), () =>
+          HttpResponse.json({ ...fake.card('bunny-sort'), replacement: null }),
         ),
       );
-      await renderBook('bunny-counts');
+      await renderBook('bunny-sort');
 
       expect(retiredNote().textContent?.trim()).toBe('这本书已下架。');
       expect(within(retiredNote()).queryByRole('link')).toBeNull();
@@ -357,15 +357,15 @@ describe('BookPage', () => {
     });
 
     it('shows the default cover for a book without one, and in the band the tint', async () => {
-      await renderBook('hello-animals');
+      await renderBook('instrument-friends');
 
-      expect(heading().textContent?.trim()).toBe('Hello，动物朋友');
+      expect(heading().textContent?.trim()).toBe('听声音认乐器');
       expect(pagePictures()).toEqual([]);
     });
 
     it('shows the default cover when the cover cannot be read', async () => {
       fake.coversMissing = true;
-      await renderBook('carrot-counting');
+      await renderBook('forest-clues');
 
       await vi.waitFor(() => {
         expect(pagePictures()).toEqual([]);
@@ -387,24 +387,24 @@ describe('BookPage', () => {
     });
 
     it('says 找不到这本书 for an inactive book the family does not have', async () => {
-      fake.owned.delete('bunny-counts');
-      await renderBook('bunny-counts');
+      fake.owned.delete('bunny-sort');
+      await renderBook('bunny-sort');
 
       expect(screen.getByRole('heading', { level: 1, name: '找不到这本书' })).toBeTruthy();
     });
 
     it('says the page did not open when the server fails, and opens on 重试', async () => {
-      failNext('get', bookPath('carrot-counting'), 500);
-      await renderBook('carrot-counting');
+      failNext('get', bookPath('forest-clues'), 500);
+      await renderBook('forest-clues');
 
       await retryPageThatFailed();
 
-      expect(heading().textContent?.trim()).toBe(CARROTS);
+      expect(heading().textContent?.trim()).toBe(FOREST);
     });
 
     it('says 找不到这个家庭 when the parent is no longer in the family', async () => {
-      failNext('get', bookPath('carrot-counting'), 404, 'family_not_found');
-      await renderBook('carrot-counting');
+      failNext('get', bookPath('forest-clues'), 404, 'family_not_found');
+      await renderBook('forest-clues');
 
       expect(screen.getByRole('heading', { level: 1, name: '找不到这个家庭' })).toBeTruthy();
     });
@@ -414,10 +414,10 @@ describe('BookPage', () => {
     it('goes back to the library with the filters it had', async () => {
       const { router } = await renderAsLinyue('/?grade=grade-1', LINYUE);
 
-      await userEvent.click(screen.getByRole('link', { name: CARROTS }));
+      await userEvent.click(screen.getByRole('link', { name: FOREST }));
       await settled();
-      expect(router.url).toBe('/books/carrot-counting');
-      expect(heading().textContent?.trim()).toBe(CARROTS);
+      expect(router.url).toBe('/books/forest-clues');
+      expect(heading().textContent?.trim()).toBe(FOREST);
 
       await userEvent.click(screen.getByRole('link', { name: '返回' }));
       await settled();
@@ -428,16 +428,16 @@ describe('BookPage', () => {
 
     it('stays on the book when the parent switches family, showing what that family has done', async () => {
       worker.use(
-        http.get(`/api/families/${GRANDMA_FAMILY_ID}/books/carrot-counting`, () =>
+        http.get(`/api/families/${GRANDMA_FAMILY_ID}/books/forest-clues`, () =>
           HttpResponse.json({
-            ...fake.card('carrot-counting'),
+            ...fake.card('forest-clues'),
             acquired: false,
             readers: [],
             replacement: null,
           }),
         ),
       );
-      const { router } = await renderBook('carrot-counting');
+      const { router } = await renderBook('forest-clues');
       expect(readerRadio('小米')).toBeTruthy();
 
       await userEvent.click(screen.getByRole('button', { name: /^林悦的家 切换家庭/ }));
@@ -448,15 +448,15 @@ describe('BookPage', () => {
       });
       await settled();
 
-      expect(router.url).toBe('/books/carrot-counting');
-      expect(heading().textContent?.trim()).toBe(CARROTS);
+      expect(router.url).toBe('/books/forest-clues');
+      expect(heading().textContent?.trim()).toBe(FOREST);
       expect(screen.queryByText('已获取')).toBeNull();
       expect(screen.getByRole('button', { name: /^外婆家 切换家庭/ })).toBeTruthy();
     });
 
     it('reads the book again when the window comes back to the front', async () => {
-      await renderBook('garden-rhymes');
-      fake.owned.set('garden-rhymes', [XIAOMI.id]);
+      await renderBook('garden-rhythm');
+      fake.owned.set('garden-rhythm', [XIAOMI.id]);
 
       backToFront();
 
@@ -513,7 +513,7 @@ describe('BookPage', () => {
     });
 
     it('acquires with the keyboard alone', async () => {
-      await renderBook('garden-rhymes');
+      await renderBook('garden-rhythm');
 
       screen.getByRole('link', { name: '返回' }).focus();
       await userEvent.tab();
@@ -525,9 +525,9 @@ describe('BookPage', () => {
     });
 
     it('says 这本书已下架 for a book taken off the library meanwhile, and reads it again', async () => {
-      await renderBook('garden-rhymes');
-      failNext('put', bookPath('garden-rhymes', '/acquisition'), 409, 'book_inactive');
-      failNext('get', bookPath('garden-rhymes'), 404, 'book_not_found');
+      await renderBook('garden-rhythm');
+      failNext('put', bookPath('garden-rhythm', '/acquisition'), 409, 'book_inactive');
+      failNext('get', bookPath('garden-rhythm'), 404, 'book_not_found');
 
       await userEvent.click(screen.getByRole('button', { name: '获取' }));
 
@@ -536,8 +536,8 @@ describe('BookPage', () => {
     });
 
     it('says 找不到这本书 without a word for a book that is gone', async () => {
-      await renderBook('garden-rhymes');
-      goneMeanwhile('garden-rhymes', 'put', '/acquisition');
+      await renderBook('garden-rhythm');
+      goneMeanwhile('garden-rhythm', 'put', '/acquisition');
 
       await userEvent.click(screen.getByRole('button', { name: '获取' }));
 
@@ -545,8 +545,8 @@ describe('BookPage', () => {
     });
 
     it('says 出了点问题 and keeps 获取 when the server fails', async () => {
-      await renderBook('garden-rhymes');
-      failNext('put', bookPath('garden-rhymes', '/acquisition'), 500);
+      await renderBook('garden-rhythm');
+      failNext('put', bookPath('garden-rhythm', '/acquisition'), 500);
 
       await userEvent.click(screen.getByRole('button', { name: '获取' }));
 
@@ -619,13 +619,13 @@ describe('BookPage', () => {
     });
 
     it('says 这个孩子已经被删除了 for a child deleted meanwhile, and reads the book again', async () => {
-      await renderBook('carrot-counting');
+      await renderBook('forest-clues');
       fake.children = [DOUDOU, ALE];
 
-      await addChildReader(CARROTS, '阿乐');
+      await addChildReader(FOREST, '阿乐');
 
       await expectToast('这个孩子已经被删除了');
-      await dialogGone(`让谁读《${CARROTS}》`);
+      await dialogGone(`让谁读《${FOREST}》`);
       await vi.waitFor(() => {
         expect(within(readerGroup()).queryByRole('radio', { name: '小米' })).toBeNull();
         expect(readerRadio('豆豆')).toBeTruthy();
@@ -645,37 +645,37 @@ describe('BookPage', () => {
     });
 
     it('closes the choice and says 找不到这本书 without a word for a book that is gone', async () => {
-      await renderBook('carrot-counting');
-      goneMeanwhile('carrot-counting', 'put', '/readers');
+      await renderBook('forest-clues');
+      goneMeanwhile('forest-clues', 'put', '/readers');
 
-      await addChildReader(CARROTS, '阿乐');
+      await addChildReader(FOREST, '阿乐');
 
-      await dialogGone(`让谁读《${CARROTS}》`);
+      await dialogGone(`让谁读《${FOREST}》`);
       await expectNotFoundWithoutAWord();
     });
 
     it('keeps the choice open when the server fails', async () => {
-      await renderBook('carrot-counting');
-      failNext('put', bookPath('carrot-counting', '/readers'), 500);
+      await renderBook('forest-clues');
+      failNext('put', bookPath('forest-clues', '/readers'), 500);
 
-      const dialog = await addChildReader(CARROTS, '阿乐');
+      const dialog = await addChildReader(FOREST, '阿乐');
 
       await expectToast('出了点问题，请稍后再试');
       expect(childRow(dialog, '阿乐').getAttribute('aria-checked')).toBe('true');
     });
 
     it('assigns with the keyboard alone', async () => {
-      await renderBook('carrot-counting');
+      await renderBook('forest-clues');
 
-      screen.getByRole('button', { name: `让更多孩子读《${CARROTS}》` }).focus();
+      screen.getByRole('button', { name: `让更多孩子读《${FOREST}》` }).focus();
       await userEvent.keyboard('{Enter}');
-      const dialog = await screen.findByRole('dialog', { name: `让谁读《${CARROTS}》` });
+      const dialog = await screen.findByRole('dialog', { name: `让谁读《${FOREST}》` });
       await vi.waitFor(() => {
         expect(document.activeElement).toBe(childRow(dialog, '阿乐'));
       });
       await userEvent.keyboard(' ');
       await userEvent.keyboard('{Tab}{Tab}{Enter}');
-      await dialogGone(`让谁读《${CARROTS}》`);
+      await dialogGone(`让谁读《${FOREST}》`);
 
       expect(readerRadio('阿乐')).toBeTruthy();
     });
@@ -718,8 +718,8 @@ describe('BookPage', () => {
     });
 
     it('withdraws directly without confirmation when the child has no learning records', async () => {
-      await renderBook('carrot-counting');
-      const calls = spyOn('put', bookPath('carrot-counting', '/readers'));
+      await renderBook('forest-clues');
+      const calls = spyOn('put', bookPath('forest-clues', '/readers'));
 
       await userEvent.click(screen.getByRole('button', { name: '不让小米读这本书' }));
       await settled();
@@ -770,12 +770,12 @@ describe('BookPage', () => {
     });
 
     it('says 找不到这本书 once an inactive book is removed', async () => {
-      fake.owned.set('bunny-counts', []);
-      await renderBook('bunny-counts');
+      fake.owned.set('bunny-sort', []);
+      await renderBook('bunny-sort');
 
-      await confirmRemoval('小兔数萝卜');
+      await confirmRemoval('小兔排排队');
 
-      await expectToast('已移除《小兔数萝卜》');
+      await expectToast('已移除《小兔排排队》');
       expect(screen.getByRole('heading', { level: 1, name: '找不到这本书' })).toBeTruthy();
     });
 

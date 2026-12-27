@@ -13,7 +13,7 @@ async function renderFailedSignIn() {
   stubLibrary();
   const rendered = await renderAsLinyue('/?login=failed');
   await screen.findByRole('heading', { level: 1, name: '欢迎回来，林悦' });
-  await screen.findByRole('link', { name: '胡萝卜数数大冒险' });
+  await screen.findByRole('link', { name: '森林推理大冒险' });
   return rendered;
 }
 
