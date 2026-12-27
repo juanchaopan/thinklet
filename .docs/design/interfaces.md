@@ -537,14 +537,14 @@
 {
   "books": [
     {
-      "id": "seasons-poems",
-      "title": "四季里的古诗",
-      "intro": "春天读《春晓》，夏天读《小池》……",
+      "id": "robot-maze",
+      "title": "让小机器人走出迷宫",
+      "intro": "用拖动积木的方式给小机器人下指令……",
       "minGrade": { "id": "grade-4", "name": "四年级" },
-      "maxGrade": { "id": "grade-6", "name": "六年级" },
-      "subject": { "id": "chinese", "name": "语文" },
+      "maxGrade": { "id": "grade-8", "name": "初二" },
+      "subject": { "id": "coding", "name": "编程" },
       "status": "active",
-      "coverUrl": "/api/books/seasons-poems/cover?v=9f2c…",
+      "coverUrl": "/api/books/robot-maze/cover?v=9f2c…",
       "isNew": true
     }
   ],
@@ -571,19 +571,19 @@
 - 不是分派给这个孩子的书都返回 `404 book_not_found`，包括刚被撤回的。
 - `opened`：`opened_at` 为空时写入，并写审计 `book.opened`；已经打开过的不改，照样返回 `204`。
 - `contents`：同家长的，进度是这个孩子自己的。
-- 提交一页：`answers` 按作答点的编号给出孩子的答案，没答的作答点不带。后端按题目和流程文件判这一页，存下这个小题的结果，写审计 `practice.submitted`，返回：
+- 提交一页：`answers` 按作答点的编号给出孩子的答案，没答的作答点不带。每个作答点的值既可以是单个标量字符串（如 `"6/8"`），也可以是去重后的非空字符串数组（如 `["11", "13"]`，用于无序多选、多解集合输入）；空数组按未作答处理。后端按题目和流程文件判这一页（答案规范支持标量、标量并集、无序集合 `{ set: [...] }` 与多组等价无序集合 `{ sets: [[...], [...]] }`，集合比较忽略元素顺序并自动去重），存下这个小题的结果，写审计 `practice.submitted`，返回：
 
   ```json
   {
     "result": "wrong",
     "points": [
       { "id": "1", "right": true, "correct": "6/8" },
-      { "id": "2", "right": false, "correct": "3/2" }
+      { "id": "2", "right": false, "correct": ["11", "13"] }
     ]
   }
   ```
 
-  `result` 是 `right`、`wrong` 或 `none`。`tag` 不是这道练习的小题，或者是讲题时返回 `404 item_not_found`；`answers` 里有不是这一页的作答点时返回 `400`。
+  `result` 是 `right`、`wrong` 或 `none`。`points[].correct` 在标量答案点上返回字符串（或 `null`），在集合答案点上返回字符串数组（`sets` 取第一组作为代表正确答案）。`tag` 不是这道练习的小题，或者是讲题时返回 `404 item_not_found`；`answers` 里有不是这一页的作答点，或值不是合法字符串/字符串数组时返回 `400`。
 
 - `watched`：只对讲题；第一次时写入并写审计 `lecture.finished`，以后照样返回 `204`。练习返回 `404 item_not_found`。
 - 学习时间：打开一道题时 `POST sessions` 开一行；页面在前台时每分钟 `PATCH` 一次累计的秒数，切到后台和关掉时用 `keepalive` 的请求再发一次。`seconds` 是不小于 0 的整数，比存着的小时不改，超过经过的时间时按经过的时间存。`id` 不是这个孩子的返回 `404 not_found`。不写审计。
@@ -694,4 +694,4 @@ Logto 在用户被删除后发来的 webhook。不用登录，不查 `Origin`。
 
 - `book_in_use`、`book_not_acquired`、`book_inactive` 都显示在顶部提示条里，然后刷新这本书。
 
-Last changed: #36 (2026-12-25)
+Last changed: #38 (2026-12-26)
