@@ -1,3 +1,5 @@
+import '../app/shared/lesson/components/base/sound/sound';
+import '../app/shared/lesson/components/teach/teach-paper/teach-paper';
 import { lessonComponents } from '../app/shared/lesson/engine/registry';
 import { useComponentStyles } from '../app/shared/lesson/engine/testing/stage-controls';
 

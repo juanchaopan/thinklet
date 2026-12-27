@@ -7,8 +7,7 @@ import {
   drawLectureControl,
   removeStages,
 } from '../../../engine/testing/stage-controls';
-import '../../base/sound/sound';
-import '../../teach/teach-paper/teach-paper';
+import '../../base/anim-kit/anim-kit';
 import './short-division';
 
 const THREE_NUM = {

@@ -91,6 +91,7 @@
 
   const util = LessonComponents.util;
   const { element, shape, text, record, words, writeMath } = TeachPaper;
+  const { stageScale, measureIn } = AnimKit;
 
   const readTreeContent = (raw: unknown): TreeContent => {
     if (typeof raw === 'object' && raw !== null) {
@@ -460,22 +461,20 @@
       });
     }
 
-    private measureCards(
-      canvas: HTMLElement,
-      cRect: DOMRect,
-      sx: number,
-      sy: number,
-    ): CardMeasure[] {
-      return [...canvas.querySelectorAll<HTMLElement>('.lg-ct-card')].map((el) => {
-        const r = el.getBoundingClientRect();
-        return {
+    private measureCards(canvas: HTMLElement, scale: LessonAnimScale): CardMeasure[] {
+      const cards: CardMeasure[] = [];
+      for (const el of canvas.querySelectorAll<HTMLElement>('.lg-ct-card')) {
+        const box = measureIn(el, scale);
+        if (box === null) continue;
+        cards.push({
           id: el.dataset['id'] ?? '',
-          left: (r.left - cRect.left) / sx,
-          top: (r.top - cRect.top) / sy,
-          height: r.height / sy,
-          cx: (r.left - cRect.left + r.width / 2) / sx,
-        };
-      });
+          left: box.l,
+          top: box.t,
+          height: box.h,
+          cx: box.cx,
+        });
+      }
+      return cards;
     }
 
     // Draws SVG curves from the root node to every open branch, compensating for CSS zoom scale.
@@ -491,14 +490,13 @@
       svg.replaceChildren();
       if (cw === 0 || ch === 0) return;
 
-      const cRect = canvas.getBoundingClientRect();
-      const sx = canvas.offsetWidth ? cRect.width / canvas.offsetWidth : 1;
-      const sy = canvas.offsetHeight ? cRect.height / canvas.offsetHeight : 1;
-      const boxes = this.measureCards(canvas, cRect, sx, sy);
+      const scale = stageScale(canvas);
+      const boxes = this.measureCards(canvas, scale);
       const firstBox = boxes.at(0);
       if (firstBox === undefined) return;
 
-      const anchor = this.computeAnchor(rootEl, firstBox, { cRect, sx, sy, cw, boxes });
+      const anchor = this.computeAnchor(rootEl, firstBox, { scale, cw, boxes });
+      if (anchor === null) return;
       const drawn = this.appendEdges(svg, boxes, anchor, new Set(animateIds ?? []));
       this.animateEdges(drawn);
     }
@@ -507,16 +505,15 @@
       rootEl: HTMLElement,
       firstBox: CardMeasure,
       geom: {
-        cRect: DOMRect;
-        sx: number;
-        sy: number;
+        scale: LessonAnimScale;
         cw: number;
         boxes: readonly CardMeasure[];
       },
     ) {
-      const rRect = rootEl.getBoundingClientRect();
-      const rootCx = (rRect.left - geom.cRect.left + rRect.width / 2) / geom.sx;
-      const rootBottom = (rRect.bottom - geom.cRect.top) / geom.sy;
+      const rootBox = measureIn(rootEl, geom.scale);
+      if (rootBox === null) return null;
+      const rootCx = rootBox.cx;
+      const rootBottom = rootBox.b;
       const stacked = isStackedLayout(geom.boxes, geom.cw);
       return {
         rootCx,

@@ -86,6 +86,7 @@ describe('the index', () => {
     expect(resolved).toContain('katex');
     expect(resolved).toContain('sound');
     expect(resolved).toContain('teach-paper');
+    expect(resolved).toContain('anim-kit');
     expect(resolved).not.toContain('piano');
     expect(resolved).not.toContain('abcjs');
     expect(

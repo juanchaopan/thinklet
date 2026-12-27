@@ -1,5 +1,6 @@
 // What the anim-kit component gives the components that need it, as the
-// global its script sets (anim-kit.ts).
+// global its script sets (anim-kit.ts). Its parts are plain functions, so a
+// component may take them off the global and call them on their own.
 
 /** Measured container rect and CSS zoom scale factors along both axes. */
 interface LessonAnimScale {
@@ -34,28 +35,32 @@ interface LessonAnimArrowOptions {
 /** Shared easing/Bezier math, zoom-compensated measurement and SVG arrow builders. */
 interface LessonAnimKit {
   /** Clamps a progress value into [0, 1]. */
-  clamp01(t: number): number;
+  readonly clamp01: (t: number) => number;
   /** Cubic ease-out curve for clamped progress in [0, 1]. */
-  easeOut(t: number): number;
+  readonly easeOut: (t: number) => number;
   /** Cubic ease-in-out curve for clamped progress in [0, 1]. */
-  easeInOut(t: number): number;
+  readonly easeInOut: (t: number) => number;
   /** Linear interpolation between a and b at t. */
-  lerp(a: number, b: number, t: number): number;
+  readonly lerp: (a: number, b: number, t: number) => number;
   /** Quadratic Bezier interpolation across (p0, p1, p2) at t. */
-  quad(p0: number, p1: number, p2: number, t: number): number;
+  readonly quad: (p0: number, p1: number, p2: number, t: number) => number;
   /** Formats a numeric pixel coordinate to one decimal place with a px suffix. */
-  px(value: number): string;
+  readonly px: (value: number) => string;
   /** Captures a container's viewport rect and horizontal/vertical CSS scale ratios. */
-  stageScale(container: HTMLElement): LessonAnimScale;
+  readonly stageScale: (container: HTMLElement) => LessonAnimScale;
   /** Measures an element inside a scaled container, or returns null when el is null. */
-  measureIn(el: Element | null, scale: LessonAnimScale): LessonAnimBox | null;
+  readonly measureIn: (el: Element | null, scale: LessonAnimScale) => LessonAnimBox | null;
   /** Builds an SVG <marker> arrowhead with a 10x10 viewBox and auto orientation. */
-  arrowMarker(id: string, fill: string, options?: LessonAnimArrowOptions): SVGMarkerElement;
+  readonly arrowMarker: (
+    id: string,
+    fill: string,
+    options?: LessonAnimArrowOptions,
+  ) => SVGMarkerElement;
   /** Builds an SVG <defs> container holding one arrow marker per [id, fill] entry. */
-  arrowDefs(
+  readonly arrowDefs: (
     entries: readonly LessonAnimArrowEntry[],
     options?: LessonAnimArrowOptions,
-  ): SVGDefsElement;
+  ) => SVGDefsElement;
 }
 
 /** The anim-kit component, once its script has run. */

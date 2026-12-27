@@ -34,6 +34,19 @@ function withBoxStage(
   }
 }
 
+/** Asserts the unscaled local bounds of the child box mounted by `withBoxStage`. */
+function expectChildBox(box: LessonAnimBox | null): void {
+  expect(box).not.toBeNull();
+  expect(box?.l).toBeCloseTo(24, 1);
+  expect(box?.r).toBeCloseTo(84, 1);
+  expect(box?.t).toBeCloseTo(16, 1);
+  expect(box?.b).toBeCloseTo(48, 1);
+  expect(box?.w).toBeCloseTo(60, 1);
+  expect(box?.h).toBeCloseTo(32, 1);
+  expect(box?.cx).toBeCloseTo(54, 1);
+  expect(box?.cy).toBeCloseTo(32, 1);
+}
+
 /** Loads the published `anim-kit.js` script tag and cleans it up afterward. */
 async function loadPublishedAnimKit(): Promise<void> {
   const script = document.createElement('script');
@@ -108,16 +121,7 @@ describe('anim-kit', () => {
       expect(scale.sy).toBeCloseTo(1, 3);
       expect(AnimKit.measureIn(null, scale)).toBeNull();
 
-      const box = AnimKit.measureIn(child, scale);
-      expect(box).not.toBeNull();
-      expect(box?.l).toBeCloseTo(24, 1);
-      expect(box?.r).toBeCloseTo(84, 1);
-      expect(box?.t).toBeCloseTo(16, 1);
-      expect(box?.b).toBeCloseTo(48, 1);
-      expect(box?.w).toBeCloseTo(60, 1);
-      expect(box?.h).toBeCloseTo(32, 1);
-      expect(box?.cx).toBeCloseTo(54, 1);
-      expect(box?.cy).toBeCloseTo(32, 1);
+      expectChildBox(AnimKit.measureIn(child, scale));
     });
   });
 
@@ -127,15 +131,7 @@ describe('anim-kit', () => {
       expect(scale.sx).toBeCloseTo(0.5, 2);
       expect(scale.sy).toBeCloseTo(0.5, 2);
 
-      const box = AnimKit.measureIn(child, scale);
-      expect(box?.l).toBeCloseTo(24, 1);
-      expect(box?.r).toBeCloseTo(84, 1);
-      expect(box?.t).toBeCloseTo(16, 1);
-      expect(box?.b).toBeCloseTo(48, 1);
-      expect(box?.w).toBeCloseTo(60, 1);
-      expect(box?.h).toBeCloseTo(32, 1);
-      expect(box?.cx).toBeCloseTo(54, 1);
-      expect(box?.cy).toBeCloseTo(32, 1);
+      expectChildBox(AnimKit.measureIn(child, scale));
     });
 
     withBoxStage('scale(0.8, 0.5)', (stage, child) => {
@@ -143,13 +139,7 @@ describe('anim-kit', () => {
       expect(scale.sx).toBeCloseTo(0.8, 2);
       expect(scale.sy).toBeCloseTo(0.5, 2);
 
-      const box = AnimKit.measureIn(child, scale);
-      expect(box?.l).toBeCloseTo(24, 1);
-      expect(box?.t).toBeCloseTo(16, 1);
-      expect(box?.w).toBeCloseTo(60, 1);
-      expect(box?.h).toBeCloseTo(32, 1);
-      expect(box?.cx).toBeCloseTo(54, 1);
-      expect(box?.cy).toBeCloseTo(32, 1);
+      expectChildBox(AnimKit.measureIn(child, scale));
     });
   });
 
