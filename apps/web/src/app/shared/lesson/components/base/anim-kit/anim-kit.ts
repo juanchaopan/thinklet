@@ -42,7 +42,9 @@
     return { rect, sx, sy };
   };
 
-  const measureIn = (el: Element | null, scale: LessonAnimScale): LessonAnimBox | null => {
+  function measureIn(el: Element, scale: LessonAnimScale): LessonAnimBox;
+  function measureIn(el: Element | null, scale: LessonAnimScale): LessonAnimBox | null;
+  function measureIn(el: Element | null, scale: LessonAnimScale): LessonAnimBox | null {
     if (el === null) return null;
     const r = el.getBoundingClientRect();
     const l = (r.left - scale.rect.left) / scale.sx;
@@ -61,7 +63,7 @@
       cx: (r.left - scale.rect.left + r.width / 2) / scale.sx,
       cy: (r.top - scale.rect.top + r.height / 2) / scale.sy,
     };
-  };
+  }
 
   const arrowMarker = (
     id: string,

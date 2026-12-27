@@ -292,7 +292,7 @@
     });
 
   const fadeEnvelope = (raw: number, inEnd: number, outStart: number, outSpan: number): number =>
-    Math.min(easeOut(clamp01(raw / inEnd)), 1 - clamp01((raw - outStart) / outSpan));
+    Math.min(easeOut(raw / inEnd), 1 - clamp01((raw - outStart) / outSpan));
 
   class EquationSystem extends LessonComponents.Base implements LessonComponentInstance {
     readonly call: TeachCall;
@@ -429,7 +429,7 @@
       const scale = stageScale(this.root);
       if (scale.rect.width === 0) return null;
       const box = measureIn(el, scale);
-      return box !== null && box.w > 0 ? box : null;
+      return box.w > 0 ? box : null;
     }
 
     private rectFor(v: unknown): TeachRect | null {
@@ -1001,13 +1001,12 @@
       onSpark: () => void,
     ): void {
       if (parts.opEl !== null) {
-        const opIn = easeOut(clamp01((raw - 0.08) / 0.18));
+        const opIn = easeOut((raw - 0.08) / 0.18);
         parts.opEl.style.opacity = String(Math.min(opIn, 1 - clamp01((raw - 0.7) / 0.24)));
         parts.opEl.style.transform = `translate(-50%, -50%) scale(${lerp(0.75, 1.04, opIn).toFixed(3)})`;
       }
-      const flyU = easeInOut(clamp01((raw - 0.2) / 0.5));
-      const fOp =
-        Math.min(easeOut(clamp01((raw - 0.16) / 0.14)), 1 - clamp01((raw - 0.58) / 0.18)) * 0.92;
+      const flyU = easeInOut((raw - 0.2) / 0.5);
+      const fOp = Math.min(easeOut((raw - 0.16) / 0.14), 1 - clamp01((raw - 0.58) / 0.18)) * 0.92;
       for (const fl of parts.flyers) {
         fl.node.style.left = px(quad(fl.sx, fl.cx, fl.dx, flyU));
         fl.node.style.top = px(quad(fl.sy, fl.cy, fl.dy, flyU));
@@ -1016,11 +1015,11 @@
       }
       if (raw > 0.56) {
         onSpark();
-        const hu = easeOut(clamp01((raw - 0.56) / 0.36));
+        const hu = easeOut((raw - 0.56) / 0.36);
         parts.halo.style.opacity = String(Math.sin(hu * Math.PI) * 0.85);
         parts.halo.style.transform = `translate(-50%, -50%) scale(${lerp(0.5, 2.4, hu).toFixed(2)})`;
       }
-      const rowU = easeOut(clamp01((raw - 0.6) / 0.36));
+      const rowU = easeOut((raw - 0.6) / 0.36);
       for (const el of parts.targets) {
         el.style.opacity = String(rowU);
         el.style.transform = `scale(${lerp(0.95, 1, rowU).toFixed(3)})`;
@@ -1128,10 +1127,9 @@
     }
 
     private stepAlignFrame(raw: number, items: readonly AlignFlight[]): void {
-      const flyU = easeInOut(clamp01((raw - 0.18) / 0.5));
-      const gOp =
-        Math.min(easeOut(clamp01((raw - 0.14) / 0.14)), 1 - clamp01((raw - 0.68) / 0.16)) * 0.92;
-      const bIn = easeOut(clamp01((raw - 0.22) / 0.16));
+      const flyU = easeInOut((raw - 0.18) / 0.5);
+      const gOp = Math.min(easeOut((raw - 0.14) / 0.14), 1 - clamp01((raw - 0.68) / 0.16)) * 0.92;
+      const bIn = easeOut((raw - 0.22) / 0.16);
       const bOp = Math.min(bIn, 1 - clamp01((raw - 0.78) / 0.2));
       for (const it of items) {
         it.ghost.style.left = px(quad(it.fb.cx, it.cx, it.tb.cx, flyU));
@@ -1172,7 +1170,7 @@
         dur,
         (raw) => {
           svg.style.opacity = String(fadeEnvelope(raw, 0.22, 0.56, 0.22));
-          for (const c of cards) c.style.opacity = String(easeOut(clamp01(raw / 0.18)));
+          for (const c of cards) c.style.opacity = String(easeOut(raw / 0.18));
           this.stepSubFlyer(raw, flyer, geom);
           this.stepSubBeats(raw, parts, () => {
             if (!beatCue) {
@@ -1287,11 +1285,11 @@
       geom: { startX: number; startY: number; ctrlX: number; ctrlY: number; toBox: LessonAnimBox },
     ): void {
       if (flyer === null) return;
-      const flyU = easeInOut(clamp01((raw - 0.1) / 0.36));
+      const flyU = easeInOut((raw - 0.1) / 0.36);
       flyer.style.left = px(quad(geom.startX, geom.ctrlX, geom.toBox.cx, flyU));
       flyer.style.top = px(quad(geom.startY, geom.ctrlY, geom.toBox.cy, flyU));
       flyer.style.opacity = String(
-        Math.min(easeOut(clamp01((raw - 0.08) / 0.12)), 1 - clamp01((raw - 0.44) / 0.1)),
+        Math.min(easeOut((raw - 0.08) / 0.12), 1 - clamp01((raw - 0.44) / 0.1)),
       );
       flyer.style.transform = `translate(-50%, -50%) scale(${lerp(1.06, 1, flyU).toFixed(3)})`;
     }
@@ -1304,7 +1302,7 @@
         fromScale: number,
       ) => {
         if (el === null) return;
-        const u = easeOut(clamp01((raw - start) / span));
+        const u = easeOut((raw - start) / span);
         el.style.opacity = String(u);
         el.style.transform =
           fromScale === 1 ? 'none' : `scale(${lerp(fromScale, 1, u).toFixed(3)})`;
@@ -1350,7 +1348,7 @@
         dur,
         (raw) => {
           svg.style.opacity = String(fadeEnvelope(raw, 0.3, 0.64, 0.32));
-          const vU = easeOut(clamp01((raw - 0.34) / 0.56));
+          const vU = easeOut((raw - 0.34) / 0.56);
           vEl.style.opacity = String(vU);
           vEl.style.transform = `scale(${lerp(0.86, 1, vU).toFixed(3)})`;
         },

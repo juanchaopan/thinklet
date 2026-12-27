@@ -515,7 +515,7 @@ pnpm exec task delete-records -- staging
 
 ## 六、附录：组件与接口参考目录
 
-以下目录与 `apps/web/src/app/shared/lesson/components/catalog.json`、各组件 `component.json` 及构建生成的 `COMPONENT_INDEX` 保持一致（共 42 个组件）；增删组件或改动接口时须同步更新本附录。
+以下目录与 `apps/web/src/app/shared/lesson/components/catalog.json`、各组件 `component.json` 及构建生成的 `COMPONENT_INDEX` 保持一致（共 43 个组件）；增删组件或改动接口时须同步更新本附录。
 
 ### 6.1 全站通用接口（跨学科共享）
 
@@ -537,37 +537,38 @@ pnpm exec task delete-records -- staging
 | `feedback`                                                           | 练习提示音：`feedback.play`（`right` / `wrong` / `all` / `some`）、`feedback.set`（`muted`）                                                          |
 | `leave`、`questions`、`parts`、`back`、`forward`、`restart`、`title` | 舞台公共控件：关闭、换题列表、分段切换、上一幕、下一幕、重播、标题与展开题干                                                                          |
 
-### 6.2 全站通用组件（`base/*`、`stage/*`、`teach/*`，共 27 个）
+### 6.2 全站通用组件（`base/*`、`stage/*`、`teach/*`，共 28 个）
 
-| 类别    | 组件名                    | 说明                                                                                        | `implements`                             | `needs`                                           |
-| ------- | ------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------- |
-| `base`  | `runtime`                 | 不绘制：挂载全局 `LessonComponents`、`LessonRuntime` 与公共工具                             | —                                        | —                                                 |
-| `base`  | `demo-kit`                | 不绘制：组件演示页公共框架与样式（`ComponentDemo`）                                         | —                                        | —                                                 |
-| `base`  | `sound`                   | 不绘制：点击音效、全站通用 Web Audio 合成反馈音（`chime`）、轻动效提示音（`cue`）与音频解锁 | —                                        | —                                                 |
-| `base`  | `abcjs`                   | 不绘制：本地打包的谱库 `abcjs` 及其许可证（`vendor.json`）                                  | —                                        | —                                                 |
-| `base`  | `katex`                   | 不绘制：本地打包离线 KaTeX 公式渲染引擎、字体与许可证（`vendor.json`，带 `credit` 署名）    | —                                        | —                                                 |
-| `base`  | `font-cormorant-garamond` | 不绘制：拉丁衬线字体及许可证（`vendor.json`，开讲前预加载）                                 | —                                        | —                                                 |
-| `base`  | `font-caveat`             | 不绘制：手写体字体及许可证（`vendor.json`，开讲前预加载）                                   | —                                        | —                                                 |
-| `stage` | `stage-glass`             | 不单独上台：深色玻璃控件共用外观、按钮、图标与样式（`.st-*`）                               | —                                        | `sound`                                           |
-| `stage` | `close`                   | 关闭按钮，回到书本                                                                          | `leave`                                  | `stage-glass`                                     |
-| `stage` | `question-menu`           | 换题按钮与全屏单元抽屉，按单元折叠并展示进度条与解锁态                                      | `questions`                              | `stage-glass`                                     |
-| `stage` | `question-title`          | 墨色题号与题名，可展开题干玻璃板，家长预览显示「预览」徽标                                  | `title`                                  | `stage-glass`、`font-cormorant-garamond`          |
-| `stage` | `part-switch`             | 横向可滑分段切换，练习中显示提交圆点、对错章与历史勾                                        | `parts`                                  | `stage-glass`、`font-cormorant-garamond`          |
-| `stage` | `part-card`               | 全屏练习小题卡，展示每小题对/错/未做及断网重连提示                                          | `card`                                   | `stage-glass`、`font-cormorant-garamond`          |
-| `stage` | `scene-prev`              | 上一幕圆形玻璃按钮                                                                          | `back`                                   | `stage-glass`                                     |
-| `stage` | `scene-next`              | 下一幕圆形玻璃按钮                                                                          | `forward`                                | `stage-glass`                                     |
-| `stage` | `replay`                  | 从头重播按钮                                                                                | `restart`                                | `stage-glass`                                     |
-| `stage` | `narration`               | 底部旁白字幕条，含头像、最多两行滚动字幕、进度条与调速                                      | `narrate`                                | `stage-glass`                                     |
-| `stage` | `submit-button`           | 练习主按钮（提交 / 已提交 / 看成绩 / 看答案）                                               | `submit`                                 | `stage-glass`                                     |
-| `stage` | `feedback-sound`          | 练习提示音静音开关，使用 `base/sound` 通用合成音（彻底解耦 `music/piano`）                  | `feedback`                               | `stage-glass`、`sound`                            |
-| `teach` | `teach-paper`             | 不单独上台：纸面教学工具共用外观与富文本辅助（页面已加载 `katex` 时自动支持行内公式渲染）   | —                                        | `sound`、`font-cormorant-garamond`、`font-caveat` |
-| `teach` | `choice`                  | 选项列表或谱下勾叉框，支持中英双行、短谱选项、划掉与练习批改                                | `answer`、`point`、`strike`、`positions` | `teach-paper`、`abcjs`、`piano`                   |
-| `teach` | `fill`                    | 句中填空或谱下填框加软键盘，支持 `whole` 单键填满与手写体答案                               | `answer`、`point`、`positions`           | `teach-paper`                                     |
-| `teach` | `statement`               | 带标词高亮、下划线、词位置上报及 KaTeX 公式支持的句子条                                     | `point`、`positions`                     | `teach-paper`                                     |
-| `teach` | `question-text`           | 练习常驻只读题干条（支持 KaTeX 行内公式与双语副文）                                         | —                                        | `teach-paper`                                     |
-| `teach` | `conclusion-stack`        | 深色玻璃结论板，支持虚线预留、飞入、因果连线、KaTeX 公式、回跳与溢出转盘                    | `conclude`、`point`、`mask`、`positions` | `teach-paper`、`stage-glass`                      |
-| `teach` | `fact-card`               | 说明卡，支持文字/短谱/音域行、按字段筛显及 `claim` 核对                                     | `point`、`mask`、`claim`                 | `teach-paper`、`abcjs`、`stage-glass`、`piano`    |
-| `teach` | `word-card`               | 外语词卡，支持字母亮起、语种盖章、词根拆解与亲戚词对照                                      | `point`、`word`                          | `teach-paper`                                     |
+| 类别    | 组件名                    | 说明                                                                                                                                      | `implements`                             | `needs`                                           |
+| ------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------- |
+| `base`  | `runtime`                 | 不绘制：挂载全局 `LessonComponents`、`LessonRuntime` 与公共工具                                                                           | —                                        | —                                                 |
+| `base`  | `demo-kit`                | 不绘制：组件演示页公共框架与样式（`ComponentDemo`）                                                                                       | —                                        | —                                                 |
+| `base`  | `sound`                   | 不绘制：点击音效、全站通用 Web Audio 合成反馈音（`chime`）、轻动效提示音（`cue`）与音频解锁                                               | —                                        | —                                                 |
+| `base`  | `anim-kit`                | 不画东西的动效与几何底座：提供缓动/二次贝塞尔数学、缩放补偿坐标测量与 SVG 箭头 `<defs>` 构造，供 `logic/` 及后续动态组件通过 `needs` 复用 | —                                        | —                                                 |
+| `base`  | `abcjs`                   | 不绘制：本地打包的谱库 `abcjs` 及其许可证（`vendor.json`）                                                                                | —                                        | —                                                 |
+| `base`  | `katex`                   | 不绘制：本地打包离线 KaTeX 公式渲染引擎、字体与许可证（`vendor.json`，带 `credit` 署名）                                                  | —                                        | —                                                 |
+| `base`  | `font-cormorant-garamond` | 不绘制：拉丁衬线字体及许可证（`vendor.json`，开讲前预加载）                                                                               | —                                        | —                                                 |
+| `base`  | `font-caveat`             | 不绘制：手写体字体及许可证（`vendor.json`，开讲前预加载）                                                                                 | —                                        | —                                                 |
+| `stage` | `stage-glass`             | 不单独上台：深色玻璃控件共用外观、按钮、图标与样式（`.st-*`）                                                                             | —                                        | `sound`                                           |
+| `stage` | `close`                   | 关闭按钮，回到书本                                                                                                                        | `leave`                                  | `stage-glass`                                     |
+| `stage` | `question-menu`           | 换题按钮与全屏单元抽屉，按单元折叠并展示进度条与解锁态                                                                                    | `questions`                              | `stage-glass`                                     |
+| `stage` | `question-title`          | 墨色题号与题名，可展开题干玻璃板，家长预览显示「预览」徽标                                                                                | `title`                                  | `stage-glass`、`font-cormorant-garamond`          |
+| `stage` | `part-switch`             | 横向可滑分段切换，练习中显示提交圆点、对错章与历史勾                                                                                      | `parts`                                  | `stage-glass`、`font-cormorant-garamond`          |
+| `stage` | `part-card`               | 全屏练习小题卡，展示每小题对/错/未做及断网重连提示                                                                                        | `card`                                   | `stage-glass`、`font-cormorant-garamond`          |
+| `stage` | `scene-prev`              | 上一幕圆形玻璃按钮                                                                                                                        | `back`                                   | `stage-glass`                                     |
+| `stage` | `scene-next`              | 下一幕圆形玻璃按钮                                                                                                                        | `forward`                                | `stage-glass`                                     |
+| `stage` | `replay`                  | 从头重播按钮                                                                                                                              | `restart`                                | `stage-glass`                                     |
+| `stage` | `narration`               | 底部旁白字幕条，含头像、最多两行滚动字幕、进度条与调速                                                                                    | `narrate`                                | `stage-glass`                                     |
+| `stage` | `submit-button`           | 练习主按钮（提交 / 已提交 / 看成绩 / 看答案）                                                                                             | `submit`                                 | `stage-glass`                                     |
+| `stage` | `feedback-sound`          | 练习提示音静音开关，使用 `base/sound` 通用合成音（彻底解耦 `music/piano`）                                                                | `feedback`                               | `stage-glass`、`sound`                            |
+| `teach` | `teach-paper`             | 不单独上台：纸面教学工具共用外观与富文本辅助（页面已加载 `katex` 时自动支持行内公式渲染）                                                 | —                                        | `sound`、`font-cormorant-garamond`、`font-caveat` |
+| `teach` | `choice`                  | 选项列表或谱下勾叉框，支持中英双行、短谱选项、划掉与练习批改                                                                              | `answer`、`point`、`strike`、`positions` | `teach-paper`、`abcjs`、`piano`                   |
+| `teach` | `fill`                    | 句中填空或谱下填框加软键盘，支持 `whole` 单键填满与手写体答案                                                                             | `answer`、`point`、`positions`           | `teach-paper`                                     |
+| `teach` | `statement`               | 带标词高亮、下划线、词位置上报及 KaTeX 公式支持的句子条                                                                                   | `point`、`positions`                     | `teach-paper`                                     |
+| `teach` | `question-text`           | 练习常驻只读题干条（支持 KaTeX 行内公式与双语副文）                                                                                       | —                                        | `teach-paper`                                     |
+| `teach` | `conclusion-stack`        | 深色玻璃结论板，支持虚线预留、飞入、因果连线、KaTeX 公式、回跳与溢出转盘                                                                  | `conclude`、`point`、`mask`、`positions` | `teach-paper`、`stage-glass`                      |
+| `teach` | `fact-card`               | 说明卡，支持文字/短谱/音域行、按字段筛显及 `claim` 核对                                                                                   | `point`、`mask`、`claim`                 | `teach-paper`、`abcjs`、`stage-glass`、`piano`    |
+| `teach` | `word-card`               | 外语词卡，支持字母亮起、语种盖章、词根拆解与亲戚词对照                                                                                    | `point`、`word`                          | `teach-paper`                                     |
 
 ### 6.3 学科专属组件与接口
 
@@ -611,11 +612,11 @@ pnpm exec task delete-records -- staging
 
 **组件清单**：
 
-| 组件名            | 说明                                                                          | `implements`                             | `needs`                         |
-| ----------------- | ----------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------- |
-| `expr-canvas`     | 算式/方程/不等式 60fps 连续物理变形画布（含拆合、移项变号、约分、除负数翻号） | `transform`、`point`、`positions`        | `teach-paper`、`katex`、`sound` |
-| `short-division`  | 两数/三数（照抄虚线箭头）/字母短除梯子，支持逐层展开、公因数与 L 形公倍数     | `ladder`、`point`、`positions`           | `teach-paper`、`katex`、`sound` |
-| `place-blocks`    | 数位拆块、虚线切段、重复块打包与上下界估算卡尺                                | `blocks`、`point`、`positions`           | `teach-paper`、`katex`、`sound` |
-| `case-tree`       | 带 SVG 连线的分情况决策树与候选解逐个检验                                     | `branch`、`point`、`positions`           | `teach-paper`、`katex`、`sound` |
-| `equation-system` | 大括号联立方程组、加减消元、结构对齐与双向整体设元/回代                       | `system`、`point`、`positions`           | `teach-paper`、`katex`、`sound` |
-| `logic-answer`    | 轻量结构化作答：单选/无序多选、多空填槽、标准 4×4 数字分数键盘与多解框        | `answer`、`point`、`strike`、`positions` | `teach-paper`、`katex`、`sound` |
+| 组件名            | 说明                                                                          | `implements`                             | `needs`                                     |
+| ----------------- | ----------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------- |
+| `expr-canvas`     | 算式/方程/不等式 60fps 连续物理变形画布（含拆合、移项变号、约分、除负数翻号） | `transform`、`point`、`positions`        | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `short-division`  | 两数/三数（照抄虚线箭头）/字母短除梯子，支持逐层展开、公因数与 L 形公倍数     | `ladder`、`point`、`positions`           | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `place-blocks`    | 数位拆块、虚线切段、重复块打包与上下界估算卡尺                                | `blocks`、`point`、`positions`           | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `case-tree`       | 带 SVG 连线的分情况决策树与候选解逐个检验                                     | `branch`、`point`、`positions`           | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `equation-system` | 大括号联立方程组、加减消元、结构对齐与双向整体设元/回代                       | `system`、`point`、`positions`           | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `logic-answer`    | 轻量结构化作答：单选/无序多选、多空填槽、标准 4×4 数字分数键盘与多解框        | `answer`、`point`、`strike`、`positions` | `teach-paper`、`katex`、`sound`             |

@@ -49,7 +49,10 @@ interface LessonAnimKit {
   /** Captures a container's viewport rect and horizontal/vertical CSS scale ratios. */
   readonly stageScale: (container: HTMLElement) => LessonAnimScale;
   /** Measures an element inside a scaled container, or returns null when el is null. */
-  readonly measureIn: (el: Element | null, scale: LessonAnimScale) => LessonAnimBox | null;
+  readonly measureIn: {
+    (el: Element, scale: LessonAnimScale): LessonAnimBox;
+    (el: Element | null, scale: LessonAnimScale): LessonAnimBox | null;
+  };
   /** Builds an SVG <marker> arrowhead with a 10x10 viewBox and auto orientation. */
   readonly arrowMarker: (
     id: string,

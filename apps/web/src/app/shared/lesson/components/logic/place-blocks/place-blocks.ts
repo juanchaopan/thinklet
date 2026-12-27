@@ -877,8 +877,8 @@
       groups.forEach((g, gIdx) => {
         g.from.forEach((fid, orderIdx) => {
           const el = this.findById(fid);
+          if (el === null) return;
           const box = measureIn(el, scale);
-          if (el === null || box === null) return;
           const cloneEl = el.cloneNode(true) as HTMLElement;
           cloneEl.removeAttribute('data-id');
           cloneEl.removeAttribute('data-tap-id');
@@ -1083,8 +1083,8 @@
       const sources: BundleSource[] = [];
       for (const id of ids) {
         const el = this.findById(id);
+        if (el === null) continue;
         const box = measureIn(el, scale);
-        if (el === null || box === null) continue;
         sources.push({
           el,
           cx: box.cx,

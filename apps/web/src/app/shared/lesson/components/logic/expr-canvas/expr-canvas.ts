@@ -191,7 +191,6 @@
       const id = el.dataset['id'] ?? '';
       if (id === '') continue;
       const box = measureIn(el, scale);
-      if (box === null) continue;
       map.set(id, {
         id,
         x: box.cx,

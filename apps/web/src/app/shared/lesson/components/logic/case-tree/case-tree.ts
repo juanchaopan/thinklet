@@ -462,19 +462,16 @@
     }
 
     private measureCards(canvas: HTMLElement, scale: LessonAnimScale): CardMeasure[] {
-      const cards: CardMeasure[] = [];
-      for (const el of canvas.querySelectorAll<HTMLElement>('.lg-ct-card')) {
+      return [...canvas.querySelectorAll<HTMLElement>('.lg-ct-card')].map((el) => {
         const box = measureIn(el, scale);
-        if (box === null) continue;
-        cards.push({
+        return {
           id: el.dataset['id'] ?? '',
           left: box.l,
           top: box.t,
           height: box.h,
           cx: box.cx,
-        });
-      }
-      return cards;
+        };
+      });
     }
 
     // Draws SVG curves from the root node to every open branch, compensating for CSS zoom scale.
@@ -496,7 +493,6 @@
       if (firstBox === undefined) return;
 
       const anchor = this.computeAnchor(rootEl, firstBox, { scale, cw, boxes });
-      if (anchor === null) return;
       const drawn = this.appendEdges(svg, boxes, anchor, new Set(animateIds ?? []));
       this.animateEdges(drawn);
     }
@@ -511,7 +507,6 @@
       },
     ) {
       const rootBox = measureIn(rootEl, geom.scale);
-      if (rootBox === null) return null;
       const rootCx = rootBox.cx;
       const rootBottom = rootBox.b;
       const stacked = isStackedLayout(geom.boxes, geom.cw);

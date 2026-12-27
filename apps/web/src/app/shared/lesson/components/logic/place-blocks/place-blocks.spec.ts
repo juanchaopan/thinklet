@@ -7,7 +7,6 @@ import {
   drawLectureControl,
   removeStages,
 } from '../../../engine/testing/stage-controls';
-import '../../base/anim-kit/anim-kit';
 import './place-blocks';
 
 const DIGITS = {
