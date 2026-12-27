@@ -14,6 +14,7 @@ import {
   TEST_GRADE_NAME,
   TEST_SUBJECT_NAME,
   acquire,
+  acquisitionPath,
   bookIdsInOrder,
   bookPath,
   booksPath,
@@ -41,10 +42,14 @@ import {
 const COVER_URL = /^\/api\/books\/[a-z0-9-]+\/cover\?v=[0-9a-f]{64}$/;
 
 /** The subjects the migrations write, in their set order. */
-const SUBJECTS = ['chinese', 'math', 'english', 'science', 'coding', 'music'];
+const SUBJECTS = ['logic-thinking', 'music', 'science', 'coding'];
 
 /** The subject of the book with lessons, which no sample book has. */
 const MUSIC = { id: 'music', name: '音乐' };
+
+/** The logic-thinking subject and its inactive launch book. */
+const LOGIC_THINKING = { id: 'logic-thinking', name: '逻辑思维' };
+const LOGIC_BOOK = 'thinking-adventure-grade-6';
 
 type Parameters = Record<string, string | string[] | undefined>;
 
@@ -162,7 +167,10 @@ describe('library', () => {
         [ACTIVE_BOOK],
       );
 
-      const batch = await batchOf((await newFamily()).id, { grade: 'grade-1', subject: 'math' });
+      const batch = await batchOf((await newFamily()).id, {
+        grade: 'grade-1',
+        subject: 'logic-thinking',
+      });
 
       expect(batch.books.find(({ id }) => id === ACTIVE_BOOK)).toEqual({
         id: ACTIVE_BOOK,
@@ -170,7 +178,7 @@ describe('library', () => {
         intro: row?.intro,
         minGrade: { id: 'grade-1', name: '一年级' },
         maxGrade: { id: 'grade-1', name: '一年级' },
-        subject: { id: 'math', name: '数学' },
+        subject: LOGIC_THINKING,
         status: 'active',
         coverUrl: `/api/books/${ACTIVE_BOOK}/cover?v=${row?.cover_sha256}`,
         acquired: false,
@@ -227,13 +235,13 @@ describe('library', () => {
     it('keeps the books of any of the grades and any of the subjects asked for', async () => {
       const expected = await bookIdsInOrder(
         running.databaseUrl,
-        `status = 'active' and ${coversAnyGrade(1)} and subject_id in ('math', 'english')`,
+        `status = 'active' and ${coversAnyGrade(1)} and subject_id in ('logic-thinking', 'science')`,
         [['grade-1', 'preschool']],
       );
 
       const { ids } = await everyBatch(family.id, {
         grade: ['grade-1', 'preschool'],
-        subject: ['math', 'english'],
+        subject: ['logic-thinking', 'science'],
       });
 
       expect(ids).toEqual(expected);
@@ -505,6 +513,38 @@ describe('library', () => {
     });
   });
 
+  describe('思维探险六级', () => {
+    it('stays invisible in the library scope, book detail and acquisition while inactive', async () => {
+      const [all, bySubject, byGrades] = await Promise.all([
+        everyBatch(family.id),
+        everyBatch(family.id, { subject: LOGIC_THINKING.id }),
+        everyBatch(family.id, { grade: ['grade-5', 'grade-6', 'grade-7'] }),
+      ]);
+
+      expect(all.ids).not.toContain(LOGIC_BOOK);
+      expect(bySubject.ids).not.toContain(LOGIC_BOOK);
+      expect(byGrades.ids).not.toContain(LOGIC_BOOK);
+
+      const [detail, acquired] = await Promise.all([
+        asMember().get(bookPath(family.id, LOGIC_BOOK)),
+        asMember().put(acquisitionPath(family.id, LOGIC_BOOK), {}),
+      ]);
+      expect(outcomesOf([detail, acquired])).toEqual([
+        [404, 'book_not_found'],
+        [409, 'book_inactive'],
+      ]);
+    });
+
+    it('does not expose logic-thinking in book-filters when only an inactive book exists under it', async () => {
+      // No active sample book covers grade-5 under logic-thinking, so
+      // thinking-adventure-grade-6 (grade-5..grade-7, inactive) is the sole
+      // book matching that grade and subject.
+      const filters = await filtersOf(family.id, { grade: 'grade-5' });
+
+      expect(filters.subjects).not.toContainEqual(LOGIC_THINKING);
+    });
+  });
+
   describe('the filter options', () => {
     it('answers every grade in the set order and the subjects with books', async () => {
       const grades = await query<{ id: string; name: string }>(
@@ -550,11 +590,8 @@ describe('library', () => {
       const ofChild = await filtersOf(ours.id, { scope: 'child', child: kid.id });
       const none = await filtersOf(ours.id, { scope: 'family', grade: 'grade-9' });
 
-      expect(ofFamily.subjects).toEqual([
-        { id: 'math', name: '数学' },
-        { id: 'english', name: '英语' },
-      ]);
-      expect(ofChild.subjects).toEqual([{ id: 'english', name: '英语' }]);
+      expect(ofFamily.subjects).toEqual([LOGIC_THINKING, { id: 'science', name: '科学' }]);
+      expect(ofChild.subjects).toEqual([{ id: 'science', name: '科学' }]);
       expect(none.subjects).toEqual([]);
       expect(none.grades).toEqual(ofFamily.grades);
     });

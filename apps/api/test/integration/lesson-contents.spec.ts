@@ -36,10 +36,10 @@ describe('lesson contents', () => {
   beforeAll(async () => {
     await loadLessonFixtures(running);
     [emptyBookId, inactiveBookId] = await Promise.all([
-      insertBook(running.databaseUrl, { minGradeId: 'grade-1', subjectId: 'math' }),
+      insertBook(running.databaseUrl, { minGradeId: 'grade-1', subjectId: 'logic-thinking' }),
       insertBook(running.databaseUrl, {
         minGradeId: 'grade-1',
-        subjectId: 'math',
+        subjectId: 'logic-thinking',
         status: 'inactive',
       }),
     ]);

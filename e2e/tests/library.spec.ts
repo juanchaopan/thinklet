@@ -42,23 +42,36 @@ const FIRST_AND_EIGHTH_GRADES = [
   '文言文不难读',
 ];
 
-/** Of those, the books of 数学 and 编程, newest first. */
-const THEIR_MATHS_AND_CODING = [CARROT.title, '一次函数的故事', '箭头卡片编程'];
+/** Of those, the books of 逻辑思维 and 编程, newest first. */
+const THEIR_LOGIC_AND_CODING = [
+  CARROT.title,
+  '拼音小火车',
+  '一次函数的故事',
+  '箭头卡片编程',
+  '文言文不难读',
+];
 
-/** The active sample books of 数学 and 英语, newest first: one batch and two more. */
-const MATHS_AND_ENGLISH = [
+/** The active sample books of 逻辑思维 and 科学, newest first: one batch and nine more. */
+const LOGIC_AND_SCIENCE = [
   CARROT.title,
   'Hello，动物朋友',
+  '月亮为什么会变脸',
   '形状捉迷藏',
   '分披萨学分数',
   'My School Day 我的一天',
+  '一颗种子的旅行',
   '一次函数的故事',
   'ABC 唱唱书',
   '乘法花园',
+  '家里的电从哪里来',
+  '把道理说清楚：议论文入门',
   '旅行英语小手册',
   '认识钟表和时间',
+  '细胞：看不见的小世界',
+  '颜色变变变',
   'My Family 我的家人',
   '大数有多大',
+  '做一个小小气象站',
   '零下的温度：认识负数',
   '英语阅读有方法',
 ];
@@ -195,19 +208,19 @@ test.describe('the library', () => {
 
     await filterButton(page, '学科').click();
     const subjects = page.getByRole('dialog', { name: '学科' });
-    await expect(subjects.getByRole('checkbox')).toHaveText(['语文', '数学', '编程', '音乐']);
+    await expect(subjects.getByRole('checkbox')).toHaveText(['逻辑思维', '音乐', '编程']);
     await expectAccessiblePage(page);
-    await subjects.getByRole('checkbox', { name: '数学' }).click();
+    await subjects.getByRole('checkbox', { name: '逻辑思维' }).click();
     await subjects.getByRole('checkbox', { name: '编程' }).click();
-    await expect(subjects.getByRole('checkbox', { name: '数学' })).toBeChecked();
+    await expect(subjects.getByRole('checkbox', { name: '逻辑思维' })).toBeChecked();
     await subjects.getByRole('button', { name: '完成' }).click();
-    await expect(filterButton(page, '学科')).toHaveText('学科：数学、编程');
-    await expect(cardTitles(page)).toHaveText(THEIR_MATHS_AND_CODING);
+    await expect(filterButton(page, '学科')).toHaveText('学科：逻辑思维、编程');
+    await expect(cardTitles(page)).toHaveText(THEIR_LOGIC_AND_CODING);
 
     await page.reload();
     await expect(filterButton(page, '年级')).toHaveText('年级：一年级、初二');
-    await expect(filterButton(page, '学科')).toHaveText('学科：数学、编程');
-    await expect(cardTitles(page)).toHaveText(THEIR_MATHS_AND_CODING);
+    await expect(filterButton(page, '学科')).toHaveText('学科：逻辑思维、编程');
+    await expect(cardTitles(page)).toHaveText(THEIR_LOGIC_AND_CODING);
 
     await pickScope(page, '我家的书');
     await expect(page.getByRole('heading', { name: '没有符合条件的书' })).toBeVisible();
@@ -232,7 +245,7 @@ test.describe('the library', () => {
     await tabTo(page, filterButton(page, '学科'));
     await page.keyboard.press('Enter');
     const subjects = page.getByRole('dialog', { name: '学科' });
-    for (const name of ['数学', '英语']) {
+    for (const name of ['逻辑思维', '科学']) {
       await tabTo(page, subjects.getByRole('checkbox', { name, exact: true }));
       await page.keyboard.press('Space');
       await expect(subjects.getByRole('checkbox', { name, exact: true })).toBeChecked();
@@ -240,8 +253,8 @@ test.describe('the library', () => {
     await page.keyboard.press('Escape');
     await expect(subjects).toHaveCount(0);
     await expect(filterButton(page, '学科')).toBeFocused();
-    await expect(filterButton(page, '学科')).toHaveText('学科：数学、英语');
-    await expect(cardTitles(page)).toHaveText(MATHS_AND_ENGLISH.slice(0, BATCH_SIZE));
+    await expect(filterButton(page, '学科')).toHaveText('学科：逻辑思维、科学');
+    await expect(cardTitles(page)).toHaveText(LOGIC_AND_SCIENCE.slice(0, BATCH_SIZE));
 
     const card = bookCard(page, CARROT.title);
     await tabTo(page, card.getByRole('button', { name: '获取' }));
@@ -268,7 +281,7 @@ test.describe('the library', () => {
 
     await tabTo(page, page.getByRole('button', { name: '加载更多' }));
     await page.keyboard.press('Enter');
-    await expect(cardTitles(page)).toHaveText(MATHS_AND_ENGLISH);
+    await expect(cardTitles(page)).toHaveText(LOGIC_AND_SCIENCE);
     await expect(page.getByText(ALL_SHOWN)).toBeVisible();
   });
 });

@@ -40,7 +40,7 @@ export function gradeWords({ minGrade, maxGrade }: GradeSpan): GradeWords {
  * its written form to the eye only and its spoken form to screen readers
  * only; one grade is plain text for both.
  *
- *   <app-grade-range [grades]="book" /> · 数学
+ *   <app-grade-range [grades]="book" /> · 逻辑思维
  */
 @Component({
   selector: 'app-grade-range',
