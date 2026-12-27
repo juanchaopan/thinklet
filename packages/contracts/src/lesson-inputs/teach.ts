@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { noInputsSchema } from './stage.js';
+import { distinct, hasDistinctIds, noInputsSchema } from './stage.js';
 
 // The inputs of the teach tools, the parts of the paper a question is read
 // and answered on, as a placeholder's inputs give them once their
@@ -21,9 +21,6 @@ const stavePartSchema = z.strictObject({
   signs: z.boolean().optional(),
 });
 
-/** Whether every id in a list is different. */
-const distinct = (ids: readonly string[]): boolean => new Set(ids).size === ids.length;
-
 /** One option of a choice: its id, its parts, and the name a screen reader says for it. */
 export const choiceOptionSchema = z.strictObject({
   id: z.string().min(1),
@@ -43,7 +40,7 @@ export const choiceInputsSchema = z
     labels: z.record(z.string(), z.string()).optional(),
     tempo: z.number().positive().optional(),
   })
-  .refine((inputs) => distinct((inputs.options ?? []).map((option) => option.id)), {
+  .refine((inputs) => hasDistinctIds(inputs.options), {
     message: 'every option has an id of its own',
     path: ['options'],
   });

@@ -1,0 +1,41 @@
+workflow: logic-practice
+theme: starlab
+components:
+  blocks: place-blocks
+  answer: logic-answer
+
+params:
+  title: '巧算与多解练习'
+  prompt: '完成无序多解与数位填空的综合练习。'
+  parts:
+    - tag: (a)
+      text: '满足 $|x - 12| = 1$ 的两个整数解分别是多少？（顺序不限）'
+      input:
+        shape: multi-entry
+        tag: '无序多解'
+        prompt: '输入全部整数解，填好一个就点「+ 添加」'
+        keypad: int
+        prefix: '$x =$'
+      answer:
+        set: ['11', '13']
+
+    - tag: (b)
+      text: '五位数 $\overline{A631B}$ 能被 $72$ 整除（首位 $A \neq 0$），求 $A + B$ 的值。'
+      blocks:
+        source: { label: '五位数', tex: '\overline{A631B}' }
+        mode: blocks
+        blocks:
+          - { id: b1, tex: '\overline{A6}', tag: '前两位', tone: blue }
+          - { id: b2, tex: '\overline{31B}', tag: '末三位', tone: amber }
+        cutAfter: [0]
+        cutLabel: '末三位'
+      input:
+        shape: keypad
+        tag: '先尾后和'
+        prompt: '输入 $A + B$ 的计算结果'
+        keypad: int
+        parts:
+          - { text: '$A + B =$' }
+          - { field: { id: sum } }
+      points:
+        - { item: sum, answer: '8' }

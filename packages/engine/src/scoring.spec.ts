@@ -177,16 +177,17 @@ describe('scorePart', () => {
       ],
     }) as [AnswerPart];
 
-    expect(scorePart(setsPart, { '': ['6', '2'] })).toEqual({
+    const right = {
       result: 'right',
       points: [{ id: '', right: true, correct: ['2', '6'] }],
       unknown: [],
-    });
-    expect(scorePart(setsPart, { '': ['4', '3'] })).toEqual({
-      result: 'right',
-      points: [{ id: '', right: true, correct: ['2', '6'] }],
-      unknown: [],
-    });
+    };
+    for (const submission of [
+      ['6', '2'],
+      ['4', '3'],
+    ]) {
+      expect(scorePart(setsPart, { '': submission })).toEqual(right);
+    }
     expect(scorePart(setsPart, { '': ['2', '3'] })).toEqual({
       result: 'wrong',
       points: [{ id: '', right: false, correct: ['2', '6'] }],

@@ -1,12 +1,10 @@
 import * as z from 'zod';
+import { distinct, hasDistinctIds } from './stage.js';
 
 // The inputs of the logic-thinking components drawn on the stage: the live
 // expression canvas, short-division ladder, place-value block board,
 // case-discussion tree, equation-system board and structured logic answer
 // control, as a placeholder's inputs give them once references are resolved.
-
-/** Whether every id in a list is different. */
-const distinct = (ids: readonly string[]): boolean => new Set(ids).size === ids.length;
 
 /** Text rendered as inline math/Chinese or an explicit KaTeX/text object. */
 const richOrTexSchema = z.union([
@@ -335,11 +333,11 @@ export const logicAnswerInputsSchema = z
     prefix: z.string().optional(),
     joiner: z.string().optional(),
   })
-  .refine((inputs) => distinct((inputs.options ?? []).map((option) => option.id)), {
+  .refine((inputs) => hasDistinctIds(inputs.options), {
     message: 'every option has an id of its own',
     path: ['options'],
   })
-  .refine((inputs) => distinct((inputs.pool ?? []).map((item) => item.id)), {
+  .refine((inputs) => hasDistinctIds(inputs.pool), {
     message: 'every pool item has an id of its own',
     path: ['pool'],
   })

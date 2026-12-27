@@ -45,16 +45,19 @@
     return span;
   };
 
-  /** Finds the next unescaped `$` starting at `from`, skipping `\$` pairs. */
-  const findUnescapedDollar = (text: string, from: number): number => {
-    for (let index = from; index < text.length; index++) {
+  /** Finds the next unescaped `$...$` pair starting at `from`, skipping `\$` pairs. */
+  const nextInlineSpan = (text: string, from: number): readonly [number, number] | null => {
+    let open = -1;
+    for (let index = from; index < text.length; index += 1) {
       if (text[index] === '\\' && text[index + 1] === '$') {
         index += 1;
         continue;
       }
-      if (text[index] === '$') return index;
+      if (text[index] !== '$') continue;
+      if (open < 0) open = index;
+      else return [open, index];
     }
-    return -1;
+    return null;
   };
 
   /** Appends plain text with `\$` unescaped via the caller's writer or a plain text node. */
@@ -83,11 +86,8 @@
       return;
     }
     let cursor = 0;
-    while (cursor < text.length) {
-      const open = findUnescapedDollar(text, cursor);
-      if (open < 0) break;
-      const close = findUnescapedDollar(text, open + 1);
-      if (close < 0) break;
+    for (let span = nextInlineSpan(text, 0); span !== null; span = nextInlineSpan(text, cursor)) {
+      const [open, close] = span;
       appendPlain(target, text.slice(cursor, open), writePlain);
       if (close > open + 1) {
         const inline = document.createElement('span');
