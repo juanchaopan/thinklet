@@ -1,0 +1,84 @@
+workflow: logic-practice
+theme: starlab
+components:
+  axis: number-line
+  axisAnswer: number-line
+  answer: logic-answer
+
+params:
+  title: '数轴距离与双/三绝对值最值'
+  prompt: '把绝对值想成数轴上的距离：偶数个零点取中间段，奇数个零点取中间点，还能直接在数轴上画区间或点位置'
+  parts:
+    - tag: '(a)'
+      text: '借助数轴上点到两定点的距离，求 $|x + 4| + |x - 3|$ 的最小值。'
+      axis:
+        min: -5
+        max: 5
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: -4, label: '-4', tone: blue }
+          - { at: 3, label: '3', tone: teal }
+        distances:
+          - { from: -4, to: 3, label: '?', tone: blue }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '求最小值'
+        prompt: '填入 $|x + 4| + |x - 3|$ 的最小值：'
+        parts:
+          - { text: '最小值 =' }
+          - { field: { id: v } }
+      # verify: zero points -4 and 3; distance between them is 3 - (-4) = 7.
+      # For -4 <= x <= 3, |x+4| + |x-3| = 7 (min). check (x=0): 4 + 3 = 7.
+      answer: ['7']
+
+    - tag: '(b)'
+      text: '当 $x$ 在什么范围时，$|x + 1| + |x - 3|$ 取到最小值？请直接在数轴上画出这段范围（记得把两端点调成实心或空心哦）：'
+      axisInput:
+        min: -4
+        max: 5
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        answerMode: interval
+        candidates: [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5]
+        prompt: '选择「两端点区间」，在数轴上画出使 $|x+1|+|x-3|$ 最小的 $x$ 范围：'
+      # verify: 2 zero points -1 and 3 (even count) -> min achieved on closed interval [-1, 3].
+      # Canonical interval format emitted by number-line: "[-1,3]".
+      answer: ['[-1,3]']
+
+    - tag: '(c)'
+      text: '式子 $|x + 2| + |x - 1| + |x - 4|$ 只在数轴上的某一个点取到最小值，请直接在数轴上点出这个 $x$：'
+      axisInput:
+        min: -4
+        max: 6
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        answerMode: points
+        multi: false
+        candidates: [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
+        prompt: '在数轴上点击标出使 $|x+2|+|x-1|+|x-4|$ 最小的唯一点：'
+      # verify: 3 zero points -2, 1, 4 (odd count) -> unique minimum at middle point x = 1.
+      # check: at x=1 val=3+0+3=6; at x=0 val=2+1+4=7; at x=2 val=4+1+2=7.
+      answer: ['1']
+
+    - tag: '(d)'
+      text: '运用「奇点偶段」规律，求 $|x + 3| + |x - 2| + |x - 6|$ 的最小值。'
+      input:
+        shape: keypad
+        keypad: int
+        tag: '求最小值'
+        prompt: '先找到最中间的零点，再代入算出最小值：'
+        parts:
+          - { text: '最小值 =' }
+          - { field: { id: v } }
+      # verify: 3 zero points -3, 2, 6 -> middle point x = 2.
+      # Value at x = 2: |2+3| + |2-2| + |2-6| = 5 + 0 + 4 = 9.
+      # check: outer distance 6 - (-3) = 9; at x = 1: 4+1+5 = 10 > 9.
+      answer: ['9']

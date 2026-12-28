@@ -19,6 +19,16 @@ units:
     practices:
       - clever-calc-practice-1
       - clever-calc-practice-2
+  - lecture: abs-zero-points
+    free: true
+    practices:
+      - abs-zero-practice-1
+      - abs-zero-practice-2
+  - lecture: abs-distance-min
+    free: true
+    practices:
+      - abs-distance-practice-1
+      - abs-distance-practice-2
   - lecture: algebra-substitution-nonneg
     free: true
     practices:
@@ -29,8 +39,38 @@ units:
     practices:
       - equations-practice-1
       - equations-practice-2
+  - lecture: abs-equations
+    free: true
+    practices:
+      - abs-equations-practice-1
+      - abs-equations-practice-2
   - lecture: parametric-equations
     free: true
     practices:
       - parametric-practice-1
       - parametric-practice-2
+  - lecture: linear-inequalities
+    free: true
+    practices:
+      - inequalities-practice-1
+      - inequalities-practice-2
+  - lecture: motion-surplus-splice
+    free: true
+    practices:
+      - motion-splice-practice-1
+      - motion-splice-practice-2
+  - lecture: table-change-work
+    free: true
+    practices:
+      - table-work-practice-1
+      - table-work-practice-2
+  - lecture: flowchart-loop-backtrack
+    free: true
+    practices:
+      - flowchart-practice-1
+      - flowchart-practice-2
+  - lecture: axis-motion-fold-roll
+    free: true
+    practices:
+      - axis-motion-practice-1
+      - axis-motion-practice-2

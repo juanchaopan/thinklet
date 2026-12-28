@@ -31,71 +31,91 @@
   },
   "parts-0-actions-2-after.mp3": {
     "path": "parts.0.actions.2.after",
-    "text": "100 拆成了 4 × 25，前面的 37 × 100 天生是 4 和 25 的倍数，只需看末两位 24 ÷ 4 = 6 整除。同理，2 和 5 看末 1 位，4 和 25 看末 2 位，8 和 125 看末 3 位。",
-    "hash": "00dbfeece6da090a"
+    "text": "100 拆成了 4 × 25，前面的 37 × 100 天生就是 4 和 25 的倍数，可以直接放行！",
+    "hash": "69b1b94c0558dca1"
   },
   "parts-0-actions-3-say.mp3": {
     "path": "parts.0.actions.3.say",
-    "text": "接着看“看数和”。先拿具体数 324 感受一下：为什么判断被 9 整除要看各位数字和？",
-    "hash": "b9d86de089510a28"
+    "text": "前面整百部分直接放行，现在只需检验末两位 24 能不能被 4 整除。",
+    "hash": "699365f8ccaa42e6"
+  },
+  "parts-0-actions-3-after.mp3": {
+    "path": "parts.0.actions.3.after",
+    "text": "24 拆成 4 × 6，也就是 24 ÷ 4 = 6 刚好除尽，所以 3724 能被 4 整除！同理，2 和 5 看末 1 位，4 和 25 看末 2 位，8 和 125 看末 3 位。",
+    "hash": "a3e29fda0b86a788"
   },
   "parts-0-actions-4-say.mp3": {
     "path": "parts.0.actions.4.say",
-    "text": "我们把 324 按百位、十位、个位切开，从百位和十位里分别凑出 9 的倍数。",
-    "hash": "951787aa34828194"
-  },
-  "parts-0-actions-4-after.mp3": {
-    "path": "parts.0.actions.4.after",
-    "text": "300 拆成 3 × 99 + 3，20 拆成 2 × 9 + 2，个位剩 4。前面的 99 和 9 全是 9 的倍数直接放行，留下的零头刚好就是数字和 3 + 2 + 4 = 9！",
-    "hash": "e911c1e85c9de491"
+    "text": "接着看“看数和”。先拿具体数 324 感受一下：为什么判断被 9 整除要看各位数字和？",
+    "hash": "b9d86de089510a28"
   },
   "parts-0-actions-5-say.mp3": {
     "path": "parts.0.actions.5.say",
-    "text": "换成任意三位数 abc，道理一模一样：先按位值写成 100a + 10b + c。",
-    "hash": "8f292d9a4b378c7f"
+    "text": "我们先按百位、十位、个位，把 324 切开成三块。",
+    "hash": "74bf6d5068b7a5e0"
+  },
+  "parts-0-actions-5-after.mp3": {
+    "path": "parts.0.actions.5.after",
+    "text": "324 分成了 300、20 和 4 三块。接下来看看怎么从 300 和 20 里剥出 9 的倍数！",
+    "hash": "d3958a9f9479cf7d"
   },
   "parts-0-actions-6-say.mp3": {
     "path": "parts.0.actions.6.say",
-    "text": "先把百位的 100a 拆开，剥出 9 的倍数。",
-    "hash": "f53f98300f7005e1"
+    "text": "再从百位的 300 和十位的 20 里分别凑出 9 的倍数：300 写成 3 × 99 + 3，20 写成 2 × 9 + 2。",
+    "hash": "64d14dd525461e39"
   },
   "parts-0-actions-6-after.mp3": {
     "path": "parts.0.actions.6.after",
-    "text": "100a 拆成了 99a 加 a。",
-    "hash": "239beed728c0a10a"
+    "text": "前面的 99 和 9 全是 9 的倍数直接放行，留下的零头刚好就是数字和 3 + 2 + 4 = 9！",
+    "hash": "9645e38989117601"
   },
   "parts-0-actions-7-say.mp3": {
     "path": "parts.0.actions.7.say",
-    "text": "再把十位的 10b 也照样拆开。",
-    "hash": "980551f11db698d6"
-  },
-  "parts-0-actions-7-after.mp3": {
-    "path": "parts.0.actions.7.after",
-    "text": "10b 拆成了 9b 加 b。",
-    "hash": "5c72845a9632f4eb"
+    "text": "换成任意三位数 abc，道理一模一样：先按位值写成 100a + 10b + c。",
+    "hash": "8f292d9a4b378c7f"
   },
   "parts-0-actions-8-say.mp3": {
     "path": "parts.0.actions.8.say",
-    "text": "让带 9 的项聚到左边，零头字母排到右边。",
-    "hash": "b9eedbd2d93e3241"
+    "text": "先把百位的 100a 拆开，剥出 9 的倍数。",
+    "hash": "f53f98300f7005e1"
+  },
+  "parts-0-actions-8-after.mp3": {
+    "path": "parts.0.actions.8.after",
+    "text": "100a 拆成了 99a 加 a。",
+    "hash": "239beed728c0a10a"
   },
   "parts-0-actions-9-say.mp3": {
     "path": "parts.0.actions.9.say",
-    "text": "左边 99a 和 9b 都有因数 9，我们把公因数 9 提出来。",
-    "hash": "11d926a7f38e14ec"
+    "text": "再把十位的 10b 也照样拆开。",
+    "hash": "980551f11db698d6"
   },
   "parts-0-actions-9-after.mp3": {
     "path": "parts.0.actions.9.after",
-    "text": "变成 9(11a + b) 了！不管是 3 还是 9，这一大片天生就能整除，直接站到一边去！",
-    "hash": "c8dbd301ebb8b47f"
+    "text": "10b 拆成了 9b 加 b。",
+    "hash": "5c72845a9632f4eb"
   },
   "parts-0-actions-10-say.mp3": {
     "path": "parts.0.actions.10.say",
+    "text": "让带 9 的项聚到左边，零头字母排到右边。",
+    "hash": "b9eedbd2d93e3241"
+  },
+  "parts-0-actions-11-say.mp3": {
+    "path": "parts.0.actions.11.say",
+    "text": "左边 99a 和 9b 都有因数 9，我们把公因数 9 提出来。",
+    "hash": "11d926a7f38e14ec"
+  },
+  "parts-0-actions-11-after.mp3": {
+    "path": "parts.0.actions.11.after",
+    "text": "变成 9(11a + b) 了！不管是 3 还是 9，这一大片天生就能整除，直接站到一边去！",
+    "hash": "c8dbd301ebb8b47f"
+  },
+  "parts-0-actions-12-say.mp3": {
+    "path": "parts.0.actions.12.say",
     "text": "现在把右边剩下的零头字母打包合在一起，看看留下来的是什么。",
     "hash": "058331d34d24b4b5"
   },
-  "parts-0-actions-10-after.mp3": {
-    "path": "parts.0.actions.10.after",
+  "parts-0-actions-12-after.mp3": {
+    "path": "parts.0.actions.12.after",
     "text": "正好是各位数字和 (a + b + c)！只要它能被 3 或 9 整除，整个数就整除；同理，99 按两位一段相加，999 按三位一段相加。",
     "hash": "4897e8e156f874d4"
   },
@@ -186,86 +206,96 @@
   },
   "parts-1-actions-6-after.mp3": {
     "path": "parts.1.actions.6.after",
-    "text": "差是 210！拿 210 来试：除以 7 得 30 除尽，除以 11 余 1，除以 13 余 2，所以 148358 能被 7 整除，不能被 11 和 13 整除。",
-    "hash": "ec7267cacaea6496"
+    "text": "合并得到加 210！前面 148 × 1001 已经是 7、11、13 的倍数，现在只要拿这个差 210 来检验就行。",
+    "hash": "88eceb00e6f74abb"
   },
   "parts-1-actions-7-say.mp3": {
     "path": "parts.1.actions.7.say",
-    "text": "把上面切开的两段合起来求差，总结出判断 7、11、13 的通用方法。",
-    "hash": "07551bd313339c87"
+    "text": "分别拿 210 除以 7、11、13 检验一下：除以 7 得 30 刚好除尽，除以 11 余 1，除以 13 余 2。",
+    "hash": "1c93e4faaf9efc7b"
   },
   "parts-1-actions-7-after.mp3": {
     "path": "parts.1.actions.7.after",
-    "text": "从右每三位切一段，用奇数段和减偶数段和，像这里的 358 - 148 = 210，只要算这一个小差，就能同时判断 7、11、13！",
-    "hash": "c86e6083c96496eb"
+    "text": "所以 148358 能被 7 整除，不能被 11 和 13 整除！",
+    "hash": "8b8e85b889f019f9"
   },
   "parts-1-actions-8-say.mp3": {
     "path": "parts.1.actions.8.say",
-    "text": "如果只判断 11，还可以一位一位来看。先拿三位数 abc，按位值写成 100a + 10b + c。",
-    "hash": "788565c8a1413ba3"
+    "text": "把上面切开的两段合起来求差，总结出判断 7、11、13 的通用方法。",
+    "hash": "07551bd313339c87"
   },
   "parts-1-actions-8-after.mp3": {
     "path": "parts.1.actions.8.after",
-    "text": "思路和找 1001 一样——从 100 和 10 里分别凑出离它们最近的 11 的倍数！",
-    "hash": "c41e910b951d05f0"
+    "text": "从右每三位切一段，用奇数段和减偶数段和，像这里的 358 - 148 = 210，只要算这一个小差，就能同时判断 7、11、13！",
+    "hash": "c86e6083c96496eb"
   },
   "parts-1-actions-9-say.mp3": {
     "path": "parts.1.actions.9.say",
-    "text": "离 100 最近的 11 的倍数是 99，我们先把百位的 100a 拆开。",
-    "hash": "dbca4a4851bfebcc"
+    "text": "如果只判断 11，还可以一位一位来看。先拿三位数 abc，按位值写成 100a + 10b + c。",
+    "hash": "788565c8a1413ba3"
   },
   "parts-1-actions-9-after.mp3": {
     "path": "parts.1.actions.9.after",
-    "text": "100a 拆成了 99a 加 a。",
-    "hash": "239beed728c0a10a"
+    "text": "思路和找 1001 一样——从 100 和 10 里分别凑出离它们最近的 11 的倍数！",
+    "hash": "c41e910b951d05f0"
   },
   "parts-1-actions-10-say.mp3": {
     "path": "parts.1.actions.10.say",
-    "text": "离 10 最近的 11 的倍数是 11，比 10 多 1，再把十位的 10b 拆开。",
-    "hash": "77cc142a484edc30"
+    "text": "离 100 最近的 11 的倍数是 99，我们先把百位的 100a 拆开。",
+    "hash": "dbca4a4851bfebcc"
   },
   "parts-1-actions-10-after.mp3": {
     "path": "parts.1.actions.10.after",
-    "text": "10b 拆成了 11b 减 b！看留下的零头：+a、-b、+c，正好一加一减交替出现！",
-    "hash": "8f8081526c375f04"
+    "text": "100a 拆成了 99a 加 a。",
+    "hash": "239beed728c0a10a"
   },
   "parts-1-actions-11-say.mp3": {
     "path": "parts.1.actions.11.say",
-    "text": "把 99a 和 11b 聚到左边，把零头 a、减 b、加 c 排到右边。",
-    "hash": "5ac3bde0d1aa5551"
+    "text": "离 10 最近的 11 的倍数是 11，比 10 多 1，再把十位的 10b 拆开。",
+    "hash": "77cc142a484edc30"
+  },
+  "parts-1-actions-11-after.mp3": {
+    "path": "parts.1.actions.11.after",
+    "text": "10b 拆成了 11b 减 b！看留下的零头：+a、-b、+c，正好一加一减交替出现！",
+    "hash": "8f8081526c375f04"
   },
   "parts-1-actions-12-say.mp3": {
     "path": "parts.1.actions.12.say",
-    "text": "左边 99a 和 11b 都能被 11 整除，把公因数 11 提出来。",
-    "hash": "be46b00c184ed941"
-  },
-  "parts-1-actions-12-after.mp3": {
-    "path": "parts.1.actions.12.after",
-    "text": "左边合成了 11(9a + b) 直接放行，真正决定结果的只剩右边的 a - b + c，也就是奇数位和减偶数位和！",
-    "hash": "2edc01d8f5450e9a"
+    "text": "把 99a 和 11b 聚到左边，把零头 a、减 b、加 c 排到右边。",
+    "hash": "5ac3bde0d1aa5551"
   },
   "parts-1-actions-13-say.mp3": {
     "path": "parts.1.actions.13.say",
-    "text": "现在把 148358 按位排开，从右往左标出奇偶位：蓝色 8、3、4 在奇数位，橙色 5、8、1 在偶数位。",
-    "hash": "38c67d77f95fef05"
+    "text": "左边 99a 和 11b 都能被 11 整除，把公因数 11 提出来。",
+    "hash": "be46b00c184ed941"
+  },
+  "parts-1-actions-13-after.mp3": {
+    "path": "parts.1.actions.13.after",
+    "text": "左边合成了 11(9a + b) 直接放行，真正决定结果的只剩右边的 a - b + c，也就是奇数位和减偶数位和！",
+    "hash": "2edc01d8f5450e9a"
   },
   "parts-1-actions-14-say.mp3": {
     "path": "parts.1.actions.14.say",
-    "text": "把蓝色奇数位归到左边相加，橙色偶数位归到右边相加。",
-    "hash": "195ba8f455b2a808"
-  },
-  "parts-1-actions-14-after.mp3": {
-    "path": "parts.1.actions.14.after",
-    "text": "奇数位和是 8 + 3 + 4 = 15，偶数位和是 5 + 8 + 1 = 14！",
-    "hash": "f6608031846ec4de"
+    "text": "现在把 148358 按位排开，从右往左标出奇偶位：蓝色 8、3、4 在奇数位，橙色 5、8、1 在偶数位。",
+    "hash": "38c67d77f95fef05"
   },
   "parts-1-actions-15-say.mp3": {
     "path": "parts.1.actions.15.say",
-    "text": "现在把奇数位和 15 减去偶数位和 14，算算差是多少。",
-    "hash": "0cfa872b05d190d6"
+    "text": "把蓝色奇数位归到左边相加，橙色偶数位归到右边相加。",
+    "hash": "195ba8f455b2a808"
   },
   "parts-1-actions-15-after.mp3": {
     "path": "parts.1.actions.15.after",
+    "text": "奇数位和是 8 + 3 + 4 = 15，偶数位和是 5 + 8 + 1 = 14！",
+    "hash": "f6608031846ec4de"
+  },
+  "parts-1-actions-16-say.mp3": {
+    "path": "parts.1.actions.16.say",
+    "text": "现在把奇数位和 15 减去偶数位和 14，算算差是多少。",
+    "hash": "0cfa872b05d190d6"
+  },
+  "parts-1-actions-16-after.mp3": {
+    "path": "parts.1.actions.16.after",
     "text": "15 减 14 余 1，和刚才三位切开算出来的余数一模一样！只有这个差是 11 的倍数（包括 0）时，原数才能被 11 整除。",
     "hash": "09c4fdc25d6403d9"
   },
@@ -441,31 +471,41 @@
   },
   "parts-3-actions-4-after.mp3": {
     "path": "parts.3.actions.4.after",
-    "text": "下界是 6400，除以 29 商 220 余 20。注意不能减余数，一减前两位就变 63 了，得往上补齐成下一个 29 的倍数！",
-    "hash": "ed21e139a40f15b6"
+    "text": "下界是 6400。接下来用试除法看看 6400 除以 29 余多少。",
+    "hash": "1137c326c1b5e657"
   },
   "parts-3-actions-5-say.mp3": {
     "path": "parts.3.actions.5.say",
-    "text": "离下一个 29 的倍数还差 29 减 20 等于 9，给 6400 补上 9。",
-    "hash": "1a2f3ecae486cdef"
+    "text": "算一下带余算式：6400 除以 29 商 220 余 20，写成 6400 = 29 × 220 + 20。",
+    "hash": "c790e295b08431ea"
+  },
+  "parts-3-actions-5-after.mp3": {
+    "path": "parts.3.actions.5.after",
+    "text": "注意这里不能像刚才那样减余数 20，一减就变成 6380，前两位变成 63 不合题意！只能往上补上 29 - 20，凑成下一个 29 的倍数。",
+    "hash": "3331da2b4b9fab40"
   },
   "parts-3-actions-6-say.mp3": {
     "path": "parts.3.actions.6.say",
-    "text": "把左边 6400 和补上的 9 合在一起算一算。",
-    "hash": "2320ffd95d11a897"
-  },
-  "parts-3-actions-6-after.mp3": {
-    "path": "parts.3.actions.6.after",
-    "text": "得到 6409，这就是最小的四位数！提醒一下，如果全填 0 一除刚好余 0，那 6400 自己就已经是最小的，不用再加。",
-    "hash": "5894828fd34530bf"
+    "text": "离下一个 29 的倍数还差 29 减 20 等于 9，给 6400 补上 9。",
+    "hash": "1a2f3ecae486cdef"
   },
   "parts-3-actions-7-say.mp3": {
     "path": "parts.3.actions.7.say",
-    "text": "把算出的最小数和最大数一起标到范围条上。",
-    "hash": "304493daf7c3b505"
+    "text": "把左边 6400 和补上的 9 合在一起算一算。",
+    "hash": "2320ffd95d11a897"
   },
   "parts-3-actions-7-after.mp3": {
     "path": "parts.3.actions.7.after",
+    "text": "得到 6409，这就是最小的四位数！提醒一下，如果全填 0 一除刚好余 0，那 6400 自己就已经是最小的，不用再加。",
+    "hash": "5894828fd34530bf"
+  },
+  "parts-3-actions-8-say.mp3": {
+    "path": "parts.3.actions.8.say",
+    "text": "把算出的最小数和最大数一起标到范围条上。",
+    "hash": "304493daf7c3b505"
+  },
+  "parts-3-actions-8-after.mp3": {
+    "path": "parts.3.actions.8.after",
     "text": "两端一卡，最小 6409、最大 6496 全部稳稳锁定！",
     "hash": "8b4777f6d0abcf7b"
   },

@@ -1,0 +1,472 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题共有四小问：(a) 解单层绝对值方程，(b) 双层嵌套由外向内剥壳，(c) 解两边绝对值相等的方程，(d) 用数轴距离解双绝对值和方程。",
+    "hash": "e6903b452b78f438"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "我们从 (a) 开始，先借数轴看清对称的距离，再一步步把所有解找齐！",
+    "hash": "189568202dbde428"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "看数轴上亮起光圈的两个对称点：左边的负 5 和右边的 5！把 2x - 3 看成一个整体，它到 0 的距离是 5，就会分成 5 和负 5 这两条路。",
+    "hash": "72185b4baaf911fd"
+  },
+  "parts-0-actions-0-after.mp3": {
+    "path": "parts.0.actions.0.after",
+    "text": "这样，一层绝对值壳就顺顺当当拆成两个普通方程了！",
+    "hash": "ed4c32e71ee106f5"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "先展开第一支：让 2x - 3 等于右边的 5，看看移项得到什么。",
+    "hash": "9f9cf0532ecea781"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "把减 3 移到右边加 3，第一支整理成 2x = 8。",
+    "hash": "308f5fb32685715d"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "再展开第二支：让 2x - 3 等于左边的负 5，同样移项整理。",
+    "hash": "0be184f3806ab5fa"
+  },
+  "parts-0-actions-2-after.mp3": {
+    "path": "parts.0.actions.2.after",
+    "text": "把减 3 移到右边加 3，第二支整理成 2x = -2。",
+    "hash": "8ddc99db4c704094"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "两边同时除以 2 算出两个候选解，并代回原方程验算一下。",
+    "hash": "999874fded019dc3"
+  },
+  "parts-0-actions-3-after.mp3": {
+    "path": "parts.0.actions.3.after",
+    "text": "算出 x = 4 和 x = -1：代入检查，2 乘 4 减 3 是 5，2 乘负 1 减 3 是负 5，绝对值都是 5，全部成立！",
+    "hash": "4105758a4afd3838"
+  },
+  "parts-0-actions-4-say.mp3": {
+    "path": "parts.0.actions.4.say",
+    "text": "把两条分支的解合在一起，写下最终结论。",
+    "hash": "085c0d968f2f069c"
+  },
+  "parts-0-actions-4-after.mp3": {
+    "path": "parts.0.actions.4.after",
+    "text": "方程 |2x - 3| = 5 的全部解就是 x = 4 或 x = -1。",
+    "hash": "2a2fa29ad8737e10"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "来看 (a) 题：|2x - 3| = 5。绝对值就是数轴上到原点 0 的距离，离 0 刚好 5 格的位置有对称的两个，一个是右边的 5，一个是左边的负 5。",
+    "hash": "4a1eb61fcb94ef13"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "轮到你啦！用同样的两支思路解 |2x + 1| = 7，点出它的全部解，再点确认所选。",
+    "hash": "e26a22538131191f"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "全找齐啦！2x + 1 等于 7 算出 x = 3，等于负 7 算出 x = -4，两个解都稳稳正确！",
+    "hash": "f51c607e26c9c155"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "把 2x + 1 分别等于 7 和负 7，移项后再除以 2，看看哪两个数满足条件。",
+    "hash": "de8d090c8677cdf5"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "答案是 x = 3 和 x = -4：由 2x + 1 = 7 得 x = 3，由 2x + 1 = -7 得 x = -4。",
+    "hash": "b7aee654edd7a188"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "先把最外层的绝对值剥开：里面的 |x - 2| - 3 等于 1 或负 1，顺手把减 3 移到右边。",
+    "hash": "ed139b12a6563381"
+  },
+  "parts-1-actions-0-after.mp3": {
+    "path": "parts.1.actions.0.after",
+    "text": "左边一支移项得 |x - 2| = 4，右边一支移项得 |x - 2| = 2。",
+    "hash": "26a84678aade4c8d"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "剥内层前先养成好习惯：检查两支的右边是不是大于等于 0！",
+    "hash": "58283222ed1c09ca"
+  },
+  "parts-1-actions-1-after.mp3": {
+    "path": "parts.1.actions.1.after",
+    "text": "4 和 2 都是正数，所以两条外层分支都能留下来继续剥内层！",
+    "hash": "2128f22a38c3b656"
+  },
+  "parts-1-actions-2-say.mp3": {
+    "path": "parts.1.actions.2.say",
+    "text": "现在进入第二层剥壳，眼前是两个单层绝对值方程：|x - 2| = 4 和 |x - 2| = 2。",
+    "hash": "b604cc3e040d0de7"
+  },
+  "parts-1-actions-3-say.mp3": {
+    "path": "parts.1.actions.3.say",
+    "text": "先剥 |x - 2| = 4 这一支，看看 x - 2 等于哪两个数。",
+    "hash": "8bcc1c6df2cc3539"
+  },
+  "parts-1-actions-3-after.mp3": {
+    "path": "parts.1.actions.3.after",
+    "text": "拆成 x - 2 = 4 和 x - 2 = -4 两条小分支。",
+    "hash": "773ff10bc07c87fd"
+  },
+  "parts-1-actions-4-say.mp3": {
+    "path": "parts.1.actions.4.say",
+    "text": "接着剥 |x - 2| = 2 这一支，把它的两条小分支也展开。",
+    "hash": "bd9b910370b6c42a"
+  },
+  "parts-1-actions-4-after.mp3": {
+    "path": "parts.1.actions.4.after",
+    "text": "拆成 x - 2 = 2 和 x - 2 = -2，四条路径整整齐齐排好了！",
+    "hash": "edee4764a5c3f427"
+  },
+  "parts-1-actions-5-say.mp3": {
+    "path": "parts.1.actions.5.say",
+    "text": "把每条小分支的减 2 都移到右边加 2，算出全部四个解并逐一验算！",
+    "hash": "921b7d5a3c11cbf9"
+  },
+  "parts-1-actions-5-after.mp3": {
+    "path": "parts.1.actions.5.after",
+    "text": "四个解分别是 6、负 2、4 和 0！每个代回两层绝对值算完都正好等于 1，一个不漏！",
+    "hash": "dd3786063adc1b6a"
+  },
+  "parts-1-actions-6-say.mp3": {
+    "path": "parts.1.actions.6.say",
+    "text": "把剥完两层壳拿到的四个解汇总到一起。",
+    "hash": "7762b271544fbc4e"
+  },
+  "parts-1-actions-6-after.mp3": {
+    "path": "parts.1.actions.6.after",
+    "text": "记住口诀：由外向内剥，先移项、查非负，再剥下一层！",
+    "hash": "2a07e118f3a1f735"
+  },
+  "parts-1-lines-present.mp3": {
+    "path": "parts.1.lines.present",
+    "text": "来看 (b) 题：两层绝对值套在一起，像剥洋葱一样，必须从最外层壳开始，一层一层往里剥！",
+    "hash": "2eec8a7fb4a32a9a"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "你也来剥一次外层！把 ||x + 1| - 2| = 1 剥去外层并移项后，内层 |x + 1| 等于哪两个数？",
+    "hash": "91290ce1c5d1e3c8"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "又快又稳！外层拆成 1 和负 1，再各加 2，得到 |x + 1| = 3 或 1，接下来就能继续剥内层啦！",
+    "hash": "358e9f8627b3a9cd"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "先让 |x + 1| - 2 分别等于 1 和负 1，把减 2 移到右边变成加 2 算一算。",
+    "hash": "36393e98281c4b0c"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "答案是 3 和 1：1 加 2 得 3，负 1 加 2 得 1。",
+    "hash": "5ce0a50afbfa7157"
+  },
+  "parts-2-actions-0-say.mp3": {
+    "path": "parts.2.actions.0.say",
+    "text": "先展开第一支：绝对值里面的两式直接相等。",
+    "hash": "d480e23e71f7a54d"
+  },
+  "parts-2-actions-0-after.mp3": {
+    "path": "parts.2.actions.0.after",
+    "text": "得到 2x - 1 = x + 5，这一支很直接。",
+    "hash": "9f9431f12f2703ee"
+  },
+  "parts-2-actions-1-say.mp3": {
+    "path": "parts.2.actions.1.say",
+    "text": "再展开第二支：两式互为相反数，记得给整个 x + 5 套上括号和负号！",
+    "hash": "916af33ad21c2fbf"
+  },
+  "parts-2-actions-1-after.mp3": {
+    "path": "parts.2.actions.1.after",
+    "text": "去括号把两项都变号后，第二支变成 2x - 1 = -x - 5。",
+    "hash": "d90c762777baf29a"
+  },
+  "parts-2-actions-2-say.mp3": {
+    "path": "parts.2.actions.2.say",
+    "text": "先切到算式画布解支一 2x - 1 = x + 5：把右边的 x 移到左边、左边的减 1 移到右边！",
+    "hash": "75ccdbe95cf96a88"
+  },
+  "parts-2-actions-2-after.mp3": {
+    "path": "parts.2.actions.2.after",
+    "text": "移项变号后变成 2x - x = 5 + 1。",
+    "hash": "e7fdf3a84b54e25f"
+  },
+  "parts-2-actions-3-say.mp3": {
+    "path": "parts.2.actions.3.say",
+    "text": "把左右两边的同类项分别合并，算出支一的解！",
+    "hash": "fbf931a9aad7b055"
+  },
+  "parts-2-actions-3-after.mp3": {
+    "path": "parts.2.actions.3.after",
+    "text": "2x 减 x 得 x，5 加 1 得 6，算出第一个解 x = 6！",
+    "hash": "382066911cf6d4ac"
+  },
+  "parts-2-actions-4-say.mp3": {
+    "path": "parts.2.actions.4.say",
+    "text": "把刚才算出的 x = 6 代回原方程验算并贴上通过印章。",
+    "hash": "4083a8b1f78e554a"
+  },
+  "parts-2-actions-4-after.mp3": {
+    "path": "parts.2.actions.4.after",
+    "text": "代回原式左右两边都是 11，稳稳成立！下面切回算式画布细算支二。",
+    "hash": "44c4b3bb108b9b2b"
+  },
+  "parts-2-actions-5-say.mp3": {
+    "path": "parts.2.actions.5.say",
+    "text": "现在把支二 2x - 1 = -x - 5 摆上算式画布，按同样步骤求解！",
+    "hash": "8c6b0049c4cacae8"
+  },
+  "parts-2-actions-6-say.mp3": {
+    "path": "parts.2.actions.6.say",
+    "text": "解支二 2x - 1 = -x - 5：把右边的负 x 移到左边，左边的减 1 移到右边，跨过等号都要变号！",
+    "hash": "cb14ebbc0a0ef311"
+  },
+  "parts-2-actions-6-after.mp3": {
+    "path": "parts.2.actions.6.after",
+    "text": "移完项变成 2x + x = -5 + 1。",
+    "hash": "03f958b1ebb06ccb"
+  },
+  "parts-2-actions-7-say.mp3": {
+    "path": "parts.2.actions.7.say",
+    "text": "把左右两边的同类项分别合并。",
+    "hash": "8710d6aaa0562fba"
+  },
+  "parts-2-actions-7-after.mp3": {
+    "path": "parts.2.actions.7.after",
+    "text": "左边合成 3x，右边负 5 加 1 合成负 4，得到 3x = -4。",
+    "hash": "c9059ff4a4c7e180"
+  },
+  "parts-2-actions-8-say.mp3": {
+    "path": "parts.2.actions.8.say",
+    "text": "最后把系数 3 除到等号右边，得出分数解！",
+    "hash": "53e000e2d4381c87"
+  },
+  "parts-2-actions-8-after.mp3": {
+    "path": "parts.2.actions.8.after",
+    "text": "得到 x = -4/3，绝对值方程的解也可以是负分数哦！",
+    "hash": "aa6bc21a56cd0d29"
+  },
+  "parts-2-actions-9-say.mp3": {
+    "path": "parts.2.actions.9.say",
+    "text": "把 x = -4/3 代回原方程验算并贴上通过印章。",
+    "hash": "23e3c594e2608008"
+  },
+  "parts-2-actions-9-after.mp3": {
+    "path": "parts.2.actions.9.after",
+    "text": "左边绝对值里是负三分之十一，右边是正三分之十一，绝对值都是三分之十一，完全吻合！",
+    "hash": "a9e0ffe94bfaa81d"
+  },
+  "parts-2-actions-10-say.mp3": {
+    "path": "parts.2.actions.10.say",
+    "text": "汇总两条分支的结果，完成 (c) 题！",
+    "hash": "335625cf19e96436"
+  },
+  "parts-2-actions-10-after.mp3": {
+    "path": "parts.2.actions.10.after",
+    "text": "方程 |2x - 1| = |x + 5| 的全部解是 x = 6 或 x = -4/3。",
+    "hash": "da2d27c0c7d19c58"
+  },
+  "parts-2-lines-present.mp3": {
+    "path": "parts.2.lines.present",
+    "text": "来看 (c) 题：|2x - 1| = |x + 5|。两个数的绝对值相等，说明它们到 0 的距离一样远，只有两种可能：要么相等，要么互为相反数！",
+    "hash": "20d57e6fe6ad1687"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "用「相等」和「互为相反数」两支，解 |x - 2| = |3x + 4|，选出它的全部解！",
+    "hash": "042bba72bfbb6548"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "非常准确！相等得 x = -3，互为相反数得 4x = -2 即 x = -1/2，两支都算对了！",
+    "hash": "c5a958864db937e0"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "相等支是 x - 2 = 3x + 4，相反数支是 x - 2 = -3x - 4，注意括号前面负号要把两项都变号哦。",
+    "hash": "72e6924203c2ba1d"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "答案是 x = -3 和 x = -1/2：第一支 -2x = 6 得 x = -3，第二支 4x = -2 得 x = -1/2。",
+    "hash": "bb199ac9914f0727"
+  },
+  "parts-3-actions-0-say.mp3": {
+    "path": "parts.3.actions.0.say",
+    "text": "先检验两个定点之间：让动点 x 从 -1 滑到 3，看看两条水平线段的总和能不能达到 6？",
+    "hash": "59a74cfe49d913b6"
+  },
+  "parts-3-actions-0-after.mp3": {
+    "path": "parts.3.actions.0.after",
+    "text": "无论滑到哪，中段距离和恒等于 3 - (-1) = 4，比 6 小，所以中段无解，解一定在区间外面！",
+    "hash": "1342140090ac95b9"
+  },
+  "parts-3-actions-1-say.mp3": {
+    "path": "parts.3.actions.1.say",
+    "text": "设 x 从端点向外多走 d 格：到近端点距离是 d，到远端点是 4 + d；总距离等于 6，拼成方程 (4 + d) + d = 6！",
+    "hash": "0f90a6be295422b6"
+  },
+  "parts-3-actions-2-say.mp3": {
+    "path": "parts.3.actions.2.say",
+    "text": "把左边的两个 d 合并同类项，化简方程！",
+    "hash": "5b85988ac9b465aa"
+  },
+  "parts-3-actions-2-after.mp3": {
+    "path": "parts.3.actions.2.after",
+    "text": "得到 4 + 2d = 6，每向外走 d 格，两条线段合起来总共长出 2d！",
+    "hash": "b1c0797c197193fb"
+  },
+  "parts-3-actions-3-say.mp3": {
+    "path": "parts.3.actions.3.say",
+    "text": "把左边的 4 移到等号右边变成减 4！",
+    "hash": "dd140f3a2c0d481b"
+  },
+  "parts-3-actions-3-after.mp3": {
+    "path": "parts.3.actions.3.after",
+    "text": "移项得到 2d = 6 - 4。",
+    "hash": "38764f8352116de2"
+  },
+  "parts-3-actions-4-say.mp3": {
+    "path": "parts.3.actions.4.say",
+    "text": "把右边的 6 减 4 合并算出差值！",
+    "hash": "cbbc514195b06924"
+  },
+  "parts-3-actions-4-after.mp3": {
+    "path": "parts.3.actions.4.after",
+    "text": "得到 2d = 2，只需要总共多补出 2 格。",
+    "hash": "076d3eefbe54e0a6"
+  },
+  "parts-3-actions-5-say.mp3": {
+    "path": "parts.3.actions.5.say",
+    "text": "把系数 2 除到右边，算出向外要走的格数 d！",
+    "hash": "aac7b8b34c5579c6"
+  },
+  "parts-3-actions-5-after.mp3": {
+    "path": "parts.3.actions.5.after",
+    "text": "算出 d = 1，也就是从两个端点分别向外走 1 格！",
+    "hash": "a5324b35c064c06d"
+  },
+  "parts-3-actions-6-say.mp3": {
+    "path": "parts.3.actions.6.say",
+    "text": "右端点 3 向右加 1 格，左端点 -1 向左减 1 格，准备算出两个候选解！",
+    "hash": "7567b64c8af9fe6d"
+  },
+  "parts-3-actions-7-say.mp3": {
+    "path": "parts.3.actions.7.say",
+    "text": "把左右两边的算式各自算出来！",
+    "hash": "8f545e7452a90a10"
+  },
+  "parts-3-actions-7-after.mp3": {
+    "path": "parts.3.actions.7.after",
+    "text": "算得 x = 4 和 x = -2！下面切回数轴动画验算这两个解！",
+    "hash": "4d4046c0eb18e9e6"
+  },
+  "parts-3-actions-8-say.mp3": {
+    "path": "parts.3.actions.8.say",
+    "text": "第一拍验算右解：让 x 从 3 滑到 4，验证两条水平线段总和是不是刚好涨到 6！",
+    "hash": "276d2d4b4f62de59"
+  },
+  "parts-3-actions-8-after.mp3": {
+    "path": "parts.3.actions.8.after",
+    "text": "滑到 x = 4 时，两段长分别是 5 和 1，总和正好等于 6，右解验算通过！",
+    "hash": "344de90d48641a3e"
+  },
+  "parts-3-actions-9-say.mp3": {
+    "path": "parts.3.actions.9.say",
+    "text": "第二拍验算左解：让 x 从 -1 滑到 -2，验证总和是不是同样刚好等于 6！",
+    "hash": "35dc4ec74c3d77b5"
+  },
+  "parts-3-actions-9-after.mp3": {
+    "path": "parts.3.actions.9.after",
+    "text": "滑到 x = -2 时，两段长分别是 1 和 5，总和同样等于 6，两个解全部验明！",
+    "hash": "8e5f80eee3b020c5"
+  },
+  "parts-3-actions-10-say.mp3": {
+    "path": "parts.3.actions.10.say",
+    "text": "下面按两个零点 -1 和 3 切开数轴，标出三段里两个绝对值的正负号，准备用代数验算一遍。",
+    "hash": "7315bc7f2dacfc3e"
+  },
+  "parts-3-actions-10-after.mp3": {
+    "path": "parts.3.actions.10.after",
+    "text": "左段全负、中段一正一负、右段全正，三段符号清清楚楚！",
+    "hash": "80d43fa20a363725"
+  },
+  "parts-3-actions-11-say.mp3": {
+    "path": "parts.3.actions.11.say",
+    "text": "再用分类分支树按左、中、右三段去绝对值，把刚才数轴上的发现用代数验算一遍！",
+    "hash": "a30459a5ab3cd11d"
+  },
+  "parts-3-actions-11-after.mp3": {
+    "path": "parts.3.actions.11.after",
+    "text": "三段去绝对值后的式子全列出来了：左段 -2x + 2 = 6，中段恒等于 4，右段 2x - 2 = 6。",
+    "hash": "e154f19b33cf581e"
+  },
+  "parts-3-actions-12-say.mp3": {
+    "path": "parts.3.actions.12.say",
+    "text": "中段算出 4 等于 6 显然矛盾，先把中段分支划掉。",
+    "hash": "a8d5d1e922c183ce"
+  },
+  "parts-3-actions-12-after.mp3": {
+    "path": "parts.3.actions.12.after",
+    "text": "中段确实无解，和数轴平底谷的结论一模一样！",
+    "hash": "582f52278a71078b"
+  },
+  "parts-3-actions-13-say.mp3": {
+    "path": "parts.3.actions.13.say",
+    "text": "把左右两段分别移项除以系数算出解，并检查是否落在各自范围内。",
+    "hash": "dcf04d612d1c258b"
+  },
+  "parts-3-actions-13-after.mp3": {
+    "path": "parts.3.actions.13.after",
+    "text": "左段由 -2x = 4 得 x = -2 小于 -1，右段由 2x = 8 得 x = 4 大于 3，全部验根通过！",
+    "hash": "299a2451d24931f1"
+  },
+  "parts-3-actions-14-say.mp3": {
+    "path": "parts.3.actions.14.say",
+    "text": "把验根通过的两个解汇总起来，记住数轴距离和分类验根可以互相印证！",
+    "hash": "a0adc7b1fbadc462"
+  },
+  "parts-3-actions-14-after.mp3": {
+    "path": "parts.3.actions.14.after",
+    "text": "方程 |x + 1| + |x - 3| = 6 的全部解就是 x = -2 或 x = 4。",
+    "hash": "296d7ff1e3350816"
+  },
+  "parts-3-lines-present.mp3": {
+    "path": "parts.3.lines.present",
+    "text": "来看 (d) 题：|x + 1| + |x - 3| = 6。它可以看成数轴上动点 x 到负 1 和 3 两个定点的距离之和，负 1 到 3 之间刚好隔着 4 格！",
+    "hash": "7aa8bcc379761fe5"
+  },
+  "parts-3-lines-choose-ask.mp3": {
+    "path": "parts.3.lines.choose.ask",
+    "text": "用数轴平底谷快算试一题！|x - 1| + |x - 5| = 8，中段长度是 4，超出 4 格要往外走几格？点出全部解！",
+    "hash": "1a0465e07dae0fd3"
+  },
+  "parts-3-lines-choose-right.mp3": {
+    "path": "parts.3.lines.choose.right",
+    "text": "秒杀成功！超出 4 格除以 2 等于向外走 2 格，1 往左 2 格是负 1，5 往右 2 格是 7，太帅啦！",
+    "hash": "9d14ab8ec1750b11"
+  },
+  "parts-3-lines-choose-hint.mp3": {
+    "path": "parts.3.lines.choose.hint",
+    "text": "目标 8 比段长 4 多出 4，每向外走 1 格总和涨 2，所以要各向外走 2 格，算算 1 - 2 和 5 + 2。",
+    "hash": "233fa2ea64a7bc12"
+  },
+  "parts-3-lines-choose-demo.mp3": {
+    "path": "parts.3.lines.choose.demo",
+    "text": "答案是 x = -1 和 x = 7：从端点 1 和 5 各向外走 2 格，落在 -1 和 7。",
+    "hash": "25a268ed7c871321"
+  }
+}

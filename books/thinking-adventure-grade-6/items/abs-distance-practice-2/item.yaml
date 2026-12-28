@@ -1,0 +1,114 @@
+workflow: logic-practice
+theme: starlab
+components:
+  axis: number-line
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: '多零点最值、带系数拆项与绝对值差'
+  prompt: '把带系数的绝对值拆成重复零点再排顺序；绝对值之差的边界藏在两定点间距里；逆向找参数时别漏掉左右两边的解'
+  parts:
+    - tag: '(a)'
+      text: '求五个绝对值之和 $|x - 1| + |x - 2| + |x - 3| + |x - 4| + |x - 5|$ 的最小值。'
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: t1, tex: '|x-1|', tone: blue }
+          - { id: t2, tex: '+|x-2|' }
+          - { id: t3, tex: '+|x-3|', tone: amber }
+          - { id: t4, tex: '+|x-4|' }
+          - { id: t5, tex: '+|x-5|', tone: teal }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '多零点最值'
+        prompt: '找出最中间的零点并算出最小值：'
+        parts:
+          - { text: '最小值 =' }
+          - { field: { id: v } }
+      # verify: 5 zero points 1, 2, 3, 4, 5 (odd) -> middle point x = 3.
+      # Value at x = 3: 2 + 1 + 0 + 1 + 2 = 6.
+      # check: (5-1) + (4-2) + 0 = 6; at x = 2: 1+0+1+2+3 = 7 > 6.
+      answer: ['6']
+
+    - tag: '(b)'
+      text: '把带系数的项拆成重复零点，求 $|x + 1| + 3|x - 2| + |x - 5|$ 的最小值。'
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: w1, tex: '|x+1|', tone: blue }
+          - { id: w2, tex: '+3|x-2|', tone: amber }
+          - { id: w3, tex: '+|x-5|', tone: teal }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '拆系数求最值'
+        prompt: '把 $3|x-2|$ 拆成三个零点后再求最小值：'
+        parts:
+          - { text: '最小值 =' }
+          - { field: { id: v } }
+      # verify: 5 zero points: -1, 2, 2, 2, 5 (odd) -> 3rd (middle) zero point is x = 2.
+      # Value at x = 2: |2+1| + 3|2-2| + |2-5| = 3 + 0 + 3 = 6.
+      # check: at x = 1: 2 + 3 + 4 = 9 > 6; at x = 3: 4 + 3 + 2 = 9 > 6.
+      answer: ['6']
+
+    - tag: '(c)'
+      text: '已知 $M = |x + 3| - |x - 5|$，请分别写出 $M$ 的最大值和最小值。'
+      axis:
+        min: -4
+        max: 6
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: -3, label: '-3', tone: amber }
+          - { at: 5, label: '5', tone: teal }
+        distances:
+          - { from: -3, to: 5, label: '间距 8', tone: blue }
+      input:
+        shape: keypad
+        keypad: signed
+        tag: '求上下边界'
+        prompt: '依次填入 $M$ 的最大值和最小值：'
+        parts:
+          - { text: '最大' }
+          - { field: { id: hi } }
+          - { text: '，最小' }
+          - { field: { id: lo } }
+      # verify: zero points -3 and 5, gap = 5 - (-3) = 8.
+      # x >= 5 => (x+3) - (x-5) = 8 (max); x <= -3 => -(x+3) - (5-x) = -8 (min).
+      # check (x=10): 13-5 = 8; (x=-10): 7-15 = -8; (x=0): 3-5 = -2 in [-8, 8].
+      points:
+        - { item: hi, answer: ['8'] }
+        - { item: lo, answer: ['-8'] }
+
+    - tag: '(d)'
+      text: '已知 $|x - 2| + |x - a|$ 的最小值是 $5$，求数 $a$ 的全部可能值（顺序不限）：'
+      axis:
+        min: -4
+        max: 8
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: 2, label: '2', tone: amber }
+      input:
+        shape: multi-entry
+        keypad: signed
+        tag: '逆向求参数'
+        prompt: '把数 $a$ 的全部 $2$ 个可能值填进框里（顺序不限）：'
+        hint: '定点 a 可以在 2 的左边，也可以在 2 的右边哦'
+        prefix: '$a =$'
+        joiner: ' 或 '
+        count: 2
+      # verify: min of |x - 2| + |x - a| = |a - 2| = 5 => a - 2 = 5 or a - 2 = -5 => a = 7 or a = -3.
+      # check (a = 7): min(|x-2|+|x-7|) = 7 - 2 = 5; (a = -3): min(|x-2|+|x+3|) = 2 - (-3) = 5.
+      answer:
+        set: ['-3', '7']

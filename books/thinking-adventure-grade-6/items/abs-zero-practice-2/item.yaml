@@ -1,0 +1,100 @@
+workflow: logic-practice
+theme: starlab
+components:
+  axis: number-line
+  tree: case-tree
+  answer: logic-answer
+
+params:
+  title: '零点分段化简与分类取值练习'
+  prompt: '先找准零点划分区间，再判断每一段的符号去绝对值；遇到非零符号和时，按正负个数不重不漏分类'
+  parts:
+    - tag: '(a)'
+      text: '准备用零点分段法化简 $|x + 3| + |x - 5| + |2x - 2|$，请先找出使每个绝对值等于 $0$ 的全部 $3$ 个零点（顺序不限）：'
+      input:
+        shape: multi-entry
+        keypad: signed
+        tag: '找全部零点'
+        prompt: '把全部 $3$ 个零点填进框里（顺序不限）：'
+        hint: '分别令每个绝对值里面等于 0 求解'
+        prefix: '$x =$'
+        joiner: '，'
+        count: 3
+      # verify: x + 3 = 0 => x = -3; x - 5 = 0 => x = 5; 2x - 2 = 0 => x = 1.
+      # Zero points set: {-3, 1, 5}.
+      answer:
+        set: ['-3', '1', '5']
+
+    - tag: '(b)'
+      text: '已知 $-4 \le x \le 2$，判断每个绝对值里面的正负号，化简 $|x + 4| + |x - 2|$ 的值。'
+      axis:
+        min: -5
+        max: 4
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        highlighted: ['-4', '2']
+      input:
+        shape: keypad
+        keypad: int
+        tag: '区间化简'
+        prompt: '填入 $-4 \le x \le 2$ 时的化简值：'
+        parts:
+          - { tex: '|x + 4| + |x - 2| =' }
+          - { field: { id: v } }
+      # verify: -4 <= x <= 2 => x + 4 >= 0 and x - 2 <= 0.
+      # |x + 4| + |x - 2| = (x + 4) + (2 - x) = 6.
+      # check (x = 0): |4| + |-2| = 6; (x = -4): 0 + 6 = 6; (x = 2): 6 + 0 = 6.
+      answer: ['6']
+
+    - tag: '(c)'
+      text: '当 $x < -2$ 时，化简 $|x + 2| - |x - 5|$ 等于哪一项？'
+      axis:
+        min: -5
+        max: 6
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        highlighted: ['-2', '5']
+      input:
+        shape: chips
+        tag: '单选题'
+        prompt: '选出 $x < -2$ 时的化简结果：'
+        options:
+          - { id: 'A', tex: '-7' }
+          - { id: 'B', tex: '7' }
+          - { id: 'C', tex: '-2x + 3' }
+          - { id: 'D', tex: '2x - 3' }
+      # verify: x < -2 => x + 2 < 0 and x - 5 < 0.
+      # |x + 2| - |x - 5| = -(x + 2) - (-(x - 5)) = -x - 2 + x - 5 = -7.
+      # check (x = -3): |-1| - |-8| = 1 - 8 = -7; (x = -10): |-8| - |-15| = -7.
+      answer: ['A']
+
+    - tag: '(d)'
+      text: '已知 $a, b, c$ 均不为 $0$，按正数和负数的个数分类讨论，求出 $\dfrac{|a|}{a} + \dfrac{|b|}{b} + \dfrac{|c|}{c}$ 的全部可能值（顺序不限）：'
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '$\dfrac{|a|}{a} + \dfrac{|b|}{b} + \dfrac{|c|}{c}\;\;(a,b,c \neq 0)$'
+        branches:
+          - { id: b1, cond: '三正', body: '三项均为 $+1$' }
+          - { id: b2, cond: '两正一负', body: '两项 $+1$、一项 $-1$' }
+          - { id: b3, cond: '一正两负', body: '一项 $+1$、两项 $-1$' }
+          - { id: b4, cond: '三负', body: '三项均为 $-1$' }
+      input:
+        shape: multi-entry
+        keypad: signed
+        tag: '全部可能值'
+        prompt: '把全部 $4$ 个可能值填进框里（顺序不限）：'
+        hint: '四种情况对应四个不同结果，先后顺序不限'
+        prefix: '值 ='
+        joiner: '，'
+        count: 4
+      # verify: 3 pos => 1+1+1 = 3; 2 pos 1 neg => 1+1-1 = 1;
+      # 1 pos 2 neg => 1-1-1 = -1; 3 neg => -1-1-1 = -3.
+      # Possible values set: {-3, -1, 1, 3}.
+      answer:
+        set: ['-3', '-1', '1', '3']

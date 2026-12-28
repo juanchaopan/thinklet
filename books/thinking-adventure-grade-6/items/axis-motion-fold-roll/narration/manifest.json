@@ -1,0 +1,342 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题围绕数轴上的三种动态现象：双线段相向移动、数轴对折重合，以及正方形沿数轴无滑动滚动。",
+    "hash": "b178feb48f4f868e"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "在数轴上看清起点、方向和规律，就能把动态问题稳稳变成简洁算式。我们先看 (a)。",
+    "hash": "19e503178e500e15"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "先算两个中点的起点！AB 的中点 M 等于 (-6 + (-4)) ÷ 2 = -5，CD 的中点 N 等于 (3 + 7) ÷ 2 = 5。",
+    "hash": "7564d760ae684a8f"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "设两条线段运动了 t 秒：M 每秒向右走 2 格，位置是 -5 + 2t；N 每秒向左走 2 格，位置是 5 - 2t。",
+    "hash": "5f2fef54fc28982c"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "相遇前 N 在右边，相遇后 M 反超到右边，不确定谁大谁小，所以两点距离要套上绝对值：|M - N| = 2！",
+    "hash": "2cee6a6708d96c52"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "把 M = -5 + 2t 和 N = 5 - 2t 代入 |M - N| = 2，拼出方程：|(-5 + 2t) - (5 - 2t)| = 2！",
+    "hash": "59d21cfd283fd3cc"
+  },
+  "parts-0-actions-4-say.mp3": {
+    "path": "parts.0.actions.4.say",
+    "text": "先去括号！把括号前的减号送进 5 和 -2t 里，注意负负得正！",
+    "hash": "a123df20b4f01aa5"
+  },
+  "parts-0-actions-4-after.mp3": {
+    "path": "parts.0.actions.4.after",
+    "text": "去括号后得到 |-5 + 2t - 5 + 2t| = 2。",
+    "hash": "c8ae260d048c32d4"
+  },
+  "parts-0-actions-5-say.mp3": {
+    "path": "parts.0.actions.5.say",
+    "text": "把绝对值里面的同类项合并起来：2t 加 2t，还有 -5 减 5！",
+    "hash": "269ab33f4206e642"
+  },
+  "parts-0-actions-5-after.mp3": {
+    "path": "parts.0.actions.5.after",
+    "text": "合并同类项后变成 |4t - 10| = 2，一个绝对值方程就把相遇前和相遇后都装进来了！",
+    "hash": "ef40b5ef1dd9bb99"
+  },
+  "parts-0-actions-6-say.mp3": {
+    "path": "parts.0.actions.6.say",
+    "text": "去掉绝对值符号，里面的 4t - 10 可以等于 -2，也可以等于 2，拆成两个方程逐一求解！",
+    "hash": "c37db66e107084c5"
+  },
+  "parts-0-actions-6-after.mp3": {
+    "path": "parts.0.actions.6.after",
+    "text": "得到两支方程：4t - 10 = -2 和 4t - 10 = 2，我们先解第一支！",
+    "hash": "c1612ae290c056ae"
+  },
+  "parts-0-actions-7-say.mp3": {
+    "path": "parts.0.actions.7.say",
+    "text": "先看第一支方程 4t - 10 = -2，准备移项求解！",
+    "hash": "d51464e4962d571d"
+  },
+  "parts-0-actions-8-say.mp3": {
+    "path": "parts.0.actions.8.say",
+    "text": "把左边的 -10 移到右边，跨过等号变成 +10！",
+    "hash": "85bf763fbbb6db26"
+  },
+  "parts-0-actions-9-say.mp3": {
+    "path": "parts.0.actions.9.say",
+    "text": "合并右边的 -2 + 10！",
+    "hash": "a55d5e11f269322b"
+  },
+  "parts-0-actions-9-after.mp3": {
+    "path": "parts.0.actions.9.after",
+    "text": "得到 4t = 8！",
+    "hash": "96b9f85c58b3ebbd"
+  },
+  "parts-0-actions-10-say.mp3": {
+    "path": "parts.0.actions.10.say",
+    "text": "两边同除以系数 4，算出第一个时刻！",
+    "hash": "985eb7e5593fd5c4"
+  },
+  "parts-0-actions-10-after.mp3": {
+    "path": "parts.0.actions.10.after",
+    "text": "8 除以 4 得 2，算出第一个解 t = 2 秒！接着解第二支方程！",
+    "hash": "a4987b968460ccad"
+  },
+  "parts-0-actions-11-say.mp3": {
+    "path": "parts.0.actions.11.say",
+    "text": "再看第二支方程 4t - 10 = 2，同样一步步移项求解！",
+    "hash": "46cdc70886bb811a"
+  },
+  "parts-0-actions-12-say.mp3": {
+    "path": "parts.0.actions.12.say",
+    "text": "把左边的 -10 移到右边变成 +10！",
+    "hash": "973f73573a958475"
+  },
+  "parts-0-actions-13-say.mp3": {
+    "path": "parts.0.actions.13.say",
+    "text": "合并右边的 2 + 10！",
+    "hash": "189525ea0dd737fe"
+  },
+  "parts-0-actions-13-after.mp3": {
+    "path": "parts.0.actions.13.after",
+    "text": "得到 4t = 12！",
+    "hash": "198b3b1a88ffebb7"
+  },
+  "parts-0-actions-14-say.mp3": {
+    "path": "parts.0.actions.14.say",
+    "text": "两边同除以系数 4，算出第二个时刻！",
+    "hash": "c5db26beb2a6e124"
+  },
+  "parts-0-actions-14-after.mp3": {
+    "path": "parts.0.actions.14.after",
+    "text": "12 除以 4 得 3，算出第二个解 t = 3 秒！现在回到数轴，分两拍验算这两个时刻！",
+    "hash": "c103dbb1c99a6059"
+  },
+  "parts-0-actions-15-say.mp3": {
+    "path": "parts.0.actions.15.say",
+    "text": "回到数轴验算第一解！让两条线段同时出发跑到第 2 秒，看中点 M 和 N 是不是正好相距 2 格！",
+    "hash": "544183c19afc9ebb"
+  },
+  "parts-0-actions-15-after.mp3": {
+    "path": "parts.0.actions.15.after",
+    "text": "定格在 2 秒！此时 M 在 -1、N 在 1，相遇前正好相距 2 格，第一解验算吻合！",
+    "hash": "0eac1ecf3127d5fc"
+  },
+  "parts-0-actions-16-say.mp3": {
+    "path": "parts.0.actions.16.say",
+    "text": "保留第一张定格，让两条线段继续跑到第 3 秒，验算擦肩之后是不是再次相距 2 格！",
+    "hash": "a1fbec8f7ea6b089"
+  },
+  "parts-0-actions-16-after.mp3": {
+    "path": "parts.0.actions.16.after",
+    "text": "到了 3 秒，M 到 1、N 到 -1，相遇后再次相距 2 格！两个解全部验算成功！",
+    "hash": "a8fe057936010343"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "先在数轴上找准两条线段的起点：蓝色 AB 在 -6 到 -4 之间向右动，青色 CD 在 3 到 7 之间向左动，我们先用算式求中点再列方程！",
+    "hash": "29f16b11f47694a0"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "轮到你解方程！如果要求两个中点相距 6 个单位，选出全部满足条件的时刻，再点确认所选。",
+    "hash": "b2def54e89ff30ca"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "找全了！|4t - 10| = 6 拆出 4t = 4 得 1 秒，以及 4t = 16 得 4 秒，相遇前后各一次。",
+    "hash": "48f57933351b6889"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "记住相距 6 有相遇前和相遇后两次，解 |4t - 10| = 6 时别漏掉其中一边哦。",
+    "hash": "29dbdc211143da68"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "4t - 10 = -6 得 t = 1 秒，4t - 10 = 6 得 t = 4 秒，全部解是 1 秒和 4 秒。",
+    "hash": "cf2dab75113bf653"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "设折痕在数 c 处，c 在 -2 和 5 之间：左边到折痕是大减小 c - (-2)，右边是 5 - c，对折重合两段相等！",
+    "hash": "f8d695a7dbc0840c"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "先把左边的减去负 2 化简，负负得正变成加 2！",
+    "hash": "ce4d18ccab568e54"
+  },
+  "parts-1-actions-1-after.mp3": {
+    "path": "parts.1.actions.1.after",
+    "text": "化简得到方程 c + 2 = 5 - c，下面移项求解！",
+    "hash": "0db076880a4bacc3"
+  },
+  "parts-1-actions-2-say.mp3": {
+    "path": "parts.1.actions.2.say",
+    "text": "把右边的 -c 移到左边变成 +c，左边的 +2 移到右边变成 -2！",
+    "hash": "c7a26736d24f39fa"
+  },
+  "parts-1-actions-3-say.mp3": {
+    "path": "parts.1.actions.3.say",
+    "text": "分别合并两边的同类项：c 加 c，还有 5 减 2！",
+    "hash": "b72bcbbc0a197000"
+  },
+  "parts-1-actions-3-after.mp3": {
+    "path": "parts.1.actions.3.after",
+    "text": "得到 2c = 3！",
+    "hash": "a8915fb935fb7fa1"
+  },
+  "parts-1-actions-4-say.mp3": {
+    "path": "parts.1.actions.4.say",
+    "text": "把系数 2 移到右边作除数，算出折痕 c！",
+    "hash": "a6ba54e13b265507"
+  },
+  "parts-1-actions-4-after.mp3": {
+    "path": "parts.1.actions.4.after",
+    "text": "算出 c = 1.5！注意看 2c = 3 = -2 + 5，对称两数的和永远等于折痕的 2 倍，即 a + b = 2c！",
+    "hash": "b491f4766dcc5729"
+  },
+  "parts-1-actions-5-say.mp3": {
+    "path": "parts.1.actions.5.say",
+    "text": "沿着刚算出的折痕 1.5 把右侧纸条向左翻折，验算 5 会不会稳稳盖在 -2 上！",
+    "hash": "c580e9bd8c1cf373"
+  },
+  "parts-1-actions-5-after.mp3": {
+    "path": "parts.1.actions.5.after",
+    "text": "完美重合！5 稳稳盖在 -2 上，两边离折痕 1.5 都是 3.5 格，算出的折痕完全正确！",
+    "hash": "665950fd3dee1a1d"
+  },
+  "parts-1-actions-6-say.mp3": {
+    "path": "parts.1.actions.6.say",
+    "text": "接着设与 -4 重合的数为 x，代入规律 a + b = 2c，拼出方程 (-4) + x = 2 × 1.5！",
+    "hash": "5c255e1323fc853b"
+  },
+  "parts-1-actions-7-say.mp3": {
+    "path": "parts.1.actions.7.say",
+    "text": "先把右边的 2 乘 1.5 算出来，化简方程！",
+    "hash": "98ee9d7df5faedfd"
+  },
+  "parts-1-actions-7-after.mp3": {
+    "path": "parts.1.actions.7.after",
+    "text": "整理得到 -4 + x = 3，接下来移项就能求出 x！",
+    "hash": "4ab863bf88aa8a81"
+  },
+  "parts-1-actions-8-say.mp3": {
+    "path": "parts.1.actions.8.say",
+    "text": "把左边的 -4 移到右边，跨过等号变成 +4！",
+    "hash": "ca7ad4928f9f5cbd"
+  },
+  "parts-1-actions-9-say.mp3": {
+    "path": "parts.1.actions.9.say",
+    "text": "合并右边的 3 + 4，算出重合点！",
+    "hash": "87961581e2f885a2"
+  },
+  "parts-1-actions-9-after.mp3": {
+    "path": "parts.1.actions.9.after",
+    "text": "算出 x = 7！再回纸条翻折一次，亲眼验算 7 会不会稳稳落到 -4 上！",
+    "hash": "b3b110930a445114"
+  },
+  "parts-1-actions-10-say.mp3": {
+    "path": "parts.1.actions.10.say",
+    "text": "保持折痕 1.5 不动，再次把右侧纸条向左翻折，验算 7 和 -4 是否重合！",
+    "hash": "3e5e30b58b0bf4e6"
+  },
+  "parts-1-actions-10-after.mp3": {
+    "path": "parts.1.actions.10.after",
+    "text": "7 稳稳落到 -4 上！两边离 1.5 都是 5.5 格，计算和折纸完全吻合！",
+    "hash": "864601a1952184c2"
+  },
+  "parts-1-lines-present.mp3": {
+    "path": "parts.1.lines.present",
+    "text": "把数轴沿某条折痕对折，-2 和 5 面对面重合，说明它们到折痕的距离一定相等。我们先列方程求出折痕！",
+    "hash": "c97a968da834ba7c"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "趁热打铁！仍沿 1.5 这条折痕对折，数 -6 会与哪个数重合？",
+    "hash": "0f8e389eb6bd5cd7"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "非常快！对称两数之和等于折痕的两倍，也就是 3，-6 + 9 = 3，所以与 9 重合。",
+    "hash": "34e8c98ef1ff6c04"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "可以先算 -6 到 1.5 的距离，或者直接用对称两数相加等于 2 × 1.5 = 3 来找。",
+    "hash": "3f9114bcbbb44c76"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "因为对称两数之和等于 3，用 3 - (-6) = 9，所以 -6 与 9 重合。",
+    "hash": "82c0cb5ec6149690"
+  },
+  "parts-2-actions-0-say.mp3": {
+    "path": "parts.2.actions.0.say",
+    "text": "先看第一轮翻转：A 在 0、B 在 1，让正方形贴着数轴向右连续翻三步，盯紧刻度底下依次印上的顶点。",
+    "hash": "bc9ba91c70a3ed40"
+  },
+  "parts-2-actions-0-after.mp3": {
+    "path": "parts.2.actions.0.after",
+    "text": "看刻度下的印章：0 是 A，1 是 B，2 是 C，3 是 D，到了刻度 4 又印回了顶点 A！",
+    "hash": "90169af3cd84a527"
+  },
+  "parts-2-actions-1-say.mp3": {
+    "path": "parts.2.actions.1.say",
+    "text": "保留刚才的印章，再向右多翻一步，验证刻度 5 会不会正好印上顶点 B！",
+    "hash": "ebba15f2fda989c7"
+  },
+  "parts-2-actions-1-after.mp3": {
+    "path": "parts.2.actions.1.after",
+    "text": "顶点 B 稳稳落在刻度 5 上，正方形底边 AB 回到最初姿态！每 4 格循环一圈，周期就是 4。",
+    "hash": "4adfb04c7ef55064"
+  },
+  "parts-2-actions-2-say.mp3": {
+    "path": "parts.2.actions.2.say",
+    "text": "要找刻度 26 对应哪个顶点，不用一格格翻！每 4 格一循环，先算 26 除以 4，看看商几余几！",
+    "hash": "691f3f12d391b142"
+  },
+  "parts-2-actions-2-after.mp3": {
+    "path": "parts.2.actions.2.after",
+    "text": "26 除以 4 商 6 余 2，写成 26 = 4 × 6 + 2，也就是完整转完 6 圈后还多出 2 格！",
+    "hash": "5c55108e11dc4e84"
+  },
+  "parts-2-actions-3-say.mp3": {
+    "path": "parts.2.actions.3.say",
+    "text": "盯住余数 2！对照一圈的对应表：0 对应 A，1 对应 B，余数 2 对应的正是顶点 C！",
+    "hash": "1d4c1519d991cdf6"
+  },
+  "parts-2-lines-present.mp3": {
+    "path": "parts.2.lines.present",
+    "text": "边长为 1 的正方形底边落在 0 和 1 之间，顶点 A 在 0、B 在 1，马上向右翻转滚动。",
+    "hash": "40f413091b091dfb"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "现在用周期余数算一算，数轴上的刻度 35 会印上哪个顶点？",
+    "hash": "6acfe852e581fbe8"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "算得又快又准！35 = 4 × 8 + 3，余数是 3，对应顶点 D。",
+    "hash": "e8ea95f050d86fa9"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "用 35 除以周期 4 看看余几，再对照 0 → A, 1 → B, 2 → C, 3 → D 就能找到。",
+    "hash": "74bd828a5e296724"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "35 ÷ 4 商 8 余 3，余数 3 对应的是顶点 D。",
+    "hash": "a35d27c2fd617fc6"
+  }
+}

@@ -1,0 +1,277 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有三小问：(a) 年龄前后同增同减，(b) 书架调配一减一加，(c) 手工任务分段合做。",
+    "hash": "120d02d7b52bdf3b"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "变化一多容易乱，把前后状态排进关系表里，等量一眼就能抓出来。我们先看 (a)！",
+    "hash": "78a46923ddf0f057"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "时间对每个人都一样公平！让爸爸和小明同时往前加 6 年，填出「6 年后」这一列！",
+    "hash": "0776c7f866952a7d"
+  },
+  "parts-0-actions-0-after.mp3": {
+    "path": "parts.0.actions.0.after",
+    "text": "爸爸变成 x + 30 岁，小明变成 x + 6 岁，两人都同时加了 6！",
+    "hash": "479cce249099a80c"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "先连上今年这一列，抓出题目里的不变量！",
+    "hash": "66924cb484635248"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "爸爸比小明大 24 岁，不管过多少年，两人的年龄差永远是 24 岁不变！",
+    "hash": "58e66bcc7a35e57f"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "再连上 6 年后这一列的倍数关系，把方程立起来！",
+    "hash": "40a5f4b73fd7f047"
+  },
+  "parts-0-actions-2-after.mp3": {
+    "path": "parts.0.actions.2.after",
+    "text": "6 年后爸爸是小明的 3 倍，立刻得到方程 x + 30 = 3(x + 6)！",
+    "hash": "97634b56a261b1c8"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "先把右边的 3 乘进括号，分别乘 x 和 6。",
+    "hash": "a4d04efe94292d54"
+  },
+  "parts-0-actions-3-after.mp3": {
+    "path": "parts.0.actions.3.after",
+    "text": "右边展开变成 3x + 18！",
+    "hash": "8073e6c497d202b6"
+  },
+  "parts-0-actions-4-say.mp3": {
+    "path": "parts.0.actions.4.say",
+    "text": "把左边的 x 移到右边变减 x，把右边的加 18 移到左边变减 18！",
+    "hash": "b5c55a60bc2d1207"
+  },
+  "parts-0-actions-5-say.mp3": {
+    "path": "parts.0.actions.5.say",
+    "text": "左右两边分别合并同类项。",
+    "hash": "bbd0ac4790413cf5"
+  },
+  "parts-0-actions-5-after.mp3": {
+    "path": "parts.0.actions.5.after",
+    "text": "得到 12 = 2x！",
+    "hash": "c8c3266a7daa0743"
+  },
+  "parts-0-actions-6-say.mp3": {
+    "path": "parts.0.actions.6.say",
+    "text": "把 2 移到左边作除数！",
+    "hash": "2af8b03b592d2fc8"
+  },
+  "parts-0-actions-7-say.mp3": {
+    "path": "parts.0.actions.7.say",
+    "text": "算出 12 除以 2 的结果！",
+    "hash": "4cb8acd42dde32ec"
+  },
+  "parts-0-actions-7-after.mp3": {
+    "path": "parts.0.actions.7.after",
+    "text": "小明今年 6 岁！验算：爸爸今年 30 岁，6 年后小明 12 岁、爸爸 36 岁，正好 3 倍！",
+    "hash": "040255c13a9b64dd"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "先列出「今年」这一列：设小明今年 x 岁，爸爸比他大 24 岁，就是 x + 24 岁。6 年之后，两人的年龄会怎样一起变呢？",
+    "hash": "059d3333899372e7"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "用同增同减表试一题！妈妈今年比小芳大 26 岁，5 年后妈妈的年龄是小芳的 3 倍，小芳今年几岁？",
+    "hash": "ec69ebfc9ebb8b2a"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "又快又准！5 年后妈妈 x + 31 岁、小芳 x + 5 岁，x + 31 = 3(x + 5)，算出小芳今年 8 岁！",
+    "hash": "e847c0d92c4a367a"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "5 年后两人都长 5 岁：妈妈是 x + 31，小芳是 x + 5，列 x + 31 = 3(x + 5) 算算看。",
+    "hash": "3459969a1672617f"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "看这里：x + 31 = 3x + 15，移项得 2x = 16，算出小芳今年 8 岁。",
+    "hash": "27b0cb6c0a38d816"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "记住调配最容易漏的一点：甲送出 12 本要减 12，同时乙收到 12 本要加 12，一减一加同步变化！",
+    "hash": "65962564047b96eb"
+  },
+  "parts-1-actions-0-after.mp3": {
+    "path": "parts.1.actions.0.after",
+    "text": "调配后甲是 2x - 12，乙是 x + 12，一减一加清清楚楚！",
+    "hash": "4f43e2e1e55168e6"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "先连上调配前两架书的关系，盯住不变量！",
+    "hash": "9d70ecc3c9a60e4f"
+  },
+  "parts-1-actions-1-after.mp3": {
+    "path": "parts.1.actions.1.after",
+    "text": "书只在两个书架之间移动，两架书的总和 3x 从头到尾都不会变！",
+    "hash": "c509839eff92d9d9"
+  },
+  "parts-1-actions-2-say.mp3": {
+    "path": "parts.1.actions.2.say",
+    "text": "再连上调配后的相等关系，立刻就能列方程！",
+    "hash": "a5f457b34c9d143b"
+  },
+  "parts-1-actions-2-after.mp3": {
+    "path": "parts.1.actions.2.after",
+    "text": "调配后两架一样多，甲等于乙，方程就是 2x - 12 = x + 12！",
+    "hash": "554c9ff09d4ee42b"
+  },
+  "parts-1-actions-3-say.mp3": {
+    "path": "parts.1.actions.3.say",
+    "text": "移项把 x 放左边、数字放右边，跨过等号记得变号！",
+    "hash": "ff51eabc3f2c7daa"
+  },
+  "parts-1-actions-4-say.mp3": {
+    "path": "parts.1.actions.4.say",
+    "text": "两边同时合并同类项，直接得出乙书架原有的本数！",
+    "hash": "9d4696698de93031"
+  },
+  "parts-1-actions-4-after.mp3": {
+    "path": "parts.1.actions.4.after",
+    "text": "算出 x = 24 本！验算：原来甲 48 本、乙 24 本，甲给乙 12 本后两架都是 36 本，完全正确！",
+    "hash": "df81f8e814694815"
+  },
+  "parts-1-lines-present.mp3": {
+    "path": "parts.1.lines.present",
+    "text": "来看 (b) 题：设乙书架原有 x 本，甲书架是乙的 2 倍就是 2x 本。从甲调 12 本给乙，两架各要怎么变化？",
+    "hash": "82386fa18225edba"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "用一减一加表试一题！甲盒画笔是乙盒的 3 倍，甲拿 10 支放进乙盒后两盒一样多，乙盒原有几支？",
+    "hash": "5cf64244026edc72"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "答得真好！3x - 10 = x + 10，解得 2x = 20，乙盒原有 10 支！",
+    "hash": "24da1cf02362fdde"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "甲减 10 支同时乙加 10 支，列出 3x - 10 = x + 10 再移项算算看。",
+    "hash": "0587fecf02d92d46"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "看这里：3x - 10 = x + 10，移项得 2x = 20，所以乙盒原有 10 支。",
+    "hash": "5bc2e1a4c5e118cd"
+  },
+  "parts-2-actions-0-say.mp3": {
+    "path": "parts.2.actions.0.say",
+    "text": "工作量等于效率乘时间，先把两段各自完成的工作量飞算到最右列！",
+    "hash": "bec1841a59a6fdf7"
+  },
+  "parts-2-actions-0-after.mp3": {
+    "path": "parts.2.actions.0.after",
+    "text": "第 1 段甲独做完成十二分之三即四分之一，第 2 段甲乙合做完成效率之和乘 x！",
+    "hash": "b42221de92e406a9"
+  },
+  "parts-2-actions-1-say.mp3": {
+    "path": "parts.2.actions.1.say",
+    "text": "先推进第 1 段进度：甲独做 3 天，看看进度条走到了哪里！",
+    "hash": "88af14b816d62640"
+  },
+  "parts-2-actions-1-after.mp3": {
+    "path": "parts.2.actions.1.after",
+    "text": "进度条填满了四分之一，还剩下四分之三的任务交给第二段！",
+    "hash": "c03fa4eb7a828ce4"
+  },
+  "parts-2-actions-2-say.mp3": {
+    "path": "parts.2.actions.2.say",
+    "text": "再推进第 2 段：甲乙合做 x 天，把整根进度条刚好填满到总量 1！",
+    "hash": "20465ecb4d5d4b04"
+  },
+  "parts-2-actions-2-after.mp3": {
+    "path": "parts.2.actions.2.after",
+    "text": "进度条满格！两段工作量相加正好等于 1，总方程自然就写出来了！",
+    "hash": "2095724741efd083"
+  },
+  "parts-2-actions-3-say.mp3": {
+    "path": "parts.2.actions.3.say",
+    "text": "先把括号里的十二分之一加十五分之一通分合并：六十分之五加六十分之四等于六十分之九，约分是多少？",
+    "hash": "74b07328682a2644"
+  },
+  "parts-2-actions-3-after.mp3": {
+    "path": "parts.2.actions.3.after",
+    "text": "约分得到二十分之三！方程清爽多了。",
+    "hash": "55dcd88e727abf95"
+  },
+  "parts-2-actions-4-say.mp3": {
+    "path": "parts.2.actions.4.say",
+    "text": "把左边的四分之一移到右边变成减四分之一。",
+    "hash": "57181abf8d357a82"
+  },
+  "parts-2-actions-5-say.mp3": {
+    "path": "parts.2.actions.5.say",
+    "text": "算一算右边 1 减四分之一！",
+    "hash": "f69f8ae96936d0e8"
+  },
+  "parts-2-actions-5-after.mp3": {
+    "path": "parts.2.actions.5.after",
+    "text": "得到二十分之三 x 等于四分之三！下面两边同乘 20 去分母。",
+    "hash": "d8f8f44290cae18b"
+  },
+  "parts-2-actions-6-say.mp3": {
+    "path": "parts.2.actions.6.say",
+    "text": "两边同乘 20，左边变成 3x，右边四分之三乘 20 变成 15！",
+    "hash": "a4739c1632128e08"
+  },
+  "parts-2-actions-7-say.mp3": {
+    "path": "parts.2.actions.7.say",
+    "text": "把系数 3 移到右边作除数！",
+    "hash": "cd7a3fbaf5aacd0d"
+  },
+  "parts-2-actions-8-say.mp3": {
+    "path": "parts.2.actions.8.say",
+    "text": "算出 15 除以 3 的结果！",
+    "hash": "f2d3f308f79e5644"
+  },
+  "parts-2-actions-8-after.mp3": {
+    "path": "parts.2.actions.8.after",
+    "text": "算出 x = 5 天！验算：甲共做 8 天占三分之二，乙做 5 天占三分之一，加起来正好等于 1！",
+    "hash": "132a00cd3bbff9b3"
+  },
+  "parts-2-lines-present.mp3": {
+    "path": "parts.2.lines.present",
+    "text": "来看 (c) 题：把任务总量看作 1，设甲乙合做 x 天。甲效率 1/12，合做效率是 1/12 + 1/15，下面来算每段工作量！",
+    "hash": "2c59df773718530d"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "试着算一题分段合做！折纸任务甲独做 10 天、乙独做 15 天；先甲独做 5 天，剩下的甲乙合做还要几天？",
+    "hash": "d06a28e2b4681b2b"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "太棒了！甲 5 天正好做完一半，甲乙合做每天做六分之一，剩下一半只要 3 天就能完成！",
+    "hash": "8715654a172ae2ef"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "甲独做 5 天完成 5/10 = 1/2，还剩 1/2；甲乙合做效率是 1/10 + 1/15 = 1/6，算算还需几天。",
+    "hash": "7f36b0934bd33e9f"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "看这里：1/2 除以 1/6 等于 3 天，所以甲乙合做还需要 3 天。",
+    "hash": "7f33fefa58b3c60c"
+  }
+}

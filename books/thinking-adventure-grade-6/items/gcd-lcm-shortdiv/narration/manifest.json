@@ -181,28 +181,58 @@
   },
   "parts-1-actions-5-after.mp3": {
     "path": "parts.1.actions.5.after",
-    "text": "最小公倍数是 180！顺便验一下：2 × 180 = 360，而 12 × 18 × 20 = 4320，完全不相等，所以乘积规律只对两个数成立。",
-    "hash": "2b27333dd108b989"
+    "text": "连乘一圈得到最小公倍数 180！记住三个数求最小公倍数，必须一直除到两两互质才能停。",
+    "hash": "8a5d2741a61f08d1"
   },
   "parts-1-actions-6-say.mp3": {
     "path": "parts.1.actions.6.say",
-    "text": "再单独记住两个数论里很爱考的规律。先看质数 2：除了 2 以外，所有质数都是奇数，比如 3、5、7、11。",
-    "hash": "b556db7f87ff1da1"
+    "text": "再顺手验一下两数乘积规律对不对三数成立：最大公因数 2 乘最小公倍数 180 等于 360，而三数直接相乘 12 × 18 × 20 等于 4320。",
+    "hash": "33551c38a6a06906"
   },
   "parts-1-actions-6-after.mp3": {
     "path": "parts.1.actions.6.after",
-    "text": "因为奇数加奇数一定是偶数，像 2 + 3 = 5 这样两个质数相加得到奇数时，必须一偶一奇，所以其中一定藏着唯一的偶数质数 2！",
-    "hash": "db291a1559cf1d77"
+    "text": "360 和 4320 完全不相等！因为三个数两两之间还有公因数，所以乘积规律只对两个数成立。",
+    "hash": "5e3a9284b56e0caf"
   },
   "parts-1-actions-7-say.mp3": {
     "path": "parts.1.actions.7.say",
-    "text": "再看平方数的因数个数。拿 36 当例子把因数成对列出来：1 配 36、2 配 18、3 配 12、4 配 9，前四对都是两两成双。",
-    "hash": "ef6d7fe1fcfb2a67"
+    "text": "再单独记住两个很爱考的规律。先看质数 2：除了 2 以外，所有质数都是奇数，比如 3、5、7、11。",
+    "hash": "82fffbc7ac081334"
   },
   "parts-1-actions-7-after.mp3": {
     "path": "parts.1.actions.7.after",
-    "text": "唯独正中间 6 × 6 = 36，6 只能自己配自己，单独落了单！4 对共 8 个加上落单的 6，一共 9 个——所以只有平方数的因数个数是奇数。",
-    "hash": "8ac7dc3dd85c3d22"
+    "text": "如果两个质数都是奇数，奇数加奇数一定等于偶数，永远凑不出奇数！",
+    "hash": "ece0ebe0ae64fa05"
+  },
+  "parts-1-actions-8-say.mp3": {
+    "path": "parts.1.actions.8.say",
+    "text": "所以像 2 + 3 = 5 这样，只要两个质数的和或差是奇数，就必须一偶一奇！",
+    "hash": "16ac30d60b7c9520"
+  },
+  "parts-1-actions-8-after.mp3": {
+    "path": "parts.1.actions.8.after",
+    "text": "而唯一的偶数质数就是 2，所以其中一定藏着 2！",
+    "hash": "7085ab824ebafb9a"
+  },
+  "parts-1-actions-9-say.mp3": {
+    "path": "parts.1.actions.9.say",
+    "text": "再看平方数的因数个数。拿 36 当例子把因数成对列出来：1 配 36、2 配 18、3 配 12、4 配 9，前四对都是两两成双。",
+    "hash": "ef6d7fe1fcfb2a67"
+  },
+  "parts-1-actions-9-after.mp3": {
+    "path": "parts.1.actions.9.after",
+    "text": "一般数找因数总是两个两个成对出现，合起来都是偶数个，唯独 36 最右边多出了一个数！",
+    "hash": "3982912abc881fc2"
+  },
+  "parts-1-actions-10-say.mp3": {
+    "path": "parts.1.actions.10.say",
+    "text": "盯紧正中间亮出来的 6：因为 6 × 6 = 36，6 只能自己配自己，单独落了单！",
+    "hash": "81817aedbe25b9d4"
+  },
+  "parts-1-actions-10-after.mp3": {
+    "path": "parts.1.actions.10.after",
+    "text": "4 对共 8 个加上落单的 6，一共 9 个——所以只有完全平方数的因数个数是奇数！",
+    "hash": "781b11067b5b6271"
   },
   "parts-1-lines-setup.mp3": {
     "path": "parts.1.lines.setup",
@@ -281,8 +311,18 @@
   },
   "parts-2-actions-6-after.mp3": {
     "path": "parts.2.actions.6.after",
-    "text": "只留下互质的 (1,11) 和 (5,7)，各自乘回 6，就得到两组正确答案：(6, 66) 和 (30, 42)！",
-    "hash": "e5284ee5b7af4fa7"
+    "text": "筛掉假答案后，互质的商对只剩下 (1, 11) 和 (5, 7) 这两组！",
+    "hash": "35ea52cf943d4731"
+  },
+  "parts-2-actions-7-say.mp3": {
+    "path": "parts.2.actions.7.say",
+    "text": "别忘了题目求的是原数 A 和 B！把互质的 (1, 11) 和 (5, 7) 各自乘回最大公因数 6。",
+    "hash": "7e0eb8b643d682d1"
+  },
+  "parts-2-actions-7-after.mp3": {
+    "path": "parts.2.actions.7.after",
+    "text": "1 乘 6 得 6、11 乘 6 得 66；5 乘 6 得 30、7 乘 6 得 42，一共得到 (6, 66) 和 (30, 42) 两组正确答案！",
+    "hash": "8f58f26dff993b20"
   },
   "parts-2-lines-setup.mp3": {
     "path": "parts.2.lines.setup",
@@ -311,51 +351,71 @@
   },
   "parts-3-actions-0-say.mp3": {
     "path": "parts.3.actions.0.say",
-    "text": "由前面推出来的性质，A + B = m(a + b) = 56，最小公倍数 mab = 105，所以 m 是 56 和 105 的公因数。我们先把它们同时除以 7。",
-    "hash": "4ab5670b60b7d98f"
+    "text": "先由短除模型写出两条算式：两数之和 m(a + b) = 56，最小公倍数 mab = 105。",
+    "hash": "7241b001abbdac0f"
   },
   "parts-3-actions-0-after.mp3": {
     "path": "parts.3.actions.0.after",
-    "text": "底下得到商 8 和 15。",
-    "hash": "6bcf8b5e92cfdfe2"
+    "text": "两条式子左边都有因数 m，说明 m 一定是 56 和 105 的公因数！所以我们先求 56 和 105 的最大公因数。",
+    "hash": "cc4ee7fc713be8a8"
   },
   "parts-3-actions-1-say.mp3": {
     "path": "parts.3.actions.1.say",
-    "text": "检查底行的 8 和 15，看看还能不能再除。",
-    "hash": "f2a0b104c193ec8b"
+    "text": "把 56 和 105 放进短除梯子，同时除以 7，看看底下剩下什么。",
+    "hash": "37faebcf1907329a"
   },
   "parts-3-actions-1-after.mp3": {
     "path": "parts.3.actions.1.after",
-    "text": "8 和 15 互质，已经除到底了。",
-    "hash": "adea70e2405f83cb"
+    "text": "底下得到商 8 和 15。",
+    "hash": "6bcf8b5e92cfdfe2"
   },
   "parts-3-actions-2-say.mp3": {
     "path": "parts.3.actions.2.say",
-    "text": "圈出短除梯子左边，定出 56 和 105 的最大公因数。",
-    "hash": "87780e87c16840ca"
+    "text": "检查底行的 8 和 15，看看还能不能再除。",
+    "hash": "f2a0b104c193ec8b"
   },
   "parts-3-actions-2-after.mp3": {
     "path": "parts.3.actions.2.after",
-    "text": "最大公因数是 7，所以 m 只能试 1 或 7！先试 m = 1：105 的因数对里 1 + 105 = 106、3 + 35 = 38，根本凑不出 a + b = 56，排除。",
-    "hash": "87fd9985c696fb88"
+    "text": "8 和 15 互质，已经除到底了。",
+    "hash": "adea70e2405f83cb"
   },
   "parts-3-actions-3-say.mp3": {
     "path": "parts.3.actions.3.say",
-    "text": "再试 m = 7：用 56 ÷ 7 得到 a + b = 8，用 105 ÷ 7 得到 ab = 15，两条条件都摆出来。",
-    "hash": "b3876e1262d24204"
+    "text": "圈出短除梯子左边，定出 56 和 105 的最大公因数。",
+    "hash": "87780e87c16840ca"
+  },
+  "parts-3-actions-3-after.mp3": {
+    "path": "parts.3.actions.3.after",
+    "text": "56 和 105 的最大公因数是 7，所以它们的公因数 m 只能是 1 或 7，我们逐个来试！",
+    "hash": "6541defa0cbebbb4"
   },
   "parts-3-actions-4-say.mp3": {
     "path": "parts.3.actions.4.say",
-    "text": "把这两条条件合起来看：哪两个数的和是 8、积是 15 呢？",
-    "hash": "92e000391ba89e8d"
+    "text": "先试 m = 1：这时 ab = 105，把 105 的四组因数对加起来分别是 106、38、26 和 22。",
+    "hash": "b71b0fcd109afc2d"
   },
   "parts-3-actions-4-after.mp3": {
     "path": "parts.3.actions.4.after",
-    "text": "立刻锁定 a = 3、b = 5！再验一下互质铁律：3 和 5 的最大公因数是 1，稳稳过关！",
-    "hash": "fd5af64e1953e2f2"
+    "text": "没有哪一对的和能凑出 56，所以 m = 1 彻底排除！",
+    "hash": "3c170bbc677f29e8"
   },
   "parts-3-actions-5-say.mp3": {
     "path": "parts.3.actions.5.say",
+    "text": "再试 m = 7：用 56 ÷ 7 得到 a + b = 8，用 105 ÷ 7 得到 ab = 15，两条条件都摆出来。",
+    "hash": "b3876e1262d24204"
+  },
+  "parts-3-actions-6-say.mp3": {
+    "path": "parts.3.actions.6.say",
+    "text": "把这两条条件合起来看：哪两个数的和是 8、积是 15 呢？",
+    "hash": "92e000391ba89e8d"
+  },
+  "parts-3-actions-6-after.mp3": {
+    "path": "parts.3.actions.6.after",
+    "text": "立刻锁定 a = 3、b = 5！再验一下互质铁律：3 和 5 的最大公因数是 1，稳稳过关！",
+    "hash": "fd5af64e1953e2f2"
+  },
+  "parts-3-actions-7-say.mp3": {
+    "path": "parts.3.actions.7.say",
     "text": "乘回 m = 7，锁定唯一答案 A = 21、B = 35。代回检验：21 + 35 = 56，[21, 35] = 105，严丝合缝！",
     "hash": "b10dd880a9eec838"
   },

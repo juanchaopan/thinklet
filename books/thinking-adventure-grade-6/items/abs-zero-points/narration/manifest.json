@@ -1,0 +1,277 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题分三小问：(a) 看符号数轴判断正负并去绝对值，(b) 分类讨论两个非零数的符号之和，(c) 用零点分段法化简双绝对值。",
+    "hash": "42f2987fb50572c6"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "我们先从 (a) 开始，学会先看清绝对值里面的正负号，再动手去壳！",
+    "hash": "7c38a7543bf0ea54"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "先看这三个点的位置：负数 a 离 0 更远，所以 a + b 偏向负的一边，小于 0；右边的 b 减左边的 a 大于 0；a 自己本身小于 0。",
+    "hash": "6ab047614d876357"
+  },
+  "parts-0-actions-0-after.mp3": {
+    "path": "parts.0.actions.0.after",
+    "text": "三个绝对值里面的正负全摸清了：负、正、负！下面切到式子台，一块一块去壳。",
+    "hash": "282d97398eac771d"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "先处理第一块 |a + b|。因为 a + b 小于 0，去绝对值要取它的相反数，外面套负号和括号。",
+    "hash": "04b692cb2a6b0fb1"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "第一块已经变成 -(a + b) 啦，括号先留着，绝不抢跑跳步。",
+    "hash": "8adeb46ea31fb935"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "再处理第二块 |b - a|。因为 b - a 大于 0，去掉绝对值直接保留原样，注意它前面原本就有一个减号哦。",
+    "hash": "fcf65212608c3adc"
+  },
+  "parts-0-actions-2-after.mp3": {
+    "path": "parts.0.actions.2.after",
+    "text": "保留原来的减号，第二块连着前面的符号写成 -(b - a)。",
+    "hash": "e98c949a827f601e"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "最后看第三块 |a|。因为 a 小于 0，去掉绝对值要取相反数。",
+    "hash": "e5db8cfcc0928766"
+  },
+  "parts-0-actions-3-after.mp3": {
+    "path": "parts.0.actions.3.after",
+    "text": "三层绝对值全换成括号啦！下面一步步把负号送进括号。",
+    "hash": "e75740a6af2409ee"
+  },
+  "parts-0-actions-4-say.mp3": {
+    "path": "parts.0.actions.4.say",
+    "text": "先把第一组括号前面的负号送进去，里面的 a 和 +b 都要同时变号。",
+    "hash": "eea899607bffd3d8"
+  },
+  "parts-0-actions-4-after.mp3": {
+    "path": "parts.0.actions.4.after",
+    "text": "第一组展开成 -a - b。接着去后面两组括号。",
+    "hash": "03b68ae5b6ecb7a2"
+  },
+  "parts-0-actions-5-say.mp3": {
+    "path": "parts.0.actions.5.say",
+    "text": "现在把减号送进 (b - a)，两项各自变号；末尾的 +(-a) 直接写成 -a。",
+    "hash": "ca87c3ab174a8409"
+  },
+  "parts-0-actions-5-after.mp3": {
+    "path": "parts.0.actions.5.after",
+    "text": "变成 -a - b - b + a - a 啦！快看里面有没有一对正好抵消的相反项？",
+    "hash": "0026bcffd0055c42"
+  },
+  "parts-0-actions-6-say.mp3": {
+    "path": "parts.0.actions.6.say",
+    "text": "开头的 -a 和后面的 +a 是一对相反项，让它们相撞抵消！",
+    "hash": "b8ec40814e347d14"
+  },
+  "parts-0-actions-6-after.mp3": {
+    "path": "parts.0.actions.6.after",
+    "text": "一对 a 抵消掉了，只剩下 -b、-b 和 -a。",
+    "hash": "f2536d8ce13a096c"
+  },
+  "parts-0-actions-7-say.mp3": {
+    "path": "parts.0.actions.7.say",
+    "text": "最后把两个 -b 合并同类项，整理成最简结果。",
+    "hash": "d4105a8b7baafbac"
+  },
+  "parts-0-actions-7-after.mp3": {
+    "path": "parts.0.actions.7.after",
+    "text": "两个 -b 合起来是 -2b，整个式子化简成 -a - 2b，清清爽爽！",
+    "hash": "621def69cd32bd02"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "来看 (a) 题。数轴上 a 在 0 左边，b 在 0 右边，而且 a 到原点的距离线段比 b 更长。要去掉绝对值，第一步先判清里面每一块是正还是负。",
+    "hash": "8abe7f1615984e6b"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "轮到你试试！已知数轴上 m < 0 < n 且 |m| > |n|，化简 |m + n| + |n - m| 等于哪一项？",
+    "hash": "aa5eaa6d024c30f0"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "完全正确！m + n 小于 0 变号得 -m - n，n - m 大于 0 保持不变，相加抵消掉 n，正好等于 -2m！",
+    "hash": "b0cfd23c25755322"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "先分别判正负：m 的绝对值更大，所以 m + n 是负的；右边减左边，n - m 是正的，再把两块加起来看看。",
+    "hash": "119df66ef28a1d3f"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "看这里：|m + n| = -m - n，|n - m| = n - m，两块相加就是 -m - n + n - m = -2m，选 B。",
+    "hash": "352cc07603ea277a"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "先展开第一种情况：a 和 b 都是正数，两项各自等于多少，加起来是多少呢？",
+    "hash": "326c69b2cfc8770c"
+  },
+  "parts-1-actions-0-after.mp3": {
+    "path": "parts.1.actions.0.after",
+    "text": "两项都是 1，相加得到 2！",
+    "hash": "d3d49f6b64d69f97"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "再展开第二种情况：a 和 b 一正一负，不管是谁正谁负，两项加起来会发生什么？",
+    "hash": "999378455a7a95f5"
+  },
+  "parts-1-actions-1-after.mp3": {
+    "path": "parts.1.actions.1.after",
+    "text": "一个得 1，一个得 -1，正好抵消等于 0！",
+    "hash": "f73e59a2bf5995b7"
+  },
+  "parts-1-actions-2-say.mp3": {
+    "path": "parts.1.actions.2.say",
+    "text": "最后展开第三种情况：a 和 b 都是负数，结果会是多少呢？",
+    "hash": "2cf1bfb9ed8b418e"
+  },
+  "parts-1-actions-2-after.mp3": {
+    "path": "parts.1.actions.2.after",
+    "text": "两项都是 -1，合起来等于 -2！",
+    "hash": "6fc0935a1aadf96d"
+  },
+  "parts-1-actions-3-say.mp3": {
+    "path": "parts.1.actions.3.say",
+    "text": "把这三种不重不漏的情况都打勾保留。",
+    "hash": "8e525fd9222c6478"
+  },
+  "parts-1-actions-3-after.mp3": {
+    "path": "parts.1.actions.3.after",
+    "text": "同正、异号、同负三种情况已经盖住了所有非零组合。",
+    "hash": "f3de6c8f36aae1cf"
+  },
+  "parts-1-actions-4-say.mp3": {
+    "path": "parts.1.actions.4.say",
+    "text": "最后汇总出全部可能的结果！",
+    "hash": "dbef56dbbf56428f"
+  },
+  "parts-1-actions-4-after.mp3": {
+    "path": "parts.1.actions.4.after",
+    "text": "一共有 3 个可能值：-2、0 和 2，一个也不漏！",
+    "hash": "8e46fcd07dc16fa5"
+  },
+  "parts-1-lines-present.mp3": {
+    "path": "parts.1.lines.present",
+    "text": "来看 (b) 题：a、b 非零。正数时 |a| = a，所以 |a|/a = 1；负数时 |a| = -a，所以 |a|/a = -1。下面分类展开！",
+    "hash": "7b4dd2ea2d4f1293"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "轮到你挑战升级版！已知 a, b 均不为 0，选出 |a|/a + |b|/b + |ab|/ab 的全部可能值，注意别被直觉骗了哦！",
+    "hash": "44a437dc901fe3c6"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "太敏锐了！两个数同负时乘积 ab 反而是正的，所以 -3 根本凑不出来，全部可能值只有 -1 和 3！",
+    "hash": "cb7ca61ab69a740f"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "分别算三种情况：同正时乘积为正；一正一负时乘积为负；同负时负负得正，乘积 ab 也是正的哦，再算一次！",
+    "hash": "a2aa6a56e587b5bb"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "看这里：同正得 1 + 1 + 1 = 3；一正一负得 1 - 1 - 1 = -1；同负时 ab > 0，得 -1 - 1 + 1 = -1。所以全部可能值只有 -1 和 3！",
+    "hash": "57fc130f1d407eb8"
+  },
+  "parts-2-actions-0-say.mp3": {
+    "path": "parts.2.actions.0.say",
+    "text": "现在我们在 -2 和 3 这两个零点处切开数轴，看看分出来的三段里，x + 2 和 x - 3 各自是什么符号！",
+    "hash": "e0a1ed0c5ed58de4"
+  },
+  "parts-2-actions-0-after.mp3": {
+    "path": "parts.2.actions.0.after",
+    "text": "三段符号一目了然：最左段都是负的，最右段都是正的，中间段 -2 ≤ x ≤ 3 里 x + 2 非负、x - 3 非正！",
+    "hash": "e8681c3218e78963"
+  },
+  "parts-2-actions-1-say.mp3": {
+    "path": "parts.2.actions.1.say",
+    "text": "切到式子台，专门看中间段 -2 ≤ x ≤ 3。第一块 x + 2 非负，先把它的绝对值壳直接脱掉！",
+    "hash": "4919d4c0d65582ee"
+  },
+  "parts-2-actions-1-after.mp3": {
+    "path": "parts.2.actions.1.after",
+    "text": "第一块直接写成 x + 2。接着看第二块。",
+    "hash": "5b8ca178fdf43c31"
+  },
+  "parts-2-actions-2-say.mp3": {
+    "path": "parts.2.actions.2.say",
+    "text": "在中间段里 x - 3 小于等于 0，去掉绝对值要变号，写成减去括号 (x - 3)。",
+    "hash": "ccf29c88ce28562b"
+  },
+  "parts-2-actions-2-after.mp3": {
+    "path": "parts.2.actions.2.after",
+    "text": "现在式子是 x + 2 - (x - 3)，把负号送进括号看看会发生什么！",
+    "hash": "765f21356ed72477"
+  },
+  "parts-2-actions-3-say.mp3": {
+    "path": "parts.2.actions.3.say",
+    "text": "把负号分别乘给括号里的 x 和 -3，注意负负得正！",
+    "hash": "a66997b3170d5a2a"
+  },
+  "parts-2-actions-3-after.mp3": {
+    "path": "parts.2.actions.3.after",
+    "text": "展开成 x + 2 - x + 3 啦，快看里面的两个 x！",
+    "hash": "e814275f20826904"
+  },
+  "parts-2-actions-4-say.mp3": {
+    "path": "parts.2.actions.4.say",
+    "text": "让正 x 和负 x 碰在一起抵消！",
+    "hash": "0b3eebefe229a733"
+  },
+  "parts-2-actions-4-after.mp3": {
+    "path": "parts.2.actions.4.after",
+    "text": "x 竟然全消光了，只留下 2 + 3！",
+    "hash": "ba9cbab1f6efe347"
+  },
+  "parts-2-actions-5-say.mp3": {
+    "path": "parts.2.actions.5.say",
+    "text": "把 2 和 3 合并起来，算出中间段的最终结果！",
+    "hash": "31d43540b44bca41"
+  },
+  "parts-2-actions-5-after.mp3": {
+    "path": "parts.2.actions.5.after",
+    "text": "在 -2 ≤ x ≤ 3 这整段里，不管 x 取哪个数，式子都恒等于定值 5！最左段和最右段按同样方法先判正负再去绝对值就能算出。",
+    "hash": "27d5c6a39a3ce0bd"
+  },
+  "parts-2-lines-present.mp3": {
+    "path": "parts.2.lines.present",
+    "text": "来看 (c) 题，化简 |x + 2| + |x - 3|。x 自己可以到处走，里面的正负会变，所以我们先找让每个绝对值等于 0 的「零点」：x = -2 和 x = 3。",
+    "hash": "749568205c8f8ff8"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "轮到你啦！当 -1 ≤ x ≤ 4 时，化简 |x + 1| + |x - 4| 等于多少？",
+    "hash": "91bf08e01ff7fb34"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "太棒了！在中间段里 x + 1 非负、x - 4 非正，去壳后 x 和 -x 正好抵消，恒等于 1 + 4 = 5！",
+    "hash": "75f67dd9ca7fe2ce"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "先判断中间段里两个式子的正负：x + 1 大于等于 0 保持不变，x - 4 小于等于 0 要变号，再把 x 抵消掉算一算！",
+    "hash": "651ccac73824314b"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "看这里：当 -1 ≤ x ≤ 4 时，|x + 1| + |x - 4| = (x + 1) - (x - 4) = x + 1 - x + 4 = 5。",
+    "hash": "110457ea3ed81a68"
+  }
+}

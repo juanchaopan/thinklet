@@ -103,6 +103,24 @@ params:
             history:
               - '\frac{3x - 2}{2} - 2 = \frac{x + 3}{4}'
             tokens:
+              - { id: m4a, tex: '4 \times \frac{3x - 2}{2}', tone: blue }
+              - { id: m4b, tex: '- 4 \times 2', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: m4c, tex: '4 \times \frac{x + 3}{4}', tone: blue }
+          say:
+            text: '先把方程左右两边的每一项都乘上 4，尤其盯紧中间单独的减 2，也要乘上 4！'
+            say: '先把方程左右两边的每一项都乘上四，尤其盯紧中间单独的减二，也要乘上四！'
+          after:
+            text: '三项都稳稳乘上了 4，中间的减 2 一点也没漏，下面把每一项分别约分化简！'
+            say: '三项都稳稳乘上了四，中间的减二一点也没漏，下面把每一项分别约分化简！'
+        - target: canvas
+          op: load
+          mark: [eq1]
+          arg:
+            history:
+              - '\frac{3x - 2}{2} - 2 = \frac{x + 3}{4}'
+              - '4 \times \frac{3x - 2}{2} - 4 \times 2 = 4 \times \frac{x + 3}{4}'
+            tokens:
               - { id: fac2, tex: '2', tone: blue }
               - { id: lp, tex: '(' }
               - { id: t3x, tex: '3x' }
@@ -113,8 +131,8 @@ params:
               - { id: rx, tex: 'x' }
               - { id: rp3, tex: '+3' }
           say:
-            text: '现在每一项同乘 4：第一项约掉 2 变成 2(3x - 2)，减 2 乘 4 变成减 8，右边约掉 4 变成 x + 3，分母全消掉啦！'
-            say: '现在每一项同乘四：第一项约掉二变成二乘括号三 x 减二，减二乘四变成减八，右边约掉四变成 x 加三，分母全消掉啦！'
+            text: '把每一项分别约分算出来：第一项约掉 2 变成 2(3x - 2)，减 4 乘 2 得减 8，右边约掉 4 变成 x + 3！'
+            say: '把每一项分别约分算出来：第一项约掉二变成二乘括号三 x 减二，减四乘二得减八，右边约掉四变成 x 加三！'
           after:
             text: '先看清去分母后的新方程：2(3x - 2) - 8 = x + 3，下面我们再一步步去括号。'
             say: '先看清去分母后的新方程：二乘括号三 x 减二，减八，等于 x 加三，下面我们再一步步去括号。'

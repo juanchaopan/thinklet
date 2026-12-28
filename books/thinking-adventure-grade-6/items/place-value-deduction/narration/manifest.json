@@ -46,8 +46,18 @@
   },
   "parts-0-actions-4-after.mp3": {
     "path": "parts.0.actions.4.after",
-    "text": "100 加 1 等于 101，所以 abab 永远等于 101 乘两位数 ab！同理，2ab 打包成 200 + ab，六位数 abcabc 打包成 1001 乘 abc。",
-    "hash": "adf631bee69c8477"
+    "text": "100 加 1 等于 101，所以四位数 abab 永远等于 101 乘两位数 ab！",
+    "hash": "0199f32d66b4871b"
+  },
+  "parts-0-actions-5-say.mp3": {
+    "path": "parts.0.actions.5.say",
+    "text": "顺着同样的整体打包思路，再记住两个常用变形：2ab 可以直接打包成 200 + ab，六位数 abcabc 可以打包成 1001 乘 abc。",
+    "hash": "09688f984aaddaf5"
+  },
+  "parts-0-actions-5-after.mp3": {
+    "path": "parts.0.actions.5.after",
+    "text": "看到重复出现的数字块或想保住整体时，优先打包，算起来能省掉一大半力气！",
+    "hash": "db9521df77ce8942"
   },
   "parts-0-lines-inspect.mp3": {
     "path": "parts.0.lines.inspect",
@@ -276,43 +286,83 @@
   },
   "parts-2-actions-9-say.mp3": {
     "path": "parts.2.actions.9.say",
-    "text": "我们把 a = 1、2、3 这三个候选分支展开，逐个验一验。",
-    "hash": "b893fdf2a4021d64"
+    "text": "我们用分情况树把候选的 a 逐个验一验，先展开第一种情况：a = 1。",
+    "hash": "3414cbef83382c4f"
   },
   "parts-2-actions-9-after.mp3": {
     "path": "parts.2.actions.9.after",
-    "text": "a = 1 剩 216 远超上限 108，a = 3 光 111 × 3 = 333 就超了 327，只有 a = 2 剩下的 105 落在范围内。",
-    "hash": "58cd565b65bcdc00"
+    "text": "a = 1 时，327 减 111 剩下 11b + c = 216，远远超过上限 108，太小了！",
+    "hash": "07036b2773cdfd9a"
   },
   "parts-2-actions-10-say.mp3": {
     "path": "parts.2.actions.10.say",
-    "text": "太小和太大统统排除！",
-    "hash": "0f806db496c28446"
+    "text": "再展开第二种情况：试一试 a = 2。",
+    "hash": "db456df4ffebba67"
+  },
+  "parts-2-actions-10-after.mp3": {
+    "path": "parts.2.actions.10.after",
+    "text": "a = 2 时，327 减 222 剩下 11b + c = 105，稳稳落在 0 到 108 之间！",
+    "hash": "a3a04b822607abfc"
   },
   "parts-2-actions-11-say.mp3": {
     "path": "parts.2.actions.11.say",
-    "text": "只留下唯一合法的 a = 2！",
-    "hash": "256b454ee728fadd"
+    "text": "最后看看第三种情况：a = 3 行不行。",
+    "hash": "5352433d5999b16a"
+  },
+  "parts-2-actions-11-after.mp3": {
+    "path": "parts.2.actions.11.after",
+    "text": "光 111 × 3 就已经等于 333，直接超过总和 327，太大了！",
+    "hash": "5add43e56d771355"
   },
   "parts-2-actions-12-say.mp3": {
     "path": "parts.2.actions.12.say",
-    "text": "把 a = 2 代进去，327 减 222 等于 105，剩下 11b + c = 105。",
-    "hash": "198d8de6a60b7b39"
-  },
-  "parts-2-actions-12-after.mp3": {
-    "path": "parts.2.actions.12.after",
-    "text": "再来一次估大估小：c 最大是 9，所以 11b 至少是 105 - 9 = 96，夹在 96 到 105 之间的 11 的倍数只有 99，因此只能取 b = 9！",
-    "hash": "42c5ce289380fb09"
+    "text": "太小和太大统统排除！",
+    "hash": "0f806db496c28446"
   },
   "parts-2-actions-13-say.mp3": {
     "path": "parts.2.actions.13.say",
-    "text": "把 b = 9 代回 11b + c = 105，算出最后的个位 c 和整个三位数。",
-    "hash": "57d5af63646e5bb2"
+    "text": "只留下唯一合法的 a = 2！",
+    "hash": "256b454ee728fadd"
   },
-  "parts-2-actions-13-after.mp3": {
-    "path": "parts.2.actions.13.after",
-    "text": "105 减 99 得 c = 6，三位数就是 296！代回原方程检验：296 + 29 + 2 = 327，完全吻合！",
-    "hash": "e4c51151e34b9bcd"
+  "parts-2-actions-14-say.mp3": {
+    "path": "parts.2.actions.14.say",
+    "text": "把 a = 2 代进去，327 减 222 等于 105，剩下 11b + c = 105。",
+    "hash": "198d8de6a60b7b39"
+  },
+  "parts-2-actions-14-after.mp3": {
+    "path": "parts.2.actions.14.after",
+    "text": "现在只剩两个数字 b 和 c，我们继续用估大估小卡出 b 的范围！",
+    "hash": "4878b5dc2c8a8be0"
+  },
+  "parts-2-actions-15-say.mp3": {
+    "path": "parts.2.actions.15.say",
+    "text": "c 最小是 0、最大是 9，所以 11b 被夹在 105 - 9 = 96 和 105 之间。",
+    "hash": "4149c57b6456ba55"
+  },
+  "parts-2-actions-15-after.mp3": {
+    "path": "parts.2.actions.15.after",
+    "text": "96 到 105 之间 11 的倍数只有 99，所以十位只能取 b = 9！",
+    "hash": "f918ebad8d0ebdd4"
+  },
+  "parts-2-actions-16-say.mp3": {
+    "path": "parts.2.actions.16.say",
+    "text": "把 b = 9 代回 11b + c = 105，变成 99 + c = 105。",
+    "hash": "a2ec983ba5e2053f"
+  },
+  "parts-2-actions-16-after.mp3": {
+    "path": "parts.2.actions.16.after",
+    "text": "105 减 99 等于 6，个位 c 立刻算出等于 6！",
+    "hash": "30b7dabc00a279b2"
+  },
+  "parts-2-actions-17-say.mp3": {
+    "path": "parts.2.actions.17.say",
+    "text": "把算出的 a = 2、b = 9、c = 6 拼成三位数，并代回原方程检验。",
+    "hash": "aa322c76757e7a2f"
+  },
+  "parts-2-actions-17-after.mp3": {
+    "path": "parts.2.actions.17.after",
+    "text": "拼出三位数 296！验算 296 + 29 + 2 = 327，完全吻合！",
+    "hash": "1fba7efa2b53da40"
   },
   "parts-2-lines-inspect.mp3": {
     "path": "parts.2.lines.inspect",

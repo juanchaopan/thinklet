@@ -1,0 +1,1018 @@
+workflow: geo-motion-model
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  scene: geo-motion
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: '动态行程、盈亏与图形拼接建模'
+  prompt: '用彩带刚体折叠看清盈亏差，靠拼图咬合找对边等量，再把直线追及与环形相遇定格成清晰方程'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '把动态画面转成等量关系，再一步步列方程求解：'
+    - tag: '(a)'
+      parts:
+        - text: '用一根彩带量画框的一条边长，'
+        - text: '对折去量多出 $30\text{ cm}$，三折去量差 $10\text{ cm}$'
+          mark: rib1
+          as: glow
+        - text: '，求彩带原长。'
+    - tag: '(b)'
+      parts:
+        - text: '用 $5$ 块完全一样的小长方形拼成大展板：'
+        - text: '上排 $3$ 块竖放（宽 $x$），下排 $2$ 块横放（长 $y$），总高 $x + y = 25\text{ cm}$'
+          mark: spl1
+          as: glow
+        - text: '，求小长方形的宽和长。'
+    - tag: '(c)'
+      parts:
+        - text: '沿 $300\text{ m}$ 直航道从 A 码头出发，'
+        - text: '慢船 $12\text{ m/s}$ 先开 $6\text{ s}$，快艇 $20\text{ m/s}$ 追赶'
+          mark: trk1
+          as: glow
+        - text: '，慢船出发第几秒被追上？'
+    - tag: '(d)'
+      parts:
+        - text: '在 $400\text{ m}$ 环形跑道上，'
+        - text: '甲 $6\text{ m/s}$ 顺时针、乙 $4\text{ m/s}$ 逆时针同时从起点出发'
+          mark: loop1
+          as: glow
+        - text: '，第 $1$ 次和第 $2$ 次相遇各在第几秒？'
+
+  lines:
+    read.question:
+      text: '这道题有四小问：(a) 彩带对折与三折量画框，(b) 5 块全等小长方形拼大展板，(c) 直航道快艇追慢船，(d) 环形跑道相向多次相遇。'
+      say: '这道题有四小问：第一小问，彩带对折和三折量画框；第二小问，五块一样的小长方形拼大展板；第三小问，直航道上快艇追慢船；第四小问，环形跑道相向多次相遇。'
+    read.ask:
+      text: '先看清动态画面里藏着的不变量和等量，方程就会自己跳出来。我们从 (a) 开始！'
+      say: '先看清动态画面里藏着的不变量和等量，方程就会自己跳出来。我们从第一小问开始！'
+
+  parts:
+    - tag: '(a)'
+      mark: [rib1]
+      scene:
+        kind: compare
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        refLen: 90
+        refLabel: '画框边长 $L$'
+        unit: 'cm'
+        folded: false
+        showBracket: false
+        cases:
+          - { id: c-2, label: '对折（2段）', folds: 2, diff: 30, diffLabel: '余 $30\text{ cm}$', tone: blue }
+          - { id: c-3, label: '三折（3段）', folds: 3, diff: -10, diffLabel: '差 $10\text{ cm}$', tone: teal }
+        gapBracket:
+          label: '单段相差 $30 + 10 = 40\text{ cm}$'
+          tone: good
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: q2, tex: '\text{对折单段}=\frac{x}{2}', tone: blue }
+          - { id: sep, tex: ',\;\;', role: op }
+          - { id: q3, tex: '\text{三折单段}=\frac{x}{3}', tone: teal }
+      lines:
+        present:
+          text: '先看画面：设彩带原长为 x 厘米，平铺开来长度相同，下方是画框边长 L。接下来分别对折和三折比一比。'
+          say: '先看画面：设彩带原长为 x 厘米，平铺开来长度相同，下方是画框边长 L。接下来分别对折和三折比一比。'
+        choose.ask:
+          text: '轮到你啦！一根丝带量书桌长，对折去量多出 15 cm，三折去量差 5 cm，这根丝带原长多少厘米？'
+          say: '轮到你啦！一根丝带量书桌长，对折去量多出十五厘米，三折去量差五厘米，这根丝带原长多少厘米？'
+        choose.right:
+          text: '算得真准！单段相差 15 加 5 等于 20 cm，六分之一 x 等于 20，丝带原长 120 cm！'
+          say: '算得真准！单段相差十五加五等于二十厘米，六分之一 x 等于二十，丝带原长一百二十厘米！'
+        choose.hint:
+          text: '先算单段差：多出 15 cm 和差 5 cm 一正一负，合起来相差 15 + 5 = 20 cm，再乘 6 试试看。'
+          say: '先算单段差：多出十五厘米和差五厘米一正一负，合起来相差二十厘米，再乘六试试看。'
+        choose.demo:
+          text: '看这里：x/2 - x/3 = 15 + 5 = 20，也就是 x/6 = 20，算出丝带原长 120 cm。'
+          say: '看这里：二分之 x 减三分之 x 等于十五加五等于二十，也就是六分之 x 等于二十，算出丝带原长一百二十厘米。'
+      conclusions:
+        present:
+          parts:
+            - { text: '设彩带原长为 $x\text{ cm}$，画框边长为 $L$' }
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '\frac{x}{2} - \frac{x}{3} = 20' }
+            - { op: '→' }
+            - { tex: 'x = 120\text{ cm}' }
+      actions:
+        - target: scene
+          op: foldCompare
+          mark: [rib1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            refLen: 90
+            refLabel: '画框边长 $L$'
+            unit: 'cm'
+            cases:
+              - { id: c-2, label: '对折（2段）', folds: 2, diff: 30, diffLabel: '余 $30\text{ cm}$', tone: blue }
+              - { id: c-3, label: '三折（3段）', folds: 3, diff: -10, diffLabel: '差 $10\text{ cm}$', tone: teal }
+            gapBracket:
+              label: '单段相差 $30 + 10 = 40\text{ cm}$'
+              tone: good
+            showBracket: true
+            duration: 1300
+            readout: '对折单段 $-$ 三折单段 $=$ 多出 $30$ $+$ 差 $10$'
+            readoutTone: good
+          say:
+            text: '现在把上面这根对折成 2 段，下面这根三折成 3 段，对齐画框左端，看看两者的单段相差多少！'
+            say: '现在把上面这根对折成两段，下面这根三折成三段，对齐画框左端，看看两者的单段相差多少！'
+          after:
+            text: '对折单段比画框多 30 cm，三折单段还差 10 cm，一盈一亏，单段相差就是多出 30 加差 10！'
+            say: '对折单段比画框多三十厘米，三折单段还差十厘米，一盈一亏，单段相差就是多出三十加差十！'
+          conclusion:
+            parts:
+              - { text: '等量关系：对折单段 $-$ 三折单段 $=$ 多出 $30$ $+$ 差 $10$' }
+        - target: canvas
+          op: highlight
+          mark: [rib1]
+          arg: [q2, q3]
+          say:
+            text: '设彩带原长 x 厘米，用含 x 的式子表征两段：对折平分 2 段，每段是 x/2；三折平分 3 段，每段是 x/3！'
+            say: '设彩带原长 x 厘米，用含 x 的式子表征两段：对折平分两段，每段是二分之 x；三折平分三段，每段是三分之 x！'
+          conclusion:
+            parts:
+              - { text: '设原长 $x\text{ cm}$：对折单段 $\frac{x}{2}$，三折单段 $\frac{x}{3}$' }
+        - target: canvas
+          op: load
+          mark: [rib1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history: []
+            tokens:
+              - { id: f2, tex: '\frac{x}{2}', tone: blue }
+              - { id: f3, tex: '-\frac{x}{3}', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r30, tex: '30', tone: amber }
+              - { id: rp10, tex: '+10', tone: amber }
+          say:
+            text: '代入等量关系「对折单段减三折单段等于多出 30 加差 10」，拼出原始方程：x/2 - x/3 = 30 + 10！'
+            say: '代入等量关系对折单段减三折单段等于多出三十加差十，拼出原始方程：二分之 x 减三分之 x 等于三十加十！'
+          conclusion:
+            parts:
+              - { text: '代入得方程：' }
+              - { tex: '\frac{x}{2} - \frac{x}{3} = 30 + 10' }
+        - target: canvas
+          op: merge
+          mark: [rib1]
+          arg:
+            groups:
+              - { ids: [r30, rp10], toId: r40, tone: amber }
+            historyTex: '\frac{x}{2} - \frac{x}{3} = 30 + 10'
+            nextTokens:
+              - { id: f2, tex: '\frac{x}{2}', tone: blue }
+              - { id: f3, tex: '-\frac{x}{3}', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r40, tex: '40', tone: amber }
+          say:
+            text: '先把右边的 30 加 10 合并算出单段总差！'
+            say: '先把右边的三十加十合并算出单段总差！'
+          after:
+            text: '整理成方程：x/2 - x/3 = 40，接下来就可以去分母求解了！'
+            say: '整理成方程：二分之 x 减三分之 x 等于四十，接下来就可以去分母求解了！'
+        - target: canvas
+          op: highlight
+          mark: [rib1]
+          arg: [f2, f3, r40]
+          say:
+            text: '方程里分母是 2 和 3，最小公倍数是 6。我们把两边每一项都乘 6，一口气去掉分母！'
+            say: '方程里分母是二和三，最小公倍数是六。我们把两边每一项都乘六，一口气去掉分母！'
+        - target: canvas
+          op: load
+          mark: [rib1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '\frac{x}{2} - \frac{x}{3} = 30 + 10'
+              - '\frac{x}{2} - \frac{x}{3} = 40'
+            tokens:
+              - { id: l3x, tex: '3x', tone: blue }
+              - { id: lm2x, tex: '-2x', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r240, tex: '240', tone: amber }
+          say:
+            text: '每一项同乘 6 后，二分之 x 变成 3x，三分之 x 变成 2x，右边 40 乘 6 变成 240！'
+            say: '每一项同乘六后，二分之 x 变成三 x，三分之 x 变成二 x，右边四十乘六变成二百四十！'
+        - target: canvas
+          op: merge
+          mark: [rib1]
+          arg:
+            groups:
+              - { ids: [l3x, lm2x], toId: vx, tone: blue }
+            historyTex: '3x - 2x = 240'
+            nextTokens:
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r240, tex: '240', tone: teal }
+          say:
+            text: '合并左边的 3x 减 2x，直接得出彩带原长！'
+            say: '合并左边的三 x 减二 x，直接得出彩带原长！'
+          after:
+            text: '算出 x = 240 cm！代回验算：对折 120 cm 比 90 cm 多 30 cm，三折 80 cm 比 90 cm 差 10 cm，完全吻合！'
+            say: '算出 x 等于二百四十厘米！代回验算：对折一百二十厘米比九十厘米多三十厘米，三折八十厘米比九十厘米差十厘米，完全吻合！'
+          conclusion:
+            parts:
+              - { text: '彩带原长：' }
+              - { tex: 'x = 240\text{ cm}' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '丝带量书桌长，对折多 $15\text{ cm}$，三折差 $5\text{ cm}$，丝带原长：'
+        options:
+          - { id: A, text: '$60\text{ cm}$' }
+          - { id: B, text: '$120\text{ cm}$' }
+          - { id: C, text: '$100\text{ cm}$' }
+          - { id: D, text: '$150\text{ cm}$' }
+      # verify: lecture x/2 - x/3 = 30 + 10 = 40 => x = 240 (L = 90).
+      # verify: quiz x/2 - x/3 = 15 + 5 = 20 => x/6 = 20 => x = 120 (desk = 45; 120/2-45=15, 45-120/3=5).
+      answer: B
+      demo: B
+
+    - tag: '(b)'
+      mark: [spl1]
+      scene:
+        kind: splice
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        assembled: false
+        pieces:
+          - { id: t1, x: 0, y: 0, w: 2, h: 3, startX: -1.1, startY: -0.7, label: '$x$', tone: blue }
+          - { id: t2, x: 2, y: 0, w: 2, h: 3, startX: 2.0, startY: -1.0, label: '$x$', tone: blue }
+          - { id: t3, x: 4, y: 0, w: 2, h: 3, startX: 5.1, startY: -0.7, label: '$x$', tone: blue }
+          - { id: b1, x: 0, y: 3, w: 3, h: 2, startX: -0.9, startY: 3.9, label: '$y$', tone: teal }
+          - { id: b2, x: 3, y: 3, w: 3, h: 2, startX: 3.9, startY: 3.9, label: '$y$', tone: teal }
+        braces: []
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: vx, tex: 'x', tone: blue }
+          - { id: py, tex: '+y', tone: teal }
+          - { id: eq, tex: '=', role: rel }
+          - { id: r25, tex: '25', tone: amber }
+      lines:
+        present:
+          text: '来看 (b) 题：5 块完全一样的小长方形先分开摆着，每块宽是 x、长是 y。一会儿把它们拼成大展板，留意上下两条对边！'
+          say: '来看第二小问：五块完全一样的小长方形先分开摆着，每块宽是 x、长是 y。一会儿把它们拼成大展板，留意上下两条对边！'
+        choose.ask:
+          text: '照同样拼法试一题！还是上排 3 块竖放、下排 2 块横放，如果大展板总高是 35 cm，小长方形的宽 x 是多少厘米？'
+          say: '照同样拼法试一题！还是上排三块竖放、下排两块横放，如果大展板总高是三十五厘米，小长方形的宽 x 是多少厘米？'
+        choose.right:
+          text: '漂亮！3x = 2y，把 x + y = 35 同乘 2 得 2x + 2y = 70，换掉 2y 得 5x = 70，算出宽 x = 14 cm！'
+          say: '漂亮！三 x 等于二 y，把 x 加 y 等于三十五同乘二，得二 x 加二 y 等于七十，换掉二 y 得五 x 等于七十，算出宽 x 等于十四厘米！'
+        choose.hint:
+          text: '别忘了对边相等 3x = 2y！把 x + y = 35 两边同乘 2，再把 2y 换成 3x 算算看。'
+          say: '别忘了对边相等三 x 等于二 y！把 x 加 y 等于三十五两边同乘二，再把二 y 换成三 x 算算看。'
+        choose.demo:
+          text: '看这里：2x + 2y = 70，把 2y 换成 3x 得 5x = 70，所以宽 x = 14 cm。'
+          say: '看这里：二 x 加二 y 等于七十，把二 y 换成三 x 得五 x 等于七十，所以宽 x 等于十四厘米。'
+      conclusions:
+        present:
+          parts:
+            - { text: '每块小长方形宽 $x$、长 $y$，大展板总高 $x + y = 25$' }
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '5x = 70' }
+            - { op: '→' }
+            - { tex: 'x = 14\text{ cm}' }
+      actions:
+        - target: scene
+          op: assemble
+          mark: [spl1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            duration: 1050
+            readout: '5 块全等长方形对齐咬合'
+            readoutTone: blue
+          say:
+            text: '现在把这 5 块小长方形往中间靠拢，拼成一块严丝合缝的大长方形展板！'
+            say: '现在把这五块小长方形往中间靠拢，拼成一块严丝合缝的大长方形展板！'
+          after:
+            text: '严丝合缝拼好啦！上面 3 块竖放，下面 2 块横放，刚好对齐左右两边。'
+            say: '严丝合缝拼好啦！上面三块竖放，下面两块横放，刚好对齐左右两边。'
+        - target: scene
+          op: brace
+          mark: [spl1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            braces:
+              - { id: br-top, side: top, from: 0, to: 6, label: '$3x$', tone: blue, equalGroup: h-eq }
+              - { id: br-bot, side: bottom, from: 0, to: 6, label: '$2y$', tone: teal, equalGroup: h-eq }
+              - { id: br-left, side: left, from: 0, to: 5, label: '$x + y$', tone: amber }
+            duration: 720
+            readout: '上边 $=$ 下边 $\Rightarrow 3x = 2y$'
+            readoutTone: good
+          say:
+            text: '给大展板的上下对边和左侧总高打上大括号，找一找隐藏的等量关系！'
+            say: '给大展板的上下对边和左侧总高打上大括号，找一找隐藏的等量关系！'
+          after:
+            text: '大长方形上下对边一样长，上边是 3 个宽 3x，下边是 2 个长 2y，所以 3x = 2y！'
+            say: '大长方形上下对边一样长，上边是三个宽三 x，下边是两个长二 y，所以三 x 等于二 y！'
+          conclusion:
+            parts:
+              - { text: '对边相等：' }
+              - { tex: '3x = 2y' }
+        - target: canvas
+          op: highlight
+          mark: [spl1]
+          arg: [vx, py, r25]
+          say:
+            text: '已知总高 x + y = 25，手里又有 2y = 3x。想直接把 2y 替换掉，先把方程两边同乘 2！'
+            say: '已知总高 x 加 y 等于二十五，手里又有二 y 等于三 x。想直接把二 y 替换掉，先把方程两边同乘二！'
+        - target: canvas
+          op: load
+          mark: [spl1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 'x + y = 25'
+            tokens:
+              - { id: l2x, tex: '2x', tone: blue }
+              - { id: p2y, tex: '+2y', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r50, tex: '50', tone: amber }
+          say:
+            text: '两边同乘 2，得到 2x + 2y = 50，2y 已经露出来啦！'
+            say: '两边同乘二，得到二 x 加二 y 等于五十，二 y 已经露出来啦！'
+        - target: canvas
+          op: split
+          mark: [spl1]
+          arg:
+            id: p2y
+            toIds: [p3x]
+            historyTex: '2x + 2y = 50'
+            nextTokens:
+              - { id: l2x, tex: '2x', tone: blue }
+              - { id: p3x, tex: '+3x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r50, tex: '50', tone: amber }
+          say:
+            text: '因为 2y 等于 3x，我们把加 2y 整体替换成加 3x！'
+            say: '因为二 y 等于三 x，我们把加二 y 整体替换成加三 x！'
+          after:
+            text: '方程里只剩下未知数 x 了：2x + 3x = 50。'
+            say: '方程里只剩下未知数 x 了：二 x 加三 x 等于五十。'
+        - target: canvas
+          op: merge
+          mark: [spl1]
+          arg:
+            groups:
+              - { ids: [l2x, p3x], toId: c5, tone: blue }
+            historyTex: '2x + 3x = 50'
+            nextTokens:
+              - { id: c5, tex: '5', tone: blue }
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r50, tex: '50', tone: amber }
+          say:
+            text: '合并左边的 2x 和 3x。'
+            say: '合并左边的二 x 和三 x。'
+          after:
+            text: '合并成 5x = 50！'
+            say: '合并成五 x 等于五十！'
+        - target: canvas
+          op: divide
+          mark: [spl1]
+          arg:
+            coeffId: c5
+            numId: r50
+            historyTex: '5x = 50'
+            nextTokens:
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: frac, tex: '\frac{50}{5}', tone: teal }
+          say:
+            text: '把系数 5 移到右边作除数，算出宽 x！'
+            say: '把系数五移到右边作除数，算出宽 x！'
+        - target: canvas
+          op: split
+          mark: [spl1]
+          arg:
+            id: frac
+            toIds: [r10]
+            historyTex: 'x = \frac{50}{5}'
+            nextTokens:
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r10, tex: '10', tone: teal }
+          say:
+            text: '算出 50 除以 5 的结果。'
+            say: '算出五十除以五的结果。'
+          after:
+            text: '宽 x = 10 cm，再用 25 减 10 得长 y = 15 cm！验算：3 乘 10 等于 30，2 乘 15 也是 30，稳稳对上！'
+            say: '宽 x 等于十厘米，再用二十五减十得长 y 等于十五厘米！验算：三乘十等于三十，二乘十五也是三十，稳稳对上！'
+          conclusion:
+            parts:
+              - { text: '小长方形：' }
+              - { tex: 'x = 10\text{ cm},\; y = 15\text{ cm}' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '同样 5 块拼接，若大展板总高 $x + y = 35\text{ cm}$，小长方形的宽 $x$ 为：'
+        options:
+          - { id: A, text: '$12\text{ cm}$' }
+          - { id: B, text: '$14\text{ cm}$' }
+          - { id: C, text: '$15\text{ cm}$' }
+          - { id: D, text: '$21\text{ cm}$' }
+      # verify: lecture 3x=2y, x+y=25 => 5x=50 => x=10, y=15.
+      # verify: quiz 3x=2y, x+y=35 => 2x+2y=70 => 5x=70 => x=14 (y=21, 3*14=42=2*21).
+      answer: B
+      demo: B
+
+    - tag: '(c)'
+      mark: [trk1]
+      scene:
+        kind: track
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        shape: line
+        length: 300
+        unit: 'm'
+        timeUnit: 's'
+        startLabel: 'A 码头'
+        endLabel: 'B 码头'
+        current: { dir: 1, label: '顺水方向' }
+        markers:
+          - { pos: 100, label: '100m' }
+          - { pos: 200, label: '200m' }
+        movers:
+          - { id: slow, label: '慢船', startPos: 0, speed: 12, startAt: 0, lane: 0, tone: amber }
+          - { id: fast, label: '快艇', startPos: 0, speed: 20, startAt: 6, lane: 1, tone: blue }
+        tStart: 0
+        tEnd: 6
+        tCur: 0
+        liveDist: true
+        freezes: []
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: slowLbl, tex: '\text{慢船路程}=', tone: amber }
+          - { id: slowExpr, tex: '12t', tone: amber }
+      lines:
+        present:
+          text: '来看 (c) 题：两艘船都停在 A 码头。慢船速度 12 米每秒，先出发 6 秒后，速度 20 米每秒的快艇才起跑追赶。'
+          say: '来看第三小问：两艘船都停在 A 码头。慢船速度十二米每秒，先出发六秒后，速度二十米每秒的快艇才起跑追赶。'
+        choose.ask:
+          text: '换一组速度练一练！小货船以 10 米每秒先开 5 秒，快艇以 15 米每秒从同一码头追赶，快艇开出几秒后追上？'
+          say: '换一组速度练一练！小货船以十米每秒先开五秒，快艇以十五米每秒从同一码头追赶，快艇开出几秒后追上？'
+        choose.right:
+          text: '答得又快又准！小货船先领先 50 米，快艇每秒多追 5 米，50 除以 5 等于 10 秒！'
+          say: '答得又快又准！小货船先领先五十米，快艇每秒多追五米，五十除以五等于十秒！'
+        choose.hint:
+          text: '先算小货船 5 秒先走了 50 米，再算快艇每秒比它快 15 - 10 = 5 米，看看要追几秒。'
+          say: '先算小货船五秒先走了五十米，再算快艇每秒比它快五米，看看要追几秒。'
+        choose.demo:
+          text: '看这里：10 × 5 = 50 米，速度差 15 - 10 = 5 米每秒，50 ÷ 5 = 10 秒追上。'
+          say: '看这里：十乘五等于五十米，速度差十五减十等于五米每秒，五十除以五等于十秒追上。'
+      conclusions:
+        present:
+          parts:
+            - { text: '慢船 $12\text{ m/s}$ 先行 $6\text{ s}$，快艇 $20\text{ m/s}$ 同向追赶' }
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '50 \div (15 - 10) = 10\text{ s}' }
+      actions:
+        - target: scene
+          op: run
+          mark: [trk1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            tStart: 0
+            tEnd: 6
+            duration: 1400
+            liveDist: true
+            freezes:
+              - { id: fz-start, t: 6, label: '快艇起跑 · 领先 $72\text{ m}$', tone: amber }
+          say:
+            text: '先看前 6 秒！慢船先从 A 码头出发，快艇还在原地等，留意第 6 秒慢船领先了多少米！'
+            say: '先看前六秒！慢船先从 A 码头出发，快艇还在原地等，留意第六秒慢船领先了多少米！'
+          after:
+            text: '第 6 秒定格！慢船以 12 米每秒走了 6 秒，已经领先 72 米，这时快艇准备起跑！'
+            say: '第六秒定格！慢船以十二米每秒走了六秒，已经领先七十二米，这时快艇准备起跑！'
+          conclusion:
+            parts:
+              - { text: '第 $6\text{ s}$ 快艇起跑时，慢船领先 $12 \times 6 = 72\text{ m}$' }
+        - target: scene
+          op: run
+          mark: [trk1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            tStart: 6
+            tEnd: 9
+            keepFreezes: true
+            hideClock: true
+            duration: 1400
+            liveDist: false
+            freezes: []
+            readout: '快艇在追赶 · 差距越缩越小'
+            finalReadout: '追平瞬间：快艇路程 $=$ 慢船路程'
+          say:
+            text: '快艇起跑追赶了，具体几秒追上先别猜！盯着两船从同一码头出发的过程，找追平时的等量关系。'
+            say: '快艇起跑追赶了，具体几秒追上先别猜！盯着两船从同一码头出发的过程，找追平时的等量关系。'
+          after:
+            text: '快艇开得更快，两船距离越缩越短。从同一个码头出发，追平那一刻，两艘船开过的总路程完全相等！'
+            say: '快艇开得更快，两船距离越缩越短。从同一个码头出发，追平那一刻，两艘船开过的总路程完全相等！'
+          conclusion:
+            parts:
+              - { text: '等量关系：追平时，快艇路程 $=$ 慢船路程' }
+        - target: canvas
+          op: highlight
+          mark: [trk1]
+          arg: [slowLbl, slowExpr]
+          say:
+            text: '问慢船出发第几秒被追上，就设慢船共开了 t 秒！慢船速度 12 米每秒，一共走了 12t 米。'
+            say: '问慢船出发第几秒被追上，就设慢船共开了 t 秒！慢船速度十二米每秒，一共走了十二 t 米。'
+        - target: canvas
+          op: load
+          mark: [trk1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '\text{慢船路程} = 12t'
+            tokens:
+              - { id: fastLbl, tex: '\text{快艇路程}=', tone: blue }
+              - { id: fastExpr, tex: '20(t-6)', tone: blue }
+          say:
+            text: '再看快艇：它比慢船晚开 6 秒，只开了 t 减 6 秒，速度 20 米每秒，走了 20(t - 6) 米！'
+            say: '再看快艇：它比慢船晚开六秒，只开了 t 减六秒，速度二十米每秒，走了二十乘括号 t 减六米！'
+        - target: canvas
+          op: load
+          mark: [trk1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history: []
+            tokens:
+              - { id: c20, tex: '20', tone: blue }
+              - { id: lp, tex: '(' }
+              - { id: vt, tex: 't' }
+              - { id: m6, tex: '-6' }
+              - { id: rp, tex: ')' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r12t, tex: '12t', tone: amber }
+          say:
+            text: '把两段路程代入等量关系「快艇路程等于慢船路程」，拼出方程：20(t - 6) = 12t！'
+            say: '把两段路程代入等量关系快艇路程等于慢船路程，拼出方程：二十乘括号 t 减六等于十二 t！'
+          conclusion:
+            parts:
+              - { text: '代入等量关系得方程：' }
+              - { tex: '20(t - 6) = 12t' }
+        - target: canvas
+          op: distribute
+          mark: [trk1]
+          arg:
+            factorId: c20
+            targets: [vt, m6]
+            historyTex: '20(t - 6) = 12t'
+            nextTokens:
+              - { id: l20t, tex: '20t', tone: blue }
+              - { id: lm120, tex: '-120', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r12t, tex: '12t', tone: amber }
+          say:
+            text: '现在一步步解方程！先用乘法分配律把外面的 20 乘进括号里。'
+            say: '现在一步步解方程！先用乘法分配律把外面的二十乘进括号里。'
+          after:
+            text: '展开得到 20t - 120 = 12t。'
+            say: '展开得到二十 t 减一百二十等于十二 t。'
+        - target: canvas
+          op: move
+          mark: [trk1]
+          arg:
+            historyTex: '20t - 120 = 12t'
+            fly:
+              - { id: r12t, toId: lm12t, toTex: '-12t', tone: amber, arc: up, badge: '变号' }
+              - { id: lm120, toId: r120, toTex: '120', tone: blue, arc: down, badge: '变号' }
+            nextTokens:
+              - { id: l20t, tex: '20t', tone: blue }
+              - { id: lm12t, tex: '-12t', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r120, tex: '120', tone: blue }
+          say:
+            text: '把右边的 12t 移到左边、左边的减 120 移到右边，跨过等号记得变号！'
+            say: '把右边的十二 t 移到左边、左边的减一百二十移到右边，跨过等号记得变号！'
+        - target: canvas
+          op: merge
+          mark: [trk1]
+          arg:
+            groups:
+              - { ids: [l20t, lm12t], toId: c8, tone: blue }
+            historyTex: '20t - 12t = 120'
+            nextTokens:
+              - { id: c8, tex: '8', tone: blue }
+              - { id: vt, tex: 't', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r120, tex: '120', tone: amber }
+          say:
+            text: '合并左边的 20t 减 12t。'
+            say: '合并左边的二十 t 减十二 t。'
+          after:
+            text: '得到 8t = 120！'
+            say: '得到八 t 等于一百二十！'
+        - target: canvas
+          op: divide
+          mark: [trk1]
+          arg:
+            coeffId: c8
+            numId: r120
+            historyTex: '8t = 120'
+            nextTokens:
+              - { id: vt, tex: 't', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: frac, tex: '\frac{120}{8}', tone: teal }
+          say:
+            text: '把系数 8 移到右边作除数！'
+            say: '把系数八移到右边作除数！'
+        - target: canvas
+          op: split
+          mark: [trk1]
+          arg:
+            id: frac
+            toIds: [r15]
+            historyTex: 't = \frac{120}{8}'
+            nextTokens:
+              - { id: vt, tex: 't', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r15, tex: '15', tone: teal }
+          say:
+            text: '算出 120 除以 8 的结果！'
+            say: '算出一百二十除以八的结果！'
+          after:
+            text: '算出 t = 15 秒，距 A 码头 12 乘 15 等于 180 米！现在回航道现场验算！'
+            say: '算出 t 等于十五秒，距 A 码头十二乘十五等于一百八十米！现在回航道现场验算！'
+          conclusion:
+            parts:
+              - { text: '算出追上时刻：' }
+              - { tex: 't = 15\text{ s}' }
+              - { text: '（距 A 码头 $180\text{ m}$）' }
+        - target: scene
+          op: run
+          mark: [trk1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            tStart: 9
+            tEnd: 15
+            keepFreezes: true
+            hideClock: false
+            duration: 1600
+            liveDist: true
+            freezes:
+              - { id: fz-catch, t: 15, label: '验算追平 · $t=15\text{ s},\ 180\text{ m}$', tone: good }
+          say:
+            text: '打开计时器继续运行到第 15 秒，亲眼验算快艇是不是刚好追平慢船！'
+            say: '打开计时器继续运行到第十五秒，亲眼验算快艇是不是刚好追平慢船！'
+          after:
+            text: '精准定格！第 15 秒两船正好在 180 米处齐头并进，方程算出的答案完全吻合！'
+            say: '精准定格！第十五秒两船正好在一百八十米处齐头并进，方程算出的答案完全吻合！'
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '小货船 $10\text{ m/s}$ 先开 $5\text{ s}$，快艇 $15\text{ m/s}$ 追赶，快艇开出几秒追上？'
+        options:
+          - { id: A, text: '$5\text{ s}$' }
+          - { id: B, text: '$10\text{ s}$' }
+          - { id: C, text: '$12\text{ s}$' }
+          - { id: D, text: '$15\text{ s}$' }
+      # verify: lecture 20(t-6) = 12t => 8t = 120 => t = 15 s (dist 180 m).
+      # verify: quiz head start = 10*5 = 50 m; speed diff = 15-10 = 5 m/s; chase time = 50/5 = 10 s (total 150 m).
+      answer: B
+      demo: B
+
+    - tag: '(d)'
+      mark: [loop1]
+      scene:
+        kind: track
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        shape: loop
+        length: 400
+        unit: 'm'
+        timeUnit: 's'
+        startLabel: '起点 S'
+        movers:
+          - { id: runner-a, label: '甲', startPos: 0, speed: 6, lane: 0, tone: blue }
+          - { id: runner-b, label: '乙', startPos: 0, speed: -4, lane: 1, tone: amber }
+        tStart: 0
+        tEnd: 12
+        tCur: 0
+        liveDist: true
+        freezes: []
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: qa, tex: '\text{甲路程}=6t', tone: blue }
+          - { id: sep, tex: ',\;\;', role: op }
+          - { id: qb, tex: '\text{乙路程}=4t', tone: amber }
+      lines:
+        present:
+          text: '来看 (d) 题：400 米环形跑道上，甲和乙同时站在起点 S，一个顺时针 6 米每秒，一个逆时针 4 米每秒，看看他们会在什么时候一次次相遇！'
+          say: '来看第四小问：四百米环形跑道上，甲和乙同时站在起点 S，一个顺时针六米每秒，一个逆时针四米每秒，看看他们会在什么时候一次次相遇！'
+        choose.ask:
+          text: '用环形相向规律试一题！还是 400 米环形跑道，甲 5 米每秒、乙 3 米每秒同时从起点相向出发，第 3 次相遇是出发后第几秒？'
+          say: '用环形相向规律试一题！还是四百米环形跑道，甲五米每秒、乙三米每秒同时从起点相向出发，第三次相遇是出发后第几秒？'
+        choose.right:
+          text: '太厉害了！速度和是 8 米每秒，每相遇 1 次合跑 1 圈需要 50 秒，第 3 次相遇正好是 150 秒！'
+          say: '太厉害了！速度和是八米每秒，每相遇一次合跑一圈需要五十秒，第三次相遇正好是一百五十秒！'
+        choose.hint:
+          text: '先算相遇 1 次要几秒：400 除以 (5 + 3) 等于 50 秒，第 3 次相遇要合跑 3 圈哦！'
+          say: '先算相遇一次要几秒：四百除以五加三等于五十秒，第三次相遇要合跑三圈哦！'
+        choose.demo:
+          text: '看这里：每相遇 1 次合跑 400 米用时 400 ÷ 8 = 50 秒，第 3 次相遇用时 50 × 3 = 150 秒。'
+          say: '看这里：每相遇一次合跑四百米用时五十秒，第三次相遇用时五十乘三等于一百五十秒。'
+      conclusions:
+        present:
+          parts:
+            - { text: '$400\text{ m}$ 环形跑道：甲 $6\text{ m/s}$ 与乙 $4\text{ m/s}$ 同时相向出发' }
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '3 \times \frac{400}{5 + 3} = 150\text{ s}' }
+      actions:
+        - target: scene
+          op: run
+          mark: [loop1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            tStart: 0
+            tEnd: 12
+            hideClock: true
+            duration: 1400
+            liveDist: false
+            freezes: []
+            readout: '两人相向跑 · 路程拼向一整圈'
+            finalReadout: '第 $1$ 次相遇：甲路程 $+$ 乙路程 $= 1$ 圈 ($400\text{ m}$)'
+          say:
+            text: '先让甲乙背对背起跑一小段，暂时不看时间，留意两人迎面相遇时，轨迹合起来一共是多少米！'
+            say: '先让甲乙背对背起跑一小段，暂时不看时间，留意两人迎面相遇时，轨迹合起来一共是多少米！'
+          after:
+            text: '两人迎面合围跑道！第 1 次相遇的那一刻，甲跑的路程加上乙跑的路程，正好拼满 1 圈 400 米！'
+            say: '两人迎面合围跑道！第一次相遇的那一刻，甲跑的路程加上乙跑的路程，正好拼满一圈四百米！'
+          conclusion:
+            parts:
+              - { text: '等量关系：第 $1$ 次相遇，甲路程 $+$ 乙路程 $= 400\text{ m}$' }
+        - target: canvas
+          op: highlight
+          mark: [loop1]
+          arg: [qa, qb]
+          say:
+            text: '设第 1 次相遇用时 t 秒：甲速度 6 米每秒，跑了 6t 米；乙速度 4 米每秒，跑了 4t 米！'
+            say: '设第一次相遇用时 t 秒：甲速度六米每秒，跑了六 t 米；乙速度四米每秒，跑了四 t 米！'
+        - target: canvas
+          op: load
+          mark: [loop1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history: []
+            tokens:
+              - { id: l6t, tex: '6t', tone: blue }
+              - { id: p4t, tex: '+4t', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r400, tex: '400', tone: teal }
+          say:
+            text: '代入等量关系「甲路程加乙路程等于 400」，拼出方程：6t + 4t = 400！'
+            say: '代入等量关系甲路程加乙路程等于四百，拼出方程：六 t 加四 t 等于四百！'
+          conclusion:
+            parts:
+              - { text: '第 $1$ 次相遇列方程：' }
+              - { tex: '6t + 4t = 400' }
+        - target: canvas
+          op: merge
+          mark: [loop1]
+          arg:
+            groups:
+              - { ids: [l6t, p4t], toId: c10, tone: blue }
+            historyTex: '6t + 4t = 400'
+            nextTokens:
+              - { id: c10, tex: '10', tone: blue }
+              - { id: vt, tex: 't', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r400, tex: '400', tone: teal }
+          say:
+            text: '把左边的 6t 和 4t 合并同类项！'
+            say: '把左边的六 t 和四 t 合并同类项！'
+          after:
+            text: '合并成 10t = 400，10 就是两人的速度和！'
+            say: '合并成十 t 等于四百，十就是两人的速度和！'
+        - target: canvas
+          op: divide
+          mark: [loop1]
+          arg:
+            coeffId: c10
+            numId: r400
+            historyTex: '10t = 400'
+            nextTokens:
+              - { id: vt, tex: 't', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: frac, tex: '\frac{400}{10}', tone: teal }
+          say:
+            text: '把速度和 10 移到右边作除数！'
+            say: '把速度和十移到右边作除数！'
+        - target: canvas
+          op: split
+          mark: [loop1]
+          arg:
+            id: frac
+            toIds: [r40]
+            historyTex: 't = \frac{400}{10}'
+            nextTokens:
+              - { id: vt, tex: 't', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r40, tex: '40', tone: teal }
+          say:
+            text: '算出 400 除以 10，得出第 1 次相遇时间！'
+            say: '算出四百除以十，得出第一次相遇时间！'
+          after:
+            text: '算出第 1 次相遇在 40 秒！接下来再推算第 2 次相遇的时刻。'
+            say: '算出第一次相遇在四十秒！接下来再推算第二次相遇的时刻。'
+          conclusion:
+            parts:
+              - { text: '第 $1$ 次相遇：' }
+              - { tex: 't_1 = 40\text{ s}' }
+        - target: canvas
+          op: load
+          mark: [loop1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history: []
+            tokens:
+              - { id: l6t2, tex: '6t_2', tone: blue }
+              - { id: p4t2, tex: '+4t_2', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r2x, tex: '2', tone: teal }
+              - { id: r400b, tex: '\times 400', tone: teal }
+          say:
+            text: '设第 2 次相遇共跑 t₂ 秒，甲跑 6t₂、乙跑 4t₂，两人合跑满 2 圈，也就是 2 乘 400 米！'
+            say: '设第二次相遇共跑 t 二秒，甲跑六 t 二、乙跑四 t 二，两人合跑满两圈，也就是二乘四百米！'
+          conclusion:
+            parts:
+              - { text: '第 $2$ 次相遇列方程：' }
+              - { tex: '6t_2 + 4t_2 = 2 \times 400' }
+        - target: canvas
+          op: merge
+          mark: [loop1]
+          arg:
+            groups:
+              - { ids: [l6t2, p4t2], toId: c10b, tone: blue }
+              - { ids: [r2x, r400b], toId: r800, tone: teal }
+            historyTex: '6t_2 + 4t_2 = 2 \times 400'
+            nextTokens:
+              - { id: c10b, tex: '10', tone: blue }
+              - { id: vt2, tex: 't_2', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r800, tex: '800', tone: teal }
+          say:
+            text: '把左边的 6t₂ 与 4t₂ 合并，同时算出右边 2 乘 400！'
+            say: '把左边的六 t 二和四 t 二合并，同时算出右边二乘四百！'
+          after:
+            text: '整理得到 10t₂ = 800！'
+            say: '整理得到十 t 二等于八百！'
+        - target: canvas
+          op: divide
+          mark: [loop1]
+          arg:
+            coeffId: c10b
+            numId: r800
+            historyTex: '10t_2 = 800'
+            nextTokens:
+              - { id: vt2, tex: 't_2', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: frac2, tex: '\frac{800}{10}', tone: teal }
+          say:
+            text: '同样把速度和 10 移到右边作除数！'
+            say: '同样把速度和十移到右边作除数！'
+        - target: canvas
+          op: split
+          mark: [loop1]
+          arg:
+            id: frac2
+            toIds: [r80]
+            historyTex: 't_2 = \frac{800}{10}'
+            nextTokens:
+              - { id: vt2, tex: 't_2', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r80, tex: '80', tone: teal }
+          say:
+            text: '算出 800 除以 10，得出第 2 次相遇时刻！'
+            say: '算出八百除以十，得出第二次相遇时刻！'
+          after:
+            text: '算出第 2 次相遇在 80 秒！现在回到环形跑道，把 40 秒和 80 秒分两拍现场验算！'
+            say: '算出第二次相遇在八十秒！现在回到环形跑道，把四十秒和八十秒分两拍现场验算！'
+          conclusion:
+            parts:
+              - { text: '第 $2$ 次相遇（合跑 $2$ 圈）：' }
+              - { tex: 't_2 = 80\text{ s}' }
+        - target: scene
+          op: run
+          mark: [loop1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            tStart: 12
+            tEnd: 40
+            keepFreezes: true
+            hideClock: false
+            duration: 1600
+            liveDist: true
+            freezes:
+              - { id: meet-1, t: 40, label: '验算第 1 次相遇 · $t=40\text{ s}$', tone: good }
+          say:
+            text: '打开计时器继续跑到第 40 秒，验算甲乙是不是正好拼满 1 圈迎来第 1 次相遇！'
+            say: '打开计时器继续跑到第四十秒，验算甲乙是不是正好拼满一圈迎来第一次相遇！'
+          after:
+            text: '第 40 秒精准相遇！甲和乙的轨迹严丝合缝，刚好拼满 1 整圈 400 米！'
+            say: '第四十秒精准相遇！甲和乙的轨迹严丝合缝，刚好拼满一整圈四百米！'
+        - target: scene
+          op: run
+          mark: [loop1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            tStart: 40
+            tEnd: 80
+            keepFreezes: true
+            hideClock: false
+            duration: 1800
+            liveDist: true
+            freezes:
+              - { id: meet-2, t: 80, label: '验算第 2 次相遇 · $t=80\text{ s}$', tone: teal }
+          say:
+            text: '保留第 1 次相遇定格，擦肩后继续跑到第 80 秒，验算第 2 次相遇！'
+            say: '保留第一次相遇定格，擦肩后继续跑到第八十秒，验算第二次相遇！'
+          after:
+            text: '第 80 秒稳稳第 2 次相遇！每再相遇 1 次，两人就又合跑满 1 整圈 400 米，规律验算成功！'
+            say: '第八十秒稳稳第二次相遇！每再相遇一次，两人就又合跑满一整圈四百米，规律验算成功！'
+          conclusion:
+            parts:
+              - { text: '环形相向规律：每相遇 $1$ 次，路程和 $= 1$ 圈（$400\text{ m}$）' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '$400\text{ m}$ 环形跑道，甲 $5\text{ m/s}$、乙 $3\text{ m/s}$ 同时相向出发，第 $3$ 次相遇在：'
+        options:
+          - { id: A, text: '$50\text{ s}$' }
+          - { id: B, text: '$100\text{ s}$' }
+          - { id: C, text: '$150\text{ s}$' }
+          - { id: D, text: '$200\text{ s}$' }
+      # verify: lecture (6+4)t1=400 => t1=40s; t2=80s.
+      # verify: quiz (5+3)t3 = 3*400 = 1200 => t3 = 1200/8 = 150s.
+      answer: C
+      demo: C

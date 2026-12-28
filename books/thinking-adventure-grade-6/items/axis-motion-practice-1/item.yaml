@@ -1,0 +1,79 @@
+workflow: logic-practice
+theme: starlab
+components:
+  axis: number-line
+  answer: logic-answer
+  axisAnswer: number-line
+
+params:
+  title: 数轴动点与双解距离
+  prompt: 运用动点坐标表达式与相向运动规律，完成各小题。
+  parts:
+    # verify (a): Q starts at 7, moves left at 3 units/s -> Q(4) = 7 - 3*4 = 7 - 12 = -5 (A).
+    - tag: (a)
+      text: '点 $P$ 从 $-3$ 出发以每秒 $2$ 个单位向右运动，点 $Q$ 同时从 $7$ 出发以每秒 $3$ 个单位向左运动。经过 $4$ 秒时，点 $Q$ 落在哪个数上？'
+      axis:
+        min: -6
+        max: 8
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        distances:
+          - { from: -3, to: 7, label: '初始距 10', tone: blue }
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, text: '$-5$' }
+          - { id: B, text: '$-1$' }
+          - { id: C, text: '$5$' }
+          - { id: D, text: '$19$' }
+      answer: ['A']
+
+    # verify (b): A(t) = -8 + 3t, B(t) = 12 - 2t.
+    #   Meet: -8 + 3t = 12 - 2t => 5t = 20 => t = 4 s (check: A(4) = 4, B(4) = 4).
+    - tag: (b)
+      text: '点 $A$ 从 $-8$ 出发以每秒 $3$ 个单位向右走，点 $B$ 同时从 $12$ 出发以每秒 $2$ 个单位向左走。经过多少秒两点恰好相遇？'
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '经过 ' }
+          - { field: { id: t, placeholder: '输入数' } }
+          - { text: ' 秒相遇' }
+      answer: ['4']
+
+    # verify (c): M(t) = -6 + 2t, N(t) = 9 - 3t.
+    #   |M(t) - N(t)| = |5t - 15| = 5.
+    #   Case 1 (before meeting): 5t - 15 = -5 => 5t = 10 => t = 2 s (M=-2, N=3, dist=5).
+    #   Case 2 (after meeting):  5t - 15 =  5 => 5t = 20 => t = 4 s (M=2, N=-3, dist=5).
+    #   Unordered set: {2, 4}.
+    - tag: (c)
+      text: '点 $M$ 从 $-6$ 出发以每秒 $2$ 个单位向右走，点 $N$ 同时从 $9$ 出发以每秒 $3$ 个单位向左走。当 $M, N$ 两点相距 $5$ 个单位时，时间 $t$ 可以是多少秒？'
+      input:
+        shape: multi-entry
+        count: 2
+        keypad: int
+        prefix: '$t =$'
+        joiner: ' 秒 或 '
+      answer:
+        set: ['2', '4']
+
+    # verify (d): A(t) = -4 + 2t, B(t) = 5 - t.
+    #   Meet: -4 + 2t = 5 - t => 3t = 9 => t = 3 s.
+    #   Meeting position = -4 + 2*3 = 2 (check: 5 - 3 = 2).
+    - tag: (d)
+      text: '点 $A$ 从 $-4$ 出发以每秒 $2$ 个单位向右走，点 $B$ 同时从 $5$ 出发以每秒 $1$ 个单位向左走。直接在下方数轴上点出它们的相遇位置。'
+      axisInput:
+        min: -5
+        max: 6
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        answerMode: points
+        multi: false
+        candidates: [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
+        prompt: '在数轴上点出 $A, B$ 相遇的刻度：'
+      answer: ['2']

@@ -1,0 +1,117 @@
+workflow: logic-practice
+theme: starlab
+components:
+  table: relation-table
+  answer: logic-answer
+
+params:
+  title: '年龄与物品调配列表建模练习'
+  prompt: '年龄问题抓“同增同减、差不变”，物品调配抓“一减一加、总和不变”，列清关系轻松求解'
+  parts:
+    - tag: '(a)'
+      text: '爷爷今年比乐乐大 $54$ 岁，$4$ 年后爷爷的年龄正好是乐乐的 $4$ 倍。乐乐今年多少岁？'
+      table:
+        title: ''
+        badge: ''
+        caption: ''
+        cornerLabel: '人物'
+        columns:
+          - { id: now, label: '今年', tone: blue }
+          - { id: after, label: '4 年后', tone: teal }
+        rows:
+          - id: grandpa
+            label: '爷爷'
+            tone: blue
+            cells:
+              now: { tex: 'x + 54' }
+              after: { tex: 'x + 58', tone: blue }
+          - id: lele
+            label: '乐乐'
+            tone: teal
+            cells:
+              now: { tex: 'x' }
+              after: { tex: 'x + 4', tone: teal }
+        links:
+          - { id: r1, from: 'grandpa:after', to: 'lele:after', label: '爷爷 $= 4 \times$ 乐乐', kind: ratio, tone: blue }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '年龄同增表'
+        prompt: '填入乐乐今年的年龄：'
+        parts:
+          - { tex: 'x =' }
+          - { field: { id: x } }
+          - { text: ' 岁' }
+      # verify: x + 58 = 4(x + 4) => x + 58 = 4x + 16 => 3x = 42 => x = 14 (now 14 & 68; +4 => 18 & 72 = 4*18).
+      points:
+        - item: x
+          answer: ['14']
+
+    - tag: '(b)'
+      text: '航模社有两个零件箱，甲箱零件数是乙箱的 $3$ 倍；从甲箱调出 $16$ 个放到乙箱后，两箱零件一样多。乙箱原有几个零件？'
+      table:
+        title: ''
+        badge: ''
+        caption: ''
+        cornerLabel: '零件箱'
+        columns:
+          - { id: before, label: '调配前', tone: blue }
+          - { id: after, label: '调配后', tone: teal }
+        rows:
+          - id: boxA
+            label: '甲箱'
+            tone: blue
+            cells:
+              before: { tex: '3x' }
+              after: { tex: '3x - 16', tone: amber }
+          - id: boxB
+            label: '乙箱'
+            tone: teal
+            cells:
+              before: { tex: 'x' }
+              after: { tex: 'x + 16', tone: teal }
+        links:
+          - { id: eq1, from: 'boxA:after', to: 'boxB:after', label: '甲 $=$ 乙', kind: equal, tone: green }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '调配一减一加'
+        prompt: '填入乙箱原有的零件数：'
+        parts:
+          - { tex: 'x =' }
+          - { field: { id: x } }
+          - { text: ' 个' }
+      # verify: 3x - 16 = x + 16 => 2x = 32 => x = 16 (A had 48, B had 16; after 32 = 32).
+      points:
+        - item: x
+          answer: ['16']
+
+    - tag: '(c)'
+      text: '姐姐今年 $17$ 岁，弟弟今年 $9$ 岁，几年前姐姐的年龄正好是弟弟的 $3$ 倍？'
+      input:
+        shape: chips
+        tag: '年龄回溯'
+        prompt: '选出正确答案：'
+        options:
+          - { id: A, text: '$3$ 年前' }
+          - { id: B, text: '$4$ 年前' }
+          - { id: C, text: '$5$ 年前' }
+          - { id: D, text: '$6$ 年前' }
+      # verify: 17 - t = 3(9 - t) => 17 - t = 27 - 3t => 2t = 10 => t = 5 (sister 12, brother 4; 12 = 3*4).
+      answer: C
+
+    - tag: '(d)'
+      text: '班级图书角上、下两层原来放着同样多的科普书。从上层拿走 $15$ 本放到下层后，下层的书正好是上层的 $4$ 倍。原来每层各有多少本书？'
+      input:
+        shape: keypad
+        keypad: int
+        tag: '等量调配'
+        prompt: '填入原来每层的本数：'
+        parts:
+          - { tex: 'x =' }
+          - { field: { id: x } }
+          - { text: ' 本' }
+      # verify: x + 15 = 4(x - 15) => x + 15 = 4x - 60 => 3x = 75 => x = 25 (top 10, bottom 40 = 4*10).
+      points:
+        - item: x
+          answer: ['25']

@@ -1,0 +1,913 @@
+workflow: number-line-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  axis: number-line
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: 数轴动点、对折与滚动
+  prompt: 在动态数轴上探索动线段中点相距的双解时刻、数轴对折对称中心，以及图形无滑动滚动的周期规律。
+  narration: narration
+  statement:
+    - tag: (a)
+      parts:
+        - text: '线段 '
+        - tex: AB
+          mark: a_ab
+          as: glow
+        - text: ' 初始在 '
+        - tex: '[-6, -4]'
+        - text: '（中点 '
+        - tex: M
+        - text: '），以 '
+        - tex: '2'
+        - text: ' 单位/秒向右；线段 '
+        - tex: CD
+          mark: a_cd
+          as: glow
+        - text: ' 初始在 '
+        - tex: '[3, 7]'
+        - text: '（中点 '
+        - tex: N
+        - text: '），以 '
+        - tex: '2'
+        - text: ' 单位/秒向左。求 '
+        - tex: 'MN = 2'
+          mark: a_dist
+          as: line
+        - text: ' 与 '
+        - tex: 'MN = 6'
+          mark: a_ask
+        - text: ' 的时刻。'
+    - tag: (b)
+      parts:
+        - text: '把数轴沿某条折痕对折，使 '
+        - tex: '-2'
+          mark: b_p1
+          as: glow
+        - text: ' 与 '
+        - tex: '5'
+          mark: b_p2
+          as: glow
+        - text: ' 重合。求折痕位置，以及 '
+        - tex: '-4'
+          mark: b_p3
+        - text: ' 和 '
+        - tex: '-6'
+          mark: b_ask
+          as: line
+        - text: ' 分别与哪个数重合。'
+    - tag: (c)
+      parts:
+        - text: '边长为 '
+        - tex: '1'
+        - text: ' 的正方形 '
+        - tex: ABCD
+          mark: c_sq
+          as: glow
+        - text: ' 初始底边在 '
+        - tex: '[0, 1]'
+          mark: c_base
+        - text: '（'
+        - tex: A
+        - text: ' 在 '
+        - tex: '0'
+        - text: '，'
+        - tex: B
+        - text: ' 在 '
+        - tex: '1'
+        - text: '），向右无滑动滚动。求刻度 '
+        - tex: '26'
+          mark: c_26
+        - text: ' 与 '
+        - tex: '35'
+          mark: c_ask
+          as: line
+        - text: ' 对应的顶点。'
+  lines:
+    read.question:
+      text: 这道题围绕数轴上的三种动态现象：双线段相向移动、数轴对折重合，以及正方形沿数轴无滑动滚动。
+      say: 这道题围绕数轴上的三种动态现象：双线段相向移动、数轴对折重合，以及正方形沿数轴无滑动滚动。
+    read.ask:
+      text: 在数轴上看清起点、方向和规律，就能把动态问题稳稳变成简洁算式。我们先看 (a)。
+      say: 在数轴上看清起点、方向和规律，就能把动态问题稳稳变成简洁算式。我们先看第一小题。
+
+  parts:
+    # verify (a):
+    #   AB in [-6,-4] -> M(0) = (-6 + -4)/2 = -5, speed +2 -> M(t) = -5 + 2t.
+    #   CD in [3, 7]  -> N(0) = (3 + 7)/2 = 5, speed -2 -> N(t) = 5 - 2t.
+    #   MN = |M(t) - N(t)| = |(-5 + 2t) - (5 - 2t)| = |4t - 10|.
+    #   MN = 2 => 4t - 10 = -2 (t = 2 s, M=-1, N=1) or 4t - 10 = 2 (t = 3 s, M=1, N=-1).
+    #   Question MN = 6 => 4t - 10 = -6 (t = 1 s, M=-3, N=3) or 4t - 10 = 6 (t = 4 s, M=3, N=-3).
+    #   Answer set: {1, 4} -> {A, D}.
+    - kind: axis
+      tag: (a)
+      mark: [a_ab, a_cd]
+      axis:
+        min: -7
+        max: 8
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        distances:
+          - { from: -6, to: -4, label: 'AB [-6, -4]', tone: blue }
+          - { from: 3, to: 7, label: 'CD [3, 7]', tone: teal }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: m0f, tex: 'M(0)=\frac{-6+(-4)}{2}=-5', tone: blue }
+          - { id: sep0, tex: ',\;', role: op }
+          - { id: n0f, tex: 'N(0)=\frac{3+7}{2}=5', tone: teal }
+      actions:
+        - target: canvas
+          op: highlight
+          mark: [a_ab, a_cd]
+          say:
+            text: 先算两个中点的起点！AB 的中点 M 等于 (-6 + (-4)) ÷ 2 = -5，CD 的中点 N 等于 (3 + 7) ÷ 2 = 5。
+            say: 先算两个中点的起点！A B 的中点 M 等于负六加负四除以二，得负五；C D 的中点 N 等于三加七除以二，得五。
+          arg: [m0f, n0f]
+          conclusion:
+            parts: [{ text: '初始中点：' }, { tex: 'M(0)=-5,\; N(0)=5' }]
+
+        - target: canvas
+          op: load
+          mark: [a_ab, a_cd]
+          say:
+            text: 设两条线段运动了 t 秒：M 每秒向右走 2 格，位置是 -5 + 2t；N 每秒向左走 2 格，位置是 5 - 2t。
+            say: 设两条线段运动了 t 秒：M 每秒向右走两格，位置是负五加二 t；N 每秒向左走两格，位置是五减二 t。
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 'M(0)=-5,\; N(0)=5'
+            tokens:
+              - { id: mt, tex: 'M(t)=-5+2t', tone: blue }
+              - { id: sep1, tex: ',\;', role: op }
+              - { id: nt, tex: 'N(t)=5-2t', tone: teal }
+          conclusion:
+            parts: [{ tex: 'M(t)=-5+2t,\; N(t)=5-2t' }]
+
+        - target: canvas
+          op: load
+          mark: [a_dist]
+          say:
+            text: 相遇前 N 在右边，相遇后 M 反超到右边，不确定谁大谁小，所以两点距离要套上绝对值：|M - N| = 2！
+            say: 相遇前 N 在右边，相遇后 M 反超到右边，不确定谁大谁小，所以两点距离要套上绝对值：M 减 N 的绝对值等于二！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 'M(t)=-5+2t,\; N(t)=5-2t'
+            tokens:
+              - { id: mlb, tex: '|' }
+              - { id: msym, tex: 'M', tone: blue }
+              - { id: msub, tex: '-', role: op }
+              - { id: nsym, tex: 'N', tone: teal }
+              - { id: mrb, tex: '|' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r2m, tex: '2', tone: amber }
+          conclusion:
+            parts: [{ text: '两点距离等量：' }, { tex: '|M - N| = 2' }]
+
+        - target: canvas
+          op: load
+          mark: [a_dist]
+          say:
+            text: 把 M = -5 + 2t 和 N = 5 - 2t 代入 |M - N| = 2，拼出方程：|(-5 + 2t) - (5 - 2t)| = 2！
+            say: 把 M 等于负五加二 t 和 N 等于五减二 t 代入绝对值式子，拼出方程：负五加二 t 减括号五减二 t 的绝对值等于二！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '|M - N| = 2'
+            tokens:
+              - { id: lb, tex: '|' }
+              - { id: m5, tex: '-5', tone: blue }
+              - { id: p2t, tex: '+2t', tone: blue }
+              - { id: minus, tex: '-', tone: teal }
+              - { id: lp, tex: '(' }
+              - { id: n5, tex: '5', tone: teal }
+              - { id: m2t, tex: '-2t', tone: teal }
+              - { id: rp, tex: ')' }
+              - { id: rb, tex: '|' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r2, tex: '2', tone: amber }
+
+        - target: canvas
+          op: distribute
+          mark: [a_dist]
+          say:
+            text: 先去括号！把括号前的减号送进 5 和 -2t 里，注意负负得正！
+            say: 先去括号！把括号前的减号送进五和负二 t 里，注意负负得正！
+          arg:
+            factorId: minus
+            targets: [n5, m2t]
+            historyTex: '|(-5+2t)-(5-2t)|=2'
+            nextTokens:
+              - { id: lb, tex: '|' }
+              - { id: m5, tex: '-5', tone: blue }
+              - { id: p2t, tex: '+2t', tone: blue }
+              - { id: mn5, tex: '-5', tone: teal }
+              - { id: pp2t, tex: '+2t', tone: teal }
+              - { id: rb, tex: '|' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r2, tex: '2', tone: amber }
+          after:
+            text: 去括号后得到 |-5 + 2t - 5 + 2t| = 2。
+            say: 去括号后得到绝对值负五加二 t 减五加二 t 等于二。
+
+        - target: canvas
+          op: merge
+          mark: [a_dist]
+          say:
+            text: 把绝对值里面的同类项合并起来：2t 加 2t，还有 -5 减 5！
+            say: 把绝对值里面的同类项合并起来：二 t 加二 t，还有负五减五！
+          arg:
+            groups:
+              - { ids: [m5, p2t, mn5, pp2t], toId: inner, tone: blue }
+            historyTex: '|-5+2t-5+2t|=2'
+            nextTokens:
+              - { id: lb, tex: '|' }
+              - { id: inner, tex: '4t-10', tone: blue }
+              - { id: rb, tex: '|' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r2, tex: '2', tone: amber }
+          after:
+            text: 合并同类项后变成 |4t - 10| = 2，一个绝对值方程就把相遇前和相遇后都装进来了！
+            say: 合并同类项后变成四 t 减十的绝对值等于二，一个绝对值方程就把相遇前和相遇后都装进来了！
+          conclusion:
+            parts: [{ tex: '|4t - 10| = 2' }]
+
+        - target: canvas
+          op: split
+          mark: [a_dist]
+          say:
+            text: 去掉绝对值符号，里面的 4t - 10 可以等于 -2，也可以等于 2，拆成两个方程逐一求解！
+            say: 去掉绝对值符号，里面的四 t 减十可以等于负二，也可以等于二，拆成两个方程逐一求解！
+          arg:
+            id: inner
+            toIds: [b1, b2]
+            historyTex: '|4t-10|=2'
+            nextTokens:
+              - { id: b1, tex: '4t-10=-2', tone: amber }
+              - { id: sep, tex: '\text{ 或 }', role: op }
+              - { id: b2, tex: '4t-10=2', tone: teal }
+          after:
+            text: 得到两支方程：4t - 10 = -2 和 4t - 10 = 2，我们先解第一支！
+            say: 得到两支方程：四 t 减十等于负二，和四 t 减十等于二，我们先解第一支！
+
+        - target: canvas
+          op: load
+          mark: [a_dist]
+          say:
+            text: 先看第一支方程 4t - 10 = -2，准备移项求解！
+            say: 先看第一支方程四 t 减十等于负二，准备移项求解！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '|4t-10|=2'
+            tokens:
+              - { id: c4, tex: '4', tone: blue }
+              - { id: vt, tex: 't', tone: blue }
+              - { id: m10, tex: '-10', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rm2, tex: '-2', tone: amber }
+
+        - target: canvas
+          op: move
+          mark: [a_dist]
+          say:
+            text: 把左边的 -10 移到右边，跨过等号变成 +10！
+            say: 把左边的负十移到右边，跨过等号变成加十！
+          arg:
+            historyTex: '4t-10=-2'
+            fly:
+              - { id: m10, toId: p10, toTex: '+10', tone: amber, arc: up, badge: '变号' }
+            nextTokens:
+              - { id: c4, tex: '4', tone: blue }
+              - { id: vt, tex: 't', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rm2, tex: '-2', tone: amber }
+              - { id: p10, tex: '+10', tone: amber }
+
+        - target: canvas
+          op: merge
+          mark: [a_dist]
+          say:
+            text: 合并右边的 -2 + 10！
+            say: 合并右边的负二加十！
+          arg:
+            groups:
+              - { ids: [rm2, p10], toId: r8, tone: amber }
+            historyTex: '4t=-2+10'
+            nextTokens:
+              - { id: c4, tex: '4', tone: blue }
+              - { id: vt, tex: 't', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r8, tex: '8', tone: amber }
+          after:
+            text: 得到 4t = 8！
+            say: 得到四 t 等于八！
+
+        - target: canvas
+          op: divide
+          mark: [a_dist]
+          say:
+            text: 两边同除以系数 4，算出第一个时刻！
+            say: 两边同除以系数四，算出第一个时刻！
+          arg:
+            coeffId: c4
+            numId: r8
+            historyTex: '4t=8'
+            nextTokens:
+              - { id: vt, tex: 't', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: frac1, tex: '\frac{8}{4}=2', tone: amber }
+          after:
+            text: 8 除以 4 得 2，算出第一个解 t = 2 秒！接着解第二支方程！
+            say: 八除以四得二，算出第一个解 t 等于两秒！接着解第二支方程！
+          conclusion:
+            parts: [{ text: '分支一：' }, { tex: '4t-10=-2 \Rightarrow t = 2\text{ s}' }]
+
+        - target: canvas
+          op: load
+          mark: [a_dist]
+          say:
+            text: 再看第二支方程 4t - 10 = 2，同样一步步移项求解！
+            say: 再看第二支方程四 t 减十等于二，同样一步步移项求解！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '4t-10=-2 \Rightarrow t=2'
+            tokens:
+              - { id: c4, tex: '4', tone: blue }
+              - { id: vt, tex: 't', tone: blue }
+              - { id: m10, tex: '-10', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rp2, tex: '2', tone: teal }
+
+        - target: canvas
+          op: move
+          mark: [a_dist]
+          say:
+            text: 把左边的 -10 移到右边变成 +10！
+            say: 把左边的负十移到右边变成加十！
+          arg:
+            historyTex: '4t-10=2'
+            fly:
+              - { id: m10, toId: p10, toTex: '+10', tone: teal, arc: up, badge: '变号' }
+            nextTokens:
+              - { id: c4, tex: '4', tone: blue }
+              - { id: vt, tex: 't', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rp2, tex: '2', tone: teal }
+              - { id: p10, tex: '+10', tone: teal }
+
+        - target: canvas
+          op: merge
+          mark: [a_dist]
+          say:
+            text: 合并右边的 2 + 10！
+            say: 合并右边的二加十！
+          arg:
+            groups:
+              - { ids: [rp2, p10], toId: r12, tone: teal }
+            historyTex: '4t=2+10'
+            nextTokens:
+              - { id: c4, tex: '4', tone: blue }
+              - { id: vt, tex: 't', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r12, tex: '12', tone: teal }
+          after:
+            text: 得到 4t = 12！
+            say: 得到四 t 等于十二！
+
+        - target: canvas
+          op: divide
+          mark: [a_dist]
+          say:
+            text: 两边同除以系数 4，算出第二个时刻！
+            say: 两边同除以系数四，算出第二个时刻！
+          arg:
+            coeffId: c4
+            numId: r12
+            historyTex: '4t=12'
+            nextTokens:
+              - { id: vt, tex: 't', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: frac2, tex: '\frac{12}{4}=3', tone: teal }
+          after:
+            text: 12 除以 4 得 3，算出第二个解 t = 3 秒！现在回到数轴，分两拍验算这两个时刻！
+            say: 十二除以四得三，算出第二个解 t 等于三秒！现在回到数轴，分两拍验算这两个时刻！
+          conclusion:
+            parts: [{ text: '分支二：' }, { tex: '4t-10=2 \Rightarrow t = 3\text{ s}' }]
+
+        - target: axis
+          op: motion
+          mark: [a_dist]
+          say:
+            text: 回到数轴验算第一解！让两条线段同时出发跑到第 2 秒，看中点 M 和 N 是不是正好相距 2 格！
+            say: 回到数轴验算第一解！让两条线段同时出发跑到第二秒，看中点 M 和 N 是不是正好相距两格！
+          arg:
+            min: -7
+            max: 8
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            segments:
+              - { id: AB, label: A, labelB: B, startA: -6, startB: -4, speed: 2, midpointLabel: M, tone: blue }
+              - { id: CD, label: C, labelB: D, startA: 3, startB: 7, speed: -2, midpointLabel: N, tone: teal }
+            tStart: 0
+            tEnd: 2
+            liveDist: { from: M, to: N, label: MN }
+            freezes:
+              - { id: f1, t: 2, tag: 't = 2 s', label: '验算相遇前 MN = 2', tone: amber }
+            duration: 1800
+          after:
+            text: 定格在 2 秒！此时 M 在 -1、N 在 1，相遇前正好相距 2 格，第一解验算吻合！
+            say: 定格在两秒！此时 M 在负一，N 在一，相遇前正好相距两格，第一解验算吻合！
+
+        - target: axis
+          op: motion
+          mark: [a_dist]
+          say:
+            text: 保留第一张定格，让两条线段继续跑到第 3 秒，验算擦肩之后是不是再次相距 2 格！
+            say: 保留第一张定格，让两条线段继续跑到第三秒，验算擦肩之后是不是再次相距两格！
+          arg:
+            min: -7
+            max: 8
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            keepFreezes: true
+            segments:
+              - { id: AB, label: A, labelB: B, startA: -6, startB: -4, speed: 2, midpointLabel: M, tone: blue }
+              - { id: CD, label: C, labelB: D, startA: 3, startB: 7, speed: -2, midpointLabel: N, tone: teal }
+            tStart: 2
+            tEnd: 3
+            liveDist: { from: M, to: N, label: MN }
+            freezes:
+              - { id: f2, t: 3, tag: 't = 3 s', label: '验算相遇后 MN = 2', tone: good }
+            duration: 1500
+          after:
+            text: 到了 3 秒，M 到 1、N 到 -1，相遇后再次相距 2 格！两个解全部验算成功！
+            say: 到了三秒，M 到一，N 到负一，相遇后再次相距两格！两个解全部验算成功！
+          conclusion:
+            parts: [{ text: '数轴验算吻合：' }, { tex: 't = 2\text{ s}' }, { text: ' 或 ' }, { tex: 't = 3\text{ s}' }]
+
+      options:
+        shape: chips
+        multi: true
+        tag: 多选
+        prompt: '保持两条线段的速度不变，当 $MN = 6$ 时，时间 $t$ 可以是多少秒？'
+        options:
+          - { id: A, text: '$1$ 秒' }
+          - { id: B, text: '$2$ 秒' }
+          - { id: C, text: '$3$ 秒' }
+          - { id: D, text: '$4$ 秒' }
+      answer:
+        set: ['A', 'D']
+      demo: ['A', 'D']
+      lines:
+        present:
+          text: 先在数轴上找准两条线段的起点：蓝色 AB 在 -6 到 -4 之间向右动，青色 CD 在 3 到 7 之间向左动，我们先用算式求中点再列方程！
+          say: 先在数轴上找准两条线段的起点：蓝色线段在负六到负四之间向右动，青色线段在三到七之间向左动，我们先用算式求中点再列方程！
+        choose.ask:
+          text: 轮到你解方程！如果要求两个中点相距 6 个单位，选出全部满足条件的时刻，再点确认所选。
+          say: 轮到你解方程！如果要求两个中点相距六个单位，选出全部满足条件的时刻，再点确认所选。
+        choose.right:
+          text: 找全了！|4t - 10| = 6 拆出 4t = 4 得 1 秒，以及 4t = 16 得 4 秒，相遇前后各一次。
+          say: 找全了！四乘梯减十的绝对值等于六，拆出四乘梯等于四得一秒，以及四乘梯等于十六得四秒，相遇前后各一次。
+        choose.hint:
+          text: 记住相距 6 有相遇前和相遇后两次，解 |4t - 10| = 6 时别漏掉其中一边哦。
+          say: 记住相距六有相遇前和相遇后两次，解四乘梯减十的绝对值等于六时别漏掉其中一边哦。
+        choose.demo:
+          text: 4t - 10 = -6 得 t = 1 秒，4t - 10 = 6 得 t = 4 秒，全部解是 1 秒和 4 秒。
+          say: 四乘梯减十等于负六得一秒，四乘梯减十等于六得四秒，全部解是一秒和四秒。
+      conclusions:
+        present:
+          parts: [{ text: 'AB 在 ' }, { tex: '[-6,-4]' }, { text: '，CD 在 ' }, { tex: '[3,7]' }]
+        answer:
+          parts: [{ text: 'MN = 6：' }, { tex: 't \in \{1, 4\}\text{ s}' }]
+          final: true
+
+    # verify (b):
+    #   -2 folds onto 5 => crease center c = (-2 + 5)/2 = 3/2 = 1.5.
+    #   partner of -4: dist = 1.5 - (-4) = 5.5 -> 1.5 + 5.5 = 7 (check: (-4 + 7)/2 = 1.5).
+    #   question partner of -6: a + b = 2c = 3 => -6 + b = 3 => b = 9 (check: 1.5 - (-6) = 7.5, 1.5 + 7.5 = 9).
+    - kind: axis
+      tag: (b)
+      mark: [b_p1, b_p2]
+      axis:
+        min: -5
+        max: 8
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        distances:
+          - { from: -2, to: 5, label: '对折重合一对', tone: blue }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: vc1, tex: 'c', tone: blue }
+          - { id: mm2, tex: '-(-2)', tone: blue }
+          - { id: eq, tex: '=', role: rel }
+          - { id: r5, tex: '5', tone: teal }
+          - { id: mc, tex: '-c', tone: teal }
+      actions:
+        - target: canvas
+          op: highlight
+          mark: [b_p1, b_p2]
+          say:
+            text: 设折痕在数 c 处，c 在 -2 和 5 之间：左边到折痕是大减小 c - (-2)，右边是 5 - c，对折重合两段相等！
+            say: 设折痕在数 c 处，c 在负二和五之间：左边到折痕是大减小 c 减负二，右边是五减 c，对折重合两段相等！
+          arg: [vc1, mm2, r5, mc]
+          conclusion:
+            parts: [{ text: '等距列式：' }, { tex: 'c - (-2) = 5 - c' }]
+
+        - target: canvas
+          op: split
+          mark: [b_p1, b_p2]
+          say:
+            text: 先把左边的减去负 2 化简，负负得正变成加 2！
+            say: 先把左边的减去负二化简，负负得正变成加二！
+          arg:
+            id: mm2
+            toIds: [p2]
+            historyTex: 'c - (-2) = 5 - c'
+            nextTokens:
+              - { id: vc1, tex: 'c', tone: blue }
+              - { id: p2, tex: '+2', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r5, tex: '5', tone: teal }
+              - { id: mc, tex: '-c', tone: teal }
+          after:
+            text: 化简得到方程 c + 2 = 5 - c，下面移项求解！
+            say: 化简得到方程 c 加二等于五减 c，下面移项求解！
+
+        - target: canvas
+          op: move
+          mark: [b_p1, b_p2]
+          say:
+            text: 把右边的 -c 移到左边变成 +c，左边的 +2 移到右边变成 -2！
+            say: 把右边的负 c 移到左边变成加 c，左边的加二移到右边变成减二！
+          arg:
+            historyTex: 'c + 2 = 5 - c'
+            fly:
+              - { id: mc, toId: pc, toTex: '+c', tone: teal, arc: up, badge: '变号' }
+              - { id: p2, toId: m2, toTex: '-2', tone: blue, arc: down, badge: '变号' }
+            nextTokens:
+              - { id: vc1, tex: 'c', tone: blue }
+              - { id: pc, tex: '+c', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r5, tex: '5', tone: teal }
+              - { id: m2, tex: '-2', tone: blue }
+
+        - target: canvas
+          op: merge
+          mark: [b_p1, b_p2]
+          say:
+            text: 分别合并两边的同类项：c 加 c，还有 5 减 2！
+            say: 分别合并两边的同类项：c 加 c，还有五减二！
+          arg:
+            groups:
+              - { ids: [vc1, pc], toId: c2, tone: blue }
+              - { ids: [r5, m2], toId: r3, tone: amber }
+            historyTex: 'c + c = 5 - 2'
+            nextTokens:
+              - { id: c2, tex: '2', tone: blue }
+              - { id: vc, tex: 'c', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r3, tex: '3', tone: amber }
+          after:
+            text: 得到 2c = 3！
+            say: 得到二 c 等于三！
+
+        - target: canvas
+          op: divide
+          mark: [b_p1, b_p2]
+          say:
+            text: 把系数 2 移到右边作除数，算出折痕 c！
+            say: 把系数二移到右边作除数，算出折痕 c！
+          arg:
+            coeffId: c2
+            numId: r3
+            historyTex: '2c = 3'
+            nextTokens:
+              - { id: vc, tex: 'c', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: frac, tex: '\frac{3}{2}=1.5', tone: teal }
+          after:
+            text: 算出 c = 1.5！注意看 2c = 3 = -2 + 5，对称两数的和永远等于折痕的 2 倍，即 a + b = 2c！
+            say: 算出 c 等于一点五！注意看二 c 等于三也就是负二加五，对称两数的和永远等于折痕的两倍，也就是 a 加 b 等于二 c！
+          conclusion:
+            parts: [{ text: '折痕 ' }, { tex: 'c = 1.5' }, { text: '，对称规律 ' }, { tex: 'a + b = 2c' }]
+
+        - target: axis
+          op: fold
+          mark: [b_p1, b_p2]
+          say:
+            text: 沿着刚算出的折痕 1.5 把右侧纸条向左翻折，验算 5 会不会稳稳盖在 -2 上！
+            say: 沿着刚算出的折痕一点五把右侧纸条向左翻折，验算五会不会稳稳盖在负二上！
+          arg:
+            min: -5
+            max: 8
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            center: 1.5
+            pairs:
+              - { id: p1, left: -2, right: 5, leftLabel: 'A(-2)', rightLabel: 'B(5)', tone: blue }
+            duration: 2350
+          after:
+            text: 完美重合！5 稳稳盖在 -2 上，两边离折痕 1.5 都是 3.5 格，算出的折痕完全正确！
+            say: 完美重合！五稳稳盖在负二上，两边离折痕一点五都是三点五格，算出的折痕完全正确！
+
+        - target: canvas
+          op: load
+          mark: [b_p3]
+          say:
+            text: 接着设与 -4 重合的数为 x，代入规律 a + b = 2c，拼出方程 (-4) + x = 2 × 1.5！
+            say: 接着设与负四重合的数为 x，代入规律 a 加 b 等于二 c，拼出方程负四加 x 等于二乘一点五！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 'a + b = 2c'
+            tokens:
+              - { id: lm4, tex: '(-4)', tone: blue }
+              - { id: px, tex: '+x', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r2c, tex: '2', tone: amber }
+              - { id: r15, tex: '\times 1.5', tone: amber }
+
+        - target: canvas
+          op: merge
+          mark: [b_p3]
+          say:
+            text: 先把右边的 2 乘 1.5 算出来，化简方程！
+            say: 先把右边的二乘一点五算出来，化简方程！
+          arg:
+            groups:
+              - { ids: [r2c, r15], toId: r3, tone: amber }
+            historyTex: '(-4) + x = 2 \times 1.5'
+            nextTokens:
+              - { id: lm4, tex: '-4', tone: blue }
+              - { id: px, tex: '+x', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r3, tex: '3', tone: amber }
+          after:
+            text: 整理得到 -4 + x = 3，接下来移项就能求出 x！
+            say: 整理得到负四加 x 等于三，接下来移项就能求出 x！
+
+        - target: canvas
+          op: move
+          mark: [b_p3]
+          say:
+            text: 把左边的 -4 移到右边，跨过等号变成 +4！
+            say: 把左边的负四移到右边，跨过等号变成加四！
+          arg:
+            historyTex: '-4 + x = 3'
+            fly:
+              - { id: lm4, toId: p4, toTex: '+4', tone: blue, arc: up, badge: '变号' }
+            nextTokens:
+              - { id: px, tex: 'x', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r3, tex: '3', tone: amber }
+              - { id: p4, tex: '+4', tone: blue }
+
+        - target: canvas
+          op: merge
+          mark: [b_p3]
+          say:
+            text: 合并右边的 3 + 4，算出重合点！
+            say: 合并右边的三加四，算出重合点！
+          arg:
+            groups:
+              - { ids: [r3, p4], toId: r7, tone: teal }
+            historyTex: 'x = 3 + 4'
+            nextTokens:
+              - { id: px, tex: 'x', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r7, tex: '7', tone: teal }
+          after:
+            text: 算出 x = 7！再回纸条翻折一次，亲眼验算 7 会不会稳稳落到 -4 上！
+            say: 算出 x 等于七！再回纸条翻折一次，亲眼验算七会不会稳稳落到负四上！
+          conclusion:
+            parts: [{ text: '算出重合点：' }, { tex: '-4 \leftrightarrow 7' }]
+
+        - target: axis
+          op: fold
+          mark: [b_p3]
+          say:
+            text: 保持折痕 1.5 不动，再次把右侧纸条向左翻折，验算 7 和 -4 是否重合！
+            say: 保持折痕一点五不动，再次把右侧纸条向左翻折，验算七和负四是否重合！
+          arg:
+            min: -5
+            max: 8
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            keepPairs: true
+            center: 1.5
+            pairs:
+              - { id: p2, left: -4, right: 7, leftLabel: 'C(-4)', rightLabel: 'D(7)', tone: teal }
+            duration: 2350
+          after:
+            text: 7 稳稳落到 -4 上！两边离 1.5 都是 5.5 格，计算和折纸完全吻合！
+            say: 七稳稳落到负四上！两边离一点五都是五点五格，计算和折纸完全吻合！
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '仍沿折痕 $c = 1.5$ 对折这条数轴，数 $-6$ 会与哪个数重合？'
+        options:
+          - { id: A, text: '$6$' }
+          - { id: B, text: '$7.5$' }
+          - { id: C, text: '$9$' }
+          - { id: D, text: '$10.5$' }
+      answer: ['C']
+      demo: C
+      lines:
+        present:
+          text: 把数轴沿某条折痕对折，-2 和 5 面对面重合，说明它们到折痕的距离一定相等。我们先列方程求出折痕！
+          say: 把数轴沿某条折痕对折，负二和五面对面重合，说明它们到折痕的距离一定相等。我们先列方程求出折痕！
+        choose.ask:
+          text: 趁热打铁！仍沿 1.5 这条折痕对折，数 -6 会与哪个数重合？
+          say: 趁热打铁！仍沿一点五这条折痕对折，数负六会与哪个数重合？
+        choose.right:
+          text: 非常快！对称两数之和等于折痕的两倍，也就是 3，-6 + 9 = 3，所以与 9 重合。
+          say: 非常快！对称两数之和等于折痕的两倍，也就是三，负六加九等于三，所以与九重合。
+        choose.hint:
+          text: 可以先算 -6 到 1.5 的距离，或者直接用对称两数相加等于 2 × 1.5 = 3 来找。
+          say: 可以先算负六到一点五的距离，或者直接用对称两数相加等于三来找。
+        choose.demo:
+          text: 因为对称两数之和等于 3，用 3 - (-6) = 9，所以 -6 与 9 重合。
+          say: 因为对称两数之和等于三，用三减负六等于九，所以负六与九重合。
+      conclusions:
+        present:
+          parts: [{ text: '已知 ' }, { tex: '-2' }, { text: ' 与 ' }, { tex: '5' }, { text: ' 对折重合，两点到折痕距离相等' }]
+        answer:
+          parts: [{ tex: '-6 \leftrightarrow 9' }]
+          final: true
+
+    # verify (c):
+    #   Square ABCD side=1, start bottom [0,1] (0->A, 1->B), rolls right 5 steps:
+    #   stamps: 0->A, 1->B, 2->C, 3->D, 4->A, 5->B, 6->C (period T = 4).
+    #   tick 26: 26 = 4 * 6 + 2 -> rem 2 -> vertex C.
+    #   question tick 35: 35 = 4 * 8 + 3 -> rem 3 -> vertex D.
+    - kind: axis
+      tag: (c)
+      mark: [c_sq, c_base]
+      axis:
+        min: -1
+        max: 7
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        distances:
+          - { from: 0, to: 1, label: '初始底边 AB', tone: blue }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: divexpr, tex: '26 \div 4', tone: blue }
+      actions:
+        - target: axis
+          op: roll
+          mark: [c_sq]
+          say:
+            text: 先看第一轮翻转：A 在 0、B 在 1，让正方形贴着数轴向右连续翻三步，盯紧刻度底下依次印上的顶点。
+            say: 先看第一轮翻转：A 在零，B 在一，让正方形贴着数轴向右连续翻三步，盯紧刻度底下依次印上的顶点。
+          arg:
+            min: -1
+            max: 7
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            shape: square
+            vertices: ['A', 'B', 'C', 'D']
+            startAt: 0
+            startStep: 0
+            steps: 3
+            stepLen: 1
+            showPeriod: false
+            duration: 1650
+          after:
+            text: 看刻度下的印章：0 是 A，1 是 B，2 是 C，3 是 D，到了刻度 4 又印回了顶点 A！
+            say: 看刻度下的印章：零是 A，一是 B，二是 C，三是 D，到了刻度四又印回了顶点 A！
+
+        - target: axis
+          op: roll
+          mark: [c_sq]
+          say:
+            text: 保留刚才的印章，再向右多翻一步，验证刻度 5 会不会正好印上顶点 B！
+            say: 保留刚才的印章，再向右多翻一步，验证刻度五会不会正好印上顶点 B！
+          arg:
+            min: -1
+            max: 7
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            keepStamps: true
+            shape: square
+            vertices: ['A', 'B', 'C', 'D']
+            startAt: 0
+            startStep: 3
+            steps: 1
+            stepLen: 1
+            showPeriod: true
+            duration: 1100
+          after:
+            text: 顶点 B 稳稳落在刻度 5 上，正方形底边 AB 回到最初姿态！每 4 格循环一圈，周期就是 4。
+            say: 顶点 B 稳稳落在刻度五上，正方形底边 A B 回到最初姿态！每四格循环一圈，周期就是四。
+          conclusion:
+            parts: [{ text: '周期 T = 4：' }, { tex: '0\to A,\;1\to B,\;2\to C,\;3\to D' }]
+
+        - target: canvas
+          op: split
+          mark: [c_26]
+          say:
+            text: 要找刻度 26 对应哪个顶点，不用一格格翻！每 4 格一循环，先算 26 除以 4，看看商几余几！
+            say: 要找刻度二十六对应哪个顶点，不用一格格翻！每四格一循环，先算二十六除以四，看看商几余几！
+          arg:
+            id: divexpr
+            toIds: [n26, eq, grp, rem]
+            historyTex: '26 \div 4'
+            nextTokens:
+              - { id: n26, tex: '26', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: grp, tex: '4 \times 6', tone: teal }
+              - { id: rem, tex: '+ 2', tone: amber }
+          after:
+            text: 26 除以 4 商 6 余 2，写成 26 = 4 × 6 + 2，也就是完整转完 6 圈后还多出 2 格！
+            say: 二十六除以四商六余二，写成二十六等于四乘六加二，也就是完整转完六圈后还多出两格！
+
+        - target: canvas
+          op: highlight
+          mark: [c_26]
+          say:
+            text: 盯住余数 2！对照一圈的对应表：0 对应 A，1 对应 B，余数 2 对应的正是顶点 C！
+            say: 盯住余数二！对照一圈的对应表：零对应 A，一对应 B，余数二对应的正是顶点 C！
+          arg: [rem]
+          conclusion:
+            parts: [{ tex: '26 = 4 \times 6 + 2 \implies C' }]
+
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '按照同样的滚动规律，数轴上的刻度 $35$ 会印上哪个顶点？'
+        options:
+          - { id: A, text: '顶点 $A$' }
+          - { id: B, text: '顶点 $B$' }
+          - { id: C, text: '顶点 $C$' }
+          - { id: D, text: '顶点 $D$' }
+      answer: ['D']
+      demo: D
+      lines:
+        present:
+          text: 边长为 1 的正方形底边落在 0 和 1 之间，顶点 A 在 0、B 在 1，马上向右翻转滚动。
+          say: 边长为一的正方形底边落在零和一之间，顶点 A 在零，B 在一，马上向右翻转滚动。
+        choose.ask:
+          text: 现在用周期余数算一算，数轴上的刻度 35 会印上哪个顶点？
+          say: 现在用周期余数算一算，数轴上的刻度三十五会印上哪个顶点？
+        choose.right:
+          text: 算得又快又准！35 = 4 × 8 + 3，余数是 3，对应顶点 D。
+          say: 算得又快又准！三十五等于四乘八加三，余数是三，对应顶点 D。
+        choose.hint:
+          text: 用 35 除以周期 4 看看余几，再对照 0 → A, 1 → B, 2 → C, 3 → D 就能找到。
+          say: 用三十五除以周期四看看余几，再对照零对应 A，一对应 B，二对应 C，三对应 D，就能找到。
+        choose.demo:
+          text: 35 ÷ 4 商 8 余 3，余数 3 对应的是顶点 D。
+          say: 三十五除以四商八余三，余数三对应的是顶点 D。
+      conclusions:
+        present:
+          parts: [{ text: '正方形四边轮流着地' }]
+        answer:
+          parts: [{ tex: '35 = 4 \times 8 + 3 \implies D' }]
+          final: true

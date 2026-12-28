@@ -1,0 +1,661 @@
+workflow: table-model-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  table: relation-table
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: '列表法解变化类与分段合做问题'
+  prompt: '把前后变化和分段进度排进一张清爽的关系表，盯住不变量与总量 1，轻松列出方程'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '用列表法理清三类常见变化与合做问题：'
+    - tag: '(a)'
+      parts:
+        - text: '爸爸今年比小明大 $24$ 岁，'
+        - text: '$6$ 年后爸爸的年龄是小明的 $3$ 倍'
+          mark: age1
+          as: glow
+        - text: '，求小明今年几岁。'
+    - tag: '(b)'
+      parts:
+        - text: '甲书架原有书是乙书架的 $2$ 倍，'
+        - text: '甲调给乙 $12$ 本后两架一样多'
+          mark: trf1
+          as: glow
+        - text: '，求乙书架原有多少本。'
+    - tag: '(c)'
+      parts:
+        - text: '社团手工任务，甲独做 $12$ 天、乙独做 $15$ 天完成；'
+        - text: '先甲独做 $3$ 天，再甲乙合做'
+          mark: wrk1
+          as: glow
+        - text: '几天完成？'
+
+  lines:
+    read.question:
+      text: '这道题有三小问：(a) 年龄前后同增同减，(b) 书架调配一减一加，(c) 手工任务分段合做。'
+      say: '这道题有三小问：第一小问，年龄前后同增同减；第二小问，书架调配一减一加；第三小问，手工任务分段合做。'
+    read.ask:
+      text: '变化一多容易乱，把前后状态排进关系表里，等量一眼就能抓出来。我们先看 (a)！'
+      say: '变化一多容易乱，把前后状态排进关系表里，等量一眼就能抓出来。我们先看第一小问！'
+
+  parts:
+    - tag: '(a)'
+      mark: [age1]
+      table:
+        title: ''
+        badge: ''
+        caption: ''
+        cornerLabel: '人物'
+        columns:
+          - { id: now, label: '今年', tone: blue }
+          - { id: after, label: '6 年后', tone: teal, hidden: true }
+        rows:
+          - id: father
+            label: '爸爸'
+            tone: blue
+            cells:
+              now: { tex: 'x + 24' }
+              after: { tex: 'x + 30', hidden: true }
+          - id: son
+            label: '小明'
+            tone: teal
+            cells:
+              now: { tex: 'x' }
+              after: { tex: 'x + 6', hidden: true }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: lx, tex: 'x', tone: blue }
+          - { id: lp30, tex: '+30', tone: blue }
+          - { id: eq, tex: '=', role: rel }
+          - { id: c3, tex: '3', tone: teal }
+          - { id: lp, tex: '(' }
+          - { id: rx, tex: 'x' }
+          - { id: rp6, tex: '+6' }
+          - { id: rp, tex: ')' }
+      lines:
+        present:
+          text: '先列出「今年」这一列：设小明今年 x 岁，爸爸比他大 24 岁，就是 x + 24 岁。6 年之后，两人的年龄会怎样一起变呢？'
+          say: '先列出今年这一列：设小明今年 x 岁，爸爸比他大二十四岁，就是 x 加二十四岁。六年之后，两人的年龄会怎样一起变呢？'
+        choose.ask:
+          text: '用同增同减表试一题！妈妈今年比小芳大 26 岁，5 年后妈妈的年龄是小芳的 3 倍，小芳今年几岁？'
+          say: '用同增同减表试一题！妈妈今年比小芳大二十六岁，五年后妈妈的年龄是小芳的三倍，小芳今年几岁？'
+        choose.right:
+          text: '又快又准！5 年后妈妈 x + 31 岁、小芳 x + 5 岁，x + 31 = 3(x + 5)，算出小芳今年 8 岁！'
+          say: '又快又准！五年后妈妈 x 加三十一岁、小芳 x 加五岁，列出方程算出小芳今年八岁！'
+        choose.hint:
+          text: '5 年后两人都长 5 岁：妈妈是 x + 31，小芳是 x + 5，列 x + 31 = 3(x + 5) 算算看。'
+          say: '五年后两人都长五岁：妈妈是 x 加三十一，小芳是 x 加五，列出方程再算算看。'
+        choose.demo:
+          text: '看这里：x + 31 = 3x + 15，移项得 2x = 16，算出小芳今年 8 岁。'
+          say: '看这里：x 加三十一等于三 x 加十五，移项得二 x 等于十六，算出小芳今年八岁。'
+      conclusions:
+        present:
+          parts:
+            - { text: '今年：小明 $x$ 岁，爸爸 $x + 24$ 岁' }
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：小芳今年 $8$ 岁' }
+      actions:
+        - target: table
+          op: shift
+          mark: [age1]
+          arg:
+            fromCol: now
+            toCol: after
+            badge: '+ 6 年'
+            updates:
+              father: { tex: 'x + 30', tone: blue }
+              son: { tex: 'x + 6', tone: teal }
+          say:
+            text: '时间对每个人都一样公平！让爸爸和小明同时往前加 6 年，填出「6 年后」这一列！'
+            say: '时间对每个人都一样公平！让爸爸和小明同时往前加六年，填出六年后这一列！'
+          after:
+            text: '爸爸变成 x + 30 岁，小明变成 x + 6 岁，两人都同时加了 6！'
+            say: '爸爸变成 x 加三十岁，小明变成 x 加六岁，两人都同时加了六！'
+        - target: table
+          op: link
+          mark: [age1]
+          arg:
+            links:
+              - { id: diff-now, from: 'father:now', to: 'son:now', label: '差 $= 24$ 不变', kind: diff, tone: amber }
+          say:
+            text: '先连上今年这一列，抓出题目里的不变量！'
+            say: '先连上今年这一列，抓出题目里的不变量！'
+          after:
+            text: '爸爸比小明大 24 岁，不管过多少年，两人的年龄差永远是 24 岁不变！'
+            say: '爸爸比小明大二十四岁，不管过多少年，两人的年龄差永远是二十四岁不变！'
+        - target: table
+          op: link
+          mark: [age1]
+          arg:
+            append: true
+            links:
+              - { id: ratio-after, from: 'father:after', to: 'son:after', label: '爸爸 $= 3 \times$ 小明', kind: ratio, tone: blue }
+          say:
+            text: '再连上 6 年后这一列的倍数关系，把方程立起来！'
+            say: '再连上六年后这一列的倍数关系，把方程立起来！'
+          after:
+            text: '6 年后爸爸是小明的 3 倍，立刻得到方程 x + 30 = 3(x + 6)！'
+            say: '六年后爸爸是小明的三倍，立刻得到方程 x 加三十等于三乘括号 x 加六！'
+          conclusion:
+            parts:
+              - { text: '同增 $6$ 年：' }
+              - { tex: 'x + 30 = 3(x + 6)' }
+        - target: canvas
+          op: distribute
+          mark: [age1]
+          arg:
+            factorId: c3
+            targets: [rx, rp6]
+            historyTex: 'x + 30 = 3(x + 6)'
+            nextTokens:
+              - { id: lx, tex: 'x', tone: blue }
+              - { id: lp30, tex: '+30', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r3x, tex: '3x', tone: teal }
+              - { id: rp18, tex: '+18', tone: teal }
+          say:
+            text: '先把右边的 3 乘进括号，分别乘 x 和 6。'
+            say: '先把右边的三乘进括号，分别乘 x 和六。'
+          after:
+            text: '右边展开变成 3x + 18！'
+            say: '右边展开变成三 x 加十八！'
+        - target: canvas
+          op: move
+          mark: [age1]
+          arg:
+            historyTex: 'x + 30 = 3x + 18'
+            fly:
+              - { id: lx, toId: rmx, toTex: '-x', tone: blue, arc: up, badge: '变号' }
+              - { id: rp18, toId: lm18, toTex: '-18', tone: teal, arc: down, badge: '变号' }
+            nextTokens:
+              - { id: l30, tex: '30', tone: blue }
+              - { id: lm18, tex: '-18', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r3x, tex: '3x', tone: teal }
+              - { id: rmx, tex: '-x', tone: blue }
+          say:
+            text: '把左边的 x 移到右边变减 x，把右边的加 18 移到左边变减 18！'
+            say: '把左边的 x 移到右边变减 x，把右边的加十八移到左边变减十八！'
+        - target: canvas
+          op: merge
+          mark: [age1]
+          arg:
+            groups:
+              - { ids: [l30, lm18], toId: l12, tone: amber }
+              - { ids: [r3x, rmx], toId: c2, tone: blue }
+            historyTex: '30 - 18 = 3x - x'
+            nextTokens:
+              - { id: l12, tex: '12', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: c2, tex: '2', tone: blue }
+              - { id: vx, tex: 'x', tone: blue }
+          say:
+            text: '左右两边分别合并同类项。'
+            say: '左右两边分别合并同类项。'
+          after:
+            text: '得到 12 = 2x！'
+            say: '得到十二等于二 x！'
+        - target: canvas
+          op: divide
+          mark: [age1]
+          arg:
+            coeffId: c2
+            numId: l12
+            historyTex: '12 = 2x'
+            nextTokens:
+              - { id: frac, tex: '\frac{12}{2}', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: vx, tex: 'x', tone: blue }
+          say:
+            text: '把 2 移到左边作除数！'
+            say: '把二移到左边作除数！'
+        - target: canvas
+          op: split
+          mark: [age1]
+          arg:
+            id: frac
+            toIds: [r6]
+            historyTex: '\frac{12}{2} = x'
+            nextTokens:
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r6, tex: '6', tone: teal }
+          say:
+            text: '算出 12 除以 2 的结果！'
+            say: '算出十二除以二的结果！'
+          after:
+            text: '小明今年 6 岁！验算：爸爸今年 30 岁，6 年后小明 12 岁、爸爸 36 岁，正好 3 倍！'
+            say: '小明今年六岁！验算：爸爸今年三十岁，六年后小明十二岁、爸爸三十六岁，正好三倍！'
+          conclusion:
+            parts:
+              - { text: '小明今年：' }
+              - { tex: 'x = 6\text{ 岁}' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '妈妈今年比小芳大 $26$ 岁，$5$ 年后妈妈年龄是小芳的 $3$ 倍，小芳今年几岁？'
+        options:
+          - { id: A, text: '$6$ 岁' }
+          - { id: B, text: '$8$ 岁' }
+          - { id: C, text: '$10$ 岁' }
+          - { id: D, text: '$13$ 岁' }
+      # verify: lecture x + 30 = 3(x + 6) => 12 = 2x => x = 6 (dad 30; +6 => 12 & 36).
+      # verify: quiz x + 31 = 3(x + 5) => 16 = 2x => x = 8 (mom 34; +5 => 13 & 39).
+      answer: B
+      demo: B
+
+    - tag: '(b)'
+      mark: [trf1]
+      table:
+        title: ''
+        badge: ''
+        caption: ''
+        cornerLabel: '书架'
+        columns:
+          - { id: before, label: '调配前', tone: blue }
+          - { id: after, label: '调配后', tone: teal, hidden: true }
+        rows:
+          - id: shelfA
+            label: '甲书架'
+            tone: blue
+            cells:
+              before: { tex: '2x' }
+              after: { tex: '2x - 12', hidden: true }
+          - id: shelfB
+            label: '乙书架'
+            tone: teal
+            cells:
+              before: { tex: 'x' }
+              after: { tex: 'x + 12', hidden: true }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: l2x, tex: '2x', tone: blue }
+          - { id: lm12, tex: '-12', tone: amber }
+          - { id: eq, tex: '=', role: rel }
+          - { id: rx, tex: 'x', tone: teal }
+          - { id: rp12, tex: '+12', tone: teal }
+      lines:
+        present:
+          text: '来看 (b) 题：设乙书架原有 x 本，甲书架是乙的 2 倍就是 2x 本。从甲调 12 本给乙，两架各要怎么变化？'
+          say: '来看第二小问：设乙书架原有 x 本，甲书架是乙的两倍就是二 x 本。从甲调十二本给乙，两架各要怎么变化？'
+        choose.ask:
+          text: '用一减一加表试一题！甲盒画笔是乙盒的 3 倍，甲拿 10 支放进乙盒后两盒一样多，乙盒原有几支？'
+          say: '用一减一加表试一题！甲盒画笔是乙盒的三倍，甲拿十支放进乙盒后两盒一样多，乙盒原有几支？'
+        choose.right:
+          text: '答得真好！3x - 10 = x + 10，解得 2x = 20，乙盒原有 10 支！'
+          say: '答得真好！三 x 减十等于 x 加十，解得二 x 等于二十，乙盒原有十支！'
+        choose.hint:
+          text: '甲减 10 支同时乙加 10 支，列出 3x - 10 = x + 10 再移项算算看。'
+          say: '甲减十支同时乙加十支，列出三 x 减十等于 x 加十，再移项算算看。'
+        choose.demo:
+          text: '看这里：3x - 10 = x + 10，移项得 2x = 20，所以乙盒原有 10 支。'
+          say: '看这里：三 x 减十等于 x 加十，移项得二 x 等于二十，所以乙盒原有十支。'
+      conclusions:
+        present:
+          parts:
+            - { text: '调配前：甲 $2x$ 本，乙 $x$ 本' }
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：乙盒原有 $10$ 支' }
+      actions:
+        - target: table
+          op: shift
+          mark: [trf1]
+          arg:
+            fromCol: before
+            toCol: after
+            badges:
+              shelfA: '- 12 本'
+              shelfB: '+ 12 本'
+            updates:
+              shelfA: { tex: '2x - 12', tone: amber }
+              shelfB: { tex: 'x + 12', tone: teal }
+          say:
+            text: '记住调配最容易漏的一点：甲送出 12 本要减 12，同时乙收到 12 本要加 12，一减一加同步变化！'
+            say: '记住调配最容易漏的一点：甲送出十二本要减十二，同时乙收到十二本要加十二，一减一加同步变化！'
+          after:
+            text: '调配后甲是 2x - 12，乙是 x + 12，一减一加清清楚楚！'
+            say: '调配后甲是二 x 减十二，乙是 x 加十二，一减一加清清楚楚！'
+        - target: table
+          op: link
+          mark: [trf1]
+          arg:
+            links:
+              - { id: sum-const, from: 'shelfA:before', to: 'shelfB:before', label: '总和 $= 3x$ 不变', kind: diff, tone: amber }
+          say:
+            text: '先连上调配前两架书的关系，盯住不变量！'
+            say: '先连上调配前两架书的关系，盯住不变量！'
+          after:
+            text: '书只在两个书架之间移动，两架书的总和 3x 从头到尾都不会变！'
+            say: '书只在两个书架之间移动，两架书的总和三 x 从头到尾都不会变！'
+        - target: table
+          op: link
+          mark: [trf1]
+          arg:
+            append: true
+            links:
+              - { id: eq-after, from: 'shelfA:after', to: 'shelfB:after', label: '甲 $=$ 乙', kind: equal, tone: green }
+          say:
+            text: '再连上调配后的相等关系，立刻就能列方程！'
+            say: '再连上调配后的相等关系，立刻就能列方程！'
+          after:
+            text: '调配后两架一样多，甲等于乙，方程就是 2x - 12 = x + 12！'
+            say: '调配后两架一样多，甲等于乙，方程就是二 x 减十二等于 x 加十二！'
+          conclusion:
+            parts:
+              - { text: '一减一加相等：' }
+              - { tex: '2x - 12 = x + 12' }
+        - target: canvas
+          op: move
+          mark: [trf1]
+          arg:
+            historyTex: '2x - 12 = x + 12'
+            fly:
+              - { id: rx, toId: lmx, toTex: '-x', tone: teal, arc: up, badge: '变号' }
+              - { id: lm12, toId: rp12b, toTex: '+12', tone: amber, arc: down, badge: '变号' }
+            nextTokens:
+              - { id: l2x, tex: '2x', tone: blue }
+              - { id: lmx, tex: '-x', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rp12, tex: '12', tone: teal }
+              - { id: rp12b, tex: '+12', tone: amber }
+          say:
+            text: '移项把 x 放左边、数字放右边，跨过等号记得变号！'
+            say: '移项把 x 放左边、数字放右边，跨过等号记得变号！'
+        - target: canvas
+          op: merge
+          mark: [trf1]
+          arg:
+            groups:
+              - { ids: [l2x, lmx], toId: vx, tone: blue }
+              - { ids: [rp12, rp12b], toId: r24, tone: teal }
+            historyTex: '2x - x = 12 + 12'
+            nextTokens:
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r24, tex: '24', tone: teal }
+          say:
+            text: '两边同时合并同类项，直接得出乙书架原有的本数！'
+            say: '两边同时合并同类项，直接得出乙书架原有的本数！'
+          after:
+            text: '算出 x = 24 本！验算：原来甲 48 本、乙 24 本，甲给乙 12 本后两架都是 36 本，完全正确！'
+            say: '算出 x 等于二十四本！验算：原来甲四十八本、乙二十四本，甲给乙十二本后两架都是三十六本，完全正确！'
+          conclusion:
+            parts:
+              - { text: '乙书架原有：' }
+              - { tex: 'x = 24\text{ 本}' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '甲盒画笔是乙盒的 $3$ 倍，甲给乙 $10$ 支后两盒一样多，乙盒原有：'
+        options:
+          - { id: A, text: '$5$ 支' }
+          - { id: B, text: '$10$ 支' }
+          - { id: C, text: '$15$ 支' }
+          - { id: D, text: '$20$ 支' }
+      # verify: lecture 2x - 12 = x + 12 => x = 24 (A=48, B=24; after 36=36).
+      # verify: quiz 3x - 10 = x + 10 => 2x = 20 => x = 10 (A=30, B=10; after 20=20).
+      answer: B
+      demo: B
+
+    - tag: '(c)'
+      mark: [wrk1]
+      table:
+        title: ''
+        badge: ''
+        caption: ''
+        cornerLabel: '阶段'
+        columns:
+          - { id: rate, label: '工作效率', tone: blue }
+          - { id: time, label: '工作时间', tone: amber }
+          - { id: work, label: '完成工作量', tone: teal }
+        rows:
+          - id: s1
+            label: '甲独做'
+            tone: blue
+            barSegmentId: s1
+            cells:
+              rate: { tex: '\frac{1}{12}' }
+              time: { text: '$3$ 天' }
+              work: { tex: '\frac{3}{12} = \frac{1}{4}', hidden: true }
+          - id: s2
+            label: '甲乙合做'
+            tone: teal
+            barSegmentId: s2
+            cells:
+              rate: { tex: '\frac{1}{12} + \frac{1}{15}' }
+              time: { text: '$x$ 天' }
+              work: { tex: '\left(\frac{1}{12}+\frac{1}{15}\right)x', hidden: true }
+        bar:
+          title: '分段进度'
+          totalLabel: '工作总量 $= 1$'
+          segments:
+            - id: s1
+              rowId: s1
+              label: '甲独做 3 天'
+              formula: { tex: '\frac{1}{4}' }
+              ratio: 0.25
+              tone: blue
+              filled: false
+            - id: s2
+              rowId: s2
+              label: '甲乙合做 $x$ 天'
+              formula: { tex: '\left(\frac{1}{12}+\frac{1}{15}\right)x' }
+              ratio: 0.75
+              tone: teal
+              filled: false
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: f14, tex: '\frac{1}{4}', tone: blue }
+          - { id: psum, tex: '+\left(\frac{1}{12}+\frac{1}{15}\right)', tone: teal }
+          - { id: vx, tex: 'x', tone: teal }
+          - { id: eq, tex: '=', role: rel }
+          - { id: r1, tex: '1', tone: amber }
+      lines:
+        present:
+          text: '来看 (c) 题：把任务总量看作 1，设甲乙合做 x 天。甲效率 1/12，合做效率是 1/12 + 1/15，下面来算每段工作量！'
+          say: '来看第三小问：把任务总量看作一，设甲乙合做 x 天。甲效率十二分之一，合做效率是十二分之一加十五分之一，下面来算每段工作量！'
+        choose.ask:
+          text: '试着算一题分段合做！折纸任务甲独做 10 天、乙独做 15 天；先甲独做 5 天，剩下的甲乙合做还要几天？'
+          say: '试着算一题分段合做！折纸任务甲独做十天、乙独做十五天；先甲独做五天，剩下的甲乙合做还要几天？'
+        choose.right:
+          text: '太棒了！甲 5 天正好做完一半，甲乙合做每天做六分之一，剩下一半只要 3 天就能完成！'
+          say: '太棒了！甲五天正好做完一半，甲乙合做每天做六分之一，剩下一半只要三天就能完成！'
+        choose.hint:
+          text: '甲独做 5 天完成 5/10 = 1/2，还剩 1/2；甲乙合做效率是 1/10 + 1/15 = 1/6，算算还需几天。'
+          say: '甲独做五天完成二分之一，还剩二分之一；甲乙合做效率是十分之一加十五分之一等于六分之一，算算还需几天。'
+        choose.demo:
+          text: '看这里：1/2 除以 1/6 等于 3 天，所以甲乙合做还需要 3 天。'
+          say: '看这里：二分之一除以六分之一等于三天，所以甲乙合做还需要三天。'
+      conclusions:
+        present:
+          parts:
+            - { text: '工作总量 $= 1$，设甲乙合做 $x$ 天，合做效率 $\frac{1}{12} + \frac{1}{15}$' }
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：甲乙合做还需 $3$ 天' }
+      actions:
+        - target: table
+          op: shift
+          mark: [wrk1]
+          arg:
+            fromCol: time
+            toCol: work
+            badge: '× 效率'
+            updates:
+              s1: { tex: '\frac{3}{12} = \frac{1}{4}', tone: blue }
+              s2: { tex: '\left(\frac{1}{12}+\frac{1}{15}\right)x', tone: teal }
+          say:
+            text: '工作量等于效率乘时间，先把两段各自完成的工作量飞算到最右列！'
+            say: '工作量等于效率乘时间，先把两段各自完成的工作量飞算到最右列！'
+          after:
+            text: '第 1 段甲独做完成十二分之三即四分之一，第 2 段甲乙合做完成效率之和乘 x！'
+            say: '第一段甲独做完成十二分之三也就是四分之一，第二段甲乙合做完成效率之和乘 x！'
+        - target: table
+          op: progress
+          mark: [wrk1]
+          arg:
+            segmentIds: [s1]
+          say:
+            text: '先推进第 1 段进度：甲独做 3 天，看看进度条走到了哪里！'
+            say: '先推进第一段进度：甲独做三天，看看进度条走到了哪里！'
+          after:
+            text: '进度条填满了四分之一，还剩下四分之三的任务交给第二段！'
+            say: '进度条填满了四分之一，还剩下四分之三的任务交给第二段！'
+        - target: table
+          op: progress
+          mark: [wrk1]
+          arg:
+            segmentIds: [s2]
+            summary:
+              tex: '\frac{3}{12} + \left(\frac{1}{12} + \frac{1}{15}\right)x = 1'
+          say:
+            text: '再推进第 2 段：甲乙合做 x 天，把整根进度条刚好填满到总量 1！'
+            say: '再推进第二段：甲乙合做 x 天，把整根进度条刚好填满到总量一！'
+          after:
+            text: '进度条满格！两段工作量相加正好等于 1，总方程自然就写出来了！'
+            say: '进度条满格！两段工作量相加正好等于一，总方程自然就写出来了！'
+          conclusion:
+            parts:
+              - { text: '两段之和 $= 1$：' }
+              - { tex: '\frac{3}{12} + \left(\frac{1}{12} + \frac{1}{15}\right)x = 1' }
+        - target: canvas
+          op: split
+          mark: [wrk1]
+          arg:
+            id: psum
+            toIds: [p320]
+            historyTex: '\frac{1}{4} + \left(\frac{1}{12} + \frac{1}{15}\right)x = 1'
+            nextTokens:
+              - { id: f14, tex: '\frac{1}{4}', tone: blue }
+              - { id: p320, tex: '+\frac{3}{20}', tone: teal }
+              - { id: vx, tex: 'x', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r1, tex: '1', tone: amber }
+          say:
+            text: '先把括号里的十二分之一加十五分之一通分合并：六十分之五加六十分之四等于六十分之九，约分是多少？'
+            say: '先把括号里的十二分之一加十五分之一通分合并：六十分之五加六十分之四等于六十分之九，约分是多少？'
+          after:
+            text: '约分得到二十分之三！方程清爽多了。'
+            say: '约分得到二十分之三！方程清爽多了。'
+        - target: canvas
+          op: move
+          mark: [wrk1]
+          arg:
+            historyTex: '\frac{1}{4} + \frac{3}{20}x = 1'
+            fly:
+              - { id: f14, toId: rm14, toTex: '-\frac{1}{4}', tone: blue, arc: up, badge: '变号' }
+            nextTokens:
+              - { id: p320, tex: '\frac{3}{20}', tone: teal }
+              - { id: vx, tex: 'x', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r1, tex: '1', tone: amber }
+              - { id: rm14, tex: '-\frac{1}{4}', tone: blue }
+          say:
+            text: '把左边的四分之一移到右边变成减四分之一。'
+            say: '把左边的四分之一移到右边变成减四分之一。'
+        - target: canvas
+          op: merge
+          mark: [wrk1]
+          arg:
+            groups:
+              - { ids: [r1, rm14], toId: r34, tone: amber }
+            historyTex: '\frac{3}{20}x = 1 - \frac{1}{4}'
+            nextTokens:
+              - { id: p320, tex: '\frac{3}{20}', tone: teal }
+              - { id: vx, tex: 'x', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r34, tex: '\frac{3}{4}', tone: amber }
+          say:
+            text: '算一算右边 1 减四分之一！'
+            say: '算一算右边一减四分之一！'
+          after:
+            text: '得到二十分之三 x 等于四分之三！下面两边同乘 20 去分母。'
+            say: '得到二十分之三 x 等于四分之三！下面两边同乘二十去分母。'
+        - target: canvas
+          op: load
+          mark: [wrk1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '\frac{3}{20}x = \frac{3}{4}'
+            tokens:
+              - { id: c3, tex: '3', tone: teal }
+              - { id: vx, tex: 'x', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r15, tex: '15', tone: amber }
+          say:
+            text: '两边同乘 20，左边变成 3x，右边四分之三乘 20 变成 15！'
+            say: '两边同乘二十，左边变成三 x，右边四分之三乘二十变成十五！'
+        - target: canvas
+          op: divide
+          mark: [wrk1]
+          arg:
+            coeffId: c3
+            numId: r15
+            historyTex: '3x = 15'
+            nextTokens:
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: frac, tex: '\frac{15}{3}', tone: teal }
+          say:
+            text: '把系数 3 移到右边作除数！'
+            say: '把系数三移到右边作除数！'
+        - target: canvas
+          op: split
+          mark: [wrk1]
+          arg:
+            id: frac
+            toIds: [r5]
+            historyTex: 'x = \frac{15}{3}'
+            nextTokens:
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r5, tex: '5', tone: teal }
+          say:
+            text: '算出 15 除以 3 的结果！'
+            say: '算出十五除以三的结果！'
+          after:
+            text: '算出 x = 5 天！验算：甲共做 8 天占三分之二，乙做 5 天占三分之一，加起来正好等于 1！'
+            say: '算出 x 等于五天！验算：甲共做八天占三分之二，乙做五天占三分之一，加起来正好等于一！'
+          conclusion:
+            parts:
+              - { text: '甲乙合做还需：' }
+              - { tex: 'x = 5\text{ 天}' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '甲独做 $10$ 天、乙独做 $15$ 天；先甲独做 $5$ 天，再甲乙合做还需：'
+        options:
+          - { id: A, text: '$2$ 天' }
+          - { id: B, text: '$3$ 天' }
+          - { id: C, text: '$4$ 天' }
+          - { id: D, text: '$5$ 天' }
+      # verify: lecture 3/12 + (1/12 + 1/15)x = 1 => 1/4 + (3/20)x = 1 => (3/20)x = 3/4 => 3x = 15 => x = 5.
+      # verify: quiz 5/10 + (1/10 + 1/15)x = 1 => 1/2 + (1/6)x = 1 => (1/6)x = 1/2 => x = 3.
+      answer: B
+      demo: B

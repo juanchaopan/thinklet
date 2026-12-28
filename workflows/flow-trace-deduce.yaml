@@ -1,0 +1,283 @@
+summary: >-
+  流程图分支、循环与逆向倒推：先静观流程图结构，再按步先说后动驱动数据球沿箭头流转、条件菱形判支、
+  循环逐轮留痕，以及从输出逆向倒推反亮全部候选路径并逐条检验条件筛去假解，最后由孩子作答。
+
+grades:
+  from: grade-5
+  to: grade-9
+
+params:
+  title: { type: text, required: true, note: 题目的标题，几个字 }
+  prompt: { type: text, required: true, note: 完整题干 }
+  narration: { type: folder, required: true, note: 这道题的录音文件夹 }
+  statement:
+    type: list
+    required: true
+    note: 题目说明与各小题句子
+    each:
+      tag: { type: text, required: true }
+      parts: { type: list, required: true }
+  lines:
+    type: map
+    of: speech
+    required: true
+    note: 读题台词，键为 read.question、read.ask
+  parts:
+    type: list
+    required: true
+    note: 按小题一部分一部分讲
+    each:
+      tag: { type: text, required: true, note: 小题标号，例如 (a) }
+      mark: { type: list, note: 开场观察时在当前题干句上高亮的词标记 }
+      flow: { type: input, required: true, note: 动态流程图初始数据 }
+      canvas: { type: input, note: 可选：辅助解逆向方程的算式变形画布初始数据 }
+      actions:
+        type: list
+        required: true
+        note: 原子推演步骤列表，严格先听后动
+        each:
+          target: { type: { oneOf: [flow, canvas] }, required: true }
+          op:
+            type:
+              oneOf:
+                - load
+                - run
+                - backtrack
+                - clearTrace
+                - split
+                - pack
+                - move
+                - merge
+                - cancel
+                - distribute
+                - divide
+                - highlight
+                - spotlight
+                - clear
+            required: true
+          arg: { note: 传给这一步组件指令的参数 }
+          mark: { type: list, note: 这一步高亮的题干词标记 }
+          say: { type: speech, required: true, note: 动作前播放的讲解台词 }
+          after: { type: speech, note: 动画落地后的补充台词（可选） }
+          conclusion: { type: conclusion, note: 阶段结论（可选） }
+      options: { type: answer-input, required: true, note: 作答组件参数 }
+      answer: { type: answers, required: true, note: 算对的答案（单值或无序多解集合） }
+      demo: { type: answer, note: 演示时替孩子填入的答案 }
+      lines: { type: map, of: speech, required: true, note: present、choose.ask、choose.right、choose.hint、choose.demo }
+      conclusions: { type: map, of: conclusion, required: true, note: 至少包含 answer 键，可选 present 键 }
+
+controls:
+  close: { needs: [leave], component: close }
+  menu: { needs: [questions], component: question-menu, inputs: { units: $book.units, current: $item.name } }
+  segments: { needs: [parts], component: part-switch }
+  title:
+    needs: [title]
+    component: question-title
+    inputs: { no: $item.no, title: $title, text: $prompt }
+    state: { open: false }
+  prev: { needs: [back], component: scene-prev }
+  narrator: { needs: [narrate], component: narration, inputs: { folder: $narration, buttons: [pause, rate] } }
+  next: { needs: [forward], component: scene-next }
+  replay: { needs: [restart], component: replay }
+  board: { needs: [conclude], uses: [positions], inputs: { items: $paths.conclusion } }
+  overview: { needs: [point], uses: [positions], inputs: { lines: $statement } }
+  partPrompt: { needs: [point], uses: [positions], inputs: { lines: $statement, only: $part.tag } }
+  flow: { needs: [flow, point], uses: [positions], inputs: $part.flow }
+  canvas: { needs: [transform, point], uses: [positions], inputs: $part.canvas }
+  answer: { needs: [answer, point], uses: [strike, positions], inputs: $part.options }
+
+screens:
+  wide: { minWidth: 900, minAspect: 1.15 }
+  short: { maxHeight: 520, minAspect: 1.3 }
+  tall: { minWidth: 600 }
+
+layouts:
+  stage:
+    place:
+      parts: segments
+      title: title
+      board: board
+      prev: prev
+      narrator: narrator
+      next: next
+      replay: replay
+      menu: menu
+      close: close
+    regions:
+      parts: { align: start }
+      board: { fit: fill }
+      main: { regions: [strip, lead, match, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.4], overflow: wheel }
+      title: { align: center }
+      dock: { regions: [prev, narrator, next, replay], flow: row, grow: narrator, maxWidth: 1100 }
+      exits: { regions: [menu, close], flow: row, align: end }
+    variants:
+      - when: wide
+        columns: [{ share: board }, { share: main }]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - top   top
+          - board main
+          - dock  dock
+        regions:
+          top: { regions: [parts, title, menu, close], flow: row, grow: title }
+          board: { fit: none, valign: start, width: 240 }
+      - when: short
+        columns: [230px, 'minmax(0, 1fr)', auto]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - board main  main
+          - dock  dock  dock
+        regions:
+          main: { zoom: [0.5, 1.15] }
+      - when: tall
+        columns: [auto, 'minmax(0, 1fr)', auto]
+        rows: [auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - board board board
+          - main  main  main
+          - dock  dock  dock
+      - columns: ['minmax(0, 1fr)', auto]
+        rows: [auto, auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - title exits
+          - parts parts
+          - board board
+          - main  main
+          - dock  dock
+        regions:
+          title: { align: start }
+          main: { width: 420, zoom: [0.6, 1.15] }
+
+scenes:
+  read:
+    title: 读题
+    layout: stage
+    place: { lead: overview }
+    steps:
+      - do: { control: narrator, call: narrate.say, with: $lines.read.question, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $lines.read.ask, wait: true }
+
+  present-flow:
+    title: 观察流程图
+    layout: stage
+    place: { strip: partPrompt, lead: flow }
+    exit:
+      flow: { kind: fly, to: board }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.present }
+      - together:
+          - do: { control: partPrompt, call: point.highlight, with: $part.mark }
+          - do: { control: narrator, call: narrate.say, with: $part.lines.present, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.present, from: flow, wait: true }
+
+  flow-step:
+    title: 流程推演
+    layout: stage
+    place: { strip: partPrompt, lead: flow }
+    exit:
+      flow: { kind: fly, to: board }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $step.conclusion }
+      - do: { control: partPrompt, call: point.highlight, with: $step.mark }
+      - when: { $step.op: load }
+        do: { control: flow, call: flow.load, with: $step.arg }
+      - when: { $step.op: highlight }
+        do: { control: flow, call: point.highlight, with: $step.arg }
+      - when: { $step.op: spotlight }
+        do: { control: flow, call: point.spotlight, with: $step.arg }
+      - when: { $step.op: clear }
+        do: { control: flow, call: point.clear }
+      - when: { $step.op: clearTrace }
+        do: { control: flow, call: flow.clearTrace }
+      - do: { control: narrator, call: narrate.say, with: $step.say, wait: true }
+      - when: { $step.op: run }
+        do: { control: flow, call: flow.run, with: $step.arg, wait: true }
+      - when: { $step.op: backtrack }
+        do: { control: flow, call: flow.backtrack, with: $step.arg, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $step.after, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $step.conclusion, from: flow, wait: true }
+
+  canvas-step:
+    title: 逆向列式
+    layout: stage
+    place: { strip: partPrompt, lead: canvas }
+    exit:
+      canvas: { kind: fly, to: board }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $step.conclusion }
+      - do: { control: partPrompt, call: point.highlight, with: $step.mark }
+      - when: { $step.op: load }
+        do: { control: canvas, call: transform.load, with: $step.arg }
+      - when: { $step.op: highlight }
+        do: { control: canvas, call: point.highlight, with: $step.arg }
+      - when: { $step.op: spotlight }
+        do: { control: canvas, call: point.spotlight, with: $step.arg }
+      - when: { $step.op: clear }
+        do: { control: canvas, call: point.clear }
+      - do: { control: narrator, call: narrate.say, with: $step.say, wait: true }
+      - when: { $step.op: split }
+        do: { control: canvas, call: transform.split, with: $step.arg, wait: true }
+      - when: { $step.op: pack }
+        do: { control: canvas, call: transform.pack, with: $step.arg, wait: true }
+      - when: { $step.op: move }
+        do: { control: canvas, call: transform.move, with: $step.arg, wait: true }
+      - when: { $step.op: merge }
+        do: { control: canvas, call: transform.merge, with: $step.arg, wait: true }
+      - when: { $step.op: cancel }
+        do: { control: canvas, call: transform.cancel, with: $step.arg, wait: true }
+      - when: { $step.op: distribute }
+        do: { control: canvas, call: transform.distribute, with: $step.arg, wait: true }
+      - when: { $step.op: divide }
+        do: { control: canvas, call: transform.divide, with: $step.arg, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $step.after, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $step.conclusion, from: canvas, wait: true }
+
+  answer-step:
+    title: 动手作答
+    layout: stage
+    place: { strip: partPrompt, answer: answer }
+    forward: done
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.answer }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.choose.ask, wait: true }
+          - do: { control: answer, call: point.spotlight, with: null }
+      - await:
+          control: answer
+          event: answer.given
+          accept: $part.answer
+          show: $part.demo
+          right:
+            - do: { control: narrator, call: narrate.say, with: $part.lines.choose.right, wait: true }
+          wrong:
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.choose.hint, wait: true }
+              then: retry
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.choose.demo, wait: true }
+              then: show
+      - do: { control: board, call: conclude.push, with: $part.conclusions.answer, from: answer, wait: true }
+      - exit: answer
+        motion: { kind: fly, to: { control: board, item: $part.conclusions.answer } }
+
+sequence:
+  - scene: read
+    segment: 读题
+  - for: $parts
+    as: part
+    segment: $part.tag
+    start:
+      - do: { control: board, call: conclude.set, with: [] }
+    sequence:
+      - scene: present-flow
+      - for: $part.actions
+        as: step
+        sequence:
+          - { scene: flow-step, when: { $step.target: flow } }
+          - { scene: canvas-step, when: { $step.target: canvas } }
+      - scene: answer-step

@@ -21,81 +21,91 @@
   },
   "parts-0-actions-1-say.mp3": {
     "path": "parts.0.actions.1.say",
-    "text": "现在每一项同乘 4：第一项约掉 2 变成 2(3x - 2)，减 2 乘 4 变成减 8，右边约掉 4 变成 x + 3，分母全消掉啦！",
-    "hash": "67eb72888d336783"
+    "text": "先把方程左右两边的每一项都乘上 4，尤其盯紧中间单独的减 2，也要乘上 4！",
+    "hash": "ff8b650fbb59adb8"
   },
   "parts-0-actions-1-after.mp3": {
     "path": "parts.0.actions.1.after",
-    "text": "先看清去分母后的新方程：2(3x - 2) - 8 = x + 3，下面我们再一步步去括号。",
-    "hash": "a01bd2a2e3f9d1d7"
+    "text": "三项都稳稳乘上了 4，中间的减 2 一点也没漏，下面把每一项分别约分化简！",
+    "hash": "7df99d5c02c50c52"
   },
   "parts-0-actions-2-say.mp3": {
     "path": "parts.0.actions.2.say",
-    "text": "第二步去括号：用乘法分配律把外面的 2 分别乘进 3x 和减 2，其余项先原样不动。",
-    "hash": "29806aeb2b07486d"
+    "text": "把每一项分别约分算出来：第一项约掉 2 变成 2(3x - 2)，减 4 乘 2 得减 8，右边约掉 4 变成 x + 3！",
+    "hash": "a62f3a5e39112547"
   },
   "parts-0-actions-2-after.mp3": {
     "path": "parts.0.actions.2.after",
-    "text": "展开得到 6x 减 4！别忘了 2 也要乘到后面的减 2 上。",
-    "hash": "bbea20d0f77aa589"
+    "text": "先看清去分母后的新方程：2(3x - 2) - 8 = x + 3，下面我们再一步步去括号。",
+    "hash": "a01bd2a2e3f9d1d7"
   },
   "parts-0-actions-3-say.mp3": {
     "path": "parts.0.actions.3.say",
-    "text": "先把左边的减 4 和减 8 合在一起，右边先不动。",
-    "hash": "a5b35035161fd270"
+    "text": "第二步去括号：用乘法分配律把外面的 2 分别乘进 3x 和减 2，其余项先原样不动。",
+    "hash": "29806aeb2b07486d"
   },
   "parts-0-actions-3-after.mp3": {
     "path": "parts.0.actions.3.after",
-    "text": "减 4 再减 8，合成了减 12。",
-    "hash": "593a39a414db964d"
+    "text": "展开得到 6x 减 4！别忘了 2 也要乘到后面的减 2 上。",
+    "hash": "bbea20d0f77aa589"
   },
   "parts-0-actions-4-say.mp3": {
     "path": "parts.0.actions.4.say",
-    "text": "接下来移项，把含 x 的移到左边、单独的数移到右边，跨过等号都要变号！",
-    "hash": "b5e471a6e90bc56e"
+    "text": "先把左边的减 4 和减 8 合在一起，右边先不动。",
+    "hash": "a5b35035161fd270"
   },
   "parts-0-actions-4-after.mp3": {
     "path": "parts.0.actions.4.after",
-    "text": "右边的 x 移到左边变成了减 x，左边的减 12 移到右边变成了加 12。",
-    "hash": "ebce92fcf76c4c51"
+    "text": "减 4 再减 8，合成了减 12。",
+    "hash": "593a39a414db964d"
   },
   "parts-0-actions-5-say.mp3": {
     "path": "parts.0.actions.5.say",
-    "text": "先合并等号左边的 6x 减 x，右边原样不动。",
-    "hash": "ef0acad790d028bd"
+    "text": "接下来移项，把含 x 的移到左边、单独的数移到右边，跨过等号都要变号！",
+    "hash": "b5e471a6e90bc56e"
   },
   "parts-0-actions-5-after.mp3": {
     "path": "parts.0.actions.5.after",
-    "text": "6x 减 x 合并成了 5x。",
-    "hash": "3b7ce4ffd105db32"
+    "text": "右边的 x 移到左边变成了减 x，左边的减 12 移到右边变成了加 12。",
+    "hash": "ebce92fcf76c4c51"
   },
   "parts-0-actions-6-say.mp3": {
     "path": "parts.0.actions.6.say",
-    "text": "再把等号右边的 3 加 12 合在一起。",
-    "hash": "9b1fdcc43fc548ca"
+    "text": "先合并等号左边的 6x 减 x，右边原样不动。",
+    "hash": "ef0acad790d028bd"
   },
   "parts-0-actions-6-after.mp3": {
     "path": "parts.0.actions.6.after",
-    "text": "3 加 12 等于 15，方程整理成了 5x 等于 15。",
-    "hash": "3a955d040054be0c"
+    "text": "6x 减 x 合并成了 5x。",
+    "hash": "3b7ce4ffd105db32"
   },
   "parts-0-actions-7-say.mp3": {
     "path": "parts.0.actions.7.say",
-    "text": "把 x 前面的系数 5 移到等号右边作除数。",
-    "hash": "352e4ab0ad73aa43"
+    "text": "再把等号右边的 3 加 12 合在一起。",
+    "hash": "9b1fdcc43fc548ca"
   },
   "parts-0-actions-7-after.mp3": {
     "path": "parts.0.actions.7.after",
-    "text": "右边写成了五分之十五。",
-    "hash": "091e43f1add98f43"
+    "text": "3 加 12 等于 15，方程整理成了 5x 等于 15。",
+    "hash": "3a955d040054be0c"
   },
   "parts-0-actions-8-say.mp3": {
     "path": "parts.0.actions.8.say",
-    "text": "最后把五分之十五约分算出来！",
-    "hash": "f8b16fab6ad74d92"
+    "text": "把 x 前面的系数 5 移到等号右边作除数。",
+    "hash": "352e4ab0ad73aa43"
   },
   "parts-0-actions-8-after.mp3": {
     "path": "parts.0.actions.8.after",
+    "text": "右边写成了五分之十五。",
+    "hash": "091e43f1add98f43"
+  },
+  "parts-0-actions-9-say.mp3": {
+    "path": "parts.0.actions.9.say",
+    "text": "最后把五分之十五约分算出来！",
+    "hash": "f8b16fab6ad74d92"
+  },
+  "parts-0-actions-9-after.mp3": {
+    "path": "parts.0.actions.9.after",
     "text": "算出 x 等于 3！代回原方程检查，左右两边都是二分之三，稳稳正确！",
     "hash": "9297500b135d402a"
   },

@@ -1,0 +1,113 @@
+workflow: logic-practice
+theme: starlab
+components:
+  axis: number-line
+  system: equation-system
+  answer: logic-answer
+
+params:
+  title: '不等式组整数解与参数边界范围'
+  prompt: '先求出公共解集数清整数解，反推参数范围时把每个端点代回实测能不能取等号'
+  parts:
+    - tag: '(a)'
+      text: '解下面这个不等式组，写出它的全部整数解：'
+      system:
+        title: ''
+        badge: ''
+        caption: ''
+        brace: true
+        equations:
+          - { id: e1, tag: '①', tex: 'x + 3 > 1' }
+          - { id: e2, tag: '②', tex: '2x - 1 \le 3' }
+      input:
+        shape: multi-entry
+        count: 4
+        keypad: signed
+        prefix: '整数解：'
+        joiner: '、'
+        tag: '填入 4 个整数解'
+        prompt: '顺序不限，填入全部整数解：'
+      # verify: x + 3 > 1 -> x > -2; 2x - 1 <= 3 -> 2x <= 4 -> x <= 2.
+      # intersection: -2 < x <= 2 -> integers {-1, 0, 1, 2}.
+      # check: x=-2 fails e1 (1 not > 1); x=-1..2 satisfy both; x=3 fails e2 (5 not <= 3).
+      answer: { set: ['-1', '0', '1', '2'] }
+
+    - tag: '(b)'
+      text: '先解出下面不等式组的公共解集，再数一数它共有多少个整数解：'
+      system:
+        title: ''
+        badge: ''
+        caption: ''
+        brace: true
+        equations:
+          - { id: e1, tag: '①', tex: '2x + 5 \ge -1' }
+          - { id: e2, tag: '②', tex: '5 - x > 2' }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '数清个数'
+        prompt: '填入整数解的总个数：'
+        parts:
+          - { text: '共有 ' }
+          - { field: { id: cnt } }
+          - { text: ' 个整数解' }
+      # verify: 2x + 5 >= -1 -> 2x >= -6 -> x >= -3; 5 - x > 2 -> -x > -3 -> x < 3.
+      # intersection: -3 <= x < 3 -> integers {-3, -2, -1, 0, 1, 2} -> 6 integers.
+      points:
+        - { item: cnt, answer: ['6'] }
+
+    - tag: '(c)'
+      text: '若关于 $x$ 的不等式组 $\begin{cases} x \ge 1 \\ x < a \end{cases}$ 恰有 $4$ 个整数解，把端点代进去试一试，选出 $a$ 的精确取值范围：'
+      axis:
+        min: 0
+        max: 6
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: 1, label: '1', tone: blue }
+          - { at: 2, label: '2', tone: blue }
+          - { at: 3, label: '3', tone: blue }
+          - { at: 4, label: '4', tone: blue }
+          - { at: 5, label: '5', tone: amber }
+      input:
+        shape: chips
+        tag: '参数范围'
+        prompt: '选出 $a$ 的取值范围：'
+        options:
+          - { id: A, tex: '4 \le a < 5' }
+          - { id: B, tex: '4 < a \le 5' }
+          - { id: C, tex: '4 < a < 5' }
+          - { id: D, tex: '4 \le a \le 5' }
+      # verify: 4 integer solutions starting at 1 must be {1, 2, 3, 4}.
+      # test a = 4: 1 <= x < 4 gives {1, 2, 3} (only 3, fails -> a > 4).
+      # test a = 5: 1 <= x < 5 gives {1, 2, 3, 4} (exactly 4, works -> a <= 5).
+      # test a > 5: 5 enters (5 solutions, fails). Thus 4 < a <= 5 -> B.
+      answer: B
+
+    - tag: '(d)'
+      text: '若关于 $x$ 的不等式组 $\begin{cases} x > 2 \\ x \le k \end{cases}$ 无解，测试端点 $k = 2$ 时有没有公共解，选出 $k$ 的取值范围：'
+      axis:
+        min: -1
+        max: 5
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: 2, label: '2', tone: blue }
+      input:
+        shape: chips
+        tag: '无解边界'
+        prompt: '选出使不等式组无解的 $k$ 的范围：'
+        options:
+          - { id: A, tex: 'k < 2' }
+          - { id: B, tex: 'k \le 2' }
+          - { id: C, tex: 'k > 2' }
+          - { id: D, tex: 'k \ge 2' }
+      # verify: x > 2 and x <= k has no solution iff no x satisfies 2 < x <= k.
+      # test k = 2: x > 2 and x <= 2 has NO common solution (open at 2 excludes 2) -> k = 2 works!
+      # test k > 2: e.g. x = (2+k)/2 satisfies both -> has solutions.
+      # therefore k <= 2 -> B.
+      answer: B

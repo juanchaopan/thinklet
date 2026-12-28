@@ -1,0 +1,627 @@
+workflow: number-line-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  axis: number-line
+  canvas: expr-canvas
+  tree: case-tree
+  answer: logic-answer
+
+params:
+  title: '去绝对值与零点分段法'
+  prompt: '先看数轴定正负、再分情况讨论非零符号，最后用零点把数轴切段去绝对值'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '按顺序掌握去绝对值的三把钥匙：看数轴判正负、按符号分类讨论、找零点分段化简：'
+    - tag: '(a)'
+      parts:
+        - text: '已知数轴上 $a < 0 < b$ 且 $|a| > |b|$，化简 '
+        - tex: '|a + b| - |b - a| + |a|'
+          mark: sym1
+          as: glow
+    - tag: '(b)'
+      parts:
+        - text: '已知 $a, b$ 均不为 $0$，求 '
+        - tex: '\frac{|a|}{a} + \frac{|b|}{b}'
+          mark: sign1
+          as: glow
+        - text: ' 的全部可能值。'
+    - tag: '(c)'
+      parts:
+        - text: '用零点分段法化简 '
+        - tex: '|x + 2| + |x - 3|'
+          mark: zone1
+          as: line
+        - text: '，重点观察中间段 $-2 \le x \le 3$。'
+
+  lines:
+    read.question:
+      text: '这道题分三小问：(a) 看符号数轴判断正负并去绝对值，(b) 分类讨论两个非零数的符号之和，(c) 用零点分段法化简双绝对值。'
+      say: '这道题分三小问：第一小问，看符号数轴判断正负并去绝对值；第二小问，分类讨论两个非零数的符号之和；第三小问，用零点分段法化简双绝对值。'
+    read.ask:
+      text: '我们先从 (a) 开始，学会先看清绝对值里面的正负号，再动手去壳！'
+      say: '我们先从第一小问开始，学会先看清绝对值里面的正负号，再动手去壳！'
+
+  parts:
+    # ------------------------------------------------------------------
+    # (a) 符号数轴判正负去绝对值
+    # verify: a < 0 < b and |a| > |b| => a + b < 0, b - a > 0, a < 0.
+    # |a+b| - |b-a| + |a| = -(a+b) - (b-a) + (-a) = -a - b - b + a - a = -a - 2b.
+    # check (a = -4, b = 2): |-2| - |6| + |-4| = 2 - 6 + 4 = 0; -(-4) - 2(2) = 0.
+    # check (a = -5, b = 2): |-3| - |7| + |-5| = 3 - 7 + 5 = 1; -(-5) - 2(2) = 1.
+    # variant: m < 0 < n and |m| > |n| => |m+n| + |n-m| = (-m-n) + (n-m) = -2m.
+    # check (m = -5, n = 2): |-3| + |7| = 10 = -2(-5).
+    # ------------------------------------------------------------------
+    - tag: '(a)'
+      kind: axis
+      mark: [sym1]
+      axis:
+        min: -5
+        max: 4
+        step: 0
+        onlyCustomTicks: true
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: -3.4, label: 'a', symbolic: true, tone: blue }
+          - { at: 0, label: '0', symbolic: false }
+          - { at: 1.8, label: 'b', symbolic: true, tone: teal }
+        distances:
+          - { from: -3.4, to: 0, label: '|a|', tone: blue }
+          - { from: 0, to: 1.8, label: '|b|', tone: teal }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: t1, tex: '|a+b|', tone: blue }
+          - { id: m2, tex: '-', tone: amber }
+          - { id: t2, tex: '|b-a|', tone: teal }
+          - { id: p3, tex: '+' }
+          - { id: t3, tex: '|a|', tone: amber }
+      lines:
+        present:
+          text: '来看 (a) 题。数轴上 a 在 0 左边，b 在 0 右边，而且 a 到原点的距离线段比 b 更长。要去掉绝对值，第一步先判清里面每一块是正还是负。'
+          say: '来看第一小问。数轴上 a 在零左边，b 在零右边，而且 a 到原点的距离线段比 b 更长。要去掉绝对值，第一步先判清里面每一块是正还是负。'
+        choose.ask:
+          text: '轮到你试试！已知数轴上 m < 0 < n 且 |m| > |n|，化简 |m + n| + |n - m| 等于哪一项？'
+          say: '轮到你试试！已知数轴上 m 小于零小于 n，而且 m 的绝对值大于 n 的绝对值，化简 m 加 n 的绝对值，加上 n 减 m 的绝对值，等于哪一项？'
+        choose.right:
+          text: '完全正确！m + n 小于 0 变号得 -m - n，n - m 大于 0 保持不变，相加抵消掉 n，正好等于 -2m！'
+          say: '完全正确！m 加 n 小于零，变号得负 m 减 n；n 减 m 大于零，保持不变，相加抵消掉 n，正好等于负二 m！'
+        choose.hint:
+          text: '先分别判正负：m 的绝对值更大，所以 m + n 是负的；右边减左边，n - m 是正的，再把两块加起来看看。'
+          say: '先分别判正负：m 的绝对值更大，所以 m 加 n 是负的；右边减左边，n 减 m 是正的，再把两块加起来看看。'
+        choose.demo:
+          text: '看这里：|m + n| = -m - n，|n - m| = n - m，两块相加就是 -m - n + n - m = -2m，选 B。'
+          say: '看这里：m 加 n 的绝对值等于负 m 减 n，n 减 m 的绝对值等于 n 减 m，两块相加正好抵消掉 n，等于负二 m，选 B。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '|m + n| + |n - m| = -2m' }
+      actions:
+        - target: axis
+          op: highlight
+          mark: [sym1]
+          arg: ['-3.4', '0', '1.8']
+          say:
+            text: '先看这三个点的位置：负数 a 离 0 更远，所以 a + b 偏向负的一边，小于 0；右边的 b 减左边的 a 大于 0；a 自己本身小于 0。'
+            say: '先看这三个点的位置：负数 a 离零更远，所以 a 加 b 偏向负的一边，小于零；右边的 b 减左边的 a 大于零；a 自己本身小于零。'
+          after:
+            text: '三个绝对值里面的正负全摸清了：负、正、负！下面切到式子台，一块一块去壳。'
+            say: '三个绝对值里面的正负全摸清了：负、正、负！下面切到式子台，一块一块去壳。'
+          conclusion:
+            parts:
+              - { tex: 'a+b < 0' }
+              - { text: '，' }
+              - { tex: 'b-a > 0' }
+              - { text: '，' }
+              - { tex: 'a < 0' }
+        - target: canvas
+          op: split
+          mark: [sym1]
+          arg:
+            id: t1
+            toIds: [s1, lp1, a1, pb1, rp1]
+            historyTex: '|a+b| - |b-a| + |a|'
+            nextTokens:
+              - { id: s1, tex: '-', tone: blue }
+              - { id: lp1, tex: '(', tone: blue }
+              - { id: a1, tex: 'a', tone: blue }
+              - { id: pb1, tex: '+b', tone: blue }
+              - { id: rp1, tex: ')', tone: blue }
+              - { id: m2, tex: '-', tone: amber }
+              - { id: t2, tex: '|b-a|', tone: teal }
+              - { id: p3, tex: '+' }
+              - { id: t3, tex: '|a|', tone: amber }
+          say:
+            text: '先处理第一块 |a + b|。因为 a + b 小于 0，去绝对值要取它的相反数，外面套负号和括号。'
+            say: '先处理第一块 a 加 b 的绝对值。因为 a 加 b 小于零，去绝对值要取它的相反数，外面套上负号和括号。'
+          after:
+            text: '第一块已经变成 -(a + b) 啦，括号先留着，绝不抢跑跳步。'
+            say: '第一块已经变成负的括号 a 加 b 啦，括号先留着，绝不抢跑跳步。'
+        - target: canvas
+          op: split
+          mark: [sym1]
+          arg:
+            id: t2
+            toIds: [lp2, b2, ma2, rp2]
+            historyTex: '-(a+b) - |b-a| + |a|'
+            nextTokens:
+              - { id: s1, tex: '-', tone: blue }
+              - { id: lp1, tex: '(', tone: blue }
+              - { id: a1, tex: 'a', tone: blue }
+              - { id: pb1, tex: '+b', tone: blue }
+              - { id: rp1, tex: ')', tone: blue }
+              - { id: m2, tex: '-', tone: amber }
+              - { id: lp2, tex: '(', tone: teal }
+              - { id: b2, tex: 'b', tone: teal }
+              - { id: ma2, tex: '-a', tone: teal }
+              - { id: rp2, tex: ')', tone: teal }
+              - { id: p3, tex: '+' }
+              - { id: t3, tex: '|a|', tone: amber }
+          say:
+            text: '再处理第二块 |b - a|。因为 b - a 大于 0，去掉绝对值直接保留原样，注意它前面原本就有一个减号哦。'
+            say: '再处理第二块 b 减 a 的绝对值。因为 b 减 a 大于零，去掉绝对值直接保留原样，注意它前面原本就有一个减号哦。'
+          after:
+            text: '保留原来的减号，第二块连着前面的符号写成 -(b - a)。'
+            say: '保留原来的减号，第二块连着前面的符号写成减去括号 b 减 a。'
+        - target: canvas
+          op: split
+          mark: [sym1]
+          arg:
+            id: t3
+            toIds: [lp3, na3, rp3]
+            historyTex: '-(a+b) - (b-a) + |a|'
+            nextTokens:
+              - { id: s1, tex: '-', tone: blue }
+              - { id: lp1, tex: '(', tone: blue }
+              - { id: a1, tex: 'a', tone: blue }
+              - { id: pb1, tex: '+b', tone: blue }
+              - { id: rp1, tex: ')', tone: blue }
+              - { id: m2, tex: '-', tone: amber }
+              - { id: lp2, tex: '(', tone: teal }
+              - { id: b2, tex: 'b', tone: teal }
+              - { id: ma2, tex: '-a', tone: teal }
+              - { id: rp2, tex: ')', tone: teal }
+              - { id: p3, tex: '+' }
+              - { id: lp3, tex: '(', tone: amber }
+              - { id: na3, tex: '-a', tone: amber }
+              - { id: rp3, tex: ')', tone: amber }
+          say:
+            text: '最后看第三块 |a|。因为 a 小于 0，去掉绝对值要取相反数。'
+            say: '最后看第三块 a 的绝对值。因为 a 小于零，去掉绝对值要取相反数。'
+          after:
+            text: '三层绝对值全换成括号啦！下面一步步把负号送进括号。'
+            say: '三层绝对值全换成括号啦！下面一步步把负号送进括号。'
+        - target: canvas
+          op: distribute
+          mark: [sym1]
+          arg:
+            factorId: s1
+            targets: [a1, pb1]
+            historyTex: '-(a+b) - (b-a) + (-a)'
+            nextTokens:
+              - { id: na1, tex: '-a', tone: blue }
+              - { id: nb1, tex: '-b', tone: blue }
+              - { id: m2, tex: '-', tone: amber }
+              - { id: lp2, tex: '(', tone: teal }
+              - { id: b2, tex: 'b', tone: teal }
+              - { id: ma2, tex: '-a', tone: teal }
+              - { id: rp2, tex: ')', tone: teal }
+              - { id: p3, tex: '+' }
+              - { id: lp3, tex: '(', tone: amber }
+              - { id: na3, tex: '-a', tone: amber }
+              - { id: rp3, tex: ')', tone: amber }
+          say:
+            text: '先把第一组括号前面的负号送进去，里面的 a 和 +b 都要同时变号。'
+            say: '先把第一组括号前面的负号送进去，里面的 a 和加 b 都要同时变号。'
+          after:
+            text: '第一组展开成 -a - b。接着去后面两组括号。'
+            say: '第一组展开成负 a 减 b。接着去后面两组括号。'
+        - target: canvas
+          op: distribute
+          mark: [sym1]
+          arg:
+            factorId: m2
+            targets: [b2, ma2]
+            historyTex: '-a - b - (b-a) + (-a)'
+            nextTokens:
+              - { id: na1, tex: '-a', tone: blue }
+              - { id: nb1, tex: '-b', tone: blue }
+              - { id: nb2, tex: '-b', tone: teal }
+              - { id: pa2, tex: '+a', tone: teal }
+              - { id: na3, tex: '-a', tone: amber }
+          say:
+            text: '现在把减号送进 (b - a)，两项各自变号；末尾的 +(-a) 直接写成 -a。'
+            say: '现在把减号送进括号 b 减 a，两项各自变号；末尾的加上负 a 直接写成减 a。'
+          after:
+            text: '变成 -a - b - b + a - a 啦！快看里面有没有一对正好抵消的相反项？'
+            say: '变成负 a 减 b 减 b 加 a 减 a 啦！快看里面有没有一对正好抵消的相反项？'
+        - target: canvas
+          op: cancel
+          mark: [sym1]
+          arg:
+            pairs:
+              - [na1, pa2]
+            badge: '0'
+            historyTex: '-a - b - b + a - a'
+            nextTokens:
+              - { id: nb1, tex: '-b', tone: teal }
+              - { id: nb2, tex: '-b', tone: teal }
+              - { id: na3, tex: '-a', tone: amber }
+          say:
+            text: '开头的 -a 和后面的 +a 是一对相反项，让它们相撞抵消！'
+            say: '开头的负 a 和后面的加 a 是一对相反项，让它们相撞抵消！'
+          after:
+            text: '一对 a 抵消掉了，只剩下 -b、-b 和 -a。'
+            say: '一对 a 抵消掉了，只剩下负 b、负 b 和负 a。'
+        - target: canvas
+          op: merge
+          mark: [sym1]
+          arg:
+            groups:
+              - { ids: [nb1, nb2], toId: n2b, tone: teal }
+            historyTex: '-b - b - a'
+            nextTokens:
+              - { id: na3, tex: '-a', tone: amber }
+              - { id: n2b, tex: '-2b', tone: teal }
+          say:
+            text: '最后把两个 -b 合并同类项，整理成最简结果。'
+            say: '最后把两个负 b 合并同类项，整理成最简结果。'
+          after:
+            text: '两个 -b 合起来是 -2b，整个式子化简成 -a - 2b，清清爽爽！'
+            say: '两个负 b 合起来是负二 b，整个式子化简成负 a 减二 b，清清爽爽！'
+          conclusion:
+            parts:
+              - { tex: '|a+b| - |b-a| + |a| = -a - 2b' }
+      options:
+        shape: chips
+        tag: '单选题'
+        prompt: '已知 $m < 0 < n$ 且 $|m| > |n|$，化简 $|m + n| + |n - m|$：'
+        options:
+          - { id: 'A', tex: '2n' }
+          - { id: 'B', tex: '-2m' }
+          - { id: 'C', tex: '2m' }
+          - { id: 'D', tex: '-2n' }
+      answer: ['B']
+      demo: 'B'
+
+    # ------------------------------------------------------------------
+    # (b) 非零符号分类讨论
+    # verify: for t != 0, |t|/t = 1 (t>0) or -1 (t<0).
+    # a,b != 0 => (1+1=2), (1-1=0), (-1-1=-2). Possible values: {-2, 0, 2}.
+    # variant: |a|/a + |b|/b + |ab|/(ab) for a,b != 0:
+    # (+,+): 1+1+1 = 3; (+,-): 1-1-1 = -1; (-,+): -1+1-1 = -1; (-,-): -1-1+1 = -1.
+    # All possible values: {-1, 3}.
+    # ------------------------------------------------------------------
+    - tag: '(b)'
+      kind: tree
+      mark: [sign1]
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '$\dfrac{|a|}{a} + \dfrac{|b|}{b}\;\;(a \neq 0,\; b \neq 0)$'
+        branches:
+          - id: c1
+            cond: '$a > 0,\; b > 0$（同正）'
+            body: '$1 + 1 = 2$'
+            keepLabel: '得 2'
+            hidden: true
+          - id: c2
+            cond: '$a,\; b$ 一正一负'
+            body: '$1 + (-1) = 0$'
+            keepLabel: '得 0'
+            hidden: true
+          - id: c3
+            cond: '$a < 0,\; b < 0$（同负）'
+            body: '$(-1) + (-1) = -2$'
+            keepLabel: '得 -2'
+            hidden: true
+      lines:
+        present:
+          text: '来看 (b) 题：a、b 非零。正数时 |a| = a，所以 |a|/a = 1；负数时 |a| = -a，所以 |a|/a = -1。下面分类展开！'
+          say: '来看第二小问：a、b 非零。正数时 a 的绝对值等于 a，所以相除得一；负数时 a 的绝对值等于负 a，所以相除得负一。下面分类展开！'
+        choose.ask:
+          text: '轮到你挑战升级版！已知 a, b 均不为 0，选出 |a|/a + |b|/b + |ab|/ab 的全部可能值，注意别被直觉骗了哦！'
+          say: '轮到你挑战升级版！已知 a 和 b 都不为零，选出 a 的绝对值除以 a，加 b 的绝对值除以 b，再加 a b 的绝对值除以 a b 的全部可能值，注意别被直觉骗了哦！'
+        choose.right:
+          text: '太敏锐了！两个数同负时乘积 ab 反而是正的，所以 -3 根本凑不出来，全部可能值只有 -1 和 3！'
+          say: '太敏锐了！两个数同负时，乘积 a b 反而是正的，所以负三根本凑不出来，全部可能值只有负一和三！'
+        choose.hint:
+          text: '分别算三种情况：同正时乘积为正；一正一负时乘积为负；同负时负负得正，乘积 ab 也是正的哦，再算一次！'
+          say: '分别算三种情况：同正时乘积为正；一正一负时乘积为负；同负时负负得正，乘积 a b 也是正的哦，再算一次！'
+        choose.demo:
+          text: '看这里：同正得 1 + 1 + 1 = 3；一正一负得 1 - 1 - 1 = -1；同负时 ab > 0，得 -1 - 1 + 1 = -1。所以全部可能值只有 -1 和 3！'
+          say: '看这里：同正得一加一加一等于三；一正一负得一减一减一等于负一；同负时 a b 大于零，得负一减一加一等于负一。所以全部可能值只有负一和三！'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '\frac{|a|}{a} + \frac{|b|}{b} + \frac{|ab|}{ab} \in \{-1,\; 3\}' }
+      actions:
+        - target: tree
+          op: open
+          mark: [sign1]
+          arg:
+            ids: [c1]
+          say:
+            text: '先展开第一种情况：a 和 b 都是正数，两项各自等于多少，加起来是多少呢？'
+            say: '先展开第一种情况：a 和 b 都是正数，两项各自等于多少，加起来是多少呢？'
+          after:
+            text: '两项都是 1，相加得到 2！'
+            say: '两项都是正一，相加得到二！'
+        - target: tree
+          op: open
+          mark: [sign1]
+          arg:
+            ids: [c2]
+          say:
+            text: '再展开第二种情况：a 和 b 一正一负，不管是谁正谁负，两项加起来会发生什么？'
+            say: '再展开第二种情况：a 和 b 一正一负，不管是谁正谁负，两项加起来会发生什么？'
+          after:
+            text: '一个得 1，一个得 -1，正好抵消等于 0！'
+            say: '一个得正一，一个得负一，正好抵消等于零！'
+        - target: tree
+          op: open
+          mark: [sign1]
+          arg:
+            ids: [c3]
+          say:
+            text: '最后展开第三种情况：a 和 b 都是负数，结果会是多少呢？'
+            say: '最后展开第三种情况：a 和 b 都是负数，结果会是多少呢？'
+          after:
+            text: '两项都是 -1，合起来等于 -2！'
+            say: '两项都是负一，合起来等于负二！'
+        - target: tree
+          op: keep
+          mark: [sign1]
+          arg:
+            ids: [c1, c2, c3]
+          say:
+            text: '把这三种不重不漏的情况都打勾保留。'
+            say: '把这三种不重不漏的情况都打勾保留。'
+          after:
+            text: '同正、异号、同负三种情况已经盖住了所有非零组合。'
+            say: '同正、异号、同负三种情况已经盖住了所有非零组合。'
+        - target: tree
+          op: summary
+          mark: [sign1]
+          arg:
+            text: '全部可能值：$-2,\; 0,\; 2$'
+          say:
+            text: '最后汇总出全部可能的结果！'
+            say: '最后汇总出全部可能的结果！'
+          after:
+            text: '一共有 3 个可能值：-2、0 和 2，一个也不漏！'
+            say: '一共有三个可能值：负二、零和二，一个也不漏！'
+          conclusion:
+            parts:
+              - { tex: '\frac{|a|}{a} + \frac{|b|}{b} \in \{-2,\; 0,\; 2\}' }
+      options:
+        shape: chips
+        multi: true
+        tag: '多选题'
+        prompt: '已知 $a, b$ 均不为 $0$，选出 $\dfrac{|a|}{a} + \dfrac{|b|}{b} + \dfrac{|ab|}{ab}$ 的全部可能值：'
+        hint: '点选所有能取到的值（顺序不限）'
+        options:
+          - { id: 'v_n3', tex: '-3' }
+          - { id: 'v_n1', tex: '-1' }
+          - { id: 'v_1', tex: '1' }
+          - { id: 'v_3', tex: '3' }
+      answer:
+        set: ['v_n1', 'v_3']
+      demo: ['v_n1', 'v_3']
+
+    # ------------------------------------------------------------------
+    # (c) 零点分段去绝对值
+    # verify: |x+2| + |x-3|. Zero points: x = -2, x = 3.
+    # x < -2: -(x+2) - (x-3) = -2x + 1.
+    # -2 <= x <= 3: (x+2) - (x-3) = x + 2 - x + 3 = 5 (constant!).
+    # x > 3: (x+2) + (x-3) = 2x - 1.
+    # variant: for -1 <= x <= 4, |x+1| + |x-4| = (x+1) - (x-4) = 5.
+    # check (x = 2): |3| + |-2| = 5.
+    # ------------------------------------------------------------------
+    - tag: '(c)'
+      kind: axis
+      mark: [zone1]
+      axis:
+        min: -5
+        max: 6
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: -2, label: '-2', tone: amber }
+          - { at: 3, label: '3', tone: teal }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: e1, tex: '|x+2|', tone: blue }
+          - { id: e2, tex: '+|x-3|', tone: teal }
+      lines:
+        present:
+          text: '来看 (c) 题，化简 |x + 2| + |x - 3|。x 自己可以到处走，里面的正负会变，所以我们先找让每个绝对值等于 0 的「零点」：x = -2 和 x = 3。'
+          say: '来看第三小问，化简 x 加二的绝对值，加上 x 减三的绝对值。x 自己可以到处走，里面的正负会变，所以我们先找让每个绝对值等于零的零点：x 等于负二和 x 等于三。'
+        choose.ask:
+          text: '轮到你啦！当 -1 ≤ x ≤ 4 时，化简 |x + 1| + |x - 4| 等于多少？'
+          say: '轮到你啦！当 x 大于等于负一且小于等于四时，化简 x 加一的绝对值，加上 x 减四的绝对值，等于多少？'
+        choose.right:
+          text: '太棒了！在中间段里 x + 1 非负、x - 4 非正，去壳后 x 和 -x 正好抵消，恒等于 1 + 4 = 5！'
+          say: '太棒了！在中间段里 x 加一大于等于零，x 减四小于等于零，去壳后 x 和负 x 正好抵消，恒等于一加四等于五！'
+        choose.hint:
+          text: '先判断中间段里两个式子的正负：x + 1 大于等于 0 保持不变，x - 4 小于等于 0 要变号，再把 x 抵消掉算一算！'
+          say: '先判断中间段里两个式子的正负：x 加一大于等于零保持不变，x 减四小于等于零要变号，再把 x 抵消掉算一算！'
+        choose.demo:
+          text: '看这里：当 -1 ≤ x ≤ 4 时，|x + 1| + |x - 4| = (x + 1) - (x - 4) = x + 1 - x + 4 = 5。'
+          say: '看这里：当 x 在负一到四之间时，式子变成 x 加一减去括号 x 减四，等于 x 加一减 x 加四，结果等于五。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '-1 \le x \le 4 \Rightarrow |x+1|+|x-4| = 5' }
+      actions:
+        - target: axis
+          op: zones
+          mark: [zone1]
+          arg:
+            min: -5
+            max: 6
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            cuts:
+              - { at: -2, label: 'x = -2', tone: amber }
+              - { at: 3, label: 'x = 3', tone: teal }
+            regions:
+              - from: '-inf'
+                to: -2
+                label: 'x < -2'
+                tone: amber
+                signs:
+                  - { expr: 'x+2', sign: '-' }
+                  - { expr: 'x-3', sign: '-' }
+              - from: -2
+                to: 3
+                label: '-2 ≤ x ≤ 3'
+                tone: blue
+                signs:
+                  - { expr: 'x+2', sign: '+' }
+                  - { expr: 'x-3', sign: '-' }
+              - from: 3
+                to: '+inf'
+                label: 'x > 3'
+                tone: teal
+                signs:
+                  - { expr: 'x+2', sign: '+' }
+                  - { expr: 'x-3', sign: '+' }
+            duration: 1200
+          say:
+            text: '现在我们在 -2 和 3 这两个零点处切开数轴，看看分出来的三段里，x + 2 和 x - 3 各自是什么符号！'
+            say: '现在我们在负二和三这两个零点处切开数轴，看看分出来的三段里，x 加二和 x 减三各自是什么符号！'
+          after:
+            text: '三段符号一目了然：最左段都是负的，最右段都是正的，中间段 -2 ≤ x ≤ 3 里 x + 2 非负、x - 3 非正！'
+            say: '三段符号一目了然：最左段都是负的，最右段都是正的，中间段负二小于等于 x 小于等于三里，x 加二非负、x 减三非正！'
+          conclusion:
+            parts:
+              - { text: '零点 ' }
+              - { tex: '-2,\; 3' }
+              - { text: ' 将数轴分三段' }
+        - target: canvas
+          op: split
+          mark: [zone1]
+          arg:
+            id: e1
+            toIds: [x1, p2]
+            historyTex: '|x+2| + |x-3| \; (-2 \le x \le 3)'
+            nextTokens:
+              - { id: x1, tex: 'x', tone: blue }
+              - { id: p2, tex: '+2', tone: blue }
+              - { id: e2, tex: '+|x-3|', tone: teal }
+          say:
+            text: '切到式子台，专门看中间段 -2 ≤ x ≤ 3。第一块 x + 2 非负，先把它的绝对值壳直接脱掉！'
+            say: '切到式子台，专门看中间段负二到三。第一块 x 加二非负，先把它的绝对值壳直接脱掉！'
+          after:
+            text: '第一块直接写成 x + 2。接着看第二块。'
+            say: '第一块直接写成 x 加二。接着看第二块。'
+        - target: canvas
+          op: split
+          mark: [zone1]
+          arg:
+            id: e2
+            toIds: [m1, lp, x2, m3, rp]
+            historyTex: 'x + 2 + |x-3|'
+            nextTokens:
+              - { id: x1, tex: 'x', tone: blue }
+              - { id: p2, tex: '+2', tone: blue }
+              - { id: m1, tex: '-', tone: amber }
+              - { id: lp, tex: '(', tone: teal }
+              - { id: x2, tex: 'x', tone: teal }
+              - { id: m3, tex: '-3', tone: teal }
+              - { id: rp, tex: ')', tone: teal }
+          say:
+            text: '在中间段里 x - 3 小于等于 0，去掉绝对值要变号，写成减去括号 (x - 3)。'
+            say: '在中间段里 x 减三小于等于零，去掉绝对值要变号，写成减去括号 x 减三。'
+          after:
+            text: '现在式子是 x + 2 - (x - 3)，把负号送进括号看看会发生什么！'
+            say: '现在式子是 x 加二减去括号 x 减三，把负号送进括号看看会发生什么！'
+        - target: canvas
+          op: distribute
+          mark: [zone1]
+          arg:
+            factorId: m1
+            targets: [x2, m3]
+            historyTex: 'x + 2 - (x - 3)'
+            nextTokens:
+              - { id: x1, tex: 'x', tone: blue }
+              - { id: p2, tex: '+2', tone: blue }
+              - { id: nx2, tex: '-x', tone: teal }
+              - { id: p3, tex: '+3', tone: teal }
+          say:
+            text: '把负号分别乘给括号里的 x 和 -3，注意负负得正！'
+            say: '把负号分别乘给括号里的 x 和负三，注意负负得正！'
+          after:
+            text: '展开成 x + 2 - x + 3 啦，快看里面的两个 x！'
+            say: '展开成 x 加二减 x 加三啦，快看里面的两个 x！'
+        - target: canvas
+          op: cancel
+          mark: [zone1]
+          arg:
+            pairs:
+              - [x1, nx2]
+            badge: '0'
+            historyTex: 'x + 2 - x + 3'
+            nextTokens:
+              - { id: p2, tex: '2', tone: blue }
+              - { id: p3, tex: '+3', tone: teal }
+          say:
+            text: '让正 x 和负 x 碰在一起抵消！'
+            say: '让正 x 和负 x 碰在一起抵消！'
+          after:
+            text: 'x 竟然全消光了，只留下 2 + 3！'
+            say: 'x 竟然全消光了，只留下二加三！'
+        - target: canvas
+          op: merge
+          mark: [zone1]
+          arg:
+            groups:
+              - { ids: [p2, p3], toId: v5, tone: teal }
+            historyTex: '2 + 3'
+            nextTokens:
+              - { id: v5, tex: '5', tone: teal }
+          say:
+            text: '把 2 和 3 合并起来，算出中间段的最终结果！'
+            say: '把二和三合并起来，算出中间段的最终结果！'
+          after:
+            text: '在 -2 ≤ x ≤ 3 这整段里，不管 x 取哪个数，式子都恒等于定值 5！最左段和最右段按同样方法先判正负再去绝对值就能算出。'
+            say: '在负二到三这整段里，不管 x 取哪个数，式子都恒等于定值五！最左段和最右段按同样方法先判正负再去绝对值就能算出。'
+          conclusion:
+            parts:
+              - { tex: '-2 \le x \le 3' }
+              - { text: ' 时恒为定值 ' }
+              - { tex: '5' }
+      options:
+        shape: keypad
+        keypad: int
+        tag: '填入结果'
+        prompt: '当 $-1 \le x \le 4$ 时，$|x + 1| + |x - 4|$ 等于多少？'
+        parts:
+          - { tex: '|x + 1| + |x - 4| =' }
+          - { field: { id: val } }
+      answer: ['5']
+      demo: '5'

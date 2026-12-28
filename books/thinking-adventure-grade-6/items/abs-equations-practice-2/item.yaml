@@ -1,0 +1,120 @@
+workflow: logic-practice
+theme: starlab
+components:
+  axis: number-line
+  canvas: expr-canvas
+  tree: case-tree
+  answer: logic-answer
+
+params:
+  title: '两边绝对值与双绝对值方程练习'
+  prompt: '两边绝对值按「相等、互为相反数」两支算，双绝对值和方程先看数轴平底谷最小值再判断有解无解'
+  parts:
+    - tag: '(a)'
+      text: '解两边都有绝对值的方程 $|3x - 2| = |x + 6|$，写出它的全部两个解：'
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: lhs, tex: '|3x - 2|', tone: blue }
+          - { id: eq, tex: '=', role: rel }
+          - { id: rhs, tex: '|x + 6|', tone: teal }
+      input:
+        shape: multi-entry
+        count: 2
+        keypad: signed
+        prefix: 'x ='
+        joiner: ' 或 '
+        tag: '填入两解'
+        prompt: '顺序不限，填入全部两个解：'
+      # verify:
+      # branch 1 (equal): 3x - 2 = x + 6 -> 2x = 8 -> x = 4. Check: |10| = |10|.
+      # branch 2 (opposite): 3x - 2 = -(x + 6) = -x - 6 -> 4x = -4 -> x = -1. Check: |-5| = |5|.
+      answer: { set: ['4', '-1'] }
+
+    - tag: '(b)'
+      text: '利用数轴上到 $-2$ 和 $2$ 的距离之和，解方程 $|x + 2| + |x - 2| = 8$：'
+      axis:
+        min: -5
+        max: 5
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: -2, label: '-2', tone: blue }
+          - { at: 2, label: '2', tone: teal }
+        distances:
+          - { from: -2, to: 2, label: '段长 4', tone: good }
+      input:
+        shape: multi-entry
+        count: 2
+        keypad: signed
+        prefix: 'x ='
+        joiner: ' 或 '
+        tag: '填入两解'
+        prompt: '顺序不限，填入全部两个解：'
+      # verify:
+      # zero points -2 and 2, min sum on [-2, 2] is 4.
+      # excess = 8 - 4 = 4, outward step = 4 / 2 = 2 -> -2 - 2 = -4 and 2 + 2 = 4.
+      # check: |-4+2|+|-4-2| = 2+6 = 8; |4+2|+|4-2| = 6+2 = 8.
+      answer: { set: ['-4', '4'] }
+
+    - tag: '(c)'
+      text: '观察双绝对值和方程 $|x + 3| + |x - 2| = 4$，先算算左边最小能取到多少，再判断它的解的情况：'
+      axis:
+        min: -4
+        max: 4
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: -3, label: '-3', tone: blue }
+          - { at: 2, label: '2', tone: teal }
+        distances:
+          - { from: -3, to: 2, label: '最小距离和 5', tone: amber }
+      input:
+        shape: chips
+        tag: '判断解的情况'
+        prompt: '选出正确的一项：'
+        options:
+          - { id: A, text: '只有 1 个解' }
+          - { id: B, text: '有 2 个不同的解' }
+          - { id: C, text: '有无数个解' }
+          - { id: D, text: '无解（左边最小也是 5，不可能等于 4）' }
+      # verify: distance between -3 and 2 is 2 - (-3) = 5, so |x+3| + |x-2| >= 5 > 4 -> no solution -> D.
+      answer: D
+
+    - tag: '(d)'
+      text: '对于方程 $|x - 1| + |x - 4| = k$，数轴上 $1$ 到 $4$ 的段长是 $3$。当右边 $k$ 分别取 $2$、$3$、$5$ 时，把每种情况的解的个数填完整：'
+      input:
+        shape: slots
+        tag: '配对判断'
+        prompt: '依次点选卡片，填入三个空位：'
+        parts:
+          - { tex: 'k = 2' }
+          - { text: ' 时：' }
+          - { slot: { id: s1, placeholder: '选结论' } }
+          - { text: '； ' }
+          - { tex: 'k = 3' }
+          - { text: ' 时：' }
+          - { slot: { id: s2, placeholder: '选结论' } }
+          - { text: '； ' }
+          - { tex: 'k = 5' }
+          - { text: ' 时：' }
+          - { slot: { id: s3, placeholder: '选结论' } }
+        pool:
+          - { id: none, label: '无解' }
+          - { id: inf, label: '无数个解' }
+          - { id: two, label: '恰有 2 个解' }
+          - { id: one, label: '只有 1 个解' }
+      # verify: min sum of |x-1|+|x-4| is 4-1 = 3 on [1, 4].
+      # k=2 < 3 -> no solution (none);
+      # k=3 = 3 -> all x in [1, 4], infinitely many solutions (inf);
+      # k=5 > 3 -> excess 2, outward step 1 -> x=0 and x=5, exactly 2 solutions (two).
+      points:
+        - { item: s1, answer: ['none'] }
+        - { item: s2, answer: ['inf'] }
+        - { item: s3, answer: ['two'] }
