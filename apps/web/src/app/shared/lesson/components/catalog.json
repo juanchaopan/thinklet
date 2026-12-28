@@ -44,7 +44,11 @@
     "number-line",
     "geo-motion",
     "flow-chart",
-    "relation-table"
+    "relation-table",
+    "segment-board",
+    "angle-dial",
+    "ratio-model",
+    "scale-area"
   ],
   "base": [
     "runtime",

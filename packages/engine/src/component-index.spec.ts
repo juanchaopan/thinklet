@@ -86,6 +86,10 @@ describe('the index', () => {
       'geo-motion',
       'flow-chart',
       'relation-table',
+      'segment-board',
+      'angle-dial',
+      'ratio-model',
+      'scale-area',
     ]);
     expect(resolved).toContain('katex');
     expect(resolved).toContain('sound');

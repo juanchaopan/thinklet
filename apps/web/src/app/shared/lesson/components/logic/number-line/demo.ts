@@ -125,6 +125,76 @@ ComponentDemo.show({
       },
     },
     {
+      label: '动线段整点覆盖',
+      call: 'axis.motion',
+      value: {
+        min: -3,
+        max: 7,
+        step: 1,
+        segments: [
+          { id: 'AB', label: 'A', labelB: 'B', startA: -2, startB: 1, speed: 1, tone: 'teal' },
+        ],
+        tStart: 0,
+        tEnd: 4.5,
+        countIntegers: true,
+        hideCount: false,
+        freezes: [
+          { id: 'f-gap', t: 1.5, label: 't = 1.5 s', tag: 't = 1.5 s', tone: 'amber' },
+          { id: 'f-int', t: 3, label: 't = 3 s', tag: 't = 3 s', tone: 'good' },
+        ],
+      },
+    },
+    {
+      label: '动线段碰壁折返',
+      call: 'axis.motion',
+      value: {
+        min: -5,
+        max: 7,
+        step: 1,
+        bounds: [-4, 6],
+        movers: [{ id: 'P', label: 'P', start: -4, speed: 3, tone: 'blue' }],
+        segments: [
+          {
+            id: 'AB',
+            label: 'A',
+            labelB: 'B',
+            startA: -1,
+            startB: 1,
+            speed: 2,
+            midpointLabel: 'M',
+            tone: 'teal',
+          },
+        ],
+        liveDist: { from: 'P', to: 'AB:mid', label: 'PM' },
+        tStart: 0,
+        tEnd: 7.5,
+        freezes: [
+          { id: 'f-r', t: 2.5, label: '右壁折返', tag: 't = 2.5 s', tone: 'amber' },
+          { id: 'f-l', t: 6.5, label: '左壁折返', tag: 't = 6.5 s', tone: 'good' },
+        ],
+      },
+    },
+    {
+      label: '变速区推演',
+      call: 'axis.motion',
+      value: {
+        min: -4,
+        max: 10,
+        step: 1,
+        movers: [{ id: 'Q', label: 'Q', start: -4, speed: 2, tone: 'blue' }],
+        speedZones: [
+          { id: 'boost', from: 0, to: 4, factor: 2, label: '2× 加速区', tone: 'amber' },
+          { id: 'brake', from: 4, to: 7, factor: 0.5, label: '0.5× 减速区', tone: 'purple' },
+        ],
+        tStart: 0,
+        tEnd: 7,
+        freezes: [
+          { id: 'f-fast', t: 3, label: 'x = 4', tag: 't = 3 s', tone: 'amber' },
+          { id: 'f-slow', t: 6, label: 'x = 7', tag: 't = 6 s', tone: 'good' },
+        ],
+      },
+    },
+    {
       label: '标点作答模式',
       call: 'answer.wait',
       value: {

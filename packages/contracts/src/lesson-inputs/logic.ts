@@ -641,20 +641,45 @@ export const numberLineInputsSchema = z
   });
 export type NumberLineInputs = z.infer<typeof numberLineInputsSchema>;
 
-/** Accent tones supported on the geometry and motion board. */
-const geoMotionToneSchema = z.enum(['blue', 'amber', 'teal', 'good', 'wrong', 'ink']);
+/** Accent tones shared by standard 6-tone logic boards. */
+const logicBoardToneSchema = z.enum(['blue', 'amber', 'teal', 'good', 'wrong', 'ink']);
 
-/** Shared header, readout, caption and overlay fields of `geo-motion`. */
-const geoMotionCommonFields = {
-  title: z.string().optional(),
-  badge: z.string().optional(),
-  readout: richOrTexSchema.optional(),
-  readoutTone: geoMotionToneSchema.optional(),
-  caption: richOrTexSchema.optional(),
-  mode: z.enum(['lecture', 'practice']).optional(),
+/** Shared header, readout and caption fields used across logic teaching boards. */
+function logicBoardChromeFields<T extends z.ZodType>(toneSchema: T) {
+  return {
+    title: z.string().optional(),
+    badge: z.string().optional(),
+    readout: richOrTexSchema.optional(),
+    readoutTone: toneSchema.optional(),
+    caption: richOrTexSchema.optional(),
+  } as const;
+}
+
+/** Shared highlight and spotlight overlay fields for logic boards. */
+const logicBoardHighlightFields = {
   highlighted: z.array(z.string().min(1)).optional(),
   spotlighted: z.array(z.string().min(1)).optional(),
 } as const;
+
+/** Shared mode and highlight/spotlight overlay fields for logic boards. */
+const logicBoardOverlayFields = {
+  mode: z.enum(['lecture', 'practice']).optional(),
+  ...logicBoardHighlightFields,
+} as const;
+
+/** Shared header, readout, caption, mode and overlay fields for standard logic boards. */
+function logicBoardCommonFields<T extends z.ZodType>(toneSchema: T) {
+  return {
+    ...logicBoardChromeFields(toneSchema),
+    ...logicBoardOverlayFields,
+  } as const;
+}
+
+/** Accent tones supported on the geometry and motion board. */
+const geoMotionToneSchema = logicBoardToneSchema;
+
+/** Shared header, readout, caption and overlay fields of `geo-motion`. */
+const geoMotionCommonFields = logicBoardCommonFields(geoMotionToneSchema);
 
 /** Vertex position and label for `geo-motion` `angle` mode. */
 const geoMotionVertexSchema = z.strictObject({
@@ -1098,15 +1123,9 @@ const segmentBoardToneSchema = z.enum(['blue', 'amber', 'teal', 'good', 'wrong',
 
 /** Shared header, readout, caption and overlay fields of `segment-board`. */
 const segmentBoardCommonFields = {
-  title: z.string().optional(),
-  badge: z.string().optional(),
-  readout: richOrTexSchema.optional(),
-  readoutTone: segmentBoardToneSchema.optional(),
-  caption: richOrTexSchema.optional(),
+  ...logicBoardChromeFields(segmentBoardToneSchema),
   unit: z.string().optional(),
-  mode: z.enum(['lecture', 'practice']).optional(),
-  highlighted: z.array(z.string().min(1)).optional(),
-  spotlighted: z.array(z.string().min(1)).optional(),
+  ...logicBoardOverlayFields,
 } as const;
 
 /** One labelled point on a `segment-board` `line` scene. */
@@ -1430,11 +1449,7 @@ export const angleDialFreezeSchema = z.strictObject({
 
 /** Shared chrome and overlay fields common to all `angle-dial` modes. */
 const angleDialSharedFields = {
-  title: z.string().optional(),
-  badge: z.string().optional(),
-  readout: richOrTexSchema.optional(),
-  readoutTone: angleDialToneSchema.optional(),
-  caption: richOrTexSchema.optional(),
+  ...logicBoardChromeFields(angleDialToneSchema),
   hideReadout: z.boolean().optional(),
   hideClock: z.boolean().optional(),
   showTimer: z.boolean().optional(),
@@ -1443,9 +1458,31 @@ const angleDialSharedFields = {
   angles: z.array(angleDialAngleSchema).optional(),
   ghosts: z.array(angleDialGhostSchema).optional(),
   freezes: z.array(angleDialFreezeSchema).optional(),
-  highlighted: z.array(z.string().min(1)).optional(),
-  spotlighted: z.array(z.string().min(1)).optional(),
+  ...logicBoardHighlightFields,
 } as const;
+
+/** Enforces distinct ids on `angles`, `ghosts` and `freezes` across `angle-dial` mode schemas. */
+function withDistinctAngleDialOverlays<
+  T extends z.ZodType<{
+    angles?: ReadonlyArray<{ id: string }>;
+    ghosts?: ReadonlyArray<{ id: string }>;
+    freezes?: ReadonlyArray<{ id: string }>;
+  }>,
+>(schema: T): T {
+  return schema
+    .refine((inputs) => hasDistinctIds(inputs.angles), {
+      message: 'every angle has an id of its own',
+      path: ['angles'],
+    })
+    .refine((inputs) => hasDistinctIds(inputs.ghosts), {
+      message: 'every ghost has an id of its own',
+      path: ['ghosts'],
+    })
+    .refine((inputs) => hasDistinctIds(inputs.freezes), {
+      message: 'every freeze has an id of its own',
+      path: ['freezes'],
+    });
+}
 
 /** One degrees-minutes-seconds operand or result row in `angle-dial` `dms` mode. */
 export const angleDialDmsRowSchema = z.strictObject({
@@ -1460,33 +1497,23 @@ export const angleDialDmsRowSchema = z.strictObject({
   tone: angleDialToneSchema.optional(),
 });
 
-const angleDialDmsInputsSchema = z
-  .strictObject({
-    ...angleDialSharedFields,
-    kind: z.literal('dms'),
-    dmsMode: z.enum(['op', 'convert']).optional(),
-    mode: z.enum(['op', 'convert', 'lecture', 'practice']).optional(),
-    operator: z.enum(['+', '-']).optional(),
-    rows: z.array(angleDialDmsRowSchema).optional(),
-    result: angleDialDmsRowSchema.nullable().optional(),
-    decimal: z.number().nullable().optional(),
-  })
-  .refine((inputs) => hasDistinctIds(inputs.rows), {
-    message: 'every DMS row has an id of its own',
-    path: ['rows'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.angles), {
-    message: 'every angle has an id of its own',
-    path: ['angles'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.ghosts), {
-    message: 'every ghost has an id of its own',
-    path: ['ghosts'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.freezes), {
-    message: 'every freeze has an id of its own',
-    path: ['freezes'],
-  });
+const angleDialDmsInputsSchema = withDistinctAngleDialOverlays(
+  z
+    .strictObject({
+      ...angleDialSharedFields,
+      kind: z.literal('dms'),
+      dmsMode: z.enum(['op', 'convert']).optional(),
+      mode: z.enum(['op', 'convert', 'lecture', 'practice']).optional(),
+      operator: z.enum(['+', '-']).optional(),
+      rows: z.array(angleDialDmsRowSchema).optional(),
+      result: angleDialDmsRowSchema.nullable().optional(),
+      decimal: z.number().nullable().optional(),
+    })
+    .refine((inputs) => hasDistinctIds(inputs.rows), {
+      message: 'every DMS row has an id of its own',
+      path: ['rows'],
+    }),
+);
 
 /** One static or rotating ray in `angle-dial` `rays` mode. */
 export const angleDialRaySchema = z
@@ -1522,40 +1549,30 @@ export const angleDialBisectorSchema = z.strictObject({
   showTicks: z.boolean().optional(),
 });
 
-const angleDialRaysInputsSchema = z
-  .strictObject({
-    ...angleDialSharedFields,
-    mode: z.enum(['lecture', 'practice']).optional(),
-    kind: z.literal('rays'),
-    protractor: z.enum(['auto', 'semi', 'full']).optional(),
-    vertex: geoMotionVertexSchema.optional(),
-    rays: z.array(angleDialRaySchema).min(1),
-    bisectors: z.array(angleDialBisectorSchema).optional(),
-    tStart: z.number().optional(),
-    tEnd: z.number().optional(),
-    tCur: z.number().optional(),
-    timeUnit: z.string().optional(),
-  })
-  .refine((inputs) => hasDistinctIds(inputs.rays), {
-    message: 'every ray has an id of its own',
-    path: ['rays'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.bisectors), {
-    message: 'every bisector has an id of its own',
-    path: ['bisectors'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.angles), {
-    message: 'every angle has an id of its own',
-    path: ['angles'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.ghosts), {
-    message: 'every ghost has an id of its own',
-    path: ['ghosts'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.freezes), {
-    message: 'every freeze has an id of its own',
-    path: ['freezes'],
-  });
+const angleDialRaysInputsSchema = withDistinctAngleDialOverlays(
+  z
+    .strictObject({
+      ...angleDialSharedFields,
+      mode: z.enum(['lecture', 'practice']).optional(),
+      kind: z.literal('rays'),
+      protractor: z.enum(['auto', 'semi', 'full']).optional(),
+      vertex: geoMotionVertexSchema.optional(),
+      rays: z.array(angleDialRaySchema).min(1),
+      bisectors: z.array(angleDialBisectorSchema).optional(),
+      tStart: z.number().optional(),
+      tEnd: z.number().optional(),
+      tCur: z.number().optional(),
+      timeUnit: z.string().optional(),
+    })
+    .refine((inputs) => hasDistinctIds(inputs.rays), {
+      message: 'every ray has an id of its own',
+      path: ['rays'],
+    })
+    .refine((inputs) => hasDistinctIds(inputs.bisectors), {
+      message: 'every bisector has an id of its own',
+      path: ['bisectors'],
+    }),
+);
 
 /** One compass navigation bearing vector in `angle-dial` `compass` mode. */
 export const angleDialVectorSchema = z.strictObject({
@@ -1573,41 +1590,31 @@ export const angleDialVectorSchema = z.strictObject({
   showMeridianArc: z.boolean().optional(),
 });
 
-const angleDialCompassInputsSchema = z
-  .strictObject({
-    ...angleDialSharedFields,
-    mode: z.enum(['lecture', 'practice']).optional(),
-    kind: z.literal('compass'),
-    vectors: z.array(angleDialVectorSchema).min(1).optional(),
-    bearings: z.array(angleDialVectorSchema).min(1).optional(),
-  })
-  .refine((inputs) => (inputs.vectors?.length ?? 0) > 0 || (inputs.bearings?.length ?? 0) > 0, {
-    message: 'compass scene provides vectors or bearings',
-    path: ['vectors'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.vectors), {
-    message: 'every vector has an id of its own',
-    path: ['vectors'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.bearings), {
-    message: 'every bearing has an id of its own',
-    path: ['bearings'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.angles), {
-    message: 'every angle has an id of its own',
-    path: ['angles'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.ghosts), {
-    message: 'every ghost has an id of its own',
-    path: ['ghosts'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.freezes), {
-    message: 'every freeze has an id of its own',
-    path: ['freezes'],
-  });
+const angleDialCompassInputsSchema = withDistinctAngleDialOverlays(
+  z
+    .strictObject({
+      ...angleDialSharedFields,
+      mode: z.enum(['lecture', 'practice']).optional(),
+      kind: z.literal('compass'),
+      vectors: z.array(angleDialVectorSchema).min(1).optional(),
+      bearings: z.array(angleDialVectorSchema).min(1).optional(),
+    })
+    .refine((inputs) => (inputs.vectors?.length ?? 0) > 0 || (inputs.bearings?.length ?? 0) > 0, {
+      message: 'compass scene provides vectors or bearings',
+      path: ['vectors'],
+    })
+    .refine((inputs) => hasDistinctIds(inputs.vectors), {
+      message: 'every vector has an id of its own',
+      path: ['vectors'],
+    })
+    .refine((inputs) => hasDistinctIds(inputs.bearings), {
+      message: 'every bearing has an id of its own',
+      path: ['bearings'],
+    }),
+);
 
-const angleDialClockInputsSchema = z
-  .strictObject({
+const angleDialClockInputsSchema = withDistinctAngleDialOverlays(
+  z.strictObject({
     ...angleDialSharedFields,
     mode: z.enum(['lecture', 'practice']).optional(),
     kind: z.literal('clock'),
@@ -1616,19 +1623,8 @@ const angleDialClockInputsSchema = z
     min: z.number().optional(),
     showHandGap: z.boolean().optional(),
     showTrails: z.boolean().optional(),
-  })
-  .refine((inputs) => hasDistinctIds(inputs.angles), {
-    message: 'every angle has an id of its own',
-    path: ['angles'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.ghosts), {
-    message: 'every ghost has an id of its own',
-    path: ['ghosts'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.freezes), {
-    message: 'every freeze has an id of its own',
-    path: ['freezes'],
-  });
+  }),
+);
 
 /** One drafting set square placed at the common vertex in `angle-dial` `setSquare` mode. */
 export const angleDialSetSquareSchema = z.strictObject({
@@ -1643,30 +1639,20 @@ export const angleDialSetSquareSchema = z.strictObject({
   tone: angleDialToneSchema.optional(),
 });
 
-const angleDialSetSquareInputsSchema = z
-  .strictObject({
-    ...angleDialSharedFields,
-    mode: z.enum(['lecture', 'practice']).optional(),
-    kind: z.literal('setSquare'),
-    vertex: geoMotionVertexSchema.optional(),
-    squares: z.array(angleDialSetSquareSchema).min(1),
-  })
-  .refine((inputs) => hasDistinctIds(inputs.squares), {
-    message: 'every set square has an id of its own',
-    path: ['squares'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.angles), {
-    message: 'every angle has an id of its own',
-    path: ['angles'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.ghosts), {
-    message: 'every ghost has an id of its own',
-    path: ['ghosts'],
-  })
-  .refine((inputs) => hasDistinctIds(inputs.freezes), {
-    message: 'every freeze has an id of its own',
-    path: ['freezes'],
-  });
+const angleDialSetSquareInputsSchema = withDistinctAngleDialOverlays(
+  z
+    .strictObject({
+      ...angleDialSharedFields,
+      mode: z.enum(['lecture', 'practice']).optional(),
+      kind: z.literal('setSquare'),
+      vertex: geoMotionVertexSchema.optional(),
+      squares: z.array(angleDialSetSquareSchema).min(1),
+    })
+    .refine((inputs) => hasDistinctIds(inputs.squares), {
+      message: 'every set square has an id of its own',
+      path: ['squares'],
+    }),
+);
 
 /** Unified angular measurement and rotation dial (`dms`, `rays`, `compass`, `clock`, `setSquare`). */
 export const angleDialInputsSchema = z.discriminatedUnion('kind', [
@@ -1679,19 +1665,10 @@ export const angleDialInputsSchema = z.discriminatedUnion('kind', [
 export type AngleDialInputs = z.infer<typeof angleDialInputsSchema>;
 
 /** Accent tones supported on the ratio bar and beaker concentration board. */
-const ratioModelToneSchema = z.enum(['blue', 'amber', 'teal', 'good', 'wrong', 'ink']);
+const ratioModelToneSchema = logicBoardToneSchema;
 
 /** Shared header, readout, caption and overlay fields of `ratio-model`. */
-const ratioModelCommonFields = {
-  title: z.string().optional(),
-  badge: z.string().optional(),
-  readout: richOrTexSchema.optional(),
-  readoutTone: ratioModelToneSchema.optional(),
-  caption: richOrTexSchema.optional(),
-  mode: z.enum(['lecture', 'practice']).optional(),
-  highlighted: z.array(z.string().min(1)).optional(),
-  spotlighted: z.array(z.string().min(1)).optional(),
-} as const;
+const ratioModelCommonFields = logicBoardCommonFields(ratioModelToneSchema);
 
 /** One segmented quantity bar in `ratio-model` `bars` mode. */
 export const ratioModelBarSchema = z
@@ -1774,6 +1751,14 @@ const ratioModelBarsInputsSchema = z
     path: ['bars'],
   });
 
+/** Shared solute, solvent, solution and unit label fields for `ratio-model` beakers. */
+const ratioModelBeakerLabelFields = {
+  soluteName: z.string().optional(),
+  solventName: z.string().optional(),
+  solutionName: z.string().optional(),
+  unit: z.string().optional(),
+} as const;
+
 /** One graduated beaker in `ratio-model` `beaker` mode. */
 export const ratioModelBeakerSchema = z
   .strictObject({
@@ -1785,10 +1770,7 @@ export const ratioModelBeakerSchema = z
     capacity: z.number().positive().optional(),
     tone: ratioModelToneSchema.optional(),
     role: z.enum(['', 'source', 'target']).optional(),
-    soluteName: z.string().optional(),
-    solventName: z.string().optional(),
-    solutionName: z.string().optional(),
-    unit: z.string().optional(),
+    ...ratioModelBeakerLabelFields,
     drained: z.boolean().optional(),
     initialSolute: z.number().nonnegative().optional(),
     initialTotal: z.number().nonnegative().optional(),
@@ -1811,10 +1793,7 @@ const ratioModelBeakerInputsSchema = z
     beakers: z.array(ratioModelBeakerSchema).min(1),
     hidePercent: z.boolean().optional(),
     showFraction: z.boolean().optional(),
-    soluteName: z.string().optional(),
-    solventName: z.string().optional(),
-    solutionName: z.string().optional(),
-    unit: z.string().optional(),
+    ...ratioModelBeakerLabelFields,
     compareLabel: richOrTexSchema.optional(),
   })
   .refine((inputs) => hasDistinctIds(inputs.beakers), {
@@ -1830,19 +1809,10 @@ export const ratioModelInputsSchema = z.discriminatedUnion('kind', [
 export type RatioModelInputs = z.infer<typeof ratioModelInputsSchema>;
 
 /** Accent tones supported on the scaling, overlap and area-split board. */
-const scaleAreaToneSchema = z.enum(['blue', 'amber', 'teal', 'good', 'wrong', 'ink']);
+const scaleAreaToneSchema = logicBoardToneSchema;
 
 /** Shared header, readout, caption and overlay fields of `scale-area`. */
-const scaleAreaCommonFields = {
-  title: z.string().optional(),
-  badge: z.string().optional(),
-  readout: richOrTexSchema.optional(),
-  readoutTone: scaleAreaToneSchema.optional(),
-  caption: richOrTexSchema.optional(),
-  mode: z.enum(['lecture', 'practice']).optional(),
-  highlighted: z.array(z.string().min(1)).optional(),
-  spotlighted: z.array(z.string().min(1)).optional(),
-} as const;
+const scaleAreaCommonFields = logicBoardCommonFields(scaleAreaToneSchema);
 
 const scaleAreaScaleInputsSchema = z.strictObject({
   ...scaleAreaCommonFields,

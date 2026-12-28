@@ -597,10 +597,17 @@
         if (this.cycleActiveField(k === 'ArrowLeft')) ev.preventDefault();
         return;
       }
-      if (k === 'Enter' && this.input.shape === 'set-entry') {
-        ev.preventDefault();
-        this.commitDraftEntry();
-        return;
+      if (k === 'Enter') {
+        if (this.input.shape === 'set-entry') {
+          ev.preventDefault();
+          this.commitDraftEntry();
+          return;
+        }
+        if (this.lecture && (this.input.shape === 'keypad' || this.input.shape === 'multi-entry')) {
+          ev.preventDefault();
+          this.submitKeypadAnswer();
+          return;
+        }
       }
       const mapped = this.mappedKeyFor(k);
       if (mapped !== null) {
@@ -663,15 +670,32 @@
       else Reflect.deleteProperty(this.state.values, fid);
 
       if (this.input.shape === 'multi-entry') {
-        this.emitSet(this.fieldIds().map((k) => this.state.values[k] ?? ''));
+        if (!this.lecture) this.emitSet(this.fieldIds().map((k) => this.state.values[k] ?? ''));
       } else if (this.input.shape !== 'set-entry') {
-        this.emit(
-          cur !== ''
-            ? { name: 'answer.given', item: fid, value: cur }
-            : { name: 'answer.taken', item: fid },
-        );
+        if (!this.lecture) {
+          this.emit(
+            cur !== ''
+              ? { name: 'answer.given', item: fid, value: cur }
+              : { name: 'answer.taken', item: fid },
+          );
+        }
       }
       this.render(false);
+    }
+
+    private submitKeypadAnswer(): void {
+      if (this.state.locked) return;
+      const ids = this.fieldIds();
+      const vals = ids.map((k) => (this.state.values[k] ?? '').trim());
+      if (vals.every((v) => v === '')) return;
+      if (this.input.shape === 'multi-entry') {
+        this.emitSet(vals);
+        return;
+      }
+      for (const fid of ids) {
+        const v = (this.state.values[fid] ?? '').trim();
+        if (v !== '') this.emit({ name: 'answer.given', item: fid, value: v });
+      }
     }
 
     private commitDraftEntry(): void {
@@ -952,6 +976,15 @@
         }
       }
       const out: HTMLElement[] = [sent, this.buildKeypadGrid()];
+      if (this.lecture && !this.state.locked) {
+        const confirm = element('button', 'lg-set-submit', '确认答案');
+        confirm.type = 'button';
+        confirm.dataset['confirmKeypad'] = '1';
+        const vals = this.fieldIds().map((k) => (this.state.values[k] ?? '').trim());
+        confirm.disabled = vals.every((v) => v === '');
+        confirm.addEventListener('click', () => this.submitKeypadAnswer());
+        out.push(confirm);
+      }
       const reveal = this.buildNumericReveal();
       if (reveal !== null) out.push(reveal);
       return out;
