@@ -1643,7 +1643,13 @@
     const cur = evalMover(mover, tCur, shapeKind, trackLength);
     appendMoverTrail(ctx, mover, laneOff, lineToX);
 
-    const lp = shapeKind === 'loop' ? loopPoint(cur.pos / trackLength, laneOff) : null;
+    // Offset multi-lane loop mover capsules slightly beyond the track trail so
+    // two meeting capsules stay clearly legible without overlapping each other.
+    const bodyOff =
+      shapeKind === 'loop' && laneOff !== 0
+        ? Math.sign(laneOff) * (Math.abs(laneOff) + 9)
+        : laneOff;
+    const lp = shapeKind === 'loop' ? loopPoint(cur.pos / trackLength, bodyOff) : null;
     const pose =
       lp !== null
         ? { mx: lp.x, my: lp.y, heading: cur.speed >= 0 ? lp.angleDeg : lp.angleDeg + 180 }

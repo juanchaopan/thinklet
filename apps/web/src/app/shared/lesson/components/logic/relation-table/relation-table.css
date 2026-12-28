@@ -533,6 +533,10 @@
   color: var(--th-ink-strong);
 }
 
+.lg-rt-seg.lg-rt-tone-teal .lg-rt-seg-text {
+  color: var(--th-wood-ink);
+}
+
 .lg-rt-seg.lg-rt-seg-filled .lg-rt-seg-text {
   opacity: 1;
 }

@@ -384,10 +384,10 @@
     0 6px 16px color-mix(in srgb, var(--th-accent) 18%, transparent);
 }
 
-.lg-fc-node-start.lg-fc-lit,
-.lg-fc-node-start.lg-fc-active,
-.lg-fc-node-end.lg-fc-lit,
-.lg-fc-node-end.lg-fc-active {
+.lg-fc-node.lg-fc-node-start.lg-fc-lit,
+.lg-fc-node.lg-fc-node-start.lg-fc-active,
+.lg-fc-node.lg-fc-node-end.lg-fc-lit,
+.lg-fc-node.lg-fc-node-end.lg-fc-active {
   box-shadow:
     0 0 0 3px color-mix(in srgb, var(--th-accent) 20%, transparent),
     0 6px 16px color-mix(in srgb, var(--th-accent) 20%, transparent);
@@ -401,8 +401,8 @@
     0 0 0 2.5px color-mix(in srgb, var(--th-wood-a) 22%, transparent);
 }
 
-.lg-fc-node-start.lg-fc-rev,
-.lg-fc-node-end.lg-fc-rev {
+.lg-fc-node.lg-fc-node-start.lg-fc-rev,
+.lg-fc-node.lg-fc-node-end.lg-fc-rev {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--th-wood-a) 24%, transparent);
 }
 
@@ -887,12 +887,21 @@
   }
 
   .lg-fc-node-op {
+    border-radius: calc(8px * var(--lg-fc-k));
     padding: calc(4.5px * var(--lg-fc-k)) calc(6px * var(--lg-fc-k)) calc(4.5px * var(--lg-fc-k))
       calc(8.5px * var(--lg-fc-k));
     min-width: calc(34px * var(--lg-fc-k));
     box-shadow:
-      inset calc(3px * var(--lg-fc-k)) 0 0 var(--lg-fc-bar),
+      inset calc(2.5px * var(--lg-fc-k)) 0 0 var(--lg-fc-bar),
       0 3px 8px color-mix(in srgb, var(--th-shade) 9%, transparent);
+  }
+
+  .lg-fc-node.lg-fc-node-op.lg-fc-lit,
+  .lg-fc-node.lg-fc-node-op.lg-fc-active {
+    box-shadow:
+      inset calc(2.5px * var(--lg-fc-k)) 0 0 var(--th-accent),
+      0 0 0 2.5px color-mix(in srgb, var(--th-accent) 18%, transparent),
+      0 4px 12px color-mix(in srgb, var(--th-accent) 18%, transparent);
   }
 
   .lg-fc-node-cond {
