@@ -82,6 +82,10 @@ describe('the index', () => {
       'case-tree',
       'equation-system',
       'logic-answer',
+      'number-line',
+      'geo-motion',
+      'flow-chart',
+      'relation-table',
     ]);
     expect(resolved).toContain('katex');
     expect(resolved).toContain('sound');

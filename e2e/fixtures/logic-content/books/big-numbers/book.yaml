@@ -2,3 +2,6 @@ units:
   - lecture: expr-calc
     practices:
       - logic-mix-practice
+  - lecture: axis-deduce
+    practices:
+      - dynamic-logic-practice

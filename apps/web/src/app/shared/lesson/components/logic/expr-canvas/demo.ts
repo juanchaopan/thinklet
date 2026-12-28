@@ -2,10 +2,12 @@
 ComponentDemo.show({
   title: '算式变形画布 expr-canvas',
   about:
-    '单行动态算式、等式与不等式画布：支持拆项、提公因数、移项飞越变号、合并同类项、相反项抵消、分配律展开与系数作除数（含除负数变号），点击任意一项发出 expr.tap。',
+    '默认草稿纸竖排逐行叠式（layout: stack），关系符号纵向对齐，变形时上一行安静保留、下一行在下方原地长出；支持双向平移淡出边、无原生滚动条，也可切换旧版单行模式（layout: single）。点击当前行任意一项发出 expr.tap。',
   component: 'expr-canvas',
   place: 'center',
   input: {
+    title: '解一元一次方程',
+    badge: '竖排叠式',
     tokens: [
       { id: 'c3', tex: '3', tone: 'blue' },
       { id: 'lpar', tex: '(' },
@@ -16,10 +18,11 @@ ComponentDemo.show({
       { id: 'rx', tex: 'x' },
       { id: 'p4', tex: '+4' },
     ],
+    caption: '按顺序点击下方按钮，观察等号对齐与逐行下落动画',
   },
   commands: [
     {
-      label: '分配律展开',
+      label: '1. 分配律展开',
       call: 'transform.distribute',
       value: {
         factorId: 'c3',
@@ -32,10 +35,11 @@ ComponentDemo.show({
           { id: 'rx', tex: 'x' },
           { id: 'p4', tex: '+4' },
         ],
+        caption: '3 分别乘进括号里的每一项',
       },
     },
     {
-      label: '移项变号',
+      label: '2. 移项变号',
       call: 'transform.move',
       value: {
         fly: [
@@ -50,10 +54,11 @@ ComponentDemo.show({
           { id: 'p4', tex: '4' },
           { id: 'p6', tex: '+6', tone: 'amber' },
         ],
+        caption: '跨过等号要变号，等号列保持对齐',
       },
     },
     {
-      label: '合并同类项',
+      label: '3. 合并同类项',
       call: 'transform.merge',
       value: {
         groups: [
@@ -66,12 +71,15 @@ ComponentDemo.show({
           { id: 'eqs', tex: '=', role: 'rel' },
           { id: 'r10', tex: '10', tone: 'teal' },
         ],
+        caption: '合并得到 2x = 10',
       },
     },
     {
       label: '不等式除负数变号',
       call: 'transform.load',
       value: {
+        title: '解不等式',
+        badge: '除负数变号',
         history: ['7 - 2x > 13'],
         tokens: [
           { id: 'cn2', tex: '-2', tone: 'amber' },
@@ -79,6 +87,7 @@ ComponentDemo.show({
           { id: 'gt', tex: '>', role: 'rel' },
           { id: 'r6', tex: '6', tone: 'blue' },
         ],
+        caption: '两边同除以负数 -2',
       },
     },
     {
@@ -94,6 +103,23 @@ ComponentDemo.show({
           { id: 'gt', tex: '<', role: 'rel', tone: 'amber' },
           { id: 'qval', tex: String.raw`\frac{6}{-2}`, tone: 'teal' },
         ],
+        caption: '不等号由 > 翻转为 <',
+      },
+    },
+    {
+      label: '切换单行模式 (single)',
+      call: 'transform.load',
+      value: {
+        layout: 'single',
+        badge: '单行模式',
+      },
+    },
+    {
+      label: '恢复竖排叠式 (stack)',
+      call: 'transform.load',
+      value: {
+        layout: 'stack',
+        badge: '竖排叠式',
       },
     },
     { label: '点亮首项', call: 'point.highlight', value: ['ux'] },

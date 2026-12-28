@@ -1,0 +1,111 @@
+workflow: number-line-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  axis: number-line
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: '数轴推演'
+  prompt: '把绝对值看成数轴上的距离，先代数推导再回到数轴验算。'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '借助数轴与竖排代数推演，求双绝对值之和的最小值：'
+    - tag: '(a)'
+      parts:
+        - text: '求 '
+        - tex: '|x + 1| + |x - 3|'
+          mark: dsum
+          as: glow
+        - text: ' 的最小值。'
+
+  lines:
+    read.question: '这道题把绝对值看成数轴上两点之间的距离之和。'
+    read.ask: '先看清定点位置，我们从第一小问开始。'
+
+  parts:
+    - tag: '(a)'
+      kind: axis
+      mark: [dsum]
+      axis:
+        min: -4
+        max: 6
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: -1, label: '-1', tone: blue }
+          - { at: 3, label: '3', tone: teal }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: expr, tex: '|x + 1| + |x - 3|', tone: blue }
+      lines:
+        present: '两个定点分别是负一和三，它们之间的距离决定了最小距离和。'
+        choose.ask: '轮到你算一算：求 x 加一的绝对值加上 x 减三的绝对值的最小值。'
+        choose.right: '算对了，负一到三的距离正好等于四。'
+        choose.hint: '量一量数轴上负一到三之间有几格？'
+        choose.demo: '从负一到三一共四格，所以最小值是四。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '|x + 1| + |x - 3| \ge 4' }
+      actions:
+        - target: canvas
+          op: split
+          mark: [dsum]
+          arg:
+            id: expr
+            toIds: [x1, p1, p3, nx2]
+            historyTex: '|x + 1| + |x - 3|'
+            nextTokens:
+              - { id: x1, tex: 'x', tone: blue }
+              - { id: p1, tex: '+1', tone: blue }
+              - { id: p3, tex: '+3', tone: teal }
+              - { id: nx2, tex: '-x', tone: teal }
+          say: '当 x 夹在负一和三之间时，脱掉两层绝对值看一看。'
+          after: '正 x 和负 x 抵消，只剩下一加三等于四。'
+          conclusion:
+            parts:
+              - { text: '中间段恒定：' }
+              - { tex: '1 + 3 = 4' }
+        - target: axis
+          op: slide
+          mark: [dsum]
+          arg:
+            min: -4
+            max: 6
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            expr: '$|x+1|+|x-3|$'
+            targets:
+              - { at: -1, label: '-1', tone: blue }
+              - { at: 3, label: '3', tone: teal }
+            from: -1
+            to: 3
+            pauseAt: 3
+            duration: 500
+          say: '推导完成后，回到数轴拖动 x 验证中间段距离和不变。'
+          after: '无论 x 滑到哪一处，两段水平标尺加起来稳稳等于四。'
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '求 $|x + 1| + |x - 3|$ 的最小值：'
+        options:
+          - { id: a, tex: '3' }
+          - { id: b, tex: '4' }
+      answer: b
+      demo: b

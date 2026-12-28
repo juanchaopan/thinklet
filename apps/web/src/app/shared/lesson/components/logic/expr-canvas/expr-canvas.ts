@@ -1,11 +1,14 @@
-// ExprCanvas (logic/expr-canvas): live single-row KaTeX expression, equation
-// and inequality transformation canvas with 60fps physical animations and
-// pixel-exact handoff at the final frame. Zero dependency on music/.
+// ExprCanvas (logic/expr-canvas): notebook-style vertical derivation stack
+// (default layout: 'stack') and backward-compatible single-row expression,
+// equation and inequality transformation canvas (layout: 'single'), with 60fps
+// clone-and-drop physical animations, relation-sign vertical alignment, and
+// dual-axis transform sliding with fade-out edges and zero native scrollbars.
+// Zero dependency on music/.
 //
 // Inputs: { title?, badge?, tokens: [{ id, tex, role?, tone? }], history?,
-// caption?, mode? }.
+// caption?, mode?, layout?: 'stack' | 'single' }.
 // Interfaces: transform, point, positions.
-//   transform.load / transform.set   replace tokens, history, header, caption
+//   transform.load / transform.set   replace tokens, history, header, caption, layout
 //   transform.split                  expand one token into multiple tokens
 //   transform.pack                   pull common-factor tokens into factored form
 //   transform.move                   parabolic arc flight + 3D sign flip
@@ -22,6 +25,7 @@
 {
   type TokenRole = 'rel' | 'eq' | 'op';
   type TokenTone = 'blue' | 'amber' | 'teal' | 'wrong';
+  type ExprLayout = 'stack' | 'single';
 
   interface ExprToken {
     id: string;
@@ -38,6 +42,7 @@
     caption: string;
     highlighted: string[];
     spotlight: string[] | null;
+    layout: ExprLayout;
   }
 
   interface Point {
@@ -63,7 +68,7 @@
     readonly map: SlotMap;
   }
 
-  interface AnimPrep {
+  interface BaseAnimPrep {
     readonly measured: StageSnapshot;
     readonly nextTokens: ExprToken[];
     readonly toMap: SlotMap;
@@ -71,8 +76,60 @@
     readonly svg: SVGSVGElement;
   }
 
+  interface StackAnimPrep extends BaseAnimPrep {
+    readonly mode: 'stack';
+    readonly stage: HTMLElement;
+    readonly stack: HTMLElement;
+    readonly prevLine: HTMLElement;
+    readonly activeLine: HTMLElement;
+    readonly histTex: string;
+  }
+
+  interface SingleAnimPrep extends BaseAnimPrep {
+    readonly mode: 'single';
+  }
+
+  type AnimPrep = StackAnimPrep | SingleAnimPrep;
+
+  interface TexRelationSplit {
+    readonly lhs: string;
+    readonly rel: string;
+    readonly rhs: string;
+  }
+
+  interface TokenRelationSplit {
+    readonly lhs: readonly ExprToken[];
+    readonly rel: ExprToken;
+    readonly rhs: readonly ExprToken[];
+  }
+
+  interface RelScanMatch {
+    readonly start: number;
+    readonly end: number;
+    readonly rel: string;
+  }
+
+  interface RelScanState {
+    brace: number;
+    paren: number;
+    bracket: number;
+    lr: number;
+    env: number;
+    absOpen: boolean;
+    readonly matches: RelScanMatch[];
+  }
+
+  interface StackDom {
+    readonly stage: HTMLElement;
+    readonly stack: HTMLElement;
+    readonly prevLine: HTMLElement;
+    readonly fx: HTMLElement;
+    readonly svg: SVGSVGElement;
+  }
+
   interface GlideItem {
     readonly el: HTMLElement;
+    readonly absolute: boolean;
     readonly src: SlotBox;
     readonly dx: number;
     readonly dy: number;
@@ -100,6 +157,7 @@
 
   interface RelFlipState {
     readonly el: HTMLElement;
+    readonly absolute: boolean;
     readonly badge: HTMLElement;
     readonly src: SlotBox;
     readonly dst: SlotBox;
@@ -109,8 +167,11 @@
   }
 
   interface MorphPair {
+    readonly tid: string;
     readonly el: HTMLElement;
+    readonly absolute: boolean;
     readonly src: SlotBox;
+    readonly dst: SlotBox;
     readonly dx: number;
     readonly dy: number;
     readonly node: HTMLElement;
@@ -118,12 +179,40 @@
 
   interface PullMover {
     readonly el: HTMLElement;
+    readonly absolute: boolean;
+    readonly src: SlotBox;
     readonly dx: number;
     readonly dy: number;
   }
 
+  interface DragPress {
+    readonly fromX: number;
+    readonly fromY: number;
+    readonly startX: number;
+    readonly startY: number;
+    readonly id: number;
+    axis: 'x' | 'y' | null;
+  }
+
   const MIN_K = 0.62;
-  const REL_RE = /^(=|>|<|\\ge|\\geq|\\le|\\leq|\\neq|≥|≤|≠)$/;
+  const DRAG_PX = 6;
+  const WHEEL_PX = 96;
+  const FADE_EPS = 0.5;
+  const REL_RE =
+    /^(=|>|<|\\ge|\\geq|\\geqslant|\\le|\\leq|\\leqslant|\\neq|\\ne|\\approx|\\equiv|≥|≤|≠)$/;
+  const TEX_REL_CMDS: readonly string[] = [
+    '\\geqslant',
+    '\\leqslant',
+    '\\approx',
+    '\\equiv',
+    '\\geq',
+    '\\leq',
+    '\\neq',
+    '\\ge',
+    '\\le',
+    '\\ne',
+  ];
+  const TEX_REL_CHARS = new Set<string>(['=', '>', '<', '≥', '≤', '≠']);
   const ROLES = new Set<string>(['rel', 'eq', 'op']);
   const TONES = new Set<string>(['blue', 'amber', 'teal', 'wrong']);
   let uidSeq = 0;
@@ -149,6 +238,11 @@
     return REL_RE.test(tok.tex.trim()) ? 'rel' : '';
   };
 
+  const isRelToken = (tok: ExprToken): boolean => {
+    const role = inferRole(tok);
+    return role === 'rel' || role === 'eq';
+  };
+
   const parseToken = (raw: unknown): ExprToken => {
     const item = record(raw);
     const roleRaw = text(item['role']);
@@ -161,8 +255,167 @@
 
   const parseTokens = (raw: unknown): ExprToken[] => util.list(raw).map(parseToken);
 
+  const parseLayout = (raw: unknown, fallback: ExprLayout): ExprLayout =>
+    raw === 'single' || raw === 'stack' ? raw : fallback;
+
+  const joinTokensTex = (tokens: readonly ExprToken[]): string =>
+    tokens
+      .map((t) => t.tex.trim())
+      .filter((s) => s !== '')
+      .join(' ');
+
   const positiveNumber = (value: unknown, fallback: number): number =>
     typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+
+  const isAsciiLetter = (ch: string): boolean =>
+    (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+
+  const isTopLevel = (st: RelScanState): boolean =>
+    st.brace === 0 &&
+    st.paren === 0 &&
+    st.bracket === 0 &&
+    st.lr === 0 &&
+    st.env === 0 &&
+    !st.absOpen;
+
+  const matchTexRelCmd = (src: string, idx: number): string => {
+    for (const cmd of TEX_REL_CMDS) {
+      if (src.startsWith(cmd, idx) && !isAsciiLetter(src[idx + cmd.length] ?? '')) return cmd;
+    }
+    return '';
+  };
+
+  // Skips a backslash-escaped symbol (e.g. \{, \}, \|) or a LaTeX command name starting at `idx`.
+  const skipTexCommand = (src: string, idx: number): number => {
+    if (idx + 1 < src.length && !isAsciiLetter(src[idx + 1] ?? '')) return idx + 2;
+    let end = idx + 1;
+    while (end < src.length && isAsciiLetter(src[end] ?? '')) end++;
+    return end;
+  };
+
+  // Consumes the delimiter token paired with \left or \right (e.g. |, ., (, ), [, ], \{, \}, \lvert)
+  // so that delimiters like \right| are never misread as unpaired top-level symbols.
+  const consumePairedDelimiter = (src: string, idx: number): number => {
+    let next = idx;
+    while (next < src.length && src[next] === ' ') next++;
+    if (next >= src.length) return next;
+    return src[next] === '\\' ? skipTexCommand(src, next) : next + 1;
+  };
+
+  const isCmdAt = (src: string, idx: number, cmd: string): boolean =>
+    src.startsWith(cmd, idx) && !isAsciiLetter(src[idx + cmd.length] ?? '');
+
+  const advanceDepthCmd = (src: string, idx: number, st: RelScanState): number | null => {
+    if (isCmdAt(src, idx, '\\left')) {
+      st.lr++;
+      return consumePairedDelimiter(src, idx + 5);
+    }
+    if (isCmdAt(src, idx, '\\right')) {
+      st.lr = Math.max(0, st.lr - 1);
+      return consumePairedDelimiter(src, idx + 6);
+    }
+    if (src.startsWith('\\begin{', idx)) {
+      st.env++;
+      return idx + 7;
+    }
+    if (src.startsWith('\\end{', idx)) {
+      st.env = Math.max(0, st.env - 1);
+      return idx + 5;
+    }
+    return null;
+  };
+
+  const advanceTexCommand = (src: string, idx: number, st: RelScanState): number => {
+    const depthNext = advanceDepthCmd(src, idx, st);
+    if (depthNext !== null) return depthNext;
+    if (isTopLevel(st)) {
+      const cmd = matchTexRelCmd(src, idx);
+      if (cmd !== '') {
+        st.matches.push({ start: idx, end: idx + cmd.length, rel: cmd });
+        return idx + cmd.length;
+      }
+    }
+    return skipTexCommand(src, idx);
+  };
+
+  const updateDelimiters = (ch: string, st: RelScanState): boolean => {
+    if (ch === '{') {
+      st.brace++;
+      return true;
+    }
+    if (ch === '}') {
+      st.brace = Math.max(0, st.brace - 1);
+      return true;
+    }
+    if (ch === '(') {
+      st.paren++;
+      return true;
+    }
+    if (ch === ')') {
+      st.paren = Math.max(0, st.paren - 1);
+      return true;
+    }
+    if (ch === '[') {
+      st.bracket++;
+      return true;
+    }
+    if (ch === ']') {
+      st.bracket = Math.max(0, st.bracket - 1);
+      return true;
+    }
+    return false;
+  };
+
+  const hasNoDelims = (st: RelScanState): boolean =>
+    st.brace === 0 && st.paren === 0 && st.bracket === 0 && st.lr === 0 && st.env === 0;
+
+  const stepRelationScan = (src: string, idx: number, st: RelScanState): number => {
+    const ch = src[idx] ?? '';
+    if (ch === '\\') return advanceTexCommand(src, idx, st);
+    if (updateDelimiters(ch, st)) return idx + 1;
+    if (ch === '|' && hasNoDelims(st)) st.absOpen = !st.absOpen;
+    else if (isTopLevel(st) && TEX_REL_CHARS.has(ch)) {
+      st.matches.push({ start: idx, end: idx + 1, rel: ch });
+    }
+    return idx + 1;
+  };
+
+  // Splits a KaTeX string on its single top-level relation operator (=, >, <, \ge, \le, \neq, etc.).
+  // Returns null for pure expressions (0 relations) or compound chains (2+ relations) so they stay centered.
+  const splitTexRelation = (rawTex: string): TexRelationSplit | null => {
+    const src = rawTex.trim();
+    if (src === '') return null;
+    const st: RelScanState = {
+      brace: 0,
+      paren: 0,
+      bracket: 0,
+      lr: 0,
+      env: 0,
+      absOpen: false,
+      matches: [],
+    };
+    for (let i = 0; i < src.length;) i = stepRelationScan(src, i, st);
+    if (st.matches.length !== 1) return null;
+    const m = st.matches[0];
+    const lhs = src.slice(0, m.start).trim();
+    const rhs = src.slice(m.end).trim();
+    if (rhs === '' || (lhs === '' && m.rel !== '=')) return null;
+    return { lhs, rel: m.rel, rhs };
+  };
+
+  const splitTokensRelation = (tokens: readonly ExprToken[]): TokenRelationSplit | null => {
+    const relIndices: number[] = [];
+    tokens.forEach((tok, idx) => {
+      if (isRelToken(tok)) relIndices.push(idx);
+    });
+    if (relIndices.length !== 1) return null;
+    const idx = relIndices[0];
+    return {
+      lhs: tokens.slice(0, idx),
+      rel: tokens[idx],
+      rhs: tokens.slice(idx + 1),
+    };
+  };
 
   const arcPath = (start: Point, ctrl: Point, end: Point, stroke: string): SVGPathElement =>
     shape('path', {
@@ -184,11 +437,12 @@
     container: Element,
     stage: HTMLElement,
     selector: string,
+    idAttr = 'id',
   ): Map<string, SlotBox> => {
     const scale = stageScale(stage);
     const map = new Map<string, SlotBox>();
     for (const el of container.querySelectorAll<HTMLElement>(selector)) {
-      const id = el.dataset['id'] ?? '';
+      const id = el.dataset[idAttr] ?? '';
       if (id === '') continue;
       const box = measureIn(el, scale);
       map.set(id, {
@@ -205,8 +459,9 @@
     return map;
   };
 
-  const makeFlyerNode = (dst: SlotBox): HTMLElement => {
-    const node = element('div', 'lg-ec-tok lg-ec-fly');
+  const makeFlyerNode = (dst: SlotBox, extraClass = ''): HTMLElement => {
+    const cls = extraClass !== '' ? `lg-ec-tok lg-ec-fly ${extraClass}` : 'lg-ec-tok lg-ec-fly';
+    const node = element('div', cls);
     if (dst.role !== '') node.dataset['role'] = dst.role;
     if (dst.tone !== '') node.dataset['tone'] = dst.tone;
     setTex(node, dst.tex);
@@ -214,6 +469,26 @@
     node.style.top = px(dst.y);
     node.style.opacity = '0';
     node.style.transform = 'translate(-50%, -50%) scale(0.84)';
+    return node;
+  };
+
+  const spawnSourceClone = (
+    fx: HTMLElement,
+    src: SlotBox,
+    toneOverride?: string,
+    extraClass = '',
+  ): HTMLElement => {
+    const cls = extraClass !== '' ? `lg-ec-tok lg-ec-fly ${extraClass}` : 'lg-ec-tok lg-ec-fly';
+    const node = element('div', cls);
+    if (src.role !== '') node.dataset['role'] = src.role;
+    const tone = toneOverride ?? src.tone;
+    if (tone !== '') node.dataset['tone'] = tone;
+    setTex(node, src.tex);
+    node.style.left = px(src.x);
+    node.style.top = px(src.y);
+    node.style.opacity = '1';
+    node.style.transform = 'translate(-50%, -50%)';
+    fx.append(node);
     return node;
   };
 
@@ -256,7 +531,12 @@
     const fadeOut = clamp01(1 - clamp01((u - 0.45) / 0.45));
     const fadeIn = easeOut(clamp01((u - 0.42) / 0.5));
     for (const g of glides) {
-      g.el.style.transform = `translate(${px(g.dx * u)},${px(g.dy * u)})`;
+      if (g.absolute) {
+        g.el.style.left = px(g.src.x + g.dx * u);
+        g.el.style.top = px(g.src.y + g.dy * u);
+      } else {
+        g.el.style.transform = `translate(${px(g.dx * u)},${px(g.dy * u)})`;
+      }
       if (g.morphNode !== null) {
         g.el.style.opacity = String(fadeOut);
         g.morphNode.style.left = px(g.src.x + g.dx * u);
@@ -266,15 +546,29 @@
     }
   };
 
+  const stepPullMovers = (
+    movers: readonly PullMover[],
+    u: number,
+    scale: string,
+    opacity: string,
+  ): void => {
+    for (const m of movers) {
+      if (m.absolute) {
+        m.el.style.left = px(m.src.x + m.dx * u);
+        m.el.style.top = px(m.src.y + m.dy * u);
+        m.el.style.transform = `translate(-50%, -50%) scale(${scale})`;
+      } else {
+        m.el.style.transform = `translate(${px(m.dx * u)},${px(m.dy * u)}) scale(${scale})`;
+      }
+      m.el.style.opacity = opacity;
+    }
+  };
+
   const resolveRelId = (flipRaw: unknown, tokens: readonly ExprToken[]): string => {
     if (typeof flipRaw === 'string') return flipRaw;
     const explicit = text(record(flipRaw)['id']);
     if (explicit !== '') return explicit;
-    const found = tokens.find((t) => {
-      const role = inferRole(t);
-      return role === 'rel' || role === 'eq';
-    });
-    return found?.id ?? '';
+    return tokens.find(isRelToken)?.id ?? '';
   };
 
   const placeQuad = (
@@ -286,6 +580,205 @@
     node.style.top = px(quad(curve.from.y, curve.ctrl.y, curve.to.y, u));
   };
 
+  const pickDragAxis = (
+    delta: { adx: number; ady: number },
+    can: { x: boolean; y: boolean },
+  ): 'x' | 'y' | null => {
+    if (Math.max(delta.adx, delta.ady) <= DRAG_PX) return null;
+    if (can.x && can.y) return delta.adx >= delta.ady ? 'x' : 'y';
+    if (can.x && delta.adx >= delta.ady * 0.6) return 'x';
+    if (can.y && delta.ady >= delta.adx * 0.6) return 'y';
+    return null;
+  };
+
+  // Dual-axis transform-sliding controller using clip + dynamic CSS mask-image
+  // fade edges + pointer drag + wheel (zero native scrollbars).
+  class Slide2D {
+    private readonly vframe: HTMLElement;
+    private readonly vtrack: HTMLElement;
+    private readonly hframe: HTMLElement;
+    private readonly htrack: HTMLElement;
+    private x = 0;
+    private y = 0;
+    private press: DragPress | null = null;
+    private swiped = false;
+
+    constructor(
+      vframe: HTMLElement,
+      vtrack: HTMLElement,
+      hframe: HTMLElement,
+      htrack: HTMLElement,
+    ) {
+      this.vframe = vframe;
+      this.vtrack = vtrack;
+      this.hframe = hframe;
+      this.htrack = htrack;
+      vtrack.classList.add('lg-ec-still');
+      htrack.classList.add('lg-ec-still');
+      vframe.addEventListener('pointerdown', (ev) => this.onDown(ev));
+      vframe.addEventListener('pointermove', (ev) => this.onMove(ev));
+      vframe.addEventListener('pointerup', () => this.onUp());
+      vframe.addEventListener('pointercancel', () => this.onUp());
+      vframe.addEventListener(
+        'click',
+        (ev) => {
+          if (!this.swiped) return;
+          ev.stopPropagation();
+          ev.preventDefault();
+        },
+        true,
+      );
+      vframe.addEventListener('wheel', (ev) => this.onWheel(ev), { passive: false });
+    }
+
+    private roomX(): number {
+      const contentW = Math.max(this.htrack.offsetWidth, this.htrack.scrollWidth);
+      return Math.min(0, this.hframe.clientWidth - contentW);
+    }
+
+    private roomY(): number {
+      const contentH = Math.max(this.vtrack.offsetHeight, this.vtrack.scrollHeight);
+      return Math.min(0, this.vframe.clientHeight - contentH);
+    }
+
+    private updatePanClasses(): void {
+      const canX = this.roomX() < -FADE_EPS;
+      const canY = this.roomY() < -FADE_EPS;
+      this.vframe.classList.toggle('lg-ec-pan-x', canX && !canY);
+      this.vframe.classList.toggle('lg-ec-pan-y', !canX && canY);
+      this.vframe.classList.toggle('lg-ec-pan-xy', canX && canY);
+    }
+
+    moveX(offset: number, animated: boolean): void {
+      const least = this.roomX();
+      this.x = Math.max(least, Math.min(0, offset));
+      this.htrack.classList.toggle('lg-ec-still', !animated || TeachPaper.still());
+      this.htrack.style.transform =
+        Math.abs(this.x) < 0.1 ? '' : `translateX(${this.x.toFixed(1)}px)`;
+      this.hframe.classList.toggle('lg-ec-cut-left', this.x < -FADE_EPS);
+      this.hframe.classList.toggle('lg-ec-cut-right', this.x > least + FADE_EPS);
+      this.updatePanClasses();
+    }
+
+    moveY(offset: number, animated: boolean): void {
+      const least = this.roomY();
+      this.y = Math.max(least, Math.min(0, offset));
+      this.vtrack.classList.toggle('lg-ec-still', !animated || TeachPaper.still());
+      this.vtrack.style.transform =
+        Math.abs(this.y) < 0.1 ? '' : `translateY(${this.y.toFixed(1)}px)`;
+      this.vframe.classList.toggle('lg-ec-cut-top', this.y < -FADE_EPS);
+      this.vframe.classList.toggle('lg-ec-cut-bottom', this.y > least + FADE_EPS);
+      this.updatePanClasses();
+    }
+
+    sync(animated = false): void {
+      this.moveX(this.x, animated);
+      this.moveY(this.y, animated);
+    }
+
+    focusBottom(animated: boolean): void {
+      const least = this.roomY();
+      this.moveY(least < 0 ? least : 0, animated);
+    }
+
+    focusElementX(el: Element | null, animated: boolean): void {
+      const least = this.roomX();
+      if (least >= 0) {
+        this.moveX(0, animated);
+        return;
+      }
+      if (el === null) {
+        this.moveX(least / 2, animated);
+        return;
+      }
+      const trackRect = this.htrack.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      const contentW = Math.max(this.htrack.offsetWidth, this.htrack.scrollWidth);
+      const sx = contentW > 0 && trackRect.width > 0 ? trackRect.width / contentW : 1;
+      const centerInTrack = (elRect.left - trackRect.left + elRect.width / 2) / sx;
+      this.moveX(this.hframe.clientWidth / 2 - centerInTrack, animated);
+    }
+
+    private onDown(ev: PointerEvent): void {
+      if (ev.button > 0) return;
+      this.swiped = false;
+      this.press = {
+        fromX: ev.clientX,
+        fromY: ev.clientY,
+        startX: this.x,
+        startY: this.y,
+        id: ev.pointerId,
+        axis: null,
+      };
+    }
+
+    private lockDragAxis(p: DragPress, dx: number, dy: number): boolean {
+      const axis = pickDragAxis(
+        { adx: Math.abs(dx), ady: Math.abs(dy) },
+        { x: this.roomX() < -FADE_EPS, y: this.roomY() < -FADE_EPS },
+      );
+      if (axis === null) return false;
+      p.axis = axis;
+      this.swiped = true;
+      this.vframe.classList.add('lg-ec-dragging');
+      try {
+        this.vframe.setPointerCapture(p.id);
+      } catch {
+        // Synthetic or already-released pointers do not support capture; keep dragging cleanly.
+      }
+      return true;
+    }
+
+    private onMove(ev: PointerEvent): void {
+      const p = this.press;
+      if (p === null) return;
+      const dx = ev.clientX - p.fromX;
+      const dy = ev.clientY - p.fromY;
+      if (p.axis === null && !this.lockDragAxis(p, dx, dy)) return;
+      ev.preventDefault();
+      if (p.axis === 'x') this.moveX(p.startX + dx, false);
+      else this.moveY(p.startY + dy, false);
+    }
+
+    private onUp(): void {
+      if (this.press !== null) {
+        this.press = null;
+        this.vframe.classList.remove('lg-ec-dragging');
+      }
+      window.setTimeout(() => {
+        this.swiped = false;
+      }, 0);
+    }
+
+    private wheelStep(delta: number): number {
+      return Math.sign(delta) * Math.min(Math.abs(delta), WHEEL_PX);
+    }
+
+    private wheelDelta(
+      ev: WheelEvent,
+      canX: boolean,
+      canY: boolean,
+    ): { axis: 'x' | 'y'; delta: number } | null {
+      const scale = ev.deltaMode === 1 ? 16 : 1;
+      const dx = ev.deltaX * scale;
+      const dy = ev.deltaY * scale;
+      if (canX && (ev.shiftKey || Math.abs(dx) > Math.abs(dy))) {
+        const delta = ev.shiftKey && Math.abs(dx) < 0.5 ? dy : dx;
+        return Math.abs(delta) >= 0.1 ? { axis: 'x', delta } : null;
+      }
+      return canY && Math.abs(dy) >= 0.1 ? { axis: 'y', delta: dy } : null;
+    }
+
+    private onWheel(ev: WheelEvent): void {
+      const move = this.wheelDelta(ev, this.roomX() < -FADE_EPS, this.roomY() < -FADE_EPS);
+      if (move === null) return;
+      ev.preventDefault();
+      const step = this.wheelStep(move.delta);
+      if (move.axis === 'x') this.moveX(this.x - step, true);
+      else this.moveY(this.y - step, true);
+    }
+  }
+
   const buildRelFlip = (
     prep: AnimPrep,
     flipRaw: unknown,
@@ -294,9 +787,13 @@
   ): RelFlipState | null => {
     if (!flipRaw) return null;
     const relId = resolveRelId(flipRaw, tokens);
-    const relEl = findRowToken(prep.measured.stage, relId);
     const relSrc = prep.measured.map.get(relId);
-    if (relEl === null || relSrc === undefined) return null;
+    if (relSrc === undefined) return null;
+    const absolute = prep.mode === 'stack';
+    const relEl = absolute
+      ? spawnSourceClone(prep.fx, relSrc, undefined, 'lg-ec-fly-glide')
+      : findRowToken(prep.measured.stage, relId);
+    if (relEl === null) return null;
     skip.add(relId);
     const relDst = prep.toMap.get(relId) ?? relSrc;
     const spec = record(flipRaw);
@@ -308,6 +805,7 @@
     prep.fx.append(badge);
     return {
       el: relEl,
+      absolute,
       badge,
       src: relSrc,
       dst: relDst,
@@ -324,6 +822,8 @@
     private readonly dispatch: TeachCall;
     private state: ExprCanvasState;
     private view: LessonSize | null = null;
+    private slide2d: Slide2D | null = null;
+    private readonly resizeObs: ResizeObserver | null = null;
     private raf = 0;
     private settleTimer = 0;
     private animResolve: (() => void) | null = null;
@@ -341,11 +841,24 @@
         caption: text(given['caption']),
         highlighted: [],
         spotlight: null,
+        layout: parseLayout(given['layout'], 'stack'),
       };
       this.dispatch = this.buildCommands();
       this.root.addEventListener('click', (ev) => this.onClick(ev));
       this.root.addEventListener('keydown', (ev) => this.onKeyDown(ev));
       host.append(this.root);
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObs = new ResizeObserver(() => {
+          if (!this.root.isConnected) {
+            this.resizeObs?.disconnect();
+            return;
+          }
+          if (this.slide2d === null) return;
+          this.updateVerticalCapacity();
+          this.slide2d.sync(false);
+        });
+        this.resizeObs.observe(this.root);
+      }
       this.render();
     }
 
@@ -356,11 +869,13 @@
     override stop(): void {
       this.cancelAnim(true);
       this.render();
+      TeachPaper.onDetach(this.root, () => this.resizeObs?.disconnect());
     }
 
     override fit(view: LessonSize | null): null {
       this.view = TeachPaper.view(view);
       this.applyFit();
+      if (this.slide2d !== null) this.focusAfterStep(false);
       return null;
     }
 
@@ -380,6 +895,7 @@
           caption: text(s['caption']),
           highlighted: util.list(s['highlighted']).map(text),
           spotlight: Array.isArray(s['spotlight']) ? s['spotlight'].map(text) : null,
+          layout: parseLayout(s['layout'], this.state.layout),
         };
       }
       this.render();
@@ -411,6 +927,7 @@
       if (!(ev.target instanceof Element)) return;
       const tok = ev.target.closest<HTMLElement>('.lg-ec-tok');
       if (tok === null || !this.root.contains(tok) || tok.classList.contains('lg-ec-ghost')) return;
+      if (tok.closest('.lg-ec-line-hist') !== null) return;
       const id = tok.dataset['id'] ?? '';
       if (id === '') return;
       this.cue('pop', false);
@@ -421,7 +938,9 @@
       if (ev.key !== 'Enter' && ev.key !== ' ') return;
       if (!(ev.target instanceof Element)) return;
       const tok = ev.target.closest<HTMLElement>('.lg-ec-tok');
-      if (tok === null || !this.root.contains(tok)) return;
+      if (tok === null || !this.root.contains(tok) || tok.closest('.lg-ec-line-hist') !== null) {
+        return;
+      }
       ev.preventDefault();
       tok.click();
     }
@@ -440,8 +959,51 @@
       resolve?.();
     }
 
+    private measureChromeHeight(gap: number): number {
+      let extra = 0;
+      for (const sel of ['.lg-ec-head', '.lg-ec-caption']) {
+        const el = this.root.querySelector<HTMLElement>(sel);
+        if (el !== null && el.offsetHeight > 0) extra += el.offsetHeight + gap;
+      }
+      return extra;
+    }
+
+    private updateVerticalCapacity(): void {
+      if (this.state.layout !== 'stack' || this.view === null || this.view.height <= 0) {
+        this.root.style.removeProperty('--lg-ec-vmax');
+        return;
+      }
+      const cs = getComputedStyle(this.root);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const gap = parseFloat(cs.rowGap || cs.gap) || 0;
+      const chrome = padY + 6 + this.measureChromeHeight(gap);
+      const vmax = Math.max(88, Math.floor(this.view.height - chrome));
+      this.root.style.setProperty('--lg-ec-vmax', `${vmax}px`);
+    }
+
     private applyFit(): void {
       TeachPaper.fitScale(this.root, '--lg-ec-k', this.view, MIN_K);
+      this.updateVerticalCapacity();
+    }
+
+    private focusAfterStep(animated: boolean): void {
+      if (this.slide2d === null) return;
+      this.slide2d.focusBottom(animated);
+      this.focusHorizontal(animated);
+    }
+
+    private focusHorizontal(animated: boolean): void {
+      if (this.slide2d === null) return;
+      const active = this.root.querySelector('.lg-ec-line-active');
+      if (active === null) {
+        this.slide2d.focusElementX(null, animated);
+        return;
+      }
+      const target =
+        active.querySelector('.lg-ec-tok.lg-ec-spot-on, .lg-ec-tok.lg-ec-lit') ??
+        active.querySelector('.lg-ec-rel') ??
+        active;
+      this.slide2d.focusElementX(target, animated);
     }
 
     private loadTransform(raw: unknown): void {
@@ -452,6 +1014,9 @@
       if (v['tokens'] !== undefined) this.state.tokens = parseTokens(v['tokens']);
       if (v['history'] !== undefined) this.state.history = util.list(v['history']).map(text);
       if (v['caption'] !== undefined) this.state.caption = text(v['caption']);
+      if (v['layout'] !== undefined) {
+        this.state.layout = parseLayout(v['layout'], this.state.layout);
+      }
       this.state.highlighted =
         v['highlighted'] !== undefined ? util.list(v['highlighted']).map(text) : [];
       this.state.spotlight =
@@ -459,24 +1024,40 @@
       this.render();
     }
 
+    private applyPointClassesInPlace(): boolean {
+      const active = this.root.querySelector('.lg-ec-line-active, .lg-ec-row');
+      if (active === null) return false;
+      const spot = this.state.spotlight;
+      active.classList.toggle('lg-ec-spot', spot !== null && spot.length > 0);
+      for (const el of active.querySelectorAll<HTMLElement>('.lg-ec-tok[data-id]')) {
+        const id = el.dataset['id'] ?? '';
+        el.classList.toggle('lg-ec-lit', this.state.highlighted.includes(id));
+        el.classList.toggle('lg-ec-spot-on', spot?.includes(id) === true);
+      }
+      return true;
+    }
+
     private setHighlight(v: unknown): void {
       this.cancelAnim();
       this.state.highlighted = util.list(v).map(text);
-      this.render();
+      if (!this.applyPointClassesInPlace()) this.render();
+      else this.focusHorizontal(true);
     }
 
     private setSpotlight(v: unknown): void {
       this.cancelAnim();
       const list = util.list(v).map(text);
       this.state.spotlight = list.length > 0 ? list : null;
-      this.render();
+      if (!this.applyPointClassesInPlace()) this.render();
+      else this.focusHorizontal(true);
     }
 
     private clearPoint(): void {
       this.cancelAnim();
       this.state.highlighted = [];
       this.state.spotlight = null;
-      this.render();
+      if (!this.applyPointClassesInPlace()) this.render();
+      else this.focusHorizontal(true);
     }
 
     private rectOf(v: unknown): TeachRect | null {
@@ -490,20 +1071,15 @@
 
     private render(): void {
       const s = this.state;
+      this.root.dataset['layout'] = s.layout;
+      this.slide2d = null;
       const children: HTMLElement[] = [];
       if (s.title !== '' || s.badge !== '') children.push(this.buildHeader());
-      const history = element('div', 'lg-ec-history');
-      s.history.forEach((h, i) => history.append(this.buildHistoryChip(h, i + 1, false)));
-      children.push(history);
-
-      const stage = element('div', 'lg-ec-stage');
-      const row = element('div', 'lg-ec-row');
-      this.fillRow(row, s.tokens);
-      const fx = element('div', 'lg-ec-fx');
-      fx.append(shape('svg', { class: 'lg-ec-svg', 'aria-hidden': 'true' }));
-      stage.append(row, fx);
-      children.push(stage);
-
+      if (s.layout === 'single') {
+        children.push(...this.buildSingleSurface());
+      } else {
+        children.push(this.buildStackStage());
+      }
       if (s.caption !== '') {
         const cap = element('div', 'lg-ec-caption');
         writeRich(cap, s.caption);
@@ -511,6 +1087,112 @@
       }
       this.root.replaceChildren(...children);
       this.applyFit();
+      if (s.layout === 'stack') this.focusAfterStep(false);
+    }
+
+    private buildSingleSurface(): HTMLElement[] {
+      const history = element('div', 'lg-ec-history');
+      this.state.history.forEach((h, i) => history.append(this.buildHistoryChip(h, i + 1, false)));
+      const stage = element('div', 'lg-ec-stage');
+      const row = element('div', 'lg-ec-row');
+      this.fillRow(row, this.state.tokens);
+      const fx = element('div', 'lg-ec-fx');
+      fx.append(shape('svg', { class: 'lg-ec-svg', 'aria-hidden': 'true' }));
+      stage.append(row, fx);
+      return [history, stage];
+    }
+
+    private buildStackStage(): HTMLElement {
+      const s = this.state;
+      const stage = element('div', 'lg-ec-stage');
+      const vframe = element('div', 'lg-ec-vframe');
+      const vtrack = element('div', 'lg-ec-vtrack');
+      const hframe = element('div', 'lg-ec-hframe');
+      const htrack = element('div', 'lg-ec-htrack');
+      const stack = element('div', 'lg-ec-stack');
+
+      const histSplits = s.history.map((h) => splitTexRelation(h));
+      const activeSplit = splitTokensRelation(s.tokens);
+      const aligned = activeSplit !== null || histSplits.some((sp) => sp !== null);
+      stack.classList.toggle('lg-ec-aligned', aligned);
+      stack.classList.toggle('lg-ec-multi', s.history.length > 0);
+
+      s.history.forEach((h, idx) => {
+        stack.append(this.buildHistoryLine(h, histSplits[idx] ?? null, idx + 1));
+      });
+      stack.append(this.buildActiveStackLine(s.tokens, activeSplit, s.history.length + 1));
+
+      const fx = element('div', 'lg-ec-fx');
+      fx.append(shape('svg', { class: 'lg-ec-svg', 'aria-hidden': 'true' }));
+      stack.append(fx);
+
+      htrack.append(stack);
+      hframe.append(htrack);
+      vtrack.append(hframe);
+      vframe.append(vtrack);
+      stage.append(vframe);
+      this.slide2d = new Slide2D(vframe, vtrack, hframe, htrack);
+      return stage;
+    }
+
+    private buildHistoryLine(
+      tex: string,
+      split: TexRelationSplit | null,
+      step: number,
+    ): HTMLElement {
+      const line = element('div', 'lg-ec-line lg-ec-line-hist');
+      line.append(element('i', 'lg-ec-step', `#${step}`));
+      if (split !== null) {
+        line.classList.add('is-aligned');
+        const lhs = element('div', 'lg-ec-lhs');
+        if (split.lhs !== '') {
+          const cell = element('span', 'lg-ec-hist-cell');
+          setTex(cell, split.lhs);
+          lhs.append(cell);
+        }
+        const rel = element('div', 'lg-ec-rel');
+        const relCell = element('span', 'lg-ec-hist-cell lg-ec-hist-rel');
+        setTex(relCell, split.rel);
+        rel.append(relCell);
+        const rhs = element('div', 'lg-ec-rhs');
+        const rhsCell = element('span', 'lg-ec-hist-cell');
+        setTex(rhsCell, split.rhs);
+        rhs.append(rhsCell);
+        line.append(lhs, rel, rhs);
+      } else {
+        const center = element('div', 'lg-ec-center');
+        const cell = element('span', 'lg-ec-hist-cell');
+        setTex(cell, tex);
+        center.append(cell);
+        line.append(center);
+      }
+      return line;
+    }
+
+    private buildActiveStackLine(
+      tokens: readonly ExprToken[],
+      split: TokenRelationSplit | null,
+      step: number,
+    ): HTMLElement {
+      const line = element('div', 'lg-ec-line lg-ec-line-active');
+      const spot = this.state.spotlight;
+      line.classList.toggle('lg-ec-spot', spot !== null && spot.length > 0);
+      line.append(element('i', 'lg-ec-step', `#${step}`));
+      if (split !== null) {
+        line.classList.add('is-aligned');
+        const lhs = element('div', 'lg-ec-lhs');
+        for (const tok of split.lhs) lhs.append(this.buildTokenEl(tok));
+        const rel = element('div', 'lg-ec-rel');
+        rel.append(this.buildTokenEl(split.rel));
+        const rhs = element('div', 'lg-ec-rhs');
+        for (const tok of split.rhs) rhs.append(this.buildTokenEl(tok));
+        line.append(lhs, rel, rhs);
+      } else {
+        const center = element('div', 'lg-ec-center');
+        for (const tok of tokens) center.append(this.buildTokenEl(tok));
+        line.append(center);
+      }
+      return line;
     }
 
     private buildHeader(): HTMLElement {
@@ -559,7 +1241,7 @@
     }
 
     private pushHistoryLive(historyTex: string): void {
-      if (historyTex === '') return;
+      if (historyTex === '' || this.state.layout === 'stack') return;
       this.state.history.push(historyTex);
       const box = this.root.querySelector('.lg-ec-history');
       box?.append(this.buildHistoryChip(historyTex, this.state.history.length, true));
@@ -577,6 +1259,7 @@
         writeRich(cap, said);
         this.root.append(cap);
       }
+      this.updateVerticalCapacity();
     }
 
     private commitTokensInPlace(nextTokens: readonly ExprToken[], caption: unknown): void {
@@ -590,10 +1273,28 @@
       const row = stage.querySelector<HTMLElement>('.lg-ec-row');
       const fx = stage.querySelector<HTMLElement>('.lg-ec-fx');
       if (row !== null) this.fillRow(row, this.state.tokens);
-      if (fx !== null)
+      if (fx !== null) {
         fx.replaceChildren(shape('svg', { class: 'lg-ec-svg', 'aria-hidden': 'true' }));
+      }
       stage.classList.remove('lg-ec-animating');
       this.applyFit();
+    }
+
+    private commitStackAnim(prep: StackAnimPrep, caption: unknown): void {
+      if (prep.histTex !== '') this.state.history.push(prep.histTex);
+      this.state.tokens = util.clone([...prep.nextTokens]);
+      if (caption !== undefined) this.updateCaptionLive(caption);
+      prep.prevLine.classList.remove('lg-ec-line-prev');
+      prep.activeLine.classList.remove('lg-ec-line-waiting');
+      prep.fx.replaceChildren(shape('svg', { class: 'lg-ec-svg', 'aria-hidden': 'true' }));
+      prep.stage.classList.remove('lg-ec-animating');
+      this.applyFit();
+      this.focusAfterStep(false);
+    }
+
+    private commitAnim(prep: AnimPrep, v: Readonly<Record<string, unknown>>): void {
+      if (prep.mode === 'stack') this.commitStackAnim(prep, v['caption']);
+      else this.commitTokensInPlace(prep.nextTokens, v['caption']);
     }
 
     private measureStage(): StageSnapshot | null {
@@ -607,7 +1308,7 @@
       };
     }
 
-    // Mirrors .lg-ec-stage flex centering and computed padding for 0px target coordinate accuracy.
+    // Mirrors .lg-ec-stage flex centering and computed padding for 0px target coordinate accuracy (single mode).
     private measureTarget(stage: HTMLElement, nextTokens: readonly ExprToken[]): SlotMap {
       const cs = getComputedStyle(stage);
       const wrap = element('div');
@@ -624,8 +1325,40 @@
       return map;
     }
 
+    private makeMorphNode(
+      prep: AnimPrep,
+      src: SlotBox,
+      dst: SlotBox,
+      extraClass: string,
+    ): HTMLElement | null {
+      const changed = src.tex !== dst.tex || src.tone !== dst.tone || src.role !== dst.role;
+      if (!changed) return null;
+      const morphNode = makeFlyerNode(dst, extraClass);
+      positionCenter(morphNode, src);
+      morphNode.style.transform = 'translate(-50%, -50%)';
+      prep.fx.append(morphNode);
+      return morphNode;
+    }
+
     private collectGlides(prep: AnimPrep, skip: ReadonlySet<string>): GlideItem[] {
       const glides: GlideItem[] = [];
+      if (prep.mode === 'stack') {
+        for (const [id, src] of prep.measured.map.entries()) {
+          const dst = prep.toMap.get(id);
+          if (skip.has(id) || dst === undefined) continue;
+          const clone = spawnSourceClone(prep.fx, src, undefined, 'lg-ec-fly-glide');
+          const morphNode = this.makeMorphNode(prep, src, dst, 'lg-ec-fly-glide');
+          glides.push({
+            el: clone,
+            absolute: true,
+            src,
+            dx: dst.x - src.x,
+            dy: dst.y - src.y,
+            morphNode,
+          });
+        }
+        return glides;
+      }
       for (const el of prep.measured.stage.querySelectorAll<HTMLElement>(
         '.lg-ec-row > .lg-ec-tok',
       )) {
@@ -633,15 +1366,8 @@
         const src = prep.measured.map.get(id);
         const dst = prep.toMap.get(id);
         if (skip.has(id) || src === undefined || dst === undefined) continue;
-        const changed = src.tex !== dst.tex || src.tone !== dst.tone || src.role !== dst.role;
-        let morphNode: HTMLElement | null = null;
-        if (changed) {
-          morphNode = makeFlyerNode(dst);
-          positionCenter(morphNode, src);
-          morphNode.style.transform = 'translate(-50%, -50%)';
-          prep.fx.append(morphNode);
-        }
-        glides.push({ el, src, dx: dst.x - src.x, dy: dst.y - src.y, morphNode });
+        const morphNode = this.makeMorphNode(prep, src, dst, '');
+        glides.push({ el, absolute: false, src, dx: dst.x - src.x, dy: dst.y - src.y, morphNode });
       }
       return glides;
     }
@@ -650,15 +1376,101 @@
       v: Readonly<Record<string, unknown>>,
       nextTokens: ExprToken[] | null,
     ): void {
-      const hist = text(v['historyTex']);
+      const explicitHist = text(v['historyTex']);
+      const hist =
+        this.state.layout === 'stack'
+          ? explicitHist || joinTokensTex(this.state.tokens)
+          : explicitHist;
       if (hist !== '') this.state.history.push(hist);
       if (nextTokens !== null) this.state.tokens = nextTokens;
       if (v['caption'] !== undefined) this.state.caption = text(v['caption']);
       this.render();
     }
 
+    private queryStackDom(): StackDom | null {
+      const stage = this.root.querySelector<HTMLElement>('.lg-ec-stage');
+      if (stage === null) return null;
+      const stack = stage.querySelector<HTMLElement>('.lg-ec-stack');
+      if (stack === null) return null;
+      const prevLine = stack.querySelector<HTMLElement>('.lg-ec-line-active');
+      const fx = stack.querySelector<HTMLElement>('.lg-ec-fx');
+      const svg = fx?.querySelector<SVGSVGElement>('.lg-ec-svg') ?? null;
+      if (prevLine === null || fx === null || svg === null) return null;
+      return { stage, stack, prevLine, fx, svg };
+    }
+
+    private freezePrevLine(prevLine: HTMLElement): void {
+      prevLine.classList.remove('lg-ec-line-active', 'lg-ec-spot');
+      prevLine.classList.add('lg-ec-line-hist', 'lg-ec-line-prev');
+      for (const tokEl of prevLine.querySelectorAll<HTMLElement>('.lg-ec-tok')) {
+        const tid = tokEl.dataset['id'] ?? '';
+        if (tid !== '') tokEl.dataset['srcId'] = tid;
+        delete tokEl.dataset['id'];
+        tokEl.removeAttribute('tabindex');
+        tokEl.removeAttribute('role');
+        tokEl.removeAttribute('aria-label');
+        tokEl.classList.remove('tl-hit', 'lg-ec-lit', 'lg-ec-spot-on');
+      }
+    }
+
+    private ensureStackDom(): StackDom | null {
+      const existing = this.queryStackDom();
+      if (existing !== null) return existing;
+      this.render();
+      return this.queryStackDom();
+    }
+
+    private beginStackAnim(
+      v: Readonly<Record<string, unknown>>,
+      hurry: boolean,
+    ): StackAnimPrep | null {
+      const nextTokens = v['nextTokens'] !== undefined ? parseTokens(v['nextTokens']) : null;
+      if (hurry || nextTokens === null || this.state.tokens.length === 0) {
+        this.applyImmediate(v, nextTokens);
+        return null;
+      }
+      const dom = this.ensureStackDom();
+      if (dom === null) {
+        this.applyImmediate(v, nextTokens);
+        return null;
+      }
+      const histTex = text(v['historyTex']) || joinTokensTex(this.state.tokens);
+      this.freezePrevLine(dom.prevLine);
+      const nextSplit = splitTokensRelation(nextTokens);
+      if (nextSplit !== null) dom.stack.classList.add('lg-ec-aligned');
+      dom.stack.classList.add('lg-ec-multi');
+      const stepNum = dom.stack.querySelectorAll('.lg-ec-line').length + 1;
+      const activeLine = this.buildActiveStackLine(nextTokens, nextSplit, stepNum);
+      activeLine.classList.add('lg-ec-line-waiting');
+      dom.stack.insertBefore(activeLine, dom.fx);
+      dom.stage.classList.add('lg-ec-animating');
+      this.updateVerticalCapacity();
+      this.focusAfterStep(true);
+      const fromMap = readTokenBoxes(dom.prevLine, dom.stack, '.lg-ec-tok[data-src-id]', 'srcId');
+      const toMap = readTokenBoxes(activeLine, dom.stack, '.lg-ec-tok[data-id]', 'id');
+      return {
+        mode: 'stack',
+        stage: dom.stage,
+        stack: dom.stack,
+        prevLine: dom.prevLine,
+        activeLine,
+        histTex,
+        measured: {
+          stage: dom.stack,
+          w: dom.stack.offsetWidth,
+          h: dom.stack.offsetHeight,
+          map: fromMap,
+        },
+        nextTokens,
+        toMap,
+        fx: dom.fx,
+        svg: dom.svg,
+      };
+    }
+
     private beginAnim(v: Readonly<Record<string, unknown>>, hurry: boolean): AnimPrep | null {
       this.cancelAnim();
+      if (this.state.layout === 'stack') return this.beginStackAnim(v, hurry);
       const nextTokens = v['nextTokens'] !== undefined ? parseTokens(v['nextTokens']) : null;
       const measured = this.measureStage();
       if (hurry || measured === null || nextTokens === null) {
@@ -673,20 +1485,21 @@
         this.commitTokensInPlace(nextTokens, v['caption']);
         return null;
       }
-      return { measured, nextTokens, toMap, fx, svg };
+      return { mode: 'single', measured, nextTokens, toMap, fx, svg };
     }
 
     private finishFallback(prep: AnimPrep, v: Readonly<Record<string, unknown>>): Promise<void> {
-      this.pushHistoryLive(text(v['historyTex']));
-      this.commitTokensInPlace(prep.nextTokens, v['caption']);
+      if (prep.mode === 'single') this.pushHistoryLive(text(v['historyTex']));
+      this.commitAnim(prep, v);
       return Promise.resolve();
     }
 
     private startTransition(
+      prep: AnimPrep,
       v: Readonly<Record<string, unknown>>,
       cueKind: LessonSoundCueKind,
     ): void {
-      this.pushHistoryLive(text(v['historyTex']));
+      if (prep.mode === 'single') this.pushHistoryLive(text(v['historyTex']));
       this.updateCaptionLive(v['caption']);
       this.cue(cueKind, false);
     }
@@ -735,6 +1548,7 @@
     }
 
     private collectRemoved(prep: AnimPrep, skip: Set<string>): HTMLElement[] {
+      if (prep.mode === 'stack') return [];
       const removed: HTMLElement[] = [];
       for (const el of prep.measured.stage.querySelectorAll<HTMLElement>(
         '.lg-ec-row > .lg-ec-tok',
@@ -755,14 +1569,16 @@
       const src = prep.measured.map.get(srcId);
       if (src === undefined) return this.finishFallback(prep, v);
 
-      findRowToken(prep.measured.stage, srcId)?.classList.add('lg-ec-ghost');
+      if (prep.mode === 'single') {
+        findRowToken(prep.measured.stage, srcId)?.classList.add('lg-ec-ghost');
+      }
       const halo = element('div', 'lg-ec-halo');
       positionCenter(halo, src);
       prep.fx.append(halo);
 
       const flyers = this.buildSplitFlyers(prep, srcId, src, util.list(v['toIds']).map(text));
       const glides = this.collectGlides(prep, new Set([srcId]));
-      this.startTransition(v, 'split');
+      this.startTransition(prep, v, 'split');
       const dur = positiveNumber(v['duration'], 1350);
       return this.runFrames(
         { dur, pause: 260 },
@@ -780,7 +1596,7 @@
           }
           applyGlides(glides, u);
         },
-        () => this.commitTokensInPlace(prep.nextTokens, v['caption']),
+        () => this.commitAnim(prep, v),
       );
     }
 
@@ -800,10 +1616,16 @@
       targetIds.forEach((tid, idx) => {
         const dst = prep.toMap.get(tid);
         if (dst === undefined) return;
-        const ctrl = {
-          x: (src.x + dst.x) / 2,
-          y: Math.max(14, Math.min(src.y, dst.y) - 28 - (idx % 2) * 18),
-        };
+        const ctrl =
+          prep.mode === 'stack'
+            ? {
+                x: (src.x + dst.x) / 2 + (idx % 2 === 0 ? -10 : 10),
+                y: (src.y + dst.y) / 2 - 12 - (idx % 2) * 10,
+              }
+            : {
+                x: (src.x + dst.x) / 2,
+                y: Math.max(14, Math.min(src.y, dst.y) - 28 - (idx % 2) * 18),
+              };
         prep.svg.append(arcPath(src, ctrl, dst, 'var(--th-accent)'));
         const node = makeFlyerNode(dst);
         prep.fx.append(node);
@@ -812,7 +1634,7 @@
       return flyers;
     }
 
-    // Pulls common-factor tokens together and blossoms the factored token in place.
+    // Pulls common-factor tokens together and blossoms the factored token below/in place.
     private animatePack(v: Readonly<Record<string, unknown>>, hurry: boolean): Promise<void> {
       const prep = this.beginAnim(v, hurry);
       if (prep === null) return Promise.resolve();
@@ -837,7 +1659,7 @@
       prep.fx.append(halo);
       const arrivals = this.appendArrivals(prep);
       const glides = this.collectGlides(prep, skip);
-      this.startTransition(v, 'move');
+      this.startTransition(prep, v, 'move');
 
       let mergedCue = false;
       return this.runFrames(
@@ -858,7 +1680,7 @@
             revealArrivals(arrivals, raw, { start: 0.54, span: 0.4, fromScale: 0.76 });
           }
         },
-        () => this.commitTokensInPlace(prep.nextTokens, v['caption']),
+        () => this.commitAnim(prep, v),
       );
     }
 
@@ -894,11 +1716,19 @@
         const orig = prep.measured.map.get(id);
         if (orig === undefined) return;
         opts.skip.add(id);
-        findRowToken(prep.measured.stage, id)?.classList.add('lg-ec-ghost');
-        const ctrl = {
-          x: (orig.x + opts.targetPt.x) / 2,
-          y: Math.max(14, Math.min(orig.y, opts.targetPt.y) - 36 - idx * 10),
-        };
+        if (prep.mode === 'single') {
+          findRowToken(prep.measured.stage, id)?.classList.add('lg-ec-ghost');
+        }
+        const ctrl =
+          prep.mode === 'stack'
+            ? {
+                x: (orig.x + opts.targetPt.x) / 2,
+                y: (orig.y + opts.targetPt.y) / 2 - 14 - idx * 6,
+              }
+            : {
+                x: (orig.x + opts.targetPt.x) / 2,
+                y: Math.max(14, Math.min(orig.y, opts.targetPt.y) - 36 - idx * 10),
+              };
         prep.svg.append(arcPath(orig, ctrl, opts.targetPt, 'var(--th-wood-a)'));
         const node = element('div', 'lg-ec-tok lg-ec-fly');
         node.dataset['tone'] = opts.tone;
@@ -914,9 +1744,11 @@
       const prep = this.beginAnim(v, hurry);
       if (prep === null) return Promise.resolve();
       const skip = new Set<string>();
-      const flyers = this.buildMoveFlyers(prep, util.list(v['fly']), skip);
+      const movedTargets = new Set<string>();
+      const flyers = this.buildMoveFlyers(prep, util.list(v['fly']), skip, movedTargets);
+      const arrivals = this.appendArrivals(prep, movedTargets);
       const glides = this.collectGlides(prep, skip);
-      this.startTransition(v, 'move');
+      this.startTransition(prep, v, 'move');
 
       return this.runFrames(
         { dur: positiveNumber(v['duration'], 1650), pause: 240 },
@@ -925,8 +1757,11 @@
           prep.svg.style.opacity = String(1 - clamp01((raw - 0.74) / 0.24));
           for (const fl of flyers) this.stepMoveFlyer(fl, raw, u);
           applyGlides(glides, u);
+          if (arrivals.length > 0) {
+            revealArrivals(arrivals, raw, { start: 0.45, span: 0.42, fromScale: 0.82 });
+          }
         },
-        () => this.commitTokensInPlace(prep.nextTokens, v['caption']),
+        () => this.commitAnim(prep, v),
       );
     }
 
@@ -934,6 +1769,7 @@
       prep: AnimPrep,
       flySpecs: readonly unknown[],
       skip: Set<string>,
+      movedTargets: Set<string>,
     ): MoveFlyer[] {
       const markers = {
         amber: `${this.uid}-arr-a`,
@@ -950,7 +1786,12 @@
 
       const flyers: MoveFlyer[] = [];
       flySpecs.forEach((rawSpec, idx) => {
-        const fl = this.createMoveFlyer(prep, record(rawSpec), { idx, markers, skip });
+        const fl = this.createMoveFlyer(prep, record(rawSpec), {
+          idx,
+          markers,
+          skip,
+          movedTargets,
+        });
         if (fl !== null) flyers.push(fl);
       });
       return flyers;
@@ -963,14 +1804,19 @@
         idx: number;
         markers: { amber: string; blue: string; teal: string };
         skip: Set<string>;
+        movedTargets: Set<string>;
       },
     ): MoveFlyer | null {
       const id = text(f['id']);
+      const toId = text(f['toId']) || id;
       opts.skip.add(id);
       const orig = prep.measured.map.get(id);
-      const dest = prep.toMap.get(text(f['toId']) || id);
+      const dest = prep.toMap.get(toId);
       if (orig === undefined || dest === undefined) return null;
-      findRowToken(prep.measured.stage, id)?.classList.add('lg-ec-ghost');
+      opts.movedTargets.add(toId);
+      if (prep.mode === 'single') {
+        findRowToken(prep.measured.stage, id)?.classList.add('lg-ec-ghost');
+      }
       const tone = text(f['tone']);
       const up = f['arc'] !== undefined ? f['arc'] === 'up' : opts.idx % 2 === 0;
       const ctrl = this.appendMoveArc(prep, orig, dest, { up, tone, markers: opts.markers });
@@ -1005,11 +1851,14 @@
       dest: SlotBox,
       opts: { up: boolean; tone: string; markers: { amber: string; blue: string; teal: string } },
     ): Point {
+      const topLift = prep.mode === 'stack' ? 34 : 62;
+      const bottomLift = prep.mode === 'stack' ? 26 : 62;
+      const edgePad = prep.mode === 'stack' ? 12 : 16;
       const ctrl = {
         x: (orig.x + dest.x) / 2,
         y: opts.up
-          ? Math.max(16, Math.min(orig.y, dest.y) - 62)
-          : Math.min(prep.measured.h - 16, Math.max(orig.y, dest.y) + 62),
+          ? Math.max(edgePad, Math.min(orig.y, dest.y) - topLift)
+          : Math.min(prep.measured.h - edgePad, Math.max(orig.y, dest.y) + bottomLift),
       };
       const path = arcPath(orig, ctrl, dest, strokeForTone(opts.tone));
       const markerId =
@@ -1060,21 +1909,18 @@
       const movers = this.buildMergeMovers(prep, util.list(v['groups']), skip);
       const arrivals = this.appendArrivals(prep);
       const glides = this.collectGlides(prep, skip);
-      this.startTransition(v, 'merge');
+      this.startTransition(prep, v, 'merge');
 
       return this.runFrames(
         { dur: positiveNumber(v['duration'], 1400), pause: 240 },
         (raw) => {
           const pullU = easeInOut(clamp01(raw / 0.68));
           const op = String(1 - clamp01((raw - 0.42) / 0.26));
-          for (const m of movers) {
-            m.el.style.transform = `translate(${px(m.dx * pullU)},${px(m.dy * pullU)}) scale(${lerp(1, 0.72, pullU).toFixed(3)})`;
-            m.el.style.opacity = op;
-          }
+          stepPullMovers(movers, pullU, lerp(1, 0.72, pullU).toFixed(3), op);
           applyGlides(glides, easeInOut(raw));
           revealArrivals(arrivals, raw, { start: 0.48, span: 0.46, fromScale: 0.72 });
         },
-        () => this.commitTokensInPlace(prep.nextTokens, v['caption']),
+        () => this.commitAnim(prep, v),
       );
     }
 
@@ -1110,11 +1956,29 @@
     ): void {
       for (const id of ids) {
         opts.skip.add(id);
-        const el = findRowToken(prep.measured.stage, id);
         const pt = prep.measured.map.get(id);
-        if (el !== null && pt !== undefined) {
+        if (pt === undefined) continue;
+        if (prep.mode === 'stack') {
+          const clone = spawnSourceClone(prep.fx, pt, opts.tone);
+          opts.out.push({
+            el: clone,
+            absolute: true,
+            src: pt,
+            dx: center.x - pt.x,
+            dy: center.y - pt.y,
+          });
+          continue;
+        }
+        const el = findRowToken(prep.measured.stage, id);
+        if (el !== null) {
           el.dataset['tone'] = opts.tone;
-          opts.out.push({ el, dx: center.x - pt.x, dy: center.y - pt.y });
+          opts.out.push({
+            el,
+            absolute: false,
+            src: pt,
+            dx: center.x - pt.x,
+            dy: center.y - pt.y,
+          });
         }
       }
     }
@@ -1129,21 +1993,23 @@
         skip,
         movers,
       });
+      const arrivals = this.appendArrivals(prep);
       const glides = this.collectGlides(prep, skip);
-      this.startTransition(v, 'cancel');
+      this.startTransition(prep, v, 'cancel');
 
       return this.runFrames(
         { dur: positiveNumber(v['duration'], 1500), pause: 240 },
         (raw) => {
           const hitU = easeInOut(clamp01(raw / 0.56));
-          for (const m of movers) {
-            m.el.style.transform = `translate(${px(m.dx * hitU)},${px(m.dy * hitU)}) scale(${lerp(1, 0.52, hitU).toFixed(3)})`;
-            m.el.style.opacity = String(1 - clamp01((raw - 0.4) / 0.2));
-          }
+          const op = String(1 - clamp01((raw - 0.4) / 0.2));
+          stepPullMovers(movers, hitU, lerp(1, 0.52, hitU).toFixed(3), op);
           applyGlides(glides, easeInOut(clamp01((raw - 0.28) / 0.72)));
+          if (arrivals.length > 0) {
+            revealArrivals(arrivals, raw, { start: 0.5, span: 0.44, fromScale: 0.8 });
+          }
           if (raw > 0.4) this.stepCancelBursts(bursts, raw);
         },
-        () => this.commitTokensInPlace(prep.nextTokens, v['caption']),
+        () => this.commitAnim(prep, v),
       );
     }
 
@@ -1154,12 +2020,18 @@
       out: { skip: Set<string>; movers: PullMover[] },
     ): Array<{ ring: HTMLElement; pop: HTMLElement; my: number }> {
       const bursts: Array<{ ring: HTMLElement; pop: HTMLElement; my: number }> = [];
+      const firstDst = prep.toMap.values().next().value;
       for (const rawPair of pairs) {
         const [idA = '', idB = ''] = util.list(rawPair).map(text);
         const a = prep.measured.map.get(idA);
         const b = prep.measured.map.get(idB);
         if (a === undefined || b === undefined) continue;
-        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const baseMidY = (a.y + b.y) / 2;
+        const midY =
+          prep.mode === 'stack' && firstDst !== undefined
+            ? lerp(baseMidY, firstDst.y, 0.52)
+            : baseMidY;
+        const mid = { x: (a.x + b.x) / 2, y: midY };
         this.pushMovers(prep, [idA, idB], mid, { tone: 'wrong', skip: out.skip, out: out.movers });
         const ring = element('div', 'lg-ec-burst');
         positionCenter(ring, mid);
@@ -1183,7 +2055,7 @@
         b.ring.style.opacity = String(Math.max(0, 1 - bu));
         b.ring.style.transform = `translate(-50%, -50%) scale(${lerp(0.45, 3, bu).toFixed(2)})`;
         b.pop.style.opacity = String(Math.sin(bu * Math.PI));
-        b.pop.style.top = px(b.my - 30 * bu);
+        b.pop.style.top = px(b.my - 28 * bu);
       }
     }
 
@@ -1195,21 +2067,21 @@
       if (src === undefined) return this.finishFallback(prep, v);
 
       const targetIds = util.list(v['targets']).map(text);
-      const flyers = this.buildDistributeFlyers(prep, src, targetIds);
       const skip = new Set<string>();
       const usedNew = new Set<string>();
       const morphPairs = this.buildDistributeMorphs(prep, targetIds, skip, usedNew);
+      const flyers = this.buildDistributeFlyers(prep, src, targetIds, morphPairs);
       const fadeOuts = this.collectRemoved(prep, skip);
       const arrivals = this.appendArrivals(prep, usedNew);
       const glides = this.collectGlides(prep, skip);
       const duration = positiveNumber(v['duration'], 1550);
-      this.startTransition(v, 'move');
+      this.startTransition(prep, v, 'move');
 
       return this.runFrames(
         { dur: duration, pause: 240 },
         (raw) => {
           const flyU = easeInOut(clamp01(raw / 0.56));
-          const glideU = easeInOut(clamp01((raw - 0.34) / 0.64));
+          const glideU = easeInOut(clamp01((raw - 0.28) / 0.68));
           for (const fl of flyers) {
             placeQuad(fl.node, { from: src, ctrl: { x: fl.cx, y: fl.cy }, to: fl.dst }, flyU);
             fl.node.style.transform = `translate(-50%, -50%) scale(${lerp(0.92, 0.72, flyU).toFixed(2)})`;
@@ -1227,7 +2099,7 @@
           applyGlides(glides, glideU);
           revealArrivals(arrivals, raw, { start: 0.52, span: 0.44, fromScale: 0.8 });
         },
-        () => this.commitTokensInPlace(prep.nextTokens, v['caption']),
+        () => this.commitAnim(prep, v),
       );
     }
 
@@ -1235,12 +2107,21 @@
       prep: AnimPrep,
       src: SlotBox,
       targetIds: readonly string[],
+      morphPairs: readonly MorphPair[],
     ): ArcFlyer[] {
       const flyers: ArcFlyer[] = [];
       targetIds.forEach((tid, i) => {
-        const dst = prep.measured.map.get(tid);
-        if (dst === undefined) return;
-        const ctrl = { x: (src.x + dst.x) / 2, y: Math.max(14, src.y - 44 - i * 22) };
+        const srcDst = prep.measured.map.get(tid);
+        if (srcDst === undefined) return;
+        const paired = morphPairs.find((mp) => mp.tid === tid);
+        const dst: Point =
+          prep.mode === 'stack' && paired !== undefined
+            ? { x: lerp(srcDst.x, paired.dst.x, 0.65), y: lerp(srcDst.y, paired.dst.y, 0.65) }
+            : srcDst;
+        const ctrl =
+          prep.mode === 'stack'
+            ? { x: (src.x + dst.x) / 2, y: Math.max(12, src.y - 24 - i * 12) }
+            : { x: (src.x + dst.x) / 2, y: Math.max(14, src.y - 44 - i * 22) };
         prep.svg.append(arcPath(src, ctrl, dst, 'var(--th-accent)'));
         const node = element('div', 'lg-ec-tok lg-ec-fly');
         node.dataset['tone'] = i % 2 === 0 ? 'blue' : 'amber';
@@ -1260,19 +2141,30 @@
       const newTargets = newTargetSlots(prep.nextTokens, prep.measured.map, prep.toMap);
       const pairs: MorphPair[] = [];
       targetIds.forEach((tid, idx) => {
-        const el = findRowToken(prep.measured.stage, tid);
         const srcTok = prep.measured.map.get(tid);
         const dstTok = newTargets.at(idx);
-        if (el === null || srcTok === undefined || dstTok === undefined || prep.toMap.has(tid)) {
-          return;
-        }
+        if (srcTok === undefined || dstTok === undefined || prep.toMap.has(tid)) return;
+        const absolute = prep.mode === 'stack';
+        const el = absolute
+          ? spawnSourceClone(prep.fx, srcTok, undefined, 'lg-ec-fly-glide')
+          : findRowToken(prep.measured.stage, tid);
+        if (el === null) return;
         skip.add(tid);
         usedNew.add(dstTok.id);
         const node = makeFlyerNode(dstTok);
         positionCenter(node, srcTok);
         node.style.transform = 'translate(-50%, -50%)';
         prep.fx.append(node);
-        pairs.push({ el, src: srcTok, dx: dstTok.x - srcTok.x, dy: dstTok.y - srcTok.y, node });
+        pairs.push({
+          tid,
+          el,
+          absolute,
+          src: srcTok,
+          dst: dstTok,
+          dx: dstTok.x - srcTok.x,
+          dy: dstTok.y - srcTok.y,
+          node,
+        });
       });
       return pairs;
     }
@@ -1281,13 +2173,46 @@
       const morphOut = 1 - clamp01((raw - 0.46) / 0.24);
       const morphIn = easeOut(clamp01((raw - 0.46) / 0.32));
       for (const mp of pairs) {
-        mp.el.style.transform = `translate(${px(mp.dx * glideU)},${px(mp.dy * glideU)})`;
+        if (mp.absolute) {
+          mp.el.style.left = px(mp.src.x + mp.dx * glideU);
+          mp.el.style.top = px(mp.src.y + mp.dy * glideU);
+        } else {
+          mp.el.style.transform = `translate(${px(mp.dx * glideU)},${px(mp.dy * glideU)})`;
+        }
         mp.el.style.opacity = String(morphOut);
         mp.node.style.left = px(mp.src.x + mp.dx * glideU);
         mp.node.style.top = px(mp.src.y + mp.dy * glideU);
         mp.node.style.opacity = String(morphIn);
         mp.node.style.transform = `translate(-50%, -50%) scale(${lerp(0.92, 1, morphIn).toFixed(3)})`;
       }
+    }
+
+    private stepDivideNum(
+      liveNum: HTMLElement | null,
+      num: SlotBox,
+      fracDst: Point,
+      opts: { absolute: boolean; slideU: number; raw: number },
+    ): void {
+      if (liveNum === null) return;
+      const ndx = (fracDst.x - num.x) * opts.slideU;
+      const ndy = (fracDst.y - num.y) * opts.slideU;
+      if (opts.absolute) {
+        liveNum.style.left = px(num.x + ndx);
+        liveNum.style.top = px(num.y + ndy);
+      } else {
+        liveNum.style.transform = `translate(${px(ndx)},${px(ndy)})`;
+      }
+      liveNum.style.opacity = String(1 - clamp01((opts.raw - 0.5) / 0.24));
+    }
+
+    private divideCtrl(prep: AnimPrep, src: SlotBox, num: SlotBox, dst: Point): Point {
+      return {
+        x: (src.x + dst.x) / 2,
+        y:
+          prep.mode === 'stack'
+            ? lerp(src.y, dst.y, 0.72) + 18
+            : Math.min(prep.measured.h - 14, Math.max(src.y, num.y) + 56),
+      };
     }
 
     // Coefficient slides beneath numerator into fraction (+ optional inequality sign flip).
@@ -1300,27 +2225,27 @@
       const num = prep.measured.map.get(numId);
       if (src === undefined || num === undefined) return this.finishFallback(prep, v);
 
-      findRowToken(prep.measured.stage, coeffId)?.classList.add('lg-ec-ghost');
-      const liveNum = findRowToken(prep.measured.stage, numId);
+      const numAbsolute = prep.mode === 'stack';
+      if (!numAbsolute) findRowToken(prep.measured.stage, coeffId)?.classList.add('lg-ec-ghost');
+      const liveNum = numAbsolute
+        ? spawnSourceClone(prep.fx, num, undefined, 'lg-ec-fly-glide')
+        : findRowToken(prep.measured.stage, numId);
+
       const arrivals = this.appendArrivals(prep);
       const fracDst = newTargetSlots(prep.nextTokens, prep.measured.map, prep.toMap).at(0) ?? num;
-      const dst = { x: fracDst.x, y: fracDst.y + 24 };
-      const ctrl = {
-        x: (src.x + dst.x) / 2,
-        y: Math.min(prep.measured.h - 14, Math.max(src.y, num.y) + 56),
-      };
+      const dst = { x: fracDst.x, y: fracDst.y + 20 };
+      const ctrl = this.divideCtrl(prep, src, num, dst);
       prep.svg.append(arcPath(src, ctrl, dst, 'var(--th-wood-a)'));
 
       const flyer = element('div', 'lg-ec-tok lg-ec-fly');
-      flyer.dataset['tone'] =
-        v['flipRel'] !== undefined && v['flipRel'] !== false ? 'amber' : 'teal';
+      flyer.dataset['tone'] = v['flipRel'] ? 'amber' : 'teal';
       setTex(flyer, src.tex);
       prep.fx.append(flyer);
 
       const skip = new Set([coeffId, numId]);
       const relFlip = buildRelFlip(prep, v['flipRel'], this.state.tokens, skip);
       const glides = this.collectGlides(prep, skip);
-      this.startTransition(v, 'move');
+      this.startTransition(prep, v, 'move');
 
       return this.runFrames(
         { dur: positiveNumber(v['duration'], 1550), pause: 240 },
@@ -1331,29 +2256,36 @@
           flyer.style.transform = `translate(-50%, -50%) scale(${lerp(1, 0.8, slideU).toFixed(2)})`;
           flyer.style.opacity = String(1 - clamp01((raw - 0.54) / 0.24));
           prep.svg.style.opacity = String(1 - clamp01((raw - 0.56) / 0.24));
-          if (liveNum !== null) {
-            liveNum.style.transform = `translate(${px((fracDst.x - num.x) * slideU)},${px((fracDst.y - num.y) * slideU)})`;
-            liveNum.style.opacity = String(1 - clamp01((raw - 0.5) / 0.24));
-          }
+          this.stepDivideNum(liveNum, num, fracDst, { absolute: numAbsolute, slideU, raw });
           applyGlides(glides, glideU);
           if (relFlip !== null) this.stepRelFlip(relFlip, raw, glideU);
           revealArrivals(arrivals, raw, { start: 0.54, span: 0.42, fromScale: 0.84 });
         },
-        () => this.commitTokensInPlace(prep.nextTokens, v['caption']),
+        () => this.commitAnim(prep, v),
       );
     }
 
     private stepRelFlip(rel: RelFlipState, raw: number, glideU: number): void {
       const rdx = (rel.dst.x - rel.src.x) * glideU;
       const rdy = (rel.dst.y - rel.src.y) * glideU;
+      const scaleExpr = (sx: number, sc: number): string =>
+        rel.absolute
+          ? `translate(-50%, -50%) scale(${(sx * sc).toFixed(3)},${sc.toFixed(3)})`
+          : `translate(${px(rdx)},${px(rdy)}) scale(${(sx * sc).toFixed(3)},${sc.toFixed(3)})`;
+      if (rel.absolute) {
+        rel.el.style.left = px(rel.src.x + rdx);
+        rel.el.style.top = px(rel.src.y + rdy);
+      }
       if (raw <= 0.28) {
-        rel.el.style.transform = `translate(${px(rdx)},${px(rdy)})`;
+        rel.el.style.transform = rel.absolute
+          ? 'translate(-50%, -50%)'
+          : `translate(${px(rdx)},${px(rdy)})`;
         return;
       }
       const fu = clamp01((raw - 0.28) / 0.44);
       const sx = Math.max(0.08, Math.abs(Math.cos(fu * Math.PI)));
       const sc = 1 + 0.14 * Math.sin(fu * Math.PI);
-      rel.el.style.transform = `translate(${px(rdx)},${px(rdy)}) scale(${(sx * sc).toFixed(3)},${sc.toFixed(3)})`;
+      rel.el.style.transform = scaleExpr(sx, sc);
       const bIn = easeOut(clamp01((raw - 0.3) / 0.14));
       const bOut = 1 - clamp01((raw - 0.76) / 0.22);
       rel.badge.style.left = px(rel.src.x + rdx);

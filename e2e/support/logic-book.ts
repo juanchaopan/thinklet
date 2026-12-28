@@ -32,15 +32,18 @@ export const LOGIC_INACTIVE_BOOK = {
   title: '思维探险六级',
 } as const;
 
-/** Unit heading imported for `LOGIC_BOOK`. */
+/** Unit headings imported for `LOGIC_BOOK`. */
 export const LOGIC_UNITS = {
   unit1: '第 1 单元 · 巧算乘方',
+  unit2: '第 2 单元 · 数轴推演',
 } as const;
 
 /** Item names imported for `LOGIC_BOOK`. */
 export const LOGIC_ITEMS = {
   exprCalc: 'expr-calc',
   logicMixPractice: 'logic-mix-practice',
+  axisDeduce: 'axis-deduce',
+  dynamicLogicPractice: 'dynamic-logic-practice',
 } as const;
 
 const logicFixturesDirectory = join(
@@ -68,12 +71,12 @@ interface ParsedItem {
   readonly params: Readonly<Record<string, unknown>>;
 }
 
-/** Synthesizes narration manifest + valid audio clips for the logic lecture fixture. */
-function writeLectureNarration(root: string): void {
+/** Synthesizes narration manifest + valid audio clips for a logic lecture fixture. */
+function writeLectureNarration(root: string, workflowFile: string, itemName: string): void {
   const workflow = parse(
-    readFileSync(join(root, 'workflows', 'expr-transform.yaml'), 'utf8'),
+    readFileSync(join(root, 'workflows', workflowFile), 'utf8'),
   ) as ParsedWorkflow;
-  const itemDir = join(root, 'books', LOGIC_BOOK.id, 'items', LOGIC_ITEMS.exprCalc);
+  const itemDir = join(root, 'books', LOGIC_BOOK.id, 'items', itemName);
   const item = parse(readFileSync(join(itemDir, 'item.yaml'), 'utf8')) as ParsedItem;
   const narrationDir = join(itemDir, 'narration');
   mkdirSync(narrationDir, { recursive: true });
@@ -87,15 +90,16 @@ function writeLectureNarration(root: string): void {
 }
 
 /**
- * Uploads the `starlab` theme, `expr-transform` and `logic-practice` workflows,
- * and `LOGIC_BOOK`'s lecture + practice items into throwaway storage so
- * `rebuild` imports them alongside the book's existing sample cover.
+ * Uploads the `starlab` theme, `expr-transform`, `number-line-deduce` and
+ * `logic-practice` workflows, and `LOGIC_BOOK`'s lecture + practice items into
+ * throwaway storage so `rebuild` imports them alongside the book's sample cover.
  */
 export async function uploadLogicLessonBook(storage: BucketAccess): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'thinklet-e2e-logic-book-'));
   try {
     cpSync(logicFixturesDirectory, dir, { recursive: true });
-    writeLectureNarration(dir);
+    writeLectureNarration(dir, 'expr-transform.yaml', LOGIC_ITEMS.exprCalc);
+    writeLectureNarration(dir, 'number-line-deduce.yaml', LOGIC_ITEMS.axisDeduce);
     await uploadLessonContent(storage, dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });

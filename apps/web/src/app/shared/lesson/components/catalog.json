@@ -40,7 +40,11 @@
     "place-blocks",
     "case-tree",
     "equation-system",
-    "logic-answer"
+    "logic-answer",
+    "number-line",
+    "geo-motion",
+    "flow-chart",
+    "relation-table"
   ],
   "base": [
     "runtime",
