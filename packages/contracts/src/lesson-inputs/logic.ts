@@ -4,9 +4,9 @@ import { distinct, hasDistinctIds } from './stage.js';
 // The inputs of the logic-thinking components drawn on the stage: the live
 // expression canvas, short-division ladder, place-value block board,
 // case-discussion tree, equation-system board, structured logic answer
-// control, dynamic number line, geometry & motion board, flowchart board and
-// relation table, as a placeholder's inputs give them once references are
-// resolved.
+// control, dynamic number line, geometry & motion board, flowchart board,
+// relation table, segment board, angle dial, ratio model and scale-area board,
+// as a placeholder's inputs give them once references are resolved.
 
 /** Whether every defined `id` in an optional list of items is unique. */
 const hasDistinctOptionalIds = (
@@ -95,7 +95,7 @@ export const placeBlockChipSchema = z
     message: 'a source chip gives tex or text',
   });
 
-/** The top source strip of place-blocks: a plain string, a labelled formula/text, or origin chips. */
+/** The top source strip of place-blocks: a plain string, a labelled banner/formula/text, or origin chips. */
 export const placeBlockSourceSchema = z.union([
   z.string(),
   z
@@ -107,8 +107,11 @@ export const placeBlockSourceSchema = z.union([
     })
     .refine(
       (source) =>
-        source.tex !== undefined || source.text !== undefined || source.chips !== undefined,
-      { message: 'a source gives tex, text or chips' },
+        (source.label !== undefined && source.label.length > 0) ||
+        source.tex !== undefined ||
+        source.text !== undefined ||
+        source.chips !== undefined,
+      { message: 'a source gives label, tex, text or chips' },
     ),
 ]);
 
@@ -451,56 +454,108 @@ const numberLineSlideSchema = z.strictObject({
   hideMinBadge: z.boolean().optional(),
 });
 
+/** Wall-bounce interval endpoints on the number line: `[lo, hi]`, `{ min, max }` or `{ from, to }`. */
+const numberLineMotionBoundsSchema = z.union([
+  z.tuple([z.number(), z.number()]).refine(([a, b]) => a !== b, {
+    message: 'bounds endpoints must differ',
+  }),
+  z.strictObject({ min: z.number(), max: z.number() }).refine((bounds) => bounds.max > bounds.min, {
+    message: 'bounds max must be greater than min',
+  }),
+  z
+    .strictObject({ from: z.number(), to: z.number() })
+    .refine((bounds) => bounds.from !== bounds.to, {
+      message: 'bounds endpoints must differ',
+    }),
+]);
+
+/** One piecewise speed-multiplier zone on the number line. */
+const numberLineSpeedZoneSchema = z
+  .strictObject({
+    id: z.string().min(1).optional(),
+    from: z.number(),
+    to: z.number(),
+    factor: z.number().positive(),
+    label: z.string().optional(),
+    tone: numberLineToneSchema.optional(),
+  })
+  .refine((zone) => zone.from !== zone.to, {
+    message: 'speed zone endpoints must differ',
+  });
+
 /** Moving points and segments configuration on the number line. */
-const numberLineMotionSchema = z.strictObject({
-  movers: z
-    .array(
-      z.strictObject({
-        id: z.string().min(1).optional(),
+const numberLineMotionSchema = z
+  .strictObject({
+    movers: z
+      .array(
+        z.strictObject({
+          id: z.string().min(1).optional(),
+          label: z.string().optional(),
+          start: z.number(),
+          speed: z.number(),
+          bounds: numberLineMotionBoundsSchema.nullable().optional(),
+          tone: numberLineToneSchema.optional(),
+        }),
+      )
+      .optional(),
+    segments: z
+      .array(
+        z.strictObject({
+          id: z.string().min(1).optional(),
+          label: z.string().optional(),
+          labelB: z.string().optional(),
+          startA: z.number(),
+          startB: z.number(),
+          speed: z.number(),
+          bounds: numberLineMotionBoundsSchema.nullable().optional(),
+          midpointLabel: z.string().optional(),
+          tone: numberLineToneSchema.optional(),
+        }),
+      )
+      .optional(),
+    bounds: numberLineMotionBoundsSchema.nullable().optional(),
+    speedZones: z.array(numberLineSpeedZoneSchema).optional(),
+    countIntegers: z.boolean().optional(),
+    hideCount: z.boolean().optional(),
+    tStart: z.number().optional(),
+    tEnd: z.number().optional(),
+    t: z.number().optional(),
+    freezes: z
+      .array(
+        z.strictObject({
+          id: z.string().min(1).optional(),
+          t: z.number(),
+          label: z.string().optional(),
+          tag: z.string().optional(),
+          tone: numberLineToneSchema.optional(),
+        }),
+      )
+      .optional(),
+    liveDist: z
+      .strictObject({
+        from: z.string().min(1),
+        to: z.string().min(1),
         label: z.string().optional(),
-        start: z.number(),
-        speed: z.number(),
-        tone: numberLineToneSchema.optional(),
-      }),
-    )
-    .optional(),
-  segments: z
-    .array(
-      z.strictObject({
-        id: z.string().min(1).optional(),
-        label: z.string().optional(),
-        labelB: z.string().optional(),
-        startA: z.number(),
-        startB: z.number(),
-        speed: z.number(),
-        midpointLabel: z.string().optional(),
-        tone: numberLineToneSchema.optional(),
-      }),
-    )
-    .optional(),
-  tStart: z.number().optional(),
-  tEnd: z.number().optional(),
-  t: z.number().optional(),
-  freezes: z
-    .array(
-      z.strictObject({
-        id: z.string().min(1).optional(),
-        t: z.number(),
-        label: z.string().optional(),
-        tag: z.string().optional(),
-        tone: numberLineToneSchema.optional(),
-      }),
-    )
-    .optional(),
-  liveDist: z
-    .strictObject({
-      from: z.string().min(1),
-      to: z.string().min(1),
-      label: z.string().optional(),
-    })
-    .nullable()
-    .optional(),
-});
+      })
+      .nullable()
+      .optional(),
+  })
+  .refine((motion) => hasDistinctOptionalIds(motion.movers), {
+    message: 'every mover with an id has an id of its own',
+    path: ['movers'],
+  })
+  .refine((motion) => hasDistinctOptionalIds(motion.segments), {
+    message: 'every segment with an id has an id of its own',
+    path: ['segments'],
+  })
+  .refine((motion) => hasDistinctOptionalIds(motion.speedZones), {
+    message: 'every speed zone with an id has an id of its own',
+    path: ['speedZones'],
+  })
+  .refine((motion) => hasDistinctOptionalIds(motion.freezes), {
+    message: 'every freeze with an id has an id of its own',
+    path: ['freezes'],
+  });
 
 /** Fold-over symmetry specification on the number line. */
 const numberLineFoldSchema = z.strictObject({
@@ -1038,6 +1093,923 @@ export const relationTableInputsSchema = z
   });
 export type RelationTableInputs = z.infer<typeof relationTableInputsSchema>;
 
+/** Accent tones supported on the segment, polyline, rope-fold and ticks board. */
+const segmentBoardToneSchema = z.enum(['blue', 'amber', 'teal', 'good', 'wrong', 'purple', 'ink']);
+
+/** Shared header, readout, caption and overlay fields of `segment-board`. */
+const segmentBoardCommonFields = {
+  title: z.string().optional(),
+  badge: z.string().optional(),
+  readout: richOrTexSchema.optional(),
+  readoutTone: segmentBoardToneSchema.optional(),
+  caption: richOrTexSchema.optional(),
+  unit: z.string().optional(),
+  mode: z.enum(['lecture', 'practice']).optional(),
+  highlighted: z.array(z.string().min(1)).optional(),
+  spotlighted: z.array(z.string().min(1)).optional(),
+} as const;
+
+/** One labelled point on a `segment-board` `line` scene. */
+export const segmentBoardPointSchema = z.strictObject({
+  id: z.string().min(1),
+  pos: z.number(),
+  label: richOrTexSchema.optional(),
+  tone: segmentBoardToneSchema.optional(),
+  style: z.enum(['solid', 'mid', 'open']).optional(),
+  below: z.boolean().optional(),
+});
+
+/** One horizontal dimension brace on a `segment-board` `line` scene. */
+export const segmentBoardBraceSchema = z.strictObject({
+  id: z.string().min(1),
+  from: z.number(),
+  to: z.number(),
+  label: richOrTexSchema.optional(),
+  side: z.enum(['top', 'bottom']).optional(),
+  level: z.number().int().min(0).max(1).optional(),
+  tone: segmentBoardToneSchema.optional(),
+  dashed: z.boolean().optional(),
+});
+
+/** One ghost point/span overlay for multi-position deduction on `segment-board`. */
+export const segmentBoardGhostSchema = z.strictObject({
+  id: z.string().min(1),
+  pos: z.number(),
+  label: richOrTexSchema.optional(),
+  tone: segmentBoardToneSchema.optional(),
+  spanFrom: z.number().nullable().optional(),
+  spanTo: z.number().nullable().optional(),
+  spanLabel: richOrTexSchema.optional(),
+  braceFrom: z.number().nullable().optional(),
+  braceTo: z.number().nullable().optional(),
+  braceLabel: richOrTexSchema.optional(),
+  side: z.enum(['top', 'bottom']).optional(),
+  level: z.number().int().min(0).max(1).optional(),
+  midPos: z.number().nullable().optional(),
+  midLabel: richOrTexSchema.optional(),
+  revealed: z.boolean().optional(),
+});
+
+/** Proportional ratio-division sub-state for `segment-board` `line` mode. */
+const segmentBoardDivideSchema = z
+  .strictObject({
+    from: z.number().optional(),
+    to: z.number().optional(),
+    unitVar: z.string().min(1).optional(),
+    side: z.enum(['top', 'bottom']).optional(),
+    showUnitNotches: z.boolean().optional(),
+    parts: z
+      .array(
+        z.strictObject({
+          id: z.string().min(1).optional(),
+          ratio: z.number().positive(),
+          label: richOrTexSchema.optional(),
+          tone: segmentBoardToneSchema.optional(),
+        }),
+      )
+      .min(1),
+    totalBrace: z
+      .strictObject({
+        id: z.string().min(1).optional(),
+        label: richOrTexSchema.optional(),
+        side: z.enum(['top', 'bottom']).optional(),
+        level: z.number().int().min(0).max(1).optional(),
+        tone: segmentBoardToneSchema.optional(),
+      })
+      .nullable()
+      .optional(),
+  })
+  .refine((divide) => hasDistinctOptionalIds(divide.parts), {
+    message: 'every division part with an id has an id of its own',
+    path: ['parts'],
+  });
+
+/** Segment-counting arc sweep sub-state for `segment-board` `line` mode. */
+const segmentBoardCountSchema = z.strictObject({
+  pointIds: z.array(z.string().min(1)).optional(),
+  pairs: z
+    .array(
+      z.strictObject({
+        id: z.string().min(1).optional(),
+        from: z.string().min(1),
+        to: z.string().min(1),
+        groupIdx: z.number().int().nonnegative().optional(),
+        tone: segmentBoardToneSchema.optional(),
+        label: richOrTexSchema.optional(),
+      }),
+    )
+    .optional(),
+});
+
+const segmentBoardLineInputsSchema = z
+  .strictObject({
+    ...segmentBoardCommonFields,
+    kind: z.literal('line'),
+    lineStyle: z.enum(['segment', 'ray-right', 'ray-left', 'line']).optional(),
+    min: z.number().nullable().optional(),
+    max: z.number().nullable().optional(),
+    points: z.array(segmentBoardPointSchema).optional(),
+    braces: z.array(segmentBoardBraceSchema).optional(),
+    ghosts: z.array(segmentBoardGhostSchema).optional(),
+    divide: segmentBoardDivideSchema.nullable().optional(),
+    count: segmentBoardCountSchema.nullable().optional(),
+  })
+  .refine(
+    (inputs) =>
+      inputs.min === undefined ||
+      inputs.min === null ||
+      inputs.max === undefined ||
+      inputs.max === null ||
+      inputs.max > inputs.min,
+    { message: 'max must be greater than min', path: ['max'] },
+  )
+  .refine((inputs) => hasDistinctIds(inputs.points), {
+    message: 'every point has an id of its own',
+    path: ['points'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.braces), {
+    message: 'every brace has an id of its own',
+    path: ['braces'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.ghosts), {
+    message: 'every ghost has an id of its own',
+    path: ['ghosts'],
+  });
+
+/** One bent arm of a `segment-board` `polyline` scene. */
+export const segmentBoardPolylineSegmentSchema = z.strictObject({
+  id: z.string().min(1),
+  length: z.number().positive(),
+  angleDeg: z.number().optional(),
+  label: richOrTexSchema.optional(),
+  tone: segmentBoardToneSchema.optional(),
+});
+
+/** One corner or endpoint vertex of a `segment-board` `polyline` scene. */
+export const segmentBoardPolylineVertexSchema = z.strictObject({
+  id: z.string().min(1),
+  label: richOrTexSchema.optional(),
+  tone: segmentBoardToneSchema.optional(),
+});
+
+/** One lamp, midpoint or dot marker placed along a polyline's arc length. */
+export const segmentBoardPolylineMarkerSchema = z.strictObject({
+  id: z.string().min(1),
+  dist: z.number().nonnegative(),
+  label: richOrTexSchema.optional(),
+  tone: segmentBoardToneSchema.optional(),
+  kind: z.enum(['dot', 'mid', 'lamp']).optional(),
+  side: z.enum(['top', 'bottom']).optional(),
+});
+
+/** One straight-line brace revealed after a polyline unfolds. */
+export const segmentBoardStraightBraceSchema = z.strictObject({
+  id: z.string().min(1),
+  fromDist: z.number().nonnegative(),
+  toDist: z.number().nonnegative(),
+  label: richOrTexSchema.optional(),
+  side: z.enum(['top', 'bottom']).optional(),
+  level: z.number().int().min(0).max(1).optional(),
+  tone: segmentBoardToneSchema.optional(),
+});
+
+const segmentBoardPolylineInputsSchema = z
+  .strictObject({
+    ...segmentBoardCommonFields,
+    kind: z.literal('polyline'),
+    segments: z.array(segmentBoardPolylineSegmentSchema).min(1),
+    vertices: z.array(segmentBoardPolylineVertexSchema).optional(),
+    markers: z.array(segmentBoardPolylineMarkerSchema).optional(),
+    straightBraces: z.array(segmentBoardStraightBraceSchema).optional(),
+    showCornerRing: z.boolean().optional(),
+    stagger: z.boolean().optional(),
+    unfoldProgress: z.number().min(0).max(1).optional(),
+    unfolded: z.boolean().optional(),
+  })
+  .refine((inputs) => hasDistinctIds(inputs.segments), {
+    message: 'every polyline segment has an id of its own',
+    path: ['segments'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.vertices), {
+    message: 'every vertex has an id of its own',
+    path: ['vertices'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.markers), {
+    message: 'every marker has an id of its own',
+    path: ['markers'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.straightBraces), {
+    message: 'every straight brace has an id of its own',
+    path: ['straightBraces'],
+  });
+
+/** Shared geometry fields for a folded-rope scene (flat or nested under `rope`). */
+const segmentBoardRopeFields = {
+  totalLength: z.number().positive().optional(),
+  upperLen: z.number().positive().optional(),
+  lowerLen: z.number().positive().optional(),
+  foldEnd: z.enum(['left', 'right']).optional(),
+  cutAt: z.number().positive().optional(),
+  cutFromFold: z.number().positive().optional(),
+  showScissors: z.boolean().optional(),
+  pieceLabels: z.array(richOrTexSchema).optional(),
+  unfoldProgress: z.number().min(0).max(1).optional(),
+  unfolded: z.boolean().optional(),
+} as const;
+
+const segmentBoardRopeFoldInputsSchema = z.strictObject({
+  ...segmentBoardCommonFields,
+  kind: z.literal('ropeFold'),
+  ...segmentBoardRopeFields,
+  rope: z.strictObject(segmentBoardRopeFields).optional(),
+});
+
+/** One equal-division tick group stamped on a `segment-board` `ticks` ruler. */
+export const segmentBoardTickGroupSchema = z.strictObject({
+  id: z.string().min(1),
+  divisions: z.number().int().min(2).max(36),
+  label: richOrTexSchema.optional(),
+  tone: segmentBoardToneSchema.optional(),
+  showFractions: z.boolean().optional(),
+});
+
+/** Shared fields for a multi-scale ticks scene (flat or nested under `ticks`). */
+const segmentBoardTicksFields = {
+  length: z.number().positive().optional(),
+  barLabel: richOrTexSchema.optional(),
+  groups: z.array(segmentBoardTickGroupSchema).min(1).optional(),
+  showEndpoints: z.boolean().optional(),
+  showSegments: z.boolean().optional(),
+  dedupe: z.boolean().optional(),
+  overlayProgress: z.number().min(0).max(1).optional(),
+  initialEmpty: z.boolean().optional(),
+} as const;
+
+const segmentBoardTicksInputsSchema = z
+  .strictObject({
+    ...segmentBoardCommonFields,
+    kind: z.literal('ticks'),
+    ...segmentBoardTicksFields,
+    ticks: z.strictObject(segmentBoardTicksFields).optional(),
+  })
+  .refine((inputs) => (inputs.groups?.length ?? 0) > 0 || (inputs.ticks?.groups?.length ?? 0) > 0, {
+    message: 'ticks scene provides at least one tick group',
+    path: ['groups'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.groups), {
+    message: 'every tick group has an id of its own',
+    path: ['groups'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.ticks?.groups), {
+    message: 'every nested tick group has an id of its own',
+    path: ['ticks', 'groups'],
+  });
+
+/** Unified 1D segment, polyline, folded-rope and multi-scale tick deduction board. */
+export const segmentBoardInputsSchema = z.discriminatedUnion('kind', [
+  segmentBoardLineInputsSchema,
+  segmentBoardPolylineInputsSchema,
+  segmentBoardRopeFoldInputsSchema,
+  segmentBoardTicksInputsSchema,
+]);
+export type SegmentBoardInputs = z.infer<typeof segmentBoardInputsSchema>;
+
+/** Accent tones supported on the angle, compass, clock and set-square dial. */
+const angleDialToneSchema = z.enum(['blue', 'amber', 'teal', 'good', 'wrong', 'ink']);
+
+/** Allowed vertex corner angles on drafting set squares. */
+const angleDialCornerSchema = z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90)]);
+
+/** One angle sector highlight on `angle-dial` across rays, compass and set-square modes. */
+export const angleDialAngleSchema = z.strictObject({
+  id: z.string().min(1),
+  fromRay: z.string().min(1).optional(),
+  toRay: z.string().min(1).optional(),
+  fromVector: z.string().min(1).optional(),
+  toVector: z.string().min(1).optional(),
+  role: z.enum(['overlap', 'outer-left', 'outer-right', 'total']).optional(),
+  fromDeg: z.number().optional(),
+  toDeg: z.number().optional(),
+  dir: z.enum(['auto', 'direct']).optional(),
+  radius: z.number().positive().optional(),
+  label: richOrTexSchema.optional(),
+  tone: angleDialToneSchema.optional(),
+  rightAngle: z.boolean().optional(),
+  equalTicks: z.number().int().nonnegative().optional(),
+  progress: z.number().min(0).max(1).optional(),
+});
+
+/** One ghost ray, bearing, hand or set-square overlay on `angle-dial`. */
+export const angleDialGhostSchema = z.strictObject({
+  id: z.string().min(1),
+  deg: z.number(),
+  arcFromDeg: z.number().nullable().optional(),
+  arcRadius: z.number().positive().optional(),
+  arcLabel: richOrTexSchema.optional(),
+  label: richOrTexSchema.optional(),
+  tone: angleDialToneSchema.optional(),
+  atMin: z.number().optional(),
+  variant: z.enum(['30-60-90', '45-45-90']).optional(),
+  corner: angleDialCornerSchema.optional(),
+  size: z.number().positive().optional(),
+  flip: z.boolean().optional(),
+  progress: z.number().min(0).max(1).optional(),
+  revealed: z.boolean().optional(),
+});
+
+/** One stamped freeze-frame milestone on `angle-dial`. */
+export const angleDialFreezeSchema = z.strictObject({
+  id: z.string().min(1),
+  t: z.number().optional(),
+  atMin: z.number().optional(),
+  rayIds: z.array(z.string().min(1)).optional(),
+  label: richOrTexSchema.optional(),
+  tone: angleDialToneSchema.optional(),
+  stamped: z.boolean().optional(),
+});
+
+/** Shared chrome and overlay fields common to all `angle-dial` modes. */
+const angleDialSharedFields = {
+  title: z.string().optional(),
+  badge: z.string().optional(),
+  readout: richOrTexSchema.optional(),
+  readoutTone: angleDialToneSchema.optional(),
+  caption: richOrTexSchema.optional(),
+  hideReadout: z.boolean().optional(),
+  hideClock: z.boolean().optional(),
+  showTimer: z.boolean().optional(),
+  showClockReadout: z.boolean().optional(),
+  showSpeeds: z.boolean().optional(),
+  angles: z.array(angleDialAngleSchema).optional(),
+  ghosts: z.array(angleDialGhostSchema).optional(),
+  freezes: z.array(angleDialFreezeSchema).optional(),
+  highlighted: z.array(z.string().min(1)).optional(),
+  spotlighted: z.array(z.string().min(1)).optional(),
+} as const;
+
+/** One degrees-minutes-seconds operand or result row in `angle-dial` `dms` mode. */
+export const angleDialDmsRowSchema = z.strictObject({
+  id: z.string().min(1),
+  label: richOrTexSchema.optional(),
+  deg: z.number(),
+  min: z.number().optional(),
+  sec: z.number().optional(),
+  oldDeg: z.number().nullable().optional(),
+  oldMin: z.number().nullable().optional(),
+  oldSec: z.number().nullable().optional(),
+  tone: angleDialToneSchema.optional(),
+});
+
+const angleDialDmsInputsSchema = z
+  .strictObject({
+    ...angleDialSharedFields,
+    kind: z.literal('dms'),
+    dmsMode: z.enum(['op', 'convert']).optional(),
+    mode: z.enum(['op', 'convert', 'lecture', 'practice']).optional(),
+    operator: z.enum(['+', '-']).optional(),
+    rows: z.array(angleDialDmsRowSchema).optional(),
+    result: angleDialDmsRowSchema.nullable().optional(),
+    decimal: z.number().nullable().optional(),
+  })
+  .refine((inputs) => hasDistinctIds(inputs.rows), {
+    message: 'every DMS row has an id of its own',
+    path: ['rows'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.angles), {
+    message: 'every angle has an id of its own',
+    path: ['angles'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.ghosts), {
+    message: 'every ghost has an id of its own',
+    path: ['ghosts'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.freezes), {
+    message: 'every freeze has an id of its own',
+    path: ['freezes'],
+  });
+
+/** One static or rotating ray in `angle-dial` `rays` mode. */
+export const angleDialRaySchema = z
+  .strictObject({
+    id: z.string().min(1),
+    deg: z.number().optional(),
+    startDeg: z.number().optional(),
+    omega: z.number().optional(),
+    bounds: z
+      .tuple([z.number(), z.number()])
+      .refine(([a, b]) => a !== b, { message: 'ray bounds endpoints must differ' })
+      .nullable()
+      .optional(),
+    length: z.number().positive().optional(),
+    label: richOrTexSchema.optional(),
+    tone: angleDialToneSchema.optional(),
+    fixed: z.boolean().optional(),
+    style: z.enum(['ray', 'segment', 'line']).optional(),
+  })
+  .refine((ray) => ray.deg !== undefined || ray.startDeg !== undefined, {
+    message: 'a ray gives deg or startDeg',
+  });
+
+/** One live linked angle bisector or proportional divider ray in `angle-dial` `rays` mode. */
+export const angleDialBisectorSchema = z.strictObject({
+  id: z.string().min(1),
+  fromRay: z.union([z.string().min(1), z.number()]),
+  toRay: z.union([z.string().min(1), z.number()]),
+  ratio: z.number().optional(),
+  mode: z.enum(['direct', 'short']).optional(),
+  label: richOrTexSchema.optional(),
+  tone: angleDialToneSchema.optional(),
+  showTicks: z.boolean().optional(),
+});
+
+const angleDialRaysInputsSchema = z
+  .strictObject({
+    ...angleDialSharedFields,
+    mode: z.enum(['lecture', 'practice']).optional(),
+    kind: z.literal('rays'),
+    protractor: z.enum(['auto', 'semi', 'full']).optional(),
+    vertex: geoMotionVertexSchema.optional(),
+    rays: z.array(angleDialRaySchema).min(1),
+    bisectors: z.array(angleDialBisectorSchema).optional(),
+    tStart: z.number().optional(),
+    tEnd: z.number().optional(),
+    tCur: z.number().optional(),
+    timeUnit: z.string().optional(),
+  })
+  .refine((inputs) => hasDistinctIds(inputs.rays), {
+    message: 'every ray has an id of its own',
+    path: ['rays'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.bisectors), {
+    message: 'every bisector has an id of its own',
+    path: ['bisectors'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.angles), {
+    message: 'every angle has an id of its own',
+    path: ['angles'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.ghosts), {
+    message: 'every ghost has an id of its own',
+    path: ['ghosts'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.freezes), {
+    message: 'every freeze has an id of its own',
+    path: ['freezes'],
+  });
+
+/** One compass navigation bearing vector in `angle-dial` `compass` mode. */
+export const angleDialVectorSchema = z.strictObject({
+  id: z.string().min(1),
+  from: z.enum(['N', 'S', 'E', 'W']).optional(),
+  toward: z.enum(['N', 'S', 'E', 'W']).optional(),
+  deg: z.number().optional(),
+  azimuth: z.number().optional(),
+  mathDeg: z.number().optional(),
+  currentDeg: z.number().optional(),
+  length: z.number().positive().optional(),
+  label: richOrTexSchema.optional(),
+  bearingLabel: richOrTexSchema.optional(),
+  tone: angleDialToneSchema.optional(),
+  showMeridianArc: z.boolean().optional(),
+});
+
+const angleDialCompassInputsSchema = z
+  .strictObject({
+    ...angleDialSharedFields,
+    mode: z.enum(['lecture', 'practice']).optional(),
+    kind: z.literal('compass'),
+    vectors: z.array(angleDialVectorSchema).min(1).optional(),
+    bearings: z.array(angleDialVectorSchema).min(1).optional(),
+  })
+  .refine((inputs) => (inputs.vectors?.length ?? 0) > 0 || (inputs.bearings?.length ?? 0) > 0, {
+    message: 'compass scene provides vectors or bearings',
+    path: ['vectors'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.vectors), {
+    message: 'every vector has an id of its own',
+    path: ['vectors'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.bearings), {
+    message: 'every bearing has an id of its own',
+    path: ['bearings'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.angles), {
+    message: 'every angle has an id of its own',
+    path: ['angles'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.ghosts), {
+    message: 'every ghost has an id of its own',
+    path: ['ghosts'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.freezes), {
+    message: 'every freeze has an id of its own',
+    path: ['freezes'],
+  });
+
+const angleDialClockInputsSchema = z
+  .strictObject({
+    ...angleDialSharedFields,
+    mode: z.enum(['lecture', 'practice']).optional(),
+    kind: z.literal('clock'),
+    timeMin: z.number().optional(),
+    hour: z.number().optional(),
+    min: z.number().optional(),
+    showHandGap: z.boolean().optional(),
+    showTrails: z.boolean().optional(),
+  })
+  .refine((inputs) => hasDistinctIds(inputs.angles), {
+    message: 'every angle has an id of its own',
+    path: ['angles'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.ghosts), {
+    message: 'every ghost has an id of its own',
+    path: ['ghosts'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.freezes), {
+    message: 'every freeze has an id of its own',
+    path: ['freezes'],
+  });
+
+/** One drafting set square placed at the common vertex in `angle-dial` `setSquare` mode. */
+export const angleDialSetSquareSchema = z.strictObject({
+  id: z.string().min(1),
+  variant: z.enum(['30-60-90', '45-45-90']).optional(),
+  corner: angleDialCornerSchema.optional(),
+  deg: z.number(),
+  flip: z.boolean().optional(),
+  size: z.number().positive().optional(),
+  label: richOrTexSchema.optional(),
+  legLabels: z.array(richOrTexSchema).max(2).optional(),
+  tone: angleDialToneSchema.optional(),
+});
+
+const angleDialSetSquareInputsSchema = z
+  .strictObject({
+    ...angleDialSharedFields,
+    mode: z.enum(['lecture', 'practice']).optional(),
+    kind: z.literal('setSquare'),
+    vertex: geoMotionVertexSchema.optional(),
+    squares: z.array(angleDialSetSquareSchema).min(1),
+  })
+  .refine((inputs) => hasDistinctIds(inputs.squares), {
+    message: 'every set square has an id of its own',
+    path: ['squares'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.angles), {
+    message: 'every angle has an id of its own',
+    path: ['angles'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.ghosts), {
+    message: 'every ghost has an id of its own',
+    path: ['ghosts'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.freezes), {
+    message: 'every freeze has an id of its own',
+    path: ['freezes'],
+  });
+
+/** Unified angular measurement and rotation dial (`dms`, `rays`, `compass`, `clock`, `setSquare`). */
+export const angleDialInputsSchema = z.discriminatedUnion('kind', [
+  angleDialDmsInputsSchema,
+  angleDialRaysInputsSchema,
+  angleDialCompassInputsSchema,
+  angleDialClockInputsSchema,
+  angleDialSetSquareInputsSchema,
+]);
+export type AngleDialInputs = z.infer<typeof angleDialInputsSchema>;
+
+/** Accent tones supported on the ratio bar and beaker concentration board. */
+const ratioModelToneSchema = z.enum(['blue', 'amber', 'teal', 'good', 'wrong', 'ink']);
+
+/** Shared header, readout, caption and overlay fields of `ratio-model`. */
+const ratioModelCommonFields = {
+  title: z.string().optional(),
+  badge: z.string().optional(),
+  readout: richOrTexSchema.optional(),
+  readoutTone: ratioModelToneSchema.optional(),
+  caption: richOrTexSchema.optional(),
+  mode: z.enum(['lecture', 'practice']).optional(),
+  highlighted: z.array(z.string().min(1)).optional(),
+  spotlighted: z.array(z.string().min(1)).optional(),
+} as const;
+
+/** One segmented quantity bar in `ratio-model` `bars` mode. */
+export const ratioModelBarSchema = z
+  .strictObject({
+    id: z.string().min(1),
+    label: richOrTexSchema,
+    parts: z.number().positive().optional(),
+    value: z.number().positive().optional(),
+    baseParts: z.number().positive().optional(),
+    percent: z.number().nonnegative().optional(),
+    tone: ratioModelToneSchema.optional(),
+    role: z.enum(['', 'base', 'target', 'direct', 'inverse']).optional(),
+    unitText: z.string().optional(),
+    valueLabel: richOrTexSchema.optional(),
+  })
+  .refine((bar) => bar.parts !== undefined || bar.value !== undefined, {
+    message: 'a ratio bar gives parts or value',
+  });
+
+/** Two-bar pair tuple used in continued-ratio LCM bridging. */
+const ratioModelPairTupleSchema = z
+  .tuple([ratioModelBarSchema, ratioModelBarSchema])
+  .refine(([first, second]) => first.id !== second.id, {
+    message: 'the two bars in a ratio pair have distinct ids',
+  });
+
+/** Pair-ratio specification bridged by the shared middle term's LCM. */
+export const ratioModelPairsSchema = z
+  .strictObject({
+    pairA: ratioModelPairTupleSchema.optional(),
+    pairB: ratioModelPairTupleSchema.optional(),
+    first: ratioModelPairTupleSchema.optional(),
+    second: ratioModelPairTupleSchema.optional(),
+    leftPair: ratioModelPairTupleSchema.optional(),
+    rightPair: ratioModelPairTupleSchema.optional(),
+    factorA: z.number().int().positive().optional(),
+    factorB: z.number().int().positive().optional(),
+    sharedId: z.string().min(1).optional(),
+    sharedLabel: richOrTexSchema.optional(),
+    pairALabel: z.string().optional(),
+    pairBLabel: z.string().optional(),
+  })
+  .refine(
+    (pairs) =>
+      (pairs.pairA ?? pairs.first ?? pairs.leftPair) !== undefined &&
+      (pairs.pairB ?? pairs.second ?? pairs.rightPair) !== undefined,
+    { message: 'pairs gives both left and right ratio pairs' },
+  );
+
+const ratioModelBarsInputsSchema = z
+  .strictObject({
+    ...ratioModelCommonFields,
+    kind: z.literal('bars'),
+    barMode: z.enum(['plain', 'pairs', 'percent', 'inverse']).optional(),
+    bars: z.array(ratioModelBarSchema).min(1).optional(),
+    pairs: ratioModelPairsSchema.optional(),
+    merged: z.boolean().optional(),
+    bridgeStage: z.enum(['pairs', 'bridging', 'merged']).optional(),
+    bridgeProgress: z.number().min(0).max(1).optional(),
+    unitLabel: richOrTexSchema.optional(),
+    deltaPercent: z.number().optional(),
+    scaleFromPercent: z.number().nonnegative().optional(),
+    scaleToPercent: z.number().nonnegative().optional(),
+    scaleProgress: z.number().min(0).max(1).optional(),
+    inverseProductLabel: richOrTexSchema.optional(),
+    inverseFactor: z.number().positive().optional(),
+    kTagged: z.boolean().optional(),
+    kSymbol: z.string().min(1).optional(),
+    kLabels: z.record(z.string().min(1), richOrTexSchema).optional(),
+    kShowPerUnit: z.boolean().optional(),
+    kSumLabel: richOrTexSchema.optional(),
+    kProgress: z.number().min(0).max(1).optional(),
+  })
+  .refine((inputs) => (inputs.bars?.length ?? 0) > 0 || inputs.pairs !== undefined, {
+    message: 'bars scene provides bars or pairs',
+    path: ['bars'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.bars), {
+    message: 'every bar has an id of its own',
+    path: ['bars'],
+  });
+
+/** One graduated beaker in `ratio-model` `beaker` mode. */
+export const ratioModelBeakerSchema = z
+  .strictObject({
+    id: z.string().min(1),
+    label: richOrTexSchema.optional(),
+    solute: z.number().nonnegative(),
+    total: z.number().nonnegative().optional(),
+    solution: z.number().nonnegative().optional(),
+    capacity: z.number().positive().optional(),
+    tone: ratioModelToneSchema.optional(),
+    role: z.enum(['', 'source', 'target']).optional(),
+    soluteName: z.string().optional(),
+    solventName: z.string().optional(),
+    solutionName: z.string().optional(),
+    unit: z.string().optional(),
+    drained: z.boolean().optional(),
+    initialSolute: z.number().nonnegative().optional(),
+    initialTotal: z.number().nonnegative().optional(),
+  })
+  .refine((beaker) => beaker.total !== undefined || beaker.solution !== undefined, {
+    message: 'a beaker gives total or solution',
+  })
+  .refine(
+    (beaker) => {
+      const total = beaker.total ?? beaker.solution;
+      return total === undefined || total >= beaker.solute;
+    },
+    { message: 'beaker total must be at least its solute', path: ['total'] },
+  );
+
+const ratioModelBeakerInputsSchema = z
+  .strictObject({
+    ...ratioModelCommonFields,
+    kind: z.literal('beaker'),
+    beakers: z.array(ratioModelBeakerSchema).min(1),
+    hidePercent: z.boolean().optional(),
+    showFraction: z.boolean().optional(),
+    soluteName: z.string().optional(),
+    solventName: z.string().optional(),
+    solutionName: z.string().optional(),
+    unit: z.string().optional(),
+    compareLabel: richOrTexSchema.optional(),
+  })
+  .refine((inputs) => hasDistinctIds(inputs.beakers), {
+    message: 'every beaker has an id of its own',
+    path: ['beakers'],
+  });
+
+/** Proportional bar strip and laboratory concentration beaker board (`bars` or `beaker`). */
+export const ratioModelInputsSchema = z.discriminatedUnion('kind', [
+  ratioModelBarsInputsSchema,
+  ratioModelBeakerInputsSchema,
+]);
+export type RatioModelInputs = z.infer<typeof ratioModelInputsSchema>;
+
+/** Accent tones supported on the scaling, overlap and area-split board. */
+const scaleAreaToneSchema = z.enum(['blue', 'amber', 'teal', 'good', 'wrong', 'ink']);
+
+/** Shared header, readout, caption and overlay fields of `scale-area`. */
+const scaleAreaCommonFields = {
+  title: z.string().optional(),
+  badge: z.string().optional(),
+  readout: richOrTexSchema.optional(),
+  readoutTone: scaleAreaToneSchema.optional(),
+  caption: richOrTexSchema.optional(),
+  mode: z.enum(['lecture', 'practice']).optional(),
+  highlighted: z.array(z.string().min(1)).optional(),
+  spotlighted: z.array(z.string().min(1)).optional(),
+} as const;
+
+const scaleAreaScaleInputsSchema = z.strictObject({
+  ...scaleAreaCommonFields,
+  kind: z.literal('scale'),
+  layout: z.enum(['factor', 'grid']).optional(),
+  direction: z.enum(['shrink', 'enlarge']).optional(),
+  factor: z.number().positive().optional(),
+  gridK: z.number().int().min(2).max(6).optional(),
+  ratioLabel: richOrTexSchema.optional(),
+  fromLabel: richOrTexSchema.optional(),
+  toLabel: richOrTexSchema.optional(),
+  unitEdgeLabel: richOrTexSchema.optional(),
+  scaledEdgeLabel: richOrTexSchema.optional(),
+  unitAreaLabel: richOrTexSchema.optional(),
+  scaledAreaLabel: richOrTexSchema.optional(),
+  unitTone: scaleAreaToneSchema.optional(),
+  scaledTone: scaleAreaToneSchema.optional(),
+  rows: z.number().int().min(1).max(8).optional(),
+  cols: z.number().int().min(1).max(10).optional(),
+  widthLabel: richOrTexSchema.optional(),
+  heightLabel: richOrTexSchema.optional(),
+  tileLabel: richOrTexSchema.optional(),
+  gridTotalLabel: richOrTexSchema.optional(),
+  highlightTile: z.boolean().optional(),
+  stretchProgress: z.number().min(0).max(1).optional(),
+  stretched: z.boolean().optional(),
+});
+
+/** One sliding shape in `scale-area` `overlap` mode. */
+export const scaleAreaOverlapShapeSchema = z.strictObject({
+  id: z.string().min(1).optional(),
+  shape: z.enum(['rect', 'circle']).optional(),
+  w: z.number().positive().optional(),
+  h: z.number().positive().optional(),
+  label: richOrTexSchema.optional(),
+  fractionLabel: richOrTexSchema.optional(),
+  nonOverlapLabel: richOrTexSchema.optional(),
+  tone: scaleAreaToneSchema.optional(),
+});
+
+const scaleAreaOverlapInputsSchema = z
+  .strictObject({
+    ...scaleAreaCommonFields,
+    kind: z.literal('overlap'),
+    shapeA: scaleAreaOverlapShapeSchema.optional(),
+    shapeB: scaleAreaOverlapShapeSchema.optional(),
+    overlapId: z.string().min(1).optional(),
+    overlapRatio: z.number().gt(0).lt(1).optional(),
+    overlapLabel: richOrTexSchema.optional(),
+    overlapTone: scaleAreaToneSchema.optional(),
+    labelMode: z.enum(['fraction', 'complement', 'both']).optional(),
+    overlapProgress: z.number().min(0).max(1).optional(),
+    overlapped: z.boolean().optional(),
+  })
+  .refine(
+    (inputs) =>
+      inputs.shapeA?.id === undefined ||
+      inputs.shapeB?.id === undefined ||
+      inputs.shapeA.id !== inputs.shapeB.id,
+    { message: 'shapeA and shapeB have distinct ids', path: ['shapeB', 'id'] },
+  );
+
+/** One base-subdivision sector of an equal-height triangle in `scale-area` `split` mode. */
+export const scaleAreaBaseSplitSchema = z.strictObject({
+  id: z.string().min(1),
+  weight: z.number().positive(),
+  baseLabel: richOrTexSchema.optional(),
+  areaLabel: richOrTexSchema.optional(),
+  divLabel: z.string().optional(),
+  tone: scaleAreaToneSchema.optional(),
+});
+
+/** One 2D point in normalised `[0, 100]` polygon-region coordinates. */
+const scaleAreaRegionPointSchema = z.union([
+  z.tuple([z.number(), z.number()]),
+  z.strictObject({ x: z.number(), y: z.number() }),
+]);
+
+/** One polygonal sub-region in `scale-area` `split` (`layout: 'regions'`) mode. */
+export const scaleAreaRegionSchema = z.strictObject({
+  id: z.string().min(1),
+  points: z.array(scaleAreaRegionPointSchema).min(3),
+  label: richOrTexSchema.optional(),
+  subLabel: richOrTexSchema.optional(),
+  tone: scaleAreaToneSchema.optional(),
+  revealed: z.boolean().optional(),
+});
+
+/** One cut line across a `scale-area` `split` (`layout: 'regions'`) figure. */
+export const scaleAreaCutLineSchema = z.strictObject({
+  id: z.string().min(1),
+  x1: z.number(),
+  y1: z.number(),
+  x2: z.number(),
+  y2: z.number(),
+  dashed: z.boolean().optional(),
+  tone: scaleAreaToneSchema.optional(),
+});
+
+/** One labelled vertex in a `scale-area` `split` (`layout: 'regions'`) figure. */
+export const scaleAreaVertexSchema = z.strictObject({
+  id: z.string().min(1),
+  x: z.number(),
+  y: z.number(),
+  label: z.string().optional(),
+  dx: z.number().optional(),
+  dy: z.number().optional(),
+});
+
+/** One side brace in a `scale-area` `split` (`layout: 'regions'`) figure. */
+export const scaleAreaSplitBraceSchema = z.strictObject({
+  id: z.string().min(1),
+  side: z.enum(['top', 'bottom', 'left', 'right']),
+  start: z.number(),
+  end: z.number(),
+  label: richOrTexSchema.optional(),
+  tone: scaleAreaToneSchema.optional(),
+});
+
+const scaleAreaSplitInputsSchema = z
+  .strictObject({
+    ...scaleAreaCommonFields,
+    kind: z.literal('split'),
+    layout: z.enum(['triangle', 'regions']).optional(),
+    apexRatio: z.number().optional(),
+    apexLabel: z.string().optional(),
+    baseLeftLabel: z.string().optional(),
+    baseRightLabel: z.string().optional(),
+    altitudeLabel: richOrTexSchema.optional(),
+    baseSplits: z.array(scaleAreaBaseSplitSchema).min(1).optional(),
+    aspect: z.number().positive().optional(),
+    regions: z.array(scaleAreaRegionSchema).min(1).optional(),
+    cutLines: z.array(scaleAreaCutLineSchema).optional(),
+    vertices: z.array(scaleAreaVertexSchema).optional(),
+    braces: z.array(scaleAreaSplitBraceSchema).optional(),
+    cutProgress: z.number().min(0).max(1).optional(),
+    cut: z.boolean().optional(),
+  })
+  .refine((inputs) => hasDistinctIds(inputs.baseSplits), {
+    message: 'every base split has an id of its own',
+    path: ['baseSplits'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.regions), {
+    message: 'every region has an id of its own',
+    path: ['regions'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.cutLines), {
+    message: 'every cut line has an id of its own',
+    path: ['cutLines'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.vertices), {
+    message: 'every vertex has an id of its own',
+    path: ['vertices'],
+  })
+  .refine((inputs) => hasDistinctIds(inputs.braces), {
+    message: 'every brace has an id of its own',
+    path: ['braces'],
+  });
+
+/** Geometry scaling, overlap-bridge conversion and equal-height / cross-cut area board. */
+export const scaleAreaInputsSchema = z.discriminatedUnion('kind', [
+  scaleAreaScaleInputsSchema,
+  scaleAreaOverlapInputsSchema,
+  scaleAreaSplitInputsSchema,
+]);
+export type ScaleAreaInputs = z.infer<typeof scaleAreaInputsSchema>;
+
 /** Each logic component's inputs, by the component's name. */
 export const LOGIC_INPUTS = {
   'expr-canvas': exprCanvasInputsSchema,
@@ -1050,4 +2022,8 @@ export const LOGIC_INPUTS = {
   'geo-motion': geoMotionInputsSchema,
   'flow-chart': flowChartInputsSchema,
   'relation-table': relationTableInputsSchema,
+  'segment-board': segmentBoardInputsSchema,
+  'angle-dial': angleDialInputsSchema,
+  'ratio-model': ratioModelInputsSchema,
+  'scale-area': scaleAreaInputsSchema,
 } as const satisfies Readonly<Record<string, z.ZodType>>;

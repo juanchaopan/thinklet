@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { LESSON_INPUTS, lessonInputsSchema } from './index.js';
 import {
+  angleDialInputsSchema,
   caseTreeInputsSchema,
   equationSystemInputsSchema,
   exprCanvasInputsSchema,
@@ -11,7 +12,10 @@ import {
   logicAnswerInputsSchema,
   numberLineInputsSchema,
   placeBlocksInputsSchema,
+  ratioModelInputsSchema,
   relationTableInputsSchema,
+  scaleAreaInputsSchema,
+  segmentBoardInputsSchema,
   shortDivisionInputsSchema,
 } from './logic.js';
 
@@ -21,8 +25,9 @@ function accepts(schema: z.ZodType, value: unknown): boolean {
 }
 
 describe('the logic components’ inputs', () => {
-  it('registers all ten logic components in LESSON_INPUTS', () => {
+  it('registers all fourteen logic components in LESSON_INPUTS', () => {
     expect(Object.keys(LOGIC_INPUTS).sort()).toEqual([
+      'angle-dial',
       'case-tree',
       'equation-system',
       'expr-canvas',
@@ -31,7 +36,10 @@ describe('the logic components’ inputs', () => {
       'logic-answer',
       'number-line',
       'place-blocks',
+      'ratio-model',
       'relation-table',
+      'scale-area',
+      'segment-board',
       'short-division',
     ]);
     expect(lessonInputsSchema('expr-canvas')).toBe(exprCanvasInputsSchema);
@@ -44,11 +52,19 @@ describe('the logic components’ inputs', () => {
     expect(lessonInputsSchema('geo-motion')).toBe(geoMotionInputsSchema);
     expect(lessonInputsSchema('flow-chart')).toBe(flowChartInputsSchema);
     expect(lessonInputsSchema('relation-table')).toBe(relationTableInputsSchema);
+    expect(lessonInputsSchema('segment-board')).toBe(segmentBoardInputsSchema);
+    expect(lessonInputsSchema('angle-dial')).toBe(angleDialInputsSchema);
+    expect(lessonInputsSchema('ratio-model')).toBe(ratioModelInputsSchema);
+    expect(lessonInputsSchema('scale-area')).toBe(scaleAreaInputsSchema);
     expect(LESSON_INPUTS['logic-answer']).toBe(logicAnswerInputsSchema);
     expect(LESSON_INPUTS['number-line']).toBe(numberLineInputsSchema);
     expect(LESSON_INPUTS['geo-motion']).toBe(geoMotionInputsSchema);
     expect(LESSON_INPUTS['flow-chart']).toBe(flowChartInputsSchema);
     expect(LESSON_INPUTS['relation-table']).toBe(relationTableInputsSchema);
+    expect(LESSON_INPUTS['segment-board']).toBe(segmentBoardInputsSchema);
+    expect(LESSON_INPUTS['angle-dial']).toBe(angleDialInputsSchema);
+    expect(LESSON_INPUTS['ratio-model']).toBe(ratioModelInputsSchema);
+    expect(LESSON_INPUTS['scale-area']).toBe(scaleAreaInputsSchema);
   });
 
   it('validates expr-canvas tokens with unique ids, optional roles, tones, history and layout', () => {
@@ -176,8 +192,10 @@ describe('the logic components’ inputs', () => {
     ).toBe(false);
     // Block missing both tex and text
     expect(accepts(placeBlocksInputsSchema, { blocks: [{ id: 'd1' }] })).toBe(false);
-    // Source object missing tex, text and chips
-    expect(accepts(placeBlocksInputsSchema, { source: { label: '空' } })).toBe(false);
+    // Label-only source banner is valid; completely empty source object is rejected
+    expect(accepts(placeBlocksInputsSchema, { source: { label: '12 号被翻的轮次' } })).toBe(true);
+    expect(accepts(placeBlocksInputsSchema, { source: {} })).toBe(false);
+    expect(accepts(placeBlocksInputsSchema, { source: { label: '' } })).toBe(false);
   });
 
   it('validates case-tree root, branches and unique root chip ids', () => {
@@ -416,6 +434,73 @@ describe('the logic components’ inputs', () => {
       }),
     ).toBe(false);
     expect(accepts(numberLineInputsSchema, { min: 0, max: 5, bogus: true })).toBe(false);
+    // Upgraded motion features: bounds (tuple/object), speedZones, countIntegers, hideCount
+    expect(
+      accepts(numberLineInputsSchema, {
+        min: -6,
+        max: 10,
+        step: 1,
+        motion: {
+          bounds: [-5, 7],
+          movers: [{ id: 'P', start: -5, speed: 2, bounds: { min: -5, max: 7 }, tone: 'blue' }],
+          segments: [
+            {
+              id: 'AB',
+              label: 'A',
+              labelB: 'B',
+              startA: -3,
+              startB: 1,
+              speed: 1,
+              bounds: { from: -5, to: 7 },
+              tone: 'teal',
+            },
+          ],
+          speedZones: [
+            { id: 'fast', from: -1, to: 3, factor: 2, label: '2× 加速区', tone: 'amber' },
+            { id: 'slow', from: 3, to: 6, factor: 0.5, label: '0.5× 减速区', tone: 'purple' },
+          ],
+          countIntegers: true,
+          hideCount: true,
+          tStart: 0,
+          tEnd: 10,
+          t: 0,
+          freezes: [],
+        },
+      }),
+    ).toBe(true);
+    // Invalid motion bounds, non-positive speed factor, equal endpoints, duplicate ids
+    expect(accepts(numberLineInputsSchema, { motion: { bounds: [2, 2] } })).toBe(false);
+    expect(accepts(numberLineInputsSchema, { motion: { bounds: { min: 4, max: 2 } } })).toBe(false);
+    expect(
+      accepts(numberLineInputsSchema, {
+        motion: { speedZones: [{ from: 0, to: 4, factor: 0 }] },
+      }),
+    ).toBe(false);
+    expect(
+      accepts(numberLineInputsSchema, {
+        motion: { speedZones: [{ from: 2, to: 2, factor: 2 }] },
+      }),
+    ).toBe(false);
+    expect(
+      accepts(numberLineInputsSchema, {
+        motion: {
+          speedZones: [
+            { id: 'z1', from: 0, to: 2, factor: 2 },
+            { id: 'z1', from: 2, to: 4, factor: 0.5 },
+          ],
+        },
+      }),
+    ).toBe(false);
+    expect(
+      accepts(numberLineInputsSchema, {
+        motion: {
+          movers: [
+            { id: 'P', start: 0, speed: 1 },
+            { id: 'P', start: 2, speed: -1 },
+          ],
+        },
+      }),
+    ).toBe(false);
   });
 
   it('validates geo-motion across angle, splice, compare and track scenes', () => {
@@ -705,5 +790,589 @@ describe('the logic components’ inputs', () => {
         extra: 1,
       }),
     ).toBe(false);
+  });
+
+  it('validates segment-board across line, polyline, ropeFold and ticks modes', () => {
+    expect(
+      accepts(segmentBoardInputsSchema, {
+        kind: 'line',
+        lineStyle: 'line',
+        min: -4,
+        max: 24,
+        unit: 'cm',
+        points: [
+          { id: 'pt-A', pos: 0, label: '$A$', tone: 'ink', style: 'solid' },
+          { id: 'pt-M', pos: 7, label: '$M$', tone: 'blue', style: 'mid' },
+          { id: 'pt-B', pos: 14, label: '$B$', tone: 'purple', style: 'open', below: false },
+        ],
+        braces: [
+          {
+            id: 'br-AB',
+            from: 0,
+            to: 14,
+            label: '$AB = 14\\text{ cm}$',
+            side: 'bottom',
+            level: 0,
+            tone: 'blue',
+          },
+        ],
+        ghosts: [
+          {
+            id: 'gh-1',
+            pos: 20,
+            label: '$C$',
+            tone: 'teal',
+            spanFrom: 14,
+            spanTo: 20,
+            midPos: 17,
+            midLabel: '$N$',
+            revealed: true,
+          },
+        ],
+        divide: {
+          from: 0,
+          to: 14,
+          unitVar: 'k',
+          parts: [
+            { id: 'p1', ratio: 2, tone: 'blue' },
+            { id: 'p2', ratio: 5, tone: 'teal' },
+          ],
+          totalBrace: { id: 'tot', label: '$7k$', side: 'bottom', level: 0 },
+        },
+        count: { pointIds: ['pt-A', 'pt-M', 'pt-B'] },
+      }),
+    ).toBe(true);
+    expect(
+      accepts(segmentBoardInputsSchema, {
+        kind: 'polyline',
+        unit: 'm',
+        showCornerRing: true,
+        stagger: true,
+        unfoldProgress: 0,
+        segments: [
+          { id: 's1', length: 36, angleDeg: 0, label: '$36\\text{ m}$', tone: 'blue' },
+          { id: 's2', length: 54, angleDeg: -62, label: '$54\\text{ m}$', tone: 'teal' },
+        ],
+        vertices: [
+          { id: 'vA', label: '$A$', tone: 'ink' },
+          { id: 'vB', label: '$B$', tone: 'amber' },
+          { id: 'vC', label: '$C$', tone: 'ink' },
+        ],
+        markers: [
+          { id: 'lamp-1', dist: 18, kind: 'lamp', tone: 'amber' },
+          { id: 'mid-1', dist: 45, label: '$M$', kind: 'mid', side: 'top', tone: 'good' },
+        ],
+        straightBraces: [
+          { id: 'sb-1', fromDist: 0, toDist: 45, label: '$45\\text{ m}$', side: 'bottom' },
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      accepts(segmentBoardInputsSchema, {
+        kind: 'ropeFold',
+        unit: '份',
+        upperLen: 4,
+        lowerLen: 4,
+        foldEnd: 'right',
+        cutAt: 1,
+        showScissors: true,
+        unfoldProgress: 0,
+        pieceLabels: ['$1k$', '$6k$', '$1k$'],
+      }),
+    ).toBe(true);
+    expect(
+      accepts(segmentBoardInputsSchema, {
+        kind: 'ropeFold',
+        rope: { totalLength: 28, upperLen: 14, lowerLen: 14, foldEnd: 'left', cutFromFold: 5 },
+      }),
+    ).toBe(true);
+    expect(
+      accepts(segmentBoardInputsSchema, {
+        kind: 'ticks',
+        length: 48,
+        unit: 'cm',
+        showEndpoints: true,
+        showSegments: false,
+        dedupe: true,
+        overlayProgress: 0,
+        groups: [
+          { id: 'g8', divisions: 8, label: '$8$等分', tone: 'blue', showFractions: true },
+          { id: 'g12', divisions: 12, label: '$12$等分', tone: 'teal', showFractions: true },
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      accepts(segmentBoardInputsSchema, {
+        kind: 'ticks',
+        ticks: { groups: [{ id: 'g6', divisions: 6 }] },
+      }),
+    ).toBe(true);
+    // Missing/unknown kind, cross-kind fields, invalid bounds/divisions, duplicate ids
+    expect(accepts(segmentBoardInputsSchema, { title: '缺 kind' })).toBe(false);
+    expect(accepts(segmentBoardInputsSchema, { kind: 'arc' })).toBe(false);
+    expect(accepts(segmentBoardInputsSchema, { kind: 'line', min: 10, max: 5 })).toBe(false);
+    expect(
+      accepts(segmentBoardInputsSchema, {
+        kind: 'line',
+        segments: [{ id: 's1', length: 10 }],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(segmentBoardInputsSchema, {
+        kind: 'line',
+        points: [
+          { id: 'p1', pos: 0 },
+          { id: 'p1', pos: 5 },
+        ],
+      }),
+    ).toBe(false);
+    expect(accepts(segmentBoardInputsSchema, { kind: 'polyline', segments: [] })).toBe(false);
+    expect(
+      accepts(segmentBoardInputsSchema, {
+        kind: 'polyline',
+        segments: [{ id: 's1', length: 0 }],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(segmentBoardInputsSchema, {
+        kind: 'polyline',
+        segments: [{ id: 's1', length: 10 }],
+        unfoldProgress: 1.5,
+      }),
+    ).toBe(false);
+    expect(accepts(segmentBoardInputsSchema, { kind: 'ropeFold', foldEnd: 'center' })).toBe(false);
+    expect(accepts(segmentBoardInputsSchema, { kind: 'ticks', length: 48 })).toBe(false);
+    expect(
+      accepts(segmentBoardInputsSchema, {
+        kind: 'ticks',
+        groups: [{ id: 'g1', divisions: 1 }],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(segmentBoardInputsSchema, {
+        kind: 'ticks',
+        groups: [
+          { id: 'g1', divisions: 4 },
+          { id: 'g1', divisions: 6 },
+        ],
+      }),
+    ).toBe(false);
+    expect(accepts(segmentBoardInputsSchema, { kind: 'ropeFold', extra: 1 })).toBe(false);
+  });
+
+  it('validates angle-dial across dms, rays, compass, clock and setSquare modes', () => {
+    expect(
+      accepts(angleDialInputsSchema, {
+        kind: 'dms',
+        dmsMode: 'op',
+        operator: '-',
+        hideReadout: true,
+        rows: [
+          { id: 'r0', deg: 63, min: 15, sec: 20, tone: 'blue' },
+          { id: 'r1', deg: 27, min: 38, sec: 45, tone: 'teal' },
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      accepts(angleDialInputsSchema, {
+        kind: 'dms',
+        dmsMode: 'convert',
+        decimal: 42.35,
+        result: { id: 'conv', deg: 42, min: 21, sec: 0, tone: 'good' },
+      }),
+    ).toBe(true);
+    expect(
+      accepts(angleDialInputsSchema, {
+        kind: 'rays',
+        protractor: 'semi',
+        vertex: { x: 320, y: 226, label: 'O' },
+        rays: [
+          { id: 'OA', deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: 'ink', fixed: true },
+          {
+            id: 'OP',
+            deg: 0,
+            startDeg: 0,
+            omega: 15,
+            bounds: [0, 180],
+            label: '$OP$',
+            tone: 'blue',
+            fixed: false,
+          },
+        ],
+        bisectors: [
+          { id: 'OM', fromRay: 'OA', toRay: 'OP', ratio: 0.5, label: '$OM$', showTicks: true },
+        ],
+        angles: [{ id: 'a1', fromRay: 'OA', toRay: 'OP', radius: 52, label: '$\\angle AOP$' }],
+        ghosts: [{ id: 'g1', deg: 108, label: '$OC_1$', tone: 'teal' }],
+        freezes: [{ id: 'f1', t: 4.5, rayIds: ['OP'], label: '$t_1$', stamped: true }],
+      }),
+    ).toBe(true);
+    expect(
+      accepts(angleDialInputsSchema, {
+        kind: 'compass',
+        vectors: [
+          { id: 'OA', from: 'N', toward: 'E', deg: 28, label: '$A$', tone: 'blue' },
+          { id: 'OB', from: 'S', toward: 'E', deg: 52, label: '$B$', tone: 'teal' },
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      accepts(angleDialInputsSchema, {
+        kind: 'clock',
+        hour: 5,
+        min: 0,
+        hideClock: true,
+        showHandGap: true,
+        showSpeeds: true,
+      }),
+    ).toBe(true);
+    expect(
+      accepts(angleDialInputsSchema, {
+        kind: 'setSquare',
+        squares: [
+          {
+            id: 'sq1',
+            variant: '30-60-90',
+            corner: 90,
+            deg: 0,
+            size: 136,
+            legLabels: ['$A$', '$C$'],
+            tone: 'blue',
+          },
+          {
+            id: 'sq2',
+            variant: '45-45-90',
+            corner: 90,
+            deg: 36,
+            size: 132,
+            legLabels: ['$B$', '$D$'],
+            tone: 'teal',
+          },
+        ],
+        angles: [{ id: 'ang-ov', role: 'overlap', radius: 46, tone: 'amber', label: '$x$' }],
+      }),
+    ).toBe(true);
+    // Missing/unknown kind, cross-kind fields, boundary violations, duplicate ids
+    expect(accepts(angleDialInputsSchema, { kind: 'protractor' })).toBe(false);
+    expect(accepts(angleDialInputsSchema, { kind: 'dms', operator: '*' })).toBe(false);
+    expect(accepts(angleDialInputsSchema, { kind: 'rays', rays: [] })).toBe(false);
+    expect(accepts(angleDialInputsSchema, { kind: 'rays', rays: [{ id: 'OA' }] })).toBe(false);
+    expect(
+      accepts(angleDialInputsSchema, {
+        kind: 'rays',
+        rays: [{ id: 'OP', deg: 0, bounds: [90, 90] }],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(angleDialInputsSchema, {
+        kind: 'rays',
+        rays: [
+          { id: 'OA', deg: 0 },
+          { id: 'OA', deg: 60 },
+        ],
+      }),
+    ).toBe(false);
+    expect(accepts(angleDialInputsSchema, { kind: 'compass' })).toBe(false);
+    expect(
+      accepts(angleDialInputsSchema, {
+        kind: 'compass',
+        vectors: [{ id: 'OA', from: 'NE', deg: 30 }],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(angleDialInputsSchema, {
+        kind: 'clock',
+        rays: [{ id: 'OA', deg: 0 }],
+      }),
+    ).toBe(false);
+    expect(accepts(angleDialInputsSchema, { kind: 'setSquare', squares: [] })).toBe(false);
+    expect(
+      accepts(angleDialInputsSchema, {
+        kind: 'setSquare',
+        squares: [{ id: 'sq1', deg: 0, corner: 75 }],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(angleDialInputsSchema, {
+        kind: 'setSquare',
+        squares: [{ id: 'sq1', deg: 0, legLabels: ['A', 'B', 'C'] }],
+      }),
+    ).toBe(false);
+    expect(accepts(angleDialInputsSchema, { kind: 'clock', extra: true })).toBe(false);
+  });
+
+  it('validates ratio-model across bars (plain, pairs, percent, inverse) and beaker modes', () => {
+    expect(
+      accepts(ratioModelInputsSchema, {
+        kind: 'bars',
+        barMode: 'percent',
+        unitLabel: '$100\\%$',
+        bars: [
+          { id: 'base', label: '原价', parts: 100, percent: 100, tone: 'blue', role: 'base' },
+          { id: 'target', label: '现价', parts: 80, percent: 80, tone: 'teal', role: 'target' },
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      accepts(ratioModelInputsSchema, {
+        kind: 'bars',
+        barMode: 'inverse',
+        inverseFactor: 1.25,
+        inverseProductLabel: '$v \\times t = 20$',
+        bars: [
+          { id: 'v', label: '速度', parts: 4, baseParts: 4, role: 'direct', tone: 'blue' },
+          { id: 't', label: '时间', parts: 5, baseParts: 5, role: 'inverse', tone: 'amber' },
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      accepts(ratioModelInputsSchema, {
+        kind: 'bars',
+        pairs: {
+          pairALabel: '比 ①',
+          pairBLabel: '比 ②',
+          sharedId: 'B',
+          sharedLabel: '$b$',
+          pairA: [
+            { id: 'A', label: '$a$', parts: 2, tone: 'blue' },
+            { id: 'B', label: '$b$', parts: 3, tone: 'amber' },
+          ],
+          pairB: [
+            { id: 'B2', label: '$b$', parts: 4, tone: 'amber' },
+            { id: 'C', label: '$c$', parts: 5, tone: 'teal' },
+          ],
+        },
+        kTagged: true,
+        kSymbol: 'k',
+        kLabels: { A: '$8k$', B: '$12k$', C: '$15k$' },
+        kSumLabel: '$35k$',
+      }),
+    ).toBe(true);
+    expect(
+      accepts(ratioModelInputsSchema, {
+        kind: 'beaker',
+        hidePercent: true,
+        showFraction: false,
+        soluteName: '盐',
+        solventName: '水',
+        solutionName: '盐水',
+        unit: 'g',
+        beakers: [
+          { id: 'A', label: 'A 杯', solute: 15, total: 150, capacity: 180, role: 'source' },
+          { id: 'mix', label: '混合杯', solute: 0, total: 0, capacity: 300, role: 'target' },
+        ],
+      }),
+    ).toBe(true);
+    // Missing/unknown kind, empty bars/beakers, invalid amounts, duplicate ids, cross-kind fields
+    expect(accepts(ratioModelInputsSchema, { kind: 'pie' })).toBe(false);
+    expect(accepts(ratioModelInputsSchema, { kind: 'bars' })).toBe(false);
+    expect(
+      accepts(ratioModelInputsSchema, {
+        kind: 'bars',
+        bars: [{ id: 'A', label: '甲' }],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(ratioModelInputsSchema, {
+        kind: 'bars',
+        bars: [
+          { id: 'A', label: '甲', parts: 2 },
+          { id: 'A', label: '乙', parts: 3 },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(ratioModelInputsSchema, {
+        kind: 'bars',
+        pairs: {
+          pairA: [
+            { id: 'A', label: '甲', parts: 2 },
+            { id: 'B', label: '乙', parts: 3 },
+          ],
+        },
+      }),
+    ).toBe(false);
+    expect(accepts(ratioModelInputsSchema, { kind: 'beaker', beakers: [] })).toBe(false);
+    expect(
+      accepts(ratioModelInputsSchema, {
+        kind: 'beaker',
+        beakers: [{ id: 'A', solute: 50, total: 40 }],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(ratioModelInputsSchema, {
+        kind: 'beaker',
+        beakers: [
+          { id: 'A', solute: 10, total: 100 },
+          { id: 'A', solute: 20, total: 100 },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(ratioModelInputsSchema, {
+        kind: 'beaker',
+        beakers: [{ id: 'A', solute: 10, total: 100 }],
+        bars: [{ id: 'x', label: 'X', parts: 2 }],
+      }),
+    ).toBe(false);
+  });
+
+  it('validates scale-area across scale (factor/grid), overlap and split (triangle/regions) modes', () => {
+    expect(
+      accepts(scaleAreaInputsSchema, {
+        kind: 'scale',
+        layout: 'factor',
+        direction: 'shrink',
+        factor: 4,
+        gridK: 4,
+        ratioLabel: '$1 : 400$',
+        fromLabel: '图上',
+        toLabel: '实际',
+        unitEdgeLabel: '$1\\text{ cm}$',
+        scaledEdgeLabel: '$4\\text{ m}$',
+        unitAreaLabel: '$1\\text{ cm}^2$',
+        scaledAreaLabel: '$16\\text{ m}^2$',
+        unitTone: 'blue',
+        scaledTone: 'teal',
+        stretchProgress: 0,
+      }),
+    ).toBe(true);
+    expect(
+      accepts(scaleAreaInputsSchema, {
+        kind: 'scale',
+        layout: 'grid',
+        rows: 4,
+        cols: 7,
+        widthLabel: '$42\\text{ cm}$',
+        heightLabel: '$24\\text{ cm}$',
+        tileLabel: '$6\\text{ cm}$',
+        gridTotalLabel: '$7 \\times 4 = 28$',
+        highlightTile: true,
+        stretchProgress: 1,
+      }),
+    ).toBe(true);
+    expect(
+      accepts(scaleAreaInputsSchema, {
+        kind: 'overlap',
+        shapeA: {
+          id: 'shapeA',
+          shape: 'rect',
+          w: 218,
+          h: 116,
+          label: '甲',
+          fractionLabel: '$\\frac{2}{5}$',
+          nonOverlapLabel: '非重叠 $\\frac{3}{5}$',
+          tone: 'blue',
+        },
+        shapeB: {
+          id: 'shapeB',
+          shape: 'circle',
+          w: 204,
+          h: 116,
+          label: '乙',
+          tone: 'teal',
+        },
+        overlapId: 'overlap',
+        overlapRatio: 0.36,
+        overlapLabel: '$x$',
+        overlapTone: 'amber',
+        labelMode: 'complement',
+        overlapProgress: 0,
+      }),
+    ).toBe(true);
+    expect(
+      accepts(scaleAreaInputsSchema, {
+        kind: 'split',
+        layout: 'triangle',
+        apexRatio: 0.36,
+        apexLabel: 'A',
+        baseLeftLabel: 'B',
+        baseRightLabel: 'C',
+        altitudeLabel: '$h$',
+        baseSplits: [
+          { id: 'tri-1', weight: 2, baseLabel: '$2$', areaLabel: '$S_1$', divLabel: 'D' },
+          { id: 'tri-2', weight: 5, baseLabel: '$5$', areaLabel: '$S_2$', tone: 'teal' },
+        ],
+        cutProgress: 0,
+      }),
+    ).toBe(true);
+    expect(
+      accepts(scaleAreaInputsSchema, {
+        kind: 'split',
+        layout: 'regions',
+        aspect: 1.72,
+        regions: [
+          {
+            id: 'r1',
+            points: [
+              [0, 0],
+              [42, 0],
+              [42, 58],
+              [0, 58],
+            ],
+            label: '$12$',
+            tone: 'blue',
+          },
+          {
+            id: 'r2',
+            points: [
+              { x: 42, y: 0 },
+              { x: 100, y: 0 },
+              { x: 100, y: 58 },
+              { x: 42, y: 58 },
+            ],
+            label: '$18$',
+            tone: 'teal',
+          },
+        ],
+        cutLines: [{ id: 'c-v', x1: 42, y1: 0, x2: 42, y2: 100, dashed: false, tone: 'ink' }],
+        vertices: [{ id: 'v1', x: 0, y: 0, label: 'A', dx: -8, dy: -8 }],
+        braces: [{ id: 'b1', side: 'top', start: 0, end: 42, label: '$2$', tone: 'blue' }],
+        cutProgress: 1,
+      }),
+    ).toBe(true);
+    // Missing/unknown kind, boundary violations, duplicate ids, cross-kind fields
+    expect(accepts(scaleAreaInputsSchema, { kind: 'grid' })).toBe(false);
+    expect(accepts(scaleAreaInputsSchema, { kind: 'scale', gridK: 7 })).toBe(false);
+    expect(accepts(scaleAreaInputsSchema, { kind: 'scale', rows: 9 })).toBe(false);
+    expect(accepts(scaleAreaInputsSchema, { kind: 'scale', factor: 0 })).toBe(false);
+    expect(accepts(scaleAreaInputsSchema, { kind: 'overlap', overlapRatio: 1 })).toBe(false);
+    expect(
+      accepts(scaleAreaInputsSchema, {
+        kind: 'overlap',
+        shapeA: { id: 'same' },
+        shapeB: { id: 'same' },
+      }),
+    ).toBe(false);
+    expect(
+      accepts(scaleAreaInputsSchema, {
+        kind: 'split',
+        baseSplits: [
+          { id: 't1', weight: 2 },
+          { id: 't1', weight: 3 },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(scaleAreaInputsSchema, {
+        kind: 'split',
+        regions: [
+          {
+            id: 'r1',
+            points: [
+              [0, 0],
+              [10, 0],
+            ],
+          },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(scaleAreaInputsSchema, {
+        kind: 'scale',
+        baseSplits: [{ id: 't1', weight: 2 }],
+      }),
+    ).toBe(false);
+    expect(accepts(scaleAreaInputsSchema, { kind: 'overlap', extra: 1 })).toBe(false);
   });
 });
