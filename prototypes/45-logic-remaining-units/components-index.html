@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>《思维探险六级》线角、比例与数轴动态组件验收目录 (#45)</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        --canvas: #f4f7fc;
+        --surface: #ffffff;
+        --line: #d6e2f5;
+        --ink: #152038;
+        --ink-soft: #4e6185;
+        --ink-muted: #64748b;
+        --accent: #2563eb;
+        --accent-bg: #e8f1ff;
+        --teal: #0d848a;
+        --teal-bg: #e6f7f7;
+        --amber: #b45309;
+        --amber-bg: #fef3c7;
+        --font: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+        --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: var(--font);
+        font-size: 16px;
+        line-height: 1.65;
+      }
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+        display: grid;
+        gap: 24px;
+      }
+      header {
+        display: grid;
+        gap: 10px;
+      }
+      .badge {
+        justify-self: start;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 3px 11px;
+        border-radius: 999px;
+        background: var(--accent-bg);
+        color: var(--accent);
+        letter-spacing: 0.04em;
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 800;
+      }
+      .lede {
+        margin: 0;
+        color: var(--ink-soft);
+        max-width: 74ch;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        display: grid;
+        gap: 10px;
+        align-content: start;
+        padding: 20px;
+        border-radius: 20px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        text-decoration: none;
+        color: inherit;
+        transition:
+          transform 0.15s ease,
+          border-color 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .card:hover {
+        transform: translateY(-2px);
+        border-color: var(--accent);
+        box-shadow: 0 12px 28px rgba(37, 99, 235, 0.12);
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .num {
+        font-size: 12px;
+        font-weight: 800;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: var(--accent-bg);
+        color: var(--accent);
+      }
+      .kind {
+        font-size: 12px;
+        font-weight: 700;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: var(--teal-bg);
+        color: var(--teal);
+      }
+      .kind.upgrade {
+        background: var(--amber-bg);
+        color: var(--amber);
+      }
+      .card h2 {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 800;
+      }
+      .card code {
+        font: 13px var(--mono);
+        color: var(--ink-muted);
+      }
+      .card p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--ink-soft);
+      }
+      .ifaces {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 2px;
+      }
+      .ifaces span {
+        font: 600 12px var(--mono);
+        padding: 2px 8px;
+        border-radius: 7px;
+        background: var(--canvas);
+        color: var(--ink-soft);
+        border: 1px solid var(--line);
+      }
+      .cta {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--accent);
+        margin-top: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <span class="badge">Issue #45 · Design 阶段 1 · 独立组件逐一验收</span>
+        <h1>4 个全新动态组件 + 1 个数轴轻量升级</h1>
+        <p class="lede">
+          全部组件坚持单一职责与跨单元复用，复用 <code>base/anim-kit</code>、<code>base/katex</code>、<code>base/sound</code> 与 <code>teach/teach-paper</code>，只使用 <code>starlab</code> 主题变量，零第三方请求。点击卡片可逐一试用 60fps 连续动画、多解定格、窄屏与矮屏缩放及讲题/练习双模式。
+        </p>
+      </header>
+
+      <section class="grid">
+        <a class="card" href="components/logic/segment-board/demo.html">
+          <div class="card-top"><span class="num">组件 1 / 5</span><span class="kind">一维线与折线</span></div>
+          <h2>一维线段与折线动态板</h2>
+          <code>logic/segment-board</code>
+          <p>
+            直线/射线/线段延伸与多点擦点计数、比例份数设 <em>k</em> 标尺、无图多位置叠影（半和/半差）、折线 180° 拉直找中点与拐弯布灯、对折绳子剪断展开四解、以及多重等分刻度叠加容斥去重。
+          </p>
+          <div class="ifaces"><span>segment</span><span>point</span><span>positions</span></div>
+          <span class="cta">打开组件演示页 →</span>
+        </a>
+
+        <a class="card" href="components/logic/angle-dial/demo.html">
+          <div class="card-top"><span class="num">组件 2 / 5</span><span class="kind">旋转与角度量</span></div>
+          <h2>动态角与旋转仪表板</h2>
+          <code>logic/angle-dial</code>
+          <p>
+            度分秒 60 进制借位进位联动、双射线旋转折返与角平分线/1:k 等分线实时定值联动、方位角罗盘指针偏转、连续走针钟面（0.5° vs 6°/min 追及双解）、以及双三角板共顶点叠加旋转。
+          </p>
+          <div class="ifaces"><span>dial</span><span>point</span><span>positions</span></div>
+          <span class="cta">打开组件演示页 →</span>
+        </a>
+
+        <a class="card" href="components/logic/ratio-model/demo.html">
+          <div class="card-top"><span class="num">组件 3 / 5</span><span class="kind">比例与溶液</span></div>
+          <h2>比例条与烧杯浓度板</h2>
+          <code>logic/ratio-model</code>
+          <p>
+            比例条与连比公共项对齐倍增细分、单位「1」与百分数增减对比、设 <em>k</em> 标牌，以及物理烧杯加溶质/加水稀释/双杯混合实时液面浓度演示（含建模期防剧透开关，可跨单元服务糖水类比分数比较）。
+          </p>
+          <div class="ifaces"><span>ratio</span><span>point</span><span>positions</span></div>
+          <span class="cta">打开组件演示页 →</span>
+        </a>
+
+        <a class="card" href="components/logic/scale-area/demo.html">
+          <div class="card-top"><span class="num">组件 4 / 5</span><span class="kind">比例尺与面积比</span></div>
+          <h2>比例尺与面积比动态板</h2>
+          <code>logic/scale-area</code>
+          <p>
+            比例尺一维长度拉伸 ×k 与二维网格面积 1:k² 平方倍增（兼作矩形等大正方形网格裁切）、双图形滑入重叠设公共区 <em>x</em>，以及等高三角形底边切分与矩形十字分割割补。
+          </p>
+          <div class="ifaces"><span>area</span><span>point</span><span>positions</span></div>
+          <span class="cta">打开组件演示页 →</span>
+        </a>
+
+        <a class="card" href="components/logic/number-line/demo.html">
+          <div class="card-top"><span class="num">组件 5 / 5</span><span class="kind upgrade">轻量升级</span></div>
+          <h2>动态数轴与区间推演台（升级）</h2>
+          <code>logic/number-line</code>
+          <p>
+            在既有 6 种模式与数轴交互作答基础上，为 <code>motion</code> 无缝扩展 3 项能力：动线段覆盖整点实时点亮计数（<code>countIntegers</code>）、变速区色带与分段精确变速（<code>speedZones</code>）以及边界碰壁折返（<code>bounds</code>）。
+          </p>
+          <div class="ifaces"><span>axis</span><span>answer</span><span>point</span><span>strike</span><span>positions</span></div>
+          <span class="cta">打开升级演示页 →</span>
+        </a>
+      </section>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,183 @@
+/* The part switch: a glass bar of short labels, the current one in a
+   violet disc; its row slides inside the bar (stage-glass's st-slide). */
+.st-ps {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  height: 52px;
+  border-radius: 26px;
+  box-sizing: border-box;
+  touch-action: pan-y;
+}
+.st-ps[hidden] {
+  display: none;
+}
+.st-ps-row {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 5px;
+}
+.st-ps .st-slide-row {
+  transition: transform 0.52s var(--st-ease);
+}
+.st-ps .st-slide-row.st-still {
+  transition: none;
+}
+.st-ps-dot {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  height: 42px;
+  border-radius: 21px;
+  background: radial-gradient(circle at 32% 26%, var(--st-btn-hi), var(--st-btn));
+  box-shadow: 0 8px 18px -8px var(--st-btn);
+  transition:
+    transform 0.52s var(--st-ease),
+    width 0.52s var(--st-ease);
+  pointer-events: none;
+}
+.st-ps-dot.st-still {
+  transition: none;
+}
+.st-ps-seg {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--st-soft);
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+  flex: none;
+  min-width: 44px;
+  height: 42px;
+  padding: 0 10px;
+  border-radius: 21px;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition:
+    color 0.3s,
+    opacity 0.3s,
+    background 0.2s;
+}
+.st-ps-seg:hover:not([disabled]):not([aria-current='true']) {
+  background: var(--st-hover);
+  color: var(--st-text);
+}
+.st-ps-seg[aria-current='true'] {
+  color: var(--th-light);
+  cursor: default;
+}
+.st-ps-seg[disabled] {
+  opacity: 0.38;
+  cursor: default;
+}
+.st-ps-seg:focus {
+  outline: none;
+}
+.st-ps-seg:focus-visible {
+  outline: 2px solid var(--st-glow);
+  outline-offset: -2px;
+}
+.st-ps-seg .st-tag {
+  font-size: 19px;
+}
+
+/* Handed in: a small dot under the label, in the light tint. */
+.st-ps-seg::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--st-tint);
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity 0.3s,
+    transform 0.3s var(--st-ease);
+}
+.st-ps-seg.st-ps-done::after {
+  opacity: 1;
+  transform: none;
+}
+.st-ps-seg[aria-current='true'].st-ps-done::after {
+  background: var(--th-light);
+}
+
+/* A seal at the upper right: right (before, or judged now) in green with
+   a tick, wrong in rose with a cross. */
+.st-ps-seal {
+  position: absolute;
+  top: 1px;
+  right: -1px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 1.5px var(--st-glass);
+}
+.st-ps-seal svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.st-ps-seal.st-ps-tick,
+.st-ps-seal.st-ps-right {
+  background: var(--th-glass-right);
+}
+.st-ps-seal.st-ps-tick svg,
+.st-ps-seal.st-ps-right svg {
+  stroke: var(--th-glass-right-ink);
+}
+.st-ps-seal.st-ps-wrong {
+  background: var(--th-glass-wrong);
+}
+.st-ps-seal.st-ps-wrong svg {
+  stroke: var(--th-glass-wrong-ink);
+}
+.st-ps-seal.st-ps-pop {
+  animation: st-ps-pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes st-ps-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .st-ps {
+    height: 46px;
+  }
+  .st-ps-row {
+    padding: 0 3px;
+  }
+  .st-ps-dot {
+    top: 3px;
+    height: 40px;
+  }
+  .st-ps-seg {
+    height: 40px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+}

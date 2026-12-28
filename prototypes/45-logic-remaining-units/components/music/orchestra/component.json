@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper"],
+  "implements": ["point", "seat", "positions"],
+  "scripts": ["orchestra.js"],
+  "styles": ["orchestra.css"]
+}

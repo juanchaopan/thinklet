@@ -1,0 +1,102 @@
+workflow: logic-practice
+theme: starlab
+components:
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: '比例性质与比例中项练习'
+  prompt: '交叉相乘解比例方程，分清实数与线段比例中项，无序成比例按两两乘积相等穷举三类'
+  parts:
+    - tag: '(a)'
+      text: '利用比例的基本性质解方程：$(2x - 1) : 3 = (x + 3) : 2$，求 $x$ 的值：'
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: l1, tex: '(2x - 1)', tone: blue }
+          - { id: c1, tex: ':' }
+          - { id: n3, tex: '3', tone: amber }
+          - { id: eq, tex: '=', role: rel }
+          - { id: r1, tex: '(x + 3)', tone: teal }
+          - { id: c2, tex: ':' }
+          - { id: n2, tex: '2', tone: blue }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '解比例方程'
+        prompt: '填入方程的解：'
+        parts:
+          - { tex: 'x =' }
+          - { field: { id: x } }
+      # verify (a): 2(2x - 1) = 3(x + 3) -> 4x - 2 = 3x + 9 -> x = 11. Check: 21:3 = 7, 14:2 = 7.
+      points:
+        - { item: x, answer: ['11'] }
+
+    - tag: '(b)'
+      text: '已知非零数 $x,\; y$ 满足 $(x + y) : (x - y) = 9 : 5$，求最简整数比 $x : y$：'
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: p1, tex: '(x + y)', tone: blue }
+          - { id: c1, tex: ':' }
+          - { id: p2, tex: '(x - y)', tone: teal }
+          - { id: eq, tex: '=', role: rel }
+          - { id: n9, tex: '9', tone: amber }
+          - { id: c2, tex: ':' }
+          - { id: n5, tex: '5', tone: blue }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '比例变形'
+        prompt: '填入最简整数比 $x : y$：'
+        parts:
+          - { field: { id: x } }
+          - { tex: ':' }
+          - { field: { id: y } }
+      # verify (b): 5(x + y) = 9(x - y) -> 5x + 5y = 9x - 9y -> 14y = 4x -> x : y = 14 : 4 = 7 : 2.
+      # Check: (7 + 2) : (7 - 2) = 9 : 5.
+      points:
+        - { item: x, answer: ['7'] }
+        - { item: y, answer: ['2'] }
+
+    - tag: '(c)'
+      text: '分别判断下面两种情形的比例中项：① 实数 $3$ 和 $27$ 的比例中项；② 长 $3\text{ cm}$ 和 $27\text{ cm}$ 的两条线段的比例中项。'
+      input:
+        shape: slots
+        tag: '比例中项辨析'
+        prompt: '点选卡片填入对应空位：'
+        parts:
+          - { text: '① 实数比例中项：' }
+          - { slot: { id: s1, placeholder: '选答案' } }
+          - { text: '； ② 线段比例中项：' }
+          - { slot: { id: s2, placeholder: '选答案' } }
+        pool:
+          - { id: pm9, label: '$9$ 或 $-9$' }
+          - { id: pos9, label: '$9\text{ cm}$' }
+          - { id: avg15, label: '$15$' }
+          - { id: neg9, label: '$-9\text{ cm}$' }
+      # verify (c): m^2 = 3 * 27 = 81 -> real: +9 or -9 (pm9); segment length > 0: 9 cm (pos9).
+      points:
+        - { item: s1, answer: ['pm9'] }
+        - { item: s2, answer: ['pos9'] }
+
+    - tag: '(d)'
+      text: '给定三个数 $2,\; 3,\; 6$，再配一个数 $x$ 使这四个数能组成比例（顺序不限）。填入 $x$ 的全部三个可能值：'
+      input:
+        shape: multi-entry
+        count: 3
+        keypad: int
+        prefix: 'x ='
+        joiner: ' 或 '
+        tag: '无序三解'
+        prompt: '顺序不限，填入全部三个解：'
+      # verify (d):
+      #   2x = 3*6 = 18 -> x = 9;
+      #   3x = 2*6 = 12 -> x = 4;
+      #   6x = 2*3 = 6  -> x = 1.
+      #   Distinct nonzero solutions: {1, 4, 9}.
+      answer: { set: ['1', '4', '9'] }

@@ -1,0 +1,6 @@
+{
+  "needs": [],
+  "implements": [],
+  "scripts": ["anim-kit.js"],
+  "styles": []
+}

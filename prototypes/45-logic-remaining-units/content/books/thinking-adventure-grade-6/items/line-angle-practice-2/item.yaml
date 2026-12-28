@@ -1,0 +1,132 @@
+workflow: logic-practice
+theme: starlab
+components:
+  dial: angle-dial
+  answer: logic-answer
+
+params:
+  title: '双射线旋转与定值平分线'
+  prompt: '综合运用双射线相遇双解、碰壁折返第三解、三射线角平分线分类与同比例等分线定值，完成各小题。'
+  parts:
+    # verify (a): ∠AOB = 120° (OA at 0°, OB at 120°).
+    #   OP(t) = 12t, OQ(t) = 120 - 8t, 0 <= t <= 10.
+    #   |OP(t) - OQ(t)| = |20t - 120| = 40.
+    #   Case 1 (before meeting): 20t - 120 = -40 => 20t = 80 => t = 4 s (OP=48°, OQ=88°, gap=40°).
+    #   Case 2 (after meeting):  20t - 120 =  40 => 20t = 160 => t = 8 s (OP=96°, OQ=56°, gap=40°).
+    #   Unordered set: {4, 8}.
+    - tag: '(a)'
+      text: '在 $\angle AOB = 120^\circ$（$OA$ 在 $0^\circ$，$OB$ 在 $120^\circ$）内部，射线 $OP$ 从 $OA$ 以 $12^\circ/\text{秒}$ 逆时针旋转，射线 $OQ$ 同时从 $OB$ 以 $8^\circ/\text{秒}$ 顺时针旋转（$0 \le t \le 10$）。当 $\angle POQ = 40^\circ$ 时，时间 $t$ 可以是多少秒？'
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OB, deg: 120, startDeg: 120, omega: 0, label: '$OB$', tone: ink, fixed: true }
+          - { id: OP, deg: 0, startDeg: 0, omega: 12, label: '$OP$', tone: blue, fixed: false }
+          - { id: OQ, deg: 120, startDeg: 120, omega: -8, label: '$OQ$', tone: amber, fixed: false }
+      input:
+        shape: multi-entry
+        count: 2
+        keypad: int
+        prefix: '$t =$'
+        joiner: ' 秒 或 '
+      answer:
+        set: ['4', '8']
+
+    # verify (b): ∠AOB = 180° (OA at 0°, OB at 180°, bounds [0, 180]).
+    #   OP: start 0°, omega +20°/s -> hits 180° at t = 9 s, then bounces clockwise:
+    #     0 <= t <= 9: OP(t) = 20t; 9 < t <= 18: OP(t) = 360 - 20t.
+    #   OQ: start 180°, omega -10°/s -> OQ(t) = 180 - 10t (hits 0° at t = 18 s).
+    #   Target ∠POQ = 60° on 0 <= t <= 18:
+    #     Stage 1 (0 <= t <= 9): |30t - 180| = 60 => t = 4 s (80°, 140°) or t = 8 s (160°, 100°).
+    #     Stage 2 (9 < t <= 18): OP - OQ = 180 - 10t >= 0 => 180 - 10t = 60 => t = 12 s (120°, 60°).
+    #   Unordered 3-element set: {4, 8, 12}.
+    - tag: '(b)'
+      text: '在平角 $\angle AOB = 180^\circ$ 内，射线 $OP$ 从 $0^\circ$ 以 $20^\circ/\text{秒}$ 逆时针旋转，碰 $OB$ 后立即原速顺时针折返；射线 $OQ$ 同时从 $180^\circ$ 以 $10^\circ/\text{秒}$ 顺时针旋转（$0 \le t \le 18$）。求 $\angle POQ = 60^\circ$ 的全部三个时刻（秒）。'
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OB, deg: 180, startDeg: 180, omega: 0, label: '$OB$', tone: ink, fixed: true }
+          - { id: OP, deg: 0, startDeg: 0, omega: 20, bounds: [0, 180], label: '$OP$', tone: blue, fixed: false }
+          - { id: OQ, deg: 180, startDeg: 180, omega: -10, bounds: [0, 180], label: '$OQ$', tone: amber, fixed: false }
+      input:
+        shape: multi-entry
+        count: 3
+        keypad: int
+        prefix: '$t =$'
+        joiner: '、'
+      answer:
+        set: ['4', '8', '12']
+
+    # verify (c): ∠AOB = 76°, ∠BOC = 32°, OM bisects ∠AOB (38°), ON bisects ∠BOC (16°).
+    #   Case 1 (OC outside ∠AOB): ∠MON = 38° + 16° = 54° (C).
+    #   Case 2 (OC inside ∠AOB):  ∠MON = 38° - 16° = 22° (A).
+    #   Unordered set: {A, C}.
+    - tag: '(c)'
+      text: '从同一点 $O$ 引出三条射线，已知 $\angle AOB = 76^\circ$，$\angle BOC = 32^\circ$，$OM$ 平分 $\angle AOB$，$ON$ 平分 $\angle BOC$。选出 $\angle MON$ 所有可能的度数。'
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OB, deg: 76, startDeg: 76, omega: 0, label: '$OB$', tone: blue, fixed: true }
+        ghosts:
+          - { id: oc1, deg: 108, label: '$OC_1$', tone: teal }
+          - { id: oc2, deg: 44, label: '$OC_2$', tone: amber }
+      input:
+        shape: chips
+        multi: true
+        tag: '多选'
+        options:
+          - { id: 'A', tex: '22^\circ' }
+          - { id: 'B', tex: '44^\circ' }
+          - { id: 'C', tex: '54^\circ' }
+          - { id: 'D', tex: '108^\circ' }
+      answer:
+        set: ['A', 'C']
+
+    # verify (d): Fixed ∠AOB = 144°, OP rotates inside ∠AOB.
+    #   OM inside ∠AOP with ∠AOM : ∠MOP = 2 : 1 => ∠MOP = (1/3)∠AOP.
+    #   ON inside ∠POB with ∠PON : ∠NOB = 1 : 2 => ∠PON = (1/3)∠POB.
+    #   ∠MON = ∠MOP + ∠PON = (1/3)(∠AOP + ∠POB) = (1/3) * 144° = 48°.
+    #   Check at OP = 60°: OM = 40° (ratio 2/3 from OA to OP), ON = 60 + 28 = 88° (ratio 1/3 from OP to OB), 88 - 40 = 48°.
+    - tag: '(d)'
+      text: '定角 $\angle AOB = 144^\circ$，射线 $OP$ 在其内部旋转。射线 $OM$ 在 $\angle AOP$ 内满足 $\angle AOM : \angle MOP = 2 : 1$，射线 $ON$ 在 $\angle POB$ 内满足 $\angle PON : \angle NOB = 1 : 2$。旋转过程中，$\angle MON$ 恒等于多少度？'
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OB, deg: 144, startDeg: 144, omega: 0, label: '$OB$', tone: ink, fixed: true }
+          - { id: OP, deg: 60, startDeg: 60, omega: 0, label: '$OP$', tone: blue, fixed: false }
+        bisectors:
+          - { id: OM, fromRay: OA, toRay: OP, ratio: 0.6667, showTicks: false, label: '$OM$', tone: teal }
+          - { id: ON, fromRay: OP, toRay: OB, ratio: 0.3333, showTicks: false, label: '$ON$', tone: good }
+        angles:
+          - { id: ang-mon, fromRay: OM, toRay: ON, radius: 54, tone: good, label: '$\angle MON = ?$' }
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '$\angle MON$ 恒等于 ' }
+          - { field: { id: deg, placeholder: '输入度数' } }
+          - { text: ' 度' }
+      answer: ['48']

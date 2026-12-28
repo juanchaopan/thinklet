@@ -1,0 +1,151 @@
+workflow: logic-practice
+theme: starlab
+components:
+  area: scale-area
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: '设 k 法、比例尺与面积比'
+  prompt: '带偏移连等设 k 降维，比例尺面积牢记边长比平方，重叠先做 1 减转化，等高三角形直接看底边比'
+  parts:
+    - tag: '(a)'
+      text: '已知 $\frac{x - 3}{2} = \frac{y + 2}{5} = \frac{z - 1}{3}$，且 $x + y + z = 32$，求 $y$ 的值：'
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: f1, tex: '\frac{x - 3}{2}', tone: blue }
+          - { id: e1, tex: '=', role: rel }
+          - { id: f2, tex: '\frac{y + 2}{5}', tone: amber }
+          - { id: e2, tex: '=' }
+          - { id: f3, tex: '\frac{z - 1}{3}', tone: teal }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '带偏移设 k'
+        prompt: '填入 $y$ 的值：'
+        parts:
+          - { tex: 'y =' }
+          - { field: { id: y } }
+      # verify (a):
+      #   Let ratio = k -> x = 2k + 3, y = 5k - 2, z = 3k + 1.
+      #   Sum = 10k + 2 = 32 -> 10k = 30 -> k = 3 -> y = 5*3 - 2 = 13.
+      #   Check: x=9, y=13, z=10 -> (9-3)/2=3, (13+2)/5=3, (10-1)/3=3, 9+13+10=32.
+      points:
+        - { item: y, answer: ['13'] }
+
+    - tag: '(b)'
+      text: '在比例尺 $1 : 2000$ 的平面图上，一个操场的图上面积是 $12\text{ cm}^2$，它的实际面积是多少平方米？'
+      area:
+        kind: scale
+        layout: factor
+        direction: shrink
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        factor: 2
+        gridK: 2
+        ratioLabel: '$1 : 2000$'
+        fromLabel: '图上'
+        toLabel: '实际'
+        unitEdgeLabel: '$1\text{ cm}$'
+        scaledEdgeLabel: '$20\text{ m}$'
+        unitAreaLabel: '$1\text{ cm}^2$'
+        scaledAreaLabel: '$?$'
+        unitTone: blue
+        scaledTone: teal
+        stretchProgress: 0
+      input:
+        shape: keypad
+        keypad: int
+        tag: '比例尺面积'
+        prompt: '填入操场的实际面积：'
+        parts:
+          - { field: { id: s } }
+          - { tex: '\text{ m}^2' }
+      # verify (b): 1 cm -> 2000 cm = 20 m; 1 cm^2 -> 20 * 20 = 400 m^2; 12 * 400 = 4800 m^2.
+      points:
+        - { item: s, answer: ['4800'] }
+
+    - tag: '(c)'
+      text: '甲、乙两个图形部分重叠，甲的非重叠部分占甲的 $\frac{5}{7}$，乙的非重叠部分占乙的 $\frac{3}{5}$。求最简整数面积比 $S_{\text{甲}} : S_{\text{乙}}$：'
+      area:
+        kind: overlap
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        shapeA:
+          id: shapeA
+          shape: rect
+          w: 222
+          h: 114
+          label: '甲'
+          fractionLabel: ''
+          nonOverlapLabel: '非重叠 $\frac{5}{7}$'
+          tone: blue
+        shapeB:
+          id: shapeB
+          shape: rect
+          w: 192
+          h: 114
+          label: '乙'
+          fractionLabel: ''
+          nonOverlapLabel: '非重叠 $\frac{3}{5}$'
+          tone: teal
+        overlapId: overlap
+        overlapRatio: 0.34
+        overlapLabel: '$x$'
+        overlapTone: amber
+        labelMode: complement
+        overlapProgress: 1
+      input:
+        shape: keypad
+        keypad: int
+        tag: '重叠面积比'
+        prompt: '填入最简整数比 $S_{\text{甲}} : S_{\text{乙}}$：'
+        parts:
+          - { field: { id: a } }
+          - { tex: ':' }
+          - { field: { id: b } }
+      # verify (c):
+      #   A overlap = 1 - 5/7 = 2/7 -> S_A = (7/2)x;
+      #   B overlap = 1 - 3/5 = 2/5 -> S_B = (5/2)x;
+      #   S_A : S_B = (7/2) : (5/2) = 7 : 5.
+      #   Check: A=7, B=5, overlap=2 -> A non-overlap 5/7, B non-overlap 3/5.
+      points:
+        - { item: a, answer: ['7'] }
+        - { item: b, answer: ['5'] }
+
+    - tag: '(d)'
+      text: '如图，$\triangle ABC$ 的总面积是 $56\text{ cm}^2$，点 $D$ 在底边 $BC$ 上且 $BD : DC = 3 : 5$，求 $\triangle ABD$ 的面积：'
+      area:
+        kind: split
+        layout: triangle
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        apexRatio: 0.38
+        apexLabel: 'A'
+        baseLeftLabel: 'B'
+        baseRightLabel: 'C'
+        altitudeLabel: '$h$'
+        baseSplits:
+          - { id: tri-1, weight: 3, baseLabel: '$3$', areaLabel: '$?$', divLabel: 'D', tone: blue }
+          - { id: tri-2, weight: 5, baseLabel: '$5$', areaLabel: '$S_2$', tone: teal }
+        cutProgress: 1
+      input:
+        shape: keypad
+        keypad: int
+        tag: '等高三角形'
+        prompt: '填入 $\triangle ABD$ 的面积：'
+        parts:
+          - { field: { id: s } }
+          - { tex: '\text{ cm}^2' }
+      # verify (d): equal altitude h -> S_ABD : S_ADC = 3 : 5 -> S_ABD = 56 * 3 / (3 + 5) = 21 cm^2.
+      points:
+        - { item: s, answer: ['21'] }

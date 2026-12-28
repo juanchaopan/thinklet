@@ -1,0 +1,7 @@
+{
+  "needs": ["sound"],
+  "implements": [],
+  "scripts": ["piano.js"],
+  "styles": [],
+  "credit": "钢琴音色：FluidR3_GM（Frank Wen），由 gleitz/midi-js-soundfonts 转成 MP3，CC BY 3.0"
+}

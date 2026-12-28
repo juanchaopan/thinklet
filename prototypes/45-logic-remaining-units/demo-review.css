@@ -1,0 +1,280 @@
+/* Shared Stage 1 design-review demo chrome (following #20 & #38).
+   The component itself uses only starlab --th-* constants loaded from starlab.yaml. */
+:root {
+  --canvas: #f7f4ef;
+  --surface: #ffffff;
+  --line: #ebe6dc;
+  --line-strong: #d9d3c7;
+  --ink: #161a2b;
+  --ink-soft: #4b5168;
+  --ink-muted: #6a6e7e;
+  --accent: #2563eb;
+  --boundary: #2f6bff;
+  --font: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', system-ui, sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+header {
+  display: grid;
+  gap: 10px;
+}
+h1 {
+  font-size: 28px;
+  font-weight: 800;
+  margin: 0;
+  text-wrap: balance;
+}
+h2 {
+  font-size: 19px;
+  font-weight: 800;
+  margin: 0;
+  text-wrap: balance;
+}
+p {
+  margin: 0;
+}
+.lede {
+  color: var(--ink-soft);
+  max-width: 74ch;
+}
+.tagline {
+  justify-self: start;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #e8f0ff;
+  color: #1d4ed8;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+.what {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.back-link {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #cddcff;
+  background: #f3f7ff;
+}
+.back-link:hover {
+  background: #e6efff;
+}
+
+/* Starlab stage frame (belongs to player/demo, not to the component) */
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  background:
+    radial-gradient(68% 58% at 16% 10%, color-mix(in srgb, var(--th-frame-glow-a, #6fb6ff) 24%, transparent), transparent 70%),
+    radial-gradient(62% 54% at 86% 12%, color-mix(in srgb, var(--th-frame-glow-b, #8f80ff) 22%, transparent), transparent 70%),
+    radial-gradient(80% 60% at 50% 105%, color-mix(in srgb, var(--th-frame-glow-c, #72e3d0) 20%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--th-backdrop-a, #162344), var(--th-backdrop-b, #0e162c) 55%, var(--th-backdrop-c, #080d1b));
+  padding: clamp(18px, 4vw, 34px) clamp(12px, 3vw, 28px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  box-shadow: 0 22px 46px -22px color-mix(in srgb, var(--th-dark, #060a14) 70%, transparent);
+}
+.stage-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--th-glass-ink, #f4f8ff);
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.88;
+}
+.mode-pill {
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--th-glass-accent, #60a5fa) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-glass-accent, #60a5fa) 45%, transparent);
+  color: var(--th-glass-ink, #f4f8ff);
+}
+.main-box {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+}
+.narrow-box {
+  width: 360px;
+  max-width: 100%;
+  margin: 0 auto;
+  outline: 1.5px dotted color-mix(in srgb, var(--th-glass-accent, #60a5fa) 85%, transparent);
+  outline-offset: 6px;
+  border-radius: 18px;
+}
+.narrow-box.is-tight {
+  height: var(--tight-h, 220px);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+.narrow-box.is-tight > * {
+  width: 100%;
+}
+
+/* Dashed boundary marker for confirming component ownership */
+body[data-boundary='on'] .demo-comp-root {
+  outline: 1.5px dashed var(--boundary);
+  outline-offset: 6px;
+  position: relative;
+}
+body[data-boundary='on'] .demo-comp-root::before {
+  content: attr(data-boundary-label);
+  position: absolute;
+  top: -20px;
+  left: 10px;
+  z-index: 20;
+  font: 700 11px/1 var(--font);
+  color: #fff;
+  background: var(--boundary);
+  padding: 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* Simulator buttons */
+.chip-group {
+  display: grid;
+  gap: 6px;
+}
+.chip-group > span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+button.chip {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    transform 0.1s;
+}
+button.chip:hover {
+  background: #f2f6ff;
+  border-color: #aac3ff;
+}
+button.chip:active {
+  transform: scale(0.97);
+}
+button.chip[aria-pressed='true'] {
+  background: #e8f0ff;
+  border-color: #88aefb;
+  color: #1d4ed8;
+}
+button.chip:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.log {
+  font: 12.5px/1.6 var(--mono);
+  background: #f4f7fc;
+  color: #1e2d4d;
+  border: 1px solid #dbe5f5;
+  border-radius: 14px;
+  padding: 12px 14px;
+  min-height: 76px;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.log:empty::before {
+  content: '还没有事件。点画布里的任意一项，或点上方按钮给组件发指令。';
+  font-family: var(--font);
+  color: var(--ink-muted);
+}
+.log .t {
+  color: #7388b0;
+}
+
+.tablebox {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th,
+td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+th {
+  color: var(--ink-muted);
+  font-weight: 700;
+  white-space: nowrap;
+  width: 6em;
+}
+td code {
+  font: 12.5px var(--mono);
+  background: var(--canvas);
+  padding: 1px 5px;
+  border-radius: 6px;
+}

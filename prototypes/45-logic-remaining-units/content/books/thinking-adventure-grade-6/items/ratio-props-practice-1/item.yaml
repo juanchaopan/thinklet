@@ -1,0 +1,128 @@
+workflow: logic-practice
+theme: starlab
+components:
+  ratio: ratio-model
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: '化简比与连比桥接练习'
+  prompt: '先统一单位再去分母约分，连比盯紧公共项最小公倍数，两两乘积连比先约公因式再合体'
+  parts:
+    - tag: '(a)'
+      text: '将 $0.75\text{ 小时} : 25\text{ 分钟}$ 化成最简整数比，并写出它的比值：'
+      input:
+        shape: chips
+        tag: '异单位化简'
+        prompt: '选出完全正确的一项：'
+        options:
+          - { id: A, text: '最简整数比 $3 : 1$，比值 $3$' }
+          - { id: B, text: '最简整数比 $9 : 5$，比值 $\frac{9}{5}$' }
+          - { id: C, text: '最简整数比 $9 : 5$，比值 $9 : 5$' }
+          - { id: D, text: '最简整数比 $3 : 10$，比值 $\frac{3}{10}$' }
+      # verify (a): 0.75 h = 0.75 * 60 = 45 min; 45 : 25 = 9 : 5; ratio value = 9/5 -> B.
+      answer: B
+
+    - tag: '(b)'
+      text: '把三项连比 $0.4 : \frac{2}{3} : \frac{5}{6}$ 化成最简整数连比（注意整体互质即可）：'
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: d1, tex: '0.4', tone: blue }
+          - { id: c1, tex: ':' }
+          - { id: f2, tex: '\frac{2}{3}', tone: amber }
+          - { id: c2, tex: ':' }
+          - { id: f3, tex: '\frac{5}{6}', tone: teal }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '三项连比化简'
+        prompt: '依次填入最简整数连比的三项：'
+        parts:
+          - { field: { id: a } }
+          - { tex: ':' }
+          - { field: { id: b } }
+          - { tex: ':' }
+          - { field: { id: c } }
+      # verify (b): 0.4 = 2/5; lcm(5, 3, 6) = 30 -> (2/5)*30 : (2/3)*30 : (5/6)*30 = 12 : 20 : 25; gcd(12, 20, 25) = 1.
+      points:
+        - { item: a, answer: ['12'] }
+        - { item: b, answer: ['20'] }
+        - { item: c, answer: ['25'] }
+
+    - tag: '(c)'
+      text: '已知甲、乙、丙三个量满足甲 $:$ 乙 $= 3 : 5$，乙 $:$ 丙 $= 4 : 7$，求最简整数连比甲 $:$ 乙 $:$ 丙：'
+      ratio:
+        kind: bars
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        pairs:
+          pairALabel: '比 ①'
+          pairBLabel: '比 ②'
+          sharedId: B
+          sharedLabel: '乙'
+          pairA:
+            - { id: A, label: '甲', parts: 3, tone: blue }
+            - { id: B, label: '乙', parts: 5, tone: amber }
+          pairB:
+            - { id: B2, label: '乙', parts: 4, tone: amber }
+            - { id: C, label: '丙', parts: 7, tone: teal }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '公共项桥接'
+        prompt: '依次填入甲、乙、丙的份数：'
+        parts:
+          - { field: { id: a } }
+          - { tex: ':' }
+          - { field: { id: b } }
+          - { tex: ':' }
+          - { field: { id: c } }
+      # verify (c): lcm(5, 4) = 20; pairA * 4 -> 12 : 20; pairB * 5 -> 20 : 35 -> 12 : 20 : 35; gcd(12, 20, 35) = 1.
+      points:
+        - { item: a, answer: ['12'] }
+        - { item: b, answer: ['20'] }
+        - { item: c, answer: ['35'] }
+
+    - tag: '(d)'
+      text: '已知非零数 $a,\; b,\; c$ 满足 $ab : bc : ac = 8 : 12 : 15$，求最简整数连比 $a : b : c$：'
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: ab, tex: 'ab', tone: blue }
+          - { id: c1, tex: ':' }
+          - { id: bc, tex: 'bc', tone: amber }
+          - { id: c2, tex: ':' }
+          - { id: ac, tex: 'ac', tone: teal }
+          - { id: eq, tex: '=', role: rel }
+          - { id: n8, tex: '8', tone: blue }
+          - { id: c3, tex: ':' }
+          - { id: n12, tex: '12', tone: amber }
+          - { id: c4, tex: ':' }
+          - { id: n15, tex: '15', tone: teal }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '乘积连比反推'
+        prompt: '依次填入 $a : b : c$ 的三项：'
+        parts:
+          - { field: { id: a } }
+          - { tex: ':' }
+          - { field: { id: b } }
+          - { tex: ':' }
+          - { field: { id: c } }
+      # verify (d):
+      #   ab : bc = 8 : 12 -> a : c = 2 : 3;
+      #   bc : ac = 12 : 15 -> b : a = 4 : 5 -> a : b = 5 : 4;
+      #   lcm(2, 5) = 10 -> a : c = 10 : 15, a : b = 10 : 8 -> a : b : c = 10 : 8 : 15.
+      #   Check: ab=80, bc=120, ac=150 -> 80:120:150 = 8:12:15; gcd(10, 8, 15) = 1.
+      points:
+        - { item: a, answer: ['10'] }
+        - { item: b, answer: ['8'] }
+        - { item: c, answer: ['15'] }

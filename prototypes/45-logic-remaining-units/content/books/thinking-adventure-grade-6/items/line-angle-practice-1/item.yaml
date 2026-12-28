@@ -1,0 +1,124 @@
+workflow: logic-practice
+theme: starlab
+components:
+  dial: angle-dial
+  answer: logic-answer
+
+params:
+  title: '方位角、钟面与三角板叠加'
+  prompt: '综合运用标准方位角转换、钟面角与追及计算，以及双三角板叠加守恒规律，完成各小题。'
+  parts:
+    # verify (a): OA = 北偏东 35°, OB = 南偏东 48°.
+    #   Both lie on the East side of the N-S line (180°).
+    #   ∠AOB = 180° - 35° - 48° = 97° (B).
+    #   Double check via East ray: (90° - 35°) + (90° - 48°) = 55° + 42° = 97°.
+    - tag: '(a)'
+      text: '在航海罗盘上，船 $A$ 在点 $O$ 的北偏东 $35^\circ$ 方向，船 $B$ 在点 $O$ 的南偏东 $48^\circ$ 方向。求夹角 $\angle AOB$ 的度数。'
+      dial:
+        kind: compass
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        vectors:
+          - { id: OA, from: N, toward: E, deg: 35, label: '$A$', bearingLabel: '北偏东 $35^\circ$', tone: blue }
+          - { id: OB, from: S, toward: E, deg: 48, label: '$B$', bearingLabel: '南偏东 $48^\circ$', tone: teal }
+      input:
+        shape: chips
+        tag: '单选'
+        options:
+          - { id: 'A', tex: '83^\circ' }
+          - { id: 'B', tex: '97^\circ' }
+          - { id: 'C', tex: '107^\circ' }
+          - { id: 'D', tex: '13^\circ' }
+      answer: ['B']
+
+    # verify (b): Clock at 8:20.
+    #   Hour hand: 8 * 30° + 20 * 0.5° = 240° + 10° = 250°.
+    #   Minute hand: 20 * 6° = 120°.
+    #   Smaller gap = |250° - 120°| = 130° (< 180°).
+    - tag: '(b)'
+      text: '时钟在 $8$ 时 $20$ 分时，时针与分针之间较小的夹角是多少度？'
+      dial:
+        kind: clock
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hour: 8
+        min: 20
+        hideClock: true
+        showHandGap: true
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '两针较小的夹角是 ' }
+          - { field: { id: gap, placeholder: '输入度数' } }
+          - { text: ' 度' }
+      answer: ['130']
+
+    # verify (c): Between 3:00 and 4:00, hands coincide (gap = 0°).
+    #   At 3:00, hour hand leads by 3 * 30° = 90°.
+    #   Relative speed = 6 - 0.5 = 5.5 = 11/2 °/min.
+    #   5.5t = 90 => t = 180/11 = 16 + 4/11 min (B).
+    - tag: '(c)'
+      text: '在 $3$ 时到 $4$ 时之间，从 $3$ 时整出发，经过多少分钟时针与分针第一次重合（夹角为 $0^\circ$）？'
+      dial:
+        kind: clock
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hour: 3
+        min: 0
+        hideClock: true
+        showHandGap: true
+      input:
+        shape: chips
+        tag: '单选'
+        options:
+          - { id: 'A', text: '$15$ 分钟' }
+          - { id: 'B', text: '$16\frac{4}{11}$ 分钟' }
+          - { id: 'C', text: '$16\frac{6}{11}$ 分钟' }
+          - { id: 'D', text: '$18$ 分钟' }
+      answer: ['B']
+
+    # verify (d): Two set squares share 90° vertex O (∠AOC = ∠BOD = 90°), OB inside ∠AOC.
+    #   ∠AOD + ∠BOC = 180°. Given ∠AOD = 134°, ∠BOC = 180° - 134° = 46°.
+    #   Check: ∠AOB = ∠COD = 134° - 90° = 44°, ∠BOC = 90° - 44° = 46°.
+    - tag: '(d)'
+      text: '两块三角板的直角顶点重合于点 $O$（$\angle AOC = \angle BOD = 90^\circ$），射线 $OB$ 在 $\angle AOC$ 内部。若测得 $\angle AOD = 134^\circ$，求重叠角 $\angle BOC$ 的度数。'
+      dial:
+        kind: setSquare
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        squares:
+          - id: sq1
+            variant: '30-60-90'
+            corner: 90
+            deg: 0
+            size: 132
+            label: ''
+            legLabels: ['$A$', '$C$']
+            tone: blue
+          - id: sq2
+            variant: '45-45-90'
+            corner: 90
+            deg: 44
+            size: 128
+            label: ''
+            legLabels: ['$B$', '$D$']
+            tone: teal
+        angles:
+          - { id: ang-ov, role: overlap, radius: 44, tone: amber, label: '$?$' }
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '重叠角 $\angle BOC =$ ' }
+          - { field: { id: ov, placeholder: '输入度数' } }
+          - { text: ' 度' }
+      answer: ['46']

@@ -1,0 +1,6 @@
+{
+  "needs": ["stage-glass"],
+  "implements": ["narrate"],
+  "scripts": ["narration.js"],
+  "styles": ["narration.css"]
+}

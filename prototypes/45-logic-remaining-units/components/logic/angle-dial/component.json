@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "katex", "sound", "anim-kit"],
+  "implements": ["dial", "point", "positions"],
+  "scripts": ["angle-dial.js"],
+  "styles": ["angle-dial.css"]
+}

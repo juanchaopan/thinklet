@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>动态数轴与区间推演台 number-line（升级） · 设计审阅</title>
+    <link rel="stylesheet" href="../../../demo-review.css" />
+  </head>
+  <body data-boundary="on">
+    <main class="wrap">
+      <header>
+        <span class="tagline">组件 5 / 5 · 逻辑思维组件（logic/ · 轻量升级）</span>
+        <h1>动态数轴与区间推演台 <code>number-line</code>（升级）</h1>
+        <p class="lede">
+          在既有零点分区、不等式边界验证、距离和滑动、3D 对折、多边形滚动与交互作答之上，为
+          <code>axis.motion</code> 轻量扩展三项向后兼容能力：动线段整点覆盖计数（<code>countIntegers</code> /
+          <code>hideCount</code>）、变速区解析分段积分（<code>speedZones</code>）与物理碰壁折返（<code>bounds</code>）。
+        </p>
+        <div class="toolbar">
+          <a class="back-link" href="../../../components-index.html">← 返回组件总览</a>
+          <button type="button" class="chip" id="toggle-boundary" aria-pressed="true">组件边界线：开</button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <h2>主舞台预览（星图主题 · 桌面 / 平板宽）</h2>
+        <p class="what">舞台背景与暗玻璃标签属于播放器；蓝虚线框以内才是 <code>number-line</code> 组件自身。</p>
+        <div class="stage">
+          <div class="stage-top">
+            <span>主舞台 · 760px 基准容器</span>
+            <span class="mode-pill" id="mode-pill">讲解模式</span>
+          </div>
+          <div class="main-box">
+            <div
+              id="main"
+              class="demo-comp-root"
+              data-boundary-label="动态数轴与区间推演台（升级）"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>窄屏与紧空间适配（360px 虚线框 · 实时同步）</h2>
+        <p class="what">与主舞台共享每一次指令与状态，核对窄屏容器查询与 <code>fit({ width: 360, height: 210 })</code> 缩放。</p>
+        <div class="toolbar">
+          <button type="button" class="chip" id="fit-normal" aria-pressed="true">正常高度（360px 宽）</button>
+          <button type="button" class="chip" id="fit-tight" aria-pressed="false">紧凑高度（360 × 210）</button>
+        </div>
+        <div class="stage">
+          <div class="stage-top">
+            <span>手机窄屏 · 360px 实测框</span>
+            <span class="mode-pill" id="fit-pill">自适应高度</span>
+          </div>
+          <div class="narrow-box" id="narrow-box" style="--tight-h: 210px">
+            <div
+              id="narrow"
+              class="demo-comp-root"
+              data-boundary-label="动态数轴与区间推演台（升级）"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>指令与状态模拟器</h2>
+        <p class="what">所有按钮同步作用于主舞台与 360px 窄屏实例；下方日志实时记录指令与组件抛出的事件。</p>
+
+        <div class="chip-group">
+          <span>场景预设</span>
+          <div class="chips" id="preset-chips"></div>
+        </div>
+
+        <div class="chip-group">
+          <span>每步动画指令</span>
+          <div class="chips" id="step-chips"></div>
+        </div>
+
+        <div class="chip-group">
+          <span>状态、标注与模式</span>
+          <div class="chips" id="state-chips"></div>
+        </div>
+
+        <div class="log" id="log" aria-live="polite"></div>
+      </section>
+
+      <section class="panel">
+        <h2>组件接口与契约</h2>
+        <div class="tablebox">
+          <table>
+            <tbody>
+              <tr>
+                <th>输入</th>
+                <td>
+                  <code>min</code>、<code>max</code>、<code>step</code>、<code>ticks</code>、<code>onlyCustomTicks</code>、<code>distances</code>、<code>arrows</code>、<code>title</code>、<code>badge</code>、<code>caption</code>，以及可选初始模式对象
+                  <code>zones</code> / <code>intervals</code> / <code>slide</code> / <code>motion</code> / <code>fold</code> / <code>roll</code> / <code>answer</code>；其中
+                  <code>motion</code> 新增可选 <code>countIntegers</code>、<code>hideCount</code>、<code>speedZones: [{ id?, from, to, factor, label?, tone? }]</code> 与
+                  <code>bounds: [minB, maxB]</code>（支持顶层或单动点/动线段覆写）。
+                </td>
+              </tr>
+              <tr>
+                <th>外观</th>
+                <td>
+                  全部颜色仅由 <code>--th-*</code> 主题常量与 <code>color-mix()</code> 派生（零硬编码色值）；变速区绘制于数轴下方柔和色带并带顶部短标签，碰壁挡板带斜线锚钉与触壁反馈，整点覆盖使用绿色微光点与状态胶囊。
+                </td>
+              </tr>
+              <tr>
+                <th>命令</th>
+                <td>
+                  <code>axis.load</code>、<code>axis.set</code>、<code>axis.zones</code>、<code>axis.interval</code>、<code>axis.slide</code>、<code>axis.motion</code>、<code>axis.fold</code>、<code>axis.roll</code>；<code>point.highlight</code>、<code>point.spotlight</code>、<code>point.label</code>、<code>point.clear</code>；<code>strike</code> / <code>strike.mark</code> / <code>strike.set</code> / <code>strike.clear</code>；<code>positions.rect</code>；<code>answer.wait</code> / <code>show</code> / <code>demo</code> / <code>lock</code> / <code>clear</code> / <code>check</code> / <code>reveal</code>。
+                </td>
+              </tr>
+              <tr>
+                <th>事件</th>
+                <td>
+                  <code>axis.tap { at, label }</code>（非作答态点击刻度）、<code>answer.given { value }</code>（点选或区间确认）、<code>answer.taken</code>（清空已选答案）。
+                </td>
+              </tr>
+              <tr>
+                <th>状态</th>
+                <td>
+                  <code>getState()</code> 返回纯 JSON 快照（含 <code>motion.t</code>、<code>freezes</code>、<code>countIntegers</code>、<code>hideCount</code>、<code>speedZones</code>、<code>bounds</code> 等全部字段）；<code>setState(snapshot)</code> 立即停止动画并无损复原；<code>stop()</code> 干净取消 <code>rAF</code>；支持 <code>hurry</code> 瞬间直达终态。
+                </td>
+              </tr>
+              <tr>
+                <th>放不下时</th>
+                <td>
+                  <code>fluid: true</code>，通过 CSS 容器查询（<code>520px</code> / <code>420px</code>）与
+                  <code>fit({ width, height })</code> 动态缩放 <code>--lg-nl-k</code>（下限 <code>0.6</code>），高度 <code>≤ 240px</code> 自动启用 <code>is-tight</code> 紧凑布局并保持交互按钮 <code>≥ 44px</code> 触控区。
+                </td>
+              </tr>
+              <tr>
+                <th>依赖</th>
+                <td>
+                  <code>teach-paper</code>、<code>katex</code>、<code>sound</code>、<code>anim-kit</code>（经 <code>components/catalog.json</code> 按拓扑序加载，零 <code>music/</code> 依赖）。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script src="../../../engine/vendor/js-yaml.js"></script>
+    <script src="../../../engine/theme.js"></script>
+    <script src="../../../engine/registry.js"></script>
+    <script src="demo.js"></script>
+  </body>
+</html>

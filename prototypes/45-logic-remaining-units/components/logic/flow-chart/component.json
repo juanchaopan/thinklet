@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "katex", "sound", "anim-kit"],
+  "implements": ["flow", "point", "positions"],
+  "scripts": ["flow-chart.js"],
+  "styles": ["flow-chart.css"]
+}

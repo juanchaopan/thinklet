@@ -1,0 +1,1009 @@
+workflow: angle-dial-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  dial: angle-dial
+  canvas: expr-canvas
+  tree: case-tree
+  answer: logic-answer
+
+params:
+  title: '线角动态与双射线旋转'
+  prompt: '综合运用方位角罗盘转换、钟面追及双解建模、双三角板叠加守恒，以及双射线含边界折返与联动角平分线定值，解决四类线角动态问题。'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '依次探索四类线角动态问题：方位角罗盘、钟面追及双解、双三角板叠加旋转与双射线折返旋转：'
+    - tag: '(a)'
+      parts:
+        - text: '罗盘上测得岛屿 '
+        - tex: A
+          mark: a_oa
+          as: glow
+        - text: ' 在东偏北 '
+        - tex: '62^\circ'
+          mark: a_oa
+          as: glow
+        - text: '，灯塔 '
+        - tex: B
+          mark: a_ob
+          as: glow
+        - text: ' 在南偏东 '
+        - tex: '52^\circ'
+          mark: a_ob
+          as: glow
+        - text: '。将 '
+        - tex: OA
+        - text: ' 化为标准方位角并求 '
+        - tex: '\angle AOB'
+          mark: a_aob
+          as: line
+        - text: '；若船 '
+        - tex: C
+        - text: ' 在西偏北方向且 '
+        - tex: '\angle AOC = 84^\circ'
+          mark: a_ask
+          as: line
+        - text: '，求 '
+        - tex: OC
+        - text: ' 的标准方位角。'
+    - tag: '(b)'
+      parts:
+        - text: '时钟从 '
+        - tex: '5'
+          mark: b_start
+          as: glow
+        - text: ' 时整出发（时针 '
+        - tex: '0.5^\circ/\text{分}'
+          mark: b_speed
+          as: glow
+        - text: '，分针 '
+        - tex: '6^\circ/\text{分}'
+          mark: b_speed
+          as: glow
+        - text: '）。在 '
+        - tex: '5'
+        - text: ' 时到 '
+        - tex: '6'
+        - text: ' 时之间，求两针夹角为 '
+        - tex: '40^\circ'
+          mark: b_target
+          as: line
+        - text: ' 的两个时刻，再求追上前成 '
+        - tex: '95^\circ'
+          mark: b_ask
+          as: line
+        - text: ' 经过的分钟数。'
+    - tag: '(c)'
+      parts:
+        - text: '一副三角板（'
+        - tex: '30^\circ\text{-}60^\circ\text{-}90^\circ'
+          mark: c_sq
+          as: glow
+        - text: ' 与 '
+        - tex: '45^\circ\text{-}45^\circ\text{-}90^\circ'
+          mark: c_sq
+          as: glow
+        - text: '）两直角顶点重合于 '
+        - tex: O
+        - text: '，'
+        - tex: OB
+        - text: ' 在 '
+        - tex: '\angle AOC'
+        - text: ' 内部，设重叠角 '
+        - tex: '\angle BOC = x'
+          mark: c_ov
+          as: glow
+        - text: '。探求 '
+        - tex: '\angle AOD + \angle BOC'
+          mark: c_sum
+          as: line
+        - text: ' 与外侧角关系，并由 '
+        - tex: '\angle AOD = 148^\circ'
+          mark: c_ask
+          as: line
+        - text: ' 求 '
+        - tex: '\angle BOC'
+        - text: '。'
+    - tag: '(d)'
+      parts:
+        - text: '在平角 '
+        - tex: '\angle AOB = 180^\circ'
+          mark: d_wall
+          as: glow
+        - text: ' 内，'
+        - tex: OP
+          mark: d_rays
+          as: glow
+        - text: ' 从 '
+        - tex: '0^\circ'
+        - text: ' 以 '
+        - tex: '15^\circ/\text{秒}'
+        - text: ' 逆时针转，碰 '
+        - tex: OB
+          mark: d_wall
+          as: glow
+        - text: ' 立即折返；'
+        - tex: OQ
+          mark: d_rays
+          as: glow
+        - text: ' 从 '
+        - tex: '180^\circ'
+        - text: ' 以 '
+        - tex: '5^\circ/\text{秒}'
+        - text: ' 顺时针转（'
+        - tex: '0 \le t \le 18'
+        - text: '）。求 '
+        - tex: '\angle POQ = 40^\circ'
+          mark: d_sol
+          as: line
+        - text: ' 全部时刻，并由 '
+        - tex: 'OM, ON'
+          mark: d_bis
+          as: glow
+        - text: ' 分别平分 '
+        - tex: '\angle AOP, \angle POB'
+        - text: ' 探求 '
+        - tex: '\angle MON'
+          mark: d_ask
+          as: line
+        - text: ' 定值。'
+
+  lines:
+    read.question:
+      text: '这道综合题分成四小问：(a) 方位角罗盘转换与跨象限夹角，(b) 钟面追及与反超双解建模，(c) 双三角板共顶点叠加守恒，(d) 双射线含边界折返与联动角平分线定值。'
+      say: '这道综合题分成四小问：第一小问，方位角罗盘转换与跨象限夹角；第二小问，钟面追及与反超双解建模；第三小问，双三角板共顶点叠加守恒；第四小问，双射线含边界折返与联动角平分线定值。'
+    read.ask:
+      text: '每一问我们都先理清几何结构、列式算出结果，再让动态圆盘转起来亲眼验算。先从 (a) 开始！'
+      say: '每一问我们都先理清几何结构、列式算出结果，再让动态圆盘转起来亲眼验算。先从第一小问开始！'
+
+  parts:
+    # ============================================================
+    # (a) 方位角罗盘
+    # verify:
+    #   OA = 东偏北 62° -> 标准方位角以正北/正南为基准: 北偏东 (90° - 62°) = 北偏东 28° (mathDeg = 62°).
+    #   OB = 南偏东 52° (mathDeg = 322° = -38°).
+    #   ∠AOB: both OA and OB lie on the East half-plane of the N-S line (180°).
+    #     ∠AOB = 180° - 28° - 52° = 100° (also 62° + (90° - 52°) = 62° + 38° = 100°).
+    #   Child question: OC is in West-North (NW quadrant), ∠AOC = 84°, OA is 北偏东 28°.
+    #     ∠AOC = 28° + θ = 84° => θ = 56° -> 北偏西 56° (A).
+    # ============================================================
+    - tag: '(a)'
+      kind: dial
+      mark: [a_oa, a_ob]
+      dial:
+        kind: compass
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        vectors:
+          - { id: OA, from: E, toward: N, deg: 62, label: '$A$', bearingLabel: '东偏北 $62^\circ$', tone: blue }
+          - { id: OB, from: S, toward: E, deg: 52, label: '$B$', bearingLabel: '南偏东 $52^\circ$', tone: teal }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: c90, tex: '90^\circ' }
+          - { id: csub, tex: '-', role: op }
+          - { id: c62, tex: '62^\circ', tone: blue }
+      lines:
+        present:
+          text: '来看 (a) 题的罗盘：岛屿 A 在东偏北 62 度，灯塔 B 在南偏东 52 度。标准方位角规定以正北或正南为基准，偏角在 0 度到 90 度之间，所以我们先要统一基准线。'
+          say: '来看第一小问的罗盘：岛屿 A 在东偏北六十二度，灯塔 B 在南偏东五十二度。标准方位角规定以正北或正南为基准，偏角在零度到九十度之间，所以我们先要统一基准线。'
+        choose.ask:
+          text: '现在轮到你反推方向：船 C 在西偏北方向，且与北偏东 28 度的 OA 夹角是 84 度，选出 OC 的标准方位角！'
+          say: '现在轮到你反推方向：船 C 在西偏北方向，且与北偏东二十八度的 O A 夹角是八十四度，选出 O C 的标准方位角！'
+        choose.right:
+          text: '完全正确！OA 在正北偏东 28 度，OC 在正北偏西，两角隔着正北线相加得 84 度，所以 OC 是北偏西 56 度！'
+          say: '完全正确！O A 在正北偏东二十八度，O C 在正北偏西，两角隔着正北线相加得八十四度，所以 O C 是北偏西五十六度！'
+        choose.hint:
+          text: '注意标准方位角要先写北或南，再想一想：正北线正好夹在北偏东 28 度和北偏西之间，84 度减去 28 度是多少？'
+          say: '注意标准方位角要先写北或南，再想一想：正北线正好夹在北偏东二十八度和北偏西之间，八十四度减去二十八度是多少？'
+        choose.demo:
+          text: '答案是北偏西 56 度：84 度减去正北以东的 28 度，剩下正北以西的 56 度，标准写法是北偏西 56 度。'
+          say: '答案是北偏西五十六度：八十四度减去正北以东的二十八度，剩下正北以西的五十六度，标准写法是北偏西五十六度。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '反推标准方位角：' }
+            - { text: '北偏西 ' }
+            - { tex: '56^\circ' }
+      actions:
+        - target: canvas
+          op: merge
+          mark: [a_oa]
+          say:
+            text: '正北和正东互相垂直成 90 度，把东偏北 62 度换算成以正北为基准，只需用 90 度减去 62 度。'
+            say: '正北和正东互相垂直成九十度，把东偏北六十二度换算成以正北为基准，只需用九十度减去六十二度。'
+          arg:
+            groups:
+              - { ids: [c90, csub, c62], toId: c28, tone: blue }
+            historyTex: '90^\circ - 62^\circ'
+            nextTokens:
+              - { id: c28, tex: '28^\circ', tone: blue }
+          after:
+            text: '90 度减 62 度等于 28 度，所以东偏北 62 度改写成标准方位角就是北偏东 28 度。'
+            say: '九十度减六十二度等于二十八度，所以东偏北六十二度改写成标准方位角就是北偏东二十八度。'
+          conclusion:
+            parts:
+              - { tex: 'OA\text{：东偏北 }62^\circ' }
+              - { op: '=' }
+              - { tex: '\text{北偏东 }28^\circ' }
+
+        - target: canvas
+          op: load
+          mark: [a_aob]
+          say:
+            text: '接下来求跨象限夹角 ∠AOB：OA 在北偏东 28 度，OB 在南偏东 52 度，都在南北子午线的东侧。南北直线是 180 度平角，减去两头的偏角就是中间夹角！'
+            say: '接下来求跨象限夹角，角 A O B：O A 在北偏东二十八度，O B 在南偏东五十二度，都在南北子午线的东侧。南北直线是一百八十度平角，减去两头的偏角就是中间夹角！'
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '\text{北偏东 }28^\circ,\;\text{南偏东 }52^\circ'
+            tokens:
+              - { id: aob, tex: '\angle AOB', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: d180, tex: '180^\circ' }
+              - { id: s1, tex: '-', role: op }
+              - { id: d28, tex: '28^\circ', tone: blue }
+              - { id: s2, tex: '-', role: op }
+              - { id: d52, tex: '52^\circ', tone: teal }
+
+        - target: canvas
+          op: merge
+          mark: [a_aob]
+          say:
+            text: '把右边三个角合起来算一算，看看 ∠AOB 等于多少度。'
+            say: '把右边三个角合起来算一算，看看角 A O B 等于多少度。'
+          arg:
+            groups:
+              - { ids: [d180, s1, d28, s2, d52], toId: d100, tone: blue }
+            historyTex: '\angle AOB = 180^\circ - 28^\circ - 52^\circ'
+            nextTokens:
+              - { id: aob, tex: '\angle AOB', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: d100, tex: '100^\circ', tone: blue }
+          after:
+            text: '180 度减 28 度再减 52 度，刚好等于 100 度！'
+            say: '一百八十度减二十八度再减五十二度，刚好等于一百度！'
+          conclusion:
+            parts:
+              - { tex: '\angle AOB = 180^\circ - 28^\circ - 52^\circ = 100^\circ' }
+
+        - target: dial
+          op: load
+          mark: [a_oa, a_ob]
+          say:
+            text: '现在把 OA 换成标准方位角北偏东 28 度，回到罗盘上看清它和南偏东 52 度从正北、正南转出的位置。'
+            say: '现在把 O A 换成标准方位角北偏东二十八度，回到罗盘上看清它和南偏东五十二度从正北、正南转出的位置。'
+          arg:
+            kind: compass
+            title: ''
+            badge: ''
+            readout: ''
+            caption: ''
+            vectors:
+              - { id: OA, from: N, toward: E, deg: 28, label: '$A$', bearingLabel: '北偏东 $28^\circ$', tone: blue }
+              - { id: OB, from: S, toward: E, deg: 52, label: '$B$', bearingLabel: '南偏东 $52^\circ$', tone: teal }
+
+        - target: dial
+          op: rotate
+          mark: [a_oa, a_ob]
+          say:
+            text: '让两条方向线分别从正北和正南基准线扫出对应偏角，验证方向位置。'
+            say: '让两条方向线分别从正北和正南基准线扫出对应偏角，验证方向位置。'
+          arg:
+            fromMeridian: true
+            duration: 1200
+
+        - target: dial
+          op: angle
+          mark: [a_aob]
+          say:
+            text: '最后点亮 OA 与 OB 之间的跨象限扇形，亲眼核对算出的夹角！'
+            say: '最后点亮 O A 与 O B 之间的跨象限扇形，亲眼核对算出的夹角！'
+          arg:
+            angles:
+              - { id: ang-aob, fromVector: OA, toVector: OB, radius: 66, tone: good, label: '$\angle AOB = {deg}^\circ$' }
+          after:
+            text: '罗盘扇形正好显示 100 度，与我们用平角减去两头偏角算出的结果完全一致！'
+            say: '罗盘扇形正好显示一百度，与我们用平角减去两头偏角算出的结果完全一致！'
+
+      options:
+        shape: chips
+        tag: '单选'
+        prompt: '船 $C$ 在西偏北方向，且与北偏东 $28^\circ$ 的 $OA$ 夹角为 $84^\circ$，则 $OC$ 的标准方位角是：'
+        options:
+          - { id: 'A', text: '北偏西 $56^\circ$' }
+          - { id: 'B', text: '北偏西 $34^\circ$' }
+          - { id: 'C', text: '西偏北 $56^\circ$' }
+          - { id: 'D', text: '北偏西 $62^\circ$' }
+      # verify: 84° - 28° = 56°, standard bearing starts from N -> 北偏西 56° (A).
+      answer: ['A']
+      demo: 'A'
+
+    # ============================================================
+    # (b) 钟面角静态与动态追及双解
+    # verify:
+    #   Start 5:00 -> hour hand at 5 * 30° = 150°, minute hand at 0°.
+    #   Speeds: minute = 6°/min, hour = 0.5°/min, speed diff = 5.5°/min = 11/2 °/min.
+    #   Let t min after 5:00 (0 < t < 60):
+    #     hour(t) = 150 + 0.5t, min(t) = 6t.
+    #     |hour(t) - min(t)| = |150 + 0.5t - 6t| = |150 - 5.5t| = 40.
+    #   Branch 1 (before overtake): 150 - 5.5t = 40 => 5.5t = 110 => t1 = 20 min (5:20).
+    #     Check: hour = 160°, min = 120°, gap = 40°.
+    #   Branch 2 (after overtake): 5.5t - 150 = 40 => 5.5t = 190 => t2 = 380/11 = 34 + 6/11 min.
+    #     Check: hour = 150 + 190/11 = 1840/11°, min = 2280/11°, gap = 440/11 = 40°.
+    #   Child question: between 5:00 and 6:00, BEFORE overtake, gap = 95°:
+    #     150 - 5.5t = 95 => 5.5t = 55 => t = 10 min (5:10).
+    #     Check: hour = 155°, min = 60°, gap = 95°.
+    # ============================================================
+    - tag: '(b)'
+      kind: dial
+      mark: [b_start, b_speed]
+      dial:
+        kind: clock
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hour: 5
+        min: 0
+        hideClock: true
+        showHandGap: true
+        showSpeeds: true
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: h0, tex: '\text{时针}(t)=150+0.5t' }
+          - { id: sp, tex: ',\;', role: op }
+          - { id: m0, tex: '\text{分针}(t)=6t', tone: blue }
+      lines:
+        present:
+          text: '来看 (b) 题的钟面：5 时整时，分针指在 12，时针指在 5。每大格 30 度，所以时针一开始领先 5 乘 30 等于 150 度。分针每分钟转 6 度，时针每分钟转 0.5 度，这是一个标准的圆形追及问题！'
+          say: '来看第二小问的钟面：五时整时，分针指在十二，时针指在五。每大格三十度，所以时针一开始领先五乘三十等于一百五十度。分针每分钟转六度，时针每分钟转零点五度，这是一个标准的圆形追及问题！'
+        choose.ask:
+          text: '现在请你试算：在 5 时到 6 时之间，分针追上时针之前，经过多少分钟两针夹角恰好是 95 度？选出正确答案！'
+          say: '现在请你试算：在五时到六时之间，分针追上时针之前，经过多少分钟两针夹角恰好是九十五度？选出正确答案！'
+        choose.right:
+          text: '算得太准了！150 减 5.5t 等于 95，移项得 5.5t 等于 55，解出 t 等于 10 分钟，也就是 5 时 10 分！'
+          say: '算得太准了！一百五十减五点五 t 等于九十五，移项得五点五 t 等于五十五，解出 t 等于十分钟，也就是五时十分！'
+        choose.hint:
+          text: '追上前时针还在前面，列式 150 - 5.5t = 95，先把 150 减 95 算出需要缩小的角度，再除以速度差 5.5！'
+          say: '追上前时针还在前面，列式一百五十减五点五 t 等于九十五，先把一百五十减九十五算出需要缩小的角度，再除以速度差五点五！'
+        choose.demo:
+          text: '答案是 10 分钟：分针需要追近 150 - 95 = 55 度，每分钟追近 5.5 度，55 除以 5.5 等于 10 分钟。'
+          say: '答案是十分钟：分针需要追近一百五十减九十五等于五十五度，每分钟追近五点五度，五十五除以五点五等于十分钟。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '追上前成 ' }
+            - { tex: '95^\circ' }
+            - { op: '→' }
+            - { tex: 't = 10\text{ 分}' }
+      actions:
+        - target: canvas
+          op: highlight
+          mark: [b_start, b_speed]
+          say:
+            text: '第一步设元并逐量表征：设从 5 时整起经过 t 分钟。以 12 点为 0 度起点，时针从 150 度出发转到 150 + 0.5t，分针从 0 度出发转到 6t。'
+            say: '第一步设元并逐量表征：设从五时整起经过 t 分钟。以十二点为零度起点，时针从一百五十度出发转到一百五十加零点五 t，分针从零度出发转到六 t。'
+          arg: [h0, m0]
+          conclusion:
+            parts:
+              - { tex: '\text{速度差 } 6 - 0.5 = 5.5^\circ/\text{分}' }
+
+        - target: canvas
+          op: load
+          mark: [b_target]
+          say:
+            text: '第二步找等量关系并代入拼方程：5 时到 6 时之间，分针会追上并反超时针。追上前时针在前，反超后分针在前，合在一起就是两针位置差的绝对值等于 40 度！'
+            say: '第二步找等量关系并代入拼方程：五时到六时之间，分针会追上并反超时针。追上前时针在前，反超后分针在前，合在一起就是两针位置差的绝对值等于四十度！'
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '\text{时针}(t)=150+0.5t,\;\text{分针}(t)=6t'
+            tokens:
+              - { id: lb, tex: '|' }
+              - { id: c150, tex: '150' }
+              - { id: p05, tex: '+0.5t' }
+              - { id: m6t, tex: '-6t', tone: blue }
+              - { id: rb, tex: '|' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r40, tex: '40', tone: amber }
+
+        - target: canvas
+          op: merge
+          mark: [b_target]
+          say:
+            text: '把绝对值里面的 +0.5t 和 -6t 合并同类项，看看出现什么速度差。'
+            say: '把绝对值里面的加零点五 t 和减六 t 合并同类项，看看出现什么速度差。'
+          arg:
+            groups:
+              - { ids: [p05, m6t], toId: m55, tone: blue }
+            historyTex: '|150+0.5t-6t|=40'
+            nextTokens:
+              - { id: lb, tex: '|' }
+              - { id: c150, tex: '150' }
+              - { id: m55, tex: '-5.5t', tone: blue }
+              - { id: rb, tex: '|' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r40, tex: '40', tone: amber }
+          after:
+            text: '合并得到 |150 - 5.5t| = 40，里面的 5.5 正是分针每分钟比时针多走的 5.5 度！'
+            say: '合并得到一百五十减五点五 t 的绝对值等于四十，里面的五点五正是分针每分钟比时针多走的五点五度！'
+
+        - target: canvas
+          op: split
+          mark: [b_target]
+          say:
+            text: '去绝对值拆成两支：第一支 150 - 5.5t = 40 对应追上前，第二支 150 - 5.5t = -40 对应反超后！'
+            say: '去绝对值拆成两支：第一支一百五十减五点五 t 等于四十，对应追上前；第二支一百五十减五点五 t 等于负四十，对应反超后！'
+          arg:
+            id: m55
+            toIds: [br1, br2]
+            historyTex: '|150-5.5t|=40'
+            nextTokens:
+              - { id: br1, tex: '150-5.5t=40', tone: teal }
+              - { id: sep, tex: '\text{ 或 }', role: op }
+              - { id: br2, tex: '150-5.5t=-40', tone: amber }
+
+        - target: canvas
+          op: load
+          mark: [b_target]
+          say:
+            text: '先解追上前这一支：150 - 5.5t = 40，也就是分针要追近 150 - 40 = 110 度。'
+            say: '先解追上前这一支：一百五十减五点五 t 等于四十，也就是分针要追近一百五十减四十等于一百一十度。'
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '150 - 5.5t = 40'
+            tokens:
+              - { id: c55, tex: '5.5', tone: teal }
+              - { id: vt, tex: 't', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: n110, tex: '110' }
+
+        - target: canvas
+          op: divide
+          mark: [b_target]
+          say:
+            text: '两边同时除以系数 5.5，算出追上前的时刻！'
+            say: '两边同时除以系数五点五，算出追上前的时刻！'
+          arg:
+            coeffId: c55
+            numId: n110
+            historyTex: '5.5t=110'
+            nextTokens:
+              - { id: vt, tex: 't_1', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: res1, tex: '20', tone: teal }
+          after:
+            text: '110 除以 5.5 刚好是整整数 20，第一个时刻是 5 时 20 分！'
+            say: '一百一十除以五点五刚好是整数二十，第一个时刻是五时二十分！'
+          conclusion:
+            parts:
+              - { text: '追上前：' }
+              - { tex: 't_1 = 20\text{ 分（}5\text{:}20\text{）}' }
+
+        - target: canvas
+          op: load
+          mark: [b_target]
+          say:
+            text: '再解反超后这一支：150 - 5.5t = -40，整理得 5.5t = 190，即分针要先追平 150 度再反超 40 度。'
+            say: '再解反超后这一支：一百五十减五点五 t 等于负四十，整理得五点五 t 等于一百九十，即分针要先追平一百五十度再反超四十度。'
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '5.5t = 150 + 40'
+            tokens:
+              - { id: c55b, tex: '5.5', tone: amber }
+              - { id: vtb, tex: 't', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: n190, tex: '190' }
+
+        - target: canvas
+          op: divide
+          mark: [b_target]
+          say:
+            text: '把 5.5 写成二分之十一，两边同时除以它算出反超后的时刻。'
+            say: '把五点五写成二分之十一，两边同时除以它算出反超后的时刻。'
+          arg:
+            coeffId: c55b
+            numId: n190
+            historyTex: '5.5t=190'
+            nextTokens:
+              - { id: vtb, tex: 't_2', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: res2, tex: '\frac{380}{11}=34\frac{6}{11}', tone: amber }
+          after:
+            text: '算出第二个时刻是 11 分之 380 分钟，也就是 5 时 34 又 11 分之 6 分！'
+            say: '算出第二个时刻是十一分之三百八十分钟，也就是五时三十四又十一分之六分！'
+          conclusion:
+            parts:
+              - { text: '反超后：' }
+              - { tex: 't_2 = 34\frac{6}{11}\text{ 分}' }
+
+        - target: dial
+          op: rotate
+          mark: [b_target]
+          say:
+            text: '现在回到钟面，放开双针从 5 时整连续走到 5 时 42 分，亲眼验算这两个 40 度定格瞬间！'
+            say: '现在回到钟面，放开双针从五时整连续走到五时四十二分，亲眼验算这两个四十度定格瞬间！'
+          arg:
+            hideClock: false
+            fromMin: 300
+            toMin: 342
+            duration: 2400
+            keepFreezes: true
+            showTrails: true
+            freezes:
+              - { id: clk-pre, atMin: 320, label: '$40^\circ$ · $5\text{:}20$', tone: teal }
+              - { id: clk-post, atMin: 334.5455, label: '$40^\circ$ · $5\text{:}34\frac{6}{11}$', tone: amber }
+          after:
+            text: '看表盘两侧留下的双定格留影：5 时 20 分追上前刚好 40 度，5 时 34 又 11 分之 6 分反超后又刚好 40 度，分毫不差！'
+            say: '看表盘两侧留下的双定格留影：五时二十分追上前刚好四十度，五时三十四又十一分之六分反超后又刚好四十度，分毫不差！'
+
+      options:
+        shape: chips
+        tag: '单选'
+        prompt: '在 $5$ 时到 $6$ 时之间，分针追上时针之前，经过多少分钟两针夹角恰好是 $95^\circ$？'
+        options:
+          - { id: 'A', text: '$10$ 分钟' }
+          - { id: 'B', text: '$15$ 分钟' }
+          - { id: 'C', text: '$20$ 分钟' }
+          - { id: 'D', text: '$25$ 分钟' }
+      # verify: 150 - 5.5t = 95 => 5.5t = 55 => t = 10 (A).
+      answer: ['A']
+      demo: 'A'
+
+    # ============================================================
+    # (c) 双三角板共顶点叠加旋转
+    # verify:
+    #   Two set squares (30-60-90 and 45-45-90 -> can compose 15° multiples: 15°, 75°, 105°, 135°, 150°).
+    #   Both 90° corners at O: ∠AOC = 90°, ∠BOD = 90°, overlap ∠BOC = x.
+    #   Outer-left ∠AOB = 90° - x, outer-right ∠COD = 90° - x => ∠AOB = ∠COD.
+    #   Total ∠AOD = 90° + (90° - x) = 180° - x.
+    #   Sum: ∠AOD + ∠BOC = (180° - x) + x = 180° (constant!).
+    #   Verification rotation: rotate sq2 from 36° to 64° -> overlap = 26°, outer-left = outer-right = 64°, total = 154° (154° + 26° = 180°).
+    #   Child question: ∠AOD = 148° => ∠BOC = 180° - 148° = 32°.
+    # ============================================================
+    - tag: '(c)'
+      kind: dial
+      mark: [c_sq, c_ov]
+      dial:
+        kind: setSquare
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        squares:
+          - id: sq1
+            variant: '30-60-90'
+            corner: 90
+            deg: 0
+            size: 136
+            label: '$30^\circ\text{-}60^\circ\text{-}90^\circ$'
+            legLabels: ['$A$', '$C$']
+            tone: blue
+          - id: sq2
+            variant: '45-45-90'
+            corner: 90
+            deg: 36
+            size: 132
+            label: '$45^\circ\text{-}45^\circ\text{-}90^\circ$'
+            legLabels: ['$B$', '$D$']
+            tone: teal
+        angles:
+          - { id: ang-ov, role: overlap, radius: 46, tone: amber, label: '$x$' }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: aob, tex: '\angle AOB = 90^\circ - x', tone: blue }
+          - { id: sp, tex: ',\;', role: op }
+          - { id: cod, tex: '\angle COD = 90^\circ - x', tone: teal }
+      lines:
+        present:
+          text: '来看 (c) 题的双三角板：一块是 30、60、90 度，一块是 45、45、90 度，拼减能凑出所有 15 度的整数倍。现在两块直角顶点重合在 O，我们设中间公共重叠角 ∠BOC 等于 x。'
+          say: '来看第三小问的双三角板：一块是三十、六十、九十度，一块是四十五、四十五、九十度，拼减能凑出所有十五度的整数倍。现在两块直角顶点重合在 O，我们设中间公共重叠角，角 B O C 等于 x。'
+        choose.ask:
+          text: '顺着刚才推导出的互补定值，如果旋转到某一位置测得大合角 ∠AOD 等于 148 度，此时公共重叠角 ∠BOC 是多少度？'
+          say: '顺着刚才推导出的互补定值，如果旋转到某一位置测得大合角，角 A O D 等于一百四十八度，此时公共重叠角，角 B O C 是多少度？'
+        choose.right:
+          text: '太棒了！大合角加重叠角恒等于 180 度，180 减 148 等于 32 度，一秒就能稳稳算对！'
+          say: '太棒了！大合角加重叠角恒等于一百八十度，一百八十减一百四十八等于三十二度，一秒就能稳稳算对！'
+        choose.hint:
+          text: '想一想刚才消掉 x 得到的定值：∠AOD + ∠BOC = 180 度，把 148 度代进去减一下吧。'
+          say: '想一想刚才消掉 x 得到的定值：角 A O D 加角 B O C 等于一百八十度，把一百四十八度代进去减一下吧。'
+        choose.demo:
+          text: '答案是 32 度：由 ∠AOD + ∠BOC = 180 度，得 ∠BOC = 180 度 - 148 度 = 32 度。'
+          say: '答案是三十二度：由角 A O D 加角 B O C 等于一百八十度，得角 B O C 等于一百八十度减一百四十八度等于三十二度。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { tex: '\angle AOD = 148^\circ' }
+            - { op: '→' }
+            - { tex: '\angle BOC = 32^\circ' }
+      actions:
+        - target: canvas
+          op: highlight
+          mark: [c_ov]
+          say:
+            text: '先用重叠角 x 表示两侧露出来的角：∠AOC 和 ∠BOD 都是 90 度直角，各自扣掉公共角 x，左边 ∠AOB 和右边 ∠COD 竟然都是 90 度减 x！'
+            say: '先用重叠角 x 表示两侧露出来的角：角 A O C 和角 B O D 都是九十度直角，各自扣掉公共角 x，左边角 A O B 和右边角 C O D 竟然都是九十度减 x！'
+          arg: [aob, cod]
+          after:
+            text: '无论第二块三角板怎么转，只要还有重叠，两个外侧角永远相等，这就是同角的余角相等！'
+            say: '无论第二块三角板怎么转，只要还有重叠，两个外侧角永远相等，这就是同角的余角相等！'
+          conclusion:
+            parts:
+              - { text: '外侧等角：' }
+              - { tex: '\angle AOB = \angle COD = 90^\circ - x' }
+
+        - target: canvas
+          op: load
+          mark: [c_sum]
+          say:
+            text: '再来看最外侧的大合角 ∠AOD：它等于左边的直角 90 度，加上右边露出的 90 度减 x，也就是 180 度减 x。把它和重叠角 x 加在一起！'
+            say: '再来看最外侧的大合角，角 A O D：它等于左边的直角九十度，加上右边露出的九十度减 x，也就是一百八十度减 x。把它和重叠角 x 加在一起！'
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '\angle AOD = 90^\circ + (90^\circ - x) = 180^\circ - x'
+            tokens:
+              - { id: suml, tex: '\angle AOD + \angle BOC', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: c180, tex: '180^\circ' }
+              - { id: mx, tex: '-x', tone: amber }
+              - { id: px, tex: '+x', tone: teal }
+
+        - target: canvas
+          op: cancel
+          mark: [c_sum]
+          say:
+            text: '把等式右边的 -x 和 +x 碰在一起抵消掉，看看还剩什么！'
+            say: '把等式右边的负 x 和加 x 碰在一起抵消掉，看看还剩什么！'
+          arg:
+            pairs:
+              - [mx, px]
+            historyTex: '\angle AOD + \angle BOC = 180^\circ - x + x'
+            nextTokens:
+              - { id: suml, tex: '\angle AOD + \angle BOC', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: c180, tex: '180^\circ', tone: blue }
+          after:
+            text: '未知数 x 彻底抵消了！大合角 ∠AOD 加重叠角 ∠BOC 永远等于 180 度，和旋转位置完全无关！'
+            say: '未知数 x 彻底抵消了！大合角，角 A O D 加重叠角，角 B O C 永远等于一百八十度，和旋转位置完全无关！'
+          conclusion:
+            parts:
+              - { text: '叠加守恒：' }
+              - { tex: '\angle AOD + \angle BOC = 180^\circ' }
+
+        - target: dial
+          op: rotate
+          mark: [c_sq, c_sum]
+          say:
+            text: '回到三角板画板！我们把第二块三角板从 36 度顺滑旋转到 64 度，看看重叠角和两侧角怎么一起变。'
+            say: '回到三角板画板！我们把第二块三角板从三十六度顺滑旋转到六十四度，看看重叠角和两侧角怎么一起变。'
+          arg:
+            squareId: sq2
+            fromDeg: 36
+            toDeg: 64
+            duration: 1200
+
+        - target: dial
+          op: angle
+          mark: [c_sum]
+          say:
+            text: '点亮旋转后的重叠角与两个外侧角，一起核对数字！'
+            say: '点亮旋转后的重叠角与两个外侧角，一起核对数字！'
+          arg:
+            angles:
+              - { id: ang-ov, role: overlap, radius: 44, tone: amber, label: '${deg}^\circ$' }
+              - { id: ang-ol, role: outer-left, radius: 70, tone: blue, equalTicks: 1, label: '$\angle AOB = {deg}^\circ$' }
+              - { id: ang-or, role: outer-right, radius: 70, tone: good, equalTicks: 1, label: '$\angle COD = {deg}^\circ$' }
+          after:
+            text: '看！重叠角变成 26 度，两个外侧角同时变成 64 度；大合角 90 加 64 等于 154 度，154 加 26 正好还是 180 度！'
+            say: '看！重叠角变成二十六度，两个外侧角同时变成六十四度；大合角九十加六十四等于一百五十四度，一百五十四加二十六正好还是一百八十度！'
+
+      options:
+        shape: chips
+        tag: '单选'
+        prompt: '当大合角 $\angle AOD = 148^\circ$ 时，公共重叠角 $\angle BOC$ 等于：'
+        options:
+          - { id: 'A', tex: '22^\circ' }
+          - { id: 'B', tex: '32^\circ' }
+          - { id: 'C', tex: '42^\circ' }
+          - { id: 'D', tex: '58^\circ' }
+      # verify: 180 - 148 = 32 (B).
+      answer: ['B']
+      demo: 'B'
+
+    # ============================================================
+    # (d) 双射线相向旋转含边界折返第三解 + 双角平分线/1:k 等分线定值
+    # verify:
+    #   OA = 0°, OB = 180° (bounds: [0, 180]).
+    #   OP: startDeg = 0, omega = +15 °/s, bounces at 180° at t = 12 s.
+    #     For 0 <= t <= 12: OP(t) = 15t.
+    #     For 12 < t <= 18: OP(t) = 180 - 15(t - 12) = 360 - 15t.
+    #   OQ: startDeg = 180, omega = -5 °/s.
+    #     For 0 <= t <= 18: OQ(t) = 180 - 5t (from 180° to 90°, never hits 0°).
+    #   Target ∠POQ = 40° on 0 <= t <= 18:
+    #     Stage 1 (0 <= t <= 12): |15t - (180 - 5t)| = |20t - 180| = 40
+    #       -> 20t - 180 = -40 => t1 = 7 s (OP=105°, OQ=145°, gap=40°) [KEEP]
+    #       -> 20t - 180 =  40 => t2 = 11 s (OP=165°, OQ=125°, gap=40°) [KEEP]
+    #     Stage 2 (12 < t <= 18): OP(t) - OQ(t) = (360 - 15t) - (180 - 5t) = 180 - 10t
+    #       -> 180 - 10t =  40 => t3 = 14 s (OP=150°, OQ=110°, gap=40°) [KEEP]
+    #       -> 180 - 10t = -40 => t4 = 22 s > 18 s [DISMISS]
+    #   Bisectors OM (bisects ∠AOP), ON (bisects ∠POB):
+    #     ∠MON = 1/2 ∠AOP + 1/2 ∠POB = 1/2 (∠AOP + ∠POB) = 1/2 ∠AOB = 1/2 * 180° = 90° (constant!).
+    #   Child question: replace ∠AOB = 180° by fixed angle ∠AOB = 150°:
+    #     ∠MON = 1/2 * 150° = 75° (A).
+    # ============================================================
+    - tag: '(d)'
+      kind: dial
+      mark: [d_wall, d_rays]
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OB, deg: 180, startDeg: 180, omega: 0, label: '$OB$', tone: ink, fixed: true }
+          - { id: OP, deg: 0, startDeg: 0, omega: 15, bounds: [0, 180], label: '$OP$', tone: blue, fixed: false }
+          - { id: OQ, deg: 180, startDeg: 180, omega: -5, bounds: [0, 180], label: '$OQ$', tone: amber, fixed: false }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: op1, tex: 'OP(t)=15t\;(0\le t\le 12)', tone: blue }
+          - { id: sp, tex: ',\;', role: op }
+          - { id: oq1, tex: 'OQ(t)=180-5t', tone: amber }
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '$\angle POQ = 40^\circ\;(0 \le t \le 18)$'
+        branches:
+          - id: s1
+            cond: '阶段 ① 折返前（$0 \le t \le 12$）'
+            body: '$|15t - (180 - 5t)| = |20t - 180| = 40$'
+            note: '相遇前与相遇后两支'
+            hidden: true
+            roots:
+              - { id: t1, label: '$t_1 = 7\text{ s}$', hidden: true }
+              - { id: t2, label: '$t_2 = 11\text{ s}$', hidden: true }
+          - id: s2
+            cond: '阶段 ② 碰壁折返后（$12 < t \le 18$）'
+            body: '$|(360 - 15t) - (180 - 5t)| = |180 - 10t| = 40$'
+            note: '折返追及，检验 $12 < t \le 18$'
+            hidden: true
+            roots:
+              - { id: t3, label: '$t_3 = 14\text{ s}$', hidden: true }
+              - { id: t4, label: '$t_4 = 22\text{ s}$', hidden: true }
+      lines:
+        present:
+          text: '最后来看压轴的 (d) 题：平角 ∠AOB 的两边是 0 度和 180 度挡板。快射线 OP 从 0 度以每秒 15 度逆时针转，碰 180 度立即折返；慢射线 OQ 从 180 度以每秒 5 度顺时针转。我们先列式分段，再看联动角平分线的奥秘！'
+          say: '最后来看压轴的第四小问：平角，角 A O B 的两边是零度和一百八十度挡板。快射线 O P 从零度以每秒十五度逆时针转，碰一百八十度立即折返；慢射线 O Q 从一百八十度以每秒五度顺时针转。我们先列式分段，再看联动角平分线的奥秘！'
+        choose.ask:
+          text: '如果把平角换成定角 ∠AOB = 150 度，OM 和 ON 依然分别平分旋转过程中的 ∠AOP 和 ∠POB，那么 ∠MON 恒等于多少度？'
+          say: '如果把平角换成定角，角 A O B 等于一百五十度，O M 和 O N 依然分别平分旋转过程中的角 A O P 和角 P O B，那么角 M O N 恒等于多少度？'
+        choose.right:
+          text: '完美通关！不管 OP 怎么转，∠MON 永远是 ∠AOB 的一半，150 度的一半正好是 75 度！'
+          say: '完美通关！不管 O P 怎么转，角 M O N 永远是角 A O B 的一半，一百五十度的一半正好是七十五度！'
+        choose.hint:
+          text: '回忆刚才提取公因数 1/2 得到的式子：∠MON 等于整个定角 ∠AOB 的一半，把 150 度除以 2 算一算！'
+          say: '回忆刚才提取公因数二分之一得到的式子：角 M O N 等于整个定角，角 A O B 的一半，把一百五十度除以二算一算！'
+        choose.demo:
+          text: '答案是 75 度：∠MON 恒等于 1/2 ∠AOB，也就是 150 度除以 2 等于 75 度。'
+          say: '答案是七十五度：角 M O N 恒等于二分之一角 A O B，也就是一百五十度除以二等于七十五度。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { tex: '\angle AOB = 150^\circ' }
+            - { op: '→' }
+            - { tex: '\angle MON = 75^\circ' }
+      actions:
+        - target: canvas
+          op: highlight
+          mark: [d_rays, d_wall]
+          say:
+            text: '第一步设旋转时间为 t 秒，找准折返分界点！OP 从 0 度转到 180 度挡板需要 180 除以 15 等于 12 秒。所以 0 到 12 秒时，OP 在 15t，OQ 在 180 - 5t。'
+            say: '第一步设旋转时间为 t 秒，找准折返分界点！O P 从零度转到一百八十度挡板需要一百八十除以十五等于十二秒。所以零到十二秒时，O P 在十五 t，O Q 在一百八十减五 t。'
+          arg: [op1, oq1]
+
+        - target: canvas
+          op: load
+          mark: [d_wall]
+          say:
+            text: '超过 12 秒以后，OP 从 180 度掉头顺时针走，多走了 t - 12 秒，所以位置是 180 - 15(t - 12)，化简成 360 - 15t；而 OQ 还在 180 - 5t。'
+            say: '超过十二秒以后，O P 从一百八十度掉头顺时针走，多走了 t 减十二秒，所以位置是一百八十减十五倍的括号 t 减十二，化简成三百六十减十五 t；而 O Q 还在一百八十减五 t。'
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 't_{\text{碰壁}} = 180 \div 15 = 12\text{ s}'
+            tokens:
+              - { id: op2, tex: 'OP(t)=360-15t\;(12<t\le 18)', tone: blue }
+              - { id: sp2, tex: ',\;', role: op }
+              - { id: oq2, tex: 'OQ(t)=180-5t', tone: amber }
+          conclusion:
+            parts:
+              - { text: '碰壁折返点：' }
+              - { tex: 't = 12\text{ s}' }
+
+        - target: tree
+          op: open
+          mark: [d_sol]
+          say:
+            text: '用分类树逐段求解 ∠POQ = 40 度！先展开阶段 ① 折返前：|20t - 180| = 40，解出相遇前和相遇后两个时刻。'
+            say: '用分类树逐段求解角 P O Q 等于四十度！先展开第一阶段折返前：二十 t 减一百八十的绝对值等于四十，解出相遇前和相遇后两个时刻。'
+          arg:
+            ids: [s1]
+
+        - target: tree
+          op: test
+          mark: [d_sol]
+          say:
+            text: '解得 20t = 140 或 220，也就是 t = 7 秒和 t = 11 秒，检验一下都在 0 到 12 秒内！'
+            say: '解得二十 t 等于一百四十或二百二十，也就是 t 等于七秒和 t 等于十一秒，检验一下都在零到十二秒内！'
+          arg:
+            reveal: [t1, t2]
+            keep: [t1, t2]
+          after:
+            text: '折返前稳稳拿下前两个真解：7 秒和 11 秒！'
+            say: '折返前稳稳拿下前两个真解：七秒和十一秒！'
+
+        - target: tree
+          op: open
+          mark: [d_sol, d_wall]
+          say:
+            text: '别漏掉折返后！展开阶段 ②，把 OP = 360 - 15t 与 OQ = 180 - 5t 相减，得到 |180 - 10t| = 40。'
+            say: '别漏掉折返后！展开第二阶段，把 O P 等于三百六十减十五 t 与 O Q 等于一百八十减五 t 相减，得到一百八十减十 t 的绝对值等于四十。'
+          arg:
+            ids: [s2]
+
+        - target: tree
+          op: test
+          mark: [d_sol]
+          say:
+            text: '解出 10t = 140 得 14 秒，10t = 220 得 22 秒；逐个对照前提范围 12 < t ≤ 18 来验根！'
+            say: '解出十 t 等于一百四十得十四秒，十 t 等于二百二十得二十二秒；逐个对照前提范围十二小于 t 小于等于十八来验根！'
+          arg:
+            reveal: [t3, t4]
+            keep: [t3]
+            dismiss: [t4]
+          after:
+            text: '14 秒落在区间内，正是折返后的第 3 解！22 秒超过 18 秒红叉淘汰！'
+            say: '十四秒落在区间内，正是折返后的第三解！二十二秒超过十八秒红叉淘汰！'
+
+        - target: tree
+          op: summary
+          mark: [d_sol]
+          say:
+            text: '把两段检验保留的真解合在一起，一共三个时刻！'
+            say: '把两段检验保留的真解合在一起，一共三个时刻！'
+          arg:
+            text: '全部真解：$t = 7\text{ s},\;11\text{ s},\;14\text{ s}$'
+          conclusion:
+            parts:
+              - { text: '含折返三解：' }
+              - { tex: 't = 7\text{ s},\; 11\text{ s},\; 14\text{ s}' }
+
+        - target: canvas
+          op: load
+          mark: [d_bis]
+          say:
+            text: '再来看双角平分线的定值不变性：OM 平分 ∠AOP，ON 平分 ∠POB，所以 ∠MON 等于 1/2 ∠AOP 加上 1/2 ∠POB。'
+            say: '再来看双角平分线的定值不变性：O M 平分角 A O P，O N 平分角 P O B，所以角 M O N 等于二分之一角 A O P 加上二分之一角 P O B。'
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '\angle MOP = \frac{1}{2}\angle AOP,\;\angle PON = \frac{1}{2}\angle POB'
+            tokens:
+              - { id: mon, tex: '\angle MON', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: f1, tex: '\frac{1}{2}', tone: teal }
+              - { id: a1, tex: '\angle AOP', tone: blue }
+              - { id: plus, tex: '+', role: op }
+              - { id: f2, tex: '\frac{1}{2}', tone: teal }
+              - { id: a2, tex: '\angle POB', tone: amber }
+
+        - target: canvas
+          op: pack
+          mark: [d_bis, d_ask]
+          say:
+            text: '提取公因数 1/2，把里面的 ∠AOP 和 ∠POB 并到一起！'
+            say: '提取公因数二分之一，把里面的角 A O P 和角 P O B 并到一起！'
+          arg:
+            ids: [f1, f2]
+            toId: half
+            historyTex: '\angle MON = \frac{1}{2}\angle AOP + \frac{1}{2}\angle POB'
+            nextTokens:
+              - { id: mon, tex: '\angle MON', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: half, tex: '\frac{1}{2}', tone: teal }
+              - { id: grp, tex: '(\angle AOP + \angle POB)', tone: blue }
+          after:
+            text: '括号里两个角刚好拼成整个 ∠AOB = 180 度，所以 ∠MON 恒等于 90 度！同理，若是 1 比 k 同比例等分线，夹角也恒等于固定比例乘以 ∠AOB！'
+            say: '括号里两个角刚好拼成整个角 A O B 等于一百八十度，所以角 M O N 恒等于九十度！同理，如果是一比 k 同比例等分线，夹角也恒等于固定比例乘以角 A O B！'
+          conclusion:
+            parts:
+              - { text: '双角平分线定值：' }
+              - { tex: '\angle MON = \frac{1}{2}\angle AOB = 90^\circ' }
+
+        - target: dial
+          op: set
+          mark: [d_bis, d_sol]
+          say:
+            text: '现在回到动态半圆量角器，装上实时联动的双角平分线 OM、ON 和它们的绿色夹角扇形！'
+            say: '现在回到动态半圆量角器，装上实时联动的双角平分线 O M、O N 和它们的绿色夹角扇形！'
+          arg:
+            bisectors:
+              - { id: OM, fromRay: OA, toRay: OP, ratio: 0.5, label: '$OM$', tone: teal }
+              - { id: ON, fromRay: OP, toRay: OB, ratio: 0.5, label: '$ON$', tone: good }
+            angles:
+              - { id: ang-mon, fromRay: OM, toRay: ON, radius: 56, tone: good, label: '$\angle MON = {deg}^\circ$', rightAngle: true }
+
+        - target: dial
+          op: rotate
+          mark: [d_sol, d_bis]
+          say:
+            text: '启动双射线旋转直到 16.5 秒：留意 OP 撞到 180 度边界折返、三次 40 度定格章依次亮起，以及绿色直角扇形是不是纹丝不动！'
+            say: '启动双射线旋转直到十六点五秒：留意 O P 撞到一百八十度边界折返、三次四十度定格章依次亮起，以及绿色直角扇形是不是纹丝不动！'
+          arg:
+            tStart: 0
+            tEnd: 16.5
+            duration: 2600
+            keepFreezes: true
+            freezes:
+              - { id: frz-1, t: 7, rayIds: [OP, OQ], label: '$t_1 = 7\text{ s}$', tone: teal }
+              - { id: frz-2, t: 11, rayIds: [OP, OQ], label: '$t_2 = 11\text{ s}$', tone: amber }
+              - { id: frz-3, t: 14, rayIds: [OP, OQ], label: '$t_3 = 14\text{ s}$', tone: good }
+          after:
+            text: '太震撼了！7 秒、11 秒和碰壁折返后的 14 秒全部精准落章，而两根角平分线无论怎么跟着转，∠MON 始终稳稳锁在 90 度！'
+            say: '太震撼了！七秒、十一秒和碰壁折返后的十四秒全部精准落章，而两根角平分线无论怎么跟着转，角 M O N 始终稳稳锁在九十度！'
+
+      options:
+        shape: chips
+        tag: '单选'
+        prompt: '若把平角换成定角 $\angle AOB = 150^\circ$，$OM, ON$ 仍分别平分 $\angle AOP$ 与 $\angle POB$，则旋转过程中 $\angle MON$ 恒等于：'
+        options:
+          - { id: 'A', tex: '75^\circ' }
+          - { id: 'B', tex: '50^\circ' }
+          - { id: 'C', tex: '100^\circ' }
+          - { id: 'D', text: '随旋转角度变化' }
+      # verify: 1/2 * 150° = 75° (A).
+      answer: ['A']
+      demo: 'A'

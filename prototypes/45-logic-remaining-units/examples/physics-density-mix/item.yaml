@@ -1,0 +1,311 @@
+workflow: ratio-scale-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  ratio: ratio-model
+  area: scale-area
+  canvas: expr-canvas
+  tree: case-tree
+  answer: logic-answer
+
+params:
+  title: '实验配液混合与容器底面积缩放'
+  prompt: '跨学科通用性验证：用烧杯模型先推导再倒液验算双溶液混合质量分数，用缩放网格验证相似实验水槽底面积与边长的平方律'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '在科学实验室里解决两个定量配比与容器缩放问题：'
+    - tag: '(a)'
+      parts:
+        - text: '将 A 杯 '
+        - tex: '150\text{ g}'
+          mark: m1
+          as: glow
+        - text: ' 盐水（含盐 '
+        - tex: '15\text{ g}'
+          mark: m1
+          as: glow
+        - text: '）与 B 杯 '
+        - tex: '100\text{ g}'
+          mark: m2
+          as: glow
+        - text: ' 盐水（含盐 '
+        - tex: '35\text{ g}'
+          mark: m2
+          as: glow
+        - text: '）全部倒入混合杯，求混合液质量分数。'
+    - tag: '(b)'
+      parts:
+        - text: '两个相似方形实验水槽底面边长比 '
+        - tex: '1 : 3'
+          mark: s1
+          as: glow
+        - text: '，小水槽底面积 '
+        - tex: '12\text{ cm}^2'
+          mark: s2
+          as: glow
+        - text: '，求大水槽底面积。'
+
+  lines:
+    read.question:
+      text: '这个实验场景有两小问：(a) 把两杯不同质量分数的食盐试剂混合并求新质量分数，(b) 由相似方形水槽的边长比推算大水槽底面积。'
+      say: '这个实验场景有两小问：第一小问，把两杯不同质量分数的食盐试剂混合并求新质量分数；第二小问，由相似方形水槽的边长比推算大水槽底面积。'
+    read.ask:
+      text: '我们先看 (a)，坚持先推算再倒液验算！'
+      say: '我们先看第一小问，坚持先推算再倒液验算！'
+
+  parts:
+    # ============================================================
+    # (a) Lab liquid mix (anti-spoiler: hidePercent: true -> solve on canvas -> pour mix!)
+    #     A: 15 g salt in 150 g; B: 35 g salt in 100 g.
+    #     Total salt = 15 + 35 = 50 g; total liquid = 150 + 100 = 250 g;
+    #     mass fraction = 50 / 250 = 1/5 = 20%.
+    # verify (a): (15 + 35) / (150 + 100) = 50 / 250 = 0.2 = 20%.
+    # verify (a) quiz: (16 + 34) / (100 + 100) = 50 / 200 = 25% -> B.
+    # ============================================================
+    - tag: '(a)'
+      kind: ratio
+      mark: [m1, m2]
+      ratio:
+        kind: beaker
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hidePercent: true
+        showFraction: false
+        soluteName: '盐'
+        solventName: '水'
+        solutionName: '盐水'
+        unit: 'g'
+        beakers:
+          - { id: A, label: 'A 杯', solute: 15, total: 150, capacity: 180, tone: blue, role: source }
+          - { id: B, label: 'B 杯', solute: 35, total: 100, capacity: 180, tone: teal, role: source }
+          - { id: mix, label: '混合杯', solute: 0, total: 0, capacity: 300, tone: amber, role: target }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: num, tex: '15 + 35', tone: amber }
+          - { id: bar, tex: '\div' }
+          - { id: den, tex: '(150 + 100)', tone: blue }
+      lines:
+        present:
+          text: '实验台上有 A、B 两杯食盐溶液：A 杯总重 150 克含盐 15 克，B 杯总重 100 克含盐 35 克。混合前先藏住百分比读数，我们按质量守恒先算出总盐和总液重。'
+          say: '实验台上有 A、B 两杯食盐溶液：A 杯总重一百五十克含盐十五克，B 杯总重一百克含盐三十五克。混合前先藏住百分比读数，我们按质量守恒先算出总盐和总液重。'
+        choose.ask:
+          text: '试一试双杯配液！把含盐 16 克的 100 克盐水，和含盐 34 克的 100 克盐水倒在一起，混合液的质量分数是多少？'
+          say: '试一试双杯配液！把含盐十六克的一百克盐水，和含盐三十四克的一百克盐水倒在一起，混合液的质量分数是多少？'
+        choose.right:
+          text: '精准无误！总盐 50 克除以总溶液 200 克，正好是 25%！'
+          say: '精准无误！总盐五十克除以总溶液二百克，正好是百分之二十五！'
+        choose.hint:
+          text: '把两杯的盐相加得 50 克，把两杯盐水总重相加得 200 克，再用总盐除以总溶液。'
+          say: '把两杯的盐相加得五十克，把两杯盐水总重相加得二百克，再用总盐除以总溶液。'
+        choose.demo:
+          text: '16 加 34 得 50 克盐，100 加 100 得 200 克盐水，50 除以 200 等于 25%，选 B。'
+          say: '十六加三十四得五十克盐，一百加一百得二百克盐水，五十除以二百等于百分之二十五，选 B。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：混合液质量分数 ' }
+            - { tex: '25\%' }
+      actions:
+        - target: ratio
+          op: spotlight
+          mark: [m1, m2]
+          arg: ['A', 'B']
+          say:
+            text: '混合遵循质量守恒：倒进同一只烧杯后，总盐量等于两杯盐量之和，总溶液质量等于两杯溶液质量之和。'
+            say: '混合遵循质量守恒：倒进同一只烧杯后，总盐量等于两杯盐量之和，总溶液质量等于两杯溶液质量之和。'
+        - target: canvas
+          op: merge
+          mark: [m1, m2]
+          arg:
+            groups:
+              - { ids: [num], toId: s50, tone: amber }
+              - { ids: [den], toId: t250, tone: blue }
+            historyTex: '\frac{15 + 35}{150 + 100}'
+            nextTokens:
+              - { id: frac, tex: '\frac{50}{250}', tone: blue }
+          say:
+            text: '分别算出分子总盐 15 加 35，和分母总溶液 150 加 100！'
+            say: '分别算出分子总盐十五加三十五，和分母总溶液一百五十加一百！'
+          after:
+            text: '得到总盐 50 克，总溶液 250 克，比值是 250 分之 50。'
+            say: '得到总盐五十克，总溶液二百五十克，比值是二百五十分之五十。'
+        - target: canvas
+          op: split
+          mark: [m1, m2]
+          arg:
+            id: frac
+            toIds: [p20]
+            historyTex: '\frac{50}{250}'
+            nextTokens:
+              - { id: f15, tex: '\frac{1}{5}', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: p20, tex: '20\%', tone: teal }
+          say:
+            text: '约分并化成百分数，算出混合液的质量分数！'
+            say: '约分并化成百分数，算出混合液的质量分数！'
+          after:
+            text: '50 除以 250 等于五分之一，也就是 20%！现在切回实验台，真正把两杯倒进混合杯验证一下！'
+            say: '五十除以二百五十等于五分之一，也就是百分之二十！现在切回实验台，真正把两杯倒进混合杯验证一下！'
+        - target: ratio
+          op: pour
+          mark: [m1, m2]
+          arg:
+            action: mix
+            fromIds: [A, B]
+            toId: mix
+            revealPercent: true
+            duration: 1850
+          say:
+            text: '把 A 杯和 B 杯依次倒入混合杯，点亮实时读数验收结果！'
+            say: '把 A 杯和 B 杯依次倒入混合杯，点亮实时读数验收结果！'
+          after:
+            text: '混合杯里正好是 50 克盐、250 克盐水，质量分数稳稳落在 20%，理论推算与实验现象完全一致！'
+            say: '混合杯里正好是五十克盐、二百五十克盐水，质量分数稳稳落在百分之二十，理论推算与实验现象完全一致！'
+          conclusion:
+            parts:
+              - { text: '混合验算：' }
+              - { tex: '\frac{15 + 35}{150 + 100} = 20\%' }
+      options:
+        shape: chips
+        tag: '实验检验'
+        prompt: '把含盐 $16\text{ g}$ 的 $100\text{ g}$ 盐水与含盐 $34\text{ g}$ 的 $100\text{ g}$ 盐水混合，新溶液质量分数是：'
+        options:
+          - { id: A, text: '$20\%$' }
+          - { id: B, text: '$25\%$' }
+          - { id: C, text: '$30\%$' }
+          - { id: D, text: '$50\%$' }
+      answer: B
+      demo: B
+
+    # ============================================================
+    # (b) Container base-area square law: edge ratio 1 : 3, small base = 12 cm^2
+    #     1D edge * 3 -> 2D base * 3^2 = * 9 -> large base = 12 * 9 = 108 cm^2.
+    # verify (b): 12 * 3^2 = 12 * 9 = 108 cm^2.
+    # verify (b) quiz: edge * 4 -> base area * 4^2 = * 16 -> C.
+    # ============================================================
+    - tag: '(b)'
+      kind: area
+      mark: [s1, s2]
+      area:
+        kind: scale
+        layout: factor
+        direction: shrink
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        factor: 3
+        gridK: 3
+        ratioLabel: '$1 : 3$'
+        fromLabel: '小水槽'
+        toLabel: '大水槽'
+        unitEdgeLabel: '$a$'
+        scaledEdgeLabel: '$3a$'
+        unitAreaLabel: '$12\text{ cm}^2$'
+        scaledAreaLabel: '$108\text{ cm}^2$'
+        unitTone: blue
+        scaledTone: teal
+        stretchProgress: 0
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: b12, tex: '12', tone: blue }
+          - { id: mul, tex: '\times' }
+          - { id: sq3, tex: '3^2', tone: amber }
+      lines:
+        present:
+          text: '再看 (b) 题：大、小两个相似方形实验水槽，大水槽底面边长是小水槽的 3 倍，小水槽底面积是 12 平方厘米。底面积是不是也只扩大 3 倍呢？我们分两拍拉开看！'
+          say: '再看第二小问：大、小两个相似方形实验水槽，大水槽底面边长是小水槽的三倍，小水槽底面积是十二平方厘米。底面积是不是也只扩大三倍呢？我们分两拍拉开看！'
+        choose.ask:
+          text: '用平方律快答！把方形培养皿的底面边长扩大到原来的 4 倍，底面积会扩大到原来的几倍？'
+          say: '用平方律快答！把方形培养皿的底面边长扩大到原来的四倍，底面积会扩大到原来的几倍？'
+        choose.right:
+          text: '秒答成功！边长扩大 4 倍，长和宽都乘 4，底面积扩大到原来的 4 乘 4 共 16 倍！'
+          say: '秒答成功！边长扩大四倍，长和宽都乘四，底面积扩大到原来的四乘四共十六倍！'
+        choose.hint:
+          text: '底面是二维平面，长扩大 4 倍、宽也扩大 4 倍，把 4 和 4 相乘。'
+          say: '底面是二维平面，长扩大四倍、宽也扩大四倍，把四和四相乘。'
+        choose.demo:
+          text: '边长扩大 4 倍，底面积扩大 4 的平方即 16 倍，选 C。'
+          say: '边长扩大四倍，底面积扩大四的平方即十六倍，选 C。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：底面积扩大 ' }
+            - { tex: '16' }
+            - { text: ' 倍' }
+      actions:
+        - target: area
+          op: stretch
+          mark: [s1]
+          arg:
+            from: 0
+            to: 0.42
+            duration: 800
+          say:
+            text: '第一拍，先把底面的一条边长拉长到原来的 3 倍！'
+            say: '第一拍，先把底面的一条边长拉长到原来的三倍！'
+          after:
+            text: '横向长度从 a 变成了 3a，排开了 3 个小底面。'
+            say: '横向长度从 a 变成了三 a，排开了三个小底面。'
+        - target: area
+          op: stretch
+          mark: [s1, s2]
+          arg:
+            from: 0.42
+            to: 1
+            duration: 950
+          say:
+            text: '第二拍，把另一条边也同步拉长到 3 倍，铺满整个大水槽底面！'
+            say: '第二拍，把另一条边也同步拉长到三倍，铺满整个大水槽底面！'
+          after:
+            text: '大水槽底面正好铺满 3 乘 3 共 9 个小底面，所以底面积扩大到原来的 9 倍，相同水深下的储水量也扩大到 9 倍！'
+            say: '大水槽底面正好铺满三乘三共九个小底面，所以底面积扩大到原来的九倍，相同水深下的储水量也扩大到九倍！'
+        - target: canvas
+          op: split
+          mark: [s2]
+          arg:
+            id: sq3
+            toIds: [n9]
+            historyTex: '12 \times 3^2'
+            nextTokens:
+              - { id: b12, tex: '12', tone: blue }
+              - { id: mul, tex: '\times' }
+              - { id: n9, tex: '9', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: a108, tex: '108\text{ cm}^2', tone: teal }
+          say:
+            text: '用小水槽底面积 12 乘 3 的平方，算出大水槽的精确底面积！'
+            say: '用小水槽底面积十二乘三的平方，算出大水槽的精确底面积！'
+          after:
+            text: '12 乘 9 等于 108 平方厘米！'
+            say: '十二乘九等于一百零八平方厘米！'
+          conclusion:
+            parts:
+              - { text: '底面积平方律：' }
+              - { tex: '12 \times 3^2 = 108\text{ cm}^2' }
+      options:
+        shape: chips
+        tag: '实验检验'
+        prompt: '方形培养皿底面边长扩大到原来的 $4$ 倍，底面积扩大到原来的：'
+        options:
+          - { id: A, text: '$4$ 倍' }
+          - { id: B, text: '$8$ 倍' }
+          - { id: C, text: '$16$ 倍' }
+          - { id: D, text: '$64$ 倍' }
+      answer: C
+      demo: C

@@ -1,0 +1,497 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有四小问：(a) 用质因数分解推出因数个数规律，(b) 逆推最小正整数并看清翻牌配对规律，(c) 解决矩形裁方格和拐弯装路灯，(d) 算清木棍两组等分刻度重合后能锯成多少段。",
+    "hash": "51af4a21824c6e80"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "只要抓紧质因数、最大公因数和去重这几把钥匙，四类情景题都能一步步看透。我们从 (a) 开始。",
+    "hash": "0ded728c0e386f0d"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "180 是偶数，先用最小的质数 2 除一次，看看商是多少。",
+    "hash": "0c862faf491f9592"
+  },
+  "parts-0-actions-0-after.mp3": {
+    "path": "parts.0.actions.0.after",
+    "text": "180 除以 2 得到 90，还是偶数，可以继续用 2 除。",
+    "hash": "9061919998b117df"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "继续用质数 2 去除 90。",
+    "hash": "8ebd9468f67f6426"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "得到 45。45 各位数字和是 9，接下来换用质数 3 除。",
+    "hash": "41f0207b0856c13b"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "用质数 3 去除 45，看看剩下几。",
+    "hash": "1b52615bbc0be95b"
+  },
+  "parts-0-actions-2-after.mp3": {
+    "path": "parts.0.actions.2.after",
+    "text": "剩下 15，还能再除以 3。",
+    "hash": "185f10bef7cfe43b"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "再用 3 去除 15，看底行落下的商是不是质数。",
+    "hash": "e2db4dc0d1ceaaff"
+  },
+  "parts-0-actions-3-after.mp3": {
+    "path": "parts.0.actions.3.after",
+    "text": "底行落下 5，已经是质数，短除到头了。",
+    "hash": "ccf73e5d0cf819a3"
+  },
+  "parts-0-actions-4-say.mp3": {
+    "path": "parts.0.actions.4.say",
+    "text": "把左边一列质除数和底行质数连乘起来，写成幂次的形式。",
+    "hash": "0320c18b4ceffea3"
+  },
+  "parts-0-actions-4-after.mp3": {
+    "path": "parts.0.actions.4.after",
+    "text": "180 写成质因数连乘就是 2 的 2 次方乘 3 的 2 次方乘 5 的 1 次方。",
+    "hash": "08e92057324ab720"
+  },
+  "parts-0-actions-5-say.mp3": {
+    "path": "parts.0.actions.5.say",
+    "text": "180 的任意一个因数，都是从 2、3、5 这三堆质因数里各拿几个拼出来的。先看质因数 2，最多能拿 2 个，也可以一个都不拿，展开看看有几种拿法。",
+    "hash": "11c7a1833549f962"
+  },
+  "parts-0-actions-5-after.mp3": {
+    "path": "parts.0.actions.5.after",
+    "text": "2 的 0 次方、1 次方、2 次方，一共 2 加 1 等于 3 种选法！记住 0 次方代表不选，等于 1，千万别漏掉。",
+    "hash": "bfd0e253ef6bc21e"
+  },
+  "parts-0-actions-6-say.mp3": {
+    "path": "parts.0.actions.6.say",
+    "text": "再看质因数 3，指数也是 2，展开它的所有选法。",
+    "hash": "ffb04051d0b92c23"
+  },
+  "parts-0-actions-6-after.mp3": {
+    "path": "parts.0.actions.6.after",
+    "text": "3 的 0 次方、1 次方、2 次方，同样是 2 加 1 等于 3 种选法。",
+    "hash": "60277994dd6de739"
+  },
+  "parts-0-actions-7-say.mp3": {
+    "path": "parts.0.actions.7.say",
+    "text": "最后看质因数 5，指数是 1，展开它的选法。",
+    "hash": "7398ba9736cca793"
+  },
+  "parts-0-actions-7-after.mp3": {
+    "path": "parts.0.actions.7.after",
+    "text": "可以不拿选 5 的 0 次方，也可以拿 1 个选 5 的 1 次方，一共 1 加 1 等于 2 种选法。",
+    "hash": "d3acb083e9224483"
+  },
+  "parts-0-actions-8-say.mp3": {
+    "path": "parts.0.actions.8.say",
+    "text": "三堆质因数各自选好后再乘到一起，就能拼出每一个不同的因数，我们汇总一下搭配总数。",
+    "hash": "f052631bfa1c71b0"
+  },
+  "parts-0-actions-8-after.mp3": {
+    "path": "parts.0.actions.8.after",
+    "text": "每个质因数的指数加 1 再连乘，就是因数总个数！",
+    "hash": "65d8850609e5bfd0"
+  },
+  "parts-0-actions-9-say.mp3": {
+    "path": "parts.0.actions.9.say",
+    "text": "我们把括号里的指数加 1 先分别算出来。",
+    "hash": "6c885f026e546f76"
+  },
+  "parts-0-actions-9-after.mp3": {
+    "path": "parts.0.actions.9.after",
+    "text": "得到 3 乘 3 乘 2。",
+    "hash": "97e6608e8368f957"
+  },
+  "parts-0-actions-10-say.mp3": {
+    "path": "parts.0.actions.10.say",
+    "text": "再把这三个数连乘起来，算出 180 的正因数总个数。",
+    "hash": "d20e14e8ce2eef92"
+  },
+  "parts-0-actions-10-after.mp3": {
+    "path": "parts.0.actions.10.after",
+    "text": "3 乘 3 乘 2 等于 18！所以 180 一共有 18 个正因数。一般地，把正整数分解成质因数幂次相乘，各指数分别加 1 再相乘就是因数个数。",
+    "hash": "486fdaf94e98a5d4"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "来看 (a) 题，我们要求 180 一共有多少个正因数。一个一个列容易漏，先用短除法把 180 分解成质因数连乘。",
+    "hash": "5e234f61bf7e50fd"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "轮到你啦！已知 72 等于 2 的 3 次方乘 3 的 2 次方，用刚才的指数加 1 连乘规律，算出 72 有多少个正因数。",
+    "hash": "53039b1adbb05fc0"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "算得又快又准！(3 + 1) 乘 (2 + 1) 等于 4 乘 3，正好是 12 个正因数！",
+    "hash": "6ac07ab0b4a12169"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "注意每个指数都要先加 1 再相乘：2 的指数是 3，加 1 得 4；3 的指数是 2，加 1 得 3，再把它们乘起来试试看。",
+    "hash": "340e2d5710658466"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "看这里：(3 + 1) × (2 + 1) = 4 × 3 = 12，所以 72 共有 12 个正因数。",
+    "hash": "a4c8f0e70702e204"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "已知因数个数是 6，逆推原数时，要先把 6 写成大于 1 的整数连乘。第一条路最容易忘——就是不拆，只用 1 个质因数！展开看看。",
+    "hash": "1716bce434118d96"
+  },
+  "parts-1-actions-0-after.mp3": {
+    "path": "parts.1.actions.0.after",
+    "text": "指数加 1 等于 6，指数就是 5。想让数尽量小，底数取最小的质数 2，算出 2 的 5 次方等于 32。",
+    "hash": "13f6813ac61adf31"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "第二条路是把 6 拆成 3 乘 2，用两个不同质因数，展开看看该怎么配底数和指数。",
+    "hash": "62e20001505a8426"
+  },
+  "parts-1-actions-1-after.mp3": {
+    "path": "parts.1.actions.1.after",
+    "text": "两个指数分别是 2 和 1。要把大指数配给小质数 2、小指数配给质数 3，算出 2 的平方乘 3 等于 12。",
+    "hash": "0f46827198d9a61b"
+  },
+  "parts-1-actions-2-say.mp3": {
+    "path": "parts.1.actions.2.say",
+    "text": "把两条路算出的结果比一比，先把偏大的那个划掉。",
+    "hash": "55e6bd56ac33e5a2"
+  },
+  "parts-1-actions-2-after.mp3": {
+    "path": "parts.1.actions.2.after",
+    "text": "32 比 12 大，划掉它；不过在别的题里，单质因数有时反而是最小的，所以每次逆推都必须检查这条路。",
+    "hash": "22abd2566d485a37"
+  },
+  "parts-1-actions-3-say.mp3": {
+    "path": "parts.1.actions.3.say",
+    "text": "给更小的那条路盖章确认！",
+    "hash": "202206bda8acab23"
+  },
+  "parts-1-actions-3-after.mp3": {
+    "path": "parts.1.actions.3.after",
+    "text": "恰好有 6 个正因数的最小正整数就是 12。",
+    "hash": "dd40ea8389ed161d"
+  },
+  "parts-1-actions-4-say.mp3": {
+    "path": "parts.1.actions.4.say",
+    "text": "再来看翻牌问题：编号 1 到 30 的牌原本背面朝上，第 k 轮翻 k 的倍数号牌。一张牌被翻几次，正好等于它有几个因数。先看 12 号，它会在第 1、2、3、4、6、12 轮被翻。",
+    "hash": "5fdfdb973b61d82f"
+  },
+  "parts-1-actions-5-say.mp3": {
+    "path": "parts.1.actions.5.say",
+    "text": "我们把乘积等于 12 的因数两两配成对，看看它们怎么抵消翻牌效果。",
+    "hash": "a34cd14d7efd9fb4"
+  },
+  "parts-1-actions-5-after.mp3": {
+    "path": "parts.1.actions.5.after",
+    "text": "每两轮一正一反刚好翻回背面！12 的 6 个因数全配成了 3 对，翻了偶数次，最后还是背面朝上。",
+    "hash": "21878ae1a9c1d7fd"
+  },
+  "parts-1-actions-6-say.mp3": {
+    "path": "parts.1.actions.6.say",
+    "text": "那换看完全平方数 9 号，它的因数只有 1、3、9 这三个。",
+    "hash": "3ffee3ab07e5cc6a"
+  },
+  "parts-1-actions-7-say.mp3": {
+    "path": "parts.1.actions.7.say",
+    "text": "同样把乘积等于 9 的因数两两配对，看看中间那个 3 会怎样。",
+    "hash": "301cc8b351147f84"
+  },
+  "parts-1-actions-7-after.mp3": {
+    "path": "parts.1.actions.7.after",
+    "text": "1 和 9 配成一对抵消了，唯独 3 因为 3 乘 3 等于 9，自己跟自己是一对，只翻了 1 次落了单！",
+    "hash": "8ebf989ca5d652e9"
+  },
+  "parts-1-actions-8-say.mp3": {
+    "path": "parts.1.actions.8.say",
+    "text": "我们把落单的这一块标记出来，总结翻奇数次的数有什么特征。",
+    "hash": "4ebe7565f32cadc4"
+  },
+  "parts-1-actions-8-after.mp3": {
+    "path": "parts.1.actions.8.after",
+    "text": "只有完全平方数的因数个数是奇数，所以最终正面朝上的牌，恰好全是完全平方数！",
+    "hash": "7b6c6170acd21282"
+  },
+  "parts-1-lines-present.mp3": {
+    "path": "parts.1.lines.present",
+    "text": "来看 (b) 题：先反过来想，如果知道一个数恰好有 6 个正因数，最小能是多少？我们先在分支树上列出 6 的拆法。",
+    "hash": "9d7c9099fa70a618"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "轮到你来判断啦！编号 1 到 40 的牌按同样规则翻完 40 轮，最后正面朝上的牌有几张？数数 40 以内有几个完全平方数就行。",
+    "hash": "a4a14994d095f928"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "非常准确！1、4、9、16、25、36 一共 6 个完全平方数，所以有 6 张牌正面朝上！",
+    "hash": "12cc4c454cd9e467"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "从 1 的平方、2 的平方一直数到 6 的平方等于 36，7 的平方 49 已经超过 40 了，再选一次！",
+    "hash": "bdc7874846e4dca1"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "一起数：1、4、9、16、25、36 共 6 个完全平方数，答案是 6 张。",
+    "hash": "3672948cc84919bc"
+  },
+  "parts-2-actions-0-say.mp3": {
+    "path": "parts.2.actions.0.say",
+    "text": "正方形边长既要整除长 42，又要整除宽 24，最大边长就是它们的最大公因数。我们先用 2 除一次。",
+    "hash": "17968a0b7cb349f2"
+  },
+  "parts-2-actions-0-after.mp3": {
+    "path": "parts.2.actions.0.after",
+    "text": "得到 21 和 12，还能同时除以 3。",
+    "hash": "8a86b4cce8c88035"
+  },
+  "parts-2-actions-1-say.mp3": {
+    "path": "parts.2.actions.1.say",
+    "text": "再同时除以 3，看看底行剩下几。",
+    "hash": "640e3a3452991bf3"
+  },
+  "parts-2-actions-1-after.mp3": {
+    "path": "parts.2.actions.1.after",
+    "text": "底行剩下 7 和 4，已经互质，短除结束。",
+    "hash": "07b5b59d74858d4d"
+  },
+  "parts-2-actions-2-say.mp3": {
+    "path": "parts.2.actions.2.say",
+    "text": "把左边公因数乘起来，算出正方形的最大边长。",
+    "hash": "05b095851299a5f4"
+  },
+  "parts-2-actions-2-after.mp3": {
+    "path": "parts.2.actions.2.after",
+    "text": "最大边长是 6 厘米，而且底行的 7 和 4 正好就是沿长和宽能裁出的列数与行数！",
+    "hash": "8652bbef91874512"
+  },
+  "parts-2-actions-3-say.mp3": {
+    "path": "parts.2.actions.3.say",
+    "text": "我们回到长方形卡纸，按边长 6 厘米拉出网格线裁开看看。",
+    "hash": "d755c981c1952e2d"
+  },
+  "parts-2-actions-3-after.mp3": {
+    "path": "parts.2.actions.3.after",
+    "text": "沿着长刚好裁成 7 列，沿着宽裁成 4 行，一共 7 乘 4 等于 28 块正方形，一点不剩！",
+    "hash": "c9af423858f90262"
+  },
+  "parts-2-actions-4-say.mp3": {
+    "path": "parts.2.actions.4.say",
+    "text": "再来看拐弯步道：AB 长 36 米，BC 长 54 米，两端 A、C 和拐点 B 都要装路灯，且相邻等距、间距最大。",
+    "hash": "a1145c211d80ce1c"
+  },
+  "parts-2-actions-5-say.mp3": {
+    "path": "parts.2.actions.5.say",
+    "text": "间距要同时整除 36 和 54，我们用短除阶梯求 36 和 54 的最大公因数。",
+    "hash": "642c5a57d6066554"
+  },
+  "parts-2-actions-6-say.mp3": {
+    "path": "parts.2.actions.6.say",
+    "text": "先同时除以 2。",
+    "hash": "a97041c5b82f3f9c"
+  },
+  "parts-2-actions-6-after.mp3": {
+    "path": "parts.2.actions.6.after",
+    "text": "得到 18 和 27。",
+    "hash": "926719b1edb69b50"
+  },
+  "parts-2-actions-7-say.mp3": {
+    "path": "parts.2.actions.7.say",
+    "text": "再同时除以 3。",
+    "hash": "2301a35824567427"
+  },
+  "parts-2-actions-7-after.mp3": {
+    "path": "parts.2.actions.7.after",
+    "text": "得到 6 和 9，还能再除以 3。",
+    "hash": "a4be1ed23bf328b5"
+  },
+  "parts-2-actions-8-say.mp3": {
+    "path": "parts.2.actions.8.say",
+    "text": "继续除以 3，看看底行商是多少。",
+    "hash": "6df0f36a914fcccb"
+  },
+  "parts-2-actions-8-after.mp3": {
+    "path": "parts.2.actions.8.after",
+    "text": "底行落下 2 和 3，已经互质！",
+    "hash": "4ab66226f72ed082"
+  },
+  "parts-2-actions-9-say.mp3": {
+    "path": "parts.2.actions.9.say",
+    "text": "圈出左边公因数连乘，算出相邻两盏灯的最大间距。",
+    "hash": "93d4edae3fb6416b"
+  },
+  "parts-2-actions-9-after.mp3": {
+    "path": "parts.2.actions.9.after",
+    "text": "最大间距是 18 米！AB 分成 2 段，BC 分成 3 段。",
+    "hash": "9c6c60051da8f1ee"
+  },
+  "parts-2-actions-10-say.mp3": {
+    "path": "parts.2.actions.10.say",
+    "text": "为了不把拐点 B 的灯算重，我们把折线步道绕着拐点 B 展平拉直，同时按每 18 米放上路灯！",
+    "hash": "6b63a37e4fa97cac"
+  },
+  "parts-2-actions-10-after.mp3": {
+    "path": "parts.2.actions.10.after",
+    "text": "拉直后全长 36 加 54 等于 90 米！拐点 B 是两段共用的同一个点，只装 1 盏灯，绝不能两段各加 1 算重。",
+    "hash": "5b68375be91c5996"
+  },
+  "parts-2-actions-11-say.mp3": {
+    "path": "parts.2.actions.11.say",
+    "text": "总长 90 米除以间距 18 米算出总段数，再加上开头的 1 盏灯。先算除法。",
+    "hash": "ec5f140fc34c650b"
+  },
+  "parts-2-actions-11-after.mp3": {
+    "path": "parts.2.actions.11.after",
+    "text": "一共 5 个间隔段，再加 1 就是灯数。",
+    "hash": "55b4759807fa84ff"
+  },
+  "parts-2-actions-12-say.mp3": {
+    "path": "parts.2.actions.12.say",
+    "text": "把 5 和 1 加起来，算出最少要装几盏灯。",
+    "hash": "8c16116865ac4ff2"
+  },
+  "parts-2-actions-12-after.mp3": {
+    "path": "parts.2.actions.12.after",
+    "text": "一共至少要装 6 盏路灯！拐弯拉直算总段数再加 1，拐点永远不会算重。",
+    "hash": "7fdbaa19cafe27e4"
+  },
+  "parts-2-lines-present.mp3": {
+    "path": "parts.2.lines.present",
+    "text": "来看 (c) 题，我们先看第一块长 42 厘米、宽 24 厘米的卡纸，要无剩余裁成最大的等大正方格，先用短除找边长。",
+    "hash": "14b5303111d51306"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "轮到你来算一题！折线小路 AB 长 40 米，BC 长 64 米，两端和拐点都装灯、间距最大，至少要装多少盏灯？",
+    "hash": "ca6a0db52008542e"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "算得完全正确！最大间距是 8 米，总长 104 米分成 13 段，加 1 正好是 14 盏灯！",
+    "hash": "b89b03ea6edc51fc"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "先求 40 和 64 的最大公因数得 8 米，总长 40 加 64 等于 104 米，除以 8 算出段数后别忘了加 1！",
+    "hash": "c6098a9b2440dae7"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "看这里：(40, 64) = 8，总段数 104 ÷ 8 = 13 段，加上起点 1 盏，一共 13 + 1 = 14 盏灯。",
+    "hash": "17799cc3cda9c54a"
+  },
+  "parts-3-actions-0-say.mp3": {
+    "path": "parts.3.actions.0.say",
+    "text": "先把 8 等分的蓝色刻度和 12 等分的绿色刻度依次打到木棍上，留意它们有没有撞在同一个位置！",
+    "hash": "398fa1d00a5bc3ac"
+  },
+  "parts-3-actions-0-after.mp3": {
+    "path": "parts.3.actions.0.after",
+    "text": "看！在四分之一、二分之一、四分之三这 3 个位置，蓝绿刻度重合了！重合的地方锯一刀就行，不能重复算。",
+    "hash": "afba2061d2b1a5e7"
+  },
+  "parts-3-actions-1-say.mp3": {
+    "path": "parts.3.actions.1.say",
+    "text": "为什么正好重合 3 个内部刻度？我们用短除算一下 8 和 12 的最大公因数。先同除以 2。",
+    "hash": "b9416356a67b030d"
+  },
+  "parts-3-actions-1-after.mp3": {
+    "path": "parts.3.actions.1.after",
+    "text": "得到 4 和 6，还能再除以 2。",
+    "hash": "467cdc560906c9fd"
+  },
+  "parts-3-actions-2-say.mp3": {
+    "path": "parts.3.actions.2.say",
+    "text": "继续同除以 2。",
+    "hash": "cdb564d027549c05"
+  },
+  "parts-3-actions-2-after.mp3": {
+    "path": "parts.3.actions.2.after",
+    "text": "底行落下 2 和 3，已经互质。",
+    "hash": "84ff7f23cc1b6069"
+  },
+  "parts-3-actions-3-say.mp3": {
+    "path": "parts.3.actions.3.say",
+    "text": "圈出左边公因数，看看 8 和 12 的最大公因数是多少。",
+    "hash": "7bb1e49ac6f9f4cb"
+  },
+  "parts-3-actions-3-after.mp3": {
+    "path": "parts.3.actions.3.after",
+    "text": "最大公因数是 4！所以重合的刻度刚好对应 4 等分的内部刻度，一共 4 减 1 等于 3 个。",
+    "hash": "769ebebbfcc4798c"
+  },
+  "parts-3-actions-4-say.mp3": {
+    "path": "parts.3.actions.4.say",
+    "text": "按容斥去重列式：8 等分有 8 减 1 个内部刻度，12 等分有 12 减 1 个，减掉重合的 4 减 1 个。先算括号里。",
+    "hash": "171dbb0a32973914"
+  },
+  "parts-3-actions-4-after.mp3": {
+    "path": "parts.3.actions.4.after",
+    "text": "变成 7 加 11 减 3。",
+    "hash": "d201f2494bbbf3c3"
+  },
+  "parts-3-actions-5-say.mp3": {
+    "path": "parts.3.actions.5.say",
+    "text": "算出木棍上一共有多少个互不重合的内部刻度。",
+    "hash": "31e6b9b52b859a35"
+  },
+  "parts-3-actions-5-after.mp3": {
+    "path": "parts.3.actions.5.after",
+    "text": "一共有 15 个不同的内部刻度。",
+    "hash": "e532d0ec435cd172"
+  },
+  "parts-3-actions-6-say.mp3": {
+    "path": "parts.3.actions.6.say",
+    "text": "锯 1 刀多出 1 段，沿着 15 个刻度锯开，段数等于刻度数加 1。",
+    "hash": "842b0d24e0b77f72"
+  },
+  "parts-3-actions-7-say.mp3": {
+    "path": "parts.3.actions.7.say",
+    "text": "把 15 加 1 合起来，算出最终段数。",
+    "hash": "cbe5fdb76ed45b09"
+  },
+  "parts-3-actions-7-after.mp3": {
+    "path": "parts.3.actions.7.after",
+    "text": "一共锯成 16 段！你看，把前面整理一下，段数恰好等于 8 加 12 减最大公因数 4，同样是 16 段！",
+    "hash": "4c934dc2bddddac2"
+  },
+  "parts-3-lines-present.mp3": {
+    "path": "parts.3.lines.present",
+    "text": "来看 (d) 题：这根 48 厘米长的木棍，要先后打上 8 等分和 12 等分的刻度。直接把 7 个和 11 个刻度相加，会多算重合的点，我们来叠加看看。",
+    "hash": "a528263824669b27"
+  },
+  "parts-3-lines-choose-ask.mp3": {
+    "path": "parts.3.lines.choose.ask",
+    "text": "轮到你来算一题！彩带按 10 等分和 15 等分画刻度，沿全部刻度剪开，一共能剪成多少段？",
+    "hash": "c2f2d9a3dd1eb8a0"
+  },
+  "parts-3-lines-choose-right.mp3": {
+    "path": "parts.3.lines.choose.right",
+    "text": "算得真漂亮！10 和 15 的最大公因数是 5，段数等于 10 加 15 减 5，正好是 20 段！",
+    "hash": "e219d3c3209fcce7"
+  },
+  "parts-3-lines-choose-hint.mp3": {
+    "path": "parts.3.lines.choose.hint",
+    "text": "先找 10 和 15 的最大公因数得 5，说明重合了 4 个内部刻度；用 10 加 15 减最大公因数 5 再算一次！",
+    "hash": "fd3c06526bd2d6f1"
+  },
+  "parts-3-lines-choose-demo.mp3": {
+    "path": "parts.3.lines.choose.demo",
+    "text": "看这里：(10, 15) = 5，内部刻度 9 + 14 - 4 = 19 个，剪成 19 + 1 = 20 段。",
+    "hash": "0c1c433698861aaa"
+  }
+}

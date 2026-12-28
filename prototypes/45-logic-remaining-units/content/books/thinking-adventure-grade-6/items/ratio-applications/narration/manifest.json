@@ -1,0 +1,377 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有四个小问：(a) 单位 1 百分数增减与速度时间反比，(b) 烧杯加盐浓度四步建模，(c) 带偏移设 k 法与比例尺面积平方律，(d) 双图形重叠占比转化与等高三角形切分。",
+    "hash": "766f7106914bebed"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "我们从 (a) 开始，先看清百分数变化里最容易踩坑的基数切换！",
+    "hash": "e6e03f91321a6a4a"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "第一步，以原价 100% 为基准，向右拉长 20%！",
+    "hash": "680b447d570a51f1"
+  },
+  "parts-0-actions-0-after.mp3": {
+    "path": "parts.0.actions.0.after",
+    "text": "提价后现价变成原价的 120%。接下来最关键：第二次降价 20%，基数已经换成 120% 了！",
+    "hash": "efdc9b845613f0cd"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "第二步，从当前的 120% 里切掉它的 20%，看现价最后落在什么位置！",
+    "hash": "2ac320173374177c"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "120% 的 20% 是 24%，120% 减 24% 等于 96%，比原价反而少了 4%！顺带区分一下：如果题目说「提高 5 个百分点」，才是直接把百分号前面的数加减，比如 80% 提高 5 个百分点就是 85%。",
+    "hash": "3bf8b0c71d809b0e"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "再看第二问：走同一段路，路程一定时，速度乘时间始终不变，成反比。设原速度 4 份、原时间 5 份，乘积固定为 20。",
+    "hash": "bb1530d967277858"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "速度提高 25%，也就是乘 1.25，看速度拉长的同时，时间怎么跟着反方向缩回去！",
+    "hash": "53cc0747fc57503f"
+  },
+  "parts-0-actions-3-after.mp3": {
+    "path": "parts.0.actions.3.after",
+    "text": "速度从 4 份涨到 5 份，为了保住乘积 20 不变，时间从 5 份缩成 4 份！",
+    "hash": "a00ed5a5562bd891"
+  },
+  "parts-0-actions-4-say.mp3": {
+    "path": "parts.0.actions.4.say",
+    "text": "求「比原来减少百分之几」，分母必须是原来的时间 5 份，把 5 减 4 除以 5 化成百分数！",
+    "hash": "561d4d43db51d230"
+  },
+  "parts-0-actions-4-after.mp3": {
+    "path": "parts.0.actions.4.after",
+    "text": "五分之一就是 20%，速度提高 25%，时间减少 20%，两个百分数并不相等！",
+    "hash": "5366b3fe8a2fdea3"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "先看 (a) 题的涨跌问题：把外套原价看作单位 1，也就是 100%。先提价 20%，再按提价后的价格降价 20%，很多人以为一涨一降回到原价，我们用百分数条演一遍看！",
+    "hash": "af2df35e6cf53672"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "顺着刚才的基数变化试一题！一种零件成本先降价 10%，再按降价后的价格涨价 10%，最终价格是原价的百分之几？",
+    "hash": "9271b371b42938f3"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "火眼金睛！先降到 90%，再乘 1.1 得到 99%，因为第二次涨价的基数变小了，回不到 100%！",
+    "hash": "716f14af929da24f"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "先以原价 100% 降 10% 变成 90%，再以 90% 为新基准乘 1 加 10%。",
+    "hash": "7a520b05e83dc67b"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "100% 乘 0.9 得 90%，再乘 1.1 得 99%，选 B。",
+    "hash": "61e230e7dd554b34"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "先盯紧右边的盐和盐水两栏！往杯里加盐时，不仅杯底的盐会增加，整杯盐水的总重量也会跟着一起增加，千万不能只给分子加而漏掉分母！",
+    "hash": "5bf96edba29fc752"
+  },
+  "parts-1-actions-0-after.mp3": {
+    "path": "parts.1.actions.0.after",
+    "text": "认准「加盐：盐与盐水同步增加」，我们现在切到草稿画布走完四步列方程。",
+    "hash": "acbf115aff07d4aa"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "第一步设元、第二步逐量表征：设需要加入 x 克盐，那么新盐就是 24 加 x 克，新盐水同步变成 120 加 x 克。",
+    "hash": "752ce2d9d1e77f3e"
+  },
+  "parts-1-actions-2-say.mp3": {
+    "path": "parts.1.actions.2.say",
+    "text": "第三步抓等量关系「新盐除以新盐水等于目标浓度 36%」，把 36% 化成最简分数 25 分之 9，第四步代入拼出原始比例方程！",
+    "hash": "bdc9769ff8bca57d"
+  },
+  "parts-1-actions-2-after.mp3": {
+    "path": "parts.1.actions.2.after",
+    "text": "方程就立好了：120 加 x 分之 24 加 x 等于 25 分之 9。接下来一步步解出 x！",
+    "hash": "aabe86e80719594a"
+  },
+  "parts-1-actions-3-say.mp3": {
+    "path": "parts.1.actions.3.say",
+    "text": "利用交叉相乘去掉分母！",
+    "hash": "bb37f3fbb0525ce1"
+  },
+  "parts-1-actions-3-after.mp3": {
+    "path": "parts.1.actions.3.after",
+    "text": "得到 25 乘括号 24 加 x，等于 9 乘括号 120 加 x。",
+    "hash": "c0e82b6859218e18"
+  },
+  "parts-1-actions-4-say.mp3": {
+    "path": "parts.1.actions.4.say",
+    "text": "把左右两边的括号分别乘开！",
+    "hash": "5ea355e31641e921"
+  },
+  "parts-1-actions-4-after.mp3": {
+    "path": "parts.1.actions.4.after",
+    "text": "展开成 600 加 25x 等于 1080 加 9x。",
+    "hash": "e8e627565353c69e"
+  },
+  "parts-1-actions-5-say.mp3": {
+    "path": "parts.1.actions.5.say",
+    "text": "把 9x 移到左边变减 9x，把 600 移到右边变减 600！",
+    "hash": "9460addddb7e73b1"
+  },
+  "parts-1-actions-6-say.mp3": {
+    "path": "parts.1.actions.6.say",
+    "text": "左右两边分别合并同类项。",
+    "hash": "bbd0ac4790413cf5"
+  },
+  "parts-1-actions-6-after.mp3": {
+    "path": "parts.1.actions.6.after",
+    "text": "得到 16x 等于 480！",
+    "hash": "ebce3e04b0a09666"
+  },
+  "parts-1-actions-7-say.mp3": {
+    "path": "parts.1.actions.7.say",
+    "text": "两边同时除以系数 16！",
+    "hash": "1f9b21e097428b6f"
+  },
+  "parts-1-actions-8-say.mp3": {
+    "path": "parts.1.actions.8.say",
+    "text": "算出 480 除以 16 的商！",
+    "hash": "0192d1823a9f89d2"
+  },
+  "parts-1-actions-8-after.mp3": {
+    "path": "parts.1.actions.8.after",
+    "text": "算出来了，需要加盐 30 克！现在切回烧杯，把 30 克盐真正倒进去验算一下！",
+    "hash": "56419d083ff43c42"
+  },
+  "parts-1-actions-9-say.mp3": {
+    "path": "parts.1.actions.9.say",
+    "text": "往烧杯里加入刚刚算出的 30 克盐，同时点亮浓度读数检验！",
+    "hash": "832ae170068e9e73"
+  },
+  "parts-1-actions-9-after.mp3": {
+    "path": "parts.1.actions.9.after",
+    "text": "盐从 24 克涨到 54 克，盐水从 120 克涨到 150 克，54 除以 150 正好是 36%，严丝合缝！",
+    "hash": "1958aff70369a0b6"
+  },
+  "parts-1-lines-present.mp3": {
+    "path": "parts.1.lines.present",
+    "text": "来看 (b) 题：烧杯里现有 120 克浓度 20% 的盐水，底部有 24 克盐，上面有 96 克水。现在要靠往里加盐，把浓度提高到 36%，我们先把目标藏好，一步步设未知数列方程算出加盐克数！",
+    "hash": "afaf81f12b1fcd78"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "换个方向练「加水」！100 克浓度 10% 的糖水（含糖 10 克），要加水稀释成浓度 8%，需要加入多少克水？",
+    "hash": "c57e54ccecc8cdce"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "稳稳拿下！加水时糖不变还是 10 克，新糖水 100 加 x 满足 10 除以 100 加 x 等于 8%，算出加 25 克水！",
+    "hash": "c691602cf24e8a16"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "加水只增加分母糖水总重，分子糖始终是 10 克！列 10 除以括号 100 加 x 等于 8% 算一算。",
+    "hash": "050d45d3eb5aaca9"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "10 除以 0.08 得新糖水 125 克，减去原来的 100 克，需要加水 25 克，选 B。",
+    "hash": "a38e9caa577066bf"
+  },
+  "parts-2-actions-0-say.mp3": {
+    "path": "parts.2.actions.0.say",
+    "text": "设每 1 份为 k，给三个带偏移的条块同时盖上 k 章！",
+    "hash": "ada593b3769501b8"
+  },
+  "parts-2-actions-0-after.mp3": {
+    "path": "parts.2.actions.0.after",
+    "text": "a 加 2 等于 3k，b 减 1 等于 4k，c 加 3 等于 5k。把偏移移到右边，就能写出 a、b、c 各自含 k 的式子！",
+    "hash": "a9d5db537d09ee0d"
+  },
+  "parts-2-actions-1-say.mp3": {
+    "path": "parts.2.actions.1.say",
+    "text": "把 a 等于 3k 减 2、b 等于 4k 加 1、c 等于 5k 减 3 代进总和 20，合并含 k 项和常数项！",
+    "hash": "73f6cf6d0edf7c62"
+  },
+  "parts-2-actions-1-after.mp3": {
+    "path": "parts.2.actions.1.after",
+    "text": "3k 加 4k 加 5k 得 12k，负 2 加 1 减 3 得负 4，方程化简成 12k 减 4 等于 20。",
+    "hash": "c0186065948da7da"
+  },
+  "parts-2-actions-2-say.mp3": {
+    "path": "parts.2.actions.2.say",
+    "text": "把减 4 移到右边加 4，再算 20 加 4。",
+    "hash": "f1ce6743cfcd6584"
+  },
+  "parts-2-actions-2-after.mp3": {
+    "path": "parts.2.actions.2.after",
+    "text": "12k 等于 24，立刻得 k 等于 2！回代算出 a 等于 4、b 等于 9、c 等于 7，加起来正好 20！",
+    "hash": "c4c196119e75d7b7"
+  },
+  "parts-2-actions-3-say.mp3": {
+    "path": "parts.2.actions.3.say",
+    "text": "再看第二部分比例尺 1 比 400：图上 1 厘米代表实际 400 厘米，也就是 4 米。第一拍先只沿横向拉伸长度！",
+    "hash": "1ec4cadb9bb5010f"
+  },
+  "parts-2-actions-3-after.mp3": {
+    "path": "parts.2.actions.3.after",
+    "text": "看清了，图上 1 厘米的边变成实际 4 米，一维长度放大到了 4 倍对应的实际边长。",
+    "hash": "7f668232f09bea29"
+  },
+  "parts-2-actions-4-say.mp3": {
+    "path": "parts.2.actions.4.say",
+    "text": "第二拍，另一条边也同时按比例拉成 4 米，把整个二维平面铺开！",
+    "hash": "4e127d743a001514"
+  },
+  "parts-2-actions-4-after.mp3": {
+    "path": "parts.2.actions.4.after",
+    "text": "里面密密麻麻铺了 4 乘 4 共 16 块！所以图上 1 平方厘米对应实际 16 平方米，面积比是边长比的平方，绝不是直接乘 4！",
+    "hash": "a031e0e2165d7df1"
+  },
+  "parts-2-actions-5-say.mp3": {
+    "path": "parts.2.actions.5.say",
+    "text": "顺便对比一下精密零件的放大比例尺 5 比 1：前项大于后项，表示图纸比实物大 5 倍，展开看它的面积倍数！",
+    "hash": "f8d2ef0ef2708c1a"
+  },
+  "parts-2-actions-5-after.mp3": {
+    "path": "parts.2.actions.5.after",
+    "text": "同样满足平方律：长度放大 5 倍，图纸面积放大 5 乘 5 即 25 倍！无论缩小还是放大比例尺，面积比永远等于长度比的平方！",
+    "hash": "b6f17b8d6a45cd2d"
+  },
+  "parts-2-lines-present.mp3": {
+    "path": "parts.2.lines.present",
+    "text": "看 (c) 题第一部分：三个带加减偏移的分式连等，又知道 a 加 b 加 c 等于 20。把 a 加 2、b 减 1、c 加 3 分别看作 3 份、4 份、5 份，就能用设 k 法把三个未知数降成同一个 k！",
+    "hash": "e476badf54d05fdf"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "考考比例尺面积平方律！比例尺 1 比 500 的校园平面图上，一块花坛的图上面积是 6 平方厘米，实际面积是多少平方米？",
+    "hash": "2a0122707e38c077"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "又稳又准！1 厘米对应 5 米，所以 1 平方厘米对应 25 平方米，6 乘 25 正好 150 平方米！",
+    "hash": "bcf3fe7b3b32bb29"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "先把比例尺 1 比 500 换成 1 厘米等于 5 米，再算 1 平方厘米对应的实际平方米数，千万别忘了平方！",
+    "hash": "0c95c2e68ad37a2d"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "图上 1 厘米等于实际 5 米，图上 1 平方厘米等于实际 5 乘 5 即 25 平方米，6 乘 25 得 150 平方米，选 C。",
+    "hash": "86dbb8b8be63a99b"
+  },
+  "parts-3-actions-0-say.mp3": {
+    "path": "parts.3.actions.0.say",
+    "text": "让甲和乙向中间滑入重叠，搭出中间这块公共桥，设它的面积为 x！",
+    "hash": "c996a7d73b8bf920"
+  },
+  "parts-3-actions-0-after.mp3": {
+    "path": "parts.3.actions.0.after",
+    "text": "现在中间是公共重叠区 x，左右露在外面的是非重叠区，必须先用 1 减掉非重叠占比，算出重叠区各占多少！",
+    "hash": "8682cf83f272f45b"
+  },
+  "parts-3-actions-1-say.mp3": {
+    "path": "parts.3.actions.1.say",
+    "text": "用 1 减去五分之三和三分之二，标出重叠桥在甲和乙中各占几分之几！",
+    "hash": "62701b579c48ba54"
+  },
+  "parts-3-actions-1-after.mp3": {
+    "path": "parts.3.actions.1.after",
+    "text": "重叠桥 x 占甲的五分之二，所以甲的面积是二分之五 x；占乙的三分之一，所以乙的面积是 3x！",
+    "hash": "c2ad91b28d040d3a"
+  },
+  "parts-3-actions-2-say.mp3": {
+    "path": "parts.3.actions.2.say",
+    "text": "把甲的面积二分之五 x 与乙的面积 3x 相比，约去公共量 x 并同乘 2 去分母！",
+    "hash": "2bddb5d51777bbdb"
+  },
+  "parts-3-actions-2-after.mp3": {
+    "path": "parts.3.actions.2.after",
+    "text": "得到最简整数比 5 比 6！遇到非重叠占比，一定先做 1 减转化再搭重叠桥！",
+    "hash": "17eab72929012fa8"
+  },
+  "parts-3-actions-3-say.mp3": {
+    "path": "parts.3.actions.3.say",
+    "text": "再看第二部分等高三角形切分：三角形 ABC 的底边 BC 要被点 D 按 2 比 5 切开。",
+    "hash": "73d246bef5e8d9c6"
+  },
+  "parts-3-actions-4-say.mp3": {
+    "path": "parts.3.actions.4.say",
+    "text": "第一拍，先从共同顶点 A 向底边拉出公共高 h！",
+    "hash": "c436706c03345adf"
+  },
+  "parts-3-actions-4-after.mp3": {
+    "path": "parts.3.actions.4.after",
+    "text": "不管怎么切底边，切出的左右两个小三角形都共用同一条高 h！",
+    "hash": "9a8972f87aee348a"
+  },
+  "parts-3-actions-5-say.mp3": {
+    "path": "parts.3.actions.5.say",
+    "text": "第二拍，连线 AD 按 2 比 5 切开底边，看看两个小三角形的面积比！",
+    "hash": "8bb737d745549c32"
+  },
+  "parts-3-actions-5-after.mp3": {
+    "path": "parts.3.actions.5.after",
+    "text": "面积公式里二分之一和高 h 上下完全约掉，所以等高三角形的面积比就等于底边比 2 比 5！",
+    "hash": "4e1a8ce46c59e08d"
+  },
+  "parts-3-actions-6-say.mp3": {
+    "path": "parts.3.actions.6.say",
+    "text": "把「等高看底」推广到矩形十字分割：上排两块等高，面积 15 比 25 等于 3 比 5，这就锁住了左右宽度比是 3 比 5！",
+    "hash": "8504af0c33722b07"
+  },
+  "parts-3-actions-6-after.mp3": {
+    "path": "parts.3.actions.6.after",
+    "text": "下排两块也等高，宽度比同样是 3 比 5，所以 12 比右下角面积等于 3 比 5！",
+    "hash": "0e9c44e42fdce70e"
+  },
+  "parts-3-actions-7-say.mp3": {
+    "path": "parts.3.actions.7.say",
+    "text": "12 对应 3 份，每份是 4，那么 5 份就是 4 乘 5，亮出右下角面积！",
+    "hash": "de6a916f2cf3db8b"
+  },
+  "parts-3-actions-7-after.mp3": {
+    "path": "parts.3.actions.7.after",
+    "text": "右下角面积正好是 20！顺便检查对角乘积：15 乘 20 等于 300，25 乘 12 也等于 300，这就是十字割补的奥妙！",
+    "hash": "b1b72434ebc97527"
+  },
+  "parts-3-lines-present.mp3": {
+    "path": "parts.3.lines.present",
+    "text": "来看 (d) 题第一部分：甲、乙两个长方形准备重叠。一定要看清题干里的陷阱：题目给的是露出在外的「非重叠部分」占比，分别是五分之三和三分之二！",
+    "hash": "56eaf4ab5c4c3c7b"
+  },
+  "parts-3-lines-choose-ask.mp3": {
+    "path": "parts.3.lines.choose.ask",
+    "text": "来用重叠桥秒解一题！两个圆重叠摆放，重叠部分占大圆的六分之一，占小圆的四分之一，大圆与小圆的面积比是几比几？",
+    "hash": "b53d51e179e0038c"
+  },
+  "parts-3-lines-choose-right.mp3": {
+    "path": "parts.3.lines.choose.right",
+    "text": "又快又准！设重叠区是 x，大圆就是 6x，小圆是 4x，6 比 4 约分就是 3 比 2！",
+    "hash": "3a0a7807844a8960"
+  },
+  "parts-3-lines-choose-hint.mp3": {
+    "path": "parts.3.lines.choose.hint",
+    "text": "这道题直接给了重叠部分的占比：设重叠为 x，那么大圆是 6x，小圆是 4x，化简 6x 比 4x 即可。",
+    "hash": "d864f9f8dc2b7545"
+  },
+  "parts-3-lines-choose-demo.mp3": {
+    "path": "parts.3.lines.choose.demo",
+    "text": "大圆面积 6x，小圆面积 4x，面积比 6 比 4 等于 3 比 2，选 A。",
+    "hash": "fc477b66f6892ca4"
+  }
+}

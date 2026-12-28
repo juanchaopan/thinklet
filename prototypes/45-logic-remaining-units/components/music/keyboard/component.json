@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "stage-glass", "piano"],
+  "implements": ["point", "count"],
+  "scripts": ["keyboard.js"],
+  "styles": ["keyboard.css"]
+}

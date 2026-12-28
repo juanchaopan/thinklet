@@ -1,0 +1,916 @@
+workflow: number-line-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  axis: number-line
+  canvas: expr-canvas
+  tree: case-tree
+  answer: logic-answer
+
+params:
+  title: '数轴动点：整点、折返与变速'
+  prompt: 掌握数轴定长线段覆盖整点的双态分类、动线段碰壁折返净行程模型、动点定值消元法，以及变速区时间轴切段验根法。
+  narration: narration
+  statement:
+    - tag: (a)
+      parts:
+        - text: '长为 '
+        - tex: '4'
+          mark: a_len
+          as: glow
+        - text: ' 的线段 '
+        - tex: AB
+          mark: a_seg
+          as: glow
+        - text: '（初始在 '
+        - tex: '[-3, 1]'
+        - text: '）沿数轴向右平移。探究它能盖住多少个整数点，再判断长为 '
+        - tex: '2025'
+          mark: a_ask
+          as: line
+        - text: ' 的线段能盖住几个整数点。'
+    - tag: (b)
+      parts:
+        - text: '左右壁在 '
+        - tex: '-5'
+          mark: b_wall
+          as: glow
+        - text: ' 与 '
+        - tex: '7'
+          mark: b_wall
+          as: glow
+        - text: '，长为 '
+        - tex: '2'
+          mark: b_seg
+          as: glow
+        - text: ' 的线段 '
+        - tex: AB
+        - text: ' 从 '
+        - tex: '[-5, -3]'
+        - text: '（中点 '
+        - tex: M
+        - text: '）以 '
+        - tex: '2'
+        - text: ' 单位/秒向右滑行，碰壁即原速折返。求首次碰右壁与返左壁时刻，及 '
+        - tex: 't = 12\text{ s}'
+          mark: b_ask
+          as: line
+        - text: ' 时 '
+        - tex: M
+        - text: ' 的位置。'
+    - tag: (c)
+      parts:
+        - text: '三点 '
+        - tex: 'A, B, C'
+          mark: c_pts
+          as: glow
+        - text: ' 初始在 '
+        - tex: '-3, 1, 9'
+        - text: '，分别以 '
+        - tex: '1'
+        - text: ' 向左、'
+        - tex: '1'
+        - text: ' 向右、'
+        - tex: '7'
+        - text: ' 向右运动。求 '
+        - tex: k
+          mark: c_k
+          as: line
+        - text: ' 为何值时，'
+        - tex: 'k \cdot AB - BC'
+          mark: c_expr
+          as: glow
+        - text: ' 不随时间 '
+        - tex: t
+        - text: ' 变化，并求此定值。'
+    - tag: (d)
+      parts:
+        - text: '区段 '
+        - tex: '[-1, 3]'
+          mark: d_zone
+          as: glow
+        - text: ' 为 '
+        - tex: '2\times'
+        - text: ' 加速区。'
+        - tex: P
+          mark: d_pq
+          as: glow
+        - text: ' 从 '
+        - tex: '-5'
+        - text: ' 以常规速度 '
+        - tex: '2'
+        - text: ' 向右，'
+        - tex: Q
+          mark: d_pq
+          as: glow
+        - text: ' 从 '
+        - tex: '9'
+        - text: ' 以常规速度 '
+        - tex: '1'
+        - text: ' 向左，求 '
+        - tex: 'P, Q'
+          mark: d_meet
+          as: line
+        - text: ' 相遇时刻。'
+  lines:
+    read.question:
+      text: 这道题带我们突破数轴动点的四个进阶难关：定长线段盖整点、动线段碰壁折返、动点定值消元，以及变速区时间轴切段验根。
+      say: 这道题带我们突破数轴动点的四个进阶难关：定长线段盖整点、动线段碰壁折返、动点定值消元，以及变速区时间轴切段验根。
+    read.ask:
+      text: 每一问我们都先看清几何特征、严谨列式推导，最后再回到动态数轴动画验算。先看 (a)。
+      say: 每一问我们都先看清几何特征、严谨列式推导，最后再回到动态数轴动画验算。先看第一小题。
+
+  parts:
+    # verify (a):
+    #   Segment length L = 4 (integer), initial [-3, 1], speed +1.
+    #   State 1 (endpoints on integers, e.g. t = 3 -> [0, 4]): covers 0, 1, 2, 3, 4 => 5 = L + 1 integers.
+    #   State 2 (endpoints between integers, e.g. t = 1.5 -> [-1.5, 2.5]): covers -1, 0, 1, 2 => 4 = L integers.
+    #   Question: L = 2025 => either 2025 or 2026 integers -> set {B, C}.
+    - kind: axis
+      tag: (a)
+      mark: [a_len, a_seg]
+      axis:
+        min: -4
+        max: 7
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        motion:
+          segments:
+            - { id: AB, label: A, labelB: B, startA: -3, startB: 1, speed: 1, tone: teal }
+          tStart: 0
+          tEnd: 4
+          t: 0
+          countIntegers: true
+          hideCount: true
+          freezes: []
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '长为整数 $L$ 的线段覆盖整点数分类（以 $L = 4$ 为例）'
+        branches:
+          - id: s_int
+            cond: '两端点落在整数点上'
+            body: '如 $[0, 4]$ 盖住 $0,1,2,3,4$，共 $4 + 1 = 5$ 个（$L + 1$）'
+            keepLabel: '最多 L + 1 个'
+            hidden: true
+          - id: s_gap
+            cond: '两端点悬空在整点之间'
+            body: '如 $[-1.5, 2.5]$ 盖住 $-1,0,1,2$，共 $4$ 个（$L$）'
+            keepLabel: '最少 L 个'
+            hidden: true
+      actions:
+        - target: axis
+          op: motion
+          mark: [a_len, a_seg]
+          say:
+            text: 先不显示计数牌，让长为 4 的线段向右慢慢平移一段，仔细盯紧它的左右两端：有时刚好踩在整点上，有时悬空在两个整点之间！
+            say: 先不显示计数牌，让长为四的线段向右慢慢平移一段，仔细盯紧它的左右两端：有时刚好踩在整点上，有时悬空在两个整点之间！
+          arg:
+            min: -4
+            max: 7
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            segments:
+              - { id: AB, label: A, labelB: B, startA: -3, startB: 1, speed: 1, tone: teal }
+            tStart: 0
+            tEnd: 2.5
+            countIntegers: true
+            hideCount: true
+            freezes: []
+            duration: 2000
+          after:
+            text: 看到了吗？每向右挪动一小步，左端松开一个整点和右端新盖住一个整点并不是总在同时发生，所以覆盖个数会出现两种状态！
+            say: 看到了吗？每向右挪动一小步，左端松开一个整点和右端新盖住一个整点并不是总在同时发生，所以覆盖个数会出现两种状态！
+
+        - target: tree
+          op: open
+          mark: [a_len]
+          say:
+            text: 我们把这两种位置状态放进分类树里仔细数一数：端点踩在整点上，和端点悬空在两整点之间！
+            say: 我们把这两种位置状态放进分类树里仔细数一数：端点踩在整点上，和端点悬空在两整点之间！
+          arg:
+            ids: [s_int, s_gap]
+
+        - target: tree
+          op: keep
+          mark: [a_len]
+          say:
+            text: 当两端点落整时，比如 [0, 4]，包含 0 到 4 一共 5 个整点，比长度 4 多 1；当两端悬空时，比如 [-1.5, 2.5]，只包含 -1、0、1、2，正好 4 个整点！
+            say: 当两端点落整时，比如零到四，包含零到四一共五个整点，比长度四多一；当两端悬空时，比如负一点五到二点五，只包含负一、零、一、二，正好四个整点！
+          arg:
+            ids: [s_int, s_gap]
+
+        - target: tree
+          op: summary
+          mark: [a_len]
+          say:
+            text: 于是推导出整长线段的双态规律：长为整数 L 的线段，端点落整盖住 L + 1 个，端点悬空盖住 L 个！现在回数轴打开计数牌双态验算！
+            say: 于是推导出整长线段的双态规律：长为整数 L 的线段，端点落整盖住 L 加一个，端点悬空盖住 L 个！现在回数轴打开计数牌双态验算！
+          arg:
+            text: '长为整数 $L$：端点落整盖 $L + 1$ 个，端点悬空盖 $L$ 个'
+          conclusion:
+            parts: [{ text: '整点双态：' }, { tex: 'L' }, { text: ' 个（悬空）或 ' }, { tex: 'L + 1' }, { text: ' 个（落整）' }]
+
+        - target: axis
+          op: motion
+          mark: [a_seg]
+          say:
+            text: 打开整点计数牌验算第一态！让线段滑到 t = 1.5 秒定格在 [-1.5, 2.5]，看看两端悬空时是不是恰好 4 个整点！
+            say: 打开整点计数牌验算第一态！让线段滑到一点五秒定格在负一点五到二点五，看看两端悬空时是不是恰好四个整点！
+          arg:
+            min: -4
+            max: 7
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            segments:
+              - { id: AB, label: A, labelB: B, startA: -3, startB: 1, speed: 1, tone: teal }
+            tStart: 0
+            tEnd: 1.5
+            countIntegers: true
+            hideCount: false
+            freezes:
+              - { id: f_gap, t: 1.5, label: '悬空：4 个', tag: 't = 1.5 s', tone: amber }
+            duration: 1600
+          after:
+            text: 定格在 [-1.5, 2.5]，高亮点出 -1、0、1、2 共 4 个整点，和推导完全吻合！
+            say: 定格在负一点五到二点五，高亮点出负一、零、一、二共四个整点，和推导完全吻合！
+
+        - target: axis
+          op: motion
+          mark: [a_seg]
+          say:
+            text: 保留刚才的悬空定格，继续向右滑到 t = 3 秒定格在 [0, 4]，同屏对比两端落整时的整点个数！
+            say: 保留刚才的悬空定格，继续向右滑到三秒定格在零到四，同屏对比两端落整时的整点个数！
+          arg:
+            min: -4
+            max: 7
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            keepFreezes: true
+            segments:
+              - { id: AB, label: A, labelB: B, startA: -3, startB: 1, speed: 1, tone: teal }
+            tStart: 1.5
+            tEnd: 3
+            countIntegers: true
+            hideCount: false
+            freezes:
+              - { id: f_int, t: 3, label: '落整：5 个', tag: 't = 3 s', tone: good }
+            duration: 1600
+          after:
+            text: 到了 [0, 4]，0 到 4 共亮起 5 个整点！双态对比清晰直观！
+            say: 到了零到四，零到四共亮起五个整点！双态对比清晰直观！
+
+      options:
+        shape: chips
+        multi: true
+        tag: 多选
+        prompt: '一条长为 $2025$ 的线段平放在数轴上，它盖住的整数点个数可能是下面哪几个？（选出全部可能）'
+        options:
+          - { id: A, text: '$2024$ 个' }
+          - { id: B, text: '$2025$ 个' }
+          - { id: C, text: '$2026$ 个' }
+          - { id: D, text: '$2027$ 个' }
+      answer:
+        set: ['B', 'C']
+      demo: ['B', 'C']
+      lines:
+        present:
+          text: 先观察数轴上这条长为 4 的线段 AB，初始放在 [-3, 1]。我们马上让它向右平移，看看盖住的整点个数为什么会跳变！
+          say: 先观察数轴上这条长为四的线段 A B，初始放在负三到一。我们马上让它向右平移，看看盖住的整点个数为什么会跳变！
+        choose.ask:
+          text: 轮到你用刚才推出来的规律！长为 2025 的线段放在数轴上，可能盖住多少个整点？选出全部可能再确认！
+          say: 轮到你用刚才推出来的规律！长为二零二五的线段放在数轴上，可能盖住多少个整点？选出全部可能再确认！
+        choose.right:
+          text: 选全了！端点悬空盖 2025 个，两端点正好落在整点上盖 2026 个。
+          say: 选全了！端点悬空盖二零二五个，两端点正好落在整点上盖二零二六个。
+        choose.hint:
+          text: 记住整长 L 的线段只有两种可能：L 个或 L + 1 个，把 L = 2025 代进去看看！
+          say: 记住整长 L 的线段只有两种可能：L 个或 L 加一个，把 L 等于二零二五代进去看看！
+        choose.demo:
+          text: 代入 L = 2025，悬空是 2025 个，落整是 2026 个，所以选 B 和 C。
+          say: 代入 L 等于二零二五，悬空是二零二五个，落整是二零二六个，所以选 B 和 C。
+      conclusions:
+        present:
+          parts: [{ text: '线段长 ' }, { tex: 'L = 4' }, { text: '，初位 ' }, { tex: '[-3, 1]' }]
+        answer:
+          parts: [{ text: '长 2025 线段：' }, { tex: '2025' }, { text: ' 或 ' }, { tex: '2026' }, { text: ' 个整点' }]
+          final: true
+
+    # verify (b):
+    #   Walls: [-5, 7], wall spacing = 7 - (-5) = 12.
+    #   Segment AB: length L = 2, starts at [-5, -3], midpoint M(0) = -4, speed = +2 units/s.
+    #   Net one-way travel distance = wall spacing - segment length = 12 - 2 = 10
+    #     (equivalently, right endpoint B travels from -3 to 7: 7 - (-3) = 10).
+    #   4-step equation for 1st right-wall bounce:
+    #     Let t be time until B hits right wall x = 7.
+    #     Distance traveled by B = 2t; effective one-way distance = 12 - 2 = 10.
+    #     Equation: 2t = 10 => t = 5 s (AB at [5, 7], midpoint M = 6).
+    #   Return to left wall: another 10 units at speed 2 => 5 s more => t = 10 s (AB at [-5, -3], M = -4).
+    #   Question: position of midpoint M at t = 12 s:
+    #     At t = 10 s, AB bounces off left wall [-5, -3] (M = -4) moving right at speed 2.
+    #     Remaining time = 12 - 10 = 2 s => M(12) = -4 + 2*2 = 0 (AB at [-1, 1]) -> B.
+    - kind: axis
+      tag: (b)
+      mark: [b_wall, b_seg]
+      axis:
+        min: -6
+        max: 8
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        motion:
+          bounds: [-5, 7]
+          segments:
+            - { id: AB, label: A, labelB: B, startA: -5, startB: -3, speed: 2, midpointLabel: M, tone: teal }
+          tStart: 0
+          tEnd: 10
+          t: 0
+          freezes: []
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: w1, tex: '7 - (-5) = 12', tone: blue }
+          - { id: sp, tex: ',\quad', role: op }
+          - { id: l1, tex: 'AB = 2', tone: teal }
+      actions:
+        - target: canvas
+          op: load
+          mark: [b_wall, b_seg]
+          say:
+            text: 先列式再开动！第一步设元：设经过 t 秒，线段右端 B 首次碰到右壁 7。再看看它到底要走多远！
+            say: 先列式再开动！第一步设元：设经过 t 秒，线段右端 B 首次碰到右壁七。再看看它到底要走多远！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            tokens:
+              - { id: dwall, tex: '7 - (-5)', tone: blue }
+              - { id: minus, tex: '-', role: op }
+              - { id: dlen, tex: '2', tone: teal }
+          after:
+            text: 关键来了！两壁相距 12，但线段自己已经占了 2 格长，右端 B 出发时就在 -3，到右壁 7 只需走“壁距减线段长”！
+            say: 关键来了！两壁相距十二，但线段自己已经占了两格长，右端 B 出发时就在负三，到右壁七只需走壁距减线段长！
+
+        - target: canvas
+          op: merge
+          mark: [b_wall, b_seg]
+          say:
+            text: 把 12 减去线段自身长度 2，算出单程有效净行程，同时写出 t 秒内右端走过的路程是 2t！
+            say: 把十二减去线段自身长度二，算出单程有效净行程，同时写出 t 秒内右端走过的路程是二 t！
+          arg:
+            groups:
+              - { ids: [dwall, minus, dlen], toId: net, tone: amber }
+            historyTex: '\text{单程净行程} = \text{壁距} - \text{线段长} = 12 - 2'
+            nextTokens:
+              - { id: net, tex: '\text{净行程}=10', tone: amber }
+              - { id: sp, tex: ',\quad', role: op }
+              - { id: dist, tex: '\text{路程}=2t', tone: teal }
+          after:
+            text: 单程净行程是 10，右端走过的路程是 2t！等量关系就是“右端路程等于单程净行程”！
+            say: 单程净行程是十，右端走过的路程是二 t！等量关系就是右端路程等于单程净行程！
+          conclusion:
+            parts: [{ text: '单程净行程：' }, { tex: '12 - 2 = 10' }]
+
+        - target: canvas
+          op: load
+          mark: [b_seg]
+          say:
+            text: 把两个表达式放进等号两边，拼出方程 2t = 10，准备求首次碰右壁的时刻！
+            say: 把两个表达式放进等号两边，拼出方程二 t 等于十，准备求首次碰右壁的时刻！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '\text{右端路程} = \text{单程净行程}'
+            tokens:
+              - { id: c2, tex: '2', tone: teal }
+              - { id: vt, tex: 't', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r10, tex: '10', tone: amber }
+
+        - target: canvas
+          op: divide
+          mark: [b_seg]
+          say:
+            text: 两边同除以速度 2，算出首次碰右壁的时刻！
+            say: 两边同除以速度二，算出首次碰右壁的时刻！
+          arg:
+            coeffId: c2
+            numId: r10
+            historyTex: '2t = 10'
+            nextTokens:
+              - { id: vt, tex: 't', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: t5, tex: '\frac{10}{2} = 5\text{ s}', tone: amber }
+          after:
+            text: 算出 t = 5 秒首次碰右壁！此时 AB 靠在 [5, 7]，中点 M 在 6。折返再走 1 个净行程 10，总计 5 + 5 = 10 秒回到左壁！
+            say: 算出 t 等于五秒首次碰右壁！此时 A B 靠在五到七，中点 M 在六。折返再走一个净行程十，总计五加五等于十秒回到左壁！
+          conclusion:
+            parts: [{ text: '折返时刻：' }, { tex: 't_1 = 5\text{ s}\;(M=6),\; t_2 = 10\text{ s}' }]
+
+        - target: axis
+          op: motion
+          mark: [b_wall, b_seg]
+          say:
+            text: 现在回到数轴开启动画验算第一段！让线段从 0 秒滑到 5 秒，看它是不是刚好在 5 秒撞上右壁 7！
+            say: 现在回到数轴开启动画验算第一段！让线段从零秒滑到五秒，看它是不是刚好在五秒撞上右壁七！
+          arg:
+            min: -6
+            max: 8
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            bounds: [-5, 7]
+            segments:
+              - { id: AB, label: A, labelB: B, startA: -5, startB: -3, speed: 2, midpointLabel: M, tone: teal }
+            tStart: 0
+            tEnd: 5
+            freezes:
+              - { id: f_r, t: 5, label: '碰右壁 M = 6', tag: 't = 5 s', tone: amber }
+            duration: 1900
+          after:
+            text: 精准卡在 5 秒撞上右壁！右端贴在 7，中点 M 恰好停在 6！
+            say: 精准卡在五秒撞上右壁！右端贴在七，中点 M 恰好停在六！
+
+        - target: axis
+          op: motion
+          mark: [b_wall, b_seg]
+          say:
+            text: 保留右壁定格，让线段反弹继续走到第 10 秒，验算返回左壁的时刻！
+            say: 保留右壁定格，让线段反弹继续走到第十秒，验算返回左壁的时刻！
+          arg:
+            min: -6
+            max: 8
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            keepFreezes: true
+            bounds: [-5, 7]
+            segments:
+              - { id: AB, label: A, labelB: B, startA: -5, startB: -3, speed: 2, midpointLabel: M, tone: teal }
+            tStart: 5
+            tEnd: 10
+            freezes:
+              - { id: f_l, t: 10, label: '返左壁 M = -4', tag: 't = 10 s', tone: good }
+            duration: 1900
+          after:
+            text: 恰好 10 秒整回到左壁 [-5, -3]，中点 M 回到 -4，准备再次向右出发！一个往返周期就是 10 秒！
+            say: 恰好十秒整回到左壁负五到负三，中点 M 回到负四，准备再次向右出发！一个往返周期就是十秒！
+
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '线段 $AB$ 按同样规律继续在 $[-5, 7]$ 间往返折返，当 $t = 12$ 秒时，中点 $M$ 落在哪个数上？'
+        options:
+          - { id: A, text: '$-2$' }
+          - { id: B, text: '$0$' }
+          - { id: C, text: '$2$' }
+          - { id: D, text: '$4$' }
+      answer: ['B']
+      demo: 'B'
+      lines:
+        present:
+          text: 这一问看动线段碰壁折返：左右两堵墙立在 -5 和 7，长为 2 的线段 AB 紧贴左壁出发向右滑。我们先不播放动画，用四步列式把折返时刻算出来！
+          say: 这一问看动线段碰壁折返：左右两堵墙立在负五和七，长为二的线段 A B 紧贴左壁出发向右滑。我们先不播放动画，用四步列式把折返时刻算出来！
+        choose.ask:
+          text: 知道了 10 秒整回到左壁 M = -4 并向右折返，算一算到第 12 秒时，中点 M 走到了哪个数上？
+          say: 知道了十秒整回到左壁 M 等于负四并向右折返，算一算到第十二秒时，中点 M 走到了哪个数上？
+        choose.right:
+          text: 算得太棒了！第 10 秒在左壁 M = -4，再向右走 2 秒共走 4 格，-4 + 4 = 0！
+          say: 算得太棒了！第十秒在左壁 M 等于负四，再向右走两秒共走四格，负四加四等于零！
+        choose.hint:
+          text: 10 秒刚好是一个完整周期回到 M = -4，12 秒比 10 秒多出 2 秒向右走，每秒走 2 格，加到 -4 上试试！
+          say: 十秒刚好是一个完整周期回到负四，十二秒比十秒多出两秒向右走，每秒走两格，加到负四上试试！
+        choose.demo:
+          text: 12 - 10 = 2 秒，向右移动 2 × 2 = 4 格，M 的位置是 -4 + 4 = 0，选 B。
+          say: 十二减十等于两秒，向右移动二乘二等于四格，M 的位置是负四加四等于零，选 B。
+      conclusions:
+        present:
+          parts: [{ text: '壁 ' }, { tex: '[-5, 7]' }, { text: '，线段长 ' }, { tex: '2' }, { text: '，速 ' }, { tex: '2' }]
+        answer:
+          parts: [{ text: 't = 12 s：' }, { tex: 'M = -4 + 2 \times 2 = 0' }]
+          final: true
+
+    # verify (c):
+    #   A(0) = -3, v_A = -1 => A(t) = -3 - t.
+    #   B(0) =  1, v_B = +1 => B(t) =  1 + t.
+    #   C(0) =  9, v_C = +7 => C(t) =  9 + 7t.
+    #   For all t >= 0: A(t) < B(t) < C(t).
+    #   AB = B(t) - A(t) = (1 + t) - (-3 - t) = 4 + 2t.
+    #   BC = C(t) - B(t) = (9 + 7t) - (1 + t) = 8 + 6t.
+    #   k*AB - BC = k(4 + 2t) - (8 + 6t) = 4k + 2kt - 8 - 6t = (2k - 6)t + (4k - 8).
+    #   Independent of t <=> coefficient of t is 0 <=> 2k - 6 = 0 => k = 3.
+    #   Constant value = 4*3 - 8 = 4 (check t=0: 3*4-8=4; t=5: 3*14-38=4).
+    #   Question: m*AB - 2*BC independent of t => m(4+2t) - 2(8+6t) = (2m - 12)t + (4m - 16).
+    #   2m - 12 = 0 => m = 6 -> C.
+    - kind: expr
+      tag: (c)
+      mark: [c_pts, c_expr]
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: a0, tex: 'A(0)=-3', tone: blue }
+          - { id: s1, tex: ',\;', role: op }
+          - { id: b0, tex: 'B(0)=1', tone: teal }
+          - { id: s2, tex: ',\;', role: op }
+          - { id: c0, tex: 'C(0)=9', tone: amber }
+      actions:
+        - target: canvas
+          op: load
+          mark: [c_pts]
+          say:
+            text: 第一步设运动时间为 t 秒，把三个动点的位置逐一写出来：A 向左减 t，B 向右加 t，C 向右加 7t！
+            say: 第一步设运动时间为 t 秒，把三个动点的位置逐一写出来：A 向左减 t，B 向右加 t，C 向右加七 t！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 'A(0)=-3,\; B(0)=1,\; C(0)=9'
+            tokens:
+              - { id: at, tex: 'A(t)=-3-t', tone: blue }
+              - { id: s1, tex: ',\;', role: op }
+              - { id: bt, tex: 'B(t)=1+t', tone: teal }
+              - { id: s2, tex: ',\;', role: op }
+              - { id: ct, tex: 'C(t)=9+7t', tone: amber }
+          after:
+            text: 观察三点大小顺序：A 一直往左走，C 跑得比 B 快得多，所以任意时刻都稳稳有 A < B < C，可以直接右减左去绝对值！
+            say: 观察三点大小顺序：A 一直往左走，C 跑得比 B 快得多，所以任意时刻都稳稳有 A 小于 B 小于 C，可以直接右减左去绝对值！
+
+        - target: canvas
+          op: load
+          mark: [c_pts, c_expr]
+          say:
+            text: 用右边的数减去左边的数，分别表征出两段长度 AB 和 BC！
+            say: 用右边的数减去左边的数，分别表征出两段长度 A B 和 B C！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 'A(t)=-3-t,\; B(t)=1+t,\; C(t)=9+7t'
+            tokens:
+              - { id: ab, tex: 'AB = (1+t)-(-3-t) = 4+2t', tone: blue }
+              - { id: sp, tex: ',\quad', role: op }
+              - { id: bc, tex: 'BC = (9+7t)-(1+t) = 8+6t', tone: teal }
+          after:
+            text: 化简得到 AB = 4 + 2t，BC = 8 + 6t。现在把它们代入目标式 k·AB - BC！
+            say: 化简得到 A B 等于四加二 t，B C 等于八加六 t。现在把它们代入目标式 k 乘 A B 减 B C！
+          conclusion:
+            parts: [{ tex: 'AB = 4 + 2t,\; BC = 8 + 6t' }]
+
+        - target: canvas
+          op: load
+          mark: [c_expr]
+          say:
+            text: 代入后写成 k(4 + 2t) - (8 + 6t)，准备去括号展开！
+            say: 代入后写成 k 乘括号四加二 t 减括号八加六 t，准备去括号展开！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 'AB = 4+2t,\; BC = 8+6t'
+            tokens:
+              - { id: ck, tex: 'k', tone: amber }
+              - { id: lp1, tex: '(' }
+              - { id: n4, tex: '4', tone: blue }
+              - { id: p2t, tex: '+2t', tone: blue }
+              - { id: rp1, tex: ')' }
+              - { id: msub, tex: '-', tone: teal }
+              - { id: lp2, tex: '(' }
+              - { id: n8, tex: '8', tone: teal }
+              - { id: p6t, tex: '+6t', tone: teal }
+              - { id: rp2, tex: ')' }
+
+        - target: canvas
+          op: distribute
+          mark: [c_expr]
+          say:
+            text: 用分配律把外面的 k 乘进括号，同时把后一个括号里的两项变号展开！
+            say: 用分配律把外面的 k 乘进括号，同时把后一个括号里的两项变号展开！
+          arg:
+            factorId: ck
+            targets: [n4, p2t]
+            historyTex: 'k(4+2t)-(8+6t)'
+            nextTokens:
+              - { id: t4k, tex: '4k', tone: amber }
+              - { id: t2kt, tex: '+2kt', tone: blue }
+              - { id: m8, tex: '-8', tone: amber }
+              - { id: m6t, tex: '-6t', tone: blue }
+          after:
+            text: 展开得到 4k + 2kt - 8 - 6t。
+            say: 展开得到四 k 加二 k t 减八减六 t。
+
+        - target: canvas
+          op: merge
+          mark: [c_k, c_expr]
+          say:
+            text: 把含 t 的项合到一起提公因式，把不含 t 的常数项合到一起！
+            say: 把含 t 的项合到一起提公因式，把不含 t 的常数项合到一起！
+          arg:
+            groups:
+              - { ids: [t2kt, m6t], toId: gt, tone: blue }
+              - { ids: [t4k, m8], toId: gc, tone: amber }
+            historyTex: '4k + 2kt - 8 - 6t'
+            nextTokens:
+              - { id: gt, tex: '(2k - 6)t', tone: blue }
+              - { id: plus, tex: '+', role: op }
+              - { id: gc, tex: '(4k - 8)', tone: amber }
+          after:
+            text: 整理成了 (2k - 6)t + (4k - 8)！要让整个式子不随 t 变化，含 t 这一项必须彻底消失，也就是 t 的系数等于 0！
+            say: 整理成了括号二 k 减六乘 t，加上括号四 k 减八！要让整个式子不随 t 变化，含 t 这一项必须彻底消失，也就是 t 的系数等于零！
+          conclusion:
+            parts: [{ text: '合 t 项：' }, { tex: '(2k - 6)t + (4k - 8)' }]
+
+        - target: canvas
+          op: load
+          mark: [c_k]
+          say:
+            text: 令 t 的系数 2k - 6 等于 0，准备移项求解 k！
+            say: 令 t 的系数二 k 减六等于零，准备移项求解 k！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '(2k - 6)t + (4k - 8)'
+            tokens:
+              - { id: c2, tex: '2', tone: blue }
+              - { id: vk, tex: 'k', tone: blue }
+              - { id: m6, tex: '-6', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: z0, tex: '0', tone: amber }
+
+        - target: canvas
+          op: move
+          mark: [c_k]
+          say:
+            text: 把 -6 移到等号右边变成 6！
+            say: 把负六移到等号右边变成六！
+          arg:
+            historyTex: '2k - 6 = 0'
+            fly:
+              - { id: m6, toId: p6, toTex: '6', tone: amber, arc: up, badge: '变号' }
+            nextTokens:
+              - { id: c2, tex: '2', tone: blue }
+              - { id: vk, tex: 'k', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: p6, tex: '6', tone: amber }
+
+        - target: canvas
+          op: divide
+          mark: [c_k]
+          say:
+            text: 两边同除以 2，解出参数 k，再代回常数项 4k - 8 算出这个定值！
+            say: 两边同除以二，解出参数 k，再代回常数项四 k 减八算出这个定值！
+          arg:
+            coeffId: c2
+            numId: p6
+            historyTex: '2k = 6'
+            nextTokens:
+              - { id: vk, tex: 'k = 3', tone: blue }
+              - { id: sp, tex: ',\quad', role: op }
+              - { id: val, tex: '4 \times 3 - 8 = 4', tone: teal }
+          after:
+            text: 算出 k = 3，定值等于 4 × 3 - 8 = 4！不管 t 取几秒，3·AB - BC 永远等于 4！
+            say: 算出 k 等于三，定值等于四乘三减八等于四！不管 t 取几秒，三倍 A B 减 B C 永远等于四！
+          conclusion:
+            parts: [{ text: '令 t 系数为 0：' }, { tex: 'k = 3' }, { text: '，定值 ' }, { tex: '4' }]
+
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '保持 $AB = 4 + 2t$、$BC = 8 + 6t$ 不变，若要使 $m \cdot AB - 2BC$ 的值不随 $t$ 变化，则常数 $m$ 等于多少？'
+        options:
+          - { id: A, text: '$3$' }
+          - { id: B, text: '$4$' }
+          - { id: C, text: '$6$' }
+          - { id: D, text: '$8$' }
+      answer: ['C']
+      demo: 'C'
+      lines:
+        present:
+          text: 这一问解决动点定值问题：A、B、C 三点分别从 -3、1、9 出发，我们要找到让 k·AB - BC 永远不随时间 t 变化的常数 k 和这个定值！
+          say: 这一问解决动点定值问题：A、B、C 三点分别从负三、一、九出发，我们要找到让 k 乘 A B 减 B C 永远不随时间 t 变化的常数 k 和这个定值！
+        choose.ask:
+          text: 轮到你用“令 t 的系数归零”的方法算一算：要让 m·AB - 2BC 与 t 无关，m 应该取哪个数？
+          say: 轮到你用令 t 的系数归零的方法算一算：要让 m 乘 A B 减两倍 B C 与 t 无关，m 应该取哪个数？
+        choose.right:
+          text: 算得飞快！t 的系数是 2m - 12，令 2m - 12 = 0，立刻解出 m = 6！
+          say: 算得飞快！t 的系数是二 m 减十二，令二 m 减十二等于零，立刻解出 m 等于六！
+        choose.hint:
+          text: 盯住含 t 的项：m 乘 2t 得 2mt，减去 2 乘 6t 得 -12t，令 2m - 12 = 0 再算一遍！
+          say: 盯住含 t 的项：m 乘二 t 得二 m t，减去二乘六 t 得负十二 t，令二 m 减十二等于零再算一遍！
+        choose.demo:
+          text: t 的系数 2m - 12 = 0，解得 m = 6，选 C。
+          say: t 的系数二 m 减十二等于零，解得 m 等于六，选 C。
+      conclusions:
+        present:
+          parts: [{ text: '初位：' }, { tex: 'A(-3),\; B(1),\; C(9)' }]
+        answer:
+          parts: [{ text: 'm·AB - 2BC 定值：' }, { tex: 'm = 6' }]
+          final: true
+
+    # verify (d):
+    #   Speed zone: [-1, 3] with factor 2 (2x).
+    #   P starts at -5, base speed +2:
+    #     [0, 2]: P(t) = -5 + 2t (reaches -1 at t = 2 s).
+    #     (2, 3]: speed = 4 => P(t) = -1 + 4(t - 2) = 4t - 9 (reaches 3 at t = 3 s).
+    #     (3, +inf): speed = 2 => P(t) = 3 + 2(t - 3) = 2t - 3.
+    #   Q starts at 9, base speed -1:
+    #     [0, 6]: Q(t) = 9 - t (reaches 3 at t = 6 s).
+    #   Timeline segments up to t = 6: [0, 2], (2, 3], (3, 6].
+    #     Seg 1 [0, 2]: -5 + 2t = 9 - t => 3t = 14 => t = 14/3 (~4.67) not in [0, 2] -> DISMISS.
+    #     Seg 2 (2, 3]: 4t - 9 = 9 - t => 5t = 18 => t = 3.6 not in (2, 3] -> DISMISS.
+    #     Seg 3 (3, 6]: 2t - 3 = 9 - t => 3t = 12 => t = 4 in (3, 6] -> KEEP! Meet at x = 5.
+    #     Check: P(4) = 2(4) - 3 = 5; Q(4) = 9 - 4 = 5 (Q never enters [-1, 3] before meeting).
+    #   Question: Keep P(-5, +2) and zone [-1, 3] (2x); change Q to start at 6, base speed -1.
+    #     Q reaches 3 at t = (6 - 3)/1 = 3 s, so on [0, 3], Q(t) = 6 - t.
+    #     Seg 1 [0, 2]: -5 + 2t = 6 - t => t = 11/3 not in [0, 2] -> DISMISS.
+    #     Seg 2 (2, 3]: 4t - 9 = 6 - t => 5t = 15 => t = 3 in (2, 3] -> KEEP! (P(3)=3, Q(3)=3).
+    #     Answer: B (3 s).
+    - kind: axis
+      tag: (d)
+      mark: [d_zone, d_pq]
+      axis:
+        min: -6
+        max: 10
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        motion:
+          movers:
+            - { id: P, label: P, start: -5, speed: 2, tone: blue }
+            - { id: Q, label: Q, start: 9, speed: -1, tone: teal }
+          speedZones:
+            - { id: fast, from: -1, to: 3, factor: 2, label: '2× 加速区', tone: amber }
+          tStart: 0
+          tEnd: 4
+          t: 0
+          freezes: []
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: p1, tex: 'P\text{ 进 }-1:\; \frac{4}{2}=2\text{ s}', tone: blue }
+          - { id: sp1, tex: ',\;', role: op }
+          - { id: p2, tex: 'P\text{ 出 }3:\; 2+\frac{4}{4}=3\text{ s}', tone: amber }
+          - { id: sp2, tex: ',\;', role: op }
+          - { id: q1, tex: 'Q\text{ 进 }3:\; \frac{6}{1}=6\text{ s}', tone: teal }
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '时间轴分段解相遇方程 $P(t) = Q(t)$'
+        branches:
+          - id: b1
+            cond: '$0 \le t \le 2$'
+            body: '$-5+2t = 9-t \Rightarrow t = \frac{14}{3}$'
+            dropLabel: '超出 [0, 2] 舍去'
+            hidden: true
+          - id: b2
+            cond: '$2 < t \le 3$'
+            body: '$4t-9 = 9-t \Rightarrow t = 3.6$'
+            dropLabel: '超出 (2, 3] 舍去'
+            hidden: true
+          - id: b3
+            cond: '$3 < t \le 6$'
+            body: '$2t-3 = 9-t \Rightarrow t = 4$'
+            keepLabel: '落在 (3, 6] 保留'
+            hidden: true
+      actions:
+        - target: canvas
+          op: highlight
+          mark: [d_zone, d_pq]
+          say:
+            text: 遇到变速区，先算出两点进出 [-1, 3] 的全部关键时刻！P 从 -5 到 -1 走 4 格用 2 秒，在加速区里速度翻倍成 4，穿 4 格只用 1 秒到第 3 秒；Q 从 9 到 3 要走 6 秒！
+            say: 遇到变速区，先算出两点进出负一到三的全部关键时刻！P 从负五到负一走四格用两秒，在加速区里速度翻倍成四，穿四格只用一秒到第三秒；Q 从九到三要走六秒！
+          arg: [p1, p2, q1]
+          after:
+            text: 把这三个节点排上时间轴，前 6 秒就被整齐切成了三段：[0, 2]、(2, 3] 和 (3, 6]，每一段内两点速度都恒定不变！
+            say: 把这三个节点排上时间轴，前六秒就被整齐切成了三段：零到二、二到三和三到六，每一段内两点速度都恒定不变！
+          conclusion:
+            parts: [{ text: '时间轴切段：' }, { tex: '[0,2],\; (2,3],\; (3,6]' }]
+
+        - target: tree
+          op: open
+          mark: [d_meet]
+          say:
+            text: 带着三段清晰的速度，在分类树里逐段写出 P(t) 和 Q(t) 并列方程 P(t) = Q(t)，算完必须回头验根看 t 落不落在本段里！
+            say: 带着三段清晰的速度，在分类树里逐段写出 P 和 Q 的坐标并列方程相等，算完必须回头验根看 t 落不落在本段里！
+          arg:
+            ids: [b1, b2, b3]
+
+        - target: tree
+          op: dismiss
+          mark: [d_meet]
+          say:
+            text: 先检前两段：第一段解出 14/3 秒，远超 2 秒，是伪解舍去；第二段加速时 P = 4t - 9，解出 3.6 秒，同样超出了 3 秒，伪解舍去！
+            say: 先检前两段：第一段解出三分之十四秒，远超两秒，是伪解舍去；第二段加速时 P 等于四 t 减九，解出三点六秒，同样超出了三秒，伪解舍去！
+          arg:
+            ids: [b1, b2]
+
+        - target: tree
+          op: keep
+          mark: [d_meet]
+          say:
+            text: 再看第三段 (3, 6]：P 冲出加速区后从 3 开始恢复速度 2，表达式是 2t - 3；解 2t - 3 = 9 - t 得 3t = 12，即 t = 4 秒，稳稳落在 3 到 6 之间，真解保留！
+            say: 再看第三段三到六秒：P 冲出加速区后从三开始恢复速度二，表达式是二 t 减三；解二 t 减三等于九减 t 得三 t 等于十二，即 t 等于四秒，稳稳落在三到六之间，真解保留！
+          arg:
+            ids: [b3]
+
+        - target: tree
+          op: summary
+          mark: [d_meet]
+          say:
+            text: 代回验算位置：P(4) = 5，Q(4) = 5！现在切回动态数轴，让两点穿过真实加速区动画验算！
+            say: 代回验算位置：P 和 Q 在第四秒都在五！现在切回动态数轴，让两点穿过真实加速区动画验算！
+          arg:
+            text: '唯一真解：$t = 4\text{ s}$（相遇于 $x = 5$）'
+          conclusion:
+            parts: [{ text: '分段验根：' }, { tex: 't = 4\text{ s}\;(x = 5)' }]
+
+        - target: axis
+          op: motion
+          mark: [d_zone, d_meet]
+          say:
+            text: 开启变速区动画！仔细看 P 在第 2 秒冲进黄色加速区提速、第 3 秒冲出恢复原速，最后在第 4 秒和 Q 相遇在 5！
+            say: 开启变速区动画！仔细看 P 在第二秒冲进黄色加速区提速、第三秒冲出恢复原速，最后在第四秒和 Q 相遇在五！
+          arg:
+            min: -6
+            max: 10
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            movers:
+              - { id: P, label: P, start: -5, speed: 2, tone: blue }
+              - { id: Q, label: Q, start: 9, speed: -1, tone: teal }
+            speedZones:
+              - { id: fast, from: -1, to: 3, factor: 2, label: '2× 加速区', tone: amber }
+            tStart: 0
+            tEnd: 4
+            freezes:
+              - { id: f_in, t: 2, label: 'P 进加速区', tag: 't = 2 s', tone: blue }
+              - { id: f_out, t: 3, label: 'P 出加速区', tag: 't = 3 s', tone: amber }
+              - { id: f_meet, t: 4, label: '相遇于 x = 5', tag: 't = 4 s', tone: good }
+            duration: 3200
+          after:
+            text: 三个节点全部精准命中：2 秒入区、3 秒出区、4 秒在刻度 5 严丝合缝相遇！
+            say: 三个节点全部精准命中：两秒入区、三秒出区、四秒在刻度五严丝合缝相遇！
+
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '保持点 $P$（从 $-5$、常规速度 $2$ 向右）和加速区 $[-1, 3]$（$2\times$）不变，若把点 $Q$ 的起点改为 $6$（以每秒 $1$ 个单位向左），则 $P, Q$ 在第几秒相遇？'
+        options:
+          - { id: A, text: '$2.5$ 秒' }
+          - { id: B, text: '$3$ 秒' }
+          - { id: C, text: '$3.5$ 秒' }
+          - { id: D, text: '$4$ 秒' }
+      answer: ['B']
+      demo: 'B'
+      lines:
+        present:
+          text: 最后一问攻克变速区双动点相遇！黄色区间 [-1, 3] 会让经过的点速度翻倍成 2 倍。我们先找进出变速区的时间节点，绝不盲猜！
+          say: 最后一问攻克变速区双动点相遇！黄色区间负一到三会让经过的点速度翻倍成两倍。我们先找进出变速区的时间节点，绝不盲猜！
+        choose.ask:
+          text: 轮到你用时间轴切段法试试：把 Q 的起点改到 6、速度还是向左每秒 1 格，算算 P 和 Q 会在第几秒相遇？
+          say: 轮到你用时间轴切段法试试：把 Q 的起点改到六、速度还是向左每秒一格，算算 P 和 Q 会在第几秒相遇？
+        choose.right:
+          text: 太稳了！第二段 (2, 3] 解 4t - 9 = 6 - t 得 5t = 15，t = 3 秒恰好落在段内，两点正好在 3 处相遇！
+          say: 太稳了！第二段二到三秒解四 t 减九等于六减 t 得五 t 等于十五，t 等于三秒恰好落在段内，两点正好在三处相遇！
+        choose.hint:
+          text: 试着在第二段 (2, 3] 里列方程：此时 P = 4t - 9，而 Q 还没进加速区是 6 - t，解一解并验根！
+          say: 试着在第二段二到三秒里列方程：此时 P 等于四 t 减九，而 Q 还没进加速区是六减 t，解一解并验根！
+        choose.demo:
+          text: 在 (2, 3] 内解 4t - 9 = 6 - t 得 5t = 15，即 t = 3 秒，选 B。
+          say: 在二到三秒内解四 t 减九等于六减 t 得五 t 等于十五，即 t 等于三秒，选 B。
+      conclusions:
+        present:
+          parts: [{ text: '加速区 ' }, { tex: '[-1, 3]\;(2\times)' }]
+        answer:
+          parts: [{ text: 'Q 从 6 出发：' }, { tex: 't = 3\text{ s}\;(x = 3)' }]
+          final: true

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>比例条与烧杯浓度板 ratio-model · 设计确认页</title>
+    <link rel="stylesheet" href="../../../demo-review.css" />
+  </head>
+  <body data-boundary="on">
+    <main class="wrap">
+      <header>
+        <span class="tagline">组件 3 / 5 · 逻辑思维组件（logic/）</span>
+        <h1>比例条与烧杯浓度板 <code>ratio-model</code></h1>
+        <p class="lede">
+          面向连比公共项桥接、设 <em>k</em> 法、单位“1”百分数增减、反比例联动条，以及物理烧杯加溶质/加水稀释/双杯混合与糖水浓度防剧透建模的通用图形画板。
+        </p>
+        <div class="toolbar">
+          <a class="back-link" href="../../../components-index.html">← 返回全部组件总览</a>
+          <button type="button" class="chip" id="toggle-boundary" aria-pressed="true">
+            隐藏组件边界
+          </button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <h2>1. 主画布展示（星图实验台 · 宽屏）</h2>
+        <p class="what">
+          蓝色虚线框内属于组件本身；深午夜靛蓝外框是讲题舞台，用来确认组件在 starlab 主题里的视觉边界与读数对比度。
+        </p>
+        <div class="stage" id="stage-main">
+          <div class="stage-top">
+            <span>starlab 主题舞台 · 宽屏（最大 780px）</span>
+            <span class="mode-pill" id="mode-pill">讲解态 lecture</span>
+          </div>
+          <div class="main-box">
+            <div
+              class="demo-comp-root"
+              id="main"
+              data-boundary-label="比例条与烧杯浓度板"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>2. 讲题指令与状态模拟</h2>
+        <p class="what">
+          下方按钮同时驱动宽屏主画布与 360px 窄屏镜像；直接点击画布里的比例条、烧杯或标签会触发 <code>ratio.tap</code> 事件（练习态静默）。
+        </p>
+
+        <div class="chip-group">
+          <span>场景预设（均为空标题 / 空徽章 / 空注脚）</span>
+          <div class="chips" id="preset-chips">
+            <button type="button" class="chip" data-preset="bridge" aria-pressed="true">
+              连比公共项桥接
+            </button>
+            <button type="button" class="chip" data-preset="percent" aria-pressed="false">
+              单位“1”百分数增减
+            </button>
+            <button type="button" class="chip" data-preset="beaker-single" aria-pressed="false">
+              烧杯加溶质与稀释
+            </button>
+            <button type="button" class="chip" data-preset="beaker-mix" aria-pressed="false">
+              双杯混合
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>每步动画指令（60fps）</span>
+          <div class="chips" id="action-chips">
+            <button type="button" class="chip" data-cmd="bridge">
+              通分桥接合并（ratio.bridge）
+            </button>
+            <button type="button" class="chip" data-cmd="tag-k">
+              设 k 法贴片（ratio.tagK）
+            </button>
+            <button type="button" class="chip" data-cmd="scale-up">
+              涨价 +25%（ratio.scaleBar）
+            </button>
+            <button type="button" class="chip" data-cmd="scale-down">
+              降价 -20%（ratio.scaleBar）
+            </button>
+            <button type="button" class="chip" data-cmd="scale-inverse">
+              反比例 速度×1.25（ratio.scaleBar）
+            </button>
+            <button type="button" class="chip" data-cmd="pour-solute">
+              加糖 +30g（addSolute）
+            </button>
+            <button type="button" class="chip" data-cmd="pour-solvent">
+              加水稀释 +50g（addSolvent）
+            </button>
+            <button type="button" class="chip" data-cmd="pour-mix">
+              双杯倒入混合（mix）
+            </button>
+            <button type="button" class="chip" data-cmd="reveal-pct">
+              揭晓浓度 %（hidePercent: false）
+            </button>
+            <button type="button" class="chip" data-cmd="spotlight">
+              聚光关键项（point.spotlight）
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>状态、标注与模式</span>
+          <div class="chips" id="state-chips">
+            <button type="button" class="chip" id="btn-hurry">瞬间终态（hurry）</button>
+            <button type="button" class="chip" id="btn-setstate">
+              直接摆成讲完的样子（setState）
+            </button>
+            <button type="button" class="chip" id="btn-stop">立刻停（stop()）</button>
+            <button type="button" class="chip" id="btn-clear-point">
+              清除标注（point.clear）
+            </button>
+            <button type="button" class="chip" id="toggle-mode" aria-pressed="false">
+              切换为练习态（practice）
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>3. 事件与指令日志</h2>
+        <div class="log" id="log" role="log" aria-live="polite"></div>
+      </section>
+
+      <section class="panel">
+        <h2>4. 窄屏（360px）与极限高度（360×210）同步检验</h2>
+        <p class="what">
+          确认容器查询 <code>@container (max-width: 440px)</code> 与 <code>fit({ width: 360, height: 210 })</code> 等比缩放至 <code>--lg-rm-k ≥ 0.65</code> 时无滚动条、无裁切、无文字重叠。
+        </p>
+        <div class="toolbar">
+          <button type="button" class="chip" id="fit-tight" aria-pressed="false">
+            挤压到 360×210（fit）
+          </button>
+          <button type="button" class="chip" id="fit-normal" aria-pressed="true">
+            恢复自然高度
+          </button>
+        </div>
+        <div class="stage" id="stage-narrow">
+          <div class="stage-top">
+            <span>同步镜像 · 360px 窄框</span>
+            <span class="mode-pill" id="narrow-pill">360px 自然高度</span>
+          </div>
+          <div class="narrow-box" id="narrow-wrap" style="--tight-h: 210px">
+            <div
+              class="demo-comp-root"
+              id="narrow"
+              data-boundary-label="比例条与烧杯浓度板"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>5. 组件接口契约</h2>
+        <div class="tablebox">
+          <table>
+            <tbody>
+              <tr>
+                <th>输入</th>
+                <td>
+                  <code>kind: 'bars' | 'beaker'</code>；比例条支持 <code>pairs</code>（两组比自动算 LCM）、<code>bars</code>（2–3 项，含 <code>role: 'base'|'target'|'direct'|'inverse'</code>）、<code>unitLabel</code>；烧杯支持 <code>beakers</code>（<code>solute</code> / <code>total</code> / <code>capacity</code>）、<code>hidePercent</code>（防剧透隐藏精确百分比）、<code>showFraction</code>、<code>soluteName</code> / <code>solventName</code> / <code>solutionName</code> / <code>unit</code>。
+                </td>
+              </tr>
+              <tr>
+                <th>外观</th>
+                <td>
+                  全部样式前缀 <code>.lg-rm-</code> / <code>--lg-rm-</code>，严格只用 <code>var(--th-*)</code> 与 <code>color-mix()</code>（零写死色值）；<code>640×290</code> 等比 SVG 画布叠加百分比对齐的 KaTeX 标签层；烧杯具备刻度线、底部溶质结晶层、上层溶剂液面与动态弯月面。
+                </td>
+              </tr>
+              <tr>
+                <th>命令</th>
+                <td>
+                  <code>ratio.load</code>、<code>ratio.set</code>、<code>ratio.bridge</code>、<code>ratio.scaleBar</code>、<code>ratio.tagK</code>、<code>ratio.pour</code>（<code>addSolute</code> / <code>addSolvent</code> / <code>mix</code>，均支持 <code>{ hurry: true }</code>）；<code>point.highlight</code>、<code>point.spotlight</code>、<code>point.clear</code>；<code>positions.rect</code>。
+                </td>
+              </tr>
+              <tr>
+                <th>事件</th>
+                <td>
+                  <code>{ name: 'ratio.tap', id }</code>（点击任意比例条、标签或烧杯时发出；<code>mode: 'practice'</code> 下静默不发事件、不播音效）。
+                </td>
+              </tr>
+              <tr>
+                <th>状态</th>
+                <td>
+                  <code>getState()</code> / <code>setState(snapshot)</code> 无损零动画还原完整场景（含通分合并态、设 <em>k</em> 贴片、百分比/反比例数值、各烧杯溶质与液位、<code>hidePercent</code> 与标注）；<code>stop()</code> 立刻取消 rAF/定时器并安全结束挂起 Promise。
+                </td>
+              </tr>
+              <tr>
+                <th>放不下时</th>
+                <td>
+                  <code>fluid: true</code>；容器查询 <code>@container (max-width: 440px)</code> 收紧内边距与标签字号；<code>fit(view)</code> 自动计算 <code>--lg-rm-k</code>（最低 <code>0.65</code>），在 <code>360×210</code> 盒内完整展示且无滚动条、无裁切。
+                </td>
+              </tr>
+              <tr>
+                <th>依赖</th>
+                <td>
+                  <code>teach-paper</code>、<code>katex</code>、<code>sound</code>、<code>anim-kit</code>（零外部网络请求，零音乐组件依赖）。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script src="../../../engine/vendor/js-yaml.js"></script>
+    <script src="../../../engine/theme.js"></script>
+    <script src="../../../engine/registry.js"></script>
+    <script src="demo.js"></script>
+  </body>
+</html>

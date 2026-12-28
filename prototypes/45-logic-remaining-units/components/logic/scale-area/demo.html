@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>比例尺与面积比动态板 scale-area · 组件演示</title>
+    <link rel="stylesheet" href="../../../demo-review.css" />
+  </head>
+  <body data-boundary="on">
+    <div class="wrap">
+      <header>
+        <span class="tagline">组件 4 / 5 · 逻辑思维组件（logic/）</span>
+        <h1>比例尺与面积比动态板 scale-area</h1>
+        <p class="lede">
+          用于比例尺从一维长度倍增（<code>1:k</code> 或 <code>k:1</code>）展开到二维面积平方（<code>1:k²</code>）、矩形等大正方形网格裁切（最大公因数铺砖）、双图形滑入重叠占比与非重叠转化（<code>1 - p</code>），以及等高三角形落高切底与矩形十字分割面积比较。
+        </p>
+        <div class="toolbar">
+          <a class="back-link" href="../../../components-index.html">← 返回组件目录</a>
+          <button class="chip" id="toggle-boundary" type="button" aria-pressed="true">
+            组件边界：开
+          </button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <h2>主舞台预览（常规宽度）</h2>
+        <p class="what">
+          蓝色虚线框内是组件自己的内容，深蓝星图舞台仅属于播放器与演示壳。点击画布中的图形、格子、重叠桥或子区域可触发
+          <code>area.tap</code>（练习模式下静默）。
+        </p>
+        <div class="stage">
+          <div class="stage-top">
+            <span>Starlab 讲题舞台 · 最大 760px</span>
+            <span class="mode-pill" id="mode-pill">讲题模式（teach）</span>
+          </div>
+          <div class="main-box">
+            <div
+              id="main"
+              class="demo-comp-root"
+              data-boundary-label="比例尺与面积比动态板"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>窄屏与紧贴容器预览（360px）</h2>
+        <p class="what">
+          与主舞台完全同步，验证手机竖屏 360px 宽以及限高 360×210 时通过
+          <code>fit(view)</code> 自动缩放 <code>--lg-sa-k</code>（最低 0.65），不出现原生滚动条、不裁切标签。
+        </p>
+        <div class="toolbar">
+          <button class="chip" id="fit-normal" type="button" aria-pressed="true">
+            360px 常规高度
+          </button>
+          <button class="chip" id="fit-tight" type="button" aria-pressed="false">
+            360×210 紧贴缩放
+          </button>
+        </div>
+        <div class="stage">
+          <div class="narrow-box" id="narrow-box" style="--tight-h: 210px">
+            <div
+              id="narrow"
+              class="demo-comp-root"
+              data-boundary-label="比例尺与面积比动态板"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>模拟播放器指令与事件</h2>
+        <p class="what">
+          所有场景预设均不含自带标题、角标或底部说明（<code>title/badge/caption</code> 为空），数字均为原创示例。
+        </p>
+
+        <div class="chip-group">
+          <span>场景预设</span>
+          <div class="chips" id="preset-chips"></div>
+        </div>
+
+        <div class="chip-group">
+          <span>每步动画指令</span>
+          <div class="chips" id="step-chips"></div>
+        </div>
+
+        <div class="chip-group">
+          <span>状态、标注与模式</span>
+          <div class="chips" id="state-chips"></div>
+        </div>
+
+        <div class="log" id="log" aria-live="polite"></div>
+      </section>
+
+      <section class="panel">
+        <h2>接口约定</h2>
+        <div class="tablebox">
+          <table>
+            <tbody>
+              <tr>
+                <th>输入</th>
+                <td>
+                  <code>kind</code>（<code>'scale'</code> / <code>'overlap'</code> /
+                  <code>'split'</code>）；<code>scale</code> 支持
+                  <code>layout: 'factor' | 'grid'</code>、<code>direction: 'shrink' | 'enlarge'</code>、<code>factor</code>、<code>gridK</code>、<code>rows</code>、<code>cols</code>
+                  及各边长/面积标注；<code>overlap</code> 支持 <code>shapeA</code>、<code>shapeB</code>（<code>rect</code>/<code>circle</code>）、<code>overlapRatio</code>、<code>overlapLabel</code>、<code>labelMode</code>；<code>split</code>
+                  支持等高三角形（<code>apexRatio</code>、<code>baseSplits</code>、<code>altitudeLabel</code>）或通用多边形分块（<code>regions</code>、<code>cutLines</code>、<code>vertices</code>、<code>braces</code>）。可选
+                  <code>title</code>、<code>badge</code>、<code>readout</code>、<code>caption</code>。
+                </td>
+              </tr>
+              <tr>
+                <th>外观</th>
+                <td>
+                  遵循 Starlab 主题，仅使用 <code>var(--th-*)</code> 与
+                  <code>color-mix(...)</code>，零硬编码十六进制色值。SVG 固定
+                  <code>640 × 290</code> 视图并与百分比定位的 KaTeX 铭牌像素对齐；通过
+                  <code>@container (max-width: 440px)</code> 与 <code>--lg-sa-k</code> 自适应窄屏。
+                </td>
+              </tr>
+              <tr>
+                <th>命令</th>
+                <td>
+                  <code>area.load</code>（整景载入）、<code>area.set</code>（静默补丁属性或切换非重叠转化视图）、<code>area.stretch</code>（60fps 一维拉伸→二维平铺或矩形裁切，支持
+                  <code>{ hurry: true }</code>）、<code>area.overlap</code>（60fps 双图形滑入形成重叠桥
+                  <code>x</code>，支持 <code>{ hurry: true }</code>）、<code>area.cut</code>（60fps 落高切底或十字分割显色，支持
+                  <code>{ hurry: true }</code>）、<code>point.highlight</code>、<code>point.spotlight</code>、<code>point.clear</code>、<code>positions.rect</code>。
+                </td>
+              </tr>
+              <tr>
+                <th>事件</th>
+                <td>
+                  <code>{ name: 'area.tap', id }</code>：讲题模式下点击任意图形、单元块、重叠区、公共高或铭牌时播放轻触音并上抛；<code>practice</code>（练习）模式下保持静默。
+                </td>
+              </tr>
+              <tr>
+                <th>状态</th>
+                <td>
+                  <code>getState()</code> 返回完整 JSON 快照；<code>setState(state)</code>
+                  立即中止动画并无损恢复到任意帧（零动画跳变）；<code>stop()</code>
+                  立即取消 <code>requestAnimationFrame</code> 并安全兑现挂起 Promise。
+                </td>
+              </tr>
+              <tr>
+                <th>放不下时</th>
+                <td>
+                  组件声明 <code>fluid: true</code>；外部调用 <code>fit({ width, height })</code>
+                  时自动按可用高度下调 <code>--lg-sa-k</code>（下限
+                  <code>0.65</code>），不出现滚动条，铭牌坐标安全钳位不越界裁切。
+                </td>
+              </tr>
+              <tr>
+                <th>依赖</th>
+                <td>
+                  <code>teach-paper</code>、<code>katex</code>、<code>sound</code>、<code>anim-kit</code>；实现接口
+                  <code>area</code>、<code>point</code>、<code>positions</code>。零依赖 <code>music/</code>。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <script src="../../../engine/vendor/js-yaml.js"></script>
+    <script src="../../../engine/theme.js"></script>
+    <script src="../../../engine/registry.js"></script>
+    <script src="demo.js"></script>
+  </body>
+</html>

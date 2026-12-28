@@ -1,0 +1,140 @@
+workflow: logic-practice
+theme: starlab
+components:
+  segment: segment-board
+  answer: logic-answer
+
+params:
+  title: 线段概念、计数与比例设元
+  prompt: 辨清直线、射线、线段与中点概念，运用共线计数规律与比例设元完成各小题。
+  parts:
+    # verify (a):
+    #   A wrong: ray OA already extends indefinitely toward A, cannot be extended forward.
+    #   B wrong: distance between A and B is the LENGTH of segment AB, not the segment itself.
+    #   C wrong: PA = PB does not imply P lies on segment AB (P could be off the line).
+    #   D right: reverse-extending ray OA from O yields line OA.
+    - tag: (a)
+      text: '观察直线、射线与线段图示，下面说法中哪一项是正确的？'
+      segment:
+        kind: line
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        lineStyle: ray-right
+        min: -2
+        max: 14
+        points:
+          - { id: pt-O, pos: 0, label: '$O$', tone: ink }
+          - { id: pt-A, pos: 8, label: '$A$', tone: blue }
+        braces: []
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, text: '延长射线 $OA$ 到点 $B$' }
+          - { id: B, text: '连接 $A, B$ 两点的线段叫做 $A, B$ 两点间的距离' }
+          - { id: C, text: '若 $PA = PB$，则点 $P$ 一定是线段 $AB$ 的中点' }
+          - { id: D, text: '反向延长射线 $OA$，可以把射线补成直线 $OA$' }
+      answer: ['D']
+
+    # verify (b):
+    #   7 collinear points A, B, C, D, E, F, G on line l:
+    #   Rays = 2 * 7 = 14; Segments = 7 * 6 / 2 = 21.
+    - tag: (b)
+      text: '如图，直线 $l$ 上依次有 $7$ 个点 $A, B, C, D, E, F, G$。图中一共能数出多少条射线、多少条线段？'
+      segment:
+        kind: line
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        lineStyle: line
+        min: -2
+        max: 20
+        points:
+          - { id: pt-A, pos: 0, label: '$A$', tone: ink }
+          - { id: pt-B, pos: 3, label: '$B$', tone: blue }
+          - { id: pt-C, pos: 6, label: '$C$', tone: teal }
+          - { id: pt-D, pos: 9, label: '$D$', tone: amber }
+          - { id: pt-E, pos: 12, label: '$E$', tone: purple }
+          - { id: pt-F, pos: 15, label: '$F$', tone: blue }
+          - { id: pt-G, pos: 18, label: '$G$', tone: ink }
+        braces: []
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '射线 ' }
+          - { field: { id: rays, placeholder: '条数' } }
+          - { text: ' 条，线段 ' }
+          - { field: { id: segs, placeholder: '条数' } }
+          - { text: ' 条' }
+      points:
+        - { item: rays, answer: ['14'] }
+        - { item: segs, answer: ['21'] }
+
+    # verify (c):
+    #   AC : CD : DB = 2 : 3 : 4 -> AC=2k, CD=3k, DB=4k -> AB = 9k = 45 -> k = 5 cm.
+    #   AD = AC + CD = 5k = 25 cm.
+    - tag: (c)
+      text: '如图，点 $C, D$ 依次在线段 $AB$ 上，且 $AC : CD : DB = 2 : 3 : 4$。已知 $AB = 45\text{ cm}$，求线段 $AD$ 的长。'
+      segment:
+        kind: line
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        lineStyle: segment
+        min: 0
+        max: 18
+        unit: cm
+        points:
+          - { id: pt-A, pos: 0, label: '$A$', tone: ink }
+          - { id: pt-C, pos: 4, label: '$C$', tone: blue }
+          - { id: pt-D, pos: 10, label: '$D$', tone: teal }
+          - { id: pt-B, pos: 18, label: '$B$', tone: ink }
+        braces:
+          - { id: br-AB, from: 0, to: 18, label: '$AB = 45\text{ cm}$', side: bottom, level: 0, tone: blue }
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '$AD =$' }
+          - { field: { id: ad, placeholder: '输入数' } }
+          - { text: ' cm' }
+      answer: ['25']
+
+    # verify (d):
+    #   AC : CD : DB = 1 : 2 : 3 -> AC=k, CD=2k, DB=3k, AD=3k, CB=5k, AB=6k.
+    #   Sum of all 6 segments = (1 + 2 + 3 + 3 + 5 + 6)k = 20k = 100 -> k = 5 cm.
+    #   AB = 6k = 30 cm. (Check: 5 + 10 + 15 + 15 + 25 + 30 = 100.)
+    - tag: (d)
+      text: '如图，点 $C, D$ 依次在线段 $AB$ 上，且 $AC : CD : DB = 1 : 2 : 3$。若以 $A, C, D, B$ 为端点的全部 $6$ 条线段长度之和为 $100\text{ cm}$，求 $AB$ 的长。'
+      segment:
+        kind: line
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        lineStyle: segment
+        min: 0
+        max: 18
+        unit: cm
+        points:
+          - { id: pt-A, pos: 0, label: '$A$', tone: ink }
+          - { id: pt-C, pos: 3, label: '$C$', tone: blue }
+          - { id: pt-D, pos: 9, label: '$D$', tone: teal }
+          - { id: pt-B, pos: 18, label: '$B$', tone: ink }
+        braces:
+          - { id: br-AC, from: 0, to: 3, label: '$1$份', side: top, level: 0, tone: blue }
+          - { id: br-CD, from: 3, to: 9, label: '$2$份', side: top, level: 0, tone: teal }
+          - { id: br-DB, from: 9, to: 18, label: '$3$份', side: top, level: 0, tone: amber }
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '$AB =$' }
+          - { field: { id: ab, placeholder: '输入数' } }
+          - { text: ' cm' }
+      answer: ['30']

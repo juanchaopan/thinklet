@@ -1,0 +1,417 @@
+summary: >-
+  节奏拆拍：把节奏按时值等比例放到按拍分好的尺子上，先弄清一拍是什么、一小节几拍，再量、再切，
+  然后一项一项地对。判断拍号、数有几个、写法对不对、单复拍改写四种部分都从这里出发。
+  一道题先读题，再一部分一部分地讲；每一部分的种类决定它走哪几幕。
+
+grades:
+  from: grade-4
+  to: grade-8
+
+# Formal parameters: what an item using this workflow passes in.
+params:
+  title: { type: text, required: true, note: 题目的标题，几个字 }
+  prompt: { type: text, note: 题干 }
+  prompt-gloss: { type: text, note: 原卷上题干的英文 }
+  narration: { type: folder, required: true, note: 这道题的录音文件夹 }
+  material: { type: abc, note: 题目上印的那一段谱；只有一句文字的题不写 }
+  lines: { type: map, of: speech, required: true, note: 读题时说的话，键是 read.question、read.ask }
+  parts:
+    type: list
+    required: true
+    note: 题目分成的几部分，一部分一部分地讲
+    each:
+      kind: { type: { oneOf: [meter, count, notation, rewrite] }, required: true, note: 'meter 判断拍号；count 数有几个；notation 写法对不对；rewrite 单复拍改写' }
+      tag: { type: text, note: 这一部分的标号，例如 (a) }
+      at: { type: spot, note: 这一部分指着谱的哪里 }
+      answering: { type: { oneOf: [pick, each] }, required: { $kind: [meter, notation, rewrite] }, note: pick 是从几项里选一项；each 是每项各答一次 }
+      meter: { type: meter, required: { $kind: [notation, rewrite] }, note: 题目给的拍号 }
+      target-meter: { type: meter, required: { $kind: [rewrite] }, note: 改写成的拍号 }
+      unit: { type: duration, required: { $kind: [meter, count] }, note: 用什么时值来量 }
+      beat: { type: duration, required: { $kind: [notation, rewrite] }, note: 一拍的时值 }
+      groups: { type: groups, required: { $kind: [meter] }, note: 能看出拍子怎么分组的地方 }
+      rhythm: { type: abc, required: true, note: 放到拍尺上的这一段 }
+      compare: { type: abc, required: { $kind: [rewrite] }, note: 改写成的拍子一拍一个音，和拍尺一拍对一拍 }
+      options: { type: answer-input, required: true, note: 作答组件拿到的参数 }
+      rule: { type: input, required: { $kind: [notation] }, note: 这种拍子怎么写的说明 }
+      rule-at: { type: list, note: 讲写法时说明里亮起的几行 }
+      items:
+        type: list
+        required: true
+        note: 作答点
+        each:
+          id: { type: text, required: true }
+          at: { type: spot, note: 对这一项时谱上亮哪里（这一项是谱上的一处时） }
+          rhythm: { type: abc, note: 这一项放到拍尺上的节奏 }
+          meter: { type: meter, note: 这一项的拍号 }
+          spot: { type: spot, note: 对这一项时拍尺上亮哪里 }
+          fits: { type: boolean, note: 这一项对不对（pick 时） }
+          answer: { type: answers, note: 算对的答案（each 时） }
+          demo: { type: answer, note: 演示时替孩子答的 }
+          lines: { type: map, of: speech }
+          conclusions: { type: map, of: conclusion }
+      answer: { type: answers, required: { $answering: [pick] }, note: 这一部分算对的答案 }
+      lines: { type: map, of: speech, required: true }
+      conclusions: { type: map, of: conclusion, required: true }
+
+# Component placeholders: the interfaces each needs, a default component
+# where every item uses the same one, and where its inputs come from.
+controls:
+  close: { needs: [leave], component: close }
+  menu: { needs: [questions], component: question-menu, inputs: { units: $book.units, current: $item.name } }
+  segments: { needs: [parts], component: part-switch }
+  title:
+    needs: [title]
+    component: question-title
+    inputs: { no: $item.no, title: $title, text: $prompt, gloss: $prompt-gloss }
+    state: { open: false }
+  prev: { needs: [back], component: scene-prev }
+  narrator: { needs: [narrate], component: narration, inputs: { folder: $narration, buttons: [pause, rate] } }
+  next: { needs: [forward], component: scene-next }
+  replay: { needs: [restart], component: replay }
+  board: { needs: [conclude], uses: [positions], inputs: { items: $paths.conclusion } }
+  material: { needs: [point], uses: [play, positions], inputs: { abc: $material } }
+  ruler: { needs: [meter, count, point, set], inputs: { abc: $part.rhythm, meter: '?' } }
+  compare: { needs: [meter, count, point, set], inputs: { abc: $part.compare, meter: '?' } }
+  answer: { needs: [answer, point], uses: [strike, positions], inputs: $part.options }
+  rule: { needs: [point, mask], inputs: $part.rule }
+
+screens:
+  wide: { minWidth: 900, minAspect: 1.15 }
+  short: { maxHeight: 520, minAspect: 1.3 }
+  tall: { minWidth: 600 }
+
+layouts:
+  stage:
+    # The one control each region holds unless a scene says otherwise.
+    place:
+      parts: segments
+      title: title
+      board: board
+      strip: material
+      prev: prev
+      narrator: narrator
+      next: next
+      replay: replay
+      menu: menu
+      close: close
+    # Region settings every variant shares; a variant may change them.
+    # Regions are painted in the order written here, each over those
+    # before it: the rule over the middle, the question text unfolding
+    # under the title over the stage, the question list over all.
+    # The middle is a container: the question's score, the ruler, what is
+    # compared with it and the answer, in a column, each drawn at its own
+    # region's width and all scaled by one factor, so each takes height
+    # in proportion to its own and the ruler and what is compared with it
+    # line up beat for beat. Where a variant gives the score a cell of its
+    # own, it is scaled there by its own settings. The dock and the exits
+    # are containers that are not scaled: one region per button.
+    # The board shows nothing until a part starts on its first conclusion
+    # and shows that conclusion's blank. Where it covers a row sized auto
+    # (fill), that row opens then and closes when a part clears the
+    # board; where it shares the width with the middle, its column opens
+    # then and closes when a part clears the board.
+    regions:
+      parts: { align: start }
+      board: { fit: fill }
+      strip: { fit: contain, width: 760, zoom: [0.4, 1.6] }
+      main: { regions: [strip, lead, match, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.6], overflow: wheel }
+      pop: { over: main, fit: contain, width: 520, zoom: [0.6, 1] }
+      title: { align: center }
+      dock: { regions: [prev, narrator, next, replay], flow: row, grow: narrator, maxWidth: 1100 }
+      exits: { regions: [menu, close], flow: row, align: end }
+    # Grid tracks are CSS track sizes; one with a comma is quoted. A track
+    # written { share: region } shares the width (or height) with the
+    # other shared tracks in proportion to that region's own width (or
+    # height), and has none while the region shows nothing.
+    variants:
+      # A computer: the board and the middle share the width by their own
+      # widths, 240 to 760. While the board shows nothing the middle has
+      # all of it; when the board's first blank comes, the middle gives up
+      # the board's share and glides there, and the board grows down its
+      # column. The top row is one container across both, so nothing above
+      # the board holds its column open.
+      - when: wide
+        columns: [{ share: board }, { share: main }]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - top   top
+          - board main
+          - dock  dock
+        regions:
+          top: { regions: [parts, title, menu, close], flow: row, grow: title }
+          board: { fit: none, valign: start, width: 240 }
+      # A phone on its side: too low for the score above the ruler, so the
+      # score has the cell under the board and the middle keeps the rest.
+      - when: short
+        columns: [230px, 'minmax(0, 1fr)', auto]
+        rows: [auto, 'minmax(0, 1fr)', 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - board main  main
+          - strip main  main
+          - dock  dock  dock
+        regions:
+          main: { regions: [lead, match, answer], zoom: [0.5, 1.2] }
+      # A tablet upright: the board is a row across the top, there only
+      # while it holds something.
+      - when: tall
+        columns: [auto, 'minmax(0, 1fr)', auto]
+        rows: [auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - board board board
+          - main  main  main
+          - dock  dock  dock
+      # A phone upright: as on a tablet, the board's row is there only
+      # while it holds something, and the middle has it otherwise.
+      - columns: ['minmax(0, 1fr)', auto]
+        rows: [auto, auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - title exits
+          - parts parts
+          - board board
+          - main  main
+          - dock  dock
+        regions:
+          title: { align: start }
+          main: { width: 420, zoom: [0.6, 1.2] }
+
+# A scene that works something out first shows on the board the blank of
+# the conclusion it works toward (conclude.expect), so the child sees what
+# is being looked for and where it will go; a conclusion worked out over
+# several scenes is expected in the first of them. It is put up as the
+# child leaves the scene that reaches it (`leave`), not as its last line
+# ends: the conclusion is what the scene comes to, and it fills its blank.
+# Where the conclusion is the answer the child has just given (choose,
+# fill), it goes up right after the answer is settled.
+scenes:
+  read:
+    title: 读题
+    layout: stage
+    place: { strip: null, lead: material }
+    steps:
+      - do: { control: narrator, call: narrate.say, with: $lines.read.question, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $lines.read.ask, wait: true }
+
+  beat:
+    title: 找拍
+    layout: stage
+    when: { has: $part.meter }
+    place: { lead: ruler }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.beat }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.beat.read, wait: true }
+          - do: { control: material, call: point.spotlight, with: $part.at }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.beat.unit, wait: true }
+          - do: { control: ruler, call: meter.show, with: $part.meter, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.beat.split, wait: true }
+          - do: { control: ruler, call: meter.subdivide, with: $part.unit, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.beat, from: ruler, wait: true }
+
+  target-beat:
+    title: 改写成的拍子
+    layout: stage
+    place: { lead: ruler, match: compare }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.target }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.target.unit, wait: true }
+          - do: { control: compare, call: meter.show, with: $part.target-meter, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.target.match, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.target, from: compare, wait: true }
+
+  measure:
+    title: 量一共多长
+    layout: stage
+    place: { lead: ruler }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.measure }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.measure.unit, wait: true }
+          - do: { control: material, call: point.spotlight, with: $part.at }
+      - do: { control: ruler, call: count.run, with: $part.unit, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.measure.total, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.measure, from: ruler, wait: true }
+
+  grouping:
+    title: 看怎么分组
+    layout: stage
+    place: { lead: ruler }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.grouping }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.grouping.look, wait: true }
+          - do: { control: material, call: point.highlight, with: $part.groups }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.grouping.kind, wait: true }
+          - do: { control: ruler, call: point.label, with: $part.groups, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.grouping, from: ruler, wait: true }
+
+  rule:
+    title: 这种拍子怎么写
+    layout: stage
+    when: { has: $part.conclusions.rule }
+    place: { lead: ruler, pop: rule }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.rule }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.rule.open, wait: true }
+          - do: { control: rule, call: point.highlight, with: $part.rule-at }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.rule, from: rule, wait: true }
+
+  cut:
+    title: 按拍切开
+    layout: stage
+    place: { lead: ruler }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.cut }
+      - do: { control: narrator, call: narrate.say, with: $part.lines.cut.lines, wait: true }
+      - do: { control: ruler, call: count.run, with: $part.beat, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $part.conclusions.cut, from: ruler, wait: true }
+
+  # One answer point of a part ($entry), checked against the ruler. An
+  # answer point that is a place on the score (a bar of the melody) is
+  # spotlit there while it is looked at.
+  each-item:
+    title: 一项一项地对
+    layout: stage
+    params: { on: { default: ruler } }
+    place: { lead: ruler, match: compare, answer: answer }
+    # When the child is asked to choose next, the ruler has done its work:
+    # it folds into the conclusion board.
+    exit:
+      ruler: { kind: fly, to: board }
+      compare: { kind: fly, to: board }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $entry.conclusions.item }
+      - do: { control: $on, call: set, with: $entry.rhythm, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $entry.lines.item.look, wait: true }
+          - do: { control: answer, call: point.spotlight, with: $entry.id }
+          - do: { control: material, call: point.spotlight, with: $entry.at }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $entry.lines.item.check, wait: true }
+          - do: { control: $on, call: meter.show, with: $entry.meter, wait: true }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $entry.lines.item.verdict, wait: true }
+          - do: { control: $on, call: point.highlight, with: $entry.spot }
+      - when: { $part.answering: pick, $entry.fits: false }
+        do: { control: answer, call: strike, with: $entry.id, wait: true }
+      - when: { $part.answering: each }
+        await:
+          control: answer
+          event: answer.given
+          item: $entry.id
+          accept: $entry.answer
+          show: $entry.demo
+          right:
+            - do: { control: narrator, call: narrate.say, with: $entry.lines.item.right, wait: true }
+          wrong:
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $entry.lines.item.hint, wait: true }
+              then: retry
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $entry.lines.item.demo, wait: true }
+              then: show
+    leave:
+      - do: { control: board, call: conclude.push, with: $entry.conclusions.item, from: $on, wait: true }
+
+  choose:
+    title: 选出来
+    layout: stage
+    place: { answer: answer }
+    forward: done
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.answer }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.choose.ask, wait: true }
+          - do: { control: answer, call: point.spotlight, with: null }
+      - await:
+          control: answer
+          event: answer.given
+          accept: $part.answer
+          right:
+            - do: { control: narrator, call: narrate.say, with: $part.lines.choose.right, wait: true }
+          wrong:
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.choose.hint, wait: true }
+              then: retry
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.choose.demo, wait: true }
+              then: show
+      - do: { control: board, call: conclude.push, with: $part.conclusions.answer, from: answer, wait: true }
+      # The answer, once on the board, folds the options away into it.
+      - exit: answer
+        motion: { kind: fly, to: { control: board, item: $part.conclusions.answer } }
+
+  # One blank of a part ($entry) the child fills in. Every blank of the
+  # part works toward the part's one answer: the first blank's scene shows
+  # its place and puts it up once that blank is settled; the scenes after
+  # find it on the board already.
+  fill:
+    title: 写出来
+    layout: stage
+    place: { lead: ruler, answer: answer }
+    forward: done
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.answer }
+      - together:
+          - do: { control: narrator, call: narrate.say, with: $part.lines.fill.ask, wait: true }
+          - do: { control: answer, call: answer.focus, with: $entry.id }
+      - await:
+          control: answer
+          event: answer.given
+          item: $entry.id
+          accept: $entry.answer
+          show: $entry.demo
+          right:
+            - do: { control: narrator, call: narrate.say, with: $part.lines.fill.right, wait: true }
+          wrong:
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.fill.hint, wait: true }
+              then: retry
+            - steps:
+                - do: { control: narrator, call: narrate.say, with: $part.lines.fill.demo, wait: true }
+              then: show
+      - do: { control: board, call: conclude.push, with: $part.conclusions.answer, from: answer, wait: true }
+
+# The order of the scenes. Reading the question first; then each part in
+# turn, its kind deciding which scenes it goes through, the board cleared
+# as a part begins. A part's answer points are gone through as $entry.
+sequence:
+  - scene: read
+    segment: 读题
+  - for: $parts
+    as: part
+    segment: $part.tag
+    start:
+      - do: { control: board, call: conclude.set, with: [] }
+    sequence:
+      - { scene: beat, when: { $part.kind: [count, notation, rewrite] } }
+      - { scene: target-beat, when: { $part.kind: rewrite } }
+      - { scene: measure, when: { $part.kind: [meter, count] } }
+      - { scene: grouping, when: { $part.kind: meter } }
+      - { scene: rule, when: { $part.kind: notation } }
+      - { scene: cut, when: { $part.kind: [notation, rewrite] } }
+      - for: $part.items
+        as: entry
+        when: { $part.kind: [meter, notation] }
+        sequence: [each-item]
+      - for: $part.items
+        as: entry
+        when: { $part.kind: rewrite }
+        sequence: [{ scene: each-item, with: { on: compare } }]
+      - { scene: choose, when: { $part.answering: pick } }
+      - for: $part.items
+        as: entry
+        when: { $part.kind: count }
+        sequence: [fill]

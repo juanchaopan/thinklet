@@ -1,0 +1,874 @@
+workflow: expr-transform
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  canvas: expr-canvas
+  system: equation-system
+  ladder: short-division
+  ratio: ratio-model
+  answer: logic-answer
+
+params:
+  title: '循环小数与分数高阶巧算'
+  prompt: '先约分再拆质因数判循环类型，用乘 10^k 错位相减化循环小数为分数，并用糖水类比、基准平移、整体换元与连锁约分巧算分数'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '从循环小数与分数的互化出发，再掌握分数比较与高阶巧算四类方法：'
+    - tag: '(a)'
+      parts:
+        - text: '判断 '
+        - tex: '\dfrac{21}{120}'
+          mark: m_21_120
+          as: glow
+        - text: ' 化成小数属于有限、纯循环还是混循环；再把 '
+        - tex: '0.2\dot{3}\dot{6}'
+          mark: m_rep
+          as: line
+        - text: ' 化为最简分数。'
+    - tag: '(b)'
+      parts:
+        - text: '借糖水加糖比较 '
+        - tex: '\dfrac{3}{5}'
+          mark: m_sugar
+          as: glow
+        - text: ' 与 $\dfrac{5}{7}$；再用基准平移和倒数法比较 '
+        - tex: '\dfrac{2023}{2024},\; \dfrac{2024}{2025}'
+          mark: m_cmp
+          as: line
+        - text: ' 以及 $\dfrac{19}{58},\; \dfrac{23}{70}$。'
+    - tag: '(c)'
+      parts:
+        - text: '用整体换元巧算：'
+        - tex: '\left(\dfrac{1}{3}+\dfrac{1}{5}+\dfrac{1}{7}\right)\left(\dfrac{1}{5}+\dfrac{1}{7}+\dfrac{1}{9}\right)-\left(\dfrac{1}{3}+\dfrac{1}{5}+\dfrac{1}{7}+\dfrac{1}{9}\right)\left(\dfrac{1}{5}+\dfrac{1}{7}\right)'
+          mark: m_sub
+          as: glow
+    - tag: '(d)'
+      parts:
+        - text: '用'
+        - text: '整体约分'
+          mark: m_whole
+          as: glow
+        - text: '、'
+        - text: '交叉连锁约分'
+          mark: m_chain
+          as: line
+        - text: '与同分母重组求和巧算复杂分数算式。'
+
+  lines:
+    read.question:
+      text: '这道题有四小问：(a) 先约分判小数类型，再把混循环小数化为最简分数；(b) 用糖水加糖、基准平移和倒数法比较分数大小；(c) 用整体换元巧算长分数式；(d) 练整体约分、连锁约分和同分母重组求和。'
+      say: '这道题有四小问：第一小问，先约分判小数类型，再把混循环小数化为最简分数；第二小问，用糖水加糖、基准平移和倒数法比较分数大小；第三小问，用整体换元巧算长分数式；第四小问，练整体约分、连锁约分和同分母重组求和。'
+    read.ask:
+      text: '只要看清小数尾巴怎么对齐、分数结构怎么打包，再长的算式都能化繁为简。我们从 (a) 开始。'
+      say: '只要看清小数尾巴怎么对齐、分数结构怎么打包，再长的算式都能化繁为简。我们从第一小问开始。'
+
+  parts:
+    # verify (a): 21/120 = 7/40, 40 = 2^3 * 5 -> only 2 and 5 -> finite decimal (0.175).
+    # 0.2(36): 10x = 2.3636..., 1000x = 236.3636... => 990x = 234 => x = 234/990 = 13/55 (gcd=18).
+    # verify (a) try-it: 0.1(6): 10x = 1.666..., 100x = 16.666... => 90x = 15 => x = 15/90 = 1/6.
+    - tag: '(a)'
+      kind: expr
+      mark: [m_21_120]
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: f_raw, tex: '\frac{21}{120}', tone: blue }
+      ladder:
+        title: ''
+        badge: ''
+        caption: ''
+        progressive: true
+        rows:
+          - { id: d1, divisor: '2', values: ['40'] }
+          - { id: d2, divisor: '2', values: ['20'] }
+          - { id: d3, divisor: '2', values: ['10'] }
+        bottom: ['5']
+      system:
+        title: ''
+        badge: ''
+        caption: ''
+        brace: false
+        equations:
+          - { id: e0, tag: '设', tex: 'x = 0.2363636\cdots' }
+          - id: e1
+            tag: '①'
+            opBadge: '× 10'
+            hidden: true
+            derived: true
+            parts:
+              - { tex: '10x = 2' }
+              - { slot: t1, group: a, tex: '.363636\cdots' }
+          - id: e2
+            tag: '②'
+            opBadge: '× 1000'
+            hidden: true
+            derived: true
+            parts:
+              - { tex: '1000x = 236' }
+              - { slot: t2, group: a, tex: '.363636\cdots' }
+          - { id: e3, tag: '③', opBadge: '② − ①', tex: '990x = 234', hidden: true, derived: true }
+          - { id: e4, tag: '④', opBadge: '约分 ÷ 18', tex: 'x = \frac{234}{990} = \frac{13}{55}', hidden: true, derived: true }
+      actions:
+        - target: canvas
+          op: split
+          mark: [m_21_120]
+          arg:
+            id: f_raw
+            toIds: [f_red]
+            historyTex: '\frac{21}{120}'
+            nextTokens:
+              - { id: f_red, tex: '\frac{7}{40}', tone: teal }
+          say:
+            text: '千万别一看到分母 120 含质因数 3 就急着判混循环！分子 21 和分母 120 都能被 3 整除，我们先把分数约成最简分数。'
+            say: '千万别一看到分母一百二十含质因数三就急着判混循环！分子二十一和分母一百二十都能被三整除，我们先把分数约成最简分数。'
+          after:
+            text: '约掉公因数 3 以后，得到最简分数四十分之七！判断小数类型前，第一步永远是先约分。'
+            say: '约掉公因数三以后，得到最简分数四十分之七！判断小数类型前，第一步永远是先约分。'
+        - target: ladder
+          op: step
+          mark: [m_21_120]
+          arg: { id: d2 }
+          say:
+            text: '现在对最简分母 40 做短除分解质因数，先用质数 2 除一次。'
+            say: '现在对最简分母四十做短除分解质因数，先用质数二除一次。'
+          after:
+            text: '40 除以 2 得到 20。'
+            say: '四十除以二得到二十。'
+        - target: ladder
+          op: step
+          mark: [m_21_120]
+          arg: { id: d3 }
+          say:
+            text: '继续除以 2。'
+            say: '继续除以二。'
+          after:
+            text: '得到 10，还能再除以 2。'
+            say: '得到十，还能再除以二。'
+        - target: ladder
+          op: step
+          mark: [m_21_120]
+          arg: { id: bottom }
+          say:
+            text: '再除以 2，看看底行剩下什么。'
+            say: '再除以二，看看底行剩下什么。'
+          after:
+            text: '底行落下质数 5，分解完毕。'
+            say: '底行落下质数五，分解完毕。'
+        - target: ladder
+          op: lcm
+          mark: [m_21_120]
+          arg:
+            formula: '$40 = 2^3 \times 5$'
+          say:
+            text: '把左边除数和底行连乘，检查 40 里含有哪些质因数。'
+            say: '把左边除数和底行连乘，检查四十里含有哪些质因数。'
+          after:
+            text: '40 等于 2 的 3 次方乘 5，只含质因数 2 和 5，所以二十一除以一百二十一定是有限小数！如果最简分母不含 2 和 5 就是纯循环，既有 2 或 5 又有别的质因数就是混循环。'
+            say: '四十等于二的三次方乘五，只含质因数二和五，所以一百二十分之二十一一定是有限小数！如果最简分母不含二和五就是纯循环，既有二或五又有别的质因数就是混循环。'
+          conclusion:
+            parts:
+              - { text: '先约最简再拆母：仅含 $2,5$ 有限；不含 $2,5$ 纯循环；兼有则混循环' }
+        - target: system
+          op: load
+          mark: [m_rep]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            brace: false
+            equations:
+              - { id: e0, tag: '设', tex: 'x = 0.2363636\cdots' }
+              - id: e1
+                tag: '①'
+                opBadge: '× 10'
+                hidden: true
+                derived: true
+                parts:
+                  - { tex: '10x = 2' }
+                  - { slot: t1, group: a, tex: '.363636\cdots' }
+              - id: e2
+                tag: '②'
+                opBadge: '× 1000'
+                hidden: true
+                derived: true
+                parts:
+                  - { tex: '1000x = 236' }
+                  - { slot: t2, group: a, tex: '.363636\cdots' }
+              - { id: e3, tag: '③', opBadge: '② − ①', tex: '990x = 234', hidden: true, derived: true }
+              - { id: e4, tag: '④', opBadge: '约分 ÷ 18', tex: 'x = \frac{234}{990} = \frac{13}{55}', hidden: true, derived: true }
+          say:
+            text: '接下来把混循环小数 0.23636… 化为最简分数。先设 x 等于 0.23636…，想办法把后面无限长的循环尾巴消掉。'
+            say: '接下来把混循环小数零点二三六，三六循环，化为最简分数。先设 x 等于零点二三六三六循环，想办法把后面无限长的循环尾巴消掉。'
+        - target: system
+          op: derive
+          mark: [m_rep]
+          arg:
+            id: e1
+            fromIds: [e0]
+          say:
+            text: '小数点后有 1 位不循环数字 2，先两边同乘 10，把不循环的 2 挪到小数点左边。'
+            say: '小数点后有一位不循环数字二，先两边同乘十，把不循环的二挪到小数点左边。'
+          after:
+            text: '得到 10x 等于 2.3636…，小数点后刚好整整齐齐从循环节 36 开始！'
+            say: '得到十 x 等于二点三六三六循环，小数点后刚好整整齐齐从循环节三六开始！'
+        - target: system
+          op: derive
+          mark: [m_rep]
+          arg:
+            id: e2
+            fromIds: [e0]
+          say:
+            text: '不循环 1 位加循环节 2 位一共 3 位，再把原式两边同乘 1000，把一整段 236 挪到小数点左边。'
+            say: '不循环一位加循环节两位一共三位，再把原式两边同乘一千，把一整段二百三十六挪到小数点左边。'
+          after:
+            text: '得到 1000x 等于 236.3636…！'
+            say: '得到一千 x 等于二百三十六点三六三六循环！'
+        - target: system
+          op: align
+          mark: [m_rep]
+          arg:
+            links:
+              - { from: t1, to: t2, group: a, label: '尾巴对齐' }
+          say:
+            text: '把 ① 和 ② 的小数部分上下对齐看一看！'
+            say: '把一式和二式的小数部分上下对齐看一看！'
+          after:
+            text: '两行小数点后一模一样，全都是 3636 无限循环！'
+            say: '两行小数点后一模一样，全都是三六三六无限循环！'
+        - target: system
+          op: derive
+          mark: [m_rep]
+          arg:
+            id: e3
+            fromIds: [e1, e2]
+          say:
+            text: '现在把 ② 减 ①，错位相减，看看无限循环尾巴会发生什么。'
+            say: '现在把二式减一式，错位相减，看看无限循环尾巴会发生什么。'
+          after:
+            text: '循环尾巴整段抵消干净！左边 1000 减 10 得 990x，右边 236 减 2 得 234。'
+            say: '循环尾巴整段抵消干净！左边一千减十得九百九十 x，右边二百三十六减二得二百三十四。'
+        - target: system
+          op: derive
+          mark: [m_rep]
+          arg:
+            id: e4
+            fromIds: [e3]
+          say:
+            text: '两边同除以 990 写成九百九十分之二百三十四，再分子分母同时除以 18 约到最简。'
+            say: '两边同除以九百九十写成九百九十分之二百三十四，再分子分母同时除以十八约到最简。'
+          after:
+            text: '算出 x 等于五十五分之十三！无论纯循环还是混循环，乘 10 的幂次对齐尾巴再相减，永远不会错。'
+            say: '算出 x 等于五十五分之十三！无论纯循环还是混循环，乘十的幂次对齐尾巴再相减，永远不会错。'
+        - target: system
+          op: verdict
+          mark: [m_rep]
+          arg:
+            tex: '0.2\dot{3}\dot{6} = \frac{13}{55}'
+            keepIds: [e4]
+          say:
+            text: '盖章确认最终的最简分数结果。'
+            say: '盖章确认最终的最简分数结果。'
+          after:
+            text: '0.23636… 化为最简分数就是五十五分之十三。'
+            say: '零点二三六，三六循环，化为最简分数就是五十五分之十三。'
+          conclusion:
+            parts:
+              - { text: '错位相减：' }
+              - { tex: '1000x - 10x = 234 \Rightarrow x = \frac{13}{55}' }
+      options:
+        shape: keypad
+        keypad: fraction
+        tag: '化最简分数'
+        prompt: '用乘 $10^k$ 错位相减的方法，把混循环小数 $0.1\dot{6}$（即 $0.1666\cdots$）化为最简分数：'
+        parts:
+          - { text: '$0.1\dot{6} =$' }
+          - { field: { id: frac } }
+      answer: '1/6'
+      demo: '1/6'
+      lines:
+        present:
+          text: '来看 (a) 题，题目先问 120 分之 21 化成小数是什么类型。在拆开分母前，先仔细看一看分子和分母能不能约分。'
+          say: '来看第一小问，题目先问一百二十分之二十一化成小数是什么类型。在拆开分母前，先仔细看一看分子和分母能不能约分。'
+        choose.ask:
+          text: '轮到你动手试试啦！把混循环小数 0.1666… 化为最简分数，记得最后一定要约分哦。'
+          say: '轮到你动手试试啦！把混循环小数零点一六，六循环，化为最简分数，记得最后一定要约分哦。'
+        choose.right:
+          text: '算得太棒了！100x 减 10x 得 90x 等于 15，约分正好是六分之一！'
+          say: '算得太棒了！一百 x 减十 x 得九十 x 等于十五，约分正好是六分之一！'
+        choose.hint:
+          text: '10x = 1.666…，100x = 16.666…，相减得到 90x = 15，把九十分之十五约到最简再试试！'
+          say: '十 x 等于一点六六六循环，一百 x 等于十六点六六六循环，相减得到九十 x 等于十五，把九十分之十五约到最简再试试！'
+        choose.demo:
+          text: '看这里：100x - 10x = 16 - 1 = 15，所以 x = 15/90 = 1/6。'
+          say: '看这里：一百 x 减十 x 等于十六减一等于十五，所以 x 等于九十分之十五，约分得六分之一。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { tex: '0.1\dot{6} = \frac{15}{90} = \frac{1}{6}' }
+
+    # verify (b): 3/5 = 30/50 = 60% < 50/70 = 5/7 ≈ 71.4%.
+    # 2023/2024 = 1 - 1/2024 < 1 - 1/2025 = 2024/2025.
+    # 19/58 vs 23/70: reciprocals 58/19 = 3 + 1/19 > 3 + 1/23 = 70/23 => 19/58 < 23/70.
+    # verify (b) try-it: 11/34 vs 13/40: reciprocals 34/11 = 3 + 1/11 > 3 + 1/13 = 40/13 => 11/34 < 13/40 (440 < 442). Larger is 13/40 (b).
+    - tag: '(b)'
+      kind: ratio
+      mark: [m_sugar]
+      ratio:
+        kind: beaker
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hidePercent: true
+        showFraction: true
+        soluteName: '糖'
+        solventName: '水'
+        solutionName: '糖水'
+        unit: 'g'
+        beakers:
+          - { id: cup, label: '糖水杯', solute: 30, total: 50, capacity: 100, tone: blue }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: c1, tex: '\frac{2023}{2024}', tone: blue }
+          - { id: vs, tex: '\text{与}', role: op }
+          - { id: c2, tex: '\frac{2024}{2025}', tone: teal }
+      actions:
+        - target: ratio
+          op: pour
+          mark: [m_sugar]
+          arg:
+            action: addSolute
+            beakerId: cup
+            amount: 20
+            duration: 1250
+          say:
+            text: '杯子里原本 50 克糖水含 30 克糖，含糖率就是五分之三。现在往杯里再加 20 克纯糖，糖和糖水总量同时加 20，看看杯子会不会变甜！'
+            say: '杯子里原本五十克糖水含三十克糖，含糖率就是五分之三。现在往杯里再加二十克纯糖，糖和糖水总量同时加二十，看看杯子会不会变甜！'
+          after:
+            text: '糖变成 50 克，糖水变成 70 克，新分数是七分之五！加纯糖当然越加越甜。'
+            say: '糖变成五十克，糖水变成七十克，新分数是七分之五！加纯糖当然越加越甜。'
+        - target: ratio
+          op: set
+          mark: [m_sugar]
+          arg:
+            hidePercent: false
+          say:
+            text: '我们亮出精确的含糖率，印证一下直观感觉！'
+            say: '我们亮出精确的含糖率，印证一下直观感觉！'
+          after:
+            text: '七分之五大约是百分之七十一点四，比原来的五分之三也就是百分之六十更大！所以真分数的分子分母同时加上同一个正数，分数值一定变大。'
+            say: '七分之五大约是百分之七十一点四，比原来的五分之三也就是百分之六十更大！所以真分数的分子分母同时加上同一个正数，分数值一定变大。'
+          conclusion:
+            parts:
+              - { text: '糖水规律：真分数 ' }
+              - { tex: '\frac{a}{b} < \frac{a+k}{b+k}\; (k > 0)' }
+        - target: canvas
+          op: load
+          mark: [m_cmp]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            tokens:
+              - { id: c1, tex: '\frac{2023}{2024}', tone: blue }
+              - { id: vs, tex: '\text{与}', role: op }
+              - { id: c2, tex: '\frac{2024}{2025}', tone: teal }
+          say:
+            text: '接着比较二千零二十四分之二千零二十三和二千零二十五分之二千零二十四，通分太大了，观察它们离基准数 1 有多远。'
+            say: '接着比较二千零二十四分之二千零二十三和二千零二十五分之二千零二十四，通分太大了，观察它们离基准数一有多远。'
+        - target: canvas
+          op: split
+          mark: [m_cmp]
+          arg:
+            id: c1
+            toIds: [s1]
+            historyTex: '\frac{2023}{2024} \quad \text{与} \quad \frac{2024}{2025}'
+            nextTokens:
+              - { id: s1, tex: '1 - \frac{1}{2024}', tone: blue }
+              - { id: vs, tex: '\text{与}', role: op }
+              - { id: s2, tex: '1 - \frac{1}{2025}', tone: teal }
+          say:
+            text: '把这两个分数都写成 1 减去一个很小的差。'
+            say: '把这两个分数都写成一减去一个很小的差。'
+          after:
+            text: '一个是 1 减二千零二十四分之一，另一个是 1 减二千零二十五分之一！'
+            say: '一个是一减二千零二十四分之一，另一个是一减二千零二十五分之一！'
+        - target: canvas
+          op: merge
+          mark: [m_cmp]
+          arg:
+            groups:
+              - { ids: [s1, vs, s2], tone: good }
+            historyTex: '1 - \frac{1}{2024} \quad \text{与} \quad 1 - \frac{1}{2025}'
+            nextTokens:
+              - { id: r1, tex: '\frac{2023}{2024}', tone: blue }
+              - { id: lt, tex: '<', role: rel }
+              - { id: r2, tex: '\frac{2024}{2025}', tone: teal }
+          say:
+            text: '减得越少，剩下的就越大！比较两个小差，写出大小关系。'
+            say: '减得越少，剩下的就越大！比较两个小差，写出大小关系。'
+          after:
+            text: '二千零二十五分之一更小，所以二千零二十五分之二千零二十四离 1 更近、更大！'
+            say: '二千零二十五分之一更小，所以二千零二十五分之二千零二十四离一更近、更大！'
+        - target: canvas
+          op: load
+          mark: [m_cmp]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            tokens:
+              - { id: d1, tex: '\frac{19}{58}', tone: blue }
+              - { id: vs2, tex: '\text{与}', role: op }
+              - { id: d2, tex: '\frac{23}{70}', tone: teal }
+          say:
+            text: '再看五十八分之十九和七十分之二十三，分母都大约是分子的 3 倍多一点，适合翻过来用倒数法！'
+            say: '再看五十八分之十九和七十分之二十三，分母都大约是分子的三倍多一点，适合翻过来用倒数法！'
+        - target: canvas
+          op: split
+          mark: [m_cmp]
+          arg:
+            id: d1
+            toIds: [inv1]
+            historyTex: '\text{取倒数：}\frac{58}{19} \quad \text{与} \quad \frac{70}{23}'
+            nextTokens:
+              - { id: inv1, tex: '3 + \frac{1}{19}', tone: blue }
+              - { id: gt, tex: '>', role: rel }
+              - { id: inv2, tex: '3 + \frac{1}{23}', tone: teal }
+          say:
+            text: '先分别取倒数并化成带分数，比较两个倒数的大小。'
+            say: '先分别取倒数并化成带分数，比较两个倒数的大小。'
+          after:
+            text: '十九分之五十八等于 3 加十九分之一，二十三分之七十等于 3 加二十三分之一，显然第一个倒数更大！'
+            say: '十九分之五十八等于三加十九分之一，二十三分之七十等于三加二十三分之一，显然第一个倒数更大！'
+        - target: canvas
+          op: merge
+          mark: [m_cmp]
+          arg:
+            groups:
+              - { ids: [inv1, gt, inv2], tone: good }
+            historyTex: '3 + \frac{1}{19} > 3 + \frac{1}{23}'
+            nextTokens:
+              - { id: o1, tex: '\frac{19}{58}', tone: blue }
+              - { id: lt2, tex: '<', role: rel }
+              - { id: o2, tex: '\frac{23}{70}', tone: teal }
+          say:
+            text: '正数的倒数越大，原数反而越小，翻回原分数写出大小关系。'
+            say: '正数的倒数越大，原数反而越小，翻回原分数写出大小关系。'
+          after:
+            text: '所以五十八分之十九小于七十分之二十三！'
+            say: '所以五十八分之十九小于七十分之二十三！'
+          conclusion:
+            parts:
+              - { text: '巧比分数：靠近 $1$ 看差值；分母近整倍取倒数（倒数大原数小）' }
+      options:
+        shape: chips
+        tag: '分数比较'
+        prompt: '用倒数法比较 $\dfrac{11}{34}$ 和 $\dfrac{13}{40}$ 的大小，哪一个更大？'
+        options:
+          - { id: a, tex: '\dfrac{11}{34}' }
+          - { id: b, tex: '\dfrac{13}{40}' }
+          - { id: c, text: '一样大' }
+      answer: b
+      demo: b
+      lines:
+        present:
+          text: '来看 (b) 题：先把真分数想象成一杯糖水——分子是糖、分母是糖水总量。往糖水里加糖，含糖率会怎么变呢？'
+          say: '来看第二小问：先把真分数想象成一杯糖水，分子是糖、分母是糖水总量。往糖水里加糖，含糖率会怎么变呢？'
+        choose.ask:
+          text: '轮到你来比一比！三十四分之十一和四十分之十三，哪一个更大？试试取倒数化成带分数。'
+          say: '轮到你来比一比！三十四分之十一和四十分之十三，哪一个更大？试试取倒数化成带分数。'
+        choose.right:
+          text: '又快又准！倒数分别是 3 加十一分之一和 3 加十三分之一，后面倒数更小，所以四十分之十三更大！'
+          say: '又快又准！倒数分别是三加十一分之一和三加十三分之一，后面倒数更小，所以四十分之十三更大！'
+        choose.hint:
+          text: '取倒数看看：三十四除以十一得 3 余 1，四十除以十三得 3 余 1；倒数小的原分数反而更大哦！'
+          say: '取倒数看看：三十四除以十一得三余一，四十除以十三得三余一；倒数小的原分数反而更大哦！'
+        choose.demo:
+          text: '一起看：34/11 = 3 + 1/11 > 3 + 1/13 = 40/13，倒数越小原数越大，所以四十分之十三更大。'
+          say: '一起看：十一分之三十四等于三加十一分之一，大于三加十三分之一也就是十三分之四十，倒数越小原数越大，所以四十分之十三更大。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { tex: '\frac{34}{11} > \frac{40}{13} \Rightarrow \frac{11}{34} < \frac{13}{40}' }
+
+    # verify (c): A = 1/3+1/5+1/7, B = 1/5+1/7.
+    # Expr = A(B+1/9) - (A+1/9)B = AB + (1/9)A - AB - (1/9)B = (1/9)(A-B) = (1/9)*(1/3) = 1/27.
+    # verify (c) try-it: A = 1/2+1/4+1/6, B = 1/4+1/6 => (1/8)(A-B) = (1/8)*(1/2) = 1/16.
+    - tag: '(c)'
+      kind: system
+      mark: [m_sub]
+      system:
+        title: ''
+        badge: ''
+        caption: ''
+        brace: false
+        equations:
+          - id: s0
+            tag: '原式'
+            parts:
+              - { slot: a1, group: a, tex: '\left(\frac{1}{3}+\frac{1}{5}+\frac{1}{7}\right)' }
+              - { tex: '\bigl(' }
+              - { slot: b1, group: b, tex: '\frac{1}{5}+\frac{1}{7}' }
+              - { tex: '+\frac{1}{9}\bigr) - \bigl(' }
+              - { slot: a2, group: a, tex: '\frac{1}{3}+\frac{1}{5}+\frac{1}{7}' }
+              - { tex: '+\frac{1}{9}\bigr)' }
+              - { slot: b2, group: b, tex: '\left(\frac{1}{5}+\frac{1}{7}\right)' }
+          - id: s1
+            tag: '①'
+            opBadge: '换元'
+            tone: teal
+            hidden: true
+            derived: true
+            parts:
+              - { slot: sa1, group: a, tex: 'A' }
+              - { tex: '\bigl(' }
+              - { slot: sb1, group: b, tex: 'B' }
+              - { tex: '+\frac{1}{9}\bigr) - \bigl(' }
+              - { slot: sa2, group: a, tex: 'A' }
+              - { tex: '+\frac{1}{9}\bigr)' }
+              - { slot: sb2, group: b, tex: 'B' }
+          - { id: s2, tag: '②', opBadge: '展开', tex: 'AB + \frac{1}{9}A - AB - \frac{1}{9}B', hidden: true, derived: true }
+          - { id: s3, tag: '③', opBadge: '消 AB', tex: '\frac{1}{9}(A - B)', hidden: true, derived: true }
+          - { id: s4, tag: '④', opBadge: '回代', tex: '\frac{1}{9} \times \frac{1}{3} = \frac{1}{27}', hidden: true, derived: true }
+        substitution:
+          title: ''
+          pairs:
+            - { id: subA, group: a, from: '\frac{1}{3}+\frac{1}{5}+\frac{1}{7}', to: 'A', hidden: true }
+            - { id: subB, group: b, from: '\frac{1}{5}+\frac{1}{7}', to: 'B', hidden: true }
+            - { id: backDiff, group: a, from: 'A - B', to: '\frac{1}{3}', hidden: true }
+      actions:
+        - target: system
+          op: substitute
+          mark: [m_sub]
+          arg:
+            reveal: [subA]
+            groups: [a]
+            fromSlot: a1
+            fromIds: [s0]
+          say:
+            text: '硬通分太麻烦了！仔细看，三分之一加五分之一加七分之一反复出现了两次，我们把它整体打包设成 A。'
+            say: '硬通分太麻烦了！仔细看，三分之一加五分之一加七分之一反复出现了两次，我们把它整体打包设成 A。'
+          after:
+            text: '三项分数合起来只用一个字母 A 代替，清爽多了！'
+            say: '三项分数合起来只用一个字母 A 代替，清爽多了！'
+        - target: system
+          op: substitute
+          mark: [m_sub]
+          arg:
+            reveal: [subB]
+            groups: [b]
+            fromSlot: b1
+            fromIds: [s0]
+          say:
+            text: '再把反复出现的五分之一加七分之一整体打包设成 B。'
+            say: '再把反复出现的五分之一加七分之一整体打包设成 B。'
+          after:
+            text: '留意 A 和 B 只差一个三分之一，一会儿回代会非常省事。'
+            say: '留意 A 和 B 只差一个三分之一，一会儿回代会非常省事。'
+        - target: system
+          op: derive
+          mark: [m_sub]
+          arg:
+            id: s1
+            fromIds: [s0]
+          say:
+            text: '把 A 和 B 换进原式，看看长长的算式缩成什么样。'
+            say: '把 A 和 B 换进原式，看看长长的算式缩成什么样。'
+          after:
+            text: '立刻缩成了 A 乘括号 B 加九分之一，减去括号 A 加九分之一乘 B！'
+            say: '立刻缩成了 A 乘括号 B 加九分之一，减去括号 A 加九分之一乘 B！'
+        - target: system
+          op: derive
+          mark: [m_sub]
+          arg:
+            id: s2
+            fromIds: [s1]
+          say:
+            text: '用乘法分配律把两对括号展开，留意后半段前面是减号，两项都要变减号。'
+            say: '用乘法分配律把两对括号展开，留意后半段前面是减号，两项都要变减号。'
+          after:
+            text: '展开后是 AB 加九分之一 A，减 AB 减九分之一 B！'
+            say: '展开后是 A B 加九分之一 A，减 A B 减九分之一 B！'
+        - target: system
+          op: derive
+          mark: [m_sub]
+          arg:
+            id: s3
+            fromIds: [s2]
+          say:
+            text: '正 AB 和负 AB 互相抵消，再把剩下的两项提取公因数九分之一。'
+            say: '正 A B 和负 A B 互相抵消，再把剩下的两项提取公因数九分之一。'
+          after:
+            text: '只剩下九分之一乘括号 A 减 B！复杂乘积全不见了。'
+            say: '只剩下九分之一乘括号 A 减 B！复杂乘积全不见了。'
+        - target: system
+          op: substitute
+          mark: [m_sub]
+          arg:
+            reveal: [backDiff]
+            groups: [a]
+            fromIds: [s3]
+          say:
+            text: '现在回代原数：A 比 B 正好多出一个三分之一，看看 A 减 B 等于什么。'
+            say: '现在回代原数：A 比 B 正好多出一个三分之一，看看 A 减 B 等于什么。'
+          after:
+            text: 'A 减 B 直接等于三分之一，连五分之一和七分之一都不用通分！'
+            say: 'A 减 B 直接等于三分之一，连五分之一和七分之一都不用通分！'
+        - target: system
+          op: derive
+          mark: [m_sub]
+          arg:
+            id: s4
+            fromIds: [s3]
+          say:
+            text: '把三分之一代回九分之一乘括号 A 减 B，算出最终结果。'
+            say: '把三分之一代回九分之一乘括号 A 减 B，算出最终结果。'
+          after:
+            text: '九分之一乘三分之一等于二十七分之一！'
+            say: '九分之一乘三分之一等于二十七分之一！'
+        - target: system
+          op: verdict
+          mark: [m_sub]
+          arg:
+            tex: '\frac{1}{27}'
+            keepIds: [s4]
+          say:
+            text: '盖章确认最终计算结果。'
+            say: '盖章确认最终计算结果。'
+          after:
+            text: '整道长分数式的结果就是二十七分之一！'
+            say: '整道长分数式的结果就是二十七分之一！'
+          conclusion:
+            parts:
+              - { text: '整体换元：重复块设 $A,B$ → 展开消 $AB$ → 回代差值' }
+      options:
+        shape: keypad
+        keypad: fraction
+        tag: '整体换元'
+        prompt: '用同样的方法算出 $\left(\dfrac{1}{2}+\dfrac{1}{4}+\dfrac{1}{6}\right)\left(\dfrac{1}{4}+\dfrac{1}{6}+\dfrac{1}{8}\right)-\left(\dfrac{1}{2}+\dfrac{1}{4}+\dfrac{1}{6}+\dfrac{1}{8}\right)\left(\dfrac{1}{4}+\dfrac{1}{6}\right)$：'
+        parts:
+          - { text: '结果 $=$' }
+          - { field: { id: val } }
+      answer: '1/16'
+      demo: '1/16'
+      lines:
+        present:
+          text: '来看 (c) 题，屏幕上是四个长长的分数括号相乘再相减。先别急着通分，看看哪些分数块在重复出现。'
+          say: '来看第三小问，屏幕上是四个长长的分数括号相乘再相减。先别急着通分，看看哪些分数块在重复出现。'
+        choose.ask:
+          text: '轮到你用整体换元巧算一题！找准多出来的头尾两项，直接算出结果。'
+          say: '轮到你用整体换元巧算一题！找准多出来的头尾两项，直接算出结果。'
+        choose.right:
+          text: '太厉害了！消去乘积后只剩八分之一乘二分之一，正好等于十六分之一！'
+          say: '太厉害了！消去乘积后只剩八分之一乘二分之一，正好等于十六分之一！'
+        choose.hint:
+          text: '设 A = 1/2 + 1/4 + 1/6，B = 1/4 + 1/6，原式化简成八分之一乘 (A - B)，算算 A - B 是多少再相乘！'
+          say: '设 A 等于二分之一加四分之一加六分之一，B 等于四分之一加六分之一，原式化简成八分之一乘括号 A 减 B，算算 A 减 B 是多少再相乘！'
+        choose.demo:
+          text: '一起看：展开消去 AB 得 (1/8)(A - B) = (1/8) × (1/2) = 1/16。'
+          say: '一起看：展开消去 A B 得八分之一乘括号 A 减 B，等于八分之一乘二分之一，等于十六分之一。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { tex: '\frac{1}{8}(A - B) = \frac{1}{8} \times \frac{1}{2} = \frac{1}{16}' }
+
+    # verify (d):
+    # Demo 1: (3/5 + 3/7 + 3/11) / (2/5 + 2/7 + 2/11) = 3/2.
+    # Demo 2: (1-1/2)(1-1/3)...(1-1/10) = (1/2)*(2/3)*...*(9/10) = 1/10.
+    # Demo 3: 1/2 + (1/3+2/3) + (1/4+2/4+3/4) = 1/2 + 1 + 3/2 = 3.
+    # verify (d) try-it: (1+1/2)(1+1/3)...(1+1/9) = (3/2)*(4/3)*...*(10/9) = 10/2 = 5.
+    - tag: '(d)'
+      kind: expr
+      mark: [m_whole]
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: bigf, tex: '\dfrac{\frac{3}{5}+\frac{3}{7}+\frac{3}{11}}{\frac{2}{5}+\frac{2}{7}+\frac{2}{11}}', tone: blue }
+      actions:
+        - target: canvas
+          op: split
+          mark: [m_whole]
+          arg:
+            id: bigf
+            toIds: [n3, ns, divbar, d2, ds]
+            historyTex: '\dfrac{\frac{3}{5}+\frac{3}{7}+\frac{3}{11}}{\frac{2}{5}+\frac{2}{7}+\frac{2}{11}}'
+            nextTokens:
+              - { id: n3, tex: '3', tone: blue }
+              - { id: ns, tex: '\left(\frac{1}{5}+\frac{1}{7}+\frac{1}{11}\right)', tone: amber }
+              - { id: divbar, tex: '\div', role: op }
+              - { id: d2, tex: '2', tone: teal }
+              - { id: ds, tex: '\left(\frac{1}{5}+\frac{1}{7}+\frac{1}{11}\right)', tone: amber }
+          say:
+            text: '先看第一招整体约分：分子每一项都有 3，分母每一项都有 2，我们先分别把 3 和 2 提取出来。'
+            say: '先看第一招整体约分：分子每一项都有三，分母每一项都有二，我们先分别把三和二提取出来。'
+          after:
+            text: '分子分母后面的括号变得一模一样，全是五分之一加七分之一加十一分之一！'
+            say: '分子分母后面的括号变得一模一样，全是五分之一加七分之一加十一分之一！'
+        - target: canvas
+          op: cancel
+          mark: [m_whole]
+          arg:
+            pairs: [[ns, ds]]
+            badge: '整体约掉'
+            historyTex: '\dfrac{3\left(\frac{1}{5}+\frac{1}{7}+\frac{1}{11}\right)}{2\left(\frac{1}{5}+\frac{1}{7}+\frac{1}{11}\right)}'
+            nextTokens:
+              - { id: res32, tex: '\frac{3}{2}', tone: teal }
+          say:
+            text: '把分子分母里完全相同的整块括号一起约掉！'
+            say: '把分子分母里完全相同的整块括号一起约掉！'
+          after:
+            text: '根本不用通分，一眼直接约出二分之三！'
+            say: '根本不用通分，一眼直接约出二分之三！'
+        - target: canvas
+          op: load
+          mark: [m_chain]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            tokens:
+              - { id: k1, tex: '\left(1-\frac{1}{2}\right)', tone: blue }
+              - { id: k2, tex: '\left(1-\frac{1}{3}\right)', tone: teal }
+              - { id: k3, tex: '\left(1-\frac{1}{4}\right)', tone: blue }
+              - { id: dots, tex: '\cdots', role: op }
+              - { id: k9, tex: '\left(1-\frac{1}{10}\right)', tone: teal }
+          say:
+            text: '再看第二招交叉连锁约分：从 1 减二分之一一直连乘到 1 减十分之一。先把每个括号里的减法算出来。'
+            say: '再看第二招交叉连锁约分：从一减二分之一一直连乘到一减十分之一。先把每个括号里的减法算出来。'
+        - target: canvas
+          op: split
+          mark: [m_chain]
+          arg:
+            id: k1
+            toIds: [f1, f2, f3, dots, f9]
+            historyTex: '\left(1-\frac{1}{2}\right)\left(1-\frac{1}{3}\right)\left(1-\frac{1}{4}\right)\cdots\left(1-\frac{1}{10}\right)'
+            nextTokens:
+              - { id: f1, tex: '\frac{1}{2}', tone: blue }
+              - { id: m1, tex: '\times', role: op }
+              - { id: f2, tex: '\frac{2}{3}', tone: teal }
+              - { id: m2, tex: '\times', role: op }
+              - { id: f3, tex: '\frac{3}{4}', tone: blue }
+              - { id: dots, tex: '\times\cdots\times', role: op }
+              - { id: f9, tex: '\frac{9}{10}', tone: teal }
+          say:
+            text: '把每个括号改写成真分数连乘，注意相邻两项的分子和分母有什么规律！'
+            say: '把每个括号改写成真分数连乘，注意相邻两项的分子和分母有什么规律！'
+          after:
+            text: '二分之一乘三分之二乘四分之三一直乘到十分之九，前一个分母正好等于后一个分子！'
+            say: '二分之一乘三分之二乘四分之三一直乘到十分之九，前一个分母正好等于后一个分子！'
+        - target: canvas
+          op: cancel
+          mark: [m_chain]
+          arg:
+            pairs: [[f1, f2], [f3, f9]]
+            badge: '连锁约分'
+            historyTex: '\frac{1}{2}\times\frac{2}{3}\times\frac{3}{4}\times\cdots\times\frac{9}{10}'
+            nextTokens:
+              - { id: r10, tex: '\frac{1}{10}', tone: teal }
+          say:
+            text: '让中间的 2、3、4 一直到 9 斜着成对抵消，看看头尾留下什么。'
+            say: '让中间的二、三、四一直到九斜着成对抵消，看看头尾留下什么。'
+          after:
+            text: '中间全部消空，只留下最前面的分子 1 和最后面的分母 10，结果是十分之一！'
+            say: '中间全部消空，只留下最前面的分子一和最后面的分母十，结果是十分之一！'
+        - target: canvas
+          op: load
+          mark: [m_chain]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            tokens:
+              - { id: g2, tex: '\frac{1}{2}', tone: blue }
+              - { id: p1, tex: '+', role: op }
+              - { id: g3, tex: '\left(\frac{1}{3}+\frac{2}{3}\right)', tone: teal }
+              - { id: p2, tex: '+', role: op }
+              - { id: g4, tex: '\left(\frac{1}{4}+\frac{2}{4}+\frac{3}{4}\right)', tone: amber }
+          say:
+            text: '最后看第三招同分母重组求和：把同分母的真分数各自打包成一组，算算每组的和。'
+            say: '最后看第三招同分母重组求和：把同分母的真分数各自打包成一组，算算每组的和。'
+        - target: canvas
+          op: merge
+          mark: [m_chain]
+          arg:
+            groups:
+              - { ids: [g3], tone: teal }
+              - { ids: [g4], tone: amber }
+            historyTex: '\frac{1}{2}+\left(\frac{1}{3}+\frac{2}{3}\right)+\left(\frac{1}{4}+\frac{2}{4}+\frac{3}{4}\right)'
+            nextTokens:
+              - { id: g2, tex: '\frac{1}{2}', tone: blue }
+              - { id: p1, tex: '+', role: op }
+              - { id: v1, tex: '1', tone: teal }
+              - { id: p2, tex: '+', role: op }
+              - { id: v32, tex: '\frac{3}{2}', tone: amber }
+          say:
+            text: '把每组同分母括号先分别加起来，看看出现什么规律。'
+            say: '把每组同分母括号先分别加起来，看看出现什么规律。'
+          after:
+            text: '得到二分之一加 1 加二分之三，正好每次多二分之一！'
+            say: '得到二分之一加一加二分之三，正好每次多二分之一！'
+        - target: canvas
+          op: merge
+          mark: [m_chain]
+          arg:
+            groups:
+              - { ids: [g2, p1, v1, p2, v32], tone: good }
+            historyTex: '\frac{1}{2} + 1 + \frac{3}{2}'
+            nextTokens:
+              - { id: sum3, tex: '3', tone: teal }
+          say:
+            text: '把这三项合起来算出总和。'
+            say: '把这三项合起来算出总和。'
+          after:
+            text: '二分之一加二分之三得 2，再加 1 正好等于 3！'
+            say: '二分之一加二分之三得二，再加一正好等于三！'
+          conclusion:
+            parts:
+              - { text: '分数巧算三招：提公因整体约、化假/真分数连锁约、同分母分组求和' }
+      options:
+        shape: keypad
+        keypad: int
+        tag: '连锁约分'
+        prompt: '用交叉连锁约分计算 $\left(1+\dfrac{1}{2}\right)\left(1+\dfrac{1}{3}\right)\left(1+\dfrac{1}{4}\right)\cdots\left(1+\dfrac{1}{9}\right)$ 的结果：'
+        parts:
+          - { text: '结果 $=$' }
+          - { field: { id: prod } }
+      answer: '5'
+      demo: '5'
+      lines:
+        present:
+          text: '来看 (d) 题，遇到带复杂分子分母的分数式，别急着硬算，我们先从整体约分、连锁约分和同分母重组三招来练手。'
+          say: '来看第四小问，遇到带复杂分子分母的分数式，别急着硬算，我们先从整体约分、连锁约分和同分母重组三招来练手。'
+        choose.ask:
+          text: '轮到你来算一题！把 1 加二分之一一直连乘到 1 加九分之一，先写成假分数再交叉约分，结果是多少？'
+          say: '轮到你来算一题！把一加二分之一一直连乘到一加九分之一，先写成假分数再交叉约分，结果是多少？'
+        choose.right:
+          text: '算得非常漂亮！化成二分之三乘三分之四一直乘到九分之十，中间全消掉，留下二分之十正好等于 5！'
+          say: '算得非常漂亮！化成二分之三乘三分之四一直乘到九分之十，中间全消掉，留下二分之十正好等于五！'
+        choose.hint:
+          text: '把每个括号化成假分数：二分之三乘三分之四乘四分之五一直乘到九分之十，消掉中间的 3 到 9 看看剩下几除以几！'
+          say: '把每个括号化成假分数：二分之三乘三分之四乘四分之五一直乘到九分之十，消掉中间的三到九看看剩下几除以几！'
+        choose.demo:
+          text: '看这里：(3/2) × (4/3) × … × (10/9) = 10/2 = 5。'
+          say: '看这里：二分之三乘三分之四一直乘到九分之十，约完剩下二分之十等于五。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { tex: '\frac{3}{2}\times\frac{4}{3}\times\cdots\times\frac{10}{9} = \frac{10}{2} = 5' }

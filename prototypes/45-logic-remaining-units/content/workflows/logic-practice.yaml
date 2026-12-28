@@ -1,0 +1,177 @@
+summary: >-
+  逻辑思维统一练习流程（对齐全站 answer-sheet）：练习不讲，无旁白，一小题一页。
+  题干支持 KaTeX，各小题按需展示对应静态图示（数位块、短除阶梯、算式卡、分叉树、方程组、数轴、几何运动板、
+  流程图、数量关系表、线段图画板、角度圆盘、比例模型或面积缩放画板，纯文字小题不占位）；
+  作答区支持 logic-answer（单选、无序多选集合、多空填槽、数字分数键盘与无序多解输入）以及 number-line（直接在数轴标点或选区间作答），
+  同一套练习可按小题自由混排。每小题提交即锁住并自动跳下一未提交小题；全部提交后统一标对错、亮正解并浮出成绩小题卡。
+
+grades:
+  from: grade-3
+  to: grade-12
+
+params:
+  title: { type: text, required: true, note: 练习标题，几个字 }
+  prompt: { type: text, required: true, note: 整道练习的总题干 }
+  parts:
+    type: list
+    required: true
+    note: 小题列表，一次显示一个；一个小题每一处作答点都答对才算对
+    each:
+      tag: { type: text, required: true, note: 小题标号，例如 (a) }
+      text: { type: text, required: true, note: 当前小题的题目文字，支持 $...$ 公式 }
+      blocks: { type: input, note: 可选静态图示：数位拆块或范围夹逼 }
+      ladder: { type: input, note: 可选静态图示：短除阶梯 }
+      canvas: { type: input, note: 可选静态图示：算式/方程卡片 }
+      tree: { type: input, note: 可选静态图示：分情况讨论树 }
+      system: { type: input, note: 可选静态图示：方程组 }
+      axis: { type: input, note: 可选静态图示：数轴与区间 }
+      scene: { type: input, note: 可选静态图示：几何与运动画板 }
+      flow: { type: input, note: 可选静态图示：流程图 }
+      table: { type: input, note: 可选静态图示：数量关系表 }
+      segment: { type: input, note: 可选静态图示：线段图画板 }
+      dial: { type: input, note: 可选静态图示：角度圆盘 }
+      ratio: { type: input, note: 可选静态图示：比例与浓度模型 }
+      area: { type: input, note: 可选静态图示：面积缩放与分割画板 }
+      input: { type: answer-input, note: 常规作答组件参数（与 axisInput 二选一） }
+      axisInput: { type: answer-input, note: 数轴直接标点/选区间作答参数（与 input 二选一） }
+      answer: { type: answers, note: "只有一个作答点时的正确答案（单值、数组或 { set / sets }）" }
+      points:
+        type: list
+        note: 有多个作答点（例如多空填槽或双空键盘）时，每个作答点一项
+        each:
+          item: { note: 作答点标识（与 slot/field id 一致）；不写时按位置匹配 }
+          answer: { type: answers, required: true, note: 该作答点算对的答案 }
+
+controls:
+  close: { needs: [leave], component: close }
+  menu: { needs: [questions], component: question-menu, inputs: { units: $book.units, current: $item.name } }
+  segments: { needs: [parts], component: part-switch }
+  title:
+    needs: [title]
+    component: question-title
+    inputs: { no: $item.no, title: $title, text: $prompt }
+  sound: { needs: [feedback], component: feedback-sound }
+  prompt: { component: question-text, inputs: { text: $part.text } }
+  blocks: { needs: [blocks, point], inputs: $part.blocks }
+  ladder: { needs: [ladder, point], inputs: $part.ladder }
+  canvas: { needs: [transform, point], inputs: $part.canvas }
+  tree: { needs: [branch, point], inputs: $part.tree }
+  system: { needs: [system, point], inputs: $part.system }
+  axis: { needs: [axis, point], inputs: $part.axis }
+  scene: { needs: [scene, point], inputs: $part.scene }
+  flow: { needs: [flow, point], inputs: $part.flow }
+  table: { needs: [table, point], inputs: $part.table }
+  segment: { needs: [segment, point], inputs: $part.segment }
+  dial: { needs: [dial, point], inputs: $part.dial }
+  ratio: { needs: [ratio, point], inputs: $part.ratio }
+  area: { needs: [area, point], inputs: $part.area }
+  answer: { needs: [answer], inputs: $part.input }
+  axisAnswer: { needs: [axis, answer], inputs: $part.axisInput }
+  submit: { needs: [submit], component: submit-button }
+  card: { needs: [card], component: part-card, inputs: { no: $item.no, title: $title } }
+
+screens:
+  wide: { minWidth: 900, minAspect: 1.15 }
+  short: { maxHeight: 520, minAspect: 1.3 }
+  tall: { minWidth: 600 }
+
+layouts:
+  sheet:
+    place:
+      parts: segments
+      title: title
+      sound: sound
+      menu: menu
+      close: close
+      prompt: prompt
+      figBlocks: blocks
+      figLadder: ladder
+      figCanvas: canvas
+      figTree: tree
+      figSystem: system
+      figAxis: axis
+      figScene: scene
+      figFlow: flow
+      figTable: table
+      figSegment: segment
+      figDial: dial
+      figRatio: ratio
+      figArea: area
+      answer: answer
+      submit: submit
+      card: card
+    regions:
+      main: { regions: [prompt, figBlocks, figLadder, figCanvas, figTree, figSystem, figAxis, figScene, figFlow, figTable, figSegment, figDial, figRatio, figArea, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.4], overflow: wheel }
+      parts: { align: start }
+      title: { align: center }
+      dock: { regions: [submit], flow: row, grow: submit, maxWidth: 760 }
+      submit: { align: center }
+      exits: { regions: [sound, menu, close], flow: row, align: end }
+      top: { regions: [parts, title, sound, menu, close], flow: row, grow: title, shrink: parts }
+      card: { over: main }
+    variants:
+      - when: wide
+        columns: ['minmax(0, 1fr)']
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - top
+          - main
+          - dock
+      - when: short
+        columns: ['minmax(0, 1fr)']
+        rows: [auto, 'minmax(0, 1fr)']
+        areas:
+          - top
+          - main
+        regions:
+          top: { regions: [parts, title, submit, sound, menu, close] }
+          main: { width: 620, zoom: [0.5, 1.2] }
+          dock: { regions: [] }
+      - when: tall
+        columns: [auto, 'minmax(0, 1fr)', auto]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - parts title exits
+          - main  main  main
+          - dock  dock  dock
+        regions:
+          main: { width: 580 }
+          top: { regions: [] }
+      - columns: ['minmax(0, 1fr)', auto]
+        rows: [auto, auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - title exits
+          - parts parts
+          - main  main
+          - dock  dock
+        regions:
+          title: { align: start }
+          main: { width: 420, zoom: [0.6, 1.2] }
+          top: { regions: [] }
+
+scenes:
+  page:
+    title: 作答
+    layout: sheet
+    answer:
+      control: answer
+      accept: $part.answer
+      points: $part.points
+
+  axisPage:
+    title: 数轴作答
+    layout: sheet
+    place:
+      answer: axisAnswer
+    answer:
+      control: axisAnswer
+      accept: $part.answer
+      points: $part.points
+
+sequence:
+  - for: $parts
+    as: part
+    segment: $part.tag
+    sequence:
+      - { scene: page, when: { has: $part.input } }
+      - { scene: axisPage, when: { has: $part.axisInput } }

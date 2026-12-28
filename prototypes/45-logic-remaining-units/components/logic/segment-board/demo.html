@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>一维线段与折线动态板 segment-board · Stage-1 设计评审</title>
+    <link rel="stylesheet" href="../../../demo-review.css" />
+  </head>
+  <body data-boundary="on">
+    <div class="wrap">
+      <!-- 1. 头部说明与边界开关 -->
+      <header>
+        <span class="tagline">组件 1 / 5 · 逻辑思维组件（logic/）</span>
+        <h1>一维线段与折线动态板 <code>segment-board</code></h1>
+        <p class="lede">
+          用同一套一维坐标与折线展开心智模型覆盖四类核心推演：直线/射线/线段计数扫描、比例
+          $k$ 分段与多解虚影、弯折路径 60fps 平滑拉直、对折绳子剪口 180°
+          展开，以及多组等分刻度叠加与重合去重。
+        </p>
+        <div class="toolbar">
+          <a class="back-link" href="../../../components-index.html">← 返回组件总览</a>
+          <button type="button" class="chip" id="toggle-boundary" aria-pressed="true">
+            显示组件边界
+          </button>
+        </div>
+      </header>
+
+      <!-- 2. 主舞台预览（Starlab 暗玻璃舞台） -->
+      <section class="panel">
+        <h2>主舞台预览</h2>
+        <p class="what">
+          组件卡片自带浅冷白微网格纸面，仅使用 <code>starlab.yaml</code> 注入的
+          <code>--th-*</code> 主题令牌；外部暗蓝玻璃舞台由播放器提供。虚线框标示组件自身边界。
+        </p>
+        <div class="stage">
+          <div class="stage-top">
+            <span>Starlab 舞台 · 宽屏</span>
+            <span class="mode-pill" id="mode-pill">讲解模式（lecture）</span>
+          </div>
+          <div class="main-box">
+            <div
+              id="main"
+              class="demo-comp-root"
+              data-boundary-label="一维线段与折线动态板"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 窄屏与极限高度适配（360px 同步预览） -->
+      <section class="panel">
+        <h2>窄屏与极限高度适配（360px）</h2>
+        <p class="what">
+          下方 360px 虚线框与主舞台实时同步，检验容器查询（<code>@container (max-width: 440px)</code>）与
+          <code>fit({ width, height })</code> 缩放系数 <code>--lg-sb-k</code>（最低
+          <code>0.65</code>），确保零滚动条、零裁切。
+        </p>
+        <div class="toolbar">
+          <button type="button" class="chip" id="fit-tight" aria-pressed="false">
+            极限高度 360×210
+          </button>
+          <button type="button" class="chip" id="fit-normal" aria-pressed="true">
+            恢复自然高度
+          </button>
+        </div>
+        <div class="stage">
+          <div class="narrow-box" id="narrow-box" style="--tight-h: 210px">
+            <div
+              id="narrow"
+              class="demo-comp-root"
+              data-boundary-label="一维线段与折线动态板"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 交互指令模拟器（3 组按钮） -->
+      <section class="panel">
+        <h2>交互指令模拟器</h2>
+        <p class="what">
+          所有按钮会同时下发到主舞台与 360px 窄屏实例；点击画布中的点、括号、虚影、折段或刻度可触发
+          <code>segment.tap</code> 事件（练习模式下保持静默）。
+        </p>
+
+        <div class="chip-group">
+          <span>场景预设（全部默认隐藏标题/徽章/脚注）</span>
+          <div class="chips" id="preset-chips">
+            <button type="button" class="chip" data-preset="line" aria-pressed="true">
+              1. 线段多解与比例（line）
+            </button>
+            <button type="button" class="chip" data-preset="polyline" aria-pressed="false">
+              2. 三段折线拉直（polyline）
+            </button>
+            <button type="button" class="chip" data-preset="ropeFold" aria-pressed="false">
+              3. 对折剪绳 180° 展开（ropeFold）
+            </button>
+            <button type="button" class="chip" data-preset="ticks" aria-pressed="false">
+              4. 木条多刻度叠加去重（ticks）
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>每步动画指令</span>
+          <div class="chips" id="cmd-chips">
+            <button type="button" class="chip" data-cmd="count">
+              数线段扫描（segment.count）
+            </button>
+            <button type="button" class="chip" data-cmd="divide">
+              比例分段 3k:5k（segment.divide）
+            </button>
+            <button type="button" class="chip" data-cmd="ghost1">
+              虚影 1：在线段内（segment.ghost）
+            </button>
+            <button type="button" class="chip" data-cmd="ghost2">
+              虚影 2：叠加延长线（keepGhosts）
+            </button>
+            <button type="button" class="chip" data-cmd="unfold-poly">
+              折线平滑拉直（segment.unfold）
+            </button>
+            <button type="button" class="chip" data-cmd="unfold-rope">
+              剪绳 180° 展开（segment.unfold）
+            </button>
+            <button type="button" class="chip" data-cmd="overlay">
+              叠加 6 与 10 等分刻度（segment.overlay）
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>状态、标注与模式</span>
+          <div class="chips" id="ctrl-chips">
+            <button type="button" class="chip" data-ctrl="hurry">
+              瞬间终态（hurry: true）
+            </button>
+            <button type="button" class="chip" data-ctrl="setstate">
+              直接摆成讲完的样子（setState）
+            </button>
+            <button type="button" class="chip" data-ctrl="stop">立刻停（stop()）</button>
+            <button type="button" class="chip" data-ctrl="highlight">
+              高亮关键元素（point.highlight）
+            </button>
+            <button type="button" class="chip" data-ctrl="spotlight">
+              聚光灯聚焦（point.spotlight）
+            </button>
+            <button type="button" class="chip" data-ctrl="clear">
+              清除标注（point.clear）
+            </button>
+            <button type="button" class="chip" id="toggle-mode" aria-pressed="false">
+              切换到练习模式（practice）
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 事件与调用日志 -->
+      <section class="panel">
+        <h2>事件与调用日志</h2>
+        <div id="log" class="log" aria-live="polite"></div>
+      </section>
+
+      <!-- 6. 7 行组件接口说明表 -->
+      <section class="panel">
+        <h2>组件接口说明</h2>
+        <div class="tablebox">
+          <table>
+            <tbody>
+              <tr>
+                <th>输入</th>
+                <td>
+                  <code>kind</code>（<code>line</code> / <code>polyline</code> /
+                  <code>ropeFold</code> / <code>ticks</code>）、可选
+                  <code>title</code> / <code>badge</code> / <code>caption</code> /
+                  <code>readout</code>（留空自动折叠），以及各模式几何参数（<code>points</code>、<code>braces</code>、<code>segments</code>、<code>markers</code>、<code>rope</code>、<code>groups</code>）。
+                </td>
+              </tr>
+              <tr>
+                <th>外观</th>
+                <td>
+                  浅色微网格 <code>teach-paper</code> 纸卡 + <code>640×276</code> 等比
+                  SVG 图形层 + 百分比对齐 HTML/KaTeX 标签层；全部颜色取自
+                  <code>--th-*</code> 与 <code>color-mix()</code>，零硬编码色值。
+                </td>
+              </tr>
+              <tr>
+                <th>命令</th>
+                <td>
+                  <code>segment.load</code>、<code>segment.set</code>、<code>segment.count</code>、<code>segment.divide</code>、<code>segment.ghost</code>（支持
+                  <code>keepGhosts</code>）、<code>segment.unfold</code>、<code>segment.overlay</code>（均支持
+                  <code>{ hurry: true }</code>）；<code>point.highlight</code>、<code>point.spotlight</code>、<code>point.clear</code>；<code>positions.rect</code>。
+                </td>
+              </tr>
+              <tr>
+                <th>事件</th>
+                <td>
+                  <code>{ name: 'segment.tap', id }</code>（在
+                  <code>practice</code> 模式下完全静默：无点击音效、不派发事件）。
+                </td>
+              </tr>
+              <tr>
+                <th>状态</th>
+                <td>
+                  <code>getState()</code> 返回当前场景与动画进度的深拷贝快照；<code>setState(state)</code>
+                  立即停止动画并无动画还原；<code>stop()</code> 取消 rAF/定时器并安全 resolve 挂起 Promise。
+                </td>
+              </tr>
+              <tr>
+                <th>放不下时</th>
+                <td>
+                  <code>fluid: true</code> 随容器宽度自适应；<code>@container (max-width: 440px)</code>
+                  收紧内边距与标签字号；<code>fit(view)</code> 自动缩放
+                  <code>--lg-sb-k</code>（最低 <code>0.65</code>），不出现原生滚动条、不裁切。
+                </td>
+              </tr>
+              <tr>
+                <th>依赖</th>
+                <td>
+                  <code>teach-paper</code>、<code>katex</code>、<code>sound</code>、<code>anim-kit</code>；实现接口
+                  <code>segment</code>、<code>point</code>、<code>positions</code>。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <script src="../../../engine/vendor/js-yaml.js"></script>
+    <script src="../../../engine/theme.js"></script>
+    <script src="../../../engine/registry.js"></script>
+    <script src="demo.js"></script>
+  </body>
+</html>

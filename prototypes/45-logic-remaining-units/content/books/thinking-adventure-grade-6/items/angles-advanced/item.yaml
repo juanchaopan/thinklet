@@ -1,0 +1,969 @@
+workflow: angle-dial-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  dial: angle-dial
+  canvas: expr-canvas
+  tree: case-tree
+  system: equation-system
+  answer: logic-answer
+
+params:
+  title: '角进阶、度分秒与平分线'
+  prompt: 规范角的表示并攻克余补角方程，掌握度分秒六十进制双向换算与连续借位运算，运用同侧与异侧对偶分类及方程组求解双角平分线问题，并学会单动射线旋转的区间验根与动画验算。
+  narration: narration
+  statement:
+    - tag: 题目
+      parts:
+        - text: '依次掌握四类角进阶问题：角表示与余补角方程、度分秒六十进制换算与借位、双角平分线分类与平角方程组、单动射线旋转区间验根。'
+    - tag: (a)
+      parts:
+        - text: '辨清角的单字母表示条件与余补角性质；已知一个角的补角比它的余角的 '
+        - tex: '3'
+          mark: a_k
+          as: glow
+        - text: ' 倍多 '
+        - tex: '10^\circ'
+          mark: a_add
+          as: glow
+        - text: '，求这个角的度数。'
+    - tag: (b)
+      parts:
+        - text: '把小数度 '
+        - tex: '42.35^\circ'
+          mark: b_dec
+          as: glow
+        - text: ' 化成度分；再计算度分秒减法：'
+        - tex: "63^\\circ 15' 20'' - 27^\\circ 38' 45''"
+          mark: b_sub
+          as: line
+        - text: '。'
+    - tag: (c)
+      parts:
+        - text: '无图题：已知 '
+        - tex: '\angle AOB = 100^\circ'
+          mark: c_aob
+          as: glow
+        - text: '，'
+        - tex: '\angle BOC = 36^\circ'
+          mark: c_boc
+          as: glow
+        - text: '，'
+        - tex: 'OM, ON'
+          mark: c_bis
+          as: line
+        - text: ' 分别平分两角，求 '
+        - tex: '\angle MON'
+        - text: '；另在平角 '
+        - tex: '\angle AOB'
+          mark: c_sys
+          as: glow
+        - text: ' 中，'
+        - tex: OD
+        - text: ' 平分 '
+        - tex: '\angle AOC'
+        - text: ' 且 '
+        - tex: '\angle BOC - \angle AOD = 36^\circ'
+        - text: '，求 '
+        - tex: '\angle AOD'
+        - text: ' 与 '
+        - tex: '\angle BOC'
+        - text: '。'
+    - tag: (d)
+      parts:
+        - text: '平角 '
+        - tex: '\angle AOB = 180^\circ'
+        - text: '，定射线 '
+        - tex: OC
+          mark: d_oc
+          as: glow
+        - text: ' 满足 '
+        - tex: '\angle AOC = 100^\circ'
+        - text: '。动射线 '
+        - tex: OP
+          mark: d_op
+          as: glow
+        - text: ' 从 '
+        - tex: OA
+        - text: ' 以 '
+        - tex: '10^\circ/\text{s}'
+          mark: d_spd
+          as: line
+        - text: ' 逆时针转到 '
+        - tex: OB
+        - text: ' 即停，何时 '
+        - tex: '\angle POC = 90^\circ'
+          mark: d_ask
+        - text: '？'
+
+  lines:
+    read.question:
+      text: 这道题有四小问：(a) 角的规范表示与余补角列方程，(b) 度分秒六十进制换算与连续借位减法，(c) 双角平分线无图同侧异侧分类与平角内方程组消元，(d) 单动射线匀速旋转的区间列式、验根舍伪解与旋转验算。
+      say: 这道题有四小问：第一小问，角的规范表示与余补角列方程；第二小问，度分秒六十进制换算与连续借位减法；第三小问，双角平分线无图同侧异侧分类与平角内方程组消元；第四小问，单动射线匀速旋转的区间列式、验根舍伪解与旋转验算。
+    read.ask:
+      text: 我们先从 (a) 入手，把角的写法规范和余补角方程一步步理清！
+      say: 我们先从第一小问入手，把角的写法规范和余补角方程一步步理清！
+
+  parts:
+    # verify (a):
+    #   Let angle = x°. Complement = 90 - x, Supplement = 180 - x.
+    #   Equation: 180 - x = 3(90 - x) + 10
+    #     180 - x = 270 - 3x + 10 -> 180 - x = 280 - 3x
+    #     -x + 3x = 280 - 180 -> 2x = 100 -> x = 50°.
+    #   Check: comp = 40°, supp = 130°, 3*40 + 10 = 130°.
+    #   Try-it: supplement is 4 times complement -> 180 - x = 4(90 - x) -> 3x = 180 -> x = 60°.
+    #   Check: comp = 30°, supp = 120° = 4 * 30°.
+    - kind: dial
+      tag: (a)
+      mark: [a_k, a_add]
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hideReadout: true
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OC, deg: 50, startDeg: 50, omega: 0, label: '$OC$', tone: blue, fixed: true }
+          - { id: OB, deg: 120, startDeg: 120, omega: 0, label: '$OB$', tone: teal, fixed: true }
+        angles:
+          - { id: ang-aoc, fromRay: OA, toRay: OC, radius: 52, tone: blue, label: '$\angle AOC$' }
+          - { id: ang-cob, fromRay: OC, toRay: OB, radius: 66, tone: teal, label: '$\angle COB$' }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: defx, tex: '\text{设这个角为 } x^\circ', tone: blue }
+      lines:
+        present:
+          text: 来看 (a) 题！先看圆盘上从顶点 O 引出的三条射线 OA、OC、OB，顶点 O 处挤着三个角，这时千万不能偷懒简写成角 O！
+          say: 来看第一小问！先看圆盘上从顶点 O 引出的三条射线 O A、O C、O B，顶点 O 处挤着三个角，这时千万不能偷懒简写成角 O！
+        choose.ask:
+          text: 轮到你列方程试一题：已知一个角的补角正好是它余角的 4 倍，这个角是多少度？
+          say: 轮到你列方程试一题：已知一个角的补角正好是它余角的四倍，这个角是多少度？
+        choose.right:
+          text: 算得真稳！180 - x = 4(90 - x)，展开得 3x = 180，算出这个角是 60 度！
+          say: 算得真稳！一百八十减 x 等于四乘括号九十减 x，展开得三 x 等于一百八十，算出这个角是六十度！
+        choose.hint:
+          text: 设这个角是 x 度，补角写成 180 - x，余角写成 90 - x，列出 180 - x = 4(90 - x) 解一解。
+          say: 设这个角是 x 度，补角写成一百八十减 x，余角写成九十减 x，列出一百八十减 x 等于四乘括号九十减 x 解一解。
+        choose.demo:
+          text: 答案是 60 度：180 - x = 360 - 4x，移项得 3x = 180，解得 x = 60。
+          say: 答案是六十度：一百八十减 x 等于三百六十减四 x，移项得三 x 等于一百八十，解得 x 等于六十。
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '180 - x = 4(90 - x) \;\Rightarrow\; x = 60^\circ' }
+      actions:
+        - target: dial
+          op: highlight
+          mark: [a_k]
+          arg: [ang-aoc, ang-cob]
+          say:
+            text: 记牢两个避坑规则：第一，只有顶点处仅有一个角时才能用单个顶点字母表示，多条射线共用顶点必须写三字母如角 AOC；第二，两角之和为 90 度叫互余、为 180 度叫互补，两个直角 90 度加 90 度也互补，别误以为互补一定是一锐一钝！
+            say: 记牢两个避坑规则：第一，只有顶点处仅有一个角时才能用单个顶点字母表示，多条射线共用顶点必须写三字母如角 A O C；第二，两角之和为九十度叫互余、为一百八十度叫互补，两个直角九十度加九十度也互补，别误以为互补一定是一锐一钝！
+          after:
+            text: 另外，同一个锐角 α 的补角是 180 减 α，余角是 90 减 α，补角永远比余角大 90 度！
+            say: 另外，同一个锐角的补角是一百八十减它，余角是九十减它，补角永远比余角大九十度！
+          conclusion:
+            parts:
+              - { text: '顶点唯一角才用单字母；两直角互补；同角补角比余角大 ' }
+              - { tex: '90^\circ' }
+
+        - target: canvas
+          op: load
+          mark: [a_k, a_add]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '\text{设这个角为 } x^\circ'
+            tokens:
+              - { id: comp, tex: '\text{余角}=90-x', tone: teal }
+              - { id: sep, tex: ',\quad', role: op }
+              - { id: supp, tex: '\text{补角}=180-x', tone: blue }
+          say:
+            text: 现在来解余补角方程！第一步显式设元，设这个角为 x 度；第二步逐量表征，把它的余角写成 90 - x，补角写成 180 - x。
+            say: 现在来解余补角方程！第一步显式设元，设这个角为 x 度；第二步逐量表征，把它的余角写成九十减 x，补角写成一百八十减 x。
+
+        - target: canvas
+          op: load
+          mark: [a_k, a_add]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '\text{余角}=90-x,\quad \text{补角}=180-x'
+            tokens:
+              - { id: s1, tex: '\text{补角}', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: s2, tex: '3 \times \text{余角}', tone: teal }
+              - { id: s3, tex: '+ 10', tone: amber }
+          say:
+            text: 第三步提炼等量关系：题干说补角比余角的 3 倍多 10 度，也就是补角等于 3 乘余角加 10！
+            say: 第三步提炼等量关系：题干说补角比余角的三倍多十度，也就是补角等于三乘余角加十！
+
+        - target: canvas
+          op: load
+          mark: [a_k, a_add]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '\text{补角} = 3 \times \text{余角} + 10'
+            tokens:
+              - { id: l180, tex: '180', tone: blue }
+              - { id: lmx, tex: '-x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: f3, tex: '3', tone: teal }
+              - { id: lp, tex: '(' }
+              - { id: r90, tex: '90', tone: teal }
+              - { id: rmx, tex: '-x', tone: teal }
+              - { id: rp, tex: ')' }
+              - { id: rp10, tex: '+10', tone: amber }
+          say:
+            text: 第四步代入拼出方程：把 180 - x 和 90 - x 放进等号两边，得到 180 - x = 3(90 - x) + 10！
+            say: 第四步代入拼出方程：把一百八十减 x 和九十减 x 放进等号两边，得到一百八十减 x 等于三乘括号九十减 x 加十！
+
+        - target: canvas
+          op: distribute
+          mark: [a_k]
+          arg:
+            factorId: f3
+            targets: [r90, rmx]
+            historyTex: '180 - x = 3(90 - x) + 10'
+            nextTokens:
+              - { id: l180, tex: '180' }
+              - { id: lmx, tex: '-x' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r270, tex: '270', tone: teal }
+              - { id: rm3x, tex: '-3x', tone: teal }
+              - { id: rp10, tex: '+10', tone: amber }
+          say:
+            text: 先把右边的 3 乘进括号里的 90 和减 x 去括号！
+            say: 先把右边的三乘进括号里的九十和减 x 去括号！
+          after:
+            text: 展开得到 270 减 3x 再加 10。
+            say: 展开得到二百七十减三 x 再加十。
+
+        - target: canvas
+          op: merge
+          mark: [a_add]
+          arg:
+            groups:
+              - { ids: [r270, rp10], toId: r280, tone: amber }
+            historyTex: '180 - x = 270 - 3x + 10'
+            nextTokens:
+              - { id: l180, tex: '180' }
+              - { id: lmx, tex: '-x' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r280, tex: '280', tone: amber }
+              - { id: rm3x, tex: '-3x', tone: teal }
+          say:
+            text: 把右边的 270 和加 10 先合在一起。
+            say: 把右边的二百七十和加十先合在一起。
+          after:
+            text: 右边整理成 280 - 3x。
+            say: 右边整理成二百八十减三 x。
+
+        - target: canvas
+          op: move
+          mark: [a_k]
+          arg:
+            historyTex: '180 - x = 280 - 3x'
+            fly:
+              - { id: rm3x, toId: lp3x, toTex: '+3x', tone: blue, arc: up, badge: '变号' }
+              - { id: l180, toId: rm180, toTex: '-180', tone: amber, arc: down, badge: '变号' }
+            nextTokens:
+              - { id: lmx, tex: '-x' }
+              - { id: lp3x, tex: '+3x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r280, tex: '280' }
+              - { id: rm180, tex: '-180', tone: amber }
+          say:
+            text: 移项变号：把右边的减 3x 移到左边变加 3x，左边的 180 移到右边变减 180！
+            say: 移项变号：把右边的减三 x 移到左边变加三 x，左边的一百八十移到右边变减一百八十！
+          after:
+            text: 含未知数的全到了左边，纯数字全到了右边。
+            say: 含未知数的全到了左边，纯数字全到了右边。
+
+        - target: canvas
+          op: merge
+          mark: [a_k]
+          arg:
+            groups:
+              - { ids: [lmx, lp3x], toId: l2x, tone: blue }
+              - { ids: [r280, rm180], toId: r100, tone: amber }
+            historyTex: '-x + 3x = 280 - 180'
+            nextTokens:
+              - { id: c2, tex: '2', tone: blue }
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r100, tex: '100', tone: amber }
+          say:
+            text: 左右两边分别合并同类项！
+            say: 左右两边分别合并同类项！
+          after:
+            text: 得到 2x 等于 100！
+            say: 得到二 x 等于一百！
+
+        - target: canvas
+          op: divide
+          mark: [a_k]
+          arg:
+            coeffId: c2
+            numId: r100
+            historyTex: '2x = 100'
+            nextTokens:
+              - { id: vx, tex: 'x', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: v50, tex: '50', tone: teal }
+          say:
+            text: 两边同时除以 2，解出 x！
+            say: 两边同时除以二，解出 x！
+          after:
+            text: 算出 x = 50 度！代回验算：余角 40 度，补角 130 度，3 × 40 + 10 = 130 度，完全吻合！
+            say: 算出 x 等于五十度！代回验算：余角四十度，补角一百三十度，三乘四十加十等于一百三十度，完全吻合！
+          conclusion:
+            parts:
+              - { tex: '180 - x = 3(90 - x) + 10 \;\Rightarrow\; x = 50^\circ' }
+      options:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '这个角是 ' }
+          - { field: { id: deg, placeholder: '输入数' } }
+          - { text: '°' }
+      answer: ['60']
+      demo: '60'
+
+    # verify (b):
+    #   Part 1: 42.35° -> 0.35 * 60' = 21' -> 42°21' (reverse: 21' / 60 = 0.35°).
+    #   Part 2: 63°15'20'' - 27°38'45''
+    #     Borrow 1' -> 60'': 63°14'80''
+    #     Borrow 1° -> 60':  62°74'80''
+    #     Subtract: (62-27)° (74-38)' (80-45)'' = 35°36'35''.
+    #     Check in seconds: 227720 - 99525 = 128195 = 35*3600 + 36*60 + 35.
+    #   Try-it: 25.4° = 25° + 0.4*60' = 25°24' (B).
+    - kind: dial
+      tag: (b)
+      mark: [b_dec]
+      dial:
+        kind: dms
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hideReadout: true
+        dmsMode: convert
+        decimal: 42.35
+        result: { id: conv, deg: 42, min: 0, sec: 0, tone: good }
+      lines:
+        present:
+          text: 来看 (b) 题！度分秒和钟表一样采用 60 进制：1 度等于 60 分，1 分等于 60 秒。先看如何把小数度 42.35 度化成度分！
+          say: 来看第二小问！度分秒和钟表一样采用六十进制：一度等于六十分，一分等于六十秒。先看如何把小数度四十二点三五度化成度分！
+        choose.ask:
+          text: 动手换算一题！把 25.4 度化成度分，结果是多少？
+          say: 动手换算一题！把二十五点四度化成度分，结果是多少？
+        choose.right:
+          text: 对啦！0.4 乘 60 等于 24 分，千万别把小数点后的 4 直接写成 4 分，答案就是 25 度 24 分！
+          say: 对啦！零点四乘六十等于二十四分，千万别把小数点后的四直接写成四分，答案就是二十五度二十四分！
+        choose.hint:
+          text: 整数 25 度保留不动，把小数部分 0.4 度乘以 60 换算成分！
+          say: 整数二十五度保留不动，把小数部分零点四度乘以六十换算成分！
+        choose.demo:
+          text: 答案是 25 度 24 分：0.4 × 60 = 24 分。
+          say: 答案是二十五度二十四分：零点四乘六十等于二十四分。
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: "25.4^\\circ = 25^\\circ 24'" }
+      actions:
+        - target: dial
+          op: dmsStep
+          mark: [b_dec]
+          arg:
+            action: toDms
+            dmsMode: convert
+            decimal: 42.35
+            duration: 1400
+          say:
+            text: 整数部分 42 度直接落进度列，小数部分 0.35 度乘以 60 换算成分，看看飞过去变成几分！
+            say: 整数部分四十二度直接落进度列，小数部分零点三五度乘以六十换算成分，看看飞过去变成几分！
+          after:
+            text: 0.35 × 60 = 21 分，所以 42.35 度等于 42 度 21 分！反过来把 21 分除以 60 就回到 0.35 度，大单位化小乘 60，小单位化大除 60！
+            say: 零点三五乘六十等于二十一分，所以四十二点三五度等于四十二度二十一分！反过来把二十一分除以六十就回到零点三五度，大单位化小乘六十，小单位化大除六十！
+          conclusion:
+            parts:
+              - { text: '六十进制互化：大化小乘 ' }
+              - { tex: '60' }
+              - { text: '，小化大除 ' }
+              - { tex: '60' }
+              - { text: '；' }
+              - { tex: "42.35^\\circ = 42^\\circ 21'" }
+
+        - target: dial
+          op: load
+          mark: [b_sub]
+          arg:
+            kind: dms
+            title: ''
+            badge: ''
+            readout: ''
+            caption: ''
+            hideReadout: true
+            dmsMode: op
+            operator: '-'
+            rows:
+              - { id: r0, deg: 63, min: 15, sec: 20, tone: blue }
+              - { id: r1, deg: 27, min: 38, sec: 45, tone: teal }
+          say:
+            text: 接着看度分秒竖式减法：63 度 15 分 20 秒减去 27 度 38 分 45 秒。先按度、分、秒三列对齐，从最右边的秒位开始检查！
+            say: 接着看度分秒竖式减法：六十三度十五分二十秒减去二十七度三十八分四十五秒。先按度、分、秒三列对齐，从最右边的秒位开始检查！
+
+        - target: dial
+          op: dmsStep
+          mark: [b_sub]
+          arg:
+            dmsMode: op
+            operator: '-'
+            rows:
+              - { id: r0, deg: 63, min: 15, sec: 20, tone: blue }
+              - { id: r1, deg: 27, min: 38, sec: 45, tone: teal }
+            action: borrow
+            rowIndex: 0
+            from: min
+            to: sec
+            amount: 1
+            factor: 60
+            duration: 1250
+          say:
+            text: 秒位上 20 秒不够减 45 秒！向相邻的分位借 1 分，跨过 60 进制桥变成 60 秒！
+            say: 秒位上二十秒不够减四十五秒！向相邻的分位借一分，跨过六十进制桥变成六十秒！
+          after:
+            text: 15 分变成 14 分，20 秒加上 60 秒变成 80 秒，现在秒位够减了！
+            say: 十五分变成十四分，二十秒加上六十秒变成八十秒，现在秒位够减了！
+
+        - target: dial
+          op: dmsStep
+          mark: [b_sub]
+          arg:
+            dmsMode: op
+            operator: '-'
+            rows:
+              - { id: r0, deg: 63, min: 14, sec: 80, oldMin: 15, oldSec: 20, tone: blue }
+              - { id: r1, deg: 27, min: 38, sec: 45, tone: teal }
+            action: borrow
+            rowIndex: 0
+            from: deg
+            to: min
+            amount: 1
+            factor: 60
+            duration: 1250
+          say:
+            text: 再检查分位：剩下的 14 分不够减 38 分！继续向度位借 1 度，化作 60 分送过来！
+            say: 再检查分位：剩下的十四分不够减三十八分！继续向度位借一度，化作六十分送过来！
+          after:
+            text: 63 度退成 62 度，14 分加上 60 分变成 74 分，三列全都够减啦！
+            say: 六十三度退成六十二度，十四分加上六十分变成七十四分，三列全都够减啦！
+
+        - target: dial
+          op: dmsStep
+          mark: [b_sub]
+          arg:
+            dmsMode: op
+            operator: '-'
+            rows:
+              - { id: r0, deg: 62, min: 74, sec: 80, oldDeg: 63, oldMin: 15, oldSec: 20, tone: blue }
+              - { id: r1, deg: 27, min: 38, sec: 45, tone: teal }
+            action: compute
+            result: { id: res, deg: 35, min: 36, sec: 35, tone: good }
+            duration: 1350
+          say:
+            text: 现在度、分、秒三列各自对齐相减，算出最终差值！
+            say: 现在度、分、秒三列各自对齐相减，算出最终差值！
+          after:
+            text: 80 - 45 = 35 秒，74 - 38 = 36 分，62 - 27 = 35 度，结果就是 35 度 36 分 35 秒！
+            say: 八十减四十五等于三十五秒，七十四减三十八等于三十六分，六十二减二十七等于三十五度，结果就是三十五度三十六分三十五秒！
+          conclusion:
+            parts:
+              - { tex: "63^\\circ 15' 20'' - 27^\\circ 38' 45'' = 35^\\circ 36' 35''" }
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '把 $25.4^\circ$ 化成度分，正确的是哪一项？'
+        options:
+          - { id: A, tex: "25^\\circ 4'" }
+          - { id: B, tex: "25^\\circ 24'" }
+          - { id: C, tex: "25^\\circ 40'" }
+          - { id: D, tex: "25^\\circ 14'" }
+      answer: B
+      demo: B
+
+    # verify (c):
+    #   Part 1 (dual bisectors no diagram):
+    #     ∠AOB = 100°, ∠BOC = 36°, OM bisects ∠AOB (50°), ON bisects ∠BOC (18°).
+    #     Case 1 (OC inside ∠AOB, same side of OB as OA): ∠MON1 = 50° - 18° = 32°.
+    #     Case 2 (OC outside ∠AOB, opposite side of OB):  ∠MON2 = 50° + 18° = 68°.
+    #   Part 2 (straight angle 2-variable system):
+    #     ∠AOD = ∠DOC = x, ∠BOC = y.
+    #     Eq 1: 2x + y = 180; Eq 2: y - x = 36.
+    #     Eq 1 - Eq 2: 3x = 144 -> x = 48° -> y = 48 + 36 = 84°.
+    #     Check: 2*48 + 84 = 180°, 84 - 48 = 36°.
+    #   Try-it: ∠AOB = 80°, ∠BOC = 24°, OM/ON bisectors -> 40 - 12 = 28° or 40 + 12 = 52°. Set: {28, 52}.
+    - kind: dial
+      tag: (c)
+      mark: [c_aob, c_boc, c_bis]
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hideReadout: true
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OB, deg: 100, startDeg: 100, omega: 0, label: '$OB$', tone: ink, fixed: true }
+        bisectors:
+          - { id: OM, fromRay: OA, toRay: OB, ratio: 0.5, label: '$OM$', tone: teal, showTicks: true }
+        angles:
+          - { id: ang-aob, fromRay: OA, toRay: OB, radius: 44, tone: blue, label: '$100^\circ$' }
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '无图双角平分线（$\angle AOB = 100^\circ,\; \angle BOC = 36^\circ$）'
+        branches:
+          - id: s1
+            cond: '情形 ①：$OC$ 在 $\angle AOB$ 内部（同侧）'
+            body: '$\angle MON_1 = \frac{1}{2}\angle AOB - \frac{1}{2}\angle BOC = 50^\circ - 18^\circ$'
+            note: '同侧取半差'
+            hidden: true
+            roots:
+              - { id: rs1, label: '$32^\circ$', hidden: true }
+          - id: s2
+            cond: '情形 ②：$OC$ 在 $\angle AOB$ 外部（异侧）'
+            body: '$\angle MON_2 = \frac{1}{2}\angle AOB + \frac{1}{2}\angle BOC = 50^\circ + 18^\circ$'
+            note: '异侧取半和'
+            hidden: true
+            roots:
+              - { id: rs2, label: '$68^\circ$', hidden: true }
+      system:
+        title: ''
+        badge: ''
+        caption: ''
+        brace: true
+        equations:
+          - { id: eq1, tag: '①', tex: '2x + y = 180' }
+          - { id: eq2, tag: '②', tex: 'y - x = 36' }
+          - { id: eq3, tag: '③', opBadge: '① − ②', tex: '3x = 144', hidden: true, derived: true }
+          - { id: eq4, tag: '④', opBadge: '÷ 3', tex: 'x = 48', hidden: true, derived: true }
+          - { id: eq5, tag: '⑤', opBadge: '代入 ②', tex: 'y = 48 + 36 = 84', hidden: true, derived: true }
+      lines:
+        present:
+          text: 来看 (c) 题！先看无图双角平分线：圆盘上已经画好 100 度的角 AOB 和它的平分线 OM（各 50 度）。另一条射线 OC 与 OB 夹角 36 度，它可能落在 OB 的哪一侧呢？
+          say: 来看第三小问！先看无图双角平分线：圆盘上已经画好一百度的角 A O B 和它的平分线 O M，各五十度。另一条射线 O C 与 O B 夹角三十六度，它可能落在 O B 的哪一侧呢？
+        choose.ask:
+          text: 轮到你做一道无图双角平分线：已知角 AOB 等于 80 度，角 BOC 等于 24 度，OM、ON 分别平分这两个角，角 MON 可能是哪两个度数？（多选）
+          say: 轮到你做一道无图双角平分线：已知角 A O B 等于八十度，角 B O C 等于二十四度，O M、O N 分别平分这两个角，角 M O N 可能是哪两个度数？请多选。
+        choose.right:
+          text: 全部答对！两个半角是 40 度和 12 度，同侧半差得 28 度，异侧半和得 52 度，一个也没漏！
+          say: 全部答对！两个半角是四十度和十二度，同侧半差得二十八度，异侧半和得五十二度，一个也没漏！
+        choose.hint:
+          text: 先算两角的一半：40 度和 12 度。OC 在角内用减法，OC 在角外用加法。
+          say: 先算两角的一半：四十度和十二度。O C 在角内用减法，O C 在角外用加法。
+        choose.demo:
+          text: 答案是 28 度和 52 度：40 - 12 = 28 度，40 + 12 = 52 度。
+          say: 答案是二十八度和五十二度：四十减十二等于二十八度，四十加十二等于五十二度。
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '\angle MON = 28^\circ \text{ 或 } 52^\circ' }
+      actions:
+        - target: dial
+          op: ghost
+          mark: [c_boc, c_bis]
+          arg:
+            keepGhosts: false
+            ghosts:
+              - { id: gh-c1, deg: 64, label: '$OC_1$', tone: teal }
+              - { id: gh-n1, deg: 82, arcFromDeg: 50, arcRadius: 68, label: '$ON_1$', arcLabel: '$\angle MON_1$', tone: teal }
+            duration: 950
+          say:
+            text: 先看第一种：射线 OC1 落在角 AOB 内部，与 OA 在 OB 的同一侧，它的角平分线 ON1 也在 OB 右下方！
+            say: 先看第一种：射线 O C 一落在角 A O B 内部，与 O A 在 O B 的同一侧，它的角平分线 O N 一也在 O B 右下方！
+          after:
+            text: 这时角 MON1 等于角 MOB 减去角 BON1，和直线上双中点的线段内情形完全对偶！
+            say: 这时角 M O N 一等于角 M O B 减去角 B O N 一，和直线上双中点的线段内情形完全对偶！
+
+        - target: dial
+          op: ghost
+          mark: [c_boc, c_bis]
+          arg:
+            keepGhosts: true
+            ghosts:
+              - { id: gh-c2, deg: 136, label: '$OC_2$', tone: amber }
+              - { id: gh-n2, deg: 118, arcFromDeg: 50, arcRadius: 84, label: '$ON_2$', arcLabel: '$\angle MON_2$', tone: amber }
+            duration: 950
+          say:
+            text: 保留刚才的虚影，再把 OC2 画到角 AOB 外部，也就是 OB 的另一侧，看看角平分线 ON2 落在哪边！
+            say: 保留刚才的虚影，再把 O C 二画到角 A O B 外部，也就是 O B 的另一侧，看看角平分线 O N 二落在哪边！
+          after:
+            text: 这时 OM 与 ON2 分居 OB 两侧，角 MON2 等于角 MOB 加上角 BON2！
+            say: 这时 O M 与 O N 二分居 O B 两侧，角 M O N 二等于角 M O B 加上角 B O N 二！
+
+        - target: tree
+          op: open
+          mark: [c_bis]
+          arg:
+            ids: [s1, s2]
+          say:
+            text: 用分类树把同侧半差和异侧半和分别算清！
+            say: 用分类树把同侧半差和异侧半和分别算清！
+          after:
+            text: 同侧半差 50 - 18 = 32 度，异侧半和 50 + 18 = 68 度！
+            say: 同侧半差五十减十八等于三十二度，异侧半和五十加十八等于六十八度！
+
+        - target: tree
+          op: test
+          mark: [c_bis]
+          arg:
+            reveal: [rs1, rs2]
+            keep: [rs1, rs2]
+          say:
+            text: 两种情形都满足角度范围，全部盖绿章保留！
+            say: 两种情形都满足角度范围，全部盖绿章保留！
+
+        - target: tree
+          op: summary
+          mark: [c_bis]
+          arg:
+            text: '双解：$\angle MON = 32^\circ$ 或 $68^\circ$'
+          say:
+            text: 汇总无图双角平分线结论，接着看平角内的双设元方程组消元。
+            say: 汇总无图双角平分线结论，接着看平角内的双设元方程组消元。
+          conclusion:
+            parts:
+              - { text: '无图双角平分线：' }
+              - { tex: '\angle MON = \frac{\angle AOB \pm \angle BOC}{2} = 32^\circ \text{ 或 } 68^\circ' }
+
+        - target: system
+          op: derive
+          mark: [c_sys]
+          arg:
+            id: eq3
+            fromIds: [eq1, eq2]
+          say:
+            text: 在平角 AOB 里，设角平分线分出的角 AOD = 角 DOC = x 度，角 BOC = y 度，立刻得到平角方程 ① 2x + y = 180 和差值方程 ② y - x = 36！把 ① 减 ② 直接消掉 y！
+            say: 在平角 A O B 里，设角平分线分出的角 A O D 等于角 D O C 等于 x 度，角 B O C 等于 y 度，立刻得到平角方程一式二 x 加 y 等于一百八十，和差值方程二式 y 减 x 等于三十六！把一式减二式直接消掉 y！
+          after:
+            text: 注意 2x 减负 x 变成 3x，右边 180 减 36 得 144，得到 3x = 144！
+            say: 注意二 x 减负 x 变成三 x，右边一百八十减三十六得一百四十四，得到三 x 等于一百四十四！
+
+        - target: system
+          op: derive
+          mark: [c_sys]
+          arg:
+            id: eq4
+            fromIds: [eq3]
+          say:
+            text: 两边同时除以 3，解出 x！
+            say: 两边同时除以三，解出 x！
+          after:
+            text: 算出 x = 48 度，也就是角 AOD = 48 度！
+            say: 算出 x 等于四十八度，也就是角 A O D 等于四十八度！
+
+        - target: system
+          op: derive
+          mark: [c_sys]
+          arg:
+            id: eq5
+            fromIds: [eq2, eq4]
+          say:
+            text: 把 x = 48 代回 ② 式，算出角 BOC 的度数 y！
+            say: 把 x 等于四十八代回二式，算出角 B O C 的度数 y！
+          after:
+            text: y = 48 + 36 = 84 度！验算：角 AOC = 96 度，加角 BOC = 84 度刚好等于 180 度！
+            say: y 等于四十八加三十六等于八十四度！验算：角 A O C 等于九十六度，加角 B O C 等于八十四度刚好等于一百八十度！
+
+        - target: system
+          op: verdict
+          mark: [c_sys]
+          arg:
+            tex: '\angle AOD = 48^\circ,\quad \angle BOC = 84^\circ'
+            keepIds: [eq4, eq5]
+          say:
+            text: 写出方程组的最终解，平角内双设元消元干净利落！
+            say: 写出方程组的最终解，平角内双设元消元干净利落！
+          conclusion:
+            parts:
+              - { text: '平角双设元消元：' }
+              - { tex: '\angle AOD = 48^\circ,\; \angle BOC = 84^\circ' }
+      options:
+        shape: chips
+        multi: true
+        tag: 多选
+        prompt: '无图题：$\angle AOB = 80^\circ$，$\angle BOC = 24^\circ$，$OM, ON$ 分别平分两角，选出 $\angle MON$ 的全部可能度数：'
+        options:
+          - { id: '28', tex: '28^\circ' }
+          - { id: '40', tex: '40^\circ' }
+          - { id: '52', tex: '52^\circ' }
+          - { id: '104', tex: '104^\circ' }
+      answer:
+        set: ['28', '52']
+      demo: ['28', '52']
+
+    # verify (d):
+    #   Straight angle ∠AOB = 180°, fixed OC at 100°.
+    #   Moving ray OP starts at OA (0°), rotates CCW at 10°/s, stops at OB (180°) -> 0 <= t <= 18 s.
+    #   Boundary when OP reaches OC: 10t = 100 -> t = 10 s.
+    #   Interval 1 (0 <= t <= 10, OP before OC): ∠POC = 100 - 10t = 90 -> 10t = 10 -> t = 1 s (in [0, 10], VALID!).
+    #   Interval 2 (10 < t <= 18, OP past OC):  ∠POC = 10t - 100 = 90 -> 10t = 190 -> t = 19 s (> 18, DISMISSED!).
+    #   Unique valid root: t = 1 s. (At t = 1 s, OP = 10°, ∠POC = 90°; at t = 18 s, OP = 180°, ∠BOC = 80° < 90°.)
+    #   Try-it: OC at 70°, OP at 10°/s on [0, 18], ask ∠POC = 50°:
+    #     Interval 1 (0 <= t <= 7): 70 - 10t = 50 -> t = 2 s (valid).
+    #     Interval 2 (7 < t <= 18): 10t - 70 = 50 -> t = 12 s (valid).
+    #     Both valid! Set: {2, 12}.
+    - kind: dial
+      tag: (d)
+      mark: [d_oc, d_op, d_spd]
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hideReadout: true
+        showTimer: false
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OB, deg: 180, startDeg: 180, omega: 0, label: '$OB$', tone: ink, fixed: true }
+          - { id: OC, deg: 100, startDeg: 100, omega: 0, label: '$OC$', tone: teal, fixed: true }
+          - { id: OP, deg: 0, startDeg: 0, omega: 10, bounds: [0, 180], label: '$OP$', tone: blue, fixed: false }
+        angles:
+          - { id: ang-aoc, fromRay: OA, toRay: OC, radius: 52, tone: teal, label: '$100^\circ$' }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: dset, tex: '\angle AOP = 10t\;(0 \le t \le 18)', tone: blue }
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '动射线 $OP$ 旋转区间验根（$0 \le t \le 18\text{ s}$）'
+        branches:
+          - id: iv1
+            cond: '区间 ①：$0 \le t \le 10$（$OP$ 在 $\angle AOC$ 内）'
+            body: '$100 - 10t = 90 \;\Rightarrow\; t = 1\text{ s}$'
+            note: '检验 $1 \in [0, 10]$'
+            hidden: true
+            roots:
+              - { id: rv1, label: '$t = 1\text{ s}$ 保留', hidden: true }
+          - id: iv2
+            cond: '区间 ②：$10 < t \le 18$（$OP$ 越过 $OC$）'
+            body: '$10t - 100 = 90 \;\Rightarrow\; t = 19\text{ s}$'
+            note: '检验 $19 > 18$ 已越过 $OB$'
+            hidden: true
+            roots:
+              - { id: rv2, label: '$t = 19\text{ s}$ 舍去', hidden: true }
+      lines:
+        present:
+          text: 来看 (d) 题！平角 AOB 是 180 度，定射线 OC 固定在 100 度处。动射线 OP 从 OA 出发，以每秒 10 度逆时针转到 OB 就停下。先别急着转动，咱们用未知数 t 把两个区间的方程算出来，再转圆盘验算！
+          say: 来看第四小问！平角 A O B 是一百八十度，定射线 O C 固定在一百度处。动射线 O P 从 O A 出发，以每秒十度逆时针转到 O B 就停下。先别急着转动，咱们用未知数 t 把两个区间的方程算出来，再转圆盘验算！
+        choose.ask:
+          text: 轮到你来区间列式并验根！如果把定射线 OC 改在 70 度处，OP 仍从 OA 以每秒 10 度转到 OB 停止，经过几秒时角 POC 等于 50 度？（多选）
+          say: 轮到你来区间列式并验根！如果把定射线 O C 改在七十度处，O P 仍从 O A 以每秒十度转到 O B 停止，经过几秒时角 P O C 等于五十度？请多选。
+        choose.right:
+          text: 太稳啦！70 - 10t = 50 得 2 秒，10t - 70 = 50 得 12 秒，两个时间都稳稳落在 0 到 18 秒内，全部有效！
+          say: 太稳啦！七十减十 t 等于五十得两秒，十 t 减七十等于五十得十二秒，两个时间都稳稳落在零到十八秒内，全部有效！
+        choose.hint:
+          text: 分界时刻是 7 秒，分别解 70 - 10t = 50 和 10t - 70 = 50，并检验两个解是否都不超过 18 秒。
+          say: 分界时刻是七秒，分别解七十减十 t 等于五十和十 t 减七十等于五十，并检验两个解是否都不超过十八秒。
+        choose.demo:
+          text: 答案是 t = 2 秒和 t = 12 秒，两个解都落在各自的时间区间内。
+          say: 答案是 t 等于两秒和 t 等于十二秒，两个解都落在各自的时间区间内。
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: 't = 2\text{ s} \text{ 或 } 12\text{ s}' }
+      actions:
+        - target: canvas
+          op: highlight
+          mark: [d_op, d_spd]
+          arg: [dset]
+          say:
+            text: 第一步显式设元并定总范围：设旋转时间为 t 秒，OP 扫过的角度角 AOP = 10t。转满 180 度到 OB 只需 180 ÷ 10 = 18 秒，所以总范围是 0 ≤ t ≤ 18！
+            say: 第一步显式设元并定总范围：设旋转时间为 t 秒，O P 扫过的角度角 A O P 等于十 t。转满一百八十度到 O B 只需一百八十除以十等于十八秒，所以总范围是零小于等于 t 小于等于十八！
+          after:
+            text: OP 追上 100 度处的 OC 需 10 秒，于是整个运动被分界时刻 t = 10 秒切成两个区间！
+            say: O P 追上一百度处的 O C 需十秒，于是整个运动被分界时刻 t 等于十秒切成两个区间！
+          conclusion:
+            parts:
+              - { text: '动射线表征：' }
+              - { tex: '\angle AOP = 10t,\; 0 \le t \le 18\text{ s}' }
+
+        - target: canvas
+          op: load
+          mark: [d_oc, d_ask]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '\angle AOP = 10t,\quad \text{分界时刻 } t = 10\text{ s}'
+            tokens:
+              - { id: e100, tex: '100', tone: teal }
+              - { id: em10t, tex: '-10t', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: e90, tex: '90', tone: amber }
+          say:
+            text: 先看区间 ①（0 到 10 秒）：OP 还没追上 OC，夹角 POC 等于大角 100 减去 10t，令它等于 90 度！
+            say: 先看第一区间，零到十秒：O P 还没追上 O C，夹角 P O C 等于大角一百减去十 t，令它等于九十度！
+
+        - target: canvas
+          op: move
+          mark: [d_ask]
+          arg:
+            historyTex: '100 - 10t = 90'
+            fly:
+              - { id: e90, toId: lm90, toTex: '-90', tone: amber, arc: down, badge: '变号' }
+              - { id: em10t, toId: rp10t, toTex: '10t', tone: blue, arc: up, badge: '变号' }
+            nextTokens:
+              - { id: e100, tex: '100' }
+              - { id: lm90, tex: '-90', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rp10t, tex: '10t', tone: blue }
+          say:
+            text: 把 90 移到左边变减 90，把减 10t 移到右边变 10t！
+            say: 把九十移到左边变减九十，把减十 t 移到右边变十 t！
+          after:
+            text: 得到 10 = 10t，立刻算出第一支的候选解 t = 1 秒！
+            say: 得到十等于十 t，立刻算出第一支的候选解 t 等于一秒！
+
+        - target: canvas
+          op: load
+          mark: [d_oc, d_ask]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '100 - 10t = 90 \;\Rightarrow\; t = 1'
+            tokens:
+              - { id: b10t, tex: '10t', tone: blue }
+              - { id: bm100, tex: '-100', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: b90, tex: '90', tone: amber }
+          say:
+            text: 再看区间 ②（10 到 18 秒）：OP 越过了 OC，夹角 POC 变成 10t 减去 100，令它等于 90 度！
+            say: 再看第二区间，十到十八秒：O P 越过了 O C，夹角 P O C 变成十 t 减去一百，令它等于九十度！
+
+        - target: canvas
+          op: move
+          mark: [d_ask]
+          arg:
+            historyTex: '10t - 100 = 90'
+            fly:
+              - { id: bm100, toId: bp100, toTex: '+100', tone: teal, arc: up, badge: '变号' }
+            nextTokens:
+              - { id: b10t, tex: '10t', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: b90, tex: '90' }
+              - { id: bp100, tex: '+100', tone: teal }
+          say:
+            text: 把左边的减 100 移到右边变成加 100！
+            say: 把左边的减一百移到右边变成加一百！
+          after:
+            text: 得到 10t = 190，算出第二支的候选解 t = 19 秒！
+            say: 得到十 t 等于一百九十，算出第二支的候选解 t 等于十九秒！
+
+        - target: tree
+          op: open
+          mark: [d_ask]
+          arg:
+            ids: [iv1, iv2]
+          say:
+            text: 两个方程算出 t = 1 秒和 t = 19 秒，都是正数！但它们都有效吗？必须放进各自的区间里逐一验根！
+            say: 两个方程算出 t 等于一秒和 t 等于十九秒，都是正数！但它们都有效吗？必须放进各自的区间里逐一验根！
+
+        - target: tree
+          op: test
+          mark: [d_ask]
+          arg:
+            reveal: [rv1, rv2]
+            keep: [rv1]
+            dismiss: [rv2]
+          say:
+            text: 第一支 t = 1 秒落在 0 到 10 秒内，有效保留；第二支 t = 19 秒已经超过 18 秒，OP 早就停在 OB 处了，是超界伪解，打红叉舍去！
+            say: 第一支 t 等于一秒落在零到十秒内，有效保留；第二支 t 等于十九秒已经超过十八秒，O P 早就停在 O B 处了，是超界伪解，打红叉舍去！
+          after:
+            text: 即使算出正数解，也千万别忘检查时间范围！
+            say: 即使算出正数解，也千万别忘检查时间范围！
+
+        - target: tree
+          op: summary
+          mark: [d_ask]
+          arg:
+            text: '唯一真解：$t = 1\text{ s}$（$19\text{ s} > 18\text{ s}$ 舍去）'
+          say:
+            text: 汇总验根结论：只有 t = 1 秒是真解！下面我们启动圆盘旋转动画亲眼验算！
+            say: 汇总验根结论：只有 t 等于一秒是真解！下面我们启动圆盘旋转动画亲眼验算！
+
+        - target: dial
+          op: rotate
+          mark: [d_op, d_ask]
+          arg:
+            tStart: 0
+            tEnd: 18
+            duration: 2400
+            hideReadout: false
+            showTimer: true
+            keepFreezes: true
+            freezes:
+              - { id: frz-1, t: 1, rayIds: [OP], label: '$t = 1\text{ s}$', tone: good }
+          say:
+            text: 启动旋转验算：观察动射线 OP 从 0 度转到 180 度，盯紧 t = 1 秒定格与终点 OB 处的夹角！
+            say: 启动旋转验算：观察动射线 O P 从零度转到一百八十度，盯紧 t 等于一秒定格与终点 O B 处的夹角！
+          after:
+            text: 看得清清楚楚：t = 1 秒时 OP 在 10 度处，与 100 度的 OC 正好垂直成 90 度；越过 OC 后转到终点 OB，角 BOC 只有 80 度还没到 90 度就停了，所以真的只有唯一解 t = 1 秒！
+            say: 看得清清楚楚：t 等于一秒时 O P 在十度处，与一百度的 O C 正好垂直成九十度；越过 O C 后转到终点 O B，角 B O C 只有八十度还没到九十度就停了，所以真的只有唯一解 t 等于一秒！
+          conclusion:
+            parts:
+              - { text: '旋转区间验根：' }
+              - { tex: 't = 1\text{ s}' }
+              - { text: ' 保留，' }
+              - { tex: 't = 19\text{ s}' }
+              - { text: ' 超界舍去' }
+      options:
+        shape: chips
+        multi: true
+        tag: 多选
+        prompt: '若定射线 $OC$ 在 $70^\circ$ 处，$OP$ 从 $OA$ 以 $10^\circ/\text{s}$ 转到 $OB$（$180^\circ$）即停，何时 $\angle POC = 50^\circ$？'
+        options:
+          - { id: '2', tex: 't = 2\text{ s}' }
+          - { id: '5', tex: 't = 5\text{ s}' }
+          - { id: '12', tex: 't = 12\text{ s}' }
+          - { id: '15', tex: 't = 15\text{ s}' }
+      answer:
+        set: ['2', '12']
+      demo: ['2', '12']

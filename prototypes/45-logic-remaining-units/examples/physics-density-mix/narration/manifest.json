@@ -1,0 +1,127 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这个实验场景有两小问：(a) 把两杯不同质量分数的食盐试剂混合并求新质量分数，(b) 由相似方形水槽的边长比推算大水槽底面积。",
+    "hash": "8efebbe72d132db2"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "我们先看 (a)，坚持先推算再倒液验算！",
+    "hash": "0a57c740013ae3a6"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "混合遵循质量守恒：倒进同一只烧杯后，总盐量等于两杯盐量之和，总溶液质量等于两杯溶液质量之和。",
+    "hash": "d3501fd41e2088a6"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "分别算出分子总盐 15 加 35，和分母总溶液 150 加 100！",
+    "hash": "439e98d89d6004a8"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "得到总盐 50 克，总溶液 250 克，比值是 250 分之 50。",
+    "hash": "148f6ca0d848e5db"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "约分并化成百分数，算出混合液的质量分数！",
+    "hash": "f0b5b9b9178e1968"
+  },
+  "parts-0-actions-2-after.mp3": {
+    "path": "parts.0.actions.2.after",
+    "text": "50 除以 250 等于五分之一，也就是 20%！现在切回实验台，真正把两杯倒进混合杯验证一下！",
+    "hash": "8b798333b60c55ef"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "把 A 杯和 B 杯依次倒入混合杯，点亮实时读数验收结果！",
+    "hash": "e99d1aff24623b94"
+  },
+  "parts-0-actions-3-after.mp3": {
+    "path": "parts.0.actions.3.after",
+    "text": "混合杯里正好是 50 克盐、250 克盐水，质量分数稳稳落在 20%，理论推算与实验现象完全一致！",
+    "hash": "8eb01e21df050003"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "实验台上有 A、B 两杯食盐溶液：A 杯总重 150 克含盐 15 克，B 杯总重 100 克含盐 35 克。混合前先藏住百分比读数，我们按质量守恒先算出总盐和总液重。",
+    "hash": "74ff412060c20d7a"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "试一试双杯配液！把含盐 16 克的 100 克盐水，和含盐 34 克的 100 克盐水倒在一起，混合液的质量分数是多少？",
+    "hash": "272a0e8b82b524d5"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "精准无误！总盐 50 克除以总溶液 200 克，正好是 25%！",
+    "hash": "117d2c26524dd8fa"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "把两杯的盐相加得 50 克，把两杯盐水总重相加得 200 克，再用总盐除以总溶液。",
+    "hash": "13ced4d299d08089"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "16 加 34 得 50 克盐，100 加 100 得 200 克盐水，50 除以 200 等于 25%，选 B。",
+    "hash": "d2bd4ca093cbf0d9"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "第一拍，先把底面的一条边长拉长到原来的 3 倍！",
+    "hash": "e12fe7e4938e2e5a"
+  },
+  "parts-1-actions-0-after.mp3": {
+    "path": "parts.1.actions.0.after",
+    "text": "横向长度从 a 变成了 3a，排开了 3 个小底面。",
+    "hash": "337db8e5b6caf167"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "第二拍，把另一条边也同步拉长到 3 倍，铺满整个大水槽底面！",
+    "hash": "200e002b74f84bc7"
+  },
+  "parts-1-actions-1-after.mp3": {
+    "path": "parts.1.actions.1.after",
+    "text": "大水槽底面正好铺满 3 乘 3 共 9 个小底面，所以底面积扩大到原来的 9 倍，相同水深下的储水量也扩大到 9 倍！",
+    "hash": "a55011c4e8cc86ee"
+  },
+  "parts-1-actions-2-say.mp3": {
+    "path": "parts.1.actions.2.say",
+    "text": "用小水槽底面积 12 乘 3 的平方，算出大水槽的精确底面积！",
+    "hash": "64d774293d110b5a"
+  },
+  "parts-1-actions-2-after.mp3": {
+    "path": "parts.1.actions.2.after",
+    "text": "12 乘 9 等于 108 平方厘米！",
+    "hash": "85f7ba8f57523611"
+  },
+  "parts-1-lines-present.mp3": {
+    "path": "parts.1.lines.present",
+    "text": "再看 (b) 题：大、小两个相似方形实验水槽，大水槽底面边长是小水槽的 3 倍，小水槽底面积是 12 平方厘米。底面积是不是也只扩大 3 倍呢？我们分两拍拉开看！",
+    "hash": "6b96601fd6d6c736"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "用平方律快答！把方形培养皿的底面边长扩大到原来的 4 倍，底面积会扩大到原来的几倍？",
+    "hash": "e02d07e3a47f9d0c"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "秒答成功！边长扩大 4 倍，长和宽都乘 4，底面积扩大到原来的 4 乘 4 共 16 倍！",
+    "hash": "032fb21cd2adedac"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "底面是二维平面，长扩大 4 倍、宽也扩大 4 倍，把 4 和 4 相乘。",
+    "hash": "ef5f62d8afa57a95"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "边长扩大 4 倍，底面积扩大 4 的平方即 16 倍，选 C。",
+    "hash": "772471610dd593c7"
+  }
+}

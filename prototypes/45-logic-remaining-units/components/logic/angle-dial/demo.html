@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>动态角与旋转仪表板 angle-dial · Stage 1 组件设计评审</title>
+    <link rel="stylesheet" href="../../../demo-review.css" />
+  </head>
+  <body data-boundary="on">
+    <div class="wrap">
+      <!-- 1. 头部与边界开关 -->
+      <header>
+        <span class="tagline">组件 2 / 5 · 逻辑思维组件（logic/）</span>
+        <h1>动态角与旋转仪表板 angle-dial</h1>
+        <p class="lede">
+          一套统一的极角测量与旋转仪表板心智模型，覆盖五种常见角度推演场景：60 进制（度分秒）借位进位与小数互化、双动射线撞墙反弹与实时联动角平分线/定格多解、方位角罗盘、钟面时针分针真实角速度追及、以及半透明三角板叠放旋转。
+        </p>
+        <div class="toolbar">
+          <a class="back-link" href="../../../components-index.html">← 返回全部组件目录</a>
+          <button type="button" class="chip" id="toggle-boundary" aria-pressed="true">
+            组件边界：显示（蓝虚线）
+          </button>
+        </div>
+      </header>
+
+      <!-- 2. 主舞台 -->
+      <section class="panel">
+        <h2>主画布（桌面 / 平板宽舞台）</h2>
+        <p class="what">
+          蓝色虚线内为 <code>logic/angle-dial</code> 组件自身区域；外侧深蓝舞台与顶部信息条属于播放器外壳。点击画布中的射线、扇形、表格单元格或标签都会触发 <code>dial.tap</code> 事件。
+        </p>
+        <div class="stage" id="stage-main">
+          <div class="stage-top">
+            <span>星图实验台 · 主舞台（≤ 780px）</span>
+            <span class="mode-pill" id="mode-pill">讲解模式（带音效）</span>
+          </div>
+          <div class="main-box">
+            <div id="main" class="demo-comp-root" data-boundary-label="动态角与旋转仪表板"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 指令与状态模拟器 -->
+      <section class="panel">
+        <h2>指令与状态模拟器</h2>
+        <p class="what">
+          主画布与下方 360px 窄屏镜像同步接收所有指令。五组场景预设全部保持无标题、无徽章、无底部字幕的纯净画布态，使用 100% 原创演示数值。
+        </p>
+
+        <div class="chip-group">
+          <span>场景预设（5 种 mode）</span>
+          <div class="chips" id="preset-chips">
+            <button type="button" class="chip" data-preset="dms" aria-pressed="true">
+              1. 度分秒 60 进制（dms）
+            </button>
+            <button type="button" class="chip" data-preset="rays" aria-pressed="false">
+              2. 双动射线 + 联动角平分线 + 反弹（rays）
+            </button>
+            <button type="button" class="chip" data-preset="compass" aria-pressed="false">
+              3. 方位角罗盘（compass）
+            </button>
+            <button type="button" class="chip" data-preset="clock" aria-pressed="false">
+              4. 钟面时针分针追及（clock）
+            </button>
+            <button type="button" class="chip" data-preset="setSquare" aria-pressed="false">
+              5. 三角板叠放旋转（setSquare）
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>每步动画指令（60fps）</span>
+          <div class="chips" id="step-chips">
+            <button type="button" class="chip" data-step="dms-borrow">
+              dmsStep：借位 1°→60'
+            </button>
+            <button type="button" class="chip" data-step="dms-compute">
+              dmsStep：列式求差
+            </button>
+            <button type="button" class="chip" data-step="dms-convert">
+              dmsStep：小数 38.45°→度分秒
+            </button>
+            <button type="button" class="chip" data-step="rays-rotate">
+              rotate：双动射线反弹 + 联动平分线定格
+            </button>
+            <button type="button" class="chip" data-step="rays-ghost">
+              ghost：同侧/异侧双解虚影
+            </button>
+            <button type="button" class="chip" data-step="compass-sweep">
+              rotate + angle：方位角旋转与跨象限夹角
+            </button>
+            <button type="button" class="chip" data-step="clock-chase">
+              rotate：钟面追及（追前/追后双定格）
+            </button>
+            <button type="button" class="chip" data-step="setsq-rotate">
+              rotate + angle：三角板旋转与重合/等角高亮
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>状态、标注与模式</span>
+          <div class="chips" id="state-chips">
+            <button type="button" class="chip" id="btn-hurry">瞬间终态（hurry）</button>
+            <button type="button" class="chip" id="btn-setstate">直接摆成讲完的样子（setState）</button>
+            <button type="button" class="chip" id="btn-stop">立刻停（stop()）</button>
+            <button type="button" class="chip" id="btn-highlight">高亮关键项（highlight）</button>
+            <button type="button" class="chip" id="btn-spotlight">聚光突出（spotlight）</button>
+            <button type="button" class="chip" id="btn-clear">清除标注（point.clear）</button>
+            <button type="button" class="chip" id="toggle-mode" aria-pressed="false">
+              切到练习模式（静音）
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 窄屏与紧张高度验收 -->
+      <section class="panel">
+        <h2>窄屏与紧张高度验收（360px）</h2>
+        <p class="what">
+          在 360px 竖屏虚线框内检查容器查询 <code>@container (max-width: 440px)</code> 与 <code>fit(view)</code> 缩放因子 <code>--lg-ad-k</code>（最低 <code>0.65</code>），确认无原生滚动条、无裁切。
+        </p>
+        <div class="toolbar">
+          <button type="button" class="chip" id="fit-normal" aria-pressed="true">
+            自由高度（fit(null)）
+          </button>
+          <button type="button" class="chip" id="fit-tight" aria-pressed="false">
+            紧张高度 360×210（fit）
+          </button>
+        </div>
+        <div class="stage" id="stage-narrow">
+          <div class="stage-top">
+            <span>手机竖屏 360px 同步镜像</span>
+            <span class="mode-pill" id="fit-pill">360px · 自由高度</span>
+          </div>
+          <div class="narrow-box" id="narrow-box" style="--tight-h: 210px">
+            <div id="narrow" class="demo-comp-root" data-boundary-label="动态角与旋转仪表板"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 事件与指令日志 -->
+      <section class="panel">
+        <h2>事件与指令日志</h2>
+        <div class="log" id="log" aria-live="polite"></div>
+      </section>
+
+      <!-- 6. 组件接口速览（7 行） -->
+      <section class="panel">
+        <h2>组件接口速览</h2>
+        <div class="tablebox">
+          <table>
+            <tbody>
+              <tr>
+                <th>输入</th>
+                <td>
+                  <code>kind</code>（<code>dms</code> / <code>rays</code> / <code>compass</code> / <code>clock</code> / <code>setSquare</code>），对应传入
+                  <code>rows</code> / <code>decimal</code>、<code>rays</code> + <code>bisectors</code> + <code>bounds</code>、<code>vectors</code>、<code>timeMin</code> / <code>hour</code> + <code>min</code>、<code>squares</code>，以及通用开关
+                  <code>hideReadout</code>、<code>hideClock</code>、<code>angles</code>、<code>ghosts</code>、<code>freezes</code>（<code>title</code> / <code>badge</code> / <code>caption</code> 默认可留空）。
+                </td>
+              </tr>
+              <tr>
+                <th>外观</th>
+                <td>
+                  全部颜色使用主题变量 <code>var(--th-*)</code> 与 <code>color-mix(...)</code>，零硬编码十六进制色值；类名与变量统一前缀 <code>.lg-ad-</code> / <code>--lg-ad-</code>；所有数字与公式经 <code>TeachPaper.writeMath</code>（KaTeX）渲染。
+                </td>
+              </tr>
+              <tr>
+                <th>命令</th>
+                <td>
+                  <code>dial.load</code>、<code>dial.set</code>、<code>dial.dmsStep</code>、<code>dial.rotate</code>、<code>dial.ghost</code>、<code>dial.angle</code>（均支持 <code>{ hurry: true }</code> 跳过动画直达终态）；<code>point.highlight</code>、<code>point.spotlight</code>、<code>point.clear</code>；<code>positions.rect</code>。
+                </td>
+              </tr>
+              <tr>
+                <th>事件</th>
+                <td>
+                  点击画布内任意已注册元素或标签发出 <code>{ name: 'dial.tap', id }</code>；在 <code>practice</code> 练习模式下保持完全静音。
+                </td>
+              </tr>
+              <tr>
+                <th>状态</th>
+                <td>
+                  <code>getState()</code> 导出当前完整可序列化快照（不含运行中临时动画态），<code>setState(snapshot)</code> 立刻停掉动画并零延迟无损还原；<code>stop()</code> 清理全部 <code>requestAnimationFrame</code> 与计时器并 resolve 挂起的 Promise。
+                </td>
+              </tr>
+              <tr>
+                <th>放不下时</th>
+                <td>
+                  <code>fluid: true</code> 自适应宽度，<code>@container (max-width: 440px)</code> 自动收紧字号与边距；<code>fit({ width, height })</code> 通过 <code>TeachPaper.fitScale</code> 将 <code>--lg-ad-k</code> 平滑缩至最低 <code>0.65</code>，绝不出现滚动条或内容裁切。
+                </td>
+              </tr>
+              <tr>
+                <th>依赖</th>
+                <td>
+                  <code>teach-paper</code>、<code>katex</code>、<code>sound</code>、<code>anim-kit</code>；实现接口 <code>dial</code>、<code>point</code>、<code>positions</code>。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <script src="../../../engine/vendor/js-yaml.js"></script>
+    <script src="../../../engine/theme.js"></script>
+    <script src="../../../engine/registry.js"></script>
+    <script src="demo.js"></script>
+  </body>
+</html>

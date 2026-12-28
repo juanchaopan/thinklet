@@ -1,0 +1,1005 @@
+workflow: segment-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  segment: segment-board
+  canvas: expr-canvas
+  tree: case-tree
+  answer: logic-answer
+
+params:
+  title: '线段进阶与多位置分类'
+  prompt: 辨清直线、射线与线段的核心概念，用扫弧法推导共线多点计数公式，借助比例设元求全组合线段之和，并系统掌握双中点无图多位置、对折剪绳四解与折线拉直找中点。
+  narration: narration
+  statement:
+    - tag: 题目
+      parts:
+        - text: '依次攻克四类线段进阶问题：三线概念与共线计数、比例设元全线段求和、双中点无图分类、对折剪绳与折线拉直。'
+    - tag: (a)
+      parts:
+        - text: '辨清两点间距离、中点与射线反向延长的概念；再观察直线 '
+        - tex: l
+        - text: ' 上依次排列的 '
+        - tex: '5'
+          mark: a_n
+          as: glow
+        - text: ' 个点 '
+        - tex: 'A, B, C, D, E'
+          mark: a_pts
+          as: glow
+        - text: '，求图中共有多少条射线和多少条线段，并总结 '
+        - tex: n
+        - text: ' 个共线点的通用计数公式。'
+    - tag: (b)
+      parts:
+        - text: '点 '
+        - tex: 'C, D'
+        - text: ' 依次在线段 '
+        - tex: AB
+          mark: b_ab
+          as: glow
+        - text: ' 上，且 '
+        - tex: 'AC : CD : DB = 2 : 3 : 4'
+          mark: b_ratio
+          as: glow
+        - text: '。若以 '
+        - tex: 'A, C, D, B'
+        - text: ' 为端点的全部线段长度之和为 '
+        - tex: '120\text{ cm}'
+          mark: b_sum
+          as: line
+        - text: '，求 '
+        - tex: AB
+          mark: b_ask
+        - text: ' 的长。'
+    - tag: (c)
+      parts:
+        - text: '无图题：直线 '
+        - tex: l
+        - text: ' 上有三点 '
+        - tex: 'A, B, C'
+        - text: '，已知 '
+        - tex: 'AB = 14\text{ cm}'
+          mark: c_ab
+          as: glow
+        - text: '，'
+        - tex: 'BC = 6\text{ cm}'
+          mark: c_bc
+          as: glow
+        - text: '，'
+        - tex: 'M, N'
+          mark: c_mid
+          as: line
+        - text: ' 分别是 '
+        - tex: 'AB, BC'
+        - text: ' 的中点，求线段 '
+        - tex: MN
+          mark: c_ask
+        - text: ' 的长。'
+    - tag: (d)
+      parts:
+        - text: '把绳子对折一次后在将对折绳束分成 '
+        - tex: '1 : 3'
+          mark: d_rope
+          as: glow
+        - text: ' 处剪断，若展开后其中一段长 '
+        - tex: '12\text{ cm}'
+          mark: d_len
+          as: line
+        - text: '，求原绳子可能的长度；再将折线 '
+        - tex: 'A\text{-}B\text{-}C\text{-}D'
+          mark: d_poly
+          as: glow
+        - text: '（'
+        - tex: '30\text{ m},\; 50\text{ m},\; 40\text{ m}'
+        - text: '）拉直，找出中点 '
+        - tex: M
+        - text: ' 落在哪一段上。'
+
+  lines:
+    read.question:
+      text: 这道题有四小问：(a) 辨清三线概念并推导共线多点的射线与线段计数公式，(b) 用比例设 k 解全组合线段求和，(c) 解决无图双中点的多位置分类与长度筛除，(d) 拆解对折剪绳四解与折线拉直找中点。
+      say: 这道题有四小问：第一小问，辨清三线概念并推导共线多点的射线与线段计数公式；第二小问，用比例设 k 解全组合线段求和；第三小问，解决无图双中点的多位置分类与长度筛除；第四小问，拆解对折剪绳四解与折线拉直找中点。
+    read.ask:
+      text: 我们从 (a) 开始，先把直线、射线、线段与共线计数一次看透！
+      say: 我们从第一小问开始，先把直线、射线、线段与共线计数一次看透！
+
+  parts:
+    # verify (a):
+    #   5 collinear points A, B, C, D, E on line l:
+    #   Rays: each point emits 2 opposite rays -> 2 * 5 = 10 rays (general: 2n).
+    #   Segments: 4 + 3 + 2 + 1 = 10 segments (general: n(n-1)/2).
+    #   Try-it: 6 collinear points -> 6 * 5 / 2 = 15 segments (B).
+    - kind: segment
+      tag: (a)
+      mark: [a_n, a_pts]
+      segment:
+        kind: line
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        lineStyle: line
+        min: -2
+        max: 18
+        points:
+          - { id: pt-A, pos: 0, label: '$A$', tone: ink }
+          - { id: pt-B, pos: 4, label: '$B$', tone: blue }
+          - { id: pt-C, pos: 8, label: '$C$', tone: teal }
+          - { id: pt-D, pos: 12, label: '$D$', tone: amber }
+          - { id: pt-E, pos: 16, label: '$E$', tone: purple }
+        braces: []
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: s4, tex: '4', tone: blue }
+          - { id: p1, tex: '+', role: op }
+          - { id: s3, tex: '3', tone: teal }
+          - { id: p2, tex: '+', role: op }
+          - { id: s2, tex: '2', tone: amber }
+          - { id: p3, tex: '+', role: op }
+          - { id: s1, tex: '1', tone: blue }
+      lines:
+        present:
+          text: 来看 (a) 题，直线上依次排着 A、B、C、D、E 这 5 个点。数之前，先扫清三个最容易踩坑的概念！
+          say: 来看第一小问，直线上依次排着 A、B、C、D、E 这五个点。数之前，先扫清三个最容易踩坑的概念！
+        choose.ask:
+          text: 轮到你啦！如果在一条直线上依次标出 6 个不同的点，以这些点为端点一共能数出多少条线段？
+          say: 轮到你啦！如果在一条直线上依次标出六个不同的点，以这些点为端点一共能数出多少条线段？
+        choose.right:
+          text: 算得又快又准！6 个点就是 5 + 4 + 3 + 2 + 1 = 15 条线段，用公式 6 × 5 ÷ 2 也正好等于 15！
+          say: 算得又快又准！六个点就是五加四加三加二加一等于十五条线段，用公式六乘五除以二也正好等于十五！
+        choose.hint:
+          text: 可以顺着从左到右按起点累加 5 + 4 + 3 + 2 + 1，或者代入公式 n(n - 1) ÷ 2 算一算。
+          say: 可以顺着从左到右按起点累加五加四加三加二加一，或者代入公式 n 乘括号 n 减一除以二算一算。
+        choose.demo:
+          text: 答案是 15 条：6 个点共能连出 6 × 5 ÷ 2 = 15 条线段。
+          say: 答案是十五条：六个点共能连出六乘五除以二等于十五条线段。
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '\frac{6 \times 5}{2} = 15' }
+            - { text: ' 条线段' }
+      actions:
+        - target: segment
+          op: highlight
+          mark: [a_pts]
+          arg: [pt-A, pt-C, pt-E]
+          say:
+            text: 第一，两点间距离指的是线段的长度，是一个数，不能把线段图形本身叫做距离；第二，只说 PA = PB 不够，P 必须落在线段 AB 上才是中点；第三，射线已经向一端无限延伸，只能说反向延长射线，不能说延长射线。
+            say: 第一，两点间距离指的是线段的长度，是一个数，不能把线段图形本身叫做距离；第二，只说 P A 等于 P B 不够，P 必须落在线段 A B 上才是中点；第三，射线已经向一端无限延伸，只能说反向延长射线，不能说延长射线。
+          after:
+            text: 把这三个细节牢记在心，接下来看图里的射线：直线上每个点都可以往左、往右各射出 2 条射线，5 个点就有 2 × 5 = 10 条射线！
+            say: 把这三个细节牢记在心，接下来看图里的射线：直线上每个点都可以往左、往右各射出两条射线，五个点就有二乘五等于十条射线！
+          conclusion:
+            parts:
+              - { text: '三线要点：距离是长度、中点必共线、射线只反向延长；' }
+              - { tex: 'n' }
+              - { text: ' 点共线有 ' }
+              - { tex: '2n' }
+              - { text: ' 条射线' }
+
+        - target: segment
+          op: count
+          mark: [a_n, a_pts]
+          arg:
+            title: ''
+            badge: ''
+            readout: ''
+            caption: ''
+            lineStyle: line
+            min: -2
+            max: 18
+            points:
+              - { id: pt-A, pos: 0, label: '$A$', tone: ink }
+              - { id: pt-B, pos: 4, label: '$B$', tone: blue }
+              - { id: pt-C, pos: 8, label: '$C$', tone: teal }
+              - { id: pt-D, pos: 12, label: '$D$', tone: amber }
+              - { id: pt-E, pos: 16, label: '$E$', tone: purple }
+            braces: []
+            ghosts: []
+            duration: 2400
+          say:
+            text: 现在来数线段！为了不重不漏，我们采用擦点法：先以最左边的 A 为起点向右连，数完就把 A 擦掉，再依次从 B、C、D 向右扫出每一条线段！
+            say: 现在来数线段！为了不重不漏，我们采用擦点法：先以最左边的 A 为起点向右连，数完就把 A 擦掉，再依次从 B、C、D 向右扫出每一条线段！
+          after:
+            text: 看清楚了吗？从 A 出发有 4 条，从 B 出发有 3 条，从 C 出发有 2 条，从 D 出发有 1 条！
+            say: 看清楚了吗？从 A 出发有四条，从 B 出发有三条，从 C 出发有两条，从 D 出发有一条！
+
+        - target: canvas
+          op: merge
+          mark: [a_n]
+          arg:
+            groups:
+              - { ids: [s4, s3, s2, s1], toId: tot10, tone: teal }
+            historyTex: '4 + 3 + 2 + 1'
+            nextTokens:
+              - { id: tot10, tex: '\frac{5 \times 4}{2} = 10', tone: teal }
+          say:
+            text: 把四组条数 4 + 3 + 2 + 1 加起来，也可以看成 5 个点里任选 2 个端点，每条线段被正反数了两遍再除以 2！
+            say: 把四组条数四加三加二加一加起来，也可以看成五个点里任选两个端点，每条线段被正反数了两遍再除以二！
+          after:
+            text: 5 × 4 ÷ 2 = 10 条！推广到 n 个共线点，线段总数就是 n(n - 1) ÷ 2 条，射线总数是 2n 条！
+            say: 五乘四除以二等于十条！推广到 n 个共线点，线段总数就是 n 乘括号 n 减一除以二条，射线总数是二 n 条！
+          conclusion:
+            parts:
+              - { tex: 'n' }
+              - { text: ' 个共线点：线段 ' }
+              - { tex: '\frac{n(n-1)}{2}' }
+              - { text: ' 条，射线 ' }
+              - { tex: '2n' }
+              - { text: ' 条' }
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '直线 $l$ 上有 $6$ 个不同的点，一共能确定多少条线段？'
+        options:
+          - { id: A, tex: '12' }
+          - { id: B, tex: '15' }
+          - { id: C, tex: '18' }
+          - { id: D, tex: '30' }
+      answer: B
+      demo: B
+
+    # verify (b):
+    #   AC : CD : DB = 2 : 3 : 4 -> let AC = 2k, CD = 3k, DB = 4k, AB = 9k.
+    #   All 6 segments: AC=2k, CD=3k, DB=4k, AD=5k, CB=7k, AB=9k.
+    #   Sum = (2 + 3 + 4 + 5 + 7 + 9)k = 30k = 120 -> k = 4 cm.
+    #   AB = 9k = 36 cm. (AC=8, CD=12, DB=16, AD=20, CB=28, AB=36; sum = 8+12+16+20+28+36 = 120).
+    #   Try-it: C on AB, AC : CB = 2 : 5, sum of all 3 segments = 42 cm.
+    #     AC = 2k, CB = 5k, AB = 7k -> 2k + 5k + 7k = 14k = 42 -> k = 3 -> AB = 7 * 3 = 21 cm.
+    - kind: segment
+      tag: (b)
+      mark: [b_ab, b_ratio]
+      segment:
+        kind: line
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        lineStyle: segment
+        min: 0
+        max: 18
+        unit: cm
+        points:
+          - { id: pt-A, pos: 0, label: '$A$', tone: ink }
+          - { id: pt-C, pos: 4, label: '$C$', tone: blue }
+          - { id: pt-D, pos: 10, label: '$D$', tone: teal }
+          - { id: pt-B, pos: 18, label: '$B$', tone: ink }
+        braces: []
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: l1, tex: 'AC=2k,\; CD=3k,\; DB=4k', tone: blue }
+      lines:
+        present:
+          text: 来看 (b) 题：点 C、D 依次在线段 AB 上，三段比是 AC 比 CD 比 DB 等于 2 比 3 比 4，而且以这四个点为端点的全部线段总和是 120 厘米，求 AB 的长。
+          say: 来看第二小问：点 C、D 依次在线段 A B 上，三段比是 A C 比 C D 比 D B 等于二比三比四，而且以这四个点为端点的全部线段总和是一百二十厘米，求 A B 的长。
+        choose.ask:
+          text: 试着用设 k 标尺解一题：点 C 在线段 AB 上，AC 比 CB 等于 2 比 5，如果 AC、CB、AB 三条线段总和是 42 厘米，AB 长多少厘米？
+          say: 试着用设 k 标尺解一题：点 C 在线段 A B 上，A C 比 C B 等于二比五，如果 A C、C B、A B 三条线段总和是四十二厘米，A B 长多少厘米？
+        choose.right:
+          text: 漂亮！设 AC = 2k、CB = 5k、AB = 7k，总和 14k = 42 算出 k = 3，AB = 7 × 3 = 21 厘米！
+          say: 漂亮！设 A C 等于二 k、C B 等于五 k、A B 等于七 k，总和十四 k 等于四十二算出 k 等于三，A B 等于七乘三等于二十一厘米！
+        choose.hint:
+          text: 设每一份为 k，则 AC = 2k、CB = 5k、AB = 7k，把三条线段加起来等于 42，先求出 k 再乘 7。
+          say: 设每一份为 k，则 A C 等于二 k、C B 等于五 k、A B 等于七 k，把三条线段加起来等于四十二，先求出 k 再乘七。
+        choose.demo:
+          text: 答案是 21：2k + 5k + 7k = 14k = 42，解得 k = 3，所以 AB = 7k = 21 厘米。
+          say: 答案是二十一：二 k 加五 k 加七 k 等于十四 k 等于四十二，解得 k 等于三，所以 A B 等于七 k 等于二十一厘米。
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '14k = 42 \;\Rightarrow\; AB = 21\text{ cm}' }
+      actions:
+        - target: segment
+          op: divide
+          mark: [b_ratio]
+          arg:
+            title: ''
+            badge: ''
+            readout: ''
+            caption: ''
+            lineStyle: segment
+            min: 0
+            max: 18
+            points:
+              - { id: pt-A, pos: 0, label: '$A$', tone: ink }
+              - { id: pt-B, pos: 18, label: '$B$', tone: ink }
+            braces: []
+            ghosts: []
+            from: 0
+            to: 18
+            unitVar: k
+            side: top
+            parts:
+              - { id: part-ac, ratio: 2, label: '$AC = 2k$', tone: blue }
+              - { id: part-cd, ratio: 3, label: '$CD = 3k$', tone: teal }
+              - { id: part-db, ratio: 4, label: '$DB = 4k$', tone: amber }
+            totalBrace: { id: div-tot, label: '$AB = 9k$', side: bottom, level: 0, tone: ink }
+            duration: 1400
+          say:
+            text: 第一步显式设元：遇到连比 2 比 3 比 4，设每一份长度为 k 厘米，把线段 AB 按份切开标上 2k、3k、4k！
+            say: 第一步显式设元：遇到连比二比三比四，设每一份长度为 k 厘米，把线段 A B 按份切开标上二 k、三 k、四 k！
+          after:
+            text: 这样 AC = 2k，CD = 3k，DB = 4k，整条 AB 一共是 9k 厘米！
+            say: 这样 A C 等于二 k，C D 等于三 k，D B 等于四 k，整条 A B 一共是九 k 厘米！
+          conclusion:
+            parts:
+              - { text: '设每份为 ' }
+              - { tex: 'k' }
+              - { text: '：' }
+              - { tex: 'AC=2k,\; CD=3k,\; DB=4k,\; AB=9k' }
+
+        - target: segment
+          op: count
+          mark: [b_sum]
+          arg:
+            title: ''
+            badge: ''
+            readout: ''
+            caption: ''
+            lineStyle: segment
+            min: 0
+            max: 18
+            points:
+              - { id: pt-A, pos: 0, label: '$A$', tone: ink }
+              - { id: pt-C, pos: 4, label: '$C$', tone: blue }
+              - { id: pt-D, pos: 10, label: '$D$', tone: teal }
+              - { id: pt-B, pos: 18, label: '$B$', tone: ink }
+            braces: []
+            ghosts: []
+            duration: 1800
+          say:
+            text: 别漏掉复合线段！四个点 A、C、D、B 一共能组成 4 × 3 ÷ 2 = 6 条线段，我们先扫一遍看清这 6 条都是谁。
+            say: 别漏掉复合线段！四个点 A、C、D、B 一共能组成四乘三除以二等于六条线段，我们先扫一遍看清这六条都是谁。
+          after:
+            text: 除了 3 条基础段 AC、CD、DB，还有两两拼成的 AD、CB，以及整条 AB，一共 6 条！
+            say: 除了三条基础段 A C、C D、D B，还有两两拼成的 A D、C B，以及整条 A B，一共六条！
+
+        - target: canvas
+          op: load
+          mark: [b_ratio]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 'AC=2k,\; CD=3k,\; DB=4k'
+            tokens:
+              - { id: ad, tex: 'AD=5k', tone: teal }
+              - { id: sep1, tex: ',\;', role: op }
+              - { id: cb, tex: 'CB=7k', tone: amber }
+              - { id: sep2, tex: ',\;', role: op }
+              - { id: ab, tex: 'AB=9k', tone: blue }
+          say:
+            text: 第二步逐量表征：用含 k 的式子把另外三条复合线段也写出来，AD = 2k + 3k = 5k，CB = 3k + 4k = 7k，AB = 9k。
+            say: 第二步逐量表征：用含 k 的式子把另外三条复合线段也写出来，A D 等于二 k 加三 k 等于五 k，C B 等于三 k 加四 k 等于七 k，A B 等于九 k。
+          after:
+            text: 现在全部 6 条线段的长度都统一用 k 表示出来了。
+            say: 现在全部六条线段的长度都统一用 k 表示出来了。
+
+        - target: canvas
+          op: load
+          mark: [b_sum]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 'AC=2k,\; CD=3k,\; DB=4k,\; AD=5k,\; CB=7k,\; AB=9k'
+            tokens:
+              - { id: lhs, tex: 'AC + CD + DB + AD + CB + AB', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rhs, tex: '120', tone: amber }
+          say:
+            text: 第三步提炼等量关系：题干告诉我们，这 6 条线段的长度之和等于 120 厘米。
+            say: 第三步提炼等量关系：题干告诉我们，这六条线段的长度之和等于一百二十厘米。
+          after:
+            text: 下面把 6 个含 k 的式子依次代入等号左边。
+            say: 下面把六个含 k 的式子依次代入等号左边。
+
+        - target: canvas
+          op: load
+          mark: [b_sum]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 'AC + CD + DB + AD + CB + AB = 120'
+            tokens:
+              - { id: k2, tex: '2k', tone: blue }
+              - { id: k3, tex: '+3k', tone: teal }
+              - { id: k4, tex: '+4k', tone: amber }
+              - { id: k5, tex: '+5k', tone: teal }
+              - { id: k7, tex: '+7k', tone: amber }
+              - { id: k9, tex: '+9k', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r120, tex: '120', tone: amber }
+          say:
+            text: 第四步代入拼方程：得到 2k + 3k + 4k + 5k + 7k + 9k = 120！
+            say: 第四步代入拼方程：得到二 k 加三 k 加四 k 加五 k 加七 k 加九 k 等于一百二十！
+          after:
+            text: 方程清清楚楚立好了，下面把左边的同类项合在一起。
+            say: 方程清清楚楚立好了，下面把左边的同类项合在一起。
+
+        - target: canvas
+          op: merge
+          mark: [b_sum]
+          arg:
+            groups:
+              - { ids: [k2, k3, k4, k5, k7, k9], toId: k30, tone: blue }
+            historyTex: '2k + 3k + 4k + 5k + 7k + 9k = 120'
+            nextTokens:
+              - { id: c30, tex: '30', tone: blue }
+              - { id: vk, tex: 'k', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r120, tex: '120', tone: amber }
+          say:
+            text: 把系数 2 + 3 + 4 + 5 + 7 + 9 合并起来！
+            say: 把系数二加三加四加五加七加九合并起来！
+          after:
+            text: 2 + 3 + 4 = 9，再加 5 + 7 + 9 = 21，一共是 30k = 120！
+            say: 二加三加四等于九，再加五加七加九等于二十一，一共是三十 k 等于一百二十！
+
+        - target: canvas
+          op: divide
+          mark: [b_ask]
+          arg:
+            coeffId: c30
+            numId: r120
+            historyTex: '30k = 120'
+            nextTokens:
+              - { id: vk, tex: 'k', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: v4, tex: '4', tone: teal }
+          say:
+            text: 两边同时除以 30，求出每一份 k 的长度！
+            say: 两边同时除以三十，求出每一份 k 的长度！
+          after:
+            text: 算出 k = 4 厘米！别停在这儿，题目问的是整条线段 AB，还要回代 9k！
+            say: 算出 k 等于四厘米！别停在这儿，题目问的是整条线段 A B，还要回代九 k！
+
+        - target: canvas
+          op: load
+          mark: [b_ask]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '30k = 120'
+              - 'k = 4'
+            tokens:
+              - { id: abf, tex: 'AB = 9k = 9 \times 4 = 36\text{ cm}', tone: teal }
+          say:
+            text: 把 k = 4 代回 AB = 9k，得出 AB = 36 厘米！
+            say: 把 k 等于四代回 A B 等于九 k，得出 A B 等于三十六厘米！
+          after:
+            text: 验算一下：六条段分别是 8、12、16、20、28、36，加起来刚好 120 厘米，严丝合缝！
+            say: 验算一下：六条段分别是八、十二、十六、二十、二十八、三十六，加起来刚好一百二十厘米，严丝合缝！
+          conclusion:
+            parts:
+              - { tex: '30k = 120 \;\Rightarrow\; k = 4 \;\Rightarrow\; AB = 9k = 36\text{ cm}' }
+      options:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '$AB =$' }
+          - { field: { id: ab, placeholder: '输入数' } }
+          - { text: ' cm' }
+      answer: ['21']
+      demo: '21'
+
+    # verify (c):
+    #   Collinear A, B, C; AB = 14 cm, BC = 6 cm; M mid of AB (MB = 7), N mid of BC (BN = 3).
+    #   Case 1 (C on segment AB): valid since BC = 6 < AB = 14. MN1 = MB - BN1 = 7 - 3 = 4 cm.
+    #   Case 2 (C on extension of AB beyond B): valid. MN2 = MB + BN2 = 7 + 3 = 10 cm.
+    #   Case 3 (C on reverse extension of AB, left of A): requires BC > AB = 14, contradicts BC = 6 -> dismissed!
+    #   Try-it: AB = 18 cm, BC = 8 cm -> MB = 9, BN = 4 -> MN = 9 - 4 = 5 cm or 9 + 4 = 13 cm. Set: {5, 13}.
+    - kind: segment
+      tag: (c)
+      mark: [c_ab, c_bc, c_mid]
+      segment:
+        kind: line
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        lineStyle: line
+        min: -4
+        max: 24
+        unit: cm
+        points:
+          - { id: pt-A, pos: 0, label: '$A$', tone: ink }
+          - { id: pt-M, pos: 7, label: '$M$', tone: blue, style: mid }
+          - { id: pt-B, pos: 14, label: '$B$', tone: ink }
+        braces:
+          - { id: br-AB, from: 0, to: 14, label: '$AB = 14\text{ cm}$', side: bottom, level: 0, tone: blue }
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '$C$ 在直线 $AB$ 上的三种可能区域（$AB=14,\; BC=6$）'
+        branches:
+          - id: c1
+            cond: '位置 ①：$C$ 在线段 $AB$ 上'
+            body: '$BC=6 < 14$ 成立，$MN_1 = MB - BN_1 = 7 - 3$'
+            note: '线段内取半差'
+            hidden: true
+            roots:
+              - { id: r1, label: '$MN_1 = 4\text{ cm}$', hidden: true }
+          - id: c2
+            cond: '位置 ②：$C$ 在 $AB$ 延长线上'
+            body: '$C$ 在 $B$ 右侧成立，$MN_2 = MB + BN_2 = 7 + 3$'
+            note: '延长线取半和'
+            hidden: true
+            roots:
+              - { id: r2, label: '$MN_2 = 10\text{ cm}$', hidden: true }
+          - id: c3
+            cond: '位置 ③：$C$ 在 $BA$ 延长线上'
+            body: '需满足 $BC > AB = 14\text{ cm}$，但题中 $BC = 6\text{ cm}$'
+            note: '长度矛盾，不可能'
+            hidden: true
+            roots:
+              - { id: r3, label: '$6 < 14$ 舍去', hidden: true }
+      lines:
+        present:
+          text: 来看 (c) 题，这是一道没有配图的直线题！先在直线上画好 AB = 14 厘米和中点 M（把 AB 分成两段 7 厘米），点 C 离 B 距离 6 厘米，它能落在直线的哪一边呢？
+          say: 来看第三小问，这是一道没有配图的直线题！先在直线上画好 A B 等于十四厘米和中点 M，把 A B 分成两段七厘米，点 C 离 B 距离六厘米，它能落在直线的哪一边呢？
+        choose.ask:
+          text: 轮到你分类啦！直线上有三点 A、B、C，已知 AB = 18 厘米，BC = 8 厘米，M、N 分别是 AB、BC 的中点，线段 MN 可能是哪两个长度？（多选）
+          say: 轮到你分类啦！直线上有三点 A、B、C，已知 A B 等于十八厘米，B C 等于八厘米，M、N 分别是 A B、B C 的中点，线段 M N 可能是哪两个长度？请多选。
+        choose.right:
+          text: 找齐啦！MB = 9、BN = 4，C 在线段内取半差 9 - 4 = 5 厘米，C 在延长线上取半和 9 + 4 = 13 厘米！
+          say: 找齐啦！M B 等于九、B N 等于四，C 在线段内取半差九减四等于五厘米，C 在延长线上取半和九加四等于十三厘米！
+        choose.hint:
+          text: 先算出一半长度 MB = 9 厘米和 BN = 4 厘米，点 C 可以在 B 的左边，也可以在 B 的右边，分别做减法和加法。
+          say: 先算出一半长度 M B 等于九厘米和 B N 等于四厘米，点 C 可以在 B 的左边，也可以在 B 的右边，分别做减法和加法。
+        choose.demo:
+          text: 答案是 5 厘米和 13 厘米：MB = 9，BN = 4，半差得 5，半和得 13。
+          say: 答案是五厘米和十三厘米：M B 等于九，B N 等于四，半差得五，半和得十三。
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: 'MN = 5\text{ cm} \text{ 或 } 13\text{ cm}' }
+      actions:
+        - target: segment
+          op: ghost
+          mark: [c_bc, c_mid]
+          arg:
+            title: ''
+            badge: ''
+            readout: ''
+            caption: ''
+            lineStyle: line
+            min: -4
+            max: 24
+            unit: cm
+            points:
+              - { id: pt-A, pos: 0, label: '$A$', tone: ink }
+              - { id: pt-M, pos: 7, label: '$M$', tone: blue, style: mid }
+              - { id: pt-B, pos: 14, label: '$B$', tone: ink }
+            braces:
+              - { id: br-AB, from: 0, to: 14, label: '$AB = 14\text{ cm}$', side: bottom, level: 0, tone: blue }
+            keepGhosts: false
+            fromPos: 14
+            toPos: 8
+            tone: teal
+            ghosts:
+              - id: gh-in
+                pos: 8
+                label: '$C_1$'
+                tone: teal
+                spanFrom: 8
+                spanTo: 14
+                braceFrom: 7
+                braceTo: 11
+                braceLabel: '$MN_1$'
+                midPos: 11
+                midLabel: '$N_1$'
+                side: top
+                level: 0
+            duration: 1150
+          say:
+            text: 先看第一种位置：把点 C 从 B 往左量 6 厘米，因为 6 小于 14，它正好落在线段 AB 内部的 C1 处，中点 N1 落在 M 和 B 之间！
+            say: 先看第一种位置：把点 C 从 B 往左量六厘米，因为六小于十四，它正好落在线段 A B 内部的 C 一处，中点 N 一落在 M 和 B 之间！
+          after:
+            text: 这时 M 和 N1 在 B 的同一侧，MN1 正好等于 MB 减去 BN1，也就是两段长的一半之差！
+            say: 这时 M 和 N 一在 B 的同一侧，M N 一正好等于 M B 减去 B N 一，也就是两段长的一半之差！
+
+        - target: segment
+          op: ghost
+          mark: [c_bc, c_mid]
+          arg:
+            title: ''
+            badge: ''
+            readout: ''
+            caption: ''
+            keepGhosts: true
+            fromPos: 14
+            toPos: 20
+            tone: amber
+            ghosts:
+              - id: gh-out
+                pos: 20
+                label: '$C_2$'
+                tone: amber
+                spanFrom: 14
+                spanTo: 20
+                braceFrom: 7
+                braceTo: 17
+                braceLabel: '$MN_2$'
+                midPos: 17
+                midLabel: '$N_2$'
+                side: top
+                level: 1
+            duration: 1150
+          say:
+            text: 留住刚才的影子，再把点 C 从 B 往右量 6 厘米，落到 AB 延长线上的 C2 处，看看中点 N2 跑到了哪里！
+            say: 留住刚才的影子，再把点 C 从 B 往右量六厘米，落到 A B 延长线上的 C 二处，看看中点 N 二跑到了哪里！
+          after:
+            text: 现在 M 在 B 左边，N2 在 B 右边，MN2 正好等于 MB 加上 BN2，也就是两段长的一半之和！
+            say: 现在 M 在 B 左边，N 二在 B 右边，M N 二正好等于 M B 加上 B N 二，也就是两段长的一半之和！
+
+        - target: tree
+          op: open
+          mark: [c_ask]
+          arg:
+            ids: [c1, c2]
+          say:
+            text: 咱们把直线被 A、B 切成的三个区域用分类树逐一算清并检验长度！先展开前两种位置算出数值。
+            say: 咱们把直线被 A、B 切成的三个区域用分类树逐一算清并检验长度！先展开前两种位置算出数值。
+          after:
+            text: 第一种线段内得 7 减 3 等于 4 厘米；第二种延长线上得 7 加 3 等于 10 厘米。
+            say: 第一种线段内得七减三等于四厘米；第二种延长线上得七加三等于十厘米。
+
+        - target: tree
+          op: open
+          mark: [c_ab, c_bc]
+          arg:
+            ids: [c3]
+          say:
+            text: 等等，直线上还有第三个区域——点 A 的左侧，也就是 BA 的延长线上，C 能落到那里吗？展开检验一下！
+            say: 等等，直线上还有第三个区域，点 A 的左侧，也就是 B A 的延长线上，C 能落到那里吗？展开检验一下！
+          after:
+            text: 如果 C 在 A 的左边，C 到 B 的距离必须超过整个 AB 也就是超过 14 厘米，可题里 BC 只有 6 厘米，长度矛盾，必须筛除！
+            say: 如果 C 在 A 的左边，C 到 B 的距离必须超过整个 A B 也就是超过十四厘米，可题里 B C 只有六厘米，长度矛盾，必须筛除！
+
+        - target: tree
+          op: test
+          mark: [c_ask]
+          arg:
+            reveal: [r1, r2, r3]
+            keep: [r1, r2]
+            dismiss: [r3]
+          say:
+            text: 给三条分支逐一盖章验根：合法的留绿章，矛盾的打红叉！
+            say: 给三条分支逐一盖章验根：合法的留绿章，矛盾的打红叉！
+          after:
+            text: 保留 4 厘米和 10 厘米，筛除不可能的第三区！
+            say: 保留四厘米和十厘米，筛除不可能的第三区！
+
+        - target: tree
+          op: summary
+          mark: [c_ask]
+          arg:
+            text: '全部解：$MN = 4\text{ cm}$ 或 $10\text{ cm}$'
+          say:
+            text: 汇总结果，写下双中点无图题的完整结论。
+            say: 汇总结果，写下双中点无图题的完整结论。
+          after:
+            text: 无图双中点记住两步：先画出同侧半差与异侧半和，再用已知长度检验是否越界。
+            say: 无图双中点记住两步：先画出同侧半差与异侧半和，再用已知长度检验是否越界。
+          conclusion:
+            parts:
+              - { text: '双中点无图：' }
+              - { tex: 'MN = \frac{AB \pm BC}{2} = 4\text{ cm} \text{ 或 } 10\text{ cm}' }
+      options:
+        shape: chips
+        multi: true
+        tag: 多选
+        prompt: '已知直线 $l$ 上 $AB = 18\text{ cm}$，$BC = 8\text{ cm}$，$M, N$ 分别为 $AB, BC$ 中点，点出 $MN$ 的全部可能长度：'
+        options:
+          - { id: '5', tex: '5\text{ cm}' }
+          - { id: '10', tex: '10\text{ cm}' }
+          - { id: '13', tex: '13\text{ cm}' }
+          - { id: '26', tex: '26\text{ cm}' }
+      answer:
+        set: ['5', '13']
+      demo: ['5', '13']
+
+    # verify (d):
+    #   Part 1 (folded rope 4 solutions):
+    #     Fold rope once -> half = 4k, total L = 8k. Cut splits folded bundle into 1k and 3k.
+    #     Case A (open end 1k, fold end 3k): unfolded pieces = k, k, 2*(3k) = 6k.
+    #       A1: single piece k = 12 -> L = 8 * 12 = 96 cm (pieces 12, 12, 72).
+    #       A2: merged piece 6k = 12 -> k = 2 -> L = 8 * 2 = 16 cm (pieces 2, 2, 12).
+    #     Case B (open end 3k, fold end 1k): unfolded pieces = 3k, 3k, 2*(1k) = 2k.
+    #       B1: single piece 3k = 12 -> k = 4 -> L = 8 * 4 = 32 cm (pieces 12, 12, 8).
+    #       B2: merged piece 2k = 12 -> k = 6 -> L = 8 * 6 = 48 cm (pieces 18, 18, 12).
+    #     All 4 solutions: 16, 32, 48, 96 cm!
+    #   Part 2 (polyline straightening):
+    #     AB = 30 m, BC = 50 m, CD = 40 m -> total = 120 m -> half = 60 m.
+    #     Since 30 < 60 < 30 + 50 = 80, midpoint M falls on BC at 60 - 30 = 30 m from B.
+    #   Try-it: AB = 25 m, BC = 45 m, CD = 30 m -> total = 100 m -> half = 50 m.
+    #     Since 25 < 50 < 25 + 45 = 70, midpoint M lies on BC at 50 - 25 = 25 m from B (A).
+    - kind: segment
+      tag: (d)
+      mark: [d_rope, d_len]
+      segment:
+        kind: ropeFold
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        unit: 份
+        upperLen: 4
+        lowerLen: 4
+        foldEnd: right
+        cutAt: 1
+        showScissors: true
+        unfoldProgress: 0
+        pieceLabels: ['$1k$', '$6k$', '$1k$']
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '绳束分 $1:3$（总长 $8k$），其中一段长 $12\text{ cm}$ 的四类情况'
+        branches:
+          - id: f1
+            cond: '折痕在 $3k$ 侧 · 单层 $k = 12$'
+            body: '三段为 $k, k, 6k$，解得 $k = 12$'
+            note: '原长 $8k = 8 \times 12$'
+            hidden: true
+            roots:
+              - { id: rf1, label: '$96\text{ cm}$', hidden: true }
+          - id: f2
+            cond: '折痕在 $3k$ 侧 · 合并 $6k = 12$'
+            body: '三段为 $k, k, 6k$，解得 $k = 2$'
+            note: '原长 $8k = 8 \times 2$'
+            hidden: true
+            roots:
+              - { id: rf2, label: '$16\text{ cm}$', hidden: true }
+          - id: f3
+            cond: '折痕在 $1k$ 侧 · 单层 $3k = 12$'
+            body: '三段为 $3k, 3k, 2k$，解得 $k = 4$'
+            note: '原长 $8k = 8 \times 4$'
+            hidden: true
+            roots:
+              - { id: rf3, label: '$32\text{ cm}$', hidden: true }
+          - id: f4
+            cond: '折痕在 $1k$ 侧 · 合并 $2k = 12$'
+            body: '三段为 $3k, 3k, 2k$，解得 $k = 6$'
+            note: '原长 $8k = 8 \times 6$'
+            hidden: true
+            roots:
+              - { id: rf4, label: '$48\text{ cm}$', hidden: true }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: ptot, tex: '30 + 50 + 40 = 120\text{ m}', tone: blue }
+      lines:
+        present:
+          text: 来看 (d) 题！先看对折剪绳：一根绳子对折一次，两层各占 4 份（总长 8 份），剪刀把对折后的绳束分成 1 份和 3 份。剪断展开后，折痕那一侧会发生什么变化呢？
+          say: 来看第四小问！先看对折剪绳：一根绳子对折一次，两层各占四份，总长八份，剪刀把对折后的绳束分成一份和三份。剪断展开后，折痕那一侧会发生什么变化呢？
+        choose.ask:
+          text: 轮到你用拉直思维试一题！折线小路 A-B-C-D 三段分别是 25 米、45 米、30 米，拉直后中点 M 落在哪一段上、距离左端点多远？
+          say: 轮到你用拉直思维试一题！折线小路 A B C D 三段分别是二十五米、四十五米、三十米，拉直后中点 M 落在哪一段上、距离左端点多远？
+        choose.right:
+          text: 非常准确！总长 25 + 45 + 30 = 100 米，一半是 50 米，25 小于 50 小于 70，所以 M 落在 BC 上，距 B 点 50 - 25 = 25 米！
+          say: 非常准确！总长二十五加四十五加三十等于一百米，一半是五十米，二十五小于五十小于七十，所以 M 落在 B C 上，距 B 点五十减二十五等于二十五米！
+        choose.hint:
+          text: 先算折线总长 25 + 45 + 30，再除以 2 算出中点离 A 点的路程，和 AB = 25 米、AB + BC = 70 米比一比。
+          say: 先算折线总长二十五加四十五加三十，再除以二算出中点离 A 点的路程，和 A B 等于二十五米、A B 加 B C 等于七十米比一比。
+        choose.demo:
+          text: 总长 100 米，一半是 50 米，减去 AB 的 25 米，所以 M 落在 BC 上，距离点 B 25 米。
+          say: 总长一百米，一半是五十米，减去 A B 的二十五米，所以 M 落在 B C 上，距离点 B 二十五米。
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: 'M' }
+            - { text: ' 在 ' }
+            - { tex: 'BC' }
+            - { text: ' 上，距 ' }
+            - { tex: 'B' }
+            - { text: ' 点 ' }
+            - { tex: '25\text{ m}' }
+      actions:
+        - target: segment
+          op: unfold
+          mark: [d_rope]
+          arg:
+            kind: ropeFold
+            title: ''
+            badge: ''
+            readout: ''
+            caption: ''
+            unit: 份
+            upperLen: 4
+            lowerLen: 4
+            foldEnd: right
+            cutAt: 1
+            showScissors: true
+            pieceLabels: ['$1k$', '$6k$', '$1k$']
+            from: 0
+            to: 1
+            duration: 1850
+          say:
+            text: 一刀剪下去再绕着右边折痕展开 180 度，盯紧中间带折痕的那一段！
+            say: 一刀剪下去再绕着右边折痕展开一百八十度，盯紧中间带折痕的那一段！
+          after:
+            text: 看清楚啦！剪断变成 3 段：开口侧得到两条单层 1k，折痕侧两层连在一起合并成 2 × 3k = 6k！
+            say: 看清楚啦！剪断变成三段：开口侧得到两条单层一 k，折痕侧两层连在一起合并成二乘三 k 等于六 k！
+          conclusion:
+            parts:
+              - { text: '对折剪一刀成三段：两单层 + 一双层合并段' }
+
+        - target: tree
+          op: open
+          mark: [d_rope, d_len]
+          arg:
+            ids: [f1, f2]
+          say:
+            text: 题干既没说折痕在 3 份那边还是 1 份那边，也没说 12 厘米是单层还是双层合并段，正好产生 2 × 2 = 4 种情况！先看折痕在 3k 侧的两支。
+            say: 题干既没说折痕在三份那边还是在一份那边，也没说十二厘米是单层还是双层合并段，正好产生二乘二等于四种情况！先看折痕在三 k 侧的两支。
+          after:
+            text: 如果单层 k = 12，总长 8k = 96 厘米；如果合并段 6k = 12，则 k = 2，总长 8k = 16 厘米。
+            say: 如果单层 k 等于十二，总长八 k 等于九十六厘米；如果合并段六 k 等于十二，则 k 等于二，总长八 k 等于十六厘米。
+
+        - target: tree
+          op: open
+          mark: [d_rope, d_len]
+          arg:
+            ids: [f3, f4]
+          say:
+            text: 再看折痕在 1k 侧的两支：这时开口侧是两条单层 3k，折痕侧合并成 2 × 1k = 2k！
+            say: 再看折痕在一 k 侧的两支：这时开口侧是两条单层三 k，折痕侧合并成二乘一 k 等于二 k！
+          after:
+            text: 单层 3k = 12 得 k = 4，总长 32 厘米；合并段 2k = 12 得 k = 6，总长 48 厘米。
+            say: 单层三 k 等于十二得 k 等于四，总长三十二厘米；合并段二 k 等于十二得 k 等于六，总长四十八厘米。
+
+        - target: tree
+          op: test
+          mark: [d_len]
+          arg:
+            reveal: [rf1, rf2, rf3, rf4]
+            keep: [rf1, rf2, rf3, rf4]
+          say:
+            text: 四种情况都满足剪成 1 比 3 且含有一段 12 厘米，全部盖上保留绿章！
+            say: 四种情况都满足剪成一比三且含有一段十二厘米，全部盖上保留绿章！
+          after:
+            text: 原绳子一共有 4 个合法解：16、32、48、96 厘米，按折痕侧和单双层两维分类绝不会漏解！
+            say: 原绳子一共有四个合法解：十六、三十二、四十八、九十六厘米，按折痕侧和单双层两维分类绝不会漏解！
+
+        - target: tree
+          op: summary
+          mark: [d_len]
+          arg:
+            text: '原绳长：$16,\; 32,\; 48,\; 96\text{ cm}$'
+          say:
+            text: 把四个解汇总上树，接着看同一题里的折线拉直找中点。
+            say: 把四个解汇总上树，接着看同一题里的折线拉直找中点。
+          conclusion:
+            parts:
+              - { text: '对折剪绳四解：' }
+              - { tex: '16,\; 32,\; 48,\; 96\text{ cm}' }
+
+        - target: segment
+          op: load
+          mark: [d_poly]
+          arg:
+            kind: polyline
+            title: ''
+            badge: ''
+            readout: ''
+            caption: ''
+            unit: m
+            showCornerRing: true
+            stagger: true
+            unfoldProgress: 0
+            segments:
+              - { id: seg-ab, length: 30, angleDeg: 0, label: '$30\text{ m}$', tone: blue }
+              - { id: seg-bc, length: 50, angleDeg: -62, label: '$50\text{ m}$', tone: teal }
+              - { id: seg-cd, length: 40, angleDeg: 18, label: '$40\text{ m}$', tone: purple }
+            vertices:
+              - { id: v-A, label: '$A$', tone: ink }
+              - { id: v-B, label: '$B$', tone: amber }
+              - { id: v-C, label: '$C$', tone: amber }
+              - { id: v-D, label: '$D$', tone: ink }
+            markers: []
+            straightBraces: []
+          say:
+            text: 看这条弯折的三段路径 A-B-C-D，三段长依次是 30 米、50 米、40 米。拐角处并不改变路径总长，我们先在草稿纸上算出总长与中点位置！
+            say: 看这条弯折的三段路径 A B C D，三段长依次是三十米、五十米、四十米。拐角处并不改变路径总长，我们先在草稿纸上算出总长与中点位置！
+
+        - target: canvas
+          op: load
+          mark: [d_poly]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '30 + 50 + 40 = 120\text{ m}'
+            tokens:
+              - { id: midc, tex: 'AM = 120 \div 2 = 60\text{ m},\quad BM = 60 - 30 = 30\text{ m}', tone: teal }
+          say:
+            text: 三段总长 30 + 50 + 40 = 120 米，一半就是 60 米！从 A 出发走过 AB 占去 30 米，还差 30 米，而 BC 长 50 米，所以中点 M 一定落在 BC 上，离 B 点 30 米！
+            say: 三段总长三十加五十加四十等于一百二十米，一半就是六十米！从 A 出发走过 A B 占去三十米，还差三十米，而 B C 长五十米，所以中点 M 一定落在 B C 上，离 B 点三十米！
+
+        - target: segment
+          op: unfold
+          mark: [d_poly]
+          arg:
+            kind: polyline
+            title: ''
+            badge: ''
+            readout: ''
+            caption: ''
+            unit: m
+            showCornerRing: true
+            stagger: true
+            segments:
+              - { id: seg-ab, length: 30, angleDeg: 0, label: '$30\text{ m}$', tone: blue }
+              - { id: seg-bc, length: 50, angleDeg: -62, label: '$50\text{ m}$', tone: teal }
+              - { id: seg-cd, length: 40, angleDeg: 18, label: '$40\text{ m}$', tone: purple }
+            vertices:
+              - { id: v-A, label: '$A$', tone: ink }
+              - { id: v-B, label: '$B$', tone: amber }
+              - { id: v-C, label: '$C$', tone: amber }
+              - { id: v-D, label: '$D$', tone: ink }
+            markers:
+              - { id: mk-mid, dist: 60, label: '$M$', tone: good, kind: mid, side: top }
+            straightBraces:
+              - { id: sb-left, fromDist: 0, toDist: 60, label: '$60\text{ m}$', side: bottom, level: 0, tone: good }
+              - { id: sb-right, fromDist: 60, toDist: 120, label: '$60\text{ m}$', side: bottom, level: 0, tone: blue }
+            from: 0
+            to: 1
+            duration: 1650
+          say:
+            text: 现在把折线绕着拐角点 B、C 展平拉直，亲眼验算一下中点 M 的落点！
+            say: 现在把折线绕着拐角点 B、C 展平拉直，亲眼验算一下中点 M 的落点！
+          after:
+            text: 拉直后清清楚楚：左右各 60 米，中点 M 稳稳落在 BC 段上，距 B 点 30 米！
+            say: 拉直后清清楚楚：左右各六十米，中点 M 稳稳落在 B C 段上，距 B 点三十米！
+          conclusion:
+            parts:
+              - { text: '折线拉直：总长 ' }
+              - { tex: '120\text{ m}' }
+              - { text: '，中点 ' }
+              - { tex: 'M' }
+              - { text: ' 在 ' }
+              - { tex: 'BC' }
+              - { text: ' 上距 ' }
+              - { tex: 'B' }
+              - { text: ' ' }
+              - { tex: '30\text{ m}' }
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '折线 $A\text{-}B\text{-}C\text{-}D$ 三段长依次为 $25\text{ m}, 45\text{ m}, 30\text{ m}$，中点 $M$ 落在哪里？'
+        options:
+          - { id: A, text: '在 $BC$ 上，距 $B$ 点 $25\text{ m}$' }
+          - { id: B, text: '在 $BC$ 上，距 $B$ 点 $20\text{ m}$' }
+          - { id: C, text: '在 $CD$ 上，距 $C$ 点 $5\text{ m}$' }
+          - { id: D, text: '在 $AB$ 上，距 $A$ 点 $25\text{ m}$' }
+      answer: A
+      demo: A
