@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "katex", "sound", "anim-kit"],
+  "implements": ["ratio", "point", "positions"],
+  "scripts": ["ratio-model.js"],
+  "styles": ["ratio-model.css"]
+}
