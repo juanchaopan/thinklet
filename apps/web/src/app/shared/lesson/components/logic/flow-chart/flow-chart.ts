@@ -637,6 +637,7 @@
     private timers: number[] = [];
     private pendingResolvers: Array<() => void> = [];
     private activeTrails: SVGPathElement[] = [];
+    private activeBallEl: HTMLDivElement | null = null;
     private animToken = 0;
 
     private stageEl: HTMLDivElement | null = null;
@@ -729,23 +730,31 @@
       }
     }
 
+    private resetOverlaysAfterCancel(): void {
+      const stage = this.stageEl;
+      if (stage !== null && stage.offsetWidth > 0 && stage.offsetHeight > 0) {
+        this.renderStaticOverlays(stage.offsetWidth, stage.offsetHeight);
+        return;
+      }
+      this.overlayEl?.replaceChildren();
+    }
+
     private cancelAnim(): void {
       this.animToken += 1;
-      if (this.rafId !== 0) {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = 0;
-      }
-      if (this.drawRaf !== 0) {
-        cancelAnimationFrame(this.drawRaf);
-        this.drawRaf = 0;
-      }
+      if (this.rafId !== 0) cancelAnimationFrame(this.rafId);
+      if (this.drawRaf !== 0) cancelAnimationFrame(this.drawRaf);
+      this.rafId = 0;
+      this.drawRaf = 0;
       for (const timer of this.timers) clearTimeout(timer);
       this.timers = [];
       for (const trail of this.activeTrails) trail.remove();
       this.activeTrails = [];
+      this.activeBallEl?.remove();
+      this.activeBallEl = null;
       const pending = this.pendingResolvers;
       this.pendingResolvers = [];
       for (const done of pending) done();
+      this.resetOverlaysAfterCancel();
     }
 
     private waitMs(ms: number, token: number): Promise<void> {
@@ -1090,6 +1099,19 @@
       );
     }
 
+    private reattachActiveTrails(svg: SVGSVGElement): void {
+      for (const trail of this.activeTrails) {
+        const edgeId = trail.getAttribute('data-trail-edge') ?? '';
+        const fresh = this.edgePaths.get(edgeId);
+        if (fresh !== undefined) {
+          trail.setAttribute('d', fresh.getAttribute('d') ?? '');
+          const len = fresh.getTotalLength();
+          if (len > 0) trail.style.strokeDasharray = `${len.toFixed(1)} ${len.toFixed(1)}`;
+        }
+        svg.append(trail);
+      }
+    }
+
     /** Measures nodes in stage space and redraws SVG edges, pills, and static overlays. */
     private drawGeometry(): void {
       const stage = this.stageEl;
@@ -1120,6 +1142,7 @@
       for (const edge of s.edges) {
         this.drawEdge(edge, nodeById, ctx, { svg, labelsEl, w, h });
       }
+      this.reattachActiveTrails(svg);
       this.renderStaticOverlays(w, h);
     }
 
@@ -1152,6 +1175,26 @@
       pill.style.left = px(Math.max(18, Math.min(canvas.w - 18, geom.lx)));
       pill.style.top = px(Math.max(10, Math.min(canvas.h - 10, geom.ly)));
       canvas.labelsEl.append(pill);
+    }
+
+    private appendOverlayBall(
+      overlay: HTMLDivElement,
+      stageW: number,
+      stageH: number,
+      k: number,
+    ): void {
+      if (this.activeBallEl !== null) {
+        overlay.append(this.activeBallEl);
+        return;
+      }
+      const resting = this.state.ball;
+      if (resting === null || resting.nodeId === '') return;
+      const box = this.nodeBoxes.get(resting.nodeId);
+      if (!box) return;
+      const ball = this.createBallEl(resting.value, resting.mode);
+      ball.style.left = px(Math.max(18, Math.min(stageW - 18, box.cx)));
+      ball.style.top = px(Math.max(12, Math.min(stageH - 12, box.t - Math.max(5, 7 * k))));
+      overlay.append(ball);
     }
 
     /** Renders settled verdicts, inverse-op badges, and resting ball inside overlayEl. */
@@ -1190,16 +1233,7 @@
         invEntries.push({ el: inv, cx, top, w: inv.offsetWidth });
       }
       decollideInverseBadges(invEntries, stageW);
-
-      if (s.ball !== null && s.ball.nodeId !== '') {
-        const box = this.nodeBoxes.get(s.ball.nodeId);
-        if (box) {
-          const ball = this.createBallEl(s.ball.value, s.ball.mode);
-          ball.style.left = px(Math.max(18, Math.min(stageW - 18, box.cx)));
-          ball.style.top = px(Math.max(12, Math.min(stageH - 12, box.t - Math.max(5, 7 * k))));
-          overlay.append(ball);
-        }
-      }
+      this.appendOverlayBall(overlay, stageW, stageH, k);
     }
 
     private createBallEl(value: FlowContent, mode: 'run' | 'rev'): HTMLDivElement {
@@ -1234,22 +1268,19 @@
       }
     }
 
-    private attachLiveBall(ball: HTMLDivElement): void {
-      if (this.overlayEl && !ball.isConnected) this.overlayEl.append(ball);
-    }
-
     private spawnEdgeTrail(
       svg: SVGSVGElement,
+      edgeId: string,
       path: SVGPathElement,
-      reverse: boolean,
-      total: number,
+      opts: { reverse: boolean; total: number },
     ): SVGPathElement {
       const trail = shape('path', {
         d: path.getAttribute('d') ?? '',
-        class: reverse ? 'lg-fc-edge-trail lg-fc-edge-trail-rev' : 'lg-fc-edge-trail',
+        'data-trail-edge': edgeId,
+        class: opts.reverse ? 'lg-fc-edge-trail lg-fc-edge-trail-rev' : 'lg-fc-edge-trail',
       });
-      trail.style.strokeDasharray = `${total.toFixed(1)} ${total.toFixed(1)}`;
-      trail.style.strokeDashoffset = total.toFixed(1);
+      trail.style.strokeDasharray = `${opts.total.toFixed(1)} ${opts.total.toFixed(1)}`;
+      trail.style.strokeDashoffset = opts.total.toFixed(1);
       svg.append(trail);
       this.activeTrails.push(trail);
       return trail;
@@ -1269,7 +1300,7 @@
           resolve();
           return;
         }
-        const trail = this.spawnEdgeTrail(svg, path, opts.reverse, total);
+        const trail = this.spawnEdgeTrail(svg, edgeId, path, { reverse: opts.reverse, total });
         const finish = (): void => {
           trail.remove();
           this.activeTrails = this.activeTrails.filter((t) => t !== trail);
@@ -1467,12 +1498,10 @@
       const targetNode = run.nodeById.get(st.toNode);
       run.curVal = this.landRunBall(st, ball, targetNode, run.curVal);
       this.drawGeometry();
-      this.attachLiveBall(ball);
 
       if (this.applyRunStepTrace(st, run.lapStartVal, run.curVal, true)) {
         run.stepTraced = true;
         run.lapStartVal = run.curVal;
-        this.attachLiveBall(ball);
       }
       await this.waitMs(targetNode?.kind === 'cond' ? 280 : 190, run.token);
     }
@@ -1506,6 +1535,7 @@
     ): Promise<void> {
       if (!this.overlayEl) return;
       const ball = this.createBallEl(startValue, 'run');
+      this.activeBallEl = ball;
       this.placeBallOnNode(ball, startId);
       this.overlayEl.append(ball);
       this.pulseNode(startId);
@@ -1535,6 +1565,7 @@
         this.appendTopRoundTrace(meta.topRoundLabel, startValue, run.curVal, steps);
         this.syncStrip('.lg-fc-trace', true, () => this.buildTraceStrip());
       }
+      this.activeBallEl = null;
       this.state.ball =
         lastNodeId !== '' ? { nodeId: lastNodeId, value: run.curVal, mode: 'run' } : null;
       this.drawGeometry();
@@ -1660,7 +1691,6 @@
         this.setBallValue(ball, state.curVal, changed);
       }
       this.drawGeometry();
-      this.attachLiveBall(ball);
       await this.waitMs(110, state.token);
     }
 
@@ -1673,6 +1703,7 @@
       const overlay = this.overlayEl;
       if (!overlay) return;
       const ball = this.createBallEl(targetValue, 'rev');
+      this.activeBallEl = ball;
       this.placeBallOnNode(ball, endId);
       overlay.append(ball);
       this.pulseNode(endId);
@@ -1685,6 +1716,8 @@
         if (ctx.token !== this.animToken) return;
         await this.animateBacktrackStep(step, ball, stepState);
       }
+      if (this.activeBallEl === ball) this.activeBallEl = null;
+      ball.remove();
     }
 
     private collectPriorEdgeSets(append: boolean): { valid: Set<string>; invalid: Set<string> } {

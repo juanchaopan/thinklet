@@ -280,6 +280,29 @@
   const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
   const f1 = (v: number): string => v.toFixed(1);
 
+  /** Converts a `richOrTexSchema` value into an inline string suitable for `writeMath`. */
+  const richToInline = (value: unknown): string => {
+    if (typeof value === 'object' && value !== null) {
+      const obj = record(value);
+      const tex = text(obj['tex']);
+      if (tex !== '') return `$${tex}$`;
+      return text(obj['text']);
+    }
+    return text(value);
+  };
+
+  /** Stable cache key for comparing `richOrTexSchema` chrome values across animation frames. */
+  const richKey = (value: unknown): string => {
+    if (value === undefined || value === null || value === '') return '';
+    if (typeof value === 'object') {
+      const obj = record(value);
+      const tex = text(obj['tex']);
+      if (tex !== '') return `tex:${tex}`;
+      return `text:${text(obj['text'])}`;
+    }
+    return `str:${text(value)}`;
+  };
+
   const isKind = (s: string): s is GmKind =>
     s === 'angle' || s === 'splice' || s === 'compare' || s === 'track';
   const isRayStyle = (s: string): s is GmRayStyle => s === 'ray' || s === 'segment' || s === 'line';
@@ -1275,12 +1298,12 @@
     const segPx = Math.max(0.5, ctx.state.refLen + c.diff) * pxPerUnit;
     const xFoldedEnd = x0 + segPx;
     const g = shape('g');
-    const content = c.unitExpr !== '' ? `${c.label} · ${String(c.unitExpr)}` : c.label;
+    const unitInline = richToInline(c.unitExpr);
     const labelChip = ctx.addChip({
       id: c.id,
       x: 64,
       y: rowCenterY,
-      content,
+      content: unitInline !== '' ? `${c.label} · ${unitInline}` : c.label,
       tone: c.tone,
       variant: 'tag',
     });
@@ -1848,6 +1871,10 @@
     private animResolve: (() => void) | null = null;
     private animToken = 0;
     private currentOffset = 0;
+    private lastTitle: string | null = null;
+    private lastBadge: string | null = null;
+    private lastReadoutKey: string | null = null;
+    private lastCaptionKey: string | null = null;
 
     constructor(holder: HTMLElement, input: unknown, env: LessonComponentEnvironment) {
       super();
@@ -1894,7 +1921,6 @@
       this.drawGrid();
 
       TeachPaper.mount(holder, this.root);
-      TeachPaper.onDetach(this.root, () => this.stop());
       this.call = this.buildCommands();
       this.render();
     }
@@ -2060,19 +2086,48 @@
       show(this.captionEl, this.captionEl.childNodes.length > 0);
     }
 
-    private setReadout(content: unknown, tone: GmTone): void {
-      this.readoutEl.replaceChildren();
-      this.readoutEl.dataset['tone'] = tone;
-      if (content !== undefined && content !== null && content !== '')
-        writeMath(this.readoutEl, content);
-      this.syncChrome();
+    private writeRichEl(el: HTMLElement, content: unknown): void {
+      el.replaceChildren();
+      if (content !== undefined && content !== null && content !== '') writeMath(el, content);
     }
 
-    private setCaption(content: unknown): void {
-      this.captionEl.replaceChildren();
-      if (content !== undefined && content !== null && content !== '')
-        writeMath(this.captionEl, content);
+    private updateChrome(): boolean {
+      let changed = false;
+      if (this.lastTitle !== this.state.title) {
+        this.lastTitle = this.state.title;
+        this.titleEl.textContent = this.state.title;
+        changed = true;
+      }
+      if (this.lastBadge !== this.state.badge) {
+        this.lastBadge = this.state.badge;
+        this.badgeEl.textContent = this.state.badge;
+        changed = true;
+      }
+      const rKey = `${this.state.readoutTone}|${richKey(this.state.readout)}`;
+      if (this.lastReadoutKey !== rKey) {
+        this.lastReadoutKey = rKey;
+        this.readoutEl.dataset['tone'] = this.state.readoutTone;
+        this.writeRichEl(this.readoutEl, this.state.readout);
+        changed = true;
+      }
+      const cKey = richKey(this.state.caption);
+      if (this.lastCaptionKey !== cKey) {
+        this.lastCaptionKey = cKey;
+        this.writeRichEl(this.captionEl, this.state.caption);
+        changed = true;
+      }
+      return changed;
+    }
+
+    private syncChromeVisibility(): boolean {
+      const prevHead = this.headEl.style.display !== 'none';
+      const prevCap = this.captionEl.style.display !== 'none';
+      if (!this.updateChrome()) return false;
       this.syncChrome();
+      return (
+        (this.headEl.style.display !== 'none') !== prevHead ||
+        (this.captionEl.style.display !== 'none') !== prevCap
+      );
     }
 
     private applyPointAnnotations(): void {
@@ -2091,12 +2146,8 @@
       for (const [id, el] of this.chipElements) applyEl(el, id);
     }
 
-    private render(): void {
-      this.titleEl.textContent = this.state.title;
-      this.badgeEl.textContent = this.state.badge;
-      this.setReadout(this.state.readout, this.state.readoutTone);
-      this.setCaption(this.state.caption);
-      this.syncChrome();
+    private render(animating = false): void {
+      const chromeResized = this.syncChromeVisibility();
 
       this.ghostLayer.replaceChildren();
       this.mainLayer.replaceChildren();
@@ -2122,8 +2173,9 @@
       else renderTrackScene(ctx);
 
       this.applyPointAnnotations();
-      if (this.viewLimits !== null)
+      if (this.viewLimits !== null && (!animating || chromeResized)) {
         TeachPaper.fitScale(this.root, '--lg-gm-k', this.viewLimits, MIN_K);
+      }
     }
 
     /* ---------------- Command Handlers ---------------- */
@@ -2371,7 +2423,7 @@
             isStatic,
             hurry,
           });
-          this.render();
+          this.render(true);
         },
         () => this.finalizeSweep(opts, hurry),
       );
@@ -2393,7 +2445,7 @@
         hurry,
         (rawT) => {
           this.state.assembleProgress = rawT;
-          this.render();
+          this.render(true);
         },
         () => {
           this.state.assembled = true;
@@ -2420,7 +2472,7 @@
         hurry,
         (rawT) => {
           this.state.braceProgress = rawT;
-          this.render();
+          this.render(true);
         },
         () => {
           this.state.braceProgress = 1;
@@ -2451,7 +2503,7 @@
         hurry,
         (rawT) => {
           this.state.foldProgress = rawT;
-          this.render();
+          this.render(true);
         },
         () => {
           this.state.folded = true;
@@ -2571,7 +2623,7 @@
             }
           }
           this.updateRunReadout(opts, tCur);
-          this.render();
+          this.render(true);
         },
         () => {
           this.state.tCur = tEnd;

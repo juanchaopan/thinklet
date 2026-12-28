@@ -214,7 +214,7 @@ describe('flow-chart', () => {
     instance.call('flow.set', BRANCH_GRAPH);
     expect(host.querySelector('[data-node-id="b2"]')).not.toBeNull();
 
-    // Active animation resolves immediately when stop() is called.
+    // Active animation preserves its moving ball/trail across fit() and cleans up completely on stop().
     const pending = instance.call('flow.run', {
       startValue: '$16$',
       duration: 5000,
@@ -223,8 +223,18 @@ describe('flow-chart', () => {
         { edgeId: 'gy', toNode: 'b1', value: '$8$' },
       ],
     }) as Promise<void>;
+    await new Promise((r) => window.setTimeout(r, 240));
+    expect(host.querySelector('.lg-fc-ball')).not.toBeNull();
+    expect(host.querySelector('.lg-fc-edge-trail')).not.toBeNull();
+
+    instance.fit({ width: 520, height: 320 });
+    expect(host.querySelector('.lg-fc-ball')).not.toBeNull();
+    expect(host.querySelector('.lg-fc-edge-trail')).not.toBeNull();
+
     instance.stop();
     await pending;
+    expect(host.querySelectorAll('.lg-fc-ball')).toHaveLength(0);
+    expect(host.querySelectorAll('.lg-fc-edge-trail')).toHaveLength(0);
 
     const root = part(host, '.lg-fc');
     instance.fit({ width: 360, height: 60 });

@@ -221,9 +221,6 @@
   const { element, mathNode, shape, text, record } = TeachPaper;
   const { clamp01, easeOut, easeInOut, lerp, quad, px, stageScale, measureIn, arrowDefs } = AnimKit;
 
-  const prefersReducedMotion = (): boolean =>
-    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   const setTex = (target: HTMLElement, tex: string): void => {
     target.replaceChildren(mathNode(tex));
     if (target.getAttribute('role') === 'button') {
@@ -288,14 +285,34 @@
     return '';
   };
 
+  // Skips a backslash-escaped symbol (e.g. \{, \}, \|) or a LaTeX command name starting at `idx`.
+  const skipTexCommand = (src: string, idx: number): number => {
+    if (idx + 1 < src.length && !isAsciiLetter(src[idx + 1] ?? '')) return idx + 2;
+    let end = idx + 1;
+    while (end < src.length && isAsciiLetter(src[end] ?? '')) end++;
+    return end;
+  };
+
+  // Consumes the delimiter token paired with \left or \right (e.g. |, ., (, ), [, ], \{, \}, \lvert)
+  // so that delimiters like \right| are never misread as unpaired top-level symbols.
+  const consumePairedDelimiter = (src: string, idx: number): number => {
+    let next = idx;
+    while (next < src.length && src[next] === ' ') next++;
+    if (next >= src.length) return next;
+    return src[next] === '\\' ? skipTexCommand(src, next) : next + 1;
+  };
+
+  const isCmdAt = (src: string, idx: number, cmd: string): boolean =>
+    src.startsWith(cmd, idx) && !isAsciiLetter(src[idx + cmd.length] ?? '');
+
   const advanceDepthCmd = (src: string, idx: number, st: RelScanState): number | null => {
-    if (src.startsWith('\\left', idx) && !isAsciiLetter(src[idx + 5] ?? '')) {
+    if (isCmdAt(src, idx, '\\left')) {
       st.lr++;
-      return idx + 5;
+      return consumePairedDelimiter(src, idx + 5);
     }
-    if (src.startsWith('\\right', idx) && !isAsciiLetter(src[idx + 6] ?? '')) {
+    if (isCmdAt(src, idx, '\\right')) {
       st.lr = Math.max(0, st.lr - 1);
-      return idx + 6;
+      return consumePairedDelimiter(src, idx + 6);
     }
     if (src.startsWith('\\begin{', idx)) {
       st.env++;
@@ -318,11 +335,7 @@
         return idx + cmd.length;
       }
     }
-    // Skip escaped non-letter symbol (e.g. \{, \}, \|) or a non-relation LaTeX command name.
-    if (idx + 1 < src.length && !isAsciiLetter(src[idx + 1] ?? '')) return idx + 2;
-    let next = idx + 1;
-    while (next < src.length && isAsciiLetter(src[next] ?? '')) next++;
-    return next;
+    return skipTexCommand(src, idx);
   };
 
   const updateDelimiters = (ch: string, st: RelScanState): boolean => {
@@ -639,7 +652,7 @@
     moveX(offset: number, animated: boolean): void {
       const least = this.roomX();
       this.x = Math.max(least, Math.min(0, offset));
-      this.htrack.classList.toggle('lg-ec-still', !animated || prefersReducedMotion());
+      this.htrack.classList.toggle('lg-ec-still', !animated || TeachPaper.still());
       this.htrack.style.transform =
         Math.abs(this.x) < 0.1 ? '' : `translateX(${this.x.toFixed(1)}px)`;
       this.hframe.classList.toggle('lg-ec-cut-left', this.x < -FADE_EPS);
@@ -650,7 +663,7 @@
     moveY(offset: number, animated: boolean): void {
       const least = this.roomY();
       this.y = Math.max(least, Math.min(0, offset));
-      this.vtrack.classList.toggle('lg-ec-still', !animated || prefersReducedMotion());
+      this.vtrack.classList.toggle('lg-ec-still', !animated || TeachPaper.still());
       this.vtrack.style.transform =
         Math.abs(this.y) < 0.1 ? '' : `translateY(${this.y.toFixed(1)}px)`;
       this.vframe.classList.toggle('lg-ec-cut-top', this.y < -FADE_EPS);
@@ -836,7 +849,11 @@
       host.append(this.root);
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObs = new ResizeObserver(() => {
-          if (!this.root.isConnected || this.slide2d === null) return;
+          if (!this.root.isConnected) {
+            this.resizeObs?.disconnect();
+            return;
+          }
+          if (this.slide2d === null) return;
           this.updateVerticalCapacity();
           this.slide2d.sync(false);
         });
@@ -852,6 +869,7 @@
     override stop(): void {
       this.cancelAnim(true);
       this.render();
+      TeachPaper.onDetach(this.root, () => this.resizeObs?.disconnect());
     }
 
     override fit(view: LessonSize | null): null {

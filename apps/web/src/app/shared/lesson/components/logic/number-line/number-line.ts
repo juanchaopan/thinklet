@@ -96,7 +96,6 @@
     readonly openAtEnd: boolean;
     currentOpen: boolean;
     readonly label: string;
-    readonly countText: string;
     readonly tone: NlTone;
   }
 
@@ -150,7 +149,6 @@
     readonly tag: string;
     readonly tone: NlTone;
     captured: boolean;
-    stamped: boolean;
   }
 
   interface NlLiveDist {
@@ -177,7 +175,6 @@
     readonly rightLabel: string;
     readonly tone: NlTone;
     settled: boolean;
-    readonly animIdx: number;
   }
 
   interface NlFoldState {
@@ -417,7 +414,7 @@
   };
 
   const parseIntervalString = (raw: unknown): NlCanonInterval | null => {
-    const m = /^(\[|\()\s*([^,]+?)\s*,\s*([^,\])]+?)\s*(\]|\))$/.exec(text(raw).trim());
+    const m = /^([[(])\s*([^,\s]+)\s*,\s*([^,\])\s]+)\s*([\])])$/.exec(text(raw).trim());
     if (m === null) return null;
     const from = parseBoundVal(m[2]);
     const to = parseBoundVal(m[3]);
@@ -535,7 +532,6 @@
       openAtEnd,
       currentOpen: hurry ? openAtEnd : open,
       label: text(b['label']) || 'a',
-      countText: text(b['countText']),
       tone: toneKey(b['tone'], 'amber'),
     };
   };
@@ -649,7 +645,6 @@
         tag: text(o['tag']) || `t = ${fmtNum(ft)} s`,
         tone: toneKey(o['tone'], colorIdx === 0 ? 'amber' : 'good'),
         captured: hurry,
-        stamped: hurry,
       });
     }
     added.sort((a, b) => a.t - b.t);
@@ -688,8 +683,8 @@
     const prevCaptured =
       prev !== null
         ? prev.freezes
-            .filter((f) => f.captured || f.stamped)
-            .map((f, idx) => ({ ...f, id: f.id || `freeze-${idx}`, captured: true, stamped: true }))
+            .filter((f) => f.captured)
+            .map((f, idx) => ({ ...f, id: f.id || `freeze-${idx}`, captured: true }))
         : [];
     const freezes = parseMotionFreezes(v['freezes'], tStart, prevCaptured, hurry);
     const initT = v['t'] !== undefined ? numOr(v['t'], tStart) : hurry ? tEnd : tStart;
@@ -720,7 +715,6 @@
         rightLabel: text(o['rightLabel']) || fmtNum(hi),
         tone: toneKey(o['tone'], TONE_CYCLE[(prevPairs.length + idx) % TONE_CYCLE.length]),
         settled: hurry,
-        animIdx: added.length,
       };
       const k = foldPairKey(item);
       if (seen.has(k)) continue;
@@ -2699,8 +2693,11 @@
   ): void => {
     if (val === null || !Number.isFinite(val)) return;
     const locked = ctx.state.answer.locked;
+    const cx = fx(ctx.mapX(val));
+    const cy = fx(opts.barY);
     const btn = shape('g', {
       class: 'lg-nl-endpoint-btn',
+      'data-endpoint': opts.which,
       tabindex: locked ? '-1' : '0',
       role: 'button',
       'aria-disabled': String(locked),
@@ -2709,9 +2706,20 @@
     btn.append(
       shape('circle', {
         class: 'lg-nl-hit-area',
-        cx: fx(ctx.mapX(val)),
-        cy: fx(opts.barY),
+        cx,
+        cy,
         r: '22',
+      }),
+      shape('circle', {
+        class: 'lg-nl-endpoint-focus',
+        cx,
+        cy,
+        r: '13',
+        fill: 'none',
+        stroke: 'var(--th-accent)',
+        'stroke-width': '2.5',
+        'stroke-dasharray': '3 2',
+        opacity: '0',
       }),
     );
     btn.addEventListener('click', (ev) => {
@@ -3048,7 +3056,6 @@
     private view: LessonSize | null = null;
     private raf = 0;
     private animResolve: (() => void) | null = null;
-    private pendingCommit: (() => void) | null = null;
     private focusIndex = 0;
 
     constructor(host: HTMLElement, rawInput: unknown, env: LessonComponentEnvironment) {
@@ -3084,12 +3091,11 @@
 
       TeachPaper.mount(host, this.root);
       TeachPaper.keyboard(this.root, (ev) => this.handleKey(ev));
-      TeachPaper.onDetach(this.root, () => this.stop());
       this.renderStatic();
     }
 
     override stop(): void {
-      this.cancelAnim(false);
+      this.cancelAnim();
     }
 
     override fit(view: LessonSize | null): LessonSize | null {
@@ -3104,7 +3110,7 @@
     }
 
     override setState(raw: unknown): void {
-      this.cancelAnim(false);
+      this.cancelAnim();
       const s = record(raw);
       if (Object.keys(s).length === 0) return;
       this.state = util.clone(s as unknown as NlState);
@@ -3119,14 +3125,11 @@
       if (!this.practiceMode) Sound.chime(kind);
     }
 
-    private cancelAnim(commit: boolean): void {
+    private cancelAnim(): void {
       if (this.raf !== 0) {
         cancelAnimationFrame(this.raf);
         this.raf = 0;
       }
-      const pending = this.pendingCommit;
-      this.pendingCommit = null;
-      if (commit && pending !== null) pending();
       const res = this.animResolve;
       this.animResolve = null;
       if (res !== null) res();
@@ -3140,24 +3143,26 @@
       const dur = Math.max(20, duration);
       return new Promise((resolve) => {
         this.animResolve = resolve;
-        this.pendingCommit = onDone;
         const start = performance.now();
+        const settle = (commit: boolean): void => {
+          this.raf = 0;
+          if (commit) onDone();
+          this.animResolve = null;
+          resolve();
+        };
         const step = (now: number): void => {
-          if (this.animResolve !== resolve || !this.root.isConnected) {
+          if (this.animResolve !== resolve) {
             this.raf = 0;
+            return;
+          }
+          if (!this.root.isConnected) {
+            settle(false);
             return;
           }
           const raw = clamp01((now - start) / dur);
           onFrame(raw);
-          if (raw < 1) {
-            this.raf = requestAnimationFrame(step);
-            return;
-          }
-          this.raf = 0;
-          this.pendingCommit = null;
-          onDone();
-          this.animResolve = null;
-          resolve();
+          if (raw >= 1) settle(true);
+          else this.raf = requestAnimationFrame(step);
         };
         this.raf = requestAnimationFrame(step);
       });
@@ -3315,7 +3320,7 @@
     /* ---------------- Command Handlers ---------------- */
 
     private cmdLoad(v: Readonly<Record<string, unknown>>): void {
-      this.cancelAnim(false);
+      this.cancelAnim();
       const next = buildBaseState(v);
       if (v['keepOverlays'] === true) {
         next.highlighted = this.state.highlighted;
@@ -3357,21 +3362,19 @@
     }
 
     private cmdZones(v: Readonly<Record<string, unknown>>, hurry: boolean): Promise<void> {
-      this.cancelAnim(false);
+      this.cancelAnim();
       this.applyAxisPatch(v);
       this.clearAnswerOverlay(v);
       this.state.mode = 'zones';
       this.state.zones = parseZonesSpec(v, hurry);
-      if (hurry) {
-        this.renderStatic();
-        return Promise.resolve();
-      }
+      this.renderStatic();
+      if (hurry) return Promise.resolve();
       this.cue('split');
       return this.runRaf(
         numOr(v['duration'], 1150),
         (raw) => {
           if (this.state.zones !== null) this.state.zones.progress = raw;
-          this.renderStatic();
+          this.renderFrame();
         },
         () => {
           if (this.state.zones !== null) this.state.zones.progress = 1;
@@ -3393,7 +3396,7 @@
     }
 
     private cmdInterval(v: Readonly<Record<string, unknown>>, hurry: boolean): Promise<void> {
-      this.cancelAnim(false);
+      this.cancelAnim();
       this.applyAxisPatch(v);
       this.clearAnswerOverlay(v);
       const boundary = parseBoundarySpec(v['boundary'], hurry);
@@ -3405,10 +3408,8 @@
         boundary,
         progress: hurry ? 1 : 0,
       };
-      if (hurry) {
-        this.renderStatic();
-        return Promise.resolve();
-      }
+      this.renderStatic();
+      if (hurry) return Promise.resolve();
       this.cue('move');
       let lastCount = -1;
       let flipped = false;
@@ -3431,7 +3432,7 @@
             if (lastCount !== -1 && cnt !== lastCount) this.cue('tick');
             lastCount = cnt;
           }
-          this.renderStatic();
+          this.renderFrame();
         },
         () => this.finishInterval(),
       );
@@ -3467,16 +3468,14 @@
     }
 
     private cmdSlide(v: Readonly<Record<string, unknown>>, hurry: boolean): Promise<void> {
-      this.cancelAnim(false);
+      this.cancelAnim();
       this.applyAxisPatch(v);
       this.clearAnswerOverlay(v);
       const { slide, pauseAt } = this.initSlideState(v, hurry);
       this.state.mode = 'slide';
       this.state.slide = slide;
-      if (hurry) {
-        this.renderStatic();
-        return Promise.resolve();
-      }
+      this.renderStatic();
+      if (hurry) return Promise.resolve();
       const { targets, from, to } = slide;
       const minSum = slideMinInfo(targets).minSum;
       const hasPause =
@@ -3497,7 +3496,7 @@
             hitMin = true;
             this.cue('pop');
           }
-          this.renderStatic();
+          this.renderFrame();
         },
         () => {
           if (this.state.slide !== null) this.state.slide.x = to;
@@ -3507,17 +3506,15 @@
     }
 
     private cmdMotion(v: Readonly<Record<string, unknown>>, hurry: boolean): Promise<void> {
-      this.cancelAnim(false);
+      this.cancelAnim();
       const prev = v['keepFreezes'] === true ? this.state.motion : null;
       this.applyAxisPatch(v);
       this.clearAnswerOverlay(v);
       const motion = buildMotionState(v, prev, hurry);
       this.state.mode = 'motion';
       this.state.motion = motion;
-      if (hurry) {
-        this.renderStatic();
-        return Promise.resolve();
-      }
+      this.renderStatic();
+      if (hurry) return Promise.resolve();
       const activeFreezes = motion.freezes
         .filter((f) => !f.captured && f.t >= motion.tStart - 1e-6 && f.t <= motion.tEnd + 1e-6)
         .sort((a, b) => a.t - b.t);
@@ -3531,20 +3528,16 @@
           for (const f of st.freezes) {
             if (!f.captured && st.t >= f.t - 1e-4) {
               f.captured = true;
-              f.stamped = true;
               this.cue('pop');
             }
           }
-          this.renderStatic();
+          this.renderFrame();
         },
         () => {
           const st = this.state.motion;
           if (st !== null) {
             st.t = st.tEnd;
-            for (const f of st.freezes) {
-              f.captured = true;
-              f.stamped = true;
-            }
+            for (const f of st.freezes) f.captured = true;
           }
           this.renderStatic();
         },
@@ -3552,16 +3545,14 @@
     }
 
     private cmdFold(v: Readonly<Record<string, unknown>>, hurry: boolean): Promise<void> {
-      this.cancelAnim(false);
+      this.cancelAnim();
       const prev = v['keepPairs'] === true ? this.state.fold : null;
       this.applyAxisPatch(v);
       this.clearAnswerOverlay(v);
       this.state.mode = 'fold';
       this.state.fold = buildFoldState(v, prev, hurry);
-      if (hurry) {
-        this.renderStatic();
-        return Promise.resolve();
-      }
+      this.renderStatic();
+      if (hurry) return Promise.resolve();
       this.cue('branch');
       let merged = false;
       return this.runRaf(
@@ -3573,7 +3564,7 @@
             merged = true;
             this.cue('merge');
           }
-          this.renderStatic();
+          this.renderFrame();
         },
         () => {
           if (this.state.fold !== null) {
@@ -3587,17 +3578,15 @@
     }
 
     private cmdRoll(v: Readonly<Record<string, unknown>>, hurry: boolean): Promise<void> {
-      this.cancelAnim(false);
+      this.cancelAnim();
       const prev = v['keepStamps'] === true ? this.state.roll : null;
       this.applyAxisPatch(v);
       this.clearAnswerOverlay(v);
       const { roll, fromStep, deltaSteps } = buildRollState(v, prev, hurry);
       this.state.mode = 'roll';
       this.state.roll = roll;
-      if (hurry) {
-        this.renderStatic();
-        return Promise.resolve();
-      }
+      this.renderStatic();
+      if (hurry) return Promise.resolve();
       let lastLanded = fromStep;
       this.cue('move');
       return this.runRaf(
@@ -3613,7 +3602,7 @@
             lastLanded = landed;
             this.cue('tick');
           }
-          this.renderStatic();
+          this.renderFrame();
         },
         () => {
           if (this.state.roll !== null) this.state.roll.stepPos = roll.steps;
@@ -3689,7 +3678,7 @@
     }
 
     private cmdAnswerWait(o: Readonly<Record<string, unknown>>): void {
-      this.cancelAnim(false);
+      this.cancelAnim();
       this.applyAxisPatch(o);
       if (o['clearMode'] !== false && (o['answerMode'] ?? o['mode']) !== undefined) {
         this.state.mode = 'idle';
@@ -3848,6 +3837,12 @@
       a.points.sort((x, y) => x - y);
     }
 
+    /** In lecture mode, multi-step selection waits for an explicit confirm click before emitting. */
+    private needsConfirm(): boolean {
+      const a = this.state.answer;
+      return !this.practiceMode && ((a.mode === 'points' && a.multi) || a.mode === 'interval');
+    }
+
     private tapCandidateTick(val: number): void {
       const a = this.state.answer;
       if (a.locked || a.mode === 'none') return;
@@ -3863,7 +3858,7 @@
       }
       this.cue('tick');
       this.renderStatic();
-      this.emitAnswer();
+      if (!this.needsConfirm()) this.emitAnswer();
     }
 
     private toggleEndpointOpen(which: 'a' | 'b'): void {
@@ -3874,7 +3869,7 @@
       else a.interval.aOpen = !a.interval.aOpen;
       this.cue('tick');
       this.renderStatic();
-      this.emitAnswer();
+      if (!this.needsConfirm()) this.emitAnswer();
     }
 
     private setIntervalDir(dir: NlIntervalDir): void {
@@ -3888,7 +3883,7 @@
       }
       this.cue('tick');
       this.renderStatic();
-      this.emitAnswer();
+      if (!this.needsConfirm()) this.emitAnswer();
     }
 
     private keyStep(key: string): number {
@@ -3901,9 +3896,18 @@
       return steps[key] ?? 0;
     }
 
-    private activateFocusedTick(ev: KeyboardEvent): void {
+    private activateFocusedControl(ev: KeyboardEvent): void {
       if (ev.key !== 'Enter' && ev.key !== ' ') return;
       const active = document.activeElement;
+      if (active?.classList.contains('lg-nl-endpoint-btn') === true) {
+        ev.preventDefault();
+        const which = active.getAttribute('data-endpoint') === 'b' ? 'b' : 'a';
+        this.toggleEndpointOpen(which);
+        this.svg
+          .querySelector<SVGElement>(`.lg-nl-endpoint-btn[data-endpoint="${which}"]`)
+          ?.focus();
+        return;
+      }
       if (active?.classList.contains('lg-nl-hit-group') !== true) return;
       ev.preventDefault();
       const v = Number(active.getAttribute('data-cand'));
@@ -3923,7 +3927,7 @@
         this.focusTickNode(cands[this.focusIndex]);
         return;
       }
-      this.activateFocusedTick(ev);
+      this.activateFocusedControl(ev);
     }
 
     private focusTickNode(val: number): void {
@@ -3934,6 +3938,12 @@
     }
 
     /* ---------------- Top-Level Rendering ---------------- */
+
+    /** Lightweight 60fps animation frame update skipping header, caption, controls and fitScale reflow. */
+    private renderFrame(): void {
+      this.renderTelemetry();
+      this.renderSvg();
+    }
 
     private renderStatic(): void {
       const s = this.state;
@@ -4176,6 +4186,16 @@
       }
     }
 
+    private appendConfirmButton(row: HTMLElement, label: string, ready: boolean): void {
+      if (!this.needsConfirm()) return;
+      const btn = element('button', 'lg-nl-btn lg-nl-btn-confirm', label);
+      btn.type = 'button';
+      btn.dataset['confirmAnswer'] = '1';
+      btn.disabled = this.state.answer.locked || !ready;
+      btn.addEventListener('click', () => this.emitAnswer());
+      row.append(btn);
+    }
+
     private fillPointButtons(row: HTMLElement): void {
       const a = this.state.answer;
       const cands = this.answerCandidates();
@@ -4204,9 +4224,10 @@
         this.state.answer.points = [];
         this.state.answer.check = null;
         this.renderStatic();
-        this.emitAnswer();
+        if (!this.needsConfirm()) this.emitAnswer();
       });
       row.append(clearBtn);
+      this.appendConfirmButton(row, '确认所选', a.points.length > 0);
     }
 
     private appendEndpointButtons(row: HTMLElement, ed: NlEditableInterval, locked: boolean): void {
@@ -4261,9 +4282,10 @@
         this.state.answer.interval = { dir: ed.dir, a: null, b: null, aOpen: true, bOpen: true };
         this.state.answer.check = null;
         this.renderStatic();
-        this.emitAnswer();
+        if (!this.needsConfirm()) this.emitAnswer();
       });
       row.append(clearBtn);
+      this.appendConfirmButton(row, '确认区间', editableToCanonicalInterval(ed) !== null);
     }
   }
 

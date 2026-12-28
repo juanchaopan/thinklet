@@ -212,6 +212,21 @@ describe('expr-canvas', () => {
     await nextFrames();
     expect(part(host, '.lg-ec-stack').classList.contains('lg-ec-aligned')).toBe(false);
     expect(host.querySelectorAll('.lg-ec-center')).toHaveLength(2);
+
+    // Paired \left|...\right| delimiters do not interfere with top-level relation splitting.
+    instance.call('transform.load', {
+      history: ['\\left|x - 1\\right| = 3'],
+      tokens: [
+        { id: 'vx', tex: 'x' },
+        { id: 'eq', tex: '=', role: 'rel' },
+        { id: 'n4', tex: '4' },
+      ],
+    });
+    await nextFrames();
+    const absHist = part(host, '.lg-ec-line-hist');
+    expect(absHist.querySelector('.lg-ec-lhs')).not.toBeNull();
+    expect(absHist.querySelector('.lg-ec-rel')?.textContent).toContain('=');
+    expect(absHist.querySelector('.lg-ec-rhs')?.textContent).toContain('3');
   });
 
   it('runs distribute, move, merge and cancel in stack mode and keeps settled lines above', async () => {

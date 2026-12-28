@@ -36,19 +36,19 @@ export const exprTokenSchema = z.strictObject({
 });
 export type ExprToken = z.infer<typeof exprTokenSchema>;
 
-/** Shared header, caption, mode and layout fields for stacked logic boards. */
-const logicStackBoardFields = {
+/** Shared header, caption and mode fields for stacked logic boards. */
+const logicHeaderFields = {
   title: z.string().optional(),
   badge: z.string().optional(),
   caption: z.string().optional(),
   mode: z.enum(['lecture', 'practice']).optional(),
-  layout: z.enum(['stack', 'single']).optional(),
 } as const;
 
 /** The live expression, equation and inequality transformation canvas. */
 export const exprCanvasInputsSchema = z
   .strictObject({
-    ...logicStackBoardFields,
+    ...logicHeaderFields,
+    layout: z.enum(['stack', 'single']).optional(),
     tokens: z.array(exprTokenSchema),
     history: z.array(z.string().min(1)).optional(),
   })
@@ -71,7 +71,7 @@ export type ShortDivisionRow = z.infer<typeof shortDivisionRowSchema>;
 /** The short-division ladder for 2-number, 3-number and algebraic factorisation. */
 export const shortDivisionInputsSchema = z
   .strictObject({
-    ...logicStackBoardFields,
+    ...logicHeaderFields,
     headers: z.array(z.string()).optional(),
     rows: z.array(shortDivisionRowSchema).min(1),
     bottom: z.array(z.string().min(1)).min(1).optional(),

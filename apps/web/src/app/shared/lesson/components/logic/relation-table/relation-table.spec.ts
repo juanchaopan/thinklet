@@ -195,6 +195,51 @@ describe('relation-table', () => {
     expect(host.querySelectorAll('.lg-rt-link-pill')).toHaveLength(0);
   });
 
+  it('keeps shift FX paths and flying pills mounted during animation and handles overlapping reveal to link', async () => {
+    const { host, instance } = drawLectureControl('relation-table', AGE_TABLE, 'top');
+
+    // Non-hurry table.shift mounts FX paths, flying pills, and lg-rt-animating during the animation.
+    const shiftDone = instance.call('table.shift', {
+      fromCol: 'now',
+      toCol: 'later',
+      badge: '$+x$',
+      duration: 320,
+      updates: { mom: { tex: '36 + x' }, kid: { tex: '8 + x' } },
+    }) as Promise<void>;
+    expect(part(host, '.lg-rt').classList.contains('lg-rt-animating')).toBe(true);
+    expect(host.querySelectorAll('.lg-rt-fx-svg path').length).toBeGreaterThanOrEqual(2);
+    expect(host.querySelectorAll('.lg-rt-fx .lg-rt-fly-pill')).toHaveLength(2);
+    await shiftDone;
+    expect(part(host, '.lg-rt').classList.contains('lg-rt-animating')).toBe(false);
+    expect(host.querySelectorAll('.lg-rt-fx .lg-rt-fly-pill')).toHaveLength(0);
+
+    // Overlapping table.reveal -> table.link settles reveal first and animates link paths cleanly.
+    const revealDone = instance.call('table.reveal', {
+      cells: ['kid:now'],
+      duration: 2000,
+    }) as Promise<void>;
+    const linkDone = instance.call('table.link', {
+      duration: 240,
+      links: [
+        {
+          id: 'overlap-link',
+          from: 'mom:later',
+          to: 'kid:later',
+          label: '差 $= 28$',
+          kind: 'diff',
+          tone: 'amber',
+        },
+      ],
+    }) as Promise<void>;
+    await revealDone;
+    const linkPath = host.querySelector<SVGPathElement>('[data-link-id="overlap-link"] path');
+    expect(linkPath).not.toBeNull();
+    expect(linkPath?.style.strokeDashoffset).not.toBe('');
+    await linkDone;
+    expect(linkPath?.style.strokeDashoffset).toBe('');
+    expect(host.querySelector('[data-link-id="overlap-link"].lg-rt-link-pill')).not.toBeNull();
+  });
+
   it('fills segmented progress bar with summary brace (no legend strip) and passes axe', async () => {
     const control = drawLectureControl('relation-table', WORK_TABLE, 'top');
     const { host, instance } = control;

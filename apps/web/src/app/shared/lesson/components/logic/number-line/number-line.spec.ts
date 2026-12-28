@@ -273,9 +273,57 @@ describe('number-line', () => {
     expect(practice.events.at(-1)).toEqual({ name: 'answer.given', value: '(1,+inf)' });
     await userEvent.click(part(host, '.lg-nl-hit-group[data-cand="1"]'));
     expect(practice.events.at(-1)).toEqual({ name: 'answer.given', value: '[1,+inf)' });
+
+    // Keyboard Enter/Space on focused SVG endpoint button toggles open/closed.
+    const epBtn = part(host, '.lg-nl-endpoint-btn[data-endpoint="a"]');
+    epBtn.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(practice.events.at(-1)).toEqual({ name: 'answer.given', value: '(1,+inf)' });
+    await userEvent.keyboard(' ');
+    expect(practice.events.at(-1)).toEqual({ name: 'answer.given', value: '[1,+inf)' });
+
     instance.call('answer.reveal', '[1,+inf)');
     expect(part(host, '.lg-nl-reveal-bar').textContent).toContain('x ≥ 1');
+
+    // Malformed long whitespace interval string resolves linearly without hanging.
+    const t0 = performance.now();
+    instance.call('answer.reveal', `[${' '.repeat(2000)}x`);
+    expect(performance.now() - t0).toBeLessThan(500);
     await expectNoAxeViolations(host);
+  });
+
+  it('waits for confirm click in lecture multi-point and interval modes, and settles promises on unmount', async () => {
+    const lecture = drawLectureControl(
+      'number-line',
+      { min: -3, max: 3, step: 1, answerMode: 'points', multi: true },
+      'bottom',
+    );
+    const { host, instance } = lecture;
+    const confirmBtn = (): HTMLButtonElement =>
+      part(host, 'button[data-confirm-answer="1"]') as HTMLButtonElement;
+
+    const assertDeferredConfirm = async (cands: readonly string[], expected: unknown) => {
+      lecture.events.length = 0;
+      expect(confirmBtn().disabled).toBe(true);
+      for (const c of cands)
+        await userEvent.click(part(host, `.lg-nl-hit-group[data-cand="${c}"]`));
+      expect(lecture.events).toEqual([]);
+      expect(confirmBtn().disabled).toBe(false);
+      await userEvent.click(confirmBtn());
+      expect(lecture.events).toEqual([{ name: 'answer.given', value: expected }]);
+    };
+
+    await assertDeferredConfirm(['-1', '2'], ['-1', '2']);
+    await expectNoAxeViolations(host);
+
+    // Interval mode in lecture waits for 确认区间 before emitting.
+    instance.call('answer.wait', { min: -2, max: 4, step: 1, answerMode: 'interval' });
+    await assertDeferredConfirm(['1'], '(1,+inf)');
+
+    // Removing host mid-animation resolves the awaiting promise cleanly instead of hanging.
+    const pending = instance.call('axis.slide', { ...SLIDE_CMD, duration: 5000 }) as Promise<void>;
+    host.remove();
+    await pending;
   });
 
   it('handles point.*, strike.*, axis.set, stop(), getState/setState and fit()', async () => {

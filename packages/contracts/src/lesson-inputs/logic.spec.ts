@@ -120,6 +120,13 @@ describe('the logic components’ inputs', () => {
         rows: [{ id: 'r1', divisor: '2', values: ['4', '6'], carried: [-1] }],
       }),
     ).toBe(false);
+    // Rejects expr-canvas-only layout field
+    expect(
+      accepts(shortDivisionInputsSchema, {
+        rows: [{ id: 'r1', divisor: '2', values: ['4', '6'] }],
+        layout: 'single',
+      }),
+    ).toBe(false);
   });
 
   it('validates place-blocks in both blocks mode (with source.chips and compact) and bound mode', () => {

@@ -241,9 +241,9 @@
 }
 
 .lg-nl.is-tight .lg-nl-btn {
-  min-height: 32px;
-  min-width: 34px;
-  padding: 3px 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 10px;
 }
 
 .lg-nl-tick-hit {
@@ -357,6 +357,15 @@
 .lg-nl-endpoint-btn {
   cursor: pointer;
   outline: none;
+}
+
+.lg-nl-endpoint-btn:focus-visible {
+  outline: 2.5px solid var(--th-accent);
+  outline-offset: 2px;
+}
+
+.lg-nl-endpoint-btn:focus-visible .lg-nl-endpoint-focus {
+  opacity: 1;
 }
 
 .lg-nl-endpoint-btn[aria-disabled='true'] {
@@ -510,6 +519,18 @@
   background: transparent;
   color: var(--th-ink-soft);
   border-color: color-mix(in srgb, var(--th-edge) 50%, transparent);
+}
+
+.lg-nl-btn-confirm {
+  background: var(--th-accent);
+  border-color: var(--th-accent-ink);
+  color: var(--th-light);
+}
+
+.lg-nl-btn-confirm:hover:not(:disabled) {
+  background: var(--th-accent-ink);
+  border-color: var(--th-accent-ink);
+  color: var(--th-light);
 }
 
 .lg-nl-dot-ico {

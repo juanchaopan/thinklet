@@ -132,7 +132,7 @@
   let seqId = 0;
 
   const util = LessonComponents.util;
-  const { element, shape, text, record, writeMath, write } = TeachPaper;
+  const { element, shape, text, record, writeMath } = TeachPaper;
   const { clamp01, easeOut, easeInOut, lerp, quad, px, stageScale, measureIn, arrowDefs } = AnimKit;
 
   const toneOf = (value: unknown, fallback: TableTone = ''): TableTone => {
@@ -146,18 +146,6 @@
     if (tone === 'green') return 'var(--th-glass-right)';
     if (tone === 'wrong') return 'var(--th-wrong)';
     return 'var(--th-accent)';
-  };
-
-  const renderTableLabel = (target: Element, content: unknown): void => {
-    if (content === undefined || content === null || content === '') return;
-    if (typeof content === 'object') {
-      writeMath(target, content);
-      return;
-    }
-    const s = text(content);
-    if (s === '') return;
-    if (s.includes('$')) write(target, s);
-    else writeMath(target, s);
   };
 
   const readTableContent = (raw: unknown, fallback = ''): TableContent => {
@@ -613,11 +601,7 @@
       }
     }
 
-    override stop(): void {
-      if (this.layoutRaf !== 0) {
-        cancelAnimationFrame(this.layoutRaf);
-        this.layoutRaf = 0;
-      }
+    private cancelActiveAnim(): void {
       if (this.activeRaf !== 0) {
         cancelAnimationFrame(this.activeRaf);
         this.activeRaf = 0;
@@ -632,6 +616,14 @@
         this.activeResolve = null;
         resolve();
       }
+    }
+
+    override stop(): void {
+      if (this.layoutRaf !== 0) {
+        cancelAnimationFrame(this.layoutRaf);
+        this.layoutRaf = 0;
+      }
+      this.cancelActiveAnim();
       this.clearFxLayer();
       this.root.classList.remove('lg-rt-animating');
       TeachPaper.onDetach(this.root, () => this.resizeObserver?.disconnect());
@@ -663,7 +655,7 @@
       onFrame: (raw: number) => void,
       onFinish: () => void,
     ): Promise<void> {
-      this.stop();
+      this.cancelActiveAnim();
       if (durationMs <= 0) {
         onFrame(1);
         onFinish();
@@ -674,6 +666,10 @@
         this.activeCleanup = onFinish;
         const started = performance.now();
         const tick = (now: number): void => {
+          if (!this.root.isConnected) {
+            this.cancelActiveAnim();
+            return;
+          }
           const raw = clamp01((now - started) / durationMs);
           onFrame(raw);
           if (raw < 1) {
@@ -710,15 +706,15 @@
       this.headEl.hidden = !hasHead;
       this.titleEl.hidden = this.state.title === '';
       this.titleEl.replaceChildren();
-      if (this.state.title !== '') renderTableLabel(this.titleEl, this.state.title);
+      if (this.state.title !== '') writeMath(this.titleEl, this.state.title);
       this.badgeEl.hidden = this.state.badge === '';
       this.badgeEl.replaceChildren();
-      if (this.state.badge !== '') renderTableLabel(this.badgeEl, this.state.badge);
+      if (this.state.badge !== '') writeMath(this.badgeEl, this.state.badge);
 
       const hasCaption = this.state.caption !== '';
       this.captionEl.hidden = !hasCaption;
       this.captionEl.replaceChildren();
-      if (hasCaption) renderTableLabel(this.captionEl, this.state.caption);
+      if (hasCaption) writeMath(this.captionEl, this.state.caption);
     }
 
     private cellAriaLabel(btn: HTMLButtonElement, cellData: TableCell, key: string): string {
@@ -742,11 +738,11 @@
         cellBtn.append(element('span', 'lg-rt-cell-placeholder', '?'));
       } else {
         const main = element('span', 'lg-rt-cell-main');
-        renderTableLabel(main, cellData);
+        writeMath(main, cellData);
         cellBtn.append(main);
         if (cellData.note) {
           const noteEl = element('span', 'lg-rt-cell-note');
-          renderTableLabel(noteEl, cellData.note);
+          writeMath(noteEl, cellData.note);
           cellBtn.append(noteEl);
         }
       }
@@ -763,7 +759,7 @@
       this.gridEl.replaceChildren();
 
       const corner = element('div', 'lg-rt-corner');
-      renderTableLabel(corner, this.state.cornerLabel || '项目');
+      writeMath(corner, this.state.cornerLabel || '项目');
       this.gridEl.append(corner);
 
       for (const col of cols) {
@@ -773,7 +769,7 @@
         );
         th.type = 'button';
         th.dataset['colId'] = col.id;
-        renderTableLabel(th, col.label);
+        writeMath(th, col.label);
         th.setAttribute('aria-label', th.textContent.trim() || col.id);
         th.addEventListener('click', () => this.emitTap(col.id, 'column'));
         this.colEls.set(col.id, th);
@@ -790,7 +786,7 @@
         const inner = element('span', 'lg-rt-row-head-inner');
         inner.append(element('span', 'lg-rt-row-dot'));
         const labelSpan = element('span');
-        renderTableLabel(labelSpan, row.label);
+        writeMath(labelSpan, row.label);
         inner.append(labelSpan);
         rh.append(inner);
         rh.setAttribute('aria-label', rh.textContent.trim() || row.id);
@@ -891,11 +887,11 @@
 
       const labelEl = element('span', 'lg-rt-seg-text');
       if (seg.label !== '' && seg.formula !== undefined && seg.formula !== '') {
-        renderTableLabel(labelEl, seg.label);
+        writeMath(labelEl, seg.label);
         labelEl.append(document.createTextNode('：'));
-        renderTableLabel(labelEl, seg.formula);
+        writeMath(labelEl, seg.formula);
       } else {
-        renderTableLabel(labelEl, seg.formula ?? seg.label);
+        writeMath(labelEl, seg.formula ?? seg.label);
       }
 
       btn.append(fill, labelEl);
@@ -919,12 +915,12 @@
         const head = element('div', 'lg-rt-bar-head');
         if (bar.title !== '') {
           const title = element('span', 'lg-rt-bar-title');
-          renderTableLabel(title, bar.title);
+          writeMath(title, bar.title);
           head.append(title);
         }
         if (bar.totalLabel !== '') {
           const total = element('span', 'lg-rt-bar-total');
-          renderTableLabel(total, bar.totalLabel);
+          writeMath(total, bar.totalLabel);
           head.append(total);
         }
         this.barWrap.append(head);
@@ -949,7 +945,7 @@
         });
         brace.append(shape('path', { class: 'lg-rt-brace-path', d: BRACE_D }));
         const pill = element('div', 'lg-rt-summary-pill');
-        renderTableLabel(pill, this.state.summary);
+        writeMath(pill, this.state.summary);
         sumWrap.append(brace, pill);
         this.summaryEl = sumWrap;
         this.barWrap.append(sumWrap);
@@ -1081,7 +1077,7 @@
       if (link.label !== '') {
         pillEl = element('div', `lg-rt-link-pill lg-rt-pill-${link.tone}`);
         pillEl.dataset['linkId'] = link.id;
-        renderTableLabel(pillEl, link.label);
+        writeMath(pillEl, link.label);
         this.linksPills.append(pillEl);
         this.linkPillEls.set(link.id, pillEl);
       }
@@ -1205,6 +1201,7 @@
     }
 
     private cmdReveal(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const spec = record(value);
       const rowIds = new Set(util.list(spec['rows']).map(text).filter(Boolean));
       const colIds = new Set(
@@ -1296,7 +1293,7 @@
       let pillEl: HTMLDivElement | null = null;
       if (pillContent !== '') {
         pillEl = element('div', 'lg-rt-fly-pill');
-        renderTableLabel(pillEl, pillContent);
+        writeMath(pillEl, pillContent);
         pillEl.style.left = px(sb.cx);
         pillEl.style.top = px(sb.cy);
         pillEl.style.opacity = '0';
@@ -1422,6 +1419,7 @@
     }
 
     private cmdShift(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const spec = record(value);
       const fromColId = text(spec['fromCol']);
       const toColId = text(spec['toCol']);
@@ -1468,7 +1466,39 @@
       return this.animateShiftFlights(flights, this.colEls.get(toColId) ?? null, dur);
     }
 
+    private stepAnimatedLinks(items: readonly DrawnLink[], raw: number): void {
+      const lineU = easeInOut(clamp01(raw / 0.66));
+      const pillU = easeOut(clamp01((raw - 0.36) / 0.52));
+      for (const item of items) {
+        item.mainPath.style.strokeDashoffset = (item.len * (1 - lineU)).toFixed(1);
+        if (item.stemPath !== null) {
+          item.stemPath.style.opacity = (0.85 * easeOut(clamp01((raw - 0.25) / 0.4))).toFixed(3);
+        }
+        const dotOp = String(easeOut(clamp01(raw / 0.25)));
+        for (const dot of item.dotEls) dot.style.opacity = dotOp;
+        if (item.pillEl !== null) {
+          item.pillEl.style.opacity = String(pillU);
+          const base = item.pillEl.dataset['baseTransform'] ?? '';
+          item.pillEl.style.transform = `${base} scale(${lerp(0.75, 1, pillU).toFixed(3)})`;
+        }
+      }
+    }
+
+    private settleAnimatedLinks(items: readonly DrawnLink[]): void {
+      for (const item of items) {
+        item.mainPath.style.strokeDashoffset = '';
+        item.mainPath.style.strokeDasharray = item.isDashed ? '5 3.5' : '';
+        if (item.stemPath !== null) item.stemPath.style.opacity = '';
+        for (const dot of item.dotEls) dot.style.opacity = '';
+        if (item.pillEl !== null) {
+          item.pillEl.style.opacity = '';
+          item.pillEl.style.transform = item.pillEl.dataset['baseTransform'] ?? '';
+        }
+      }
+    }
+
     private cmdLink(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const spec = record(value);
       const rawLinks = Array.isArray(value) ? value : util.list(spec['links']);
       const parsed = rawLinks.map(parseLink).filter((item): item is TableLink => item !== null);
@@ -1488,37 +1518,8 @@
       this.cue('merge');
       return this.runAnimation(
         dur,
-        (raw) => {
-          const lineU = easeInOut(clamp01(raw / 0.66));
-          const pillU = easeOut(clamp01((raw - 0.36) / 0.52));
-          for (const item of items) {
-            item.mainPath.style.strokeDashoffset = (item.len * (1 - lineU)).toFixed(1);
-            if (item.stemPath !== null) {
-              item.stemPath.style.opacity = (0.85 * easeOut(clamp01((raw - 0.25) / 0.4))).toFixed(
-                3,
-              );
-            }
-            const dotOp = String(easeOut(clamp01(raw / 0.25)));
-            for (const dot of item.dotEls) dot.style.opacity = dotOp;
-            if (item.pillEl !== null) {
-              item.pillEl.style.opacity = String(pillU);
-              const base = item.pillEl.dataset['baseTransform'] ?? '';
-              item.pillEl.style.transform = `${base} scale(${lerp(0.75, 1, pillU).toFixed(3)})`;
-            }
-          }
-        },
-        () => {
-          for (const item of items) {
-            item.mainPath.style.strokeDashoffset = '';
-            item.mainPath.style.strokeDasharray = item.isDashed ? '5 3.5' : '';
-            if (item.stemPath !== null) item.stemPath.style.opacity = '';
-            for (const dot of item.dotEls) dot.style.opacity = '';
-            if (item.pillEl !== null) {
-              item.pillEl.style.opacity = '';
-              item.pillEl.style.transform = item.pillEl.dataset['baseTransform'] ?? '';
-            }
-          }
-        },
+        (raw) => this.stepAnimatedLinks(items, raw),
+        () => this.settleAnimatedLinks(items),
       );
     }
 
@@ -1610,6 +1611,7 @@
     }
 
     private cmdProgress(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const bar = this.state.bar;
       if (bar === null) return Promise.resolve();
       const spec = record(value);

@@ -130,8 +130,15 @@ describe('geo-motion', () => {
       refLabel: '井深',
       unit: '米',
       cases: [
-        { id: 'c2', label: '两折', folds: 2, diff: 2, tone: 'blue' },
-        { id: 'c3', label: '三折', folds: 3, diff: -1, tone: 'teal' },
+        { id: 'c2', label: '两折', folds: 2, unitExpr: { text: '每折' }, diff: 2, tone: 'blue' },
+        {
+          id: 'c3',
+          label: '三折',
+          folds: 3,
+          unitExpr: { tex: '\\frac{x}{3}' },
+          diff: -1,
+          tone: 'teal',
+        },
       ],
       showBracket: true,
     });
@@ -139,6 +146,10 @@ describe('geo-motion', () => {
     expect(host.querySelector('.lg-gm-overhang-glow')).not.toBeNull();
     expect(host.querySelector('.lg-gm-deficit-box')).not.toBeNull();
     expect(host.querySelector('.lg-gm-chip[data-id="gap-bracket"]')).not.toBeNull();
+    const c3Chip = part(host, '.lg-gm-chip[data-id="c3"]');
+    expect(c3Chip.textContent).not.toContain('[object Object]');
+    expect(c3Chip.querySelector('.katex')).not.toBeNull();
+    expect(part(host, '.lg-gm-chip[data-id="c2"]').textContent).toContain('每折');
     await expectNoAxeViolations(host);
   });
 
