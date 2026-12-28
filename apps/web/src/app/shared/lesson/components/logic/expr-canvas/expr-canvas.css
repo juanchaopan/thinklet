@@ -1,9 +1,11 @@
-/* logic/expr-canvas — Live single-row expression, equation and inequality canvas.
+/* logic/expr-canvas — Notebook-style vertical derivation stack (default) and
+   backward-compatible single-row expression, equation and inequality canvas.
    Uses only --th-* theme constants and direct class selectors so KaTeX
-   internal spans are never affected. */
+   internal spans are never affected. Zero native scrollbars. */
 
 .lg-ec {
   --lg-ec-k: 1;
+  --lg-ec-ease: cubic-bezier(0.22, 1, 0.36, 1);
   container-type: inline-size;
   position: relative;
   display: flex;
@@ -64,6 +66,7 @@
   border: 1px solid color-mix(in srgb, var(--th-accent) 24%, transparent);
 }
 
+/* Single-row legacy history bar (only rendered in layout: 'single') */
 .lg-ec-history {
   display: flex;
   flex-wrap: wrap;
@@ -86,7 +89,7 @@
 }
 
 .lg-ec-hchip-new {
-  animation: lg-ec-fade-up 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: lg-ec-fade-up 0.36s var(--lg-ec-ease) both;
 }
 
 .lg-ec-hstep {
@@ -96,7 +99,7 @@
   color: var(--th-accent-ink);
 }
 
-/* Main live expression surface */
+/* Main paper expression surface */
 .lg-ec-stage {
   position: relative;
   display: flex;
@@ -116,6 +119,273 @@
   overflow: visible;
 }
 
+.lg-ec[data-layout='stack'] .lg-ec-stage {
+  display: block;
+  min-height: calc(116px * var(--lg-ec-k));
+  padding: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* Dual-axis transform-sliding frames (zero native scrollbars) */
+.lg-ec-vframe {
+  position: relative;
+  width: 100%;
+  max-height: var(--lg-ec-vmax, calc(250px * var(--lg-ec-k)));
+  overflow: hidden;
+  overflow: clip;
+  user-select: none;
+}
+
+.lg-ec-vframe.lg-ec-pan-x {
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.lg-ec-vframe.lg-ec-pan-y {
+  cursor: grab;
+  touch-action: pan-x;
+}
+
+.lg-ec-vframe.lg-ec-pan-xy {
+  cursor: grab;
+  touch-action: none;
+}
+
+.lg-ec-vframe.lg-ec-dragging {
+  cursor: grabbing;
+}
+
+.lg-ec-vtrack {
+  position: relative;
+  width: 100%;
+  transition: transform 0.42s var(--lg-ec-ease);
+  will-change: transform;
+}
+
+.lg-ec-hframe {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.lg-ec-htrack {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+  display: flex;
+  justify-content: center;
+  transition: transform 0.42s var(--lg-ec-ease);
+  will-change: transform;
+}
+
+.lg-ec-still {
+  transition: none !important;
+}
+
+/* Dynamic fade-out edge masks (theme tokens only) */
+.lg-ec-hframe.lg-ec-cut-left {
+  -webkit-mask-image: linear-gradient(90deg, transparent, var(--th-ink) 28px);
+  mask-image: linear-gradient(90deg, transparent, var(--th-ink) 28px);
+}
+
+.lg-ec-hframe.lg-ec-cut-right {
+  -webkit-mask-image: linear-gradient(90deg, var(--th-ink) calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, var(--th-ink) calc(100% - 28px), transparent);
+}
+
+.lg-ec-hframe.lg-ec-cut-left.lg-ec-cut-right {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--th-ink) 28px,
+    var(--th-ink) calc(100% - 28px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--th-ink) 28px,
+    var(--th-ink) calc(100% - 28px),
+    transparent
+  );
+}
+
+.lg-ec-vframe.lg-ec-cut-top {
+  -webkit-mask-image: linear-gradient(transparent, var(--th-ink) 30px);
+  mask-image: linear-gradient(transparent, var(--th-ink) 30px);
+}
+
+.lg-ec-vframe.lg-ec-cut-bottom {
+  -webkit-mask-image: linear-gradient(var(--th-ink) calc(100% - 30px), transparent);
+  mask-image: linear-gradient(var(--th-ink) calc(100% - 30px), transparent);
+}
+
+.lg-ec-vframe.lg-ec-cut-top.lg-ec-cut-bottom {
+  -webkit-mask-image: linear-gradient(
+    transparent,
+    var(--th-ink) 30px,
+    var(--th-ink) calc(100% - 30px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    transparent,
+    var(--th-ink) 30px,
+    var(--th-ink) calc(100% - 30px),
+    transparent
+  );
+}
+
+/* Vertical notebook derivation stack */
+.lg-ec-stack {
+  position: relative;
+  display: grid;
+  grid-template-columns: max-content max-content;
+  column-gap: calc(6px * var(--lg-ec-k));
+  row-gap: calc(6px * var(--lg-ec-k));
+  align-items: center;
+  width: max-content;
+  box-sizing: border-box;
+  padding: calc(30px * var(--lg-ec-k)) calc(20px * var(--lg-ec-k)) calc(22px * var(--lg-ec-k));
+}
+
+.lg-ec-stack.lg-ec-aligned {
+  grid-template-columns: max-content max-content max-content max-content;
+}
+
+.lg-ec-line {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: calc(44px * var(--lg-ec-k));
+  padding-inline: calc(4px * var(--lg-ec-k));
+  border-radius: calc(12px * var(--lg-ec-k));
+  transition:
+    background-color 0.28s ease,
+    opacity 0.28s ease;
+}
+
+.lg-ec-stack.lg-ec-multi .lg-ec-line-active {
+  background: color-mix(in srgb, var(--th-accent) 4.5%, transparent);
+}
+
+.lg-ec-line-waiting .lg-ec-tok {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.lg-ec-line-waiting .lg-ec-step {
+  opacity: 0.45;
+}
+
+.lg-ec-step {
+  grid-column: 1;
+  justify-self: end;
+  min-width: calc(20px * var(--lg-ec-k));
+  padding-right: calc(4px * var(--lg-ec-k));
+  font-style: normal;
+  font-size: calc(10.5px * var(--lg-ec-k));
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: color-mix(in srgb, var(--th-ink-soft) 56%, transparent);
+  text-align: right;
+  white-space: nowrap;
+  visibility: hidden;
+  transition:
+    color 0.24s ease,
+    opacity 0.24s ease;
+}
+
+.lg-ec-stack.lg-ec-multi .lg-ec-step {
+  visibility: visible;
+}
+
+.lg-ec-line-active .lg-ec-step {
+  color: color-mix(in srgb, var(--th-accent-ink) 72%, var(--th-ink-soft));
+}
+
+.lg-ec-lhs,
+.lg-ec-rel,
+.lg-ec-rhs,
+.lg-ec-center {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  align-items: center;
+  gap: calc(5px * var(--lg-ec-k));
+}
+
+.lg-ec-lhs {
+  grid-column: 2;
+  justify-self: end;
+  justify-content: flex-end;
+}
+
+.lg-ec-rel {
+  grid-column: 3;
+  justify-self: center;
+  justify-content: center;
+}
+
+.lg-ec-rhs {
+  grid-column: 4;
+  justify-self: start;
+  justify-content: flex-start;
+}
+
+.lg-ec-center {
+  grid-column: 2 / -1;
+  justify-self: center;
+  justify-content: center;
+}
+
+/* Settled history line appearance */
+.lg-ec-hist-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(4px * var(--lg-ec-k)) calc(6px * var(--lg-ec-k));
+  font-size: calc(21px * var(--lg-ec-k));
+  font-weight: 500;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--th-ink-soft) 84%, transparent);
+  white-space: nowrap;
+}
+
+.lg-ec-hist-rel {
+  padding-inline: calc(7px * var(--lg-ec-k));
+  font-weight: 600;
+  color: color-mix(in srgb, var(--th-accent-ink) 68%, var(--th-ink-soft));
+}
+
+.lg-ec-line-hist .lg-ec-tok,
+.lg-ec-line-hist .lg-ec-tok[data-tone],
+.lg-ec-line-hist .lg-ec-tok[data-role='op'] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: color-mix(in srgb, var(--th-ink-soft) 84%, transparent);
+  font-weight: 500;
+  cursor: default;
+  pointer-events: none;
+}
+
+.lg-ec-line-hist .lg-ec-tok[data-role='eq'],
+.lg-ec-line-hist .lg-ec-tok[data-role='rel'] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: color-mix(in srgb, var(--th-accent-ink) 68%, var(--th-ink-soft));
+  font-weight: 600;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* Single-row legacy container */
 .lg-ec-row {
   position: relative;
   z-index: 2;
@@ -126,16 +396,19 @@
   gap: calc(6px * var(--lg-ec-k));
 }
 
+/* Interactive tokens */
 .lg-ec-tok {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
   padding: calc(5px * var(--lg-ec-k)) calc(10px * var(--lg-ec-k));
   border-radius: calc(11px * var(--lg-ec-k));
   border: 2px solid transparent;
   background: transparent;
-  font-size: calc(24px * var(--lg-ec-k));
+  font-size: calc(23px * var(--lg-ec-k));
   font-weight: 600;
   line-height: 1.25;
   color: var(--th-ink-strong);
@@ -155,7 +428,8 @@
   transition: none !important;
 }
 
-.lg-ec-tok:hover {
+.lg-ec-line-active .lg-ec-tok:hover,
+.lg-ec-row .lg-ec-tok:hover {
   background: color-mix(in srgb, var(--th-accent) 7%, var(--th-sheet-a));
 }
 
@@ -210,12 +484,14 @@
     0 6px 14px color-mix(in srgb, var(--th-accent) 18%, transparent);
 }
 
-.lg-ec-row.lg-ec-spot .lg-ec-tok {
+.lg-ec-row.lg-ec-spot .lg-ec-tok,
+.lg-ec-line-active.lg-ec-spot .lg-ec-tok {
   opacity: 0.24;
   transform: scale(0.96);
 }
 
-.lg-ec-row.lg-ec-spot .lg-ec-tok.lg-ec-spot-on {
+.lg-ec-row.lg-ec-spot .lg-ec-tok.lg-ec-spot-on,
+.lg-ec-line-active.lg-ec-spot .lg-ec-tok.lg-ec-spot-on {
   opacity: 1;
   transform: scale(1.04);
   border-color: var(--th-accent);
@@ -260,6 +536,11 @@
   pointer-events: none;
 }
 
+.lg-ec-fly-glide {
+  z-index: 7;
+  box-shadow: none;
+}
+
 .lg-ec-fly-badge {
   position: absolute;
   top: calc(-23px * var(--lg-ec-k));
@@ -273,6 +554,7 @@
   background: var(--th-bubble);
   color: var(--th-bubble-ink);
   box-shadow: 0 4px 10px color-mix(in srgb, var(--th-shade) 25%, transparent);
+  z-index: 10;
 }
 
 .lg-ec-burst {
@@ -288,6 +570,7 @@
   );
   transform: translate(-50%, -50%);
   pointer-events: none;
+  z-index: 9;
 }
 
 .lg-ec-halo {
@@ -303,6 +586,7 @@
   );
   transform: translate(-50%, -50%);
   pointer-events: none;
+  z-index: 7;
 }
 
 .lg-ec-zero-pop {
@@ -316,6 +600,7 @@
   white-space: nowrap;
   transform: translate(-50%, -50%);
   pointer-events: none;
+  z-index: 10;
 }
 
 .lg-ec-caption {
@@ -356,9 +641,24 @@
     min-height: calc(116px * var(--lg-ec-k));
     padding: calc(26px * var(--lg-ec-k)) calc(8px * var(--lg-ec-k));
   }
+  .lg-ec[data-layout='stack'] .lg-ec-stage {
+    min-height: calc(96px * var(--lg-ec-k));
+    padding: 0;
+  }
+  .lg-ec-stack {
+    padding: calc(22px * var(--lg-ec-k)) calc(12px * var(--lg-ec-k)) calc(16px * var(--lg-ec-k));
+    row-gap: calc(4px * var(--lg-ec-k));
+  }
+  .lg-ec-line {
+    min-height: calc(36px * var(--lg-ec-k));
+  }
   .lg-ec-tok {
     font-size: calc(18.5px * var(--lg-ec-k));
     padding: calc(3px * var(--lg-ec-k)) calc(7px * var(--lg-ec-k));
+  }
+  .lg-ec-hist-cell {
+    font-size: calc(17px * var(--lg-ec-k));
+    padding: calc(3px * var(--lg-ec-k)) calc(5px * var(--lg-ec-k));
   }
   .lg-ec-hchip {
     font-size: calc(12px * var(--lg-ec-k));
@@ -366,8 +666,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Keep core teaching transformation animations intact; remove decorative hover transition. */
-  .lg-ec-tok {
+  /* Keep core teaching transformation animations intact; remove decorative transitions. */
+  .lg-ec-tok,
+  .lg-ec-vtrack,
+  .lg-ec-htrack {
     transition: none;
   }
 }
