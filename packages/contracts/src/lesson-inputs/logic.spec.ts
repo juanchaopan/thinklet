@@ -5,9 +5,13 @@ import {
   caseTreeInputsSchema,
   equationSystemInputsSchema,
   exprCanvasInputsSchema,
+  flowChartInputsSchema,
+  geoMotionInputsSchema,
   LOGIC_INPUTS,
   logicAnswerInputsSchema,
+  numberLineInputsSchema,
   placeBlocksInputsSchema,
+  relationTableInputsSchema,
   shortDivisionInputsSchema,
 } from './logic.js';
 
@@ -17,13 +21,17 @@ function accepts(schema: z.ZodType, value: unknown): boolean {
 }
 
 describe('the logic components’ inputs', () => {
-  it('registers all six logic components in LESSON_INPUTS', () => {
+  it('registers all ten logic components in LESSON_INPUTS', () => {
     expect(Object.keys(LOGIC_INPUTS).sort()).toEqual([
       'case-tree',
       'equation-system',
       'expr-canvas',
+      'flow-chart',
+      'geo-motion',
       'logic-answer',
+      'number-line',
       'place-blocks',
+      'relation-table',
       'short-division',
     ]);
     expect(lessonInputsSchema('expr-canvas')).toBe(exprCanvasInputsSchema);
@@ -32,10 +40,18 @@ describe('the logic components’ inputs', () => {
     expect(lessonInputsSchema('case-tree')).toBe(caseTreeInputsSchema);
     expect(lessonInputsSchema('equation-system')).toBe(equationSystemInputsSchema);
     expect(lessonInputsSchema('logic-answer')).toBe(logicAnswerInputsSchema);
+    expect(lessonInputsSchema('number-line')).toBe(numberLineInputsSchema);
+    expect(lessonInputsSchema('geo-motion')).toBe(geoMotionInputsSchema);
+    expect(lessonInputsSchema('flow-chart')).toBe(flowChartInputsSchema);
+    expect(lessonInputsSchema('relation-table')).toBe(relationTableInputsSchema);
     expect(LESSON_INPUTS['logic-answer']).toBe(logicAnswerInputsSchema);
+    expect(LESSON_INPUTS['number-line']).toBe(numberLineInputsSchema);
+    expect(LESSON_INPUTS['geo-motion']).toBe(geoMotionInputsSchema);
+    expect(LESSON_INPUTS['flow-chart']).toBe(flowChartInputsSchema);
+    expect(LESSON_INPUTS['relation-table']).toBe(relationTableInputsSchema);
   });
 
-  it('validates expr-canvas tokens with unique ids, optional roles, tones and history', () => {
+  it('validates expr-canvas tokens with unique ids, optional roles, tones, history and layout', () => {
     expect(
       accepts(exprCanvasInputsSchema, {
         title: '去括号化简',
@@ -47,9 +63,11 @@ describe('the logic components’ inputs', () => {
         ],
         history: ['-2x > 6'],
         caption: '两边同除以负数',
+        layout: 'stack',
       }),
     ).toBe(true);
-    expect(accepts(exprCanvasInputsSchema, { tokens: [] })).toBe(true);
+    expect(accepts(exprCanvasInputsSchema, { tokens: [], layout: 'single' })).toBe(true);
+    expect(accepts(exprCanvasInputsSchema, { tokens: [], layout: 'grid' })).toBe(false);
     // Duplicate token ids
     expect(
       accepts(exprCanvasInputsSchema, {
@@ -316,5 +334,369 @@ describe('the logic components’ inputs', () => {
     // Invalid keypad preset or shape
     expect(accepts(logicAnswerInputsSchema, { shape: 'keypad', keypad: 'scientific' })).toBe(false);
     expect(accepts(logicAnswerInputsSchema, { shape: 'bogus' })).toBe(false);
+  });
+
+  it('validates number-line across symbolic axes, interactive answer modes and dynamic state configs', () => {
+    // Symbolic axis with step: 0, custom ticks and static horizontal distances
+    expect(
+      accepts(numberLineInputsSchema, {
+        title: '数轴判号',
+        badge: '(a)',
+        min: -4,
+        max: 4,
+        step: 0,
+        onlyCustomTicks: true,
+        ticks: [
+          { at: -2.2, label: 'a', symbolic: true, tone: 'blue' },
+          { at: 0, label: '0', tone: 'good' },
+          { at: 1.5, label: 'b', symbolic: true, tone: 'teal' },
+        ],
+        distances: [{ from: -2.2, to: 0, label: '|a|', tone: 'blue' }],
+        highlighted: ['0'],
+        caption: '比较 |a| 与 |b|',
+      }),
+    ).toBe(true);
+    // Interactive points and interval answer modes
+    expect(
+      accepts(numberLineInputsSchema, {
+        min: -5,
+        max: 5,
+        step: 1,
+        answerMode: 'points',
+        multi: true,
+        candidates: [-4, -2, 0, 2, 4],
+        prompt: '在数轴上标出所有解',
+      }),
+    ).toBe(true);
+    expect(
+      accepts(numberLineInputsSchema, {
+        min: -4,
+        max: 6,
+        step: null,
+        arrows: 'both',
+        answerMode: 'interval',
+        intervals: [
+          { id: 'i1', from: -1, to: '+inf', fromOpen: false, toOpen: true, tone: 'blue' },
+        ],
+        zones: {
+          cuts: [{ at: -1, label: 'x = -1', tone: 'amber' }],
+          regions: [{ from: '-inf', to: -1, signs: [{ expr: 'x+1', sign: '-' }] }],
+        },
+        slide: { targets: [-2, { at: 4, label: '4', tone: 'teal' }], hidePlot: true },
+        motion: {
+          movers: [{ id: 'P', start: -2, speed: 1, tone: 'blue' }],
+          segments: [{ id: 'AB', startA: 0, startB: 2, speed: 1, midpointLabel: 'M' }],
+          freezes: [{ id: 'f1', t: 2, label: '解 1' }],
+          liveDist: { from: 'P', to: 'M', label: 'PM' },
+        },
+        fold: { center: 1.5, pairs: [{ id: 'p1', left: -2, right: 5 }] },
+        roll: { shape: 'square', vertices: ['A', 'B', 'C', 'D'], steps: 4, showPeriod: false },
+        answer: { mode: 'interval', locked: false },
+      }),
+    ).toBe(true);
+    // Invalid bounds, negative step, duplicate interval ids, bad enum, unknown extra key
+    expect(accepts(numberLineInputsSchema, { min: 5, max: 5 })).toBe(false);
+    expect(accepts(numberLineInputsSchema, { min: 6, max: 2 })).toBe(false);
+    expect(accepts(numberLineInputsSchema, { step: -1 })).toBe(false);
+    expect(accepts(numberLineInputsSchema, { answerMode: 'drag' })).toBe(false);
+    expect(accepts(numberLineInputsSchema, { arrows: 'left' })).toBe(false);
+    expect(
+      accepts(numberLineInputsSchema, {
+        intervals: [
+          { id: 'dup', from: 0, to: 2 },
+          { id: 'dup', from: 1, to: 3 },
+        ],
+      }),
+    ).toBe(false);
+    expect(accepts(numberLineInputsSchema, { min: 0, max: 5, bogus: true })).toBe(false);
+  });
+
+  it('validates geo-motion across angle, splice, compare and track scenes', () => {
+    expect(
+      accepts(geoMotionInputsSchema, {
+        kind: 'angle',
+        title: '双位置讨论',
+        vertex: { x: 250, y: 218, label: 'O' },
+        radius: 156,
+        rays: [
+          { id: 'OA', deg: 0, label: 'A', style: 'ray', tone: 'ink', fixed: true },
+          { id: 'OB', deg: 70, label: 'B', style: 'ray', tone: 'blue' },
+        ],
+        arcs: [{ id: 'a1', fromDeg: 0, toDeg: 70, radius: 52, label: '70°', tone: 'blue' }],
+        ghosts: [{ id: 'g1', deg: 40, label: 'C₁', tone: 'teal', arcFromDeg: 0, revealed: true }],
+      }),
+    ).toBe(true);
+    expect(
+      accepts(geoMotionInputsSchema, {
+        kind: 'splice',
+        assembled: false,
+        pieces: [
+          { id: 'p1', x: 0, y: 0, w: 3, h: 2, startX: -2, startY: 0, label: '①', tone: 'blue' },
+          { id: 'p2', x: 3, y: 0, w: 3, h: 2, label: '②', tone: 'teal' },
+        ],
+        braces: [
+          { id: 'b1', side: 'top', from: 0, to: 6, label: '$2y$', tone: 'blue', equalGroup: 'w' },
+        ],
+      }),
+    ).toBe(true);
+    expect(
+      accepts(geoMotionInputsSchema, {
+        kind: 'compare',
+        refLen: 12,
+        refLabel: '画框宽',
+        unit: 'cm',
+        cases: [
+          { id: 'c1', label: '两折', folds: 2, diff: 30, diffLabel: '余 30 cm', tone: 'blue' },
+          { id: 'c2', label: '三折', folds: 3, diff: -10, diffLabel: '差 10 cm', tone: 'teal' },
+        ],
+        folded: false,
+        showBracket: false,
+        gapBracket: { label: '相差 40 cm', tone: 'amber' },
+      }),
+    ).toBe(true);
+    expect(
+      accepts(geoMotionInputsSchema, {
+        kind: 'track',
+        shape: 'loop',
+        length: 400,
+        unit: 'm',
+        timeUnit: 's',
+        startLabel: '起点',
+        current: { dir: 1, label: '顺水' },
+        markers: [{ pos: 200, label: '半圈' }],
+        movers: [
+          { id: 'a', label: '甲', startPos: 0, speed: 6, startAt: 0, lane: 0, tone: 'blue' },
+          {
+            id: 'b',
+            label: '乙',
+            startPos: 0,
+            speed: 4,
+            turnAt: [{ t: 20, speed: -4 }],
+            lane: 1,
+            tone: 'amber',
+          },
+        ],
+        tStart: 0,
+        tEnd: 80,
+        tCur: 0,
+        liveDist: true,
+        freezes: [{ id: 'f1', t: 40, label: '第 1 次', stamped: false, tone: 'good' }],
+      }),
+    ).toBe(true);
+    // Missing or invalid kind
+    expect(accepts(geoMotionInputsSchema, { title: '缺 kind' })).toBe(false);
+    expect(accepts(geoMotionInputsSchema, { kind: 'circle' })).toBe(false);
+    // Cross-kind field rejected by strict discriminated union
+    expect(
+      accepts(geoMotionInputsSchema, {
+        kind: 'angle',
+        pieces: [{ id: 'p1', x: 0, y: 0, w: 1, h: 1 }],
+      }),
+    ).toBe(false);
+    // Empty required array or duplicate ids
+    expect(accepts(geoMotionInputsSchema, { kind: 'splice', pieces: [] })).toBe(false);
+    expect(accepts(geoMotionInputsSchema, { kind: 'compare', cases: [] })).toBe(false);
+    expect(
+      accepts(geoMotionInputsSchema, {
+        kind: 'angle',
+        rays: [
+          { id: 'r1', deg: 0 },
+          { id: 'r1', deg: 30 },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(geoMotionInputsSchema, {
+        kind: 'track',
+        current: { dir: 0 },
+      }),
+    ).toBe(false);
+    expect(accepts(geoMotionInputsSchema, { kind: 'track', extra: 1 })).toBe(false);
+  });
+
+  it('validates flow-chart nodes, edges, traces, backtrack cards and graph invariants', () => {
+    expect(
+      accepts(flowChartInputsSchema, {
+        title: '循环运算机',
+        badge: '(a)',
+        mode: 'run',
+        nodes: [
+          { id: 'in', kind: 'start', col: 0, row: 0, label: '输入 x' },
+          {
+            id: 'op1',
+            kind: 'op',
+            col: 1,
+            row: 0,
+            label: '×3 − 4',
+            inverse: '(□+4)÷3',
+            tone: 'wood',
+          },
+          { id: 'chk', kind: 'cond', col: 2, row: 0, label: '> 30 ?', tone: 'alert' },
+          { id: 'out', kind: 'end', col: 3, row: 0, label: '输出' },
+        ],
+        edges: [
+          { id: 'e1', from: 'in', to: 'op1' },
+          { id: 'e2', from: 'op1', to: 'chk' },
+          { id: 'e3', from: 'chk', to: 'out', label: '是', branch: 'yes' },
+          { id: 'e4', from: 'chk', to: 'op1', label: '否', branch: 'loop', bend: 'bottom' },
+        ],
+        trace: [{ id: 't1', roundLabel: '第 1 轮', text: '8 → 20', verdict: 'no' }],
+        backtrack: [{ id: 'b1', label: '1 轮', result: '20', valid: true, checkNote: '20 ≤ 30' }],
+      }),
+    ).toBe(true);
+    // Empty nodes
+    expect(accepts(flowChartInputsSchema, { nodes: [], edges: [] })).toBe(false);
+    // Duplicate node ids
+    expect(
+      accepts(flowChartInputsSchema, {
+        nodes: [
+          { id: 'n1', kind: 'start', col: 0, row: 0, label: 'A' },
+          { id: 'n1', kind: 'end', col: 1, row: 0, label: 'B' },
+        ],
+        edges: [],
+      }),
+    ).toBe(false);
+    // Duplicate edge ids
+    expect(
+      accepts(flowChartInputsSchema, {
+        nodes: [
+          { id: 'n1', kind: 'start', col: 0, row: 0, label: 'A' },
+          { id: 'n2', kind: 'end', col: 1, row: 0, label: 'B' },
+        ],
+        edges: [
+          { id: 'e1', from: 'n1', to: 'n2' },
+          { id: 'e1', from: 'n1', to: 'n2' },
+        ],
+      }),
+    ).toBe(false);
+    // Edge references missing node
+    expect(
+      accepts(flowChartInputsSchema, {
+        nodes: [{ id: 'n1', kind: 'start', col: 0, row: 0, label: 'A' }],
+        edges: [{ id: 'e1', from: 'n1', to: 'missing' }],
+      }),
+    ).toBe(false);
+    // Unknown extra key
+    expect(
+      accepts(flowChartInputsSchema, {
+        nodes: [{ id: 'n1', kind: 'start', col: 0, row: 0, label: 'A' }],
+        edges: [],
+        bogus: 1,
+      }),
+    ).toBe(false);
+  });
+
+  it('validates relation-table columns, rows, cells, links and linked work-rate bar', () => {
+    expect(
+      accepts(relationTableInputsSchema, {
+        title: '分段合做工程',
+        badge: '(c)',
+        cornerLabel: '阶段',
+        columns: [
+          { id: 'rate', label: '每天效率', tone: 'blue' },
+          { id: 'time', label: '天数', tone: 'teal' },
+          { id: 'work', label: '工作量', tone: 'amber', hidden: false },
+        ],
+        rows: [
+          {
+            id: 'solo',
+            label: '甲独做',
+            tone: 'blue',
+            barSegmentId: 'seg-solo',
+            cells: {
+              rate: { tex: '\\frac{1}{12}' },
+              time: { text: '3 天' },
+              work: { tex: '\\frac{3}{12}', hidden: true },
+            },
+          },
+        ],
+        links: [
+          {
+            id: 'l1',
+            from: 'solo:rate',
+            to: 'solo:work',
+            kind: 'ratio',
+            label: '×3',
+            tone: 'amber',
+          },
+        ],
+        bar: {
+          title: '整项工程 = 1',
+          totalLabel: '总量 1',
+          segments: [
+            {
+              id: 'seg-solo',
+              rowId: 'solo',
+              label: '甲先做',
+              formula: { tex: '\\frac{3}{12}' },
+              ratio: 0.25,
+              tone: 'blue',
+              filled: false,
+            },
+          ],
+        },
+        mode: 'lecture',
+      }),
+    ).toBe(true);
+    // Alternative corner + top-level cells + visibility lists
+    expect(
+      accepts(relationTableInputsSchema, {
+        corner: '人物',
+        columns: [{ id: 'now', label: '今年' }],
+        rows: [{ id: 'dad', label: '爸爸' }],
+        cells: { 'dad:now': { tex: 'x + 24', tone: 'green' } },
+        visibleColumns: ['now'],
+        visibleRows: ['dad'],
+        filledSegments: [],
+      }),
+    ).toBe(true);
+    // Empty columns or rows
+    expect(
+      accepts(relationTableInputsSchema, { columns: [], rows: [{ id: 'r1', label: 'A' }] }),
+    ).toBe(false);
+    expect(
+      accepts(relationTableInputsSchema, { columns: [{ id: 'c1', label: 'A' }], rows: [] }),
+    ).toBe(false);
+    // Duplicate column, row or segment ids
+    expect(
+      accepts(relationTableInputsSchema, {
+        columns: [
+          { id: 'c1', label: 'A' },
+          { id: 'c1', label: 'B' },
+        ],
+        rows: [{ id: 'r1', label: 'X' }],
+      }),
+    ).toBe(false);
+    expect(
+      accepts(relationTableInputsSchema, {
+        columns: [{ id: 'c1', label: 'A' }],
+        rows: [
+          { id: 'r1', label: 'X' },
+          { id: 'r1', label: 'Y' },
+        ],
+      }),
+    ).toBe(false);
+    // Cell missing both tex and text
+    expect(
+      accepts(relationTableInputsSchema, {
+        columns: [{ id: 'c1', label: 'A' }],
+        rows: [{ id: 'r1', label: 'X', cells: { c1: { tone: 'blue' } } }],
+      }),
+    ).toBe(false);
+    // Non-positive bar segment ratio or unknown extra key
+    expect(
+      accepts(relationTableInputsSchema, {
+        columns: [{ id: 'c1', label: 'A' }],
+        rows: [{ id: 'r1', label: 'X' }],
+        bar: { segments: [{ id: 's1', label: 'S', ratio: 0 }] },
+      }),
+    ).toBe(false);
+    expect(
+      accepts(relationTableInputsSchema, {
+        columns: [{ id: 'c1', label: 'A' }],
+        rows: [{ id: 'r1', label: 'X' }],
+        extra: 1,
+      }),
+    ).toBe(false);
   });
 });
