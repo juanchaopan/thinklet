@@ -1,0 +1,89 @@
+workflow: logic-practice
+theme: starlab
+components:
+  flow: flow-chart
+  answer: logic-answer
+
+params:
+  title: 流程图正向分支与循环
+  prompt: 根据流程图或规则顺着箭头计算，完成各小题。
+  parts:
+    # verify (a): x=9 -> 1st pass: 9 <= 10 (no) -> 9*2 = 18; 2nd pass: 18 > 10 (yes) -> 18-6 = 12.
+    - tag: (a)
+      text: '按上面的流程图，把 $x = 9$ 送入运行一次后，再把结果送回入口运行第二次，最终输出是多少？'
+      flow:
+        title: ''
+        badge: ''
+        caption: ''
+        nodes:
+          - { id: f_in, kind: start, col: 0, row: 1, label: '输入 $x$' }
+          - { id: f_chk, kind: cond, col: 1, row: 1, label: '$x > 10$?' }
+          - { id: f_hi, kind: op, col: 2, row: 0, label: '$- 6$', tone: wood }
+          - { id: f_lo, kind: op, col: 2, row: 2, label: '$\times 2$', tone: alert }
+          - { id: f_out, kind: end, col: 3, row: 1, label: '输出' }
+        edges:
+          - { id: fe0, from: f_in, to: f_chk }
+          - { id: fe_y, from: f_chk, to: f_hi, label: '是', branch: yes }
+          - { id: fe_n, from: f_chk, to: f_lo, label: '否', branch: no }
+          - { id: fe_ho, from: f_hi, to: f_out }
+          - { id: fe_lo, from: f_lo, to: f_out }
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, text: '$12$' }
+          - { id: B, text: '$18$' }
+          - { id: C, text: '$24$' }
+          - { id: D, text: '$36$' }
+      answer: ['A']
+
+    # verify (b): x=12 -> 1st: 12 (even) -> 6; 2nd: 6 (even) -> 3; 3rd: 3 (odd) -> 3+7 = 10.
+    - tag: (b)
+      text: '奇偶运算机规则：输入正整数后，若为偶数则除以 $2$，若为奇数则加 $7$。输入 $x = 12$，连续运行 $3$ 次后的输出是多少？'
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '第 $3$ 次输出为 ' }
+          - { field: { id: ans, placeholder: '输入数' } }
+      answer: ['10']
+
+    # verify (c): x=5 -> round 1: 5*2+3 = 13 <= 25 (loop); round 2: 13*2+3 = 29 > 25 (output 29).
+    - tag: (c)
+      text: '按上面的循环流程图，输入 $x = 5$，最终输出的数是多少？'
+      flow:
+        title: ''
+        badge: ''
+        caption: ''
+        nodes:
+          - { id: l_in, kind: start, col: 0, row: 0, label: '输入 $x$' }
+          - { id: l_op1, kind: op, col: 1, row: 0, label: '$\times 2$' }
+          - { id: l_op2, kind: op, col: 2, row: 0, label: '$+ 3$' }
+          - { id: l_chk, kind: cond, col: 3, row: 0, label: '$> 25$?' }
+          - { id: l_out, kind: end, col: 4, row: 0, label: '输出' }
+        edges:
+          - { id: le1, from: l_in, to: l_op1 }
+          - { id: le2, from: l_op1, to: l_op2 }
+          - { id: le3, from: l_op2, to: l_chk }
+          - { id: le_y, from: l_chk, to: l_out, label: '是', branch: yes }
+          - { id: le_loop, from: l_chk, to: l_op1, label: '否（回环）', branch: loop, bend: bottom }
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, text: '$13$' }
+          - { id: B, text: '$23$' }
+          - { id: C, text: '$29$' }
+          - { id: D, text: '$61$' }
+      answer: ['C']
+
+    # verify (d): x=5 -> round 1: 5*2+1 = 11 <= 40 (loop); round 2: 11*2+1 = 23 <= 40 (loop); round 3: 23*2+1 = 47 > 40 -> output 47.
+    - tag: (d)
+      text: '循环运算机规则：把当前数先 $\times 2$ 再 $+ 1$，若结果 $> 40$ 就输出，否则回到 $\times 2$ 继续循环。输入 $x = 5$，最终输出是多少？'
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '最终输出为 ' }
+          - { field: { id: ans, placeholder: '输入数' } }
+      answer: ['47']

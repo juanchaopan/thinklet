@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>动态几何与运动画板（geo-motion）· 组件设计确认</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../../../demo-review.css" />
+  </head>
+  <body data-boundary="on">
+    <div class="wrap">
+      <header>
+        <span class="tagline">组件 2 / 4 · 动态几何与运动 · 直接画在画面上</span>
+        <h1>动态几何与运动画板（geo-motion）</h1>
+        <p class="lede">
+          把角度射线展开与内外双影、全等长方形拼接与对边等量括号、彩带多折盈亏对比，以及直线/环形跑道动态行程与多时刻定格留影统一收在一块画板上。画面保持少字留白，仅在运动或展开时浮现实时读数胶囊。
+        </p>
+        <div class="toolbar">
+          <button type="button" class="chip" id="toggle-boundary" aria-pressed="true">
+            显示组件边界
+          </button>
+          <a class="back-link" href="../../../components-index.html">← 返回 4 个组件目录</a>
+        </div>
+      </header>
+
+      <section class="stage" id="main-stage" aria-label="主舞台实景">
+        <div class="stage-top">
+          <span>星图实验台（starlab.yaml）</span>
+          <span class="mode-pill" id="mode-pill">讲题模式 · mode: lecture</span>
+        </div>
+        <div class="main-box" id="main"></div>
+      </section>
+
+      <section class="panel" aria-label="指令与状态模拟器">
+        <h2>像流程一样给它发指令</h2>
+        <p class="what">
+          下方每一条指令都会同步发给上方主画板和下方 360px 窄屏预览；点击画板里的任意射线、拼块、括号、折法或定格气泡也会触发 <code>scene.tap</code> 事件。
+        </p>
+
+        <div class="chip-group">
+          <span>场景与示例预设</span>
+          <div class="chips" id="preset-chips">
+            <button type="button" class="chip" data-preset="angle" aria-pressed="true">
+              角度展开与内外双影
+            </button>
+            <button type="button" class="chip" data-preset="splice" aria-pressed="false">
+              全等长方形拼接建模
+            </button>
+            <button type="button" class="chip" data-preset="compare" aria-pressed="false">
+              彩带量画框（盈亏对比）
+            </button>
+            <button type="button" class="chip" data-preset="line" aria-pressed="false">
+              直线跑道先出发追及
+            </button>
+            <button type="button" class="chip" data-preset="loop" aria-pressed="false">
+              400 m 环形跑道两次相遇
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>每步动画指令</span>
+          <div class="chips" id="anim-chips">
+            <button type="button" class="chip" data-action="sweep">
+              射线 0°→90° 展开与双影（scene.sweep）
+            </button>
+            <button type="button" class="chip" data-action="assemble">
+              图形飞入对齐拼接（scene.assemble）
+            </button>
+            <button type="button" class="chip" data-action="brace">
+              亮起对边等量括号（scene.brace）
+            </button>
+            <button type="button" class="chip" data-action="foldCompare">
+              彩带折法盈亏展开对比（scene.foldCompare）
+            </button>
+            <button type="button" class="chip" data-action="runLine">
+              直线追及运行与定格（scene.run）
+            </button>
+            <button type="button" class="chip" data-action="runLoop">
+              环形跑道运行与两次相遇定格（scene.run）
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>状态、标注与模式</span>
+          <div class="chips" id="state-chips">
+            <button type="button" class="chip" data-state="highlight">
+              高亮（point.highlight）
+            </button>
+            <button type="button" class="chip" data-state="spotlight">
+              聚光（point.spotlight）
+            </button>
+            <button type="button" class="chip" data-state="hurry">
+              瞬间终态（{ hurry: true }）
+            </button>
+            <button type="button" class="chip" data-state="setState">
+              直接摆成讲完的样子（setState）
+            </button>
+            <button type="button" class="chip" data-state="stop">
+              立刻停（stop()）
+            </button>
+            <button type="button" class="chip" data-state="clear">
+              清除（point.clear）
+            </button>
+            <button type="button" class="chip" id="toggle-mode" aria-pressed="false">
+              切到练习模式（toggle-mode）
+            </button>
+          </div>
+        </div>
+
+        <div class="log" id="log" role="log" aria-live="polite" aria-label="指令与事件日志"></div>
+      </section>
+
+      <section class="panel" aria-label="窄屏与矮高度适配检查">
+        <h2>放不下时</h2>
+        <p class="what">
+          组件在 360px 窄宽（虚线外框为槽位）内自动收紧间距与字号；当可用高度被压到 210px 时，调用 <code>fit({ width: 360, height: 210 })</code> 等比缩放画板（下限 0.65），保持零裁切、不滚动。
+        </p>
+        <div class="toolbar">
+          <button type="button" class="chip" id="fit-tight" aria-pressed="false">
+            矮高度（360×210）
+          </button>
+          <button type="button" class="chip" id="fit-normal" aria-pressed="true">
+            正常高度
+          </button>
+        </div>
+        <div class="stage" id="narrow-stage">
+          <div class="narrow-box" id="narrow" style="--tight-h: 210px"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="低耦合组件接口说明">
+        <h2>它的接口（低耦合）</h2>
+        <div class="tablebox">
+          <table>
+            <tbody>
+              <tr>
+                <th>输入</th>
+                <td>
+                  <code>kind</code>（<code>angle</code> / <code>splice</code> / <code>compare</code> / <code>track</code>）及对应声明式场景数据（<code>vertex</code>、<code>rays</code>、<code>arcs</code>、<code>ghosts</code>、<code>pieces</code>、<code>braces</code>、<code>refLen</code>、<code>cases</code>、<code>gapBracket</code>、<code>shape</code>、<code>length</code>、<code>current</code>、<code>movers</code>、<code>freezes</code>），以及可选的 <code>title</code>、<code>badge</code>、<code>readout</code>、<code>caption</code>（留空自动收起不占空间）。
+                </td>
+              </tr>
+              <tr>
+                <th>外观</th>
+                <td>
+                  只使用主题下发的 <code>--th-*</code> 颜色常量与 <code>teach-paper</code> 纸面样式；画布按 <code>640:290</code> 纵横比自适应，<code>&lt;=440px</code> 容器自动切入紧凑字号与内边距。
+                </td>
+              </tr>
+              <tr>
+                <th>命令</th>
+                <td>
+                  <code>scene.load</code>、<code>scene.sweep</code>、<code>scene.assemble</code>、<code>scene.brace</code>、<code>scene.foldCompare</code>、<code>scene.run</code>（全部支持 <code>{ hurry: true }</code> 瞬间终态）；<code>point.highlight</code>、<code>point.spotlight</code>、<code>point.clear</code>；<code>positions.rect</code>；实例方法 <code>stop()</code>。
+                </td>
+              </tr>
+              <tr>
+                <th>事件</th>
+                <td>
+                  <code>{ name: 'scene.tap', id }</code>（点击射线、扇区、双影、拼块、括号、折法、总差括号、动点或定格留影时派发；练习模式下静默不播音效）。
+                </td>
+              </tr>
+              <tr>
+                <th>状态</th>
+                <td>
+                  <code>getState()</code> 返回完整可序列化快照，<code>setState(snapshot)</code> 立刻停掉动画并直接摆到目标画面，支持回看与跨页无损恢复。
+                </td>
+              </tr>
+              <tr>
+                <th>放不下时</th>
+                <td>
+                  <code>fit({ width, height })</code> 与 <code>fit(null)</code> 动态调整 <code>--lg-gm-k</code>（下限 <code>0.65</code>），在窄宽或矮高度下整体缩放、零裁切、不出现滚动条。
+                </td>
+              </tr>
+              <tr>
+                <th>依赖</th>
+                <td>
+                  仅依赖 <code>teach-paper</code>、<code>katex</code>、<code>sound</code>、<code>anim-kit</code>（写在 <code>component.json</code> 的 <code>needs</code> 里，由 <code>LessonComponents.load</code> 加载），零硬编码主题色、零外部请求。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <script src="../../../engine/vendor/js-yaml.js"></script>
+    <script src="../../../engine/theme.js"></script>
+    <script src="../../../engine/registry.js"></script>
+    <script src="demo.js"></script>
+  </body>
+</html>

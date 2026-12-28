@@ -1,0 +1,6 @@
+{
+  "needs": ["stage-glass"],
+  "implements": ["back"],
+  "scripts": ["scene-prev.js"],
+  "styles": []
+}

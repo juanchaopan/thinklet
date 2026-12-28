@@ -1,0 +1,104 @@
+workflow: logic-practice
+theme: starlab
+components:
+  flow: flow-chart
+  answer: logic-answer
+
+params:
+  title: 流程图逆向倒推与筛假解
+  prompt: 从给定的输出逆向倒推可能的输入，注意检验每条支路的条件并筛去假解。
+  parts:
+    # verify (a): output = 12.
+    #   upper branch (x >= 8): x - 5 = 12 => x = 17 (17 >= 8 -> VALID).
+    #   lower branch (x < 8):  x + 3 = 12 => x = 9  (9 < 8 is FALSE -> INVALID).
+    #   Unique valid integer input: x = 17 (D).
+    - tag: (a)
+      text: '按上面的流程图，若输出是 $12$，检验分岔条件后，唯一合法的输入整数 $x$ 是多少？'
+      flow:
+        title: ''
+        badge: ''
+        caption: ''
+        nodes:
+          - { id: a_in, kind: start, col: 0, row: 1, label: '输入 $x$' }
+          - { id: a_chk, kind: cond, col: 1, row: 1, label: '$x \ge 8$?' }
+          - { id: a_hi, kind: op, col: 2, row: 0, label: '$- 5$', tone: wood }
+          - { id: a_lo, kind: op, col: 2, row: 2, label: '$+ 3$', tone: alert }
+          - { id: a_out, kind: end, col: 3, row: 1, label: '输出' }
+        edges:
+          - { id: ae0, from: a_in, to: a_chk }
+          - { id: ae_y, from: a_chk, to: a_hi, label: '是', branch: yes }
+          - { id: ae_n, from: a_chk, to: a_lo, label: '否', branch: no }
+          - { id: ae_ho, from: a_hi, to: a_out }
+          - { id: ae_lo, from: a_lo, to: a_out }
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, text: '$7$' }
+          - { id: B, text: '$9$' }
+          - { id: C, text: '$15$' }
+          - { id: D, text: '$17$' }
+      answer: ['D']
+
+    # verify (b): output = 10.
+    #   upper branch (even): x / 2 = 10 => x = 20 (20 is even -> VALID).
+    #   lower branch (odd):  x + 6 = 10 => x = 4  (4 is even, NOT odd -> INVALID).
+    #   Valid integer input: x = 20 (C).
+    - tag: (b)
+      text: '按上面的奇偶分岔图，若最终输出是 $10$，筛去假解后合法的输入整数 $x$ 是多少？'
+      flow:
+        title: ''
+        badge: ''
+        caption: ''
+        nodes:
+          - { id: b_in, kind: start, col: 0, row: 1, label: '输入 $x$' }
+          - { id: b_chk, kind: cond, col: 1, row: 1, label: '$x$ 是偶数?' }
+          - { id: b_ev, kind: op, col: 2, row: 0, label: '$\div 2$', tone: wood }
+          - { id: b_od, kind: op, col: 2, row: 2, label: '$+ 6$', tone: alert }
+          - { id: b_out, kind: end, col: 3, row: 1, label: '输出' }
+        edges:
+          - { id: be0, from: b_in, to: b_chk }
+          - { id: be_y, from: b_chk, to: b_ev, label: '是（偶数）', branch: yes }
+          - { id: be_n, from: b_chk, to: b_od, label: '否（奇数）', branch: no }
+          - { id: be_eo, from: b_ev, to: b_out }
+          - { id: be_oo, from: b_od, to: b_out }
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, text: '$4$' }
+          - { id: B, text: '$16$' }
+          - { id: C, text: '$20$' }
+          - { id: D, text: '$4$ 或 $20$' }
+      answer: ['C']
+
+    # verify (c): parity machine (even -> /2, odd -> +5), output = 12.
+    #   upper (even): x / 2 = 12 => x = 24 (24 is even -> VALID).
+    #   lower (odd):  x + 5 = 12 => x = 7  (7 is odd -> VALID).
+    #   Unordered valid set: {7, 24}.
+    - tag: (c)
+      text: '奇偶运算机规则：输入整数 $x$，若是偶数走 $\div 2$，若是奇数走 $+ 5$，然后输出。若输出为 $12$，填出全部 $2$ 个合法的输入整数 $x$。'
+      input:
+        shape: multi-entry
+        count: 2
+        keypad: int
+        prefix: '$x =$'
+        joiner: ' 或 '
+      answer:
+        set: ['7', '24']
+
+    # verify (d): loop machine (x -> *2 -> +4 -> >20?), output = 28.
+    #   1 round:  (28 - 4) / 2 = 24 / 2 = 12 (positive int, 12*2+4 = 28 > 20 -> VALID).
+    #   2 rounds: (12 - 4) / 2 = 8 / 2 = 4   (positive int, 4*2+4 = 12 <= 20 -> loop -> 28 -> VALID).
+    #   3 rounds: (4 - 4) / 2 = 0            (NOT positive integer -> INVALID).
+    #   Unordered valid set: {4, 12}.
+    - tag: (d)
+      text: '循环运算机规则：输入正整数 $x$，先 $\times 2$ 再 $+ 4$，若结果 $> 20$ 就输出，否则回到 $\times 2$ 继续循环。已知最终输出为 $28$，填出全部 $2$ 个可能的正整数输入 $x$。'
+      input:
+        shape: multi-entry
+        count: 2
+        keypad: int
+        prefix: '$x =$'
+        joiner: ' 或 '
+      answer:
+        set: ['4', '12']

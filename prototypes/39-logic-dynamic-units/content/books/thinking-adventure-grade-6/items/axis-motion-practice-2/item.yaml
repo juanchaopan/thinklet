@@ -1,0 +1,75 @@
+workflow: logic-practice
+theme: starlab
+components:
+  axis: number-line
+  answer: logic-answer
+  axisAnswer: number-line
+
+params:
+  title: 数轴对折对称与滚动周期
+  prompt: 运用对折对称中心公式与多边形无滑动滚动的周期规律，完成各小题。
+  parts:
+    # verify (a): -5 folds onto 8 => center c = (-5 + 8) / 2 = 3 / 2 = 1.5.
+    - tag: (a)
+      text: '把数轴沿某条折痕对折后，数 $-5$ 恰好与数 $8$ 重合。这条折痕对应的数是多少？'
+      input:
+        shape: keypad
+        keypad: decimal
+        parts:
+          - { text: '折痕在 ' }
+          - { field: { id: c, placeholder: '输入数' } }
+      answer: ['1.5']
+
+    # verify (b): -1 folds onto 5 => center c = (-1 + 5)/2 = 2.
+    #   Partner of -2: 2*c - (-2) = 4 + 2 = 6 (check: dist from -2 to 2 is 4, 2 + 4 = 6).
+    - tag: (b)
+      text: '把数轴沿某条折痕对折，使 $-1$ 与 $5$ 重合。请在下方数轴上点出与 $-2$ 重合的对称点。'
+      axisInput:
+        min: -3
+        max: 7
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        answerMode: points
+        multi: false
+        candidates: [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7]
+        prompt: '在数轴上点出与 $-2$ 重合的数：'
+      answer: ['6']
+
+    # verify (c): Square ABCD side 1, 0->A, 1->B, 2->C, 3->D (period 4).
+    #   41 = 4 * 10 + 1 -> remainder 1 -> vertex B.
+    - tag: (c)
+      text: '边长为 $1$ 的正方形 $ABCD$ 初始底边在 $[0, 1]$，顶点 $A$ 在 $0$、$B$ 在 $1$，向右无滑动连续翻转。刻度 $41$ 会印上哪个顶点？'
+      axis:
+        min: -1
+        max: 5
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        distances:
+          - { from: 0, to: 1, label: '底边 AB', tone: blue }
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, text: '顶点 $A$' }
+          - { id: B, text: '顶点 $B$' }
+          - { id: C, text: '顶点 $C$' }
+          - { id: D, text: '顶点 $D$' }
+      answer: ['B']
+
+    # verify (d): Equilateral triangle PQR side 1, 0->P, 1->Q, 2->R, 3->P... (period 3).
+    #   50 = 3 * 16 + 2 -> remainder 2 -> vertex R.
+    - tag: (d)
+      text: '边长为 $1$ 的等边三角形 $PQR$ 初始底边在 $[0, 1]$，顶点 $P$ 在 $0$、$Q$ 在 $1$，沿数轴向右无滑动连续翻转。刻度 $50$ 会印上哪个顶点？'
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, text: '顶点 $P$' }
+          - { id: B, text: '顶点 $Q$' }
+          - { id: C, text: '顶点 $R$' }
+          - { id: D, text: '无法确定' }
+      answer: ['C']

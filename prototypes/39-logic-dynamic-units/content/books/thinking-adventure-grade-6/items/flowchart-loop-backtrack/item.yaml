@@ -1,0 +1,532 @@
+workflow: flow-trace-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  flow: flow-chart
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: 流程图的循环与倒推
+  prompt: 观察下面的运算流程图，依次完成正向循环追踪、条件分岔判支，以及从输出逆向倒推并筛去假解。
+  narration: narration
+  statement:
+    - tag: (a)
+      parts:
+        - text: '循环运算机：输入正整数 '
+        - tex: x
+          mark: a_in
+        - text: '，先 '
+        - tex: '\times 3'
+          mark: a_op1
+        - text: ' 再 '
+        - tex: '+ 5'
+          mark: a_op2
+        - text: '，若结果 '
+        - tex: '> 30'
+          mark: a_chk
+          as: line
+        - text: ' 就输出，否则回到 '
+        - tex: '\times 3'
+          mark: a_loop
+        - text: ' 继续循环。求输入 '
+        - tex: x = 3
+          mark: a_ask
+          as: glow
+        - text: ' 时的最终输出。'
+    - tag: (b)
+      parts:
+        - text: '奇偶分岔机：输入整数 '
+        - tex: x
+          mark: b_in
+        - text: '，若是'
+        - text: 偶数
+          mark: b_even
+          as: glow
+        - text: '走上支 '
+        - tex: '\div 2'
+        - text: '，若是'
+        - text: 奇数
+          mark: b_odd
+          as: glow
+        - text: '走下支 '
+        - tex: '+ 4'
+        - text: '，再输出。输入 '
+        - tex: x = 26
+          mark: b_ask
+          as: line
+        - text: ' 连续走两次，求最终输出。'
+    - tag: (c)
+      parts:
+        - text: '逆向倒推：先看奇偶分岔机输出为 '
+        - tex: '14'
+          mark: c_p14
+          as: glow
+        - text: '，再看循环运算机输出为 '
+        - tex: '50'
+          mark: c_l50
+        - text: ' 或 '
+        - tex: '38'
+          mark: c_l38
+        - text: '。当循环运算机最终输出 '
+        - tex: '47'
+          mark: c_ask
+          as: line
+        - text: ' 时，求全部可能的正整数输入 '
+        - tex: x
+        - text: '。'
+  lines:
+    read.question:
+      text: 这道题有三台运算流程图任务，带你掌握正向追踪循环、条件分岔判断，以及从输出往回倒推并筛掉假解。
+      say: 这道题有三台运算流程图任务，带你掌握正向追踪循环、条件分岔判断，以及从输出往回倒推并筛掉假解。
+    read.ask:
+      text: 顺着箭头算叫正向推演，逆着箭头算叫倒推检验。我们先看 (a)。
+      say: 顺着箭头算叫正向推演，逆着箭头算叫倒推检验。我们先看第一小题。
+
+  parts:
+    # verify (a): demo x=4 -> round 1: 4*3=12, 12+5=17 <= 30 (loop) -> round 2: 17*3=51, 51+5=56 > 30 (output 56).
+    # verify (a) question x=3 -> round 1: 3*3=9, 9+5=14 <= 30 (loop) -> round 2: 14*3=42, 42+5=47 > 30 (output 47).
+    - tag: (a)
+      mark: [a_op1, a_op2, a_chk, a_loop]
+      flow:
+        title: ''
+        badge: ''
+        caption: ''
+        nodes:
+          - { id: in, kind: start, col: 0, row: 0, label: '输入 $x$' }
+          - { id: op1, kind: op, col: 1, row: 0, label: '$\times 3$', inverse: '$\times 3 \to \div 3$' }
+          - { id: op2, kind: op, col: 2, row: 0, label: '$+ 5$', inverse: '$+ 5 \to - 5$' }
+          - { id: chk, kind: cond, col: 3, row: 0, label: '$> 30$?' }
+          - { id: out, kind: end, col: 4, row: 0, label: '输出' }
+        edges:
+          - { id: e1, from: in, to: op1 }
+          - { id: e2, from: op1, to: op2 }
+          - { id: e3, from: op2, to: chk }
+          - { id: e_yes, from: chk, to: out, label: '是', branch: yes }
+          - { id: e_loop, from: chk, to: op1, label: '否（继续循环）', branch: loop, bend: bottom }
+      actions:
+        - target: flow
+          op: run
+          mark: [a_in, a_chk, a_loop]
+          say:
+            text: 先送入 x = 4 跑第一轮，跟着光球经过乘 3 和加 5，看看在菱形判断处够不够 30。
+            say: 先送入四跑第一轮，跟着光球经过乘三和加五，看看在菱形判断处够不够三十。
+          arg:
+            startValue: '4'
+            clearTrace: true
+            caption: ''
+            steps:
+              - { edgeId: e1, toNode: op1, value: '12' }
+              - { edgeId: e2, toNode: op2, value: '17' }
+              - { edgeId: e3, toNode: chk, value: '17', verdict: no, roundLabel: '第 1 轮', traceText: '4 → 17' }
+          after:
+            text: 第一轮算出 17，不大于 30，菱形亮出否，光球得沿下方回环再走一轮！
+            say: 第一轮算出十七，不大于三十，菱形亮出否，光球得沿下方回环再走一轮！
+          conclusion:
+            parts: [{ text: '第 1 轮：' }, { tex: '4 \to 17 \le 30' }, { text: '（回环）' }]
+        - target: flow
+          op: run
+          mark: [a_chk, a_loop]
+          say:
+            text: 带着 17 沿下方回环回到乘 3，跑第二轮，看看这一次能不能突破 30 顺利输出！
+            say: 带着十七沿下方回环回到乘三，跑第二轮，看看这一次能不能突破三十顺利输出！
+          arg:
+            startValue: '17'
+            clearTrace: false
+            caption: ''
+            steps:
+              - { edgeId: e_loop, toNode: op1, value: '51' }
+              - { edgeId: e2, toNode: op2, value: '56' }
+              - { edgeId: e3, toNode: chk, value: '56', verdict: yes, roundLabel: '第 2 轮', traceText: '17 → 56' }
+              - { edgeId: e_yes, toNode: out, value: '56' }
+          after:
+            text: 17 乘 3 得 51，再加 5 得 56，大于 30，走“是”支路顺利输出 56！
+            say: 十七乘三得五十一，再加五得五十六，大于三十，走是支路顺利输出五十六！
+          conclusion:
+            parts: [{ text: '演示 x = 4：' }, { tex: '4 \to 17 \to 56' }]
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '如果输入正整数 $x = 3$，最终输出的数是多少？'
+        options:
+          - { id: A, text: '$14$' }
+          - { id: B, text: '$39$' }
+          - { id: C, text: '$47$' }
+          - { id: D, text: '$56$' }
+      answer: ['C']
+      demo: C
+      lines:
+        present:
+          text: 先看清这台循环运算机的路线：数进来后先乘 3、再加 5，再到菱形判断是否大于 30，不够就走下面回环重来。
+          say: 先看清这台循环运算机的路线：数进来后先乘三、再加五，再到菱形判断是否大于三十，不够就走下面回环重来。
+        choose.ask:
+          text: 现在轮到你，把 x = 3 送进这台循环运算机，算算最终输出是多少？
+          say: 现在轮到你，把三送进这台循环运算机，算算最终输出是多少？
+        choose.right:
+          text: 算得真准！第一轮 3 × 3 + 5 = 14 不够 30，回环第二轮 14 × 3 + 5 = 47，大于 30 输出 47。
+          say: 算得真准！第一轮三乘三加五得十四，不够三十，回环第二轮十四乘三加五得四十七，大于三十输出四十七。
+        choose.hint:
+          text: 别忘了在菱形处检查是否大于 30：第一轮算出 14 还不够大，要再走一轮哦。
+          say: 别忘了在菱形处检查是否大于三十：第一轮算出十四还不够大，要再走一轮哦。
+        choose.demo:
+          text: 第一轮 3 × 3 + 5 = 14 ≤ 30 回到乘 3，第二轮 14 × 3 + 5 = 47 > 30，答案是 47。
+          say: 第一轮三乘三加五得十四，小于等于三十要回到乘三，第二轮十四乘三加五得四十七，大于三十，答案是四十七。
+      conclusions:
+        present:
+          parts: [{ text: '循环规则：' }, { tex: '\times 3 \to + 5 \to > 30?' }]
+        answer:
+          parts: [{ text: '输入 3 经两轮输出 ' }, { tex: '47' }]
+          final: true
+
+    # verify (b): demo x=7 (odd) -> 7+4=11; demo x=18 (even) -> 18/2=9.
+    # verify (b) question x=26 twice -> 1st: 26 (even) -> 26/2 = 13; 2nd: 13 (odd) -> 13+4 = 17.
+    - tag: (b)
+      mark: [b_even, b_odd]
+      flow:
+        title: ''
+        badge: ''
+        caption: ''
+        nodes:
+          - { id: p_in, kind: start, col: 0, row: 1, label: '输入 $x$' }
+          - { id: p_cond, kind: cond, col: 1, row: 1, label: '$x$ 是偶数?' }
+          - { id: p_even, kind: op, col: 2, row: 0, label: '$\div 2$', inverse: '$\div 2 \to \times 2$', tone: wood }
+          - { id: p_odd, kind: op, col: 2, row: 2, label: '$+ 4$', inverse: '$+ 4 \to - 4$', tone: alert }
+          - { id: p_out, kind: end, col: 3, row: 1, label: '输出' }
+        edges:
+          - { id: pe0, from: p_in, to: p_cond }
+          - { id: pe_yes, from: p_cond, to: p_even, label: '是（偶数）', branch: yes }
+          - { id: pe_no, from: p_cond, to: p_odd, label: '否（奇数）', branch: no }
+          - { id: pe_eout, from: p_even, to: p_out }
+          - { id: pe_oout, from: p_odd, to: p_out }
+      actions:
+        - target: flow
+          op: run
+          mark: [b_odd]
+          say:
+            text: 先把 x = 7 送进分岔机，看看菱形判断后光球会走上支还是下支。
+            say: 先把七送进分岔机，看看菱形判断后光球会走上支还是下支。
+          arg:
+            startValue: '7'
+            clearTrace: true
+            roundLabel: '输入 7'
+            caption: ''
+            steps:
+              - { edgeId: pe0, toNode: p_cond, value: '7', verdict: no }
+              - { edgeId: pe_no, toNode: p_odd, value: '11' }
+              - { edgeId: pe_oout, toNode: p_out, value: '11' }
+          after:
+            text: 7 是奇数，判断为否，光球拐进下方支路加 4，输出 11。
+            say: 七是奇数，判断为否，光球拐进下方支路加四，输出十一。
+          conclusion:
+            parts: [{ text: '奇数走下支：' }, { tex: '7 + 4 = 11' }]
+        - target: flow
+          op: run
+          mark: [b_even]
+          say:
+            text: 再送入 x = 18，看看这一次光球会走哪一条路。
+            say: 再送入十八，看看这一次光球会走哪一条路。
+          arg:
+            startValue: '18'
+            clearTrace: false
+            roundLabel: '输入 18'
+            caption: ''
+            steps:
+              - { edgeId: pe0, toNode: p_cond, value: '18', verdict: yes }
+              - { edgeId: pe_yes, toNode: p_even, value: '9' }
+              - { edgeId: pe_eout, toNode: p_out, value: '9' }
+          after:
+            text: 18 是偶数，判断为是，走上方支路除以 2，输出 9。
+            say: 十八是偶数，判断为是，走上方支路除以二，输出九。
+          conclusion:
+            parts: [{ text: '偶数走上支：' }, { tex: '18 \div 2 = 9' }]
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '把 $x = 26$ 送进这台分岔机，再把得到的结果送回入口走第二次，最终输出是多少？'
+        options:
+          - { id: A, text: '$13$' }
+          - { id: B, text: '$17$' }
+          - { id: C, text: '$22$' }
+          - { id: D, text: '$30$' }
+      answer: ['B']
+      demo: B
+      lines:
+        present:
+          text: 这是一台奇偶分岔机：菱形先看输入的数是不是偶数，偶数走上支除以 2，奇数走下支加 4。
+          say: 这是一台奇偶分岔机：菱形先看输入的数是不是偶数，偶数走上支除以二，奇数走下支加四。
+        choose.ask:
+          text: 把 26 先走一次分岔机，再把结果送回入口走第二次，最终输出是多少？
+          say: 把二十六先走一次分岔机，再把结果送回入口走第二次，最终输出是多少？
+        choose.right:
+          text: 完全正确！第一次 26 是偶数除以 2 得 13，第二次 13 是奇数加 4 得 17。
+          say: 完全正确！第一次二十六是偶数除以二得十三，第二次十三是奇数加四得十七。
+        choose.hint:
+          text: 拆成两步判断奇偶：第一次 26 是偶数走上支，得到的新数再重新判断奇偶哦。
+          say: 拆成两步判断奇偶：第一次二十六是偶数走上支，得到的新数再重新判断奇偶哦。
+        choose.demo:
+          text: 26 是偶数除以 2 得 13，13 是奇数加 4 得 17，所以最终输出 17。
+          say: 二十六是偶数除以二得十三，十三是奇数加四得十七，所以最终输出十七。
+      conclusions:
+        present:
+          parts: [{ text: '奇偶分岔：偶 ' }, { tex: '\div 2' }, { text: '，奇 ' }, { tex: '+ 4' }]
+        answer:
+          parts: [{ tex: '26 \to 13 \to 17' }]
+          final: true
+
+    # verify (c):
+    #   parity out=14: upper (even) 14*2 = 28 (even -> VALID); lower (odd) 14-4 = 10 (even != odd -> INVALID).
+    #   loop out=50: 1 round (50-5)/3 = 15 (positive int, 15*3+5=50>30 -> VALID);
+    #                2 rounds (15-5)/3 = 10/3 (not integer -> INVALID).
+    #   loop out=38: 1 round (38-5)/3 = 11 (positive int -> VALID);
+    #                2 rounds (11-5)/3 = 2 (positive int, 2*3+5=11<=30 -> loop -> 38 -> VALID);
+    #                3 rounds (2-5)/3 = -1 (not positive -> stop).
+    #   question loop out=47: 1 round (47-5)/3 = 14 (valid); 2 rounds (14-5)/3 = 3 (valid);
+    #                         3 rounds (3-5)/3 = -2/3 (invalid). Answer set = {3, 14} -> {A, C}.
+    - tag: (c)
+      mark: [c_p14]
+      flow:
+        title: ''
+        badge: ''
+        caption: ''
+        nodes:
+          - { id: p_in, kind: start, col: 0, row: 1, label: '输入 $x$' }
+          - { id: p_cond, kind: cond, col: 1, row: 1, label: '$x$ 是偶数?' }
+          - { id: p_even, kind: op, col: 2, row: 0, label: '$\div 2$', inverse: '$\div 2 \to \times 2$', tone: wood }
+          - { id: p_odd, kind: op, col: 2, row: 2, label: '$+ 4$', inverse: '$+ 4 \to - 4$', tone: alert }
+          - { id: p_out, kind: end, col: 3, row: 1, label: '输出' }
+        edges:
+          - { id: pe0, from: p_in, to: p_cond }
+          - { id: pe_yes, from: p_cond, to: p_even, label: '是（偶数）', branch: yes }
+          - { id: pe_no, from: p_cond, to: p_odd, label: '否（奇数）', branch: no }
+          - { id: pe_eout, from: p_even, to: p_out }
+          - { id: pe_oout, from: p_odd, to: p_out }
+      actions:
+        - target: flow
+          op: backtrack
+          mark: [c_p14]
+          say:
+            text: 先从输出 14 沿上支往回倒推！上支原本是除以 2，倒推要乘 2，看看算出的数合不合偶数条件。
+            say: 先从输出十四沿上支往回倒推！上支原本是除以二，倒推要乘二，看看算出的数合不合偶数条件。
+          arg:
+            targetValue: '14'
+            caption: ''
+            paths:
+              - id: bt-even
+                label: '上支（偶数）'
+                valid: true
+                result: '$x = 28$'
+                chain: '14 → (×2) 28'
+                checkNote: '$28$ 是偶数，符合进入上支条件'
+                edges:
+                  - { edgeId: pe_eout, fromNode: p_even, inverseLabel: '$\div 2 \to \times 2$', value: '28' }
+                  - { edgeId: pe_yes, fromNode: p_cond, value: '28' }
+                  - { edgeId: pe0, fromNode: p_in, value: '28' }
+          after:
+            text: 14 乘 2 得 28，28 正好是偶数，符合进入上支的条件，绿框保留！
+            say: 十四乘二得二十八，二十八正好是偶数，符合进入上支的条件，绿框保留！
+          conclusion:
+            parts: [{ text: '上支倒推：' }, { tex: '14 \times 2 = 28' }, { text: '（偶数，保留）' }]
+
+        - target: flow
+          op: backtrack
+          mark: [c_p14]
+          say:
+            text: 再试下支！下支原本是加 4，倒推要减 4，看看从 14 退回去的数能不能进奇数支路。
+            say: 再试下支！下支原本是加四，倒推要减四，看看从十四退回去的数能不能进奇数支路。
+          arg:
+            targetValue: '14'
+            append: true
+            caption: ''
+            paths:
+              - id: bt-odd
+                label: '下支（奇数）'
+                valid: false
+                result: '$x = 10$'
+                chain: '14 → (-4) 10'
+                checkNote: '$10$ 是偶数，违背奇数支路条件'
+                edges:
+                  - { edgeId: pe_oout, fromNode: p_odd, inverseLabel: '$+ 4 \to - 4$', value: '10' }
+                  - { edgeId: pe_no, fromNode: p_cond, value: '10' }
+                  - { edgeId: pe0, fromNode: p_in, value: '10' }
+          after:
+            text: 14 减 4 得 10，可 10 是偶数，根本进不了奇数支路，红框划掉舍去！
+            say: 十四减四得十，可十是偶数，根本进不了奇数支路，红框划掉舍去！
+          conclusion:
+            parts: [{ text: '分岔输出 14：' }, { tex: '28' }, { text: ' 合法，' }, { tex: '10' }, { text: ' 舍去' }]
+
+        - target: flow
+          op: load
+          mark: [c_l50]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            nodes:
+              - { id: in, kind: start, col: 0, row: 0, label: '输入 $x$' }
+              - { id: op1, kind: op, col: 1, row: 0, label: '$\times 3$', inverse: '$\times 3 \to \div 3$' }
+              - { id: op2, kind: op, col: 2, row: 0, label: '$+ 5$', inverse: '$+ 5 \to - 5$' }
+              - { id: chk, kind: cond, col: 3, row: 0, label: '$> 30$?' }
+              - { id: out, kind: end, col: 4, row: 0, label: '输出' }
+            edges:
+              - { id: e1, from: in, to: op1 }
+              - { id: e2, from: op1, to: op2 }
+              - { id: e3, from: op2, to: chk }
+              - { id: e_yes, from: chk, to: out, label: '是', branch: yes }
+              - { id: e_loop, from: chk, to: op1, label: '否（继续循环）', branch: loop, bend: bottom }
+          say:
+            text: 再换回循环运算机。如果已知输出是 50，同样顺着逆运算减 5 再除以 3，一轮一轮往回试探。
+            say: 再换回循环运算机。如果已知输出是五十，同样顺着逆运算减五再除以三，一轮一轮往回试探。
+
+        - target: flow
+          op: backtrack
+          mark: [c_l50]
+          say:
+            text: 先看输出 50 倒推一轮直达：把 50 先减 5、再除以 3，看看是不是正整数。
+            say: 先看输出五十倒推一轮直达：把五十先减五、再除以三，看看是不是正整数。
+          arg:
+            targetValue: '50'
+            caption: ''
+            paths:
+              - id: bt-50-1
+                label: '单轮直达'
+                valid: true
+                result: '$x = 15$'
+                chain: '50 → 45 → 15'
+                checkNote: '$15$ 为正整数且 $15 \times 3 + 5 = 50 > 30$'
+                edges:
+                  - { edgeId: e_yes, fromNode: chk, value: '50' }
+                  - { edgeId: e3, fromNode: op2, inverseLabel: '$+ 5 \to - 5$', value: '45' }
+                  - { edgeId: e2, fromNode: op1, inverseLabel: '$\times 3 \to \div 3$', value: '15' }
+                  - { edgeId: e1, fromNode: in, value: '15' }
+          after:
+            text: 50 减 5 得 45，除以 3 得 15，是正整数，一轮直达合法保留！
+            say: 五十减五得四十五，除以三得十五，是正整数，一轮直达合法保留！
+          conclusion:
+            parts: [{ text: '输出 50 单轮：' }, { tex: 'x = 15' }, { text: '（合法）' }]
+
+        - target: flow
+          op: backtrack
+          mark: [c_l50]
+          say:
+            text: 别急着停！如果 15 也是上一轮回环过来的呢？把 15 再减 5 除以 3 试探第二轮！
+            say: 别急着停！如果十五也是上一轮回环过来的呢？把十五再减五除以三试探第二轮！
+          arg:
+            targetValue: '50'
+            append: true
+            caption: ''
+            paths:
+              - id: bt-50-2
+                label: '两轮回环'
+                valid: false
+                result: '$x = \frac{10}{3}$'
+                chain: '50 → 15（回环）→ 10 → 10/3'
+                checkNote: '输入须为正整数，$\frac{10}{3}$ 不是整数'
+                edges:
+                  - { edgeId: e_yes, fromNode: chk, value: '50' }
+                  - { edgeId: e3, fromNode: op2, inverseLabel: '$+ 5 \to - 5$', value: '45' }
+                  - { edgeId: e2, fromNode: op1, inverseLabel: '$\times 3 \to \div 3$', value: '15' }
+                  - { edgeId: e_loop, fromNode: chk, value: '15' }
+                  - { edgeId: e3, fromNode: op2, inverseLabel: '$+ 5 \to - 5$', value: '10' }
+                  - { edgeId: e2, fromNode: op1, inverseLabel: '$\times 3 \to \div 3$', value: '$\frac{10}{3}$' }
+                  - { edgeId: e1, fromNode: in, value: '$\frac{10}{3}$' }
+          after:
+            text: 15 减 5 得 10，除以 3 是三分之十，不是整数，红框舍去！所以只有 15 一个解。
+            say: 十五减五得十，除以三是三分之十，不是整数，红框舍去！所以只有十五一个解。
+          conclusion:
+            parts: [{ text: '循环输出 50：仅 ' }, { tex: 'x = 15' }]
+
+        - target: flow
+          op: backtrack
+          mark: [c_l38]
+          say:
+            text: 把输出换成 38，先倒推一轮直达：38 减 5 再除以 3，看看能退回哪个数。
+            say: 把输出换成三十八，先倒推一轮直达：三十八减五再除以三，看看能退回哪个数。
+          arg:
+            targetValue: '38'
+            caption: ''
+            paths:
+              - id: bt-38-1
+                label: '单轮直达'
+                valid: true
+                result: '$x = 11$'
+                chain: '38 → 33 → 11'
+                checkNote: '$11$ 为正整数且 $11 \times 3 + 5 = 38 > 30$'
+                edges:
+                  - { edgeId: e_yes, fromNode: chk, value: '38' }
+                  - { edgeId: e3, fromNode: op2, inverseLabel: '$+ 5 \to - 5$', value: '33' }
+                  - { edgeId: e2, fromNode: op1, inverseLabel: '$\times 3 \to \div 3$', value: '11' }
+                  - { edgeId: e1, fromNode: in, value: '11' }
+          after:
+            text: 38 减 5 得 33，除以 3 得 11，是正整数，一轮直达保留！
+            say: 三十八减五得三十三，除以三得十一，是正整数，一轮直达保留！
+          conclusion:
+            parts: [{ text: '输出 38 单轮：' }, { tex: 'x = 11' }, { text: '（合法）' }]
+
+        - target: flow
+          op: backtrack
+          mark: [c_l38]
+          say:
+            text: 先检查中间数 11 小于等于 30，确实会走回环！现在把 11 沿回环倒推第二轮：减 5 再除以 3，看看能退回什么！
+            say: 先检查中间数十一小于等于三十，确实会走回环！现在把十一沿回环倒推第二轮：减五再除以三，看看能退回什么！
+          arg:
+            targetValue: '38'
+            append: true
+            caption: ''
+            paths:
+              - id: bt-38-2
+                label: '两轮回环'
+                valid: true
+                result: '$x = 2$'
+                chain: '38 → 11（≤30回环）→ 6 → 2'
+                checkNote: '$11 \le 30$ 确走回环，$2$ 为正整数；若再倒推第 $3$ 轮得 $(2-5)\div 3 = -1$ 非正整数，就此停止'
+                edges:
+                  - { edgeId: e_yes, fromNode: chk, value: '38' }
+                  - { edgeId: e3, fromNode: op2, inverseLabel: '$+ 5 \to - 5$', value: '33' }
+                  - { edgeId: e2, fromNode: op1, inverseLabel: '$\times 3 \to \div 3$', value: '11' }
+                  - { edgeId: e_loop, fromNode: chk, value: '11' }
+                  - { edgeId: e3, fromNode: op2, inverseLabel: '$+ 5 \to - 5$', value: '6' }
+                  - { edgeId: e2, fromNode: op1, inverseLabel: '$\times 3 \to \div 3$', value: '2' }
+                  - { edgeId: e1, fromNode: in, value: '2' }
+          after:
+            text: 11 减 5 得 6，除以 3 得正整数 2！若再倒推第 3 轮，(2 - 5) ÷ 3 = -1 不是正整数，所以全部正整数解就是 11 和 2！
+            say: 十一减五得六，除以三得正整数二！若再倒推第三轮，二减五除以三等于负一，不是正整数，所以全部正整数解就是十一和二！
+          conclusion:
+            parts: [{ text: '循环输出 38：' }, { tex: 'x = 11' }, { text: ' 或 ' }, { tex: '2' }, { text: '（第 3 轮为负，停止）' }]
+
+      options:
+        shape: chips
+        multi: true
+        tag: 多选
+        prompt: '在循环运算机（$\times 3 \to + 5 \to > 30?$）中，若最终输出为 $47$，所有可能的正整数输入 $x$ 是哪些？'
+        options:
+          - { id: A, text: '$3$' }
+          - { id: B, text: '$9$' }
+          - { id: C, text: '$14$' }
+          - { id: D, text: '$17$' }
+      answer:
+        set: ['A', 'C']
+      demo: ['A', 'C']
+      lines:
+        present:
+          text: 已知输出往回求输入时，每条能到达出口的路径都要试，而且算完一定要代回条件检查，把假解筛掉。
+          say: 已知输出往回求输入时，每条能到达出口的路径都要试，而且算完一定要代回条件检查，把假解筛掉。
+        choose.ask:
+          text: 轮到你来倒推！循环运算机最终输出 47，请选出全部可能的正整数输入，选好后点确认所选。
+          say: 轮到你来倒推！循环运算机最终输出四十七，请选出全部可能的正整数输入，选好后点确认所选。
+        choose.right:
+          text: 太棒了！一轮倒推 (47 - 5) ÷ 3 = 14，二轮倒推 (14 - 5) ÷ 3 = 3，两个正整数都合法！
+          say: 太棒了！一轮倒推四十七减五除以三得十四，二轮倒推十四减五除以三得三，两个正整数都合法！
+        choose.hint:
+          text: 先算第一轮倒推 (47 - 5) ÷ 3，再把结果继续减 5 除以 3，别漏掉两轮回环的解哦。
+          say: 先算第一轮倒推四十七减五除以三，再把结果继续减五除以三，别漏掉两轮回环的解哦。
+        choose.demo:
+          text: 一轮倒推得 14，二轮倒推 (14 - 5) ÷ 3 = 3，三轮不够减了，所以全部解是 3 和 14。
+          say: 一轮倒推得十四，二轮倒推十四减五除以三得三，三轮不够减了，所以全部解是三和十四。
+      conclusions:
+        present:
+          parts: [{ text: '倒推必做：逆运算 + 验条件筛假解' }]
+        answer:
+          parts: [{ text: '输出 47 对应 ' }, { tex: 'x \in \{3, 14\}' }]
+          final: true

@@ -1,0 +1,621 @@
+workflow: number-line-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  axis: number-line
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: '一元一次不等式与整数解范围'
+  prompt: '盯紧乘除负数变号这一关，在数轴上画准空实心与公共重叠区，并用端点滑动实测锁定参数范围'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '依次攻克不等式的三道核心关：乘除负数翻号画数轴、不等式组找公共整数解、由整数解个数反推参数边界：'
+    - tag: '(a)'
+      parts:
+        - text: '解不等式并在数轴上表示解集：'
+        - tex: '5 - 3x > 11'
+          mark: ineq1
+          as: glow
+    - tag: '(b)'
+      parts:
+        - text: '解不等式组并找出全部整数解：'
+        - tex: '\begin{cases} 2x - 1 \ge -3 \\ x + 2 < 5 \end{cases}'
+          mark: sys1
+          as: glow
+    - tag: '(c)'
+      parts:
+        - text: '若关于 $x$ 的不等式 '
+        - tex: 'x < a'
+          mark: param1
+          as: glow
+        - text: ' 恰有 $3$ 个正整数解（$1, 2, 3$），求 $a$ 的取值范围。'
+
+  lines:
+    read.question:
+      text: '这道题有三小问：(a) 解不等式 5 - 3x > 11 并在数轴画解集，(b) 求不等式组的公共解集与全部整数解，(c) 根据正整数解的个数反推参数 a 的范围。'
+      say: '这道题有三小问：第一小问，解不等式五减三 x 大于十一，并在数轴上画解集；第二小问，求不等式组的公共解集与全部整数解；第三小问，根据正整数解的个数反推参数 a 的范围。'
+    read.ask:
+      text: '我们先从 (a) 开始，把不等式最容易踩坑的「除负数变号」看得清清楚楚！'
+      say: '我们先从第一小问开始，把不等式最容易踩坑的除负数变号看得清清楚楚！'
+
+  parts:
+    # ============================================================
+    # (a) 5 - 3x > 11 -> -3x > 6 -> x < -2, open ray (-inf, -2)
+    # verify: x=-3 -> 5 - 3(-3) = 14 > 11; x=-2 -> 5 - 3(-2) = 11 (not > 11).
+    # ============================================================
+    - tag: '(a)'
+      kind: expr
+      mark: [ineq1]
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: c5, tex: '5' }
+          - { id: m3x, tex: '-3x', tone: blue }
+          - { id: rel, tex: '>', role: rel }
+          - { id: r11, tex: '11' }
+      axis:
+        min: -5
+        max: 3
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+      lines:
+        present:
+          text: '来看 (a) 题：5 - 3x > 11。解不等式的前几步和解方程几乎一样，只是乘除负数时不等号方向必须翻转！'
+          say: '来看第一小问，五减三 x 大于十一。解不等式的前几步和解方程几乎一样，只是乘除负数时不等号方向必须翻转！'
+        choose.ask:
+          text: '轮到你啦！解不等式 4 - 2x ≥ 10，注意最后除以负 2 时符号方向，选出正确的解集！'
+          say: '轮到你啦！解不等式四减二 x 大于等于十，注意最后除以负二时符号方向，选出正确的解集！'
+        choose.right:
+          text: '抓得太准了！移项得负 2x ≥ 6，除以负 2 翻号得到 x ≤ -3，完全正确！'
+          say: '抓得太准了！移项得负二 x 大于等于六，除以负二翻号得到 x 小于等于负三，完全正确！'
+        choose.hint:
+          text: '先移项算出负 2x ≥ 6，两边同时除以负 2，大于等于号一定要翻成小于等于号哦！'
+          say: '先移项算出负二 x 大于等于六，两边同时除以负二，大于等于号一定要翻成小于等于号哦！'
+        choose.demo:
+          text: '答案是 x ≤ -3：由 4 - 2x ≥ 10 得 -2x ≥ 6，同除以负 2 翻号得 x ≤ -3。'
+          say: '答案是 x 小于等于负三：由四减二 x 大于等于十得负二 x 大于等于六，同除以负二翻号得 x 小于等于负三。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '4 - 2x \ge 10' }
+            - { op: '→' }
+            - { tex: 'x \le -3' }
+      actions:
+        - target: canvas
+          op: move
+          mark: [ineq1]
+          arg:
+            historyTex: '5 - 3x > 11'
+            fly:
+              - { id: c5, toId: rm5, toTex: '-5', tone: amber, arc: up, badge: '变号' }
+            nextTokens:
+              - { id: m3x, tex: '-3x', tone: blue }
+              - { id: rel, tex: '>', role: rel }
+              - { id: r11, tex: '11' }
+              - { id: rm5, tex: '-5', tone: amber }
+          say:
+            text: '第一步移项：把左边的 5 移到右边变成减 5，移项只是加减运算，大于号方向不变。'
+            say: '第一步移项：把左边的五移到右边变成减五，移项只是加减运算，大于号方向不变。'
+          after:
+            text: '不等式变成了 -3x > 11 - 5。'
+            say: '不等式变成了负三 x 大于十一减五。'
+        - target: canvas
+          op: merge
+          mark: [ineq1]
+          arg:
+            groups:
+              - { ids: [r11, rm5], tone: amber }
+            historyTex: '-3x > 11 - 5'
+            nextTokens:
+              - { id: coeff, tex: '-3', tone: amber }
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: rel, tex: '>', role: rel }
+              - { id: r6, tex: '6', tone: teal }
+          say:
+            text: '把右边的 11 减 5 算出来，顺便看清 x 前面的系数是多少。'
+            say: '把右边的十一减五算出来，顺便看清 x 前面的系数是多少。'
+          after:
+            text: '整理成 -3x > 6，注意 x 前面的系数是负数负 3！'
+            say: '整理成负三 x 大于六，注意 x 前面的系数是负数负三！'
+          conclusion:
+            parts:
+              - { text: '移项合并：' }
+              - { tex: '-3x > 6' }
+        - target: canvas
+          op: divide
+          mark: [ineq1]
+          arg:
+            coeffId: coeff
+            numId: r6
+            flipRel:
+              id: rel
+              toTex: '<'
+              badge: '除负数变号'
+            historyTex: '-3x > 6'
+            nextTokens:
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: rel, tex: '<', role: rel, tone: amber }
+              - { id: frac, tex: '\frac{6}{-3}', tone: teal }
+          say:
+            text: '关键一步来了！两边同时除以负数负 3，盯紧中间的大于号会发生什么变化！'
+            say: '关键一步来了！两边同时除以负数负三，盯紧中间的大于号会发生什么变化！'
+          after:
+            text: '大于号立刻翻成了小于号！因为乘除负数会把数轴左右镜像翻转，大的变小、小的变大。'
+            say: '大于号立刻翻成了小于号！因为乘除负数会把数轴左右镜像翻转，大的变小、小的变大。'
+        - target: canvas
+          op: split
+          mark: [ineq1]
+          arg:
+            id: frac
+            toIds: [res]
+            historyTex: 'x < \frac{6}{-3}'
+            nextTokens:
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: rel, tex: '<', role: rel, tone: amber }
+              - { id: res, tex: '-2', tone: teal }
+          say:
+            text: '把右边的 6 除以负 3 算出来。'
+            say: '把右边的六除以负三算出来。'
+          after:
+            text: '得出解集 x < -2！接下来我们把它画到数轴上。'
+            say: '得出解集 x 小于负二！接下来我们把它画到数轴上。'
+          conclusion:
+            parts:
+              - { tex: '-3x > 6' }
+              - { op: '→' }
+              - { tex: 'x < -2' }
+        - target: axis
+          op: interval
+          mark: [ineq1]
+          arg:
+            min: -5
+            max: 3
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            intervals:
+              - { id: sol, from: -inf, to: -2, fromOpen: true, toOpen: true, label: 'x < -2', tone: blue }
+            duration: 1100
+          say:
+            text: 'x < -2 不包含端点负 2，所以在负 2 处画空心圈，再往左边画出射线！'
+            say: 'x 小于负二不包含端点负二，所以在负二处画空心圈，再往左边画出射线！'
+          after:
+            text: '空心圈表示不含负 2，向左的射线覆盖了所有比负 2 小的数，一目了然！'
+            say: '空心圈表示不含负二，向左的射线覆盖了所有比负二小的数，一目了然！'
+          conclusion:
+            parts:
+              - { text: '数轴表示：' }
+              - { tex: '-2' }
+              - { text: ' 空心向左射线' }
+      options:
+        shape: chips
+        tag: '小试身手'
+        prompt: '不等式 $4 - 2x \ge 10$ 的解集是：'
+        options:
+          - { id: A, tex: 'x \ge -3' }
+          - { id: B, tex: 'x \le -3' }
+          - { id: C, tex: 'x \le 3' }
+          - { id: D, tex: 'x \ge 3' }
+      # verify: 4 - 2x >= 10 -> -2x >= 6 -> x <= -3.
+      answer: B
+      demo: B
+
+    # ============================================================
+    # (b) { 2x - 1 >= -3; x + 2 < 5 } -> -1 <= x < 3, integers: -1, 0, 1, 2
+    # verify: 2x >= -2 -> x >= -1; x < 3 -> [-1, 3) -> integers {-1, 0, 1, 2}.
+    # ============================================================
+    - tag: '(b)'
+      kind: axis
+      mark: [sys1]
+      axis:
+        min: -3
+        max: 5
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: i1_2x, tex: '2x', tone: blue }
+          - { id: i1_m1, tex: '-1' }
+          - { id: i1_rel, tex: '\ge', role: rel }
+          - { id: i1_n3, tex: '-3' }
+      lines:
+        present:
+          text: '来看 (b) 题：解不等式组 2x - 1 ≥ -3 和 x + 2 < 5。我们先分别算出每条不等式的解集，再画到数轴上找公共重叠部分！'
+          say: '来看第二小问：解不等式组二 x 减一大于等于负三，和 x 加二小于五。我们先分别算出每条不等式的解集，再画到数轴上找公共重叠部分！'
+        choose.ask:
+          text: '试着找一找：不等式组 -2 < x ≤ 1 的全部整数解是哪些？看清哪一头是空心、哪一头是实心哦！'
+          say: '试着找一找：不等式组负二小于 x 小于等于一的全部整数解是哪些？看清哪一头是空心、哪一头是实心哦！'
+        choose.right:
+          text: '一个不错！负 2 是空心不算，1 是实心要算，所以整数解是 -1、0、1 这三个！'
+          say: '一个不错！负二是空心不算，一是实心要算，所以整数解是负一、零、一这三个！'
+        choose.hint:
+          text: '检查两头的符号：x 严格大于负 2 不含负 2，x 小于等于 1 包含 1，再数数中间的整数。'
+          say: '检查两头的符号：x 严格大于负二不含负二，x 小于等于一包含一，再数数中间的整数。'
+        choose.demo:
+          text: '答案是 -1、0 和 1：不含左端点 -2，包含右端点 1。'
+          say: '答案是负一、零和一：不含左端点负二，包含右端点一。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '-2 < x \le 1' }
+            - { op: '→' }
+            - { tex: '-1,\,0,\,1' }
+      actions:
+        - target: canvas
+          op: move
+          mark: [sys1]
+          arg:
+            historyTex: '2x - 1 \ge -3'
+            fly:
+              - { id: i1_m1, toId: i1_p1, toTex: '+1', tone: amber, arc: up, badge: '变号' }
+            nextTokens:
+              - { id: i1_2x, tex: '2x', tone: blue }
+              - { id: i1_rel, tex: '\ge', role: rel }
+              - { id: i1_n3, tex: '-3' }
+              - { id: i1_p1, tex: '+1', tone: amber }
+          say:
+            text: '先解第一条 2x - 1 ≥ -3：把左边的减 1 移到右边变号，移项不改变不等号方向！'
+            say: '先解第一条二 x 减一大于等于负三：把左边的减一移到右边变号，移项不改变不等号方向！'
+          after:
+            text: '不等式变成 2x ≥ -3 + 1。'
+            say: '不等式变成二 x 大于等于负三加一。'
+        - target: canvas
+          op: merge
+          mark: [sys1]
+          arg:
+            groups:
+              - { ids: [i1_n3, i1_p1], toId: i1_n2, tone: amber }
+            historyTex: '2x \ge -3 + 1'
+            nextTokens:
+              - { id: i1_c2, tex: '2', tone: blue }
+              - { id: i1_vx, tex: 'x', tone: blue }
+              - { id: i1_rel, tex: '\ge', role: rel }
+              - { id: i1_n2, tex: '-2', tone: amber }
+          say:
+            text: '把右边的负 3 加 1 合并起来！'
+            say: '把右边的负三加一合并起来！'
+          after:
+            text: '整理成 2x ≥ -2，注意 x 前面的系数是正数 2！'
+            say: '整理成二 x 大于等于负二，注意 x 前面的系数是正数二！'
+        - target: canvas
+          op: divide
+          mark: [sys1]
+          arg:
+            coeffId: i1_c2
+            numId: i1_n2
+            historyTex: '2x \ge -2'
+            nextTokens:
+              - { id: i1_vx, tex: 'x', tone: blue }
+              - { id: i1_rel, tex: '\ge', role: rel }
+              - { id: i1_res, tex: '-1', tone: blue }
+          say:
+            text: '两边同时除以正数 2，不等号方向不变，算出第一条解集！'
+            say: '两边同时除以正数二，不等号方向不变，算出第一条解集！'
+          after:
+            text: '负 2 除以 2 等于负 1，第一条解出 x ≥ -1！'
+            say: '负二除以二等于负一，第一条解出 x 大于等于负一！'
+          conclusion:
+            parts:
+              - { tex: '2x - 1 \ge -3' }
+              - { op: '→' }
+              - { tex: 'x \ge -1' }
+        - target: axis
+          op: interval
+          mark: [sys1]
+          arg:
+            min: -3
+            max: 5
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            intervals:
+              - { id: i1, from: -1, to: +inf, fromOpen: false, toOpen: true, label: 'x ≥ -1', tone: blue }
+            duration: 1050
+          say:
+            text: '先把第一条解集 x ≥ -1 画到数轴上，包含端点负 1，画成实心向右的射线！'
+            say: '先把第一条解集 x 大于等于负一画到数轴上，包含端点负一，画成实心向右的射线！'
+          after:
+            text: '蓝色实心射线稳稳标出 x ≥ -1。下面切回算式画布解第二条！'
+            say: '蓝色实心射线稳稳标出 x 大于等于负一。下面切回算式画布解第二条！'
+        - target: canvas
+          op: load
+          mark: [sys1]
+          arg:
+            history:
+              - 'x \ge -1'
+            tokens:
+              - { id: i2_x, tex: 'x', tone: teal }
+              - { id: i2_p2, tex: '+2' }
+              - { id: i2_rel, tex: '<', role: rel }
+              - { id: i2_5, tex: '5' }
+          say:
+            text: '现在解第二条不等式 x + 2 < 5！'
+            say: '现在解第二条不等式 x 加二小于五！'
+        - target: canvas
+          op: move
+          mark: [sys1]
+          arg:
+            historyTex: 'x + 2 < 5'
+            fly:
+              - { id: i2_p2, toId: i2_m2, toTex: '-2', tone: amber, arc: up, badge: '变号' }
+            nextTokens:
+              - { id: i2_x, tex: 'x', tone: teal }
+              - { id: i2_rel, tex: '<', role: rel }
+              - { id: i2_5, tex: '5' }
+              - { id: i2_m2, tex: '-2', tone: amber }
+          say:
+            text: '把左边的加 2 移到右边变成减 2！'
+            say: '把左边的加二移到右边变成减二！'
+          after:
+            text: '移项变成 x < 5 - 2。'
+            say: '移项变成 x 小于五减二。'
+        - target: canvas
+          op: merge
+          mark: [sys1]
+          arg:
+            groups:
+              - { ids: [i2_5, i2_m2], toId: i2_3, tone: teal }
+            historyTex: 'x < 5 - 2'
+            nextTokens:
+              - { id: i2_x, tex: 'x', tone: teal }
+              - { id: i2_rel, tex: '<', role: rel }
+              - { id: i2_3, tex: '3', tone: teal }
+          say:
+            text: '把右边的 5 减 2 算出来，得出第二条解集！'
+            say: '把右边的五减二算出来，得出第二条解集！'
+          after:
+            text: '算出 x < 3！两条解集都解出来了，下面叠在同一条数轴上看重叠！'
+            say: '算出 x 小于三！两条解集都解出来了，下面叠在同一条数轴上看重叠！'
+          conclusion:
+            parts:
+              - { tex: 'x + 2 < 5' }
+              - { op: '→' }
+              - { tex: 'x < 3' }
+        - target: axis
+          op: interval
+          mark: [sys1]
+          arg:
+            min: -3
+            max: 5
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            intervals:
+              - { id: i1, from: -1, to: +inf, fromOpen: false, toOpen: true, label: 'x ≥ -1', tone: blue }
+              - { id: i2, from: -inf, to: 3, fromOpen: true, toOpen: true, label: 'x < 3', tone: teal }
+            duration: 1150
+          say:
+            text: '把 x < 3 画成 3 处空心向左的射线，看看两条射线重叠出哪一块公共阴影！'
+            say: '把 x 小于三画成三处空心向左的射线，看看两条射线重叠出哪一块公共阴影！'
+          after:
+            text: '绿色公共阴影夹在负 1 和 3 之间，公共解集就是 -1 ≤ x < 3！'
+            say: '绿色公共阴影夹在负一和三之间，公共解集就是负一小于等于 x 小于三！'
+        - target: axis
+          op: interval
+          mark: [sys1]
+          arg:
+            min: -3
+            max: 5
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            intervals:
+              - { id: i1, from: -1, to: +inf, fromOpen: false, toOpen: true, label: 'x ≥ -1', tone: blue }
+              - { id: i2, from: -inf, to: 3, fromOpen: true, toOpen: true, label: 'x < 3', tone: teal }
+            integers: [-1, 0, 1, 2]
+            duration: 1050
+          say:
+            text: '最后核对两头空实心：左端 -1 是实心要算上，右端 3 是空心不算，点亮全部整数解！'
+            say: '最后核对两头空实心：左端负一是实心要算上，右端三是空心不算，点亮全部整数解！'
+          after:
+            text: '亮起的一共有 -1、0、1、2 四个整数解，空实心边界一个也没漏！'
+            say: '亮起的一共有负一、零、一、二四个整数解，空实心边界一个也没漏！'
+          conclusion:
+            parts:
+              - { text: '公共解集 ' }
+              - { tex: '-1 \le x < 3' }
+              - { text: '，整数解：' }
+              - { tex: '-1,\,0,\,1,\,2' }
+      options:
+        shape: chips
+        multi: true
+        tag: '整数解试答'
+        prompt: '点出 $-2 < x \le 1$ 的全部整数解：'
+        options:
+          - { id: '-2', tex: '-2' }
+          - { id: '-1', tex: '-1' }
+          - { id: '0', tex: '0' }
+          - { id: '1', tex: '1' }
+          - { id: '2', tex: '2' }
+      # verify: -2 < x <= 1 -> integers {-1, 0, 1}.
+      answer: { set: ['-1', '0', '1'] }
+      demo: ['-1', '0', '1']
+
+    # ============================================================
+    # (c) x < a has exactly 3 positive integer solutions (1, 2, 3) -> 3 < a <= 4
+    # verify: a=3 -> x<3 -> {1,2} (2, fail); a=4 -> x<4 -> {1,2,3} (3, ok); a>4 -> 4 enters (fail).
+    # ============================================================
+    - tag: '(c)'
+      kind: axis
+      mark: [param1]
+      axis:
+        min: 0
+        max: 6
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: 0, label: '0' }
+          - { at: 1, label: '1', tone: blue }
+          - { at: 2, label: '2', tone: blue }
+          - { at: 3, label: '3', tone: blue }
+          - { at: 4, label: '4', tone: amber }
+          - { at: 5, label: '5' }
+          - { at: 6, label: '6' }
+      lines:
+        present:
+          text: '来看 (c) 题：x < a 恰有 3 个正整数解。要恰好包住 1、2、3 三个整数又不能包进 4，先盯住 3 和 4 之间！下面实测端点能不能取等号！'
+          say: '来看第三小问：x 小于 a 恰有三个正整数解。要恰好包住一、二、三这三个整数又不能包进四，先盯住三和四之间！下面实测端点能不能取等号！'
+        choose.ask:
+          text: '换个符号考考你！如果改成实心端点 x ≤ m 恰有 3 个正整数解（1、2、3），把 3 和 4 代进去试一试，m 的范围是哪一项？'
+          say: '换个符号考考你！如果改成实心端点 x 小于等于 m 恰有三个正整数解一、二、三，把三和四代进去试一试，m 的范围是哪一项？'
+        choose.right:
+          text: '看穿本质啦！m = 3 时实心正好含 1、2、3 成立，m = 4 时会把 4 也包进去变成 4 个不行，所以是 3 ≤ m < 4！'
+          say: '看穿本质啦！m 等于三时实心正好含一、二、三成立，m 等于四时会把四也包进去变成四个不行，所以是三小于等于 m 小于四！'
+        choose.hint:
+          text: '把 m = 3 代进 x ≤ 3 看有几个正整数解，再把 m = 4 代进 x ≤ 4 看有几个正整数解！'
+          say: '把 m 等于三代进 x 小于等于三看有几个正整数解，再把 m 等于四代进 x 小于等于四看有几个正整数解！'
+        choose.demo:
+          text: '答案是 3 ≤ m < 4：实心端点能让 3 成立，但不能让 4 成立。'
+          say: '答案是三小于等于 m 小于四：实心端点能让三成立，但不能让四成立。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: 'x \le m \text{ 恰有 3 个正整数解}' }
+            - { op: '→' }
+            - { tex: '3 \le m < 4' }
+      actions:
+        - target: axis
+          op: interval
+          mark: [param1]
+          arg:
+            min: 0
+            max: 6
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            intervals:
+              - { id: pos, from: 1, to: +inf, fromOpen: false, toOpen: true, label: '正整数 x ≥ 1', tone: blue }
+            boundary:
+              side: right
+              fixedFrom: -inf
+              fixedFromOpen: true
+              fromAt: 3.5
+              toAt: 3
+              open: true
+              openAtEnd: true
+              label: 'a'
+              tone: amber
+            duration: 1850
+          say:
+            text: '先测试左边界 3：把空心端点 a 从 3.5 慢慢向左滑到正好压住 3，盯紧绿色的正整数解有几个！'
+            say: '先测试左边界三：把空心端点 a 从三点五慢慢向左滑到正好压住三，盯紧绿色的正整数解有几个！'
+          after:
+            text: '滑到 a = 3 时，因为是空心圈不含 3，正整数解瞬间掉成了 1 和 2 只有两个！所以 a 不能等于 3，必须严格大于 3！'
+            say: '滑到 a 等于三时，因为是空心圈不含三，正整数解瞬间掉成了一和二只有两个！所以 a 不能等于三，必须严格大于三！'
+          conclusion:
+            parts:
+              - { text: '试 ' }
+              - { tex: 'a = 3' }
+              - { text: '：空心不含 3，仅 2 个解（' }
+              - { tex: 'a > 3' }
+              - { text: '）' }
+        - target: axis
+          op: interval
+          mark: [param1]
+          arg:
+            min: 0
+            max: 6
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            intervals:
+              - { id: pos, from: 1, to: +inf, fromOpen: false, toOpen: true, label: '正整数 x ≥ 1', tone: blue }
+            boundary:
+              side: right
+              fixedFrom: -inf
+              fixedFromOpen: true
+              fromAt: 3.2
+              toAt: 4
+              open: true
+              openAtEnd: true
+              label: 'a'
+              tone: amber
+            duration: 1850
+          say:
+            text: '再测试右边界 4：把空心端点 a 从 3.2 向右滑到正好压住 4，看看 4 会不会被算进去！'
+            say: '再测试右边界四：把空心端点 a 从三点二向右滑到正好压住四，看看四会不会被算进去！'
+          after:
+            text: '滑到 a = 4 时，空心圈把 4 挡在外面，里面正好还是 1、2、3 这三个！所以 a = 4 成立！'
+            say: '滑到 a 等于四时，空心圈把四挡在外面，里面正好还是一、二、三这三个！所以 a 等于四成立！'
+          conclusion:
+            parts:
+              - { text: '试 ' }
+              - { tex: 'a = 4' }
+              - { text: '：空心不含 4，恰 3 个解（' }
+              - { tex: 'a \le 4' }
+              - { text: '）' }
+        - target: axis
+          op: interval
+          mark: [param1]
+          arg:
+            min: 0
+            max: 6
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            intervals:
+              - { id: pos, from: 1, to: +inf, fromOpen: false, toOpen: true, label: '正整数 x ≥ 1', tone: blue }
+            boundary:
+              side: right
+              fixedFrom: -inf
+              fixedFromOpen: true
+              fromAt: 4
+              toAt: 4.4
+              open: true
+              openAtEnd: true
+              label: 'a'
+              tone: amber
+            duration: 1500
+          say:
+            text: '那 a 能不能再往右越过 4 一点点呢？我们把它向右滑到 4.4 看看！'
+            say: '那 a 能不能再往右越过四一点点呢？我们把它向右滑到四点四看看！'
+          after:
+            text: '只要稍微越过 4，整数 4 立刻掉进区间里，正整数解变成 4 个超标了！把两端合起来，a 的精确范围就是 3 < a ≤ 4！'
+            say: '只要稍微越过四，整数四立刻掉进区间里，正整数解变成四个超标了！把两端合起来，a 的精确范围就是三小于 a 小于等于四！'
+          conclusion:
+            parts:
+              - { text: '精确范围：' }
+              - { tex: '3 < a \le 4' }
+      options:
+        shape: chips
+        tag: '端点实测'
+        prompt: '若 $x \le m$ 恰有 $3$ 个正整数解，则 $m$ 的取值范围是：'
+        options:
+          - { id: A, tex: '3 < m < 4' }
+          - { id: B, tex: '3 < m \le 4' }
+          - { id: C, tex: '3 \le m < 4' }
+          - { id: D, tex: '3 \le m \le 4' }
+      # verify: x <= m has positive integers {1,2,3} iff m >= 3 (m=3 includes 3) and m < 4 (m=4 would include 4) -> 3 <= m < 4 -> C.
+      answer: C
+      demo: C

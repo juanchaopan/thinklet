@@ -1,0 +1,943 @@
+workflow: number-line-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  axis: number-line
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: '数轴距离与多绝对值最值'
+  prompt: '把绝对值看成数轴上的距离，亲眼看见平底谷、V 型谷、带系数拆零点，以及绝对值差的上下边界'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '借助数轴上的距离，依次探索四类经典绝对值最值问题：'
+    - tag: '(a)'
+      parts:
+        - text: '求双绝对值之和 '
+        - tex: '|x + 2| + |x - 4|'
+          mark: d2
+          as: glow
+        - text: ' 的最小值，并找到取最小值时 $x$ 的范围。'
+    - tag: '(b)'
+      parts:
+        - text: '求三绝对值之和 '
+        - tex: '|x + 1| + |x - 2| + |x - 5|'
+          mark: d3
+          as: glow
+        - text: ' 的最小值，体会「奇点偶段」规律。'
+    - tag: '(c)'
+      parts:
+        - text: '求带系数的 '
+        - tex: '|x - 1| + 2|x - 3| + |x - 6|'
+          mark: dw
+          as: glow
+        - text: ' 的最小值。'
+    - tag: '(d)'
+      parts:
+        - text: '求绝对值之差 '
+        - tex: '|x + 2| - |x - 3|'
+          mark: diff1
+          as: line
+        - text: ' 的最大值和最小值。'
+
+  lines:
+    read.question:
+      text: '这道题有四小问：(a) 双绝对值的平底谷，(b) 三绝对值的 V 型谷与奇点偶段，(c) 带系数的绝对值拆成重复零点，(d) 绝对值之差的最大值和最小值。'
+      say: '这道题有四小问：第一小问，双绝对值的平底谷；第二小问，三绝对值的 V 型谷与奇点偶段；第三小问，带系数的绝对值拆成重复零点；第四小问，绝对值之差的最大值和最小值。'
+    read.ask:
+      text: '我们先看 (a)，把冷冰冰的绝对值变成数轴上看得见的距离线段！'
+      say: '我们先看第一小问，把冷冰冰的绝对值变成数轴上看得见的距离线段！'
+
+  parts:
+    # ------------------------------------------------------------------
+    # (a) 双绝对值平底谷
+    # verify: |x+2| + |x-4| = dist(x, -2) + dist(x, 4).
+    # For -2 <= x <= 4, sum = 4 - (-2) = 6 (constant minimum). Outside, sum > 6.
+    # variant: |x+3| + |x-5| has min = 5 - (-3) = 8 on [-3, 5].
+    # check (x = 0): |3| + |-5| = 8.
+    # ------------------------------------------------------------------
+    - tag: '(a)'
+      kind: axis
+      mark: [d2]
+      axis:
+        min: -5
+        max: 7
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: -2, label: '-2', tone: blue }
+          - { at: 4, label: '4', tone: teal }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: expr, tex: '|x+2| + |x-4|', tone: blue }
+      lines:
+        present:
+          text: '来看 (a) 题：|x + 2| 可以写成 |x - (-2)|，表示 x 到 -2 的距离；|x - 4| 表示 x 到 4 的距离。它们相加，就是动点 x 到 -2 和 4 这两个定点的距离之和！'
+          say: '来看第一小问：x 加二的绝对值，就是 x 到负二的距离；x 减四的绝对值，就是 x 到四的距离。它们相加，就是动点 x 到负二和四这两个定点的距离之和！'
+        choose.ask:
+          text: '轮到你算一题！用刚才发现的平底谷规律，求 |x + 3| + |x - 5| 的最小值。'
+          say: '轮到你算一题！用刚才发现的平底谷规律，求 x 加三的绝对值，加上 x 减五的绝对值的最小值。'
+        choose.right:
+          text: '又快又准！两个定点是 -3 和 5，它们之间的距离 5 - (-3) = 8，就是最小的距离和！'
+          say: '又快又准！两个定点是负三和五，它们之间的距离五减负三等于八，就是最小的距离和！'
+        choose.hint:
+          text: '先找两个定点：x + 3 = 0 对应 -3，x - 5 = 0 对应 5，量一量 -3 到 5 这段有多长？'
+          say: '先找两个定点：x 加三等于零对应负三，x 减五等于零对应五，量一量负三到五这段有多长？'
+        choose.demo:
+          text: '看这里：两个定点在 -3 和 5，当 x 落在 -3 和 5 之间时，两段距离拼起来正好是 5 - (-3) = 8，所以最小值是 8。'
+          say: '看这里：两个定点在负三和五，当 x 落在负三和五之间时，两段距离拼起来正好是五减负三等于八，所以最小值是八。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '|x+3| + |x-5| \ge 8' }
+      actions:
+        - target: canvas
+          op: split
+          mark: [d2]
+          arg:
+            id: expr
+            toIds: [x1, p2, p4, nx2]
+            historyTex: '|x+2| + |x-4| \;\; (-2 \le x \le 4)'
+            nextTokens:
+              - { id: x1, tex: 'x', tone: blue }
+              - { id: p2, tex: '+2', tone: blue }
+              - { id: p4, tex: '+4', tone: teal }
+              - { id: nx2, tex: '-x', tone: teal }
+          say:
+            text: '先用代数推导！当 x 夹在 -2 和 4 之间时，x + 2 非负、x - 4 非正，把两层绝对值脱掉看看！'
+            say: '先用代数推导！当 x 夹在负二和四之间时，x 加二非负、x 减四非正，把两层绝对值脱掉看看！'
+          after:
+            text: '第一块保留成 x + 2，第二块变号成 4 - x，拼成 x + 2 + 4 - x，正 x 和负 x 正好相反！'
+            say: '第一块保留成 x 加二，第二块变号成四减 x，拼成 x 加二加四减 x，正 x 和负 x 正好相反！'
+        - target: canvas
+          op: cancel
+          mark: [d2]
+          arg:
+            pairs:
+              - [x1, nx2]
+            badge: '0'
+            historyTex: 'x + 2 + 4 - x'
+            nextTokens:
+              - { id: p2, tex: '2', tone: blue }
+              - { id: p4, tex: '+4', tone: teal }
+          say:
+            text: '让正 x 和负 x 碰在一起抵消，看看中间段剩下多少！'
+            say: '让正 x 和负 x 碰在一起抵消，看看中间段剩下多少！'
+          after:
+            text: 'x 全消光了，只剩 2 + 4 = 4 - (-2) = 6！整个 -2 ≤ x ≤ 4 上，距离和恒等于两定点间距 6！'
+            say: 'x 全消光了，只剩二加四等于四减负二等于六！整个负二到四之间，距离和恒等于两定点间距六！'
+        - target: canvas
+          op: load
+          mark: [d2]
+          arg:
+            history:
+              - '-2 \le x \le 4:\; 2 + 4 = 6'
+            tokens:
+              - { id: distFar, tex: '(6 + d)', tone: blue }
+              - { id: distNear, tex: '+ d', tone: teal }
+          say:
+            text: '那要是 x 走出区间呢？设它越过 4 向右多走 d 格：到远端点 -2 是 6 + d，到近端点 4 是 d，拼成 (6 + d) + d。'
+            say: '那要是 x 走出区间呢？设它越过四向右多走 d 格：到远端点负二是六加 d，到近端点四是 d，拼成括号六加 d 加 d。'
+        - target: canvas
+          op: merge
+          mark: [d2]
+          arg:
+            groups:
+              - { ids: [distFar, distNear], toId: p2d, tone: amber }
+            historyTex: '(6 + d) + d'
+            nextTokens:
+              - { id: c6, tex: '6', tone: blue }
+              - { id: p2d, tex: '+2d', tone: amber }
+              - { id: gt, tex: '>', role: rel }
+              - { id: c6b, tex: '6', tone: teal }
+          say:
+            text: '把两段里多出来的两个 d 合并，比一比它和 6 谁大谁小！'
+            say: '把两段里多出来的两个 d 合并，比一比它和六谁大谁小！'
+          after:
+            text: '合并成 6 + 2d > 6，往 -2 左边走也同理！所以最小值是 6，在 -2 ≤ x ≤ 4 处处取到！'
+            say: '合并成六加二 d 大于六，往负二左边走也同理！所以最小值是六，在负二到四之间处处取到！'
+          conclusion:
+            parts:
+              - { tex: '|x+2|+|x-4|' }
+              - { text: ' 在 ' }
+              - { tex: '-2 \le x \le 4' }
+              - { text: ' 取最小 ' }
+              - { tex: '6' }
+        - target: axis
+          op: slide
+          mark: [d2]
+          arg:
+            min: -5
+            max: 7
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            expr: '$|x+2|+|x-4|$'
+            targets:
+              - { at: -2, label: '-2', tone: blue }
+              - { at: 4, label: '4', tone: teal }
+            from: -4.4
+            to: -2
+            pauseAt: -2
+            duration: 1500
+          say:
+            text: '推导完成，切回数轴动画验算！第一拍让 x 从 -4.4 滑向 -2，验证左坡是不是一路降到 6！'
+            say: '推导完成，切回数轴动画验算！第一拍让 x 从负四点四滑向负二，验证左坡是不是一路降到六！'
+          after:
+            text: 'x 靠近 -2 时两条水平线段一起缩短，到达 -2 那一刻，距离和稳稳降到 6！'
+            say: 'x 靠近负二时两条水平线段一起缩短，到达负二那一刻，距离和稳稳降到六！'
+        - target: axis
+          op: slide
+          mark: [d2]
+          arg:
+            min: -5
+            max: 7
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            expr: '$|x+2|+|x-4|$'
+            targets:
+              - { at: -2, label: '-2', tone: blue }
+              - { at: 4, label: '4', tone: teal }
+            from: -2
+            to: 4
+            pauseAt: 4
+            duration: 1700
+          say:
+            text: '第二拍让 x 穿过 -2 到 4 的中间段，验证刚才算出的平底谷是不是纹丝不动！'
+            say: '第二拍让 x 穿过负二到四的中间段，验证刚才算出的平底谷是不是纹丝不动！'
+          after:
+            text: '两条水平线段一长一短刚好互补，整个 -2 到 4 区间总和锁死在 6，和代数推导完全吻合！'
+            say: '两条水平线段一长一短刚好互补，整个负二到四区间总和锁死在六，和代数推导完全吻合！'
+        - target: axis
+          op: slide
+          mark: [d2]
+          arg:
+            min: -5
+            max: 7
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            expr: '$|x+2|+|x-4|$'
+            targets:
+              - { at: -2, label: '-2', tone: blue }
+              - { at: 4, label: '4', tone: teal }
+            from: 4
+            to: 6.2
+            pauseAt: 6.2
+            duration: 1500
+          say:
+            text: '第三拍让 x 跨过 4 走到 6.2，验证走出区间后距离和是不是按 6 + 2d 立刻爬升！'
+            say: '第三拍让 x 跨过四走到六点二，验证走出区间后距离和是不是按六加二 d 立刻爬升！'
+          after:
+            text: '一跨出 4，两条水平线段同时拉长，距离和立刻爬升超过 6，彻底印证最小值是 6！'
+            say: '一跨出四，两条水平线段同时拉长，距离和立刻爬升超过六，彻底印证最小值是六！'
+      options:
+        shape: keypad
+        keypad: int
+        tag: '求最小值'
+        prompt: '求 $|x + 3| + |x - 5|$ 的最小值：'
+        parts:
+          - { text: '最小值 =' }
+          - { field: { id: v } }
+      answer: ['8']
+      demo: '8'
+
+    # ------------------------------------------------------------------
+    # (b) 三绝对值 V 型谷与「奇点偶段」
+    # verify: |x+1| + |x-2| + |x-5|. Zero points: -1, 2, 5.
+    # Outer pair |x+1|+|x-5| >= 6 on [-1,5]; middle |x-2| >= 0 uniquely at x = 2.
+    # Min = 6 + 0 = 6 at x = 2.
+    # variant: |x+2| + |x-1| + |x-6|. Zero points: -2, 1, 6; middle x = 1.
+    # Min at x = 1: |3| + |0| + |-5| = 8.
+    # check (x = 0): 2+1+6 = 9 > 8; (x = 2): 4+1+4 = 9 > 8.
+    # ------------------------------------------------------------------
+    - tag: '(b)'
+      kind: axis
+      mark: [d3]
+      axis:
+        min: -3
+        max: 7
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: -1, label: '-1', tone: blue }
+          - { at: 2, label: '2', tone: amber }
+          - { at: 5, label: '5', tone: teal }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: t1, tex: '|x+1|', tone: blue }
+          - { id: t2, tex: '+|x-2|', tone: amber }
+          - { id: t3, tex: '+|x-5|', tone: teal }
+      lines:
+        present:
+          text: '来看 (b) 题：现在加到三个绝对值，对应数轴上 -1、2、5 三个定点。三个点时，最低的地方还是平底谷吗？'
+          say: '来看第二小问：现在加到三个绝对值，对应数轴上负一、二、五这三个定点。三个点时，最低的地方还是平底谷吗？'
+        choose.ask:
+          text: '轮到你用奇点偶段秒杀一题！求 |x + 2| + |x - 1| + |x - 6| 的最小值。'
+          say: '轮到你用奇点偶段秒杀一题！求 x 加二的绝对值，加 x 减一的绝对值，再加 x 减六的绝对值的最小值。'
+        choose.right:
+          text: '漂亮！三个零点排成 -2、1、6，取最中间的 x = 1 代进去，3 + 0 + 5 = 8！'
+          say: '漂亮！三个零点排成负二、一、六，取最中间的 x 等于一代进去，三加零加五等于八！'
+        choose.hint:
+          text: '先把三个零点按从小到大排好：-2、1、6，奇数个零点取最中间那一个点代入算算看。'
+          say: '先把三个零点按从小到大排好：负二、一、六，奇数个零点取最中间那一个点代入算算看。'
+        choose.demo:
+          text: '看这里：三个零点 -2、1、6 的正中间是 x = 1，代入得 |1 + 2| + |1 - 1| + |1 - 6| = 3 + 0 + 5 = 8。'
+          say: '看这里：三个零点负二、一、六的正中间是 x 等于一，代入得三加零加五，最小值等于八。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '|x+2|+|x-1|+|x-6| \ge 8' }
+      actions:
+        - target: canvas
+          op: move
+          mark: [d3]
+          arg:
+            historyTex: '|x+1| + |x-2| + |x-5|'
+            fly:
+              - { id: t3, toId: t3p, toTex: '+|x-5|)', tone: teal, arc: up, flip: false, badge: '外侧配对' }
+            nextTokens:
+              - { id: t1, tex: '(|x+1|', tone: blue }
+              - { id: t3p, tex: '+|x-5|)', tone: teal }
+              - { id: t2, tex: '+|x-2|', tone: amber }
+          say:
+            text: '先切到式子台配对推导！把最外侧两个定点 -1 和 5 对应的绝对值移到一起配成一对。'
+            say: '先切到式子台配对推导！把最外侧两个定点负一和五对应的绝对值移到一起配成一对。'
+          after:
+            text: '由 (a) 题知道，外侧一对 |x + 1| + |x - 5| 在 -1 ≤ x ≤ 5 上取最小值 5 - (-1) = 6！'
+            say: '由第一小问知道，外侧一对 x 加一的绝对值加 x 减五的绝对值，在负一到五上取最小值五减负一等于六！'
+        - target: canvas
+          op: highlight
+          mark: [d3]
+          arg: ['t2']
+          say:
+            text: '再盯住多出来的中间项 |x - 2|！绝对值永远大于等于 0，它在哪里才能取到最小？'
+            say: '再盯住多出来的中间项 x 减二的绝对值！绝对值永远大于等于零，它在哪里才能取到最小？'
+          after:
+            text: '只有在 x = 2 时 |x - 2| 才等于 0，而且 2 正好落在 -1 到 5 之间，两块能同时取到最小！'
+            say: '只有在 x 等于二时，x 减二的绝对值才等于零，而且二正好落在负一到五之间，两块能同时取到最小！'
+        - target: canvas
+          op: load
+          mark: [d3]
+          arg:
+            history:
+              - 'x = 2 \in [-1, 5]'
+            tokens:
+              - { id: s1, tex: '|2+1|', tone: blue }
+              - { id: s2, tex: '+|2-2|', tone: amber }
+              - { id: s3, tex: '+|2-5|', tone: teal }
+          say:
+            text: '把 x = 2 代回原式，写成 |2 + 1| + |2 - 2| + |2 - 5|，逐项算出总和！'
+            say: '把 x 等于二代回原式，写成二加一的绝对值加二减二的绝对值加二减五的绝对值，逐项算出总和！'
+        - target: canvas
+          op: merge
+          mark: [d3]
+          arg:
+            groups:
+              - { ids: [s1, s2, s3], toId: v0, tone: teal }
+            historyTex: '|2+1| + |2-2| + |2-5|'
+            nextTokens:
+              - { id: v3a, tex: '3', tone: blue }
+              - { id: v0, tex: '+0', tone: amber }
+              - { id: v3b, tex: '+3', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: sum6, tex: '6', tone: teal }
+          say:
+            text: '把三项绝对值分别算出来加到一起！'
+            say: '把三项绝对值分别算出来加到一起！'
+          after:
+            text: '算得 3 + 0 + 3 = 6！这就自然推出了奇点偶段：奇数个零点取最中间那一点，偶数个取中间段！'
+            say: '算得三加零加三等于六！这就自然推出了奇点偶段：奇数个零点取最中间那一点，偶数个取中间段！'
+          conclusion:
+            parts:
+              - { text: '奇点偶段：' }
+              - { tex: 'x = 2' }
+              - { text: ' 时取唯一最小 ' }
+              - { tex: '6' }
+        - target: axis
+          op: slide
+          mark: [d3]
+          arg:
+            min: -3
+            max: 7
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            expr: '$|x+1|+|x-2|+|x-5|$'
+            targets:
+              - { at: -1, label: '-1', tone: blue }
+              - { at: 2, label: '2', tone: amber }
+              - { at: 5, label: '5', tone: teal }
+            from: -2.4
+            to: 2
+            pauseAt: 2
+            duration: 1650
+          say:
+            text: '推导完切回数轴动画验算！先看左半程，让 x 从 -2.4 滑向中间点 2，验证总和是不是降到 6！'
+            say: '推导完切回数轴动画验算！先看左半程，让 x 从负二点四滑向中间点二，验证总和是不是降到六！'
+          after:
+            text: '到达 x = 2 时，中间线段缩成 0，外侧两段拼成 6，总和稳稳降到 6！'
+            say: '到达 x 等于二时，中间线段缩成零，外侧两段拼成六，总和稳稳降到六！'
+        - target: axis
+          op: slide
+          mark: [d3]
+          arg:
+            min: -3
+            max: 7
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            expr: '$|x+1|+|x-2|+|x-5|$'
+            targets:
+              - { at: -1, label: '-1', tone: blue }
+              - { at: 2, label: '2', tone: amber }
+              - { at: 5, label: '5', tone: teal }
+            from: 2
+            to: 6.4
+            pauseAt: 6.4
+            duration: 1650
+          say:
+            text: '再看右半程，让 x 离开 2 向右滑到 6.4，验证离开中间点后是不是立刻往上翘！'
+            say: '再看右半程，让 x 离开二向右滑到六点四，验证离开中间点后是不是立刻往上翘！'
+          after:
+            text: '一离开 2 总和立刻爬升，走出尖尖的 V 型谷，彻底印证 x = 2 是唯一最低点！'
+            say: '一离开二总和立刻爬升，走出尖尖的 V 型谷，彻底印证 x 等于二是唯一最低点！'
+      options:
+        shape: keypad
+        keypad: int
+        tag: '求最小值'
+        prompt: '求 $|x + 2| + |x - 1| + |x - 6|$ 的最小值：'
+        parts:
+          - { text: '最小值 =' }
+          - { field: { id: v } }
+      answer: ['8']
+      demo: '8'
+
+    # ------------------------------------------------------------------
+    # (c) 带系数拆成重复零点
+    # verify: |x-1| + 2|x-3| + |x-6| = |x-1| + |x-3| + |x-3| + |x-6|.
+    # 4 zero points: 1, 3, 3, 6 -> middle two are both 3 -> x = 3.
+    # Min at x = 3: |3-1| + 2|3-3| + |3-6| = 2 + 0 + 3 = 5.
+    # variant: |x-1| + 2|x-4| + |x-8| -> zero points 1, 4, 4, 8 -> x = 4.
+    # Min at x = 4: |4-1| + 0 + |4-8| = 3 + 4 = 7.
+    # ------------------------------------------------------------------
+    - tag: '(c)'
+      kind: expr
+      mark: [dw]
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: t1, tex: '|x-1|', tone: blue }
+          - { id: t2, tex: '+2|x-3|', tone: amber }
+          - { id: t3, tex: '+|x-6|', tone: teal }
+      axis:
+        min: 0
+        max: 7
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: 1, label: '1', tone: blue }
+          - { at: 3, label: '3', tone: amber }
+          - { at: 6, label: '6', tone: teal }
+      lines:
+        present:
+          text: '来看 (c) 题：|x - 1| + 2|x - 3| + |x - 6|。中间那一项前面多了个系数 2，别慌，系数 2 其实就是把同一段距离算了两遍！'
+          say: '来看第三小问：x 减一的绝对值，加二倍的 x 减三的绝对值，加 x 减六的绝对值。中间那一项前面多了个系数二，别慌，系数二其实就是把同一段距离算了两遍！'
+        choose.ask:
+          text: '轮到你试试拆零点！求 |x - 1| + 2|x - 4| + |x - 8| 的最小值。'
+          say: '轮到你试试拆零点！求 x 减一的绝对值，加二倍的 x 减四的绝对值，再加 x 减八的绝对值的最小值。'
+        choose.right:
+          text: '非常棒！拆成 1、4、4、8 四个零点，最中间两个都是 4，代入算得 3 + 0 + 4 = 7！'
+          say: '非常棒！拆成一、四、四、八这四个零点，最中间两个都是四，代入算得三加零加四等于七！'
+        choose.hint:
+          text: '把 2|x - 4| 拆成两个 |x - 4|，四个零点排成 1、4、4、8，看看最中间的两个零点是谁？'
+          say: '把二倍的 x 减四绝对值拆成两个 x 减四绝对值，四个零点排成一、四、四、八，看看最中间的两个零点是谁？'
+        choose.demo:
+          text: '看这里：四个零点是 1、4、4、8，中间两点重合在 x = 4，代入得 |4 - 1| + 2|4 - 4| + |4 - 8| = 3 + 0 + 4 = 7。'
+          say: '看这里：四个零点是一、四、四、八，中间两点重合在 x 等于四，代入得三加零加四等于七。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '|x-1| + 2|x-4| + |x-8| \ge 7' }
+      actions:
+        - target: canvas
+          op: split
+          mark: [dw]
+          arg:
+            id: t2
+            toIds: [t2a, t2b]
+            historyTex: '|x-1| + 2|x-3| + |x-6|'
+            nextTokens:
+              - { id: t1, tex: '|x-1|', tone: blue }
+              - { id: t2a, tex: '+|x-3|', tone: amber }
+              - { id: t2b, tex: '+|x-3|', tone: amber }
+              - { id: t3, tex: '+|x-6|', tone: teal }
+          say:
+            text: '我们把 2|x - 3| 拆成两个一模一样的 |x - 3|，让每一项的系数都回到 1！'
+            say: '我们把二倍的 x 减三绝对值，拆成两个一模一样的 x 减三绝对值，让每一项的系数都回到一！'
+          after:
+            text: '拆完立刻变成四个绝对值，零点排成 1、3、3、6，一共四个！'
+            say: '拆完立刻变成四个绝对值，零点排成一、三、三、六，一共四个！'
+          conclusion:
+            parts:
+              - { text: '拆成 4 个零点：' }
+              - { tex: '1,\; 3,\; 3,\; 6' }
+        - target: canvas
+          op: highlight
+          mark: [dw]
+          arg: ['t2a', 't2b']
+          say:
+            text: '四个零点是偶数个，按「偶段」规律找最中间那两个零点，看看它们落在哪儿？'
+            say: '四个零点是偶数个，按偶段规律找最中间那两个零点，看看它们落在哪儿？'
+          after:
+            text: '最中间两个零点重合在同一个数 3 上！中间段缩成一点，所以当 x = 3 时总和最小！'
+            say: '最中间两个零点重合在同一个数三上！中间段缩成一点，所以当 x 等于三时总和最小！'
+        - target: canvas
+          op: load
+          mark: [dw]
+          arg:
+            history:
+              - '1,\;3,\;3,\;6 \Rightarrow x = 3'
+            tokens:
+              - { id: s1, tex: '|3-1|', tone: blue }
+              - { id: s2, tex: '+2|3-3|', tone: amber }
+              - { id: s3, tex: '+|3-6|', tone: teal }
+          say:
+            text: '把 x = 3 代回原式，写成 |3 - 1| + 2|3 - 3| + |3 - 6|，先逐项算出每段长度！'
+            say: '把 x 等于三代回原式，写成三减一的绝对值加二倍三减三的绝对值加三减六的绝对值，先逐项算出每段长度！'
+        - target: canvas
+          op: merge
+          mark: [dw]
+          arg:
+            groups:
+              - { ids: [s1], toId: v2, tone: blue }
+              - { ids: [s2], toId: v0, tone: amber }
+              - { ids: [s3], toId: v3, tone: teal }
+            historyTex: '|3-1| + 2|3-3| + |3-6|'
+            nextTokens:
+              - { id: v2, tex: '2', tone: blue }
+              - { id: v0, tex: '+0', tone: amber }
+              - { id: v3, tex: '+3', tone: teal }
+          say:
+            text: '分别去掉三项的绝对值，算出每一项的值！'
+            say: '分别去掉三项的绝对值，算出每一项的值！'
+          after:
+            text: '依次算得 2、0 和 3，式子变成 2 + 0 + 3。'
+            say: '依次算得二、零和三，式子变成二加零加三。'
+        - target: canvas
+          op: merge
+          mark: [dw]
+          arg:
+            groups:
+              - { ids: [v2, v0, v3], toId: v5, tone: teal }
+            historyTex: '2 + 0 + 3'
+            nextTokens:
+              - { id: v5, tex: '5', tone: teal }
+          say:
+            text: '把三项合起来，算出最终最小值！'
+            say: '把三项合起来，算出最终最小值！'
+          after:
+            text: '2 + 0 + 3 = 5！我们先算出了答案：x = 3 时取唯一最小值 5，下面切到数轴动画验算！'
+            say: '二加零加三等于五！我们先算出了答案：x 等于三时取唯一最小值五，下面切到数轴动画验算！'
+          conclusion:
+            parts:
+              - { text: '中间两点重合于 ' }
+              - { tex: 'x = 3' }
+              - { text: '，最小 ' }
+              - { tex: '5' }
+        - target: axis
+          op: slide
+          mark: [dw]
+          arg:
+            min: 0
+            max: 7
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            expr: '$|x-1|+2|x-3|+|x-6|$'
+            targets:
+              - { at: 1, label: '1', tone: blue }
+              - { at: 3, label: '3', tone: amber }
+              - { at: 3, label: '3', tone: amber }
+              - { at: 6, label: '6', tone: teal }
+            from: 0.4
+            to: 3
+            pauseAt: 3
+            duration: 1550
+          say:
+            text: '第一拍数轴验算：让动点 x 从 0.4 滑向 3，验证总和是不是正好降到 5！'
+            say: '第一拍数轴验算：让动点 x 从零点四滑向三，验证总和是不是正好降到五！'
+          after:
+            text: '到达 x = 3 时，两个 3 的距离同时归零，总和稳稳落在 5，和计算分毫不差！'
+            say: '到达 x 等于三时，两个三的距离同时归零，总和稳稳落在五，和计算分毫不差！'
+        - target: axis
+          op: slide
+          mark: [dw]
+          arg:
+            min: 0
+            max: 7
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            expr: '$|x-1|+2|x-3|+|x-6|$'
+            targets:
+              - { at: 1, label: '1', tone: blue }
+              - { at: 3, label: '3', tone: amber }
+              - { at: 3, label: '3', tone: amber }
+              - { at: 6, label: '6', tone: teal }
+            from: 3
+            to: 6.6
+            pauseAt: 6.6
+            duration: 1550
+          say:
+            text: '第二拍让 x 离开 3 滑到 6.6，验证中间段缩成一点后是不是立刻往上爬！'
+            say: '第二拍让 x 离开三滑到六点六，验证中间段缩成一点后是不是立刻往上爬！'
+          after:
+            text: '一离开 3 总和立刻上升，没有平底谷，彻底验明唯一最小值是 5！'
+            say: '一离开三总和立刻上升，没有平底谷，彻底验明唯一最小值是五！'
+      options:
+        shape: keypad
+        keypad: int
+        tag: '求最小值'
+        prompt: '求 $|x - 1| + 2|x - 4| + |x - 8|$ 的最小值：'
+        parts:
+          - { text: '最小值 =' }
+          - { field: { id: v } }
+      answer: ['7']
+      demo: '7'
+
+    # ------------------------------------------------------------------
+    # (d) 绝对值差的最值边界
+    # verify: |x+2| - |x-3|. Zero points: -2, 3 (gap = 5).
+    # x <= -2: -(x+2) - (-(x-3)) = -5 (min).
+    # -2 < x < 3: (x+2) + (x-3) = 2x - 1 in (-5, 5).
+    # x >= 3: (x+2) - (x-3) = 5 (max).
+    # Range: [-5, 5].
+    # variant: |x+1| - |x-6|. Gap = 6 - (-1) = 7. Max = 7 (for x >= 6), Min = -7.
+    # ------------------------------------------------------------------
+    - tag: '(d)'
+      kind: axis
+      mark: [diff1]
+      axis:
+        min: -6
+        max: 6
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: -2, label: '-2', tone: amber }
+          - { at: 3, label: '3', tone: teal }
+        distances:
+          - { from: -2, to: 3, label: '间距 5', tone: blue }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: expr, tex: '|x+2| - |x-3|', tone: blue }
+      lines:
+        present:
+          text: '最后看 (d) 题：中间换成了减号，求 |x + 2| - |x - 3| 的最大值和最小值！两个定点 -2 和 3 相距 5，这次我们看两段距离的差。'
+          say: '最后看第四小问：中间换成了减号，求 x 加二的绝对值，减去 x 减三的绝对值的最大值和最小值！两个定点负二和三相距五，这次我们看两段距离的差。'
+        choose.ask:
+          text: '轮到你啦！求 |x + 1| - |x - 6| 的最大值是多少？'
+          say: '轮到你啦！求 x 加一的绝对值，减去 x 减六的绝对值的最大值是多少？'
+        choose.right:
+          text: '一击命中！两个定点 -1 和 6 相距 7，只要 x 在 6 的右边，距离差就恒等于最大值 7！'
+          say: '一击命中！两个定点负一和六相距七，只要 x 在六的右边，距离差就恒等于最大值七！'
+        choose.hint:
+          text: '算一算两个定点 -1 和 6 之间的距离有多长？当 x 走到 6 右边时，两段距离正好差出这段长度！'
+          say: '算一算两个定点负一和六之间的距离有多长？当 x 走到六右边时，两段距离正好差出这段长度！'
+        choose.demo:
+          text: '看这里：当 x ≥ 6 时，|x + 1| - |x - 6| = (x + 1) - (x - 6) = 7，这就是最大值 7（最小值在 x ≤ -1 时是 -7）。'
+          say: '看这里：当 x 大于等于六时，式子化简为 x 加一减去括号 x 减六，正好等于七，这就是最大值七。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '|x+1| - |x-6| \le 7' }
+      actions:
+        - target: axis
+          op: zones
+          mark: [diff1]
+          arg:
+            min: -6
+            max: 6
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            cuts:
+              - { at: -2, label: 'x = -2', tone: amber }
+              - { at: 3, label: 'x = 3', tone: teal }
+            regions:
+              - from: '-inf'
+                to: -2
+                label: 'x ≤ -2'
+                tone: amber
+                signs:
+                  - { expr: 'x+2', sign: '-' }
+                  - { expr: 'x-3', sign: '-' }
+              - from: -2
+                to: 3
+                label: '-2 < x < 3'
+                tone: blue
+                signs:
+                  - { expr: 'x+2', sign: '+' }
+                  - { expr: 'x-3', sign: '-' }
+              - from: 3
+                to: '+inf'
+                label: 'x ≥ 3'
+                tone: teal
+                signs:
+                  - { expr: 'x+2', sign: '+' }
+                  - { expr: 'x-3', sign: '+' }
+            duration: 1200
+          say:
+            text: '还是用零点 -2 和 3 把数轴切开，先判清最左段、中间段和最右段里两式的正负号！'
+            say: '还是用零点负二和三把数轴切开，先判清最左段、中间段和最右段里两式的正负号！'
+          after:
+            text: '三段正负全看清了：左段全负、中段一正一负、右段全正！下面切到式子台，逐段去绝对值算结果。'
+            say: '三段正负全看清了：左段全负、中段一正一负、右段全正！下面切到式子台，逐段去绝对值算结果。'
+        - target: canvas
+          op: split
+          mark: [diff1]
+          arg:
+            id: expr
+            toIds: [x1, p2, m1, lp, x2, m3, rp]
+            historyTex: 'x \ge 3:\; |x+2| - |x-3|'
+            nextTokens:
+              - { id: x1, tex: 'x', tone: blue }
+              - { id: p2, tex: '+2', tone: blue }
+              - { id: m1, tex: '-', tone: amber }
+              - { id: lp, tex: '(', tone: teal }
+              - { id: x2, tex: 'x', tone: teal }
+              - { id: m3, tex: '-3', tone: teal }
+              - { id: rp, tex: ')', tone: teal }
+          say:
+            text: '先算最右段 x ≥ 3：两块都是正的，直接脱掉绝对值壳，记得给减号后面留括号！'
+            say: '先算最右段 x 大于等于三：两块都是正的，直接脱掉绝对值壳，记得给减号后面留括号！'
+          after:
+            text: '写成 x + 2 - (x - 3)，下面把减号送进括号。'
+            say: '写成 x 加二减去括号 x 减三，下面把减号送进括号。'
+        - target: canvas
+          op: distribute
+          mark: [diff1]
+          arg:
+            factorId: m1
+            targets: [x2, m3]
+            historyTex: 'x + 2 - (x - 3)'
+            nextTokens:
+              - { id: x1, tex: 'x', tone: blue }
+              - { id: p2, tex: '+2', tone: blue }
+              - { id: nx2, tex: '-x', tone: teal }
+              - { id: p3, tex: '+3', tone: teal }
+          say:
+            text: '把减号送进括号里，让里面的 x 和 -3 同时变号！'
+            say: '把减号送进括号里，让里面的 x 和负三同时变号！'
+          after:
+            text: '展开成 x + 2 - x + 3，里面的两个 x 又是一对相反项！'
+            say: '展开成 x 加二减 x 加三，里面的两个 x 又是一对相反项！'
+        - target: canvas
+          op: cancel
+          mark: [diff1]
+          arg:
+            pairs:
+              - [x1, nx2]
+            badge: '0'
+            historyTex: 'x + 2 - x + 3'
+            nextTokens:
+              - { id: p2, tex: '2', tone: blue }
+              - { id: p3, tex: '+3', tone: teal }
+          say:
+            text: '让正 x 和负 x 抵消掉，看看剩下什么！'
+            say: '让正 x 和负 x 抵消掉，看看剩下什么！'
+          after:
+            text: 'x 消光了，只剩下 2 + 3！'
+            say: 'x 消光了，只剩下二加三！'
+        - target: canvas
+          op: merge
+          mark: [diff1]
+          arg:
+            groups:
+              - { ids: [p2, p3], toId: v5, tone: teal }
+            historyTex: '2 + 3'
+            nextTokens:
+              - { id: v5, tex: '5', tone: teal }
+          say:
+            text: '把 2 和 3 合并起来，算出最右段的结果！'
+            say: '把二和三合并起来，算出最右段的结果！'
+          after:
+            text: '当 x ≥ 3 时，式子恒等于定值 5！'
+            say: '当 x 大于等于三时，式子恒等于定值五！'
+        - target: canvas
+          op: load
+          mark: [diff1]
+          arg:
+            history:
+              - 'x \ge 3 \Rightarrow 5'
+            tokens:
+              - { id: exprL, tex: '|x+2| - |x-3|', tone: amber }
+          say:
+            text: '再算最左段 x ≤ -2：两块都是负的，脱壳都要取相反数，写成 -(x + 2) - (-(x - 3))。'
+            say: '再算最左段 x 小于等于负二：两块都是负的，脱壳都要取相反数。'
+        - target: canvas
+          op: split
+          mark: [diff1]
+          arg:
+            id: exprL
+            toIds: [nx1, m2, px2, m3]
+            historyTex: 'x \le -2:\; -(x+2) - (-(x-3))'
+            nextTokens:
+              - { id: nx1, tex: '-x', tone: amber }
+              - { id: m2, tex: '-2', tone: amber }
+              - { id: px2, tex: '+x', tone: teal }
+              - { id: m3, tex: '-3', tone: teal }
+          say:
+            text: '把两块取相反数后拆开括号，注意后面负负得正！'
+            say: '把两块取相反数后拆开括号，注意后面负负得正！'
+          after:
+            text: '展开成 -x - 2 + x - 3，负 x 和正 x 又凑成一对相反项！'
+            say: '展开成负 x 减二加 x 减三，负 x 和正 x 又凑成一对相反项！'
+        - target: canvas
+          op: cancel
+          mark: [diff1]
+          arg:
+            pairs:
+              - [nx1, px2]
+            badge: '0'
+            historyTex: '-x - 2 + x - 3'
+            nextTokens:
+              - { id: m2, tex: '-2', tone: amber }
+              - { id: m3, tex: '-3', tone: teal }
+          say:
+            text: '让负 x 和正 x 抵消掉，看看最左段剩下多少！'
+            say: '让负 x 和正 x 抵消掉，看看最左段剩下多少！'
+          after:
+            text: '只剩 -2 - 3 = -5！只要 x ≤ -2，式子就恒等于定值 -5！'
+            say: '只剩负二减三等于负五！只要 x 小于等于负二，式子就恒等于定值负五！'
+        - target: canvas
+          op: load
+          mark: [diff1]
+          arg:
+            history:
+              - 'x \ge 3 \Rightarrow 5'
+              - 'x \le -2 \Rightarrow -5'
+            tokens:
+              - { id: exprM, tex: '|x+2| - |x-3|', tone: blue }
+          say:
+            text: '最后看中间段 -2 < x < 3：第一块正、第二块负，去掉绝对值会得到什么？'
+            say: '最后看中间段负二到三之间：第一块正、第二块负，去掉绝对值会得到什么？'
+        - target: canvas
+          op: split
+          mark: [diff1]
+          arg:
+            id: exprM
+            toIds: [x1m, p2m, x2m, m3m]
+            historyTex: '-2 < x < 3:\; (x+2) + (x-3)'
+            nextTokens:
+              - { id: x1m, tex: 'x', tone: blue }
+              - { id: p2m, tex: '+2', tone: blue }
+              - { id: x2m, tex: '+x', tone: teal }
+              - { id: m3m, tex: '-3', tone: teal }
+          say:
+            text: '第一块保留原样，减去负的第二块相当于加上它，拆开括号看看！'
+            say: '第一块保留原样，减去负的第二块相当于加上它，拆开括号看看！'
+          after:
+            text: '展开成 x + 2 + x - 3，这次两个 x 同号，不会抵消！'
+            say: '展开成 x 加二加 x 减三，这次两个 x 同号，不会抵消！'
+        - target: canvas
+          op: merge
+          mark: [diff1]
+          arg:
+            groups:
+              - { ids: [x1m, x2m], toId: x2s, tone: blue }
+              - { ids: [p2m, m3m], toId: m1s, tone: amber }
+            historyTex: 'x + 2 + x - 3'
+            nextTokens:
+              - { id: x2s, tex: '2x', tone: blue }
+              - { id: m1s, tex: '-1', tone: amber }
+          say:
+            text: '合并同类项，算出中间段的化简结果！'
+            say: '合并同类项，算出中间段的化简结果！'
+          after:
+            text: '化简成 2x - 1！当 x 在 -2 和 3 之间时，2x - 1 严格夹在 -5 和 5 之间！'
+            say: '化简成二 x 减一！当 x 在负二和三之间时，二 x 减一严格夹在负五和五之间！'
+        - target: axis
+          op: interval
+          mark: [diff1]
+          arg:
+            min: -6
+            max: 6
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            intervals:
+              - id: rng
+                from: -5
+                to: 5
+                fromOpen: false
+                toOpen: false
+                label: '取值范围 [-5, 5]'
+                tone: good
+            duration: 1100
+          say:
+            text: '三段全部算清，现在把所有取值画到数轴上，锁定上下边界！'
+            say: '三段全部算清，现在把所有取值画到数轴上，锁定上下边界！'
+          after:
+            text: '全部取值稳稳落在 -5 到 5 之间：最大值是 5，最小值是 -5，正好就是两定点间距的正负两端！'
+            say: '全部取值稳稳落在负五到五之间：最大值是五，最小值是负五，正好就是两定点间距的正负两端！'
+          conclusion:
+            parts:
+              - { tex: '|x+2| - |x-3|' }
+              - { text: ' 最大 ' }
+              - { tex: '5' }
+              - { text: '、最小 ' }
+              - { tex: '-5' }
+      options:
+        shape: keypad
+        keypad: int
+        tag: '求最大值'
+        prompt: '求 $|x + 1| - |x - 6|$ 的最大值：'
+        parts:
+          - { text: '最大值 =' }
+          - { field: { id: v } }
+      answer: ['7']
+      demo: '7'

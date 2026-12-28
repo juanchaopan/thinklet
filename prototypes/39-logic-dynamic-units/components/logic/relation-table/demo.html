@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>动态数量关系表（relation-table）· 组件演示</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../../../demo-review.css" />
+  </head>
+  <body data-boundary="on">
+    <div class="wrap">
+      <header>
+        <span class="tagline">组件 4 / 4 · 动态表格与进度 · 直接画在画面上</span>
+        <h1>动态数量关系表（relation-table）</h1>
+        <p class="lede">
+          专门服务「变化类与分段合做类」列方程应用题（单元 13：年龄变化、物品/库存调配、工作效率分段合做）。这类题文字里有多个对象在不同时间或阶段的变化，孩子单靠心算容易绕晕——组件只负责把它们排成一张极简小表，用飞跃波演「同时增减 / 一减一加」、用弧线点出「定差 / 定和 / 等量」，工程题再联动底部一条简洁的总量进度条；上方的示例原题和下方按钮不属于组件本身。
+        </p>
+        <div class="toolbar">
+          <button type="button" class="chip" id="toggle-boundary" aria-pressed="true">
+            显示组件边界
+          </button>
+          <a class="back-link" href="../../../components-index.html">← 返回 4 个组件目录</a>
+        </div>
+      </header>
+
+      <section class="stage" aria-label="组件主舞台">
+        <div class="stage-top">
+          <span id="demo-problem">示例原题：爸爸今年比小明大 24 岁，6 年后爸爸年龄是小明的 3 倍，求小明今年几岁？</span>
+          <span class="mode-pill" id="mode-pill">讲解模式</span>
+        </div>
+        <div class="main-box" style="padding-top: 10px">
+          <div id="main" class="demo-comp-root" data-boundary-label="动态数量关系表"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="流程指令模拟器">
+        <h2>流程模拟器</h2>
+        <p class="what">
+          下方每一条指令都会同步发给主舞台与“放不下时”窄屏实例，便于对照动画流畅度、弧线避让与紧凑排版效果。
+        </p>
+
+        <div class="chip-group">
+          <span>场景与示例预设</span>
+          <div class="chips">
+            <button type="button" class="chip" data-preset="age" aria-pressed="true">
+              年龄同增同减表
+            </button>
+            <button type="button" class="chip" data-preset="transfer" aria-pressed="false">
+              书架/库存调配表
+            </button>
+            <button type="button" class="chip" data-preset="work" aria-pressed="false">
+              分段合做工程表
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>每步动画指令</span>
+          <div class="chips">
+            <button type="button" class="chip" data-action="reveal">
+              逐步揭晓隐藏列/格（table.reveal）
+            </button>
+            <button type="button" class="chip" data-action="shift">
+              时间推移 / 调配飞跃扫描（table.shift）
+            </button>
+            <button type="button" class="chip" data-action="link">
+              亮起等量与定差/定和弧线（table.link）
+            </button>
+            <button type="button" class="chip" data-action="progress-1">
+              推进第 1 段进度（甲独做 3 天）
+            </button>
+            <button type="button" class="chip" data-action="progress-2">
+              推进第 2 段并亮总式（合做至总量 1）
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>状态、标注与模式</span>
+          <div class="chips">
+            <button type="button" class="chip" data-action="highlight">
+              高亮（point.highlight）
+            </button>
+            <button type="button" class="chip" data-action="spotlight">
+              聚光（point.spotlight）
+            </button>
+            <button type="button" class="chip" data-action="hurry">
+              瞬间终态（hurry: true）
+            </button>
+            <button type="button" class="chip" data-action="set-state">
+              直接摆成讲完的样子（setState）
+            </button>
+            <button type="button" class="chip" data-action="stop">
+              立刻停（stop）
+            </button>
+            <button type="button" class="chip" data-action="clear">
+              清除连线与高亮
+            </button>
+            <button type="button" class="chip" id="toggle-mode" aria-pressed="false">
+              切到练习模式
+            </button>
+          </div>
+        </div>
+
+        <div class="log" id="log" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-label="放不下时的排版检验">
+        <h2>放不下时</h2>
+        <p class="what">
+          360px 窄屏框内与主舞台完全同步；切换“矮高度（360×220）”时调用 <code>fit({ width: 360, height: 220 })</code>，组件按比例收紧 <code>--lg-rt-k</code> 并重算 SVG 弧线与标签，保持零遮挡。
+        </p>
+        <div class="chips">
+          <button type="button" class="chip" id="narrow-normal" aria-pressed="true">
+            正常高度
+          </button>
+          <button type="button" class="chip" id="narrow-tight" aria-pressed="false">
+            矮高度（360×220）
+          </button>
+        </div>
+        <div class="stage">
+          <div class="narrow-box" id="narrow-box" style="--tight-h: 220px">
+            <div id="narrow" class="demo-comp-root" data-boundary-label="动态数量关系表"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="组件低耦合接口说明">
+        <h2>它的接口（低耦合）</h2>
+        <div class="tablebox">
+          <table>
+            <tbody>
+              <tr>
+                <th>输入</th>
+                <td>
+                  <code>columns</code>（列定义与初始隐藏标记）、<code>rows</code>（行头、色调、对应进度段及各格 KaTeX / 富文本内容）、<code>cornerLabel</code>（左上角标），以及可选 <code>links</code>、<code>bar</code>（分段进度条与总量）、<code>title</code> / <code>badge</code> / <code>caption</code>（默认留空以保持少字留白）。
+                </td>
+              </tr>
+              <tr>
+                <th>外观</th>
+                <td>
+                  只使用 <code>starlab.yaml</code> 注入的 <code>--th-*</code> 主题常量与 <code>color-mix()</code>，不写死任何颜色；通过 <code>@container (max-width: 440px)</code> 与 <code>--lg-rt-k</code> 自动适配窄屏与矮屏。
+                </td>
+              </tr>
+              <tr>
+                <th>命令</th>
+                <td>
+                  <code>table.load</code>（加载/切换数据）、<code>table.reveal</code>（揭晓隐藏行/列/格）、<code>table.shift</code>（60fps 时间推移或调配飞跃扫描）、<code>table.link</code>（绘制零遮挡等量/定差/倍比弧线与标签）、<code>table.progress</code>（60fps 推进分段进度条并联动高亮与总式大括号）、<code>table.clear</code>（清连线与高亮或 <code>{ reset: true }</code> 重置）、<code>point.highlight</code> / <code>point.spotlight</code> / <code>point.clear</code>、<code>positions.rect</code>（查询行/列/格/段/弧线/根元素矩形）。
+                </td>
+              </tr>
+              <tr>
+                <th>事件</th>
+                <td>
+                  <code>{ name: 'table.tap', id, kind }</code>：点击列头（<code>column</code>）、行头（<code>row</code>）、单元格（<code>cell</code>，<code>id</code> 为 <code>rowId:colId</code>）或进度段（<code>segment</code>）时派发。
+                </td>
+              </tr>
+              <tr>
+                <th>状态</th>
+                <td>
+                  <code>getState()</code> 返回完整深拷贝快照（行列可见性、单元格、弧线、已填进度段、总式与高亮）；<code>setState(state)</code> 瞬间无动画还原到任意时刻；<code>stop()</code> 立刻终止 60fps 动画并清理飞跃层。
+                </td>
+              </tr>
+              <tr>
+                <th>放不下时</th>
+                <td>
+                  声明 <code>fluid: true</code> 随父容器宽度自适应；收到 <code>fit({ width, height })</code> 时按高度比例收缩 <code>--lg-rt-k</code>（下限 <code>0.68</code>）并重排 SVG 弧线与防碰撞标签，<code>fit(null)</code> 恢复原始比例。
+                </td>
+              </tr>
+              <tr>
+                <th>依赖</th>
+                <td>
+                  仅依赖 <code>teach-paper</code>、<code>katex</code>、<code>sound</code>、<code>anim-kit</code>，经 <code>LessonComponents</code> 按清单自动加载，不耦合播放器、题库或其他题目组件，零外网请求。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <script src="../../../engine/vendor/js-yaml.js"></script>
+    <script src="../../../engine/theme.js"></script>
+    <script src="../../../engine/registry.js"></script>
+    <script src="demo.js"></script>
+  </body>
+</html>

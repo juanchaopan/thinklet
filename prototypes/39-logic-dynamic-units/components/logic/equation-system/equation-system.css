@@ -1,0 +1,630 @@
+/* logic/equation-system — Stacked equation system board with crisp left brace,
+   60fps derived-equation flows, slot alignment and whole-bracket substitution.
+   Uses theme constants (--th-*) and color-mix() exclusively. */
+
+.lg-es {
+  --lg-esk: 1;
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: calc(18px * var(--lg-esk));
+  padding: calc(14px * var(--lg-esk)) calc(16px * var(--lg-esk));
+  background: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 52%, transparent);
+  box-shadow:
+    0 12px 28px color-mix(in srgb, var(--th-shade) 14%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--th-light) 92%, transparent);
+  color: var(--th-ink);
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--lg-esk));
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.lg-es-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lg-es-title {
+  font-size: calc(13.5px * var(--lg-esk));
+  font-weight: 800;
+  color: var(--th-accent-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lg-es-badge {
+  font-size: calc(11.5px * var(--lg-esk));
+  font-weight: 700;
+  color: var(--th-ink-soft);
+  background: color-mix(in srgb, var(--th-accent) 10%, var(--th-sheet-a));
+  border: 1px solid color-mix(in srgb, var(--th-accent) 24%, transparent);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+/* Main sheet holding braced equations and derived steps */
+.lg-es-board {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--lg-esk));
+  padding: calc(12px * var(--lg-esk)) calc(14px * var(--lg-esk));
+  border-radius: calc(14px * var(--lg-esk));
+  background: color-mix(in srgb, var(--th-sheet-a) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-edge) 42%, transparent);
+}
+
+.lg-es-braced {
+  display: flex;
+  align-items: stretch;
+  gap: calc(8px * var(--lg-esk));
+}
+
+.lg-es-brace {
+  flex: 0 0 calc(22px * var(--lg-esk));
+  display: flex;
+  align-items: stretch;
+  color: var(--th-staff);
+  pointer-events: none;
+}
+
+.lg-es-brace-svg {
+  width: 100%;
+  height: 100%;
+  min-height: calc(74px * var(--lg-esk));
+  display: block;
+  overflow: visible;
+}
+
+.lg-es-brace-path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.lg-es-stack {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--lg-esk));
+}
+
+.lg-es-derived {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--lg-esk));
+  padding-top: calc(10px * var(--lg-esk));
+  border-top: 1.5px dashed color-mix(in srgb, var(--th-edge) 55%, transparent);
+}
+
+/* Clickable equation row */
+.lg-es-row {
+  appearance: none;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  text-align: left;
+  font: inherit;
+  color: var(--th-ink-strong);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(6px * var(--lg-esk)) calc(10px * var(--lg-esk));
+  padding: calc(9px * var(--lg-esk)) calc(13px * var(--lg-esk));
+  min-height: max(44px, calc(48px * var(--lg-esk)));
+  border-radius: calc(12px * var(--lg-esk));
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 48%, transparent);
+  background: var(--th-sheet-a);
+  cursor: pointer;
+  transition:
+    transform 0.22s ease,
+    opacity 0.28s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease,
+    box-shadow 0.25s ease;
+}
+
+.lg-es-row:hover {
+  border-color: color-mix(in srgb, var(--th-accent) 65%, transparent);
+  background: color-mix(in srgb, var(--th-accent) 4%, var(--th-sheet-a));
+}
+
+.lg-es-row:active {
+  transform: scale(0.992);
+}
+
+.lg-es-row:focus {
+  outline: none;
+}
+
+.lg-es-row:focus-visible {
+  outline: 2.5px solid var(--th-accent);
+  outline-offset: 2px;
+}
+
+.lg-es-row.lg-es-is-derived {
+  background: color-mix(in srgb, var(--th-sheet-b) 92%, var(--th-accent) 4%);
+  border-color: color-mix(in srgb, var(--th-accent) 36%, transparent);
+}
+
+.lg-es-row.lg-es-lit {
+  border-color: var(--th-accent);
+  background: color-mix(in srgb, var(--th-accent) 11%, var(--th-sheet-a));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--th-accent) 26%, transparent);
+}
+
+.lg-es-row.lg-es-source {
+  border-color: var(--th-alert);
+  background: color-mix(in srgb, var(--th-alert) 13%, var(--th-sheet-a));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--th-alert) 26%, transparent);
+}
+
+.lg-es-row.lg-es-kept,
+.lg-es-row[data-tone='teal'] {
+  border-color: var(--th-wood-a);
+  background: color-mix(in srgb, var(--th-wood-a) 13%, var(--th-sheet-a));
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--th-wood-a) 38%, transparent);
+}
+
+.lg-es-row[data-tone='amber'] {
+  border-color: var(--th-alert);
+  background: color-mix(in srgb, var(--th-alert) 12%, var(--th-sheet-a));
+}
+
+.lg-es-row[data-tone='wrong'] {
+  border-color: var(--th-wrong);
+  border-style: dashed;
+  background: color-mix(in srgb, var(--th-wrong) 8%, var(--th-sheet-a));
+}
+
+.lg-es-row.lg-es-dim,
+.lg-es-sub-card.lg-es-dim {
+  opacity: 0.32;
+  filter: saturate(0.55);
+}
+
+.lg-es-op {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: calc(12px * var(--lg-esk));
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--th-accent) 88%, var(--th-dark));
+  color: var(--th-light);
+  white-space: nowrap;
+}
+
+.lg-es-tag {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(26px * var(--lg-esk));
+  padding: 2px 7px;
+  border-radius: 8px;
+  font-size: calc(13px * var(--lg-esk));
+  font-weight: 800;
+  color: var(--th-accent-ink);
+  background: color-mix(in srgb, var(--th-accent) 12%, var(--th-sheet-a));
+}
+
+.lg-es-row[data-tone='wrong'] .lg-es-tag {
+  color: color-mix(in srgb, var(--th-wrong) 82%, var(--th-ink-strong));
+  background: color-mix(in srgb, var(--th-wrong) 14%, var(--th-sheet-a));
+}
+
+.lg-es-row.lg-es-kept .lg-es-tag,
+.lg-es-row[data-tone='teal'] .lg-es-tag {
+  color: var(--th-wood-ink);
+  background: var(--th-wood-a);
+}
+
+.lg-es-formula {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: calc(20px * var(--lg-esk));
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.lg-es-note {
+  flex: 0 1 auto;
+  margin-left: auto;
+  font-size: calc(12px * var(--lg-esk));
+  font-weight: 700;
+  color: var(--th-ink-soft);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--th-paper-back) 42%, var(--th-sheet-a));
+  border: 1px solid color-mix(in srgb, var(--th-edge) 45%, transparent);
+}
+
+.lg-es-row[data-tone='wrong'] .lg-es-note {
+  color: color-mix(in srgb, var(--th-wrong) 82%, var(--th-ink-strong));
+  background: color-mix(in srgb, var(--th-wrong) 10%, var(--th-sheet-a));
+  border-color: color-mix(in srgb, var(--th-wrong) 32%, transparent);
+}
+
+/* Overall bracket substitution mapping cards */
+.lg-es-sub {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--lg-esk));
+  padding: calc(10px * var(--lg-esk)) calc(12px * var(--lg-esk));
+  border-radius: calc(14px * var(--lg-esk));
+  background: color-mix(in srgb, var(--th-accent) 6%, var(--th-sheet-a));
+  border: 1.5px solid color-mix(in srgb, var(--th-accent) 28%, transparent);
+}
+
+.lg-es-sub-head {
+  font-size: calc(12.5px * var(--lg-esk));
+  font-weight: 800;
+  color: var(--th-accent-ink);
+}
+
+.lg-es-sub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: calc(8px * var(--lg-esk));
+}
+
+.lg-es-sub-card {
+  appearance: none;
+  margin: 0;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  text-align: left;
+  font: inherit;
+  color: var(--th-ink-strong);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6px * var(--lg-esk)) calc(8px * var(--lg-esk));
+  padding: calc(9px * var(--lg-esk)) calc(11px * var(--lg-esk));
+  border-radius: calc(12px * var(--lg-esk));
+  background: var(--th-sheet-a);
+  border: 1.5px solid color-mix(in srgb, var(--th-accent) 34%, transparent);
+  cursor: pointer;
+  transition:
+    transform 0.22s ease,
+    opacity 0.28s ease,
+    box-shadow 0.25s ease,
+    border-color 0.22s ease;
+}
+
+.lg-es-sub-card:hover {
+  border-color: var(--th-accent);
+}
+
+.lg-es-sub-card:focus {
+  outline: none;
+}
+
+.lg-es-sub-card:focus-visible {
+  outline: 2.5px solid var(--th-accent);
+  outline-offset: 2px;
+}
+
+.lg-es-sub-card.lg-es-lit {
+  border-color: var(--th-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--th-accent) 28%, transparent);
+}
+
+.lg-es-sub-from,
+.lg-es-sub-to {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 9px;
+  font-size: calc(16px * var(--lg-esk));
+  font-weight: 700;
+}
+
+.lg-es-sub-from {
+  background: color-mix(in srgb, var(--th-alert) 16%, var(--th-sheet-a));
+  border: 1.5px solid var(--th-alert);
+  color: var(--th-ink-strong);
+}
+
+.lg-es-sub-bridge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: calc(13px * var(--lg-esk));
+  font-weight: 800;
+  color: var(--th-light);
+  background: color-mix(in srgb, var(--th-accent) 88%, var(--th-dark));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--th-accent) 36%, transparent);
+}
+
+.lg-es-sub-to {
+  background: color-mix(in srgb, var(--th-accent) 12%, var(--th-sheet-a));
+  border: 1.5px solid var(--th-accent);
+  color: var(--th-accent-ink);
+}
+
+.lg-es-sub-card[data-group='a'] .lg-es-sub-from,
+.lg-es-sub-card[data-group='a'] .lg-es-sub-to {
+  border-color: var(--th-accent);
+  color: var(--th-accent-ink);
+  background: color-mix(in srgb, var(--th-accent) 14%, var(--th-sheet-a));
+}
+
+.lg-es-sub-card[data-group='a'] .lg-es-sub-bridge {
+  background: color-mix(in srgb, var(--th-accent) 88%, var(--th-dark));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--th-accent) 36%, transparent);
+}
+
+.lg-es-sub-card[data-group='b'] .lg-es-sub-from,
+.lg-es-sub-card[data-group='b'] .lg-es-sub-to {
+  border-color: var(--th-alert);
+  color: var(--th-ink-strong);
+  background: color-mix(in srgb, var(--th-alert) 18%, var(--th-sheet-a));
+}
+
+.lg-es-sub-card[data-group='b'] .lg-es-sub-bridge {
+  background: var(--th-alert);
+  color: var(--th-ink-strong);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--th-alert) 42%, transparent);
+}
+
+.lg-es-sub-res {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 9px;
+  font-size: calc(15px * var(--lg-esk));
+  font-weight: 800;
+  background: color-mix(in srgb, var(--th-wood-a) 16%, var(--th-sheet-a));
+  border: 1.5px solid var(--th-wood-a);
+  color: var(--th-ink-strong);
+}
+
+.lg-es-sub-note {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: calc(12px * var(--lg-esk));
+  font-weight: 600;
+  color: var(--th-ink-soft);
+}
+
+/* Final green solution stamp card */
+.lg-es-verdict {
+  align-self: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: calc(7px * var(--lg-esk)) calc(16px * var(--lg-esk));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--th-glass-right) 14%, var(--th-sheet-a));
+  border: 2px solid var(--th-glass-right);
+  color: var(--th-ink-strong);
+  font-size: calc(17px * var(--lg-esk));
+  font-weight: 800;
+  box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--th-glass-right) 45%, transparent);
+}
+
+.lg-es-verdict-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: calc(12px * var(--lg-esk));
+  font-weight: 800;
+  background: color-mix(in srgb, var(--th-glass-right) 90%, var(--th-dark));
+  color: var(--th-glass-right-ink);
+}
+
+.lg-es-verdict-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lg-es-caption {
+  align-self: center;
+  font-size: calc(13.5px * var(--lg-esk));
+  font-weight: 600;
+  color: var(--th-caption);
+  background: color-mix(in srgb, var(--th-sheet-a) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-edge) 45%, transparent);
+  padding: calc(4px * var(--lg-esk)) calc(13px * var(--lg-esk));
+  border-radius: 999px;
+  text-align: center;
+  max-width: 100%;
+}
+
+/* 60fps physical flow overlay for derive, align, substitute and verdict animations */
+.lg-es-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 9;
+}
+
+.lg-es-fx-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lg-es-fly-ribbon {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(4px * var(--lg-esk)) calc(11px * var(--lg-esk));
+  border-radius: calc(10px * var(--lg-esk));
+  font-size: calc(15px * var(--lg-esk));
+  font-weight: 700;
+  background: color-mix(in srgb, var(--th-accent) 16%, var(--th-sheet-a));
+  border: 2px solid var(--th-accent);
+  color: var(--th-accent-ink);
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--th-accent) 55%, transparent);
+  white-space: nowrap;
+  will-change: transform, opacity, left, top;
+}
+
+.lg-es-fly-ribbon.lg-es-fly-amber {
+  background: color-mix(in srgb, var(--th-alert) 20%, var(--th-sheet-a));
+  border-color: var(--th-alert);
+  color: var(--th-ink-strong);
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--th-alert) 55%, transparent);
+}
+
+.lg-es-fly-op {
+  position: absolute;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: calc(12.5px * var(--lg-esk));
+  font-weight: 800;
+  background: color-mix(in srgb, var(--th-accent) 88%, var(--th-dark));
+  color: var(--th-light);
+  box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--th-accent) 65%, transparent);
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.lg-es-fly-halo {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid var(--th-wood-a);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--th-wood-a) 55%, transparent);
+  pointer-events: none;
+}
+
+.lg-es.lg-es-animating .lg-es-row,
+.lg-es.lg-es-animating .lg-es-sub-card,
+.lg-es.lg-es-animating .lg-es-verdict {
+  transition: none !important;
+}
+
+/* Inline structured parts & aligned substitution slots inside equation rows */
+.lg-es-parts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(3px * var(--lg-esk));
+}
+
+.lg-es-part {
+  display: inline-flex;
+  align-items: center;
+  transition: opacity 0.28s ease;
+}
+
+.lg-es-row.lg-es-has-slots .lg-es-part-skel {
+  opacity: 0.72;
+}
+
+.lg-es-slot {
+  display: inline-flex;
+  align-items: center;
+  padding: calc(1px * var(--lg-esk)) calc(6px * var(--lg-esk));
+  border-radius: calc(8px * var(--lg-esk));
+  border: 1.5px solid transparent;
+  transition:
+    background-color 0.28s ease,
+    border-color 0.28s ease,
+    box-shadow 0.28s ease,
+    transform 0.28s ease;
+}
+
+.lg-es-slot.lg-es-slot-on[data-group='a'] {
+  background: color-mix(in srgb, var(--th-accent) 16%, var(--th-sheet-a));
+  border-color: var(--th-accent);
+  color: var(--th-accent-ink);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--th-accent) 18%, transparent);
+}
+
+.lg-es-slot.lg-es-slot-on[data-group='b'] {
+  background: color-mix(in srgb, var(--th-alert) 20%, var(--th-sheet-a));
+  border-color: var(--th-alert);
+  color: var(--th-ink-strong);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--th-alert) 20%, transparent);
+}
+
+.lg-es-slot.lg-es-slot-on[data-group='c'] {
+  background: color-mix(in srgb, var(--th-wood-a) 18%, var(--th-sheet-a));
+  border-color: var(--th-wood-a);
+  color: var(--th-ink-strong);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--th-wood-a) 18%, transparent);
+}
+
+.lg-es-align-pill {
+  position: absolute;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: calc(11.5px * var(--lg-esk));
+  font-weight: 800;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--th-accent) 88%, var(--th-dark));
+  color: var(--th-light);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--th-accent) 65%, transparent);
+}
+
+.lg-es-align-pill.lg-es-align-b {
+  background: var(--th-alert);
+  color: var(--th-ink-strong);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--th-alert) 65%, transparent);
+}
+
+@container (max-width: 440px) {
+  .lg-es {
+    padding: calc(10px * var(--lg-esk)) calc(11px * var(--lg-esk));
+  }
+  .lg-es-board {
+    padding: calc(9px * var(--lg-esk)) calc(10px * var(--lg-esk));
+  }
+  .lg-es-brace {
+    flex-basis: calc(16px * var(--lg-esk));
+  }
+  .lg-es-row {
+    padding: calc(7px * var(--lg-esk)) calc(9px * var(--lg-esk));
+  }
+  .lg-es-formula {
+    font-size: calc(16.5px * var(--lg-esk));
+  }
+  .lg-es-sub-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lg-es-note {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep equation derive/align/substitute/verdict animations intact; soften decorative hover transitions only. */
+  .lg-es-row,
+  .lg-es-sub-card {
+    transition: none;
+  }
+}

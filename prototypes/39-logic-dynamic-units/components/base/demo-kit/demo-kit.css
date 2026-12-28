@@ -1,0 +1,207 @@
+/* The demo kit's page: a plain page around mock stages. A mock stage is
+   painted with the kit's own sample theme, a value for every theme
+   constant (--th-<name>), so a component looks on it as it does on a
+   lesson's stage. A stage holds what is fixed to the screen inside it
+   (contain), so a layer a component lays over the screen covers its own
+   stage only; no host on it moves with a transform, which would hold such
+   a layer instead. The narrow-screen rules a component keeps for small
+   windows follow the browser window, not the mock stage's width. */
+
+.dk-page {
+  margin: 0;
+  padding: 24px;
+  font-family: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: #241c2b;
+  background: #f4f1ec;
+}
+
+.dk-stage {
+  --th-light: #fffaf0;
+  --th-light-warm: #ffe9c7;
+  --th-shade: #2b2238;
+  --th-edge: #d9cbb4;
+  --th-dark: #17121f;
+  --th-paper-a: #f6efe2;
+  --th-paper-b: #ede3d0;
+  --th-paper-back: #e2d5bd;
+  --th-sheet-a: #fbf8f1;
+  --th-sheet-b: #f1ebdf;
+  --th-ivory: #fffdf6;
+  --th-ink: #2d2433;
+  --th-ink-soft: #5f5366;
+  --th-ink-strong: #160f1c;
+  --th-staff: #8d8292;
+  --th-caption: #6b5f70;
+  --th-accent: #2f7f5f;
+  --th-accent-ink: #1f5a43;
+  --th-wrong: #b8364f;
+  --th-wood-a: #e3c08f;
+  --th-wood-b: #d4a86c;
+  --th-wood-ink: #3f260c;
+  --th-ebony: #221a1a;
+  --th-bubble: #ffffff;
+  --th-bubble-ink: #2d2433;
+  --th-glass: #231b33;
+  --th-glass-hi: #33284a;
+  --th-glass-ink: #f7f1ff;
+  --th-glass-accent: #a98bff;
+  --th-button: #6040d0;
+  --th-button-hi: #8460ee;
+  --th-glass-photo: #3a2f4f;
+  --th-alert: #ff8a7a;
+  --th-alert-ink: #ffd9d2;
+  --th-glass-right: #1d6e4d;
+  --th-glass-right-ink: #e6fff3;
+  --th-glass-wrong: #93304b;
+  --th-glass-wrong-ink: #ffe6ee;
+  --th-backdrop-a: #efe6d6;
+  --th-backdrop-b: #e6dac4;
+  --th-backdrop-c: #d9cab0;
+  --th-frame: #c9b593;
+  --th-frame-glow-a: #fff3d6;
+  --th-frame-glow-b: #f4dfb5;
+  --th-frame-glow-c: #e8cd98;
+  --th-frame-shade: #5b4a33;
+  position: relative;
+  box-sizing: border-box;
+  height: 420px;
+  border-radius: 18px;
+  overflow: hidden;
+  contain: layout paint;
+  background: linear-gradient(160deg, var(--th-paper-a), var(--th-paper-b));
+  box-shadow: inset 0 0 0 1px var(--th-edge);
+}
+
+.dk-head {
+  max-width: 760px;
+}
+.dk-title {
+  margin: 0 0 6px;
+  font-size: 24px;
+}
+.dk-about {
+  margin: 0 0 14px;
+  line-height: 1.6;
+  color: #4b4152;
+}
+.dk-subtitle {
+  margin: 24px 0 8px;
+  font-size: 17px;
+}
+.dk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.dk-commands {
+  margin: 16px 0;
+}
+.dk-button {
+  appearance: none;
+  border: 1px solid #b9aec0;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: #241c2b;
+  background: #ffffff;
+  cursor: pointer;
+}
+.dk-button:disabled {
+  cursor: default;
+  color: #6b6270;
+  background: #ece8ef;
+}
+.dk-button:focus-visible {
+  outline: 2px solid #6040d0;
+  outline-offset: 2px;
+}
+.dk-start {
+  border-color: #6040d0;
+  color: #ffffff;
+  background: #6040d0;
+  font-weight: 700;
+}
+.dk-status {
+  font-size: 14px;
+  color: #4b4152;
+}
+
+.dk-stages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+.dk-figure {
+  margin: 0;
+}
+.dk-caption {
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #4b4152;
+}
+.dk-box {
+  max-width: 1180px;
+  padding: 16px;
+}
+
+/* Where the component stands on a stage. */
+.dk-host {
+  position: absolute;
+  display: flex;
+  box-sizing: border-box;
+  max-width: calc(100% - 32px);
+}
+.dk-top,
+.dk-top-start,
+.dk-top-end {
+  top: 16px;
+}
+.dk-bottom,
+.dk-bottom-start,
+.dk-bottom-end {
+  bottom: 16px;
+}
+.dk-top-start,
+.dk-bottom-start {
+  left: 16px;
+}
+.dk-top-end,
+.dk-bottom-end {
+  right: 16px;
+}
+.dk-top {
+  left: 16px;
+  right: 16px;
+  justify-content: center;
+}
+.dk-bottom {
+  left: 16px;
+  right: 16px;
+  display: block;
+}
+.dk-center {
+  inset: 16px;
+  align-items: center;
+  justify-content: center;
+}
+
+.dk-log {
+  margin: 0;
+  padding: 12px 12px 12px 36px;
+  max-width: 1180px;
+  min-height: 48px;
+  border-radius: 12px;
+  font:
+    13px/1.6 ui-monospace,
+    'Cascadia Mono',
+    Menlo,
+    monospace;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px #d8d0dc;
+}
+.dk-error {
+  color: #a1203a;
+}

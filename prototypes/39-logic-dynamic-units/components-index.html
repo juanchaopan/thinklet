@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>《思维探险六级》动态直觉组件确认目录 (#39)</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        --canvas: #f4f7fc;
+        --surface: #ffffff;
+        --line: #d6e2f5;
+        --ink: #152038;
+        --ink-soft: #4e6185;
+        --ink-muted: #64748b;
+        --accent: #2563eb;
+        --accent-bg: #e8f1ff;
+        --teal: #0d848a;
+        --teal-bg: #e6f7f7;
+        --font: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+        --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: var(--font);
+        font-size: 16px;
+        line-height: 1.65;
+      }
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+        display: grid;
+        gap: 24px;
+      }
+      header {
+        display: grid;
+        gap: 10px;
+      }
+      .badge {
+        justify-self: start;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 3px 11px;
+        border-radius: 999px;
+        background: var(--accent-bg);
+        color: var(--accent);
+        letter-spacing: 0.04em;
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 800;
+      }
+      .lede {
+        margin: 0;
+        color: var(--ink-soft);
+        max-width: 74ch;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        display: grid;
+        gap: 10px;
+        align-content: start;
+        padding: 20px;
+        border-radius: 20px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        text-decoration: none;
+        color: inherit;
+        transition:
+          transform 0.15s ease,
+          border-color 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .card:hover {
+        transform: translateY(-2px);
+        border-color: var(--accent);
+        box-shadow: 0 12px 28px rgba(37, 99, 235, 0.12);
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .num {
+        font-size: 12px;
+        font-weight: 800;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: var(--accent-bg);
+        color: var(--accent);
+      }
+      .kind {
+        font-size: 12px;
+        font-weight: 700;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: var(--teal-bg);
+        color: var(--teal);
+      }
+      .card h2 {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 800;
+      }
+      .card code {
+        font: 13px var(--mono);
+        color: var(--ink-muted);
+      }
+      .card p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--ink-soft);
+      }
+      .ifaces {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 2px;
+      }
+      .ifaces span {
+        font: 600 12px var(--mono);
+        padding: 2px 8px;
+        border-radius: 7px;
+        background: var(--canvas);
+        color: var(--ink-soft);
+        border: 1px solid var(--line);
+      }
+      .cta {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--accent);
+        margin-top: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <span class="badge">Issue #39 · Design 阶段 1 · 独立组件逐一验收</span>
+        <h1>4 个全新动态直觉思维组件</h1>
+        <p class="lede">
+          每个组件单一职责、全部复用 <code>base/anim-kit</code>、<code>base/katex</code>、<code>base/sound</code> 与 <code>teach/teach-paper</code>，仅使用 <code>starlab</code> 主题变量，零第三方请求。点击卡片可试用全部模拟流程指令、观察 60fps 连续动画与多解定格，并核对窄屏/矮屏表现。
+        </p>
+      </header>
+
+      <section class="grid">
+        <a class="card" href="components/logic/number-line/demo.html">
+          <div class="card-top"><span class="num">组件 1 / 4</span><span class="kind">推演 + 作答</span></div>
+          <h2>动态数轴与区间推演台</h2>
+          <code>logic/number-line</code>
+          <p>
+            点沿数轴连续滑动并实时联动距离线段与总和仪表、零点分段染色、空/实心不等式区间与边界滑动验整数解、动点/动线段运动并在多解时刻定格留影、数轴对折对称、图形滚动周期，以及数轴直接标点/选区间作答。
+          </p>
+          <div class="ifaces">
+            <span>axis</span><span>answer</span><span>point</span><span>strike</span><span>positions</span>
+          </div>
+          <span class="cta">打开组件演示页 →</span>
+        </a>
+
+        <a class="card" href="components/logic/geo-motion/demo.html">
+          <div class="card-top"><span class="num">组件 2 / 4</span><span class="kind">动态几何与运动</span></div>
+          <h2>动态几何与运动画板</h2>
+          <code>logic/geo-motion</code>
+          <p>
+            角度/射线/线段连续展开收缩与多可能范围叠影、矩形/正方形动态拼接与等边括号高亮、绳长折法盈亏动态对比、直线/环形跑道与顺逆流动态行程及多时刻定格留影。
+          </p>
+          <div class="ifaces"><span>scene</span><span>point</span><span>positions</span></div>
+          <span class="cta">打开组件演示页 →</span>
+        </a>
+
+        <a class="card" href="components/logic/flow-chart/demo.html">
+          <div class="card-top"><span class="num">组件 3 / 4</span><span class="kind">动态推演</span></div>
+          <h2>动态流程图推演台</h2>
+          <code>logic/flow-chart</code>
+          <p>
+            数据球沿流程箭头 60fps 实时流转、运算框实时变值、菱形判断分岔、循环迭代逐轮留痕、以及从输出逆向倒推反亮全部可能路径并按条件筛去假解。
+          </p>
+          <div class="ifaces"><span>flow</span><span>point</span><span>positions</span></div>
+          <span class="cta">打开组件演示页 →</span>
+        </a>
+
+        <a class="card" href="components/logic/relation-table/demo.html">
+          <div class="card-top"><span class="num">组件 4 / 4</span><span class="kind">动态表格与进度</span></div>
+          <h2>动态数量关系表</h2>
+          <code>logic/relation-table</code>
+          <p>
+            时间推移变化扫描（如年龄/库存同步增减）、单元格逐步推演与等量/定差弧线关联，以及底部联动的分段合做/工程效率进度条。
+          </p>
+          <div class="ifaces"><span>table</span><span>point</span><span>positions</span></div>
+          <span class="cta">打开组件演示页 →</span>
+        </a>
+
+        <a class="card" href="components/logic/expr-canvas/demo.html">
+          <div class="card-top"><span class="num">升级组件</span><span class="kind">逐行演算 + 等号对齐</span></div>
+          <h2>算式与方程演算画板</h2>
+          <code>logic/expr-canvas</code>
+          <p>
+            升级为真实演算纸逐行向下书写堆叠：旧行留在上方不被覆盖，克隆飞落到下方新行并实现等号 / 不等号纵向对齐，配合双轴滑动渐隐与自动聚焦（零原生滚动条），100% 兼容旧版单行接口。
+          </p>
+          <div class="ifaces"><span>transform</span><span>point</span><span>positions</span></div>
+          <span class="cta">打开升级演示页 →</span>
+        </a>
+      </section>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "needs": [],
+  "implements": [],
+  "scripts": ["runtime.js"],
+  "styles": []
+}

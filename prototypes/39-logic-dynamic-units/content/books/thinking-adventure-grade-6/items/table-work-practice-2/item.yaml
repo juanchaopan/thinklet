@@ -1,0 +1,103 @@
+workflow: logic-practice
+theme: starlab
+components:
+  table: relation-table
+  answer: logic-answer
+
+params:
+  title: '分段合做与工作效率练习'
+  prompt: '把总任务看作 1，工作效率等于“1 ÷ 独做天数”，各阶段工作量相加等于 1'
+  parts:
+    - tag: '(a)'
+      text: '布置校园画廊，甲队单独做需要 $6$ 天完成，乙队单独做需要 $12$ 天完成。两队一起合做 $1$ 天，能完成这项任务的几分之几？'
+      input:
+        shape: chips
+        tag: '合做效率'
+        prompt: '选出两队合做 $1$ 天完成的工作量：'
+        options:
+          - { id: A, tex: '\frac{1}{18}' }
+          - { id: B, tex: '\frac{1}{9}' }
+          - { id: C, tex: '\frac{1}{4}' }
+          - { id: D, tex: '\frac{1}{3}' }
+      # verify: 1/6 + 1/12 = 2/12 + 1/12 = 3/12 = 1/4 -> C.
+      answer: C
+
+    - tag: '(b)'
+      text: '制作校园木工徽章，甲组独做 $8$ 天完成，乙组独做 $12$ 天完成。先由甲组独做 $3$ 天，剩下的由甲、乙两组一起合做，还需要几天完成？'
+      table:
+        title: ''
+        badge: ''
+        caption: ''
+        cornerLabel: '阶段'
+        columns:
+          - { id: rate, label: '工作效率', tone: blue }
+          - { id: time, label: '工作时间', tone: amber }
+          - { id: work, label: '完成工作量', tone: teal }
+        rows:
+          - id: s1
+            label: '甲独做'
+            tone: blue
+            barSegmentId: s1
+            cells:
+              rate: { tex: '\frac{1}{8}' }
+              time: { text: '$3$ 天' }
+              work: { tex: '\frac{3}{8}', tone: blue }
+          - id: s2
+            label: '甲乙合做'
+            tone: teal
+            barSegmentId: s2
+            cells:
+              rate: { tex: '\frac{1}{8} + \frac{1}{12}' }
+              time: { text: '$x$ 天' }
+              work: { tex: '\left(\frac{1}{8}+\frac{1}{12}\right)x', tone: teal }
+        bar:
+          title: '分段进度'
+          totalLabel: '工作总量 $= 1$'
+          segments:
+            - { id: s1, rowId: s1, label: '甲独做 3 天', formula: { tex: '\frac{3}{8}' }, ratio: 0.375, tone: blue, filled: true }
+            - { id: s2, rowId: s2, label: '合做 $x$ 天', formula: { tex: '\left(\frac{1}{8}+\frac{1}{12}\right)x' }, ratio: 0.625, tone: teal, filled: true }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '分段合做'
+        prompt: '填入甲乙合做还需的天数：'
+        parts:
+          - { tex: 'x =' }
+          - { field: { id: x } }
+          - { text: ' 天' }
+      # verify: 3/8 + (1/8 + 1/12)x = 1 => (5/24)x = 5/8 => x = (5/8)*(24/5) = 3 days (3/8 + 3/8 + 3/12 = 1).
+      points:
+        - item: x
+          answer: ['3']
+
+    - tag: '(c)'
+      text: '整理图书馆新书，甲单独整理 $10$ 小时完成，乙单独整理 $15$ 小时完成。两人先一起整理 $4$ 小时，之后甲去参加社团活动，剩下的由乙单独整理，乙还需要几小时？'
+      input:
+        shape: keypad
+        keypad: int
+        tag: '中途退出'
+        prompt: '填入乙还需单独整理的小时数：'
+        parts:
+          - { tex: 't =' }
+          - { field: { id: t } }
+          - { text: ' 小时' }
+      # verify: 4*(1/10 + 1/15) + t/15 = 1 => 4*(5/30) + t/15 = 1 => 2/3 + t/15 = 1 => t/15 = 1/3 => t = 5 h.
+      points:
+        - item: t
+          answer: ['5']
+
+    - tag: '(d)'
+      text: '校园菜园松土任务，甲、乙两队一起合做 $6$ 天正好全部完成；如果由甲队单独做需要 $10$ 天完成。那么由乙队单独做，需要多少天完成？'
+      input:
+        shape: keypad
+        keypad: int
+        tag: '反推独做天数'
+        prompt: '填入乙队单独完成所需的天数：'
+        parts:
+          - { text: '乙独做需 ' }
+          - { field: { id: d } }
+          - { text: ' 天' }
+      # verify: 1/6 - 1/10 = (5 - 3)/30 = 2/30 = 1/15 => 15 days (6/10 + 6/15 = 3/5 + 2/5 = 1).
+      points:
+        - item: d
+          answer: ['15']

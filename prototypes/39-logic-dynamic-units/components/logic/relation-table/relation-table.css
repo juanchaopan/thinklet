@@ -1,0 +1,732 @@
+/* logic/relation-table — Dynamic quantity relation matrix with KaTeX cells,
+   60fps time/transfer shift sweeps, zero-overlap SVG relation arcs, and an
+   optional linked piecewise work-rate progress track.
+   Uses theme constants (--th-*) and color-mix() exclusively. */
+
+.lg-rt {
+  --lg-rt-k: 1;
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: calc(18px * var(--lg-rt-k));
+  padding: calc(12px * var(--lg-rt-k)) calc(14px * var(--lg-rt-k));
+  background: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 52%, transparent);
+  box-shadow:
+    0 12px 28px color-mix(in srgb, var(--th-shade) 14%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--th-light) 92%, transparent);
+  color: var(--th-ink);
+  display: flex;
+  flex-direction: column;
+  gap: calc(9px * var(--lg-rt-k));
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overflow: hidden;
+}
+
+.lg-rt [hidden] {
+  display: none !important;
+}
+
+/* Header */
+.lg-rt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--lg-rt-k));
+}
+
+.lg-rt-title {
+  font-size: calc(13.5px * var(--lg-rt-k));
+  font-weight: 800;
+  color: var(--th-accent-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6px * var(--lg-rt-k));
+  line-height: 1.25;
+}
+
+.lg-rt-badge {
+  font-size: calc(11px * var(--lg-rt-k));
+  font-weight: 700;
+  color: var(--th-ink-soft);
+  background: color-mix(in srgb, var(--th-accent) 10%, var(--th-sheet-a));
+  border: 1px solid color-mix(in srgb, var(--th-accent) 24%, transparent);
+  padding: calc(2px * var(--lg-rt-k)) calc(9px * var(--lg-rt-k));
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Main paper sheet housing the matrix and SVG overlay */
+.lg-rt-board {
+  position: relative;
+  border-radius: calc(14px * var(--lg-rt-k));
+  padding: calc(10px * var(--lg-rt-k)) calc(11px * var(--lg-rt-k));
+  background: color-mix(in srgb, var(--th-sheet-a) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-edge) 42%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--th-light) 90%, transparent);
+}
+
+.lg-rt-matrix-stage {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.lg-rt-table-shell {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.lg-rt-table-shell.lg-rt-has-right {
+  padding-right: calc(128px * var(--lg-rt-k));
+}
+
+.lg-rt-table-shell.lg-rt-has-top {
+  padding-top: calc(34px * var(--lg-rt-k));
+}
+
+.lg-rt-table-shell.lg-rt-has-bottom {
+  padding-bottom: calc(34px * var(--lg-rt-k));
+}
+
+/* Matrix Grid */
+.lg-rt-grid {
+  display: grid;
+  column-gap: calc(8px * var(--lg-rt-k));
+  row-gap: calc(6px * var(--lg-rt-k));
+  align-items: stretch;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.lg-rt-table-shell.lg-rt-has-inner-rail .lg-rt-grid {
+  column-gap: calc(14px * var(--lg-rt-k));
+}
+
+/* Shared cell surface */
+.lg-rt-corner,
+.lg-rt-col-head,
+.lg-rt-row-head,
+.lg-rt-cell {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  border-radius: calc(10px * var(--lg-rt-k));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font: inherit;
+  margin: 0;
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease,
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+
+.lg-rt-corner {
+  padding: calc(6px * var(--lg-rt-k)) calc(7px * var(--lg-rt-k));
+  font-size: calc(11.5px * var(--lg-rt-k));
+  font-weight: 700;
+  color: var(--th-ink-soft);
+  background: color-mix(in srgb, var(--th-paper-b) 75%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--th-edge) 50%, transparent);
+}
+
+.lg-rt-col-head {
+  appearance: none;
+  cursor: pointer;
+  padding: calc(7px * var(--lg-rt-k)) calc(8px * var(--lg-rt-k));
+  font-size: calc(12.5px * var(--lg-rt-k));
+  font-weight: 800;
+  color: var(--th-ink-strong);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--th-accent) 11%, var(--th-sheet-a)),
+    color-mix(in srgb, var(--th-accent) 6%, var(--th-paper-b))
+  );
+  border: 1.5px solid color-mix(in srgb, var(--th-accent) 26%, transparent);
+}
+
+.lg-rt-row-head {
+  appearance: none;
+  cursor: pointer;
+  padding: calc(7px * var(--lg-rt-k)) calc(8px * var(--lg-rt-k));
+  font-size: calc(12.5px * var(--lg-rt-k));
+  font-weight: 800;
+  color: var(--th-ink-strong);
+  background: color-mix(in srgb, var(--th-sheet-b) 92%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 44%, transparent);
+  gap: calc(2px * var(--lg-rt-k));
+}
+
+.lg-rt-row-dot {
+  width: calc(7px * var(--lg-rt-k));
+  height: calc(7px * var(--lg-rt-k));
+  border-radius: 50%;
+  background: var(--th-accent);
+  flex: 0 0 auto;
+}
+
+.lg-rt-row-head-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(4px * var(--lg-rt-k));
+  white-space: nowrap;
+}
+
+.lg-rt-cell {
+  appearance: none;
+  cursor: pointer;
+  padding: calc(7px * var(--lg-rt-k)) calc(8px * var(--lg-rt-k));
+  min-height: calc(40px * var(--lg-rt-k));
+  color: var(--th-ink-strong);
+  background: var(--th-ivory);
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 42%, transparent);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--th-shade) 5%, transparent);
+  gap: calc(2px * var(--lg-rt-k));
+}
+
+.lg-rt-cell-main {
+  font-size: calc(15px * var(--lg-rt-k));
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--th-ink-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.lg-rt-cell-note {
+  font-size: calc(10.5px * var(--lg-rt-k));
+  font-weight: 600;
+  color: var(--th-ink-soft);
+  line-height: 1.15;
+}
+
+.lg-rt-cell-placeholder {
+  font-size: calc(13px * var(--lg-rt-k));
+  font-weight: 700;
+  color: color-mix(in srgb, var(--th-ink-soft) 55%, transparent);
+  border: 1.5px dashed color-mix(in srgb, var(--th-edge) 58%, transparent);
+  border-radius: calc(6px * var(--lg-rt-k));
+  padding: calc(1px * var(--lg-rt-k)) calc(8px * var(--lg-rt-k));
+}
+
+.lg-rt-cell.lg-rt-cell-hidden {
+  background: color-mix(in srgb, var(--th-paper-b) 55%, transparent);
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--th-edge) 50%, transparent);
+  box-shadow: none;
+}
+
+/* Tone variants for headers, rows, and cells */
+.lg-rt-tone-blue {
+  --lg-rt-tone: var(--th-accent);
+  --lg-rt-tone-ink: var(--th-accent-ink);
+}
+
+.lg-rt-tone-teal {
+  --lg-rt-tone: var(--th-wood-a);
+  --lg-rt-tone-ink: var(--th-wood-b);
+}
+
+.lg-rt-tone-amber {
+  --lg-rt-tone: var(--th-alert);
+  --lg-rt-tone-ink: var(--th-ink-strong);
+}
+
+.lg-rt-tone-green {
+  --lg-rt-tone: var(--th-glass-right);
+  --lg-rt-tone-ink: var(--th-glass-right);
+}
+
+.lg-rt-tone-wrong {
+  --lg-rt-tone: var(--th-wrong);
+  --lg-rt-tone-ink: var(--th-wrong);
+}
+
+.lg-rt-row-head[class*='lg-rt-tone-'] .lg-rt-row-dot {
+  background: var(--lg-rt-tone);
+}
+
+.lg-rt-col-head[class*='lg-rt-tone-'] {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--lg-rt-tone) 15%, var(--th-sheet-a)),
+    color-mix(in srgb, var(--lg-rt-tone) 8%, var(--th-paper-b))
+  );
+  border-color: color-mix(in srgb, var(--lg-rt-tone) 34%, transparent);
+  color: var(--th-ink-strong);
+}
+
+.lg-rt-cell[class*='lg-rt-tone-']:not(.lg-rt-cell-hidden) {
+  background: color-mix(in srgb, var(--lg-rt-tone) 9%, var(--th-sheet-a));
+  border-color: color-mix(in srgb, var(--lg-rt-tone) 36%, transparent);
+}
+
+.lg-rt-cell[class*='lg-rt-tone-']:not(.lg-rt-cell-hidden) .lg-rt-cell-main {
+  color: var(--lg-rt-tone-ink);
+}
+
+/* Linked endpoint emphasis */
+.lg-rt-cell.lg-rt-linked {
+  border-color: var(--lg-rt-link-color, var(--th-accent));
+  background: color-mix(
+    in srgb,
+    var(--lg-rt-link-color, var(--th-accent)) 12%,
+    var(--th-sheet-a)
+  );
+  box-shadow: 0 0 0 2px
+    color-mix(in srgb, var(--lg-rt-link-color, var(--th-accent)) 20%, transparent);
+}
+
+/* Interactive hover */
+.lg-rt-col-head:hover,
+.lg-rt-row-head:hover,
+.lg-rt-cell:hover {
+  border-color: var(--th-accent);
+}
+
+.lg-rt-col-head:focus-visible,
+.lg-rt-row-head:focus-visible,
+.lg-rt-cell:focus-visible,
+.lg-rt-seg:focus-visible {
+  outline: 2.5px solid var(--th-accent);
+  outline-offset: 2px;
+}
+
+/* Highlight, active progress row, and spotlight dim states */
+.lg-rt-hi {
+  border-color: var(--lg-rt-tone, var(--th-accent)) !important;
+  background: color-mix(
+    in srgb,
+    var(--lg-rt-tone, var(--th-accent)) 16%,
+    var(--th-sheet-a)
+  ) !important;
+  box-shadow:
+    0 0 0 2.5px color-mix(in srgb, var(--lg-rt-tone, var(--th-accent)) 28%, transparent),
+    0 6px 14px -6px color-mix(in srgb, var(--lg-rt-tone, var(--th-accent)) 35%, transparent) !important;
+}
+
+.lg-rt-dim {
+  opacity: 0.34;
+}
+
+.lg-rt-pulse {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--lg-rt-tone, var(--th-accent)) 36%, transparent),
+    0 8px 18px -6px color-mix(in srgb, var(--lg-rt-tone, var(--th-accent)) 42%, transparent);
+}
+
+/* SVG link overlay and centered KaTeX pills */
+.lg-rt-links-svg,
+.lg-rt-links-pills,
+.lg-rt-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lg-rt-links-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  z-index: 3;
+}
+
+.lg-rt-links-pills {
+  z-index: 4;
+}
+
+.lg-rt-fx {
+  z-index: 5;
+  overflow: visible;
+}
+
+.lg-rt-fx-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.lg-rt-link-pill {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3px * var(--lg-rt-k));
+  padding: calc(3px * var(--lg-rt-k)) calc(8px * var(--lg-rt-k));
+  border-radius: 999px;
+  font-size: calc(11.5px * var(--lg-rt-k));
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--lg-rt-pill-bg, var(--th-accent)) 92%, var(--th-dark));
+  color: var(--lg-rt-pill-fg, var(--th-light));
+  border: 1.5px solid color-mix(in srgb, var(--th-light) 78%, transparent);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--th-shade) 42%, transparent);
+  will-change: transform, opacity;
+}
+
+.lg-rt-link-pill.lg-rt-pill-amber {
+  --lg-rt-pill-bg: var(--th-alert);
+  --lg-rt-pill-fg: var(--th-ink-strong);
+}
+
+.lg-rt-link-pill.lg-rt-pill-teal {
+  --lg-rt-pill-bg: var(--th-wood-a);
+  --lg-rt-pill-fg: var(--th-wood-ink);
+}
+
+.lg-rt-link-pill.lg-rt-pill-green {
+  --lg-rt-pill-bg: var(--th-glass-right);
+  --lg-rt-pill-fg: var(--th-glass-right-ink);
+}
+
+.lg-rt-link-pill.lg-rt-pill-wrong {
+  --lg-rt-pill-bg: var(--th-wrong);
+  --lg-rt-pill-fg: var(--th-light);
+}
+
+.lg-rt-link-pill.lg-rt-pill-hi {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--lg-rt-pill-bg, var(--th-accent)) 35%, transparent),
+    0 8px 16px -4px color-mix(in srgb, var(--th-shade) 45%, transparent);
+}
+
+/* Flying delta pill during table.shift */
+.lg-rt-fly-pill {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(3px * var(--lg-rt-k)) calc(10px * var(--lg-rt-k));
+  border-radius: 999px;
+  font-size: calc(12px * var(--lg-rt-k));
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  background: linear-gradient(
+    135deg,
+    var(--th-accent),
+    color-mix(in srgb, var(--th-accent) 76%, var(--th-wood-a))
+  );
+  color: var(--th-light);
+  border: 1.5px solid color-mix(in srgb, var(--th-light) 82%, transparent);
+  box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--th-accent) 65%, transparent);
+  will-change: transform, opacity, left, top;
+}
+
+/* Optional Piecewise Progress / Work-Rate Bar Track */
+.lg-rt-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: calc(7px * var(--lg-rt-k));
+  padding: calc(9px * var(--lg-rt-k)) calc(11px * var(--lg-rt-k));
+  border-radius: calc(13px * var(--lg-rt-k));
+  background: color-mix(in srgb, var(--th-sheet-a) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-edge) 42%, transparent);
+}
+
+.lg-rt-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(8px * var(--lg-rt-k));
+  flex-wrap: wrap;
+}
+
+.lg-rt-bar-title {
+  font-size: calc(12px * var(--lg-rt-k));
+  font-weight: 800;
+  color: var(--th-ink-soft);
+}
+
+.lg-rt-bar-total {
+  font-size: calc(12px * var(--lg-rt-k));
+  font-weight: 800;
+  color: var(--th-accent-ink);
+  background: color-mix(in srgb, var(--th-accent) 10%, var(--th-sheet-a));
+  border: 1px solid color-mix(in srgb, var(--th-accent) 26%, transparent);
+  padding: calc(1px * var(--lg-rt-k)) calc(8px * var(--lg-rt-k));
+  border-radius: 999px;
+}
+
+.lg-rt-track {
+  position: relative;
+  width: 100%;
+  height: calc(34px * var(--lg-rt-k));
+  border-radius: calc(10px * var(--lg-rt-k));
+  background: color-mix(in srgb, var(--th-paper-back) 62%, var(--th-sheet-b));
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 55%, transparent);
+  box-shadow: inset 0 2px 5px color-mix(in srgb, var(--th-shade) 10%, transparent);
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+}
+
+.lg-rt-seg {
+  appearance: none;
+  position: relative;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-right: 1.5px dashed color-mix(in srgb, var(--th-edge) 60%, transparent);
+}
+
+.lg-rt-seg:last-child {
+  border-right: 0;
+}
+
+.lg-rt-seg-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--lg-rt-tone, var(--th-accent)) 84%, var(--th-light)),
+    var(--lg-rt-tone, var(--th-accent))
+  );
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--th-light) 42%, transparent);
+  will-change: width;
+}
+
+.lg-rt-seg-spark {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 5px;
+  background: color-mix(in srgb, var(--th-light) 78%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lg-rt-seg-text {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  padding: 0 calc(6px * var(--lg-rt-k));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(4px * var(--lg-rt-k));
+  font-size: calc(12px * var(--lg-rt-k));
+  font-weight: 800;
+  color: var(--th-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lg-rt-seg.lg-rt-tone-amber .lg-rt-seg-text {
+  color: var(--th-ink-strong);
+}
+
+.lg-rt-seg.lg-rt-seg-filled .lg-rt-seg-text {
+  opacity: 1;
+}
+
+.lg-rt-seg.lg-rt-seg-hi {
+  box-shadow: inset 0 0 0 2px var(--th-light);
+}
+
+/* Segment legend chips below track so narrow phone segments stay 100% readable */
+.lg-rt-bar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(6px * var(--lg-rt-k)) calc(10px * var(--lg-rt-k));
+}
+
+.lg-rt-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5px * var(--lg-rt-k));
+  font-size: calc(11.5px * var(--lg-rt-k));
+  font-weight: 700;
+  color: var(--th-ink-soft);
+  padding: calc(2px * var(--lg-rt-k)) calc(8px * var(--lg-rt-k));
+  border-radius: calc(8px * var(--lg-rt-k));
+  background: color-mix(in srgb, var(--th-paper-b) 65%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-edge) 38%, transparent);
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    opacity 0.22s ease;
+}
+
+.lg-rt-legend-chip.lg-rt-legend-on {
+  color: var(--th-ink-strong);
+  background: color-mix(in srgb, var(--lg-rt-tone, var(--th-accent)) 12%, var(--th-sheet-a));
+  border-color: color-mix(in srgb, var(--lg-rt-tone, var(--th-accent)) 40%, transparent);
+}
+
+.lg-rt-legend-swatch {
+  width: calc(9px * var(--lg-rt-k));
+  height: calc(9px * var(--lg-rt-k));
+  border-radius: 3px;
+  background: var(--lg-rt-tone, var(--th-accent));
+  flex: 0 0 auto;
+}
+
+/* Total equation brace and summary pill */
+.lg-rt-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(3px * var(--lg-rt-k));
+  will-change: transform, opacity;
+}
+
+.lg-rt-brace-svg {
+  width: 100%;
+  height: calc(14px * var(--lg-rt-k));
+  display: block;
+  overflow: visible;
+  color: var(--th-glass-right);
+}
+
+.lg-rt-brace-path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.lg-rt-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(4px * var(--lg-rt-k)) calc(12px * var(--lg-rt-k));
+  border-radius: 999px;
+  font-size: calc(13.5px * var(--lg-rt-k));
+  font-weight: 800;
+  color: var(--th-glass-right-ink);
+  background: linear-gradient(
+    135deg,
+    var(--th-glass-right),
+    color-mix(in srgb, var(--th-glass-right) 78%, var(--th-wood-b))
+  );
+  border: 1.5px solid color-mix(in srgb, var(--th-light) 72%, transparent);
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--th-glass-right) 55%, transparent);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Caption footer */
+.lg-rt-caption {
+  font-size: calc(12px * var(--lg-rt-k));
+  font-weight: 600;
+  color: var(--th-caption);
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* Suppress CSS transitions during active 60fps JS animation frames */
+.lg-rt.lg-rt-animating .lg-rt-cell,
+.lg-rt.lg-rt-animating .lg-rt-col-head,
+.lg-rt.lg-rt-animating .lg-rt-row-head,
+.lg-rt.lg-rt-animating .lg-rt-seg-fill {
+  transition: none !important;
+}
+
+/* Compact responsive adjustments for narrow phones (390px stage -> ~358px container) */
+@container (max-width: 440px) {
+  .lg-rt {
+    padding: calc(9px * var(--lg-rt-k)) calc(10px * var(--lg-rt-k));
+    gap: calc(7px * var(--lg-rt-k));
+  }
+  .lg-rt-board {
+    padding: calc(8px * var(--lg-rt-k)) calc(8px * var(--lg-rt-k));
+  }
+  .lg-rt-table-shell.lg-rt-has-right {
+    padding-right: calc(106px * var(--lg-rt-k));
+  }
+  .lg-rt-table-shell.lg-rt-has-top {
+    padding-top: calc(30px * var(--lg-rt-k));
+  }
+  .lg-rt-table-shell.lg-rt-has-bottom {
+    padding-bottom: calc(30px * var(--lg-rt-k));
+  }
+  .lg-rt-grid {
+    column-gap: calc(5px * var(--lg-rt-k));
+    row-gap: calc(5px * var(--lg-rt-k));
+  }
+  .lg-rt-table-shell.lg-rt-has-inner-rail .lg-rt-grid {
+    column-gap: calc(11px * var(--lg-rt-k));
+  }
+  .lg-rt-corner,
+  .lg-rt-col-head,
+  .lg-rt-row-head {
+    padding: calc(5px * var(--lg-rt-k)) calc(4px * var(--lg-rt-k));
+    font-size: calc(11px * var(--lg-rt-k));
+  }
+  .lg-rt-cell {
+    padding: calc(5px * var(--lg-rt-k)) calc(5px * var(--lg-rt-k));
+    min-height: calc(34px * var(--lg-rt-k));
+  }
+  .lg-rt-cell-main {
+    font-size: calc(13px * var(--lg-rt-k));
+  }
+  .lg-rt-cell-note {
+    font-size: calc(9.5px * var(--lg-rt-k));
+  }
+  .lg-rt-link-pill {
+    font-size: calc(10.5px * var(--lg-rt-k));
+    padding: calc(2px * var(--lg-rt-k)) calc(6px * var(--lg-rt-k));
+  }
+  .lg-rt-bar-wrap {
+    padding: calc(7px * var(--lg-rt-k)) calc(8px * var(--lg-rt-k));
+    gap: calc(5px * var(--lg-rt-k));
+  }
+  .lg-rt-track {
+    height: calc(28px * var(--lg-rt-k));
+  }
+  .lg-rt-seg-text {
+    font-size: calc(10.5px * var(--lg-rt-k));
+  }
+  .lg-rt-legend-chip {
+    font-size: calc(10.5px * var(--lg-rt-k));
+    padding: calc(2px * var(--lg-rt-k)) calc(6px * var(--lg-rt-k));
+  }
+  .lg-rt-summary-pill {
+    font-size: calc(11.5px * var(--lg-rt-k));
+    padding: calc(3px * var(--lg-rt-k)) calc(9px * var(--lg-rt-k));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep domain teaching animations (shift sweeps, link arcs, progress fills) intact;
+     soften only decorative hover transitions. */
+  .lg-rt-col-head,
+  .lg-rt-row-head,
+  .lg-rt-cell,
+  .lg-rt-legend-chip {
+    transition: none;
+  }
+}

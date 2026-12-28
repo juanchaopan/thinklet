@@ -1,0 +1,111 @@
+workflow: logic-practice
+theme: starlab
+components:
+  scene: geo-motion
+  answer: logic-answer
+
+params:
+  title: '直线追及与环形跑道行程练习'
+  prompt: '分清同向追及看速度差、相向相遇看速度和，以及顺水逆水加上或减去水流速度'
+  parts:
+    - tag: '(a)'
+      text: '小明和小亮从校门口出发沿笔直绿道去科技馆：小明以 $80\text{ m/min}$ 先走 $5\text{ min}$，小亮再以 $120\text{ m/min}$ 骑滑板车追赶。小亮出发几分钟后能追上小明？'
+      scene:
+        kind: track
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        shape: line
+        length: 1500
+        unit: 'm'
+        timeUnit: 'min'
+        startLabel: '校门口'
+        endLabel: '科技馆'
+        movers:
+          - { id: m1, label: '小明 80', startPos: 0, speed: 80, startAt: 0, lane: 0, tone: amber }
+          - { id: m2, label: '小亮 120', startPos: 0, speed: 120, startAt: 5, lane: 1, tone: blue }
+        tStart: 0
+        tEnd: 15
+        tCur: 5
+        liveDist: true
+        freezes:
+          - { id: f0, t: 5, label: '领先 $400\text{ m}$', tone: amber, stamped: true }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '直线追及'
+        prompt: '填入小亮追上所需的时间：'
+        parts:
+          - { tex: 't =' }
+          - { field: { id: t } }
+          - { text: ' $\text{min}$' }
+      # verify: head start = 80 * 5 = 400 m; speed diff = 120 - 80 = 40 m/min; t = 400 / 40 = 10 min (both at 1200 m).
+      points:
+        - item: t
+          answer: ['10']
+
+    - tag: '(b)'
+      text: '甲、乙两辆校园接驳车分别从相距 $960\text{ m}$ 的南北两站同时出发、相向而行，甲车速 $14\text{ m/s}$，乙车速 $10\text{ m/s}$。出发几秒后两车相遇？'
+      input:
+        shape: chips
+        tag: '相向相遇'
+        prompt: '选出两车相遇的时间：'
+        options:
+          - { id: A, text: '$30\text{ s}$' }
+          - { id: B, text: '$40\text{ s}$' }
+          - { id: C, text: '$48\text{ s}$' }
+          - { id: D, text: '$60\text{ s}$' }
+      # verify: (14 + 10)t = 960 => 24t = 960 => t = 40 s (560 + 400 = 960 m).
+      answer: B
+
+    - tag: '(c)'
+      text: '在 $400\text{ m}$ 环形跑道上，小宇以 $7\text{ m/s}$、小辰以 $5\text{ m/s}$ 同时从起点 S 出发，同向奔跑。多少秒后小宇第一次追上小辰？'
+      scene:
+        kind: track
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        shape: loop
+        length: 400
+        unit: 'm'
+        timeUnit: 's'
+        startLabel: '起点 S'
+        movers:
+          - { id: yu, label: '小宇 7', startPos: 0, speed: 7, lane: 0, tone: blue }
+          - { id: chen, label: '小辰 5', startPos: 0, speed: 5, lane: 1, tone: amber }
+        tStart: 0
+        tEnd: 200
+        tCur: 30
+        liveDist: true
+        freezes: []
+      input:
+        shape: keypad
+        keypad: int
+        tag: '环形同向追及'
+        prompt: '填入第一次追上所需时间：'
+        parts:
+          - { tex: 't =' }
+          - { field: { id: t } }
+          - { text: ' $\text{s}$' }
+      # verify: same-direction lap catch-up => (7 - 5)t = 400 => 2t = 400 => t = 200 s (Yu 1400m - Chen 1000m = 400m).
+      points:
+        - item: t
+          answer: ['200']
+
+    - tag: '(d)'
+      text: '一艘游船在静水中的速度是 $16\text{ km/h}$，河水流速是 $4\text{ km/h}$。它从上游码头顺水航行 $60\text{ km}$ 到下游码头，再逆水返回上游码头，往返一共需要多少小时？'
+      input:
+        shape: keypad
+        keypad: int
+        tag: '流水行船'
+        prompt: '填入往返总用时：'
+        parts:
+          - { text: '共需 ' }
+          - { field: { id: h } }
+          - { text: ' 小时' }
+      # verify: downstream speed = 16 + 4 = 20 km/h (60/20 = 3 h); upstream speed = 16 - 4 = 12 km/h (60/12 = 5 h); total = 3 + 5 = 8 h.
+      points:
+        - item: h
+          answer: ['8']

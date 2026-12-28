@@ -1,0 +1,673 @@
+/* logic/expr-canvas — Notebook-style vertical derivation stack (default) and
+   backward-compatible single-row expression, equation and inequality canvas.
+   Uses only --th-* theme constants and direct class selectors so KaTeX
+   internal spans are never affected. Zero native scrollbars. */
+
+.lg-ec {
+  --lg-ec-k: 1;
+  --lg-ec-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  gap: calc(10px * var(--lg-ec-k));
+  padding: calc(14px * var(--lg-ec-k)) calc(16px * var(--lg-ec-k));
+  border-radius: calc(18px * var(--lg-ec-k));
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 54%, transparent);
+  background: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
+  box-shadow:
+    0 12px 28px color-mix(in srgb, var(--th-shade) 16%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--th-light) 92%, transparent);
+  color: var(--th-ink);
+  overflow: visible;
+}
+
+.lg-ec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(8px * var(--lg-ec-k));
+  font-size: calc(13px * var(--lg-ec-k));
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--th-accent-ink);
+}
+
+.lg-ec-head:empty {
+  display: none;
+}
+
+.lg-ec-title {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6px * var(--lg-ec-k));
+  min-width: 0;
+}
+
+.lg-ec-dot {
+  flex: 0 0 auto;
+  width: calc(7px * var(--lg-ec-k));
+  height: calc(7px * var(--lg-ec-k));
+  border-radius: 50%;
+  background: var(--th-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--th-accent) 20%, transparent);
+}
+
+.lg-ec-badge {
+  white-space: nowrap;
+  font-size: calc(11.5px * var(--lg-ec-k));
+  font-weight: 700;
+  color: var(--th-ink-soft);
+  padding: calc(2px * var(--lg-ec-k)) calc(10px * var(--lg-ec-k));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--th-accent) 10%, var(--th-sheet-a));
+  border: 1px solid color-mix(in srgb, var(--th-accent) 24%, transparent);
+}
+
+/* Single-row legacy history bar (only rendered in layout: 'single') */
+.lg-ec-history {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6px * var(--lg-ec-k));
+  min-height: calc(30px * var(--lg-ec-k));
+}
+
+.lg-ec-hchip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5px * var(--lg-ec-k));
+  padding: calc(2px * var(--lg-ec-k)) calc(10px * var(--lg-ec-k));
+  border-radius: 999px;
+  font-size: calc(13.5px * var(--lg-ec-k));
+  color: var(--th-ink-soft);
+  background: color-mix(in srgb, var(--th-sheet-a) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-edge) 50%, transparent);
+}
+
+.lg-ec-hchip-new {
+  animation: lg-ec-fade-up 0.36s var(--lg-ec-ease) both;
+}
+
+.lg-ec-hstep {
+  font-style: normal;
+  font-size: calc(10.5px * var(--lg-ec-k));
+  font-weight: 800;
+  color: var(--th-accent-ink);
+}
+
+/* Main paper expression surface */
+.lg-ec-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(144px * var(--lg-ec-k));
+  padding: calc(36px * var(--lg-ec-k)) calc(14px * var(--lg-ec-k));
+  border-radius: calc(14px * var(--lg-ec-k));
+  border: 1px solid color-mix(in srgb, var(--th-edge) 44%, transparent);
+  background:
+    radial-gradient(
+      90% 80% at 50% 0%,
+      color-mix(in srgb, var(--th-light-warm) 55%, transparent),
+      transparent 72%
+    ),
+    color-mix(in srgb, var(--th-sheet-a) 92%, transparent);
+  overflow: visible;
+}
+
+.lg-ec[data-layout='stack'] .lg-ec-stage {
+  display: block;
+  min-height: calc(116px * var(--lg-ec-k));
+  padding: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* Dual-axis #20-style transform-sliding frames (zero native scrollbars) */
+.lg-ec-vframe {
+  position: relative;
+  width: 100%;
+  max-height: var(--lg-ec-vmax, calc(250px * var(--lg-ec-k)));
+  overflow: hidden;
+  overflow: clip;
+  user-select: none;
+}
+
+.lg-ec-vframe.lg-ec-pan-x {
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.lg-ec-vframe.lg-ec-pan-y {
+  cursor: grab;
+  touch-action: pan-x;
+}
+
+.lg-ec-vframe.lg-ec-pan-xy {
+  cursor: grab;
+  touch-action: none;
+}
+
+.lg-ec-vframe.lg-ec-dragging {
+  cursor: grabbing;
+}
+
+.lg-ec-vtrack {
+  position: relative;
+  width: 100%;
+  transition: transform 0.42s var(--lg-ec-ease);
+  will-change: transform;
+}
+
+.lg-ec-hframe {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.lg-ec-htrack {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+  display: flex;
+  justify-content: center;
+  transition: transform 0.42s var(--lg-ec-ease);
+  will-change: transform;
+}
+
+.lg-ec-still {
+  transition: none !important;
+}
+
+/* Dynamic fade-out edge masks (no hardcoded color literals) */
+.lg-ec-hframe.lg-ec-cut-left {
+  -webkit-mask-image: linear-gradient(90deg, transparent, var(--th-ink) 28px);
+  mask-image: linear-gradient(90deg, transparent, var(--th-ink) 28px);
+}
+
+.lg-ec-hframe.lg-ec-cut-right {
+  -webkit-mask-image: linear-gradient(90deg, var(--th-ink) calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, var(--th-ink) calc(100% - 28px), transparent);
+}
+
+.lg-ec-hframe.lg-ec-cut-left.lg-ec-cut-right {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--th-ink) 28px,
+    var(--th-ink) calc(100% - 28px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--th-ink) 28px,
+    var(--th-ink) calc(100% - 28px),
+    transparent
+  );
+}
+
+.lg-ec-vframe.lg-ec-cut-top {
+  -webkit-mask-image: linear-gradient(transparent, var(--th-ink) 30px);
+  mask-image: linear-gradient(transparent, var(--th-ink) 30px);
+}
+
+.lg-ec-vframe.lg-ec-cut-bottom {
+  -webkit-mask-image: linear-gradient(var(--th-ink) calc(100% - 30px), transparent);
+  mask-image: linear-gradient(var(--th-ink) calc(100% - 30px), transparent);
+}
+
+.lg-ec-vframe.lg-ec-cut-top.lg-ec-cut-bottom {
+  -webkit-mask-image: linear-gradient(
+    transparent,
+    var(--th-ink) 30px,
+    var(--th-ink) calc(100% - 30px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    transparent,
+    var(--th-ink) 30px,
+    var(--th-ink) calc(100% - 30px),
+    transparent
+  );
+}
+
+/* Vertical notebook derivation stack */
+.lg-ec-stack {
+  position: relative;
+  display: grid;
+  grid-template-columns: max-content max-content;
+  column-gap: calc(6px * var(--lg-ec-k));
+  row-gap: calc(6px * var(--lg-ec-k));
+  align-items: center;
+  width: max-content;
+  box-sizing: border-box;
+  padding: calc(30px * var(--lg-ec-k)) calc(20px * var(--lg-ec-k)) calc(22px * var(--lg-ec-k));
+}
+
+.lg-ec-stack.lg-ec-aligned {
+  grid-template-columns: max-content max-content max-content max-content;
+}
+
+.lg-ec-line {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: calc(44px * var(--lg-ec-k));
+  padding-inline: calc(4px * var(--lg-ec-k));
+  border-radius: calc(12px * var(--lg-ec-k));
+  transition:
+    background-color 0.28s ease,
+    opacity 0.28s ease;
+}
+
+.lg-ec-stack.lg-ec-multi .lg-ec-line-active {
+  background: color-mix(in srgb, var(--th-accent) 4.5%, transparent);
+}
+
+.lg-ec-line-waiting .lg-ec-tok {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.lg-ec-line-waiting .lg-ec-step {
+  opacity: 0.45;
+}
+
+.lg-ec-step {
+  grid-column: 1;
+  justify-self: end;
+  min-width: calc(20px * var(--lg-ec-k));
+  padding-right: calc(4px * var(--lg-ec-k));
+  font-style: normal;
+  font-size: calc(10.5px * var(--lg-ec-k));
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: color-mix(in srgb, var(--th-ink-soft) 56%, transparent);
+  text-align: right;
+  white-space: nowrap;
+  visibility: hidden;
+  transition: color 0.24s ease, opacity 0.24s ease;
+}
+
+.lg-ec-stack.lg-ec-multi .lg-ec-step {
+  visibility: visible;
+}
+
+.lg-ec-line-active .lg-ec-step {
+  color: color-mix(in srgb, var(--th-accent-ink) 72%, var(--th-ink-soft));
+}
+
+.lg-ec-lhs,
+.lg-ec-rel,
+.lg-ec-rhs,
+.lg-ec-center {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  align-items: center;
+  gap: calc(5px * var(--lg-ec-k));
+}
+
+.lg-ec-lhs {
+  grid-column: 2;
+  justify-self: end;
+  justify-content: flex-end;
+}
+
+.lg-ec-rel {
+  grid-column: 3;
+  justify-self: center;
+  justify-content: center;
+}
+
+.lg-ec-rhs {
+  grid-column: 4;
+  justify-self: start;
+  justify-content: flex-start;
+}
+
+.lg-ec-center {
+  grid-column: 2 / -1;
+  justify-self: center;
+  justify-content: center;
+}
+
+/* Settled history line appearance */
+.lg-ec-hist-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(4px * var(--lg-ec-k)) calc(6px * var(--lg-ec-k));
+  font-size: calc(21px * var(--lg-ec-k));
+  font-weight: 500;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--th-ink-soft) 84%, transparent);
+  white-space: nowrap;
+}
+
+.lg-ec-hist-rel {
+  padding-inline: calc(7px * var(--lg-ec-k));
+  font-weight: 600;
+  color: color-mix(in srgb, var(--th-accent-ink) 68%, var(--th-ink-soft));
+}
+
+.lg-ec-line-hist .lg-ec-tok,
+.lg-ec-line-hist .lg-ec-tok[data-tone],
+.lg-ec-line-hist .lg-ec-tok[data-role='op'] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: color-mix(in srgb, var(--th-ink-soft) 84%, transparent);
+  font-weight: 500;
+  cursor: default;
+  pointer-events: none;
+}
+
+.lg-ec-line-hist .lg-ec-tok[data-role='eq'],
+.lg-ec-line-hist .lg-ec-tok[data-role='rel'] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: color-mix(in srgb, var(--th-accent-ink) 68%, var(--th-ink-soft));
+  font-weight: 600;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* Single-row legacy container */
+.lg-ec-row {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(6px * var(--lg-ec-k));
+}
+
+/* Interactive tokens */
+.lg-ec-tok {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: calc(5px * var(--lg-ec-k)) calc(10px * var(--lg-ec-k));
+  border-radius: calc(11px * var(--lg-ec-k));
+  border: 2px solid transparent;
+  background: transparent;
+  font-size: calc(23px * var(--lg-ec-k));
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--th-ink-strong);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    color 0.24s ease,
+    box-shadow 0.24s ease,
+    opacity 0.28s ease,
+    transform 0.24s ease;
+}
+
+.lg-ec-stage.lg-ec-animating .lg-ec-tok {
+  transition: none !important;
+}
+
+.lg-ec-line-active .lg-ec-tok:hover,
+.lg-ec-row .lg-ec-tok:hover {
+  background: color-mix(in srgb, var(--th-accent) 7%, var(--th-sheet-a));
+}
+
+.lg-ec-tok:focus-visible {
+  outline: 2.5px solid var(--th-accent);
+  outline-offset: 2px;
+}
+
+.lg-ec-tok[data-role='eq'],
+.lg-ec-tok[data-role='rel'] {
+  padding: calc(4px * var(--lg-ec-k)) calc(7px * var(--lg-ec-k));
+  font-weight: 700;
+  color: var(--th-accent-ink);
+  background: color-mix(in srgb, var(--th-paper-b) 75%, transparent);
+  border-color: color-mix(in srgb, var(--th-edge) 40%, transparent);
+}
+
+.lg-ec-tok[data-role='op'] {
+  padding: calc(3px * var(--lg-ec-k)) calc(5px * var(--lg-ec-k));
+  color: var(--th-ink-soft);
+}
+
+.lg-ec-tok[data-tone='blue'] {
+  background: color-mix(in srgb, var(--th-accent) 14%, var(--th-sheet-a));
+  border-color: var(--th-accent);
+  color: var(--th-accent-ink);
+}
+
+.lg-ec-tok[data-tone='amber'] {
+  background: color-mix(in srgb, var(--th-alert) 18%, var(--th-sheet-a));
+  border-color: var(--th-alert);
+  color: var(--th-ink-strong);
+}
+
+.lg-ec-tok[data-tone='teal'] {
+  background: color-mix(in srgb, var(--th-wood-a) 16%, var(--th-sheet-a));
+  border-color: var(--th-wood-a);
+  color: var(--th-ink-strong);
+}
+
+.lg-ec-tok[data-tone='wrong'] {
+  background: color-mix(in srgb, var(--th-wrong) 10%, var(--th-sheet-a));
+  border-color: var(--th-wrong);
+  color: color-mix(in srgb, var(--th-wrong) 82%, var(--th-ink-strong));
+}
+
+.lg-ec-tok.lg-ec-lit {
+  border-color: var(--th-accent);
+  background: color-mix(in srgb, var(--th-accent) 12%, var(--th-sheet-a));
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--th-accent) 28%, transparent),
+    0 6px 14px color-mix(in srgb, var(--th-accent) 18%, transparent);
+}
+
+.lg-ec-row.lg-ec-spot .lg-ec-tok,
+.lg-ec-line-active.lg-ec-spot .lg-ec-tok {
+  opacity: 0.24;
+  transform: scale(0.96);
+}
+
+.lg-ec-row.lg-ec-spot .lg-ec-tok.lg-ec-spot-on,
+.lg-ec-line-active.lg-ec-spot .lg-ec-tok.lg-ec-spot-on {
+  opacity: 1;
+  transform: scale(1.04);
+  border-color: var(--th-accent);
+  background: color-mix(in srgb, var(--th-accent) 14%, var(--th-sheet-a));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--th-accent) 26%, transparent),
+    0 8px 20px color-mix(in srgb, var(--th-accent) 20%, transparent);
+}
+
+.lg-ec-tok.lg-ec-ghost {
+  border: 1.5px dashed color-mix(in srgb, var(--th-edge) 85%, transparent);
+  color: color-mix(in srgb, var(--th-ink-soft) 36%, transparent);
+  background: color-mix(in srgb, var(--th-sheet-a) 45%, transparent);
+  pointer-events: none;
+}
+
+/* FX overlay for 60fps trajectories, bursts, halos and badges */
+.lg-ec-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.lg-ec-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lg-ec-fly {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--th-shade) 24%, transparent);
+  pointer-events: none;
+}
+
+.lg-ec-fly-glide {
+  z-index: 7;
+  box-shadow: none;
+}
+
+.lg-ec-fly-badge {
+  position: absolute;
+  top: calc(-23px * var(--lg-ec-k));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: calc(11px * var(--lg-ec-k));
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--th-bubble);
+  color: var(--th-bubble-ink);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--th-shade) 25%, transparent);
+  z-index: 10;
+}
+
+.lg-ec-burst {
+  position: absolute;
+  width: calc(30px * var(--lg-ec-k));
+  height: calc(30px * var(--lg-ec-k));
+  border-radius: 50%;
+  border: 3px solid var(--th-alert);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--th-alert) 42%, var(--th-light)),
+    color-mix(in srgb, var(--th-wood-a) 12%, transparent)
+  );
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 9;
+}
+
+.lg-ec-halo {
+  position: absolute;
+  width: calc(36px * var(--lg-ec-k));
+  height: calc(36px * var(--lg-ec-k));
+  border-radius: 50%;
+  border: 2.5px solid var(--th-wood-a);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--th-wood-a) 30%, var(--th-light)),
+    transparent 70%
+  );
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 7;
+}
+
+.lg-ec-zero-pop {
+  position: absolute;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--th-wood-b);
+  color: var(--th-wood-ink);
+  font-size: calc(15px * var(--lg-ec-k));
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.lg-ec-caption {
+  align-self: center;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: calc(4px * var(--lg-ec-k)) calc(14px * var(--lg-ec-k));
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--th-edge) 48%, transparent);
+  background: color-mix(in srgb, var(--th-sheet-a) 92%, transparent);
+  font-size: calc(13.5px * var(--lg-ec-k));
+  font-weight: 600;
+  color: var(--th-caption);
+  text-align: center;
+}
+
+.lg-ec-caption:empty {
+  display: none;
+}
+
+@keyframes lg-ec-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@container (max-width: 440px) {
+  .lg-ec {
+    padding: calc(10px * var(--lg-ec-k));
+    gap: calc(7px * var(--lg-ec-k));
+  }
+  .lg-ec-stage {
+    min-height: calc(116px * var(--lg-ec-k));
+    padding: calc(26px * var(--lg-ec-k)) calc(8px * var(--lg-ec-k));
+  }
+  .lg-ec[data-layout='stack'] .lg-ec-stage {
+    min-height: calc(96px * var(--lg-ec-k));
+    padding: 0;
+  }
+  .lg-ec-stack {
+    padding: calc(22px * var(--lg-ec-k)) calc(12px * var(--lg-ec-k)) calc(16px * var(--lg-ec-k));
+    row-gap: calc(4px * var(--lg-ec-k));
+  }
+  .lg-ec-line {
+    min-height: calc(36px * var(--lg-ec-k));
+  }
+  .lg-ec-tok {
+    font-size: calc(18.5px * var(--lg-ec-k));
+    padding: calc(3px * var(--lg-ec-k)) calc(7px * var(--lg-ec-k));
+  }
+  .lg-ec-hist-cell {
+    font-size: calc(17px * var(--lg-ec-k));
+    padding: calc(3px * var(--lg-ec-k)) calc(5px * var(--lg-ec-k));
+  }
+  .lg-ec-hchip {
+    font-size: calc(12px * var(--lg-ec-k));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep core teaching transformation animations intact; remove decorative transitions. */
+  .lg-ec-tok,
+  .lg-ec-vtrack,
+  .lg-ec-htrack {
+    transition: none;
+  }
+}

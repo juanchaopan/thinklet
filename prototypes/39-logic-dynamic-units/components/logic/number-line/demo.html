@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>动态数轴与区间推演台（number-line）· 组件确认页</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../../../demo-review.css" />
+  </head>
+  <body data-boundary="on">
+    <div class="wrap">
+      <header>
+        <span class="tagline">组件 1 / 4 · 推演 + 交互作答 · 直接画在画面上</span>
+        <h1>动态数轴与区间推演台（number-line）</h1>
+        <p class="lede">
+          蓝色虚线框里的一切属于组件本身，外层的深色舞台背景、模式条与下方模拟按钮都不属于组件，只用来逐项验证它的连续推演、多解定格、交互作答与窄屏适配。
+        </p>
+        <div class="toolbar">
+          <button class="chip" id="toggle-boundary" type="button" aria-pressed="true">显示组件边界</button>
+          <a class="back-link" href="../../../components-index.html">← 返回 4 个组件目录</a>
+        </div>
+      </header>
+
+      <section class="stage" aria-label="主舞台">
+        <div class="stage-top">
+          <span>主舞台（自动跟随宽窄）</span>
+          <span class="mode-pill" id="mode-pill">当前：讲题模式（点击带轻提示音）</span>
+        </div>
+        <div class="main-box" id="main"></div>
+      </section>
+
+      <section class="panel" aria-label="模拟流程">
+        <h2>模拟流程</h2>
+        <p class="what">
+          每一条指令都会同时发给上方主舞台和下方 360px 窄屏舞台，所有预设保持少字留白（无空白标题栏）。
+        </p>
+
+        <div class="chip-group">
+          <span>场景与示例预设</span>
+          <div class="chips" id="preset-chips">
+            <button class="chip" type="button" data-preset="slide2" aria-pressed="true">双零点平底谷 |x+2|+|x-3|</button>
+            <button class="chip" type="button" data-preset="slide3">三零点 V 型谷 |x+2|+|x-1|+|x-4|</button>
+            <button class="chip" type="button" data-preset="symbolic">符号刻度数轴 a &lt; 0 &lt; b</button>
+            <button class="chip" type="button" data-preset="zones">零点分段 -1 与 3</button>
+            <button class="chip" type="button" data-preset="interval">不等式与整数解范围</button>
+            <button class="chip" type="button" data-preset="motion">动线段 AB/CD 与中点 M/N</button>
+            <button class="chip" type="button" data-preset="foldRoll">数轴对折与正方形滚动</button>
+            <button class="chip" type="button" data-preset="answerPoints">交互作答：数轴多解标点</button>
+            <button class="chip" type="button" data-preset="answerInterval">交互作答：数轴区间选画</button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>每步动画与交互指令</span>
+          <div class="chips" id="cmd-chips">
+            <button class="chip" type="button" data-cmd="slide">连续滑动测距离和</button>
+            <button class="chip" type="button" data-cmd="zones">零点切分与区间染色</button>
+            <button class="chip" type="button" data-cmd="interval">不等式边界滑动验整数解</button>
+            <button class="chip" type="button" data-cmd="motion">动线段运动与双解定格</button>
+            <button class="chip" type="button" data-cmd="fold">数轴对折对称</button>
+            <button class="chip" type="button" data-cmd="roll">正方形沿数轴滚动 5 步</button>
+            <button class="chip" type="button" data-cmd="checkReveal">判分并亮紫正解</button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>状态、标注与模式</span>
+          <div class="chips" id="state-chips">
+            <button class="chip" type="button" data-act="highlight">高亮</button>
+            <button class="chip" type="button" data-act="spotlight">聚光</button>
+            <button class="chip" type="button" data-act="hurry">瞬间终态</button>
+            <button class="chip" type="button" data-act="setState">直接摆成讲完的样子</button>
+            <button class="chip" type="button" data-act="stop">立刻停</button>
+            <button class="chip" type="button" data-act="clear">清除</button>
+            <button class="chip" type="button" id="toggle-mode" aria-pressed="false">切到练习模式</button>
+          </div>
+        </div>
+
+        <div class="log" id="log" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-label="放不下时">
+        <h2>放不下时</h2>
+        <p class="what">
+          组件在 360px 窄屏虚线框里自动适配宽度；当可用高度也受限时，点击下方按钮模拟外层调用
+          <code>fit({ width: 360, height: 220 })</code> 与 <code>fit(null)</code>。
+        </p>
+        <div class="toolbar">
+          <button class="chip" id="fit-tight" type="button" aria-pressed="false">矮高度（360×220）</button>
+          <button class="chip" id="fit-normal" type="button" aria-pressed="true">正常高度</button>
+        </div>
+        <div class="stage">
+          <div class="narrow-box" id="narrow" style="--tight-h: 220px;"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="它的接口（低耦合）">
+        <h2>它的接口（低耦合）</h2>
+        <div class="tablebox">
+          <table>
+            <tbody>
+              <tr>
+                <th>输入</th>
+                <td>
+                  <code>min</code>、<code>max</code>、<code>step</code>、<code>ticks</code>（支持
+                  <code>symbolic</code> 字母刻度与 <code>tone</code>）、<code>onlyCustomTicks</code>、<code>distances</code>（发光距离弧）、<code>arrows</code>、<code>title</code> / <code>badge</code> / <code>caption</code>（留空时整栏隐藏）、<code>answerMode</code>（<code>none</code> / <code>points</code> / <code>interval</code>）、<code>multi</code>、<code>candidates</code>、<code>prompt</code>。
+                </td>
+              </tr>
+              <tr>
+                <th>外观</th>
+                <td>
+                  全部颜色来自 <code>starlab.yaml</code> 写入的 <code>--th-*</code> 主题常量与
+                  <code>color-mix()</code>，零硬编码色值；通过 <code>@container</code> 响应式适配手机、平板与桌面。
+                </td>
+              </tr>
+              <tr>
+                <th>命令</th>
+                <td>
+                  <code>axis.load</code> / <code>axis.zones</code> / <code>axis.interval</code> /
+                  <code>axis.slide</code> / <code>axis.motion</code> / <code>axis.fold</code> /
+                  <code>axis.roll</code>；<code>answer.wait</code> / <code>answer.show</code> /
+                  <code>answer.demo</code> / <code>answer.lock</code> / <code>answer.clear</code> /
+                  <code>answer.check</code> / <code>answer.reveal</code>；<code>point.highlight</code> /
+                  <code>point.spotlight</code> / <code>point.label</code> / <code>point.clear</code>；<code>strike</code> /
+                  <code>strike.mark</code> / <code>strike.clear</code>；<code>positions.rect</code>。所有动画命令支持
+                  <code>{ hurry: true }</code> 瞬间终态。
+                </td>
+              </tr>
+              <tr>
+                <th>事件</th>
+                <td>
+                  <code>answer.given</code>（输出标点解集或标准区间串如 <code>[-1,3)</code>）、<code>answer.taken</code>（清空作答）、<code>axis.tap</code>（讲题模式下点按刻度输出 <code>at</code> 与 <code>label</code>）。
+                </td>
+              </tr>
+              <tr>
+                <th>状态</th>
+                <td>
+                  <code>getState()</code> 返回可序列化纯数据快照；<code>setState(state)</code> 无动画瞬间还原至任意推演或作答画面；<code>stop()</code> 立即停止帧动画与定时器。
+                </td>
+              </tr>
+              <tr>
+                <th>放不下时</th>
+                <td>
+                  <code>fit({ width, height })</code> 调节缩放系数 <code>--lg-nl-k</code> 并启用紧凑高度规则收进指定宽高，<code>fit(null)</code> 恢复自然高度。
+                </td>
+              </tr>
+              <tr>
+                <th>依赖</th>
+                <td>
+                  <code>teach-paper</code>、<code>katex</code>、<code>sound</code>、<code>anim-kit</code>（由
+                  <code>LessonComponents.load</code> 按 <code>component.json</code> 自动加载，零 <code>music/</code> 依赖，零外链）。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <script src="../../../engine/vendor/js-yaml.js"></script>
+    <script src="../../../engine/theme.js"></script>
+    <script src="../../../engine/registry.js"></script>
+    <script src="demo.js"></script>
+  </body>
+</html>

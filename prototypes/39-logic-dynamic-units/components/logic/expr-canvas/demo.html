@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>算式与方程演算画板（expr-canvas）· 组件演示</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../../../demo-review.css" />
+  </head>
+  <body data-boundary="on">
+    <div class="wrap">
+      <header>
+        <span class="tagline">升级组件 · 演算纸逐行堆叠 + 等号对齐 + 双轴滑动渐隐</span>
+        <h1>算式与方程演算画板（expr-canvas）</h1>
+        <p class="lede">
+          像真实演算草稿纸一样逐行向下书写变形过程：旧行平静留在上方绝不被覆盖，所有项从上一行克隆飞落到下方新行并保持等号 / 不等号精准纵向对齐；纵向或横向超出时，采用与 <code>#20</code> 一致的双轴 <code>transform</code> 滑动 + 边缘 <code>mask-image</code> 渐隐 + 手指拖拽 / 滚轮 + 自动聚焦（全程零原生滚动条），同时 100% 向下兼容旧版 <code>layout: 'single'</code>。
+        </p>
+        <div class="toolbar">
+          <button type="button" class="chip" id="toggle-boundary" aria-pressed="true">
+            显示组件边界
+          </button>
+          <a class="back-link" href="../../../components-index.html">← 返回组件目录</a>
+        </div>
+      </header>
+
+      <section class="stage" aria-label="组件主舞台">
+        <div class="stage-top">
+          <span id="demo-problem">示例原题：解不等式 2(2 - x) + 3 &gt; 13 + x（6 步完整逐行演算，含去括号、合并、双向移项变号、除负数翻号）</span>
+          <span class="mode-pill" id="mode-pill">讲解模式 · stack</span>
+        </div>
+        <div class="main-box" style="padding-top: 10px">
+          <div id="main" class="demo-comp-root" data-boundary-label="算式与方程演算画板"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="流程指令模拟器">
+        <h2>流程模拟器</h2>
+        <p class="what">
+          下方每条指令都会同步发给主舞台与“放不下时” 360px 窄屏实例。超出纵向高度时可上下拖拽或滚轮回看前面步骤；超出横向宽度时可左右拖拽或 <code>Shift + 滚轮</code> 滑动查看渐隐部分。
+        </p>
+
+        <div class="chip-group">
+          <span>场景与示例预设</span>
+          <div class="chips">
+            <button type="button" class="chip" data-preset="ineq6" aria-pressed="true">
+              6 步不等式推演（等号对齐 + 纵向聚焦）
+            </button>
+            <button type="button" class="chip" data-preset="longEq" aria-pressed="false">
+              超长方程（360px 横向滑动 + 左右渐隐）
+            </button>
+            <button type="button" class="chip" data-preset="exprChain" aria-pressed="false">
+              无等号代数式化简（居中 + 抵消/拆分/提公因式）
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>逐行演算推进</span>
+          <div class="chips">
+            <button type="button" class="chip" data-action="next-step">
+              推进下一步（60fps 克隆下落）
+            </button>
+            <button type="button" class="chip" data-action="run-all">
+              连演当前预设全部步骤
+            </button>
+            <button type="button" class="chip" data-action="reset">
+              重置到第 1 行
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>7 种变换动画单独直测</span>
+          <div class="chips">
+            <button type="button" class="chip" data-action="op-distribute">
+              去括号分配（distribute）
+            </button>
+            <button type="button" class="chip" data-action="op-move">
+              移项飞弧变号（move）
+            </button>
+            <button type="button" class="chip" data-action="op-merge">
+              合并同类项（merge）
+            </button>
+            <button type="button" class="chip" data-action="op-divide">
+              除以负系数翻号（divide）
+            </button>
+            <button type="button" class="chip" data-action="op-cancel">
+              相反数碰撞抵消（cancel）
+            </button>
+            <button type="button" class="chip" data-action="op-split">
+              拆项展开（split）
+            </button>
+            <button type="button" class="chip" data-action="op-pack">
+              提取公因式（pack）
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>标注、模式、布局与状态控制</span>
+          <div class="chips">
+            <button type="button" class="chip" data-action="highlight">
+              高亮（point.highlight）
+            </button>
+            <button type="button" class="chip" data-action="spotlight">
+              聚光（point.spotlight）
+            </button>
+            <button type="button" class="chip" data-action="clear-point">
+              清除标注（point.clear）
+            </button>
+            <button type="button" class="chip" data-action="hurry">
+              瞬间终态（hurry: true）
+            </button>
+            <button type="button" class="chip" data-action="set-state">
+              直接摆成 7 行终态（setState）
+            </button>
+            <button type="button" class="chip" data-action="stop">
+              立刻停（stop）
+            </button>
+            <button type="button" class="chip" id="toggle-layout" aria-pressed="false">
+              切到旧版单行（layout: single）
+            </button>
+            <button type="button" class="chip" id="toggle-mode" aria-pressed="false">
+              切到练习模式
+            </button>
+          </div>
+        </div>
+
+        <div class="log" id="log" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-label="放不下时的排版检验">
+        <h2>放不下时</h2>
+        <p class="what">
+          360px 窄屏框内与主舞台完全同步：长方程绝不中途折行，超宽时自动激活左右 28px <code>mask-image</code> 渐隐并聚焦到等号列；切换“矮高度（360×200）”时调用 <code>fit({ width: 360, height: 200 })</code>，收紧纵向可视窗并在顶部呈现 30px 渐隐，可直接手指拖拽回看。
+        </p>
+        <div class="chips">
+          <button type="button" class="chip" id="narrow-normal" aria-pressed="true">
+            正常高度
+          </button>
+          <button type="button" class="chip" id="narrow-tight" aria-pressed="false">
+            矮高度（360×200）
+          </button>
+        </div>
+        <div class="stage">
+          <div class="narrow-box" id="narrow-box" style="--tight-h: 200px">
+            <div id="narrow" class="demo-comp-root" data-boundary-label="算式与方程演算画板"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="组件低耦合接口说明">
+        <h2>它的接口（100% 向下兼容）</h2>
+        <div class="tablebox">
+          <table>
+            <tbody>
+              <tr>
+                <th>输入</th>
+                <td>
+                  <code>tokens</code>（当前活跃行项列表，含 <code>id</code> / <code>tex</code> / 可选 <code>role</code> / <code>tone</code>）、<code>history</code>（已落定的历史行 TeX 数组）、<code>layout</code>（<code>'stack'</code> 默认逐行演算堆叠 | <code>'single'</code> 兼容旧版单行胶囊历史）、可选 <code>title</code> / <code>badge</code> / <code>caption</code> / <code>mode</code>。
+                </td>
+              </tr>
+              <tr>
+                <th>外观</th>
+                <td>
+                  只使用 <code>--th-*</code> 主题常量与 <code>color-mix()</code>，零硬编码色值；使用 CSS Subgrid 纵向对齐所有方程 / 不等式的关系符列（<code>=</code> / <code>&gt;</code> / <code>&lt;</code> / <code>\ge</code> / <code>\le</code> / <code>\neq</code>），纯代数式自动居中；零原生滚动条。
+                </td>
+              </tr>
+              <tr>
+                <th>命令</th>
+                <td>
+                  <code>transform.load</code> / <code>transform.set</code>、7 种 60fps 逐行克隆下落变换（<code>transform.move</code> / <code>merge</code> / <code>distribute</code> / <code>divide</code> / <code>cancel</code> / <code>split</code> / <code>pack</code>）、<code>point.highlight</code> / <code>point.spotlight</code> / <code>point.clear</code>、<code>positions.rect</code>。
+                </td>
+              </tr>
+              <tr>
+                <th>事件</th>
+                <td>
+                  <code>{ name: 'expr.tap', id }</code>：点击当前活跃行中的任意可交互项时派发（拖拽滑动时自动抑制误触点击）。
+                </td>
+              </tr>
+              <tr>
+                <th>状态</th>
+                <td>
+                  <code>getState()</code> 返回完整深拷贝快照；<code>setState(state)</code> 瞬间无动画还原到任意步骤；<code>stop()</code> 立刻结束当前动画并零跳动落定终态。
+                </td>
+              </tr>
+              <tr>
+                <th>放不下时</th>
+                <td>
+                  声明 <code>fluid: true</code>；收到 <code>fit({ width, height })</code> 时按比例缩放 <code>--lg-ec-k</code> 并动态计算纵向视口上限 <code>--lg-ec-vmax</code>，通过双轴 <code>transform</code> 滑动 + <code>mask-image</code> 渐隐 + 指针拖拽 / 滚轮处理溢出。
+                </td>
+              </tr>
+              <tr>
+                <th>依赖</th>
+                <td>
+                  保持 <code>["teach-paper", "katex", "sound", "anim-kit"]</code> 不变，不引入额外组件依赖，零外网请求。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <script src="../../../engine/vendor/js-yaml.js"></script>
+    <script src="../../../engine/theme.js"></script>
+    <script src="../../../engine/registry.js"></script>
+    <script src="demo.js"></script>
+  </body>
+</html>

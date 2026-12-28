@@ -1,0 +1,252 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有三小问：(a) 解不等式 5 - 3x > 11 并在数轴画解集，(b) 求不等式组的公共解集与全部整数解，(c) 根据正整数解的个数反推参数 a 的范围。",
+    "hash": "860db1880e519ab5"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "我们先从 (a) 开始，把不等式最容易踩坑的「除负数变号」看得清清楚楚！",
+    "hash": "dadc710366d07dc9"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "第一步移项：把左边的 5 移到右边变成减 5，移项只是加减运算，大于号方向不变。",
+    "hash": "f3a6e5c0865ad97b"
+  },
+  "parts-0-actions-0-after.mp3": {
+    "path": "parts.0.actions.0.after",
+    "text": "不等式变成了 -3x > 11 - 5。",
+    "hash": "4029eab11096e4cd"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "把右边的 11 减 5 算出来，顺便看清 x 前面的系数是多少。",
+    "hash": "62b3a88c494c924e"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "整理成 -3x > 6，注意 x 前面的系数是负数负 3！",
+    "hash": "684e83a7b07df1b8"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "关键一步来了！两边同时除以负数负 3，盯紧中间的大于号会发生什么变化！",
+    "hash": "a735e880389a5f57"
+  },
+  "parts-0-actions-2-after.mp3": {
+    "path": "parts.0.actions.2.after",
+    "text": "大于号立刻翻成了小于号！因为乘除负数会把数轴左右镜像翻转，大的变小、小的变大。",
+    "hash": "5341f782045cd8b7"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "把右边的 6 除以负 3 算出来。",
+    "hash": "cd8f600f5f6f8e2c"
+  },
+  "parts-0-actions-3-after.mp3": {
+    "path": "parts.0.actions.3.after",
+    "text": "得出解集 x < -2！接下来我们把它画到数轴上。",
+    "hash": "1cbd5b2d2dfb71e8"
+  },
+  "parts-0-actions-4-say.mp3": {
+    "path": "parts.0.actions.4.say",
+    "text": "x < -2 不包含端点负 2，所以在负 2 处画空心圈，再往左边画出射线！",
+    "hash": "c6cd847e18b65a41"
+  },
+  "parts-0-actions-4-after.mp3": {
+    "path": "parts.0.actions.4.after",
+    "text": "空心圈表示不含负 2，向左的射线覆盖了所有比负 2 小的数，一目了然！",
+    "hash": "c98361a97db1abd2"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "来看 (a) 题：5 - 3x > 11。解不等式的前几步和解方程几乎一样，只是乘除负数时不等号方向必须翻转！",
+    "hash": "b2b76325c2f8e3ed"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "轮到你啦！解不等式 4 - 2x ≥ 10，注意最后除以负 2 时符号方向，选出正确的解集！",
+    "hash": "ff9d5dfdede06acb"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "抓得太准了！移项得负 2x ≥ 6，除以负 2 翻号得到 x ≤ -3，完全正确！",
+    "hash": "e2dfaa38c213c653"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "先移项算出负 2x ≥ 6，两边同时除以负 2，大于等于号一定要翻成小于等于号哦！",
+    "hash": "ffbe4bb99ba5d5f9"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "答案是 x ≤ -3：由 4 - 2x ≥ 10 得 -2x ≥ 6，同除以负 2 翻号得 x ≤ -3。",
+    "hash": "2b765e908e6a98e5"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "先解第一条 2x - 1 ≥ -3：把左边的减 1 移到右边变号，移项不改变不等号方向！",
+    "hash": "9453cb461a19ae74"
+  },
+  "parts-1-actions-0-after.mp3": {
+    "path": "parts.1.actions.0.after",
+    "text": "不等式变成 2x ≥ -3 + 1。",
+    "hash": "d658f2a156140c43"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "把右边的负 3 加 1 合并起来！",
+    "hash": "855fe9d5b9623a8c"
+  },
+  "parts-1-actions-1-after.mp3": {
+    "path": "parts.1.actions.1.after",
+    "text": "整理成 2x ≥ -2，注意 x 前面的系数是正数 2！",
+    "hash": "55e2efc7cb0af5fa"
+  },
+  "parts-1-actions-2-say.mp3": {
+    "path": "parts.1.actions.2.say",
+    "text": "两边同时除以正数 2，不等号方向不变，算出第一条解集！",
+    "hash": "ecb907a9fdab8469"
+  },
+  "parts-1-actions-2-after.mp3": {
+    "path": "parts.1.actions.2.after",
+    "text": "负 2 除以 2 等于负 1，第一条解出 x ≥ -1！",
+    "hash": "04508fc2095d9d38"
+  },
+  "parts-1-actions-3-say.mp3": {
+    "path": "parts.1.actions.3.say",
+    "text": "先把第一条解集 x ≥ -1 画到数轴上，包含端点负 1，画成实心向右的射线！",
+    "hash": "ecbd98a282502a87"
+  },
+  "parts-1-actions-3-after.mp3": {
+    "path": "parts.1.actions.3.after",
+    "text": "蓝色实心射线稳稳标出 x ≥ -1。下面切回算式画布解第二条！",
+    "hash": "e58175047daaeb86"
+  },
+  "parts-1-actions-4-say.mp3": {
+    "path": "parts.1.actions.4.say",
+    "text": "现在解第二条不等式 x + 2 < 5！",
+    "hash": "2561c43936422c26"
+  },
+  "parts-1-actions-5-say.mp3": {
+    "path": "parts.1.actions.5.say",
+    "text": "把左边的加 2 移到右边变成减 2！",
+    "hash": "c5e90c1b68981adf"
+  },
+  "parts-1-actions-5-after.mp3": {
+    "path": "parts.1.actions.5.after",
+    "text": "移项变成 x < 5 - 2。",
+    "hash": "eaafac3d081151e8"
+  },
+  "parts-1-actions-6-say.mp3": {
+    "path": "parts.1.actions.6.say",
+    "text": "把右边的 5 减 2 算出来，得出第二条解集！",
+    "hash": "234fa35463950e5c"
+  },
+  "parts-1-actions-6-after.mp3": {
+    "path": "parts.1.actions.6.after",
+    "text": "算出 x < 3！两条解集都解出来了，下面叠在同一条数轴上看重叠！",
+    "hash": "a10270e118acde7e"
+  },
+  "parts-1-actions-7-say.mp3": {
+    "path": "parts.1.actions.7.say",
+    "text": "把 x < 3 画成 3 处空心向左的射线，看看两条射线重叠出哪一块公共阴影！",
+    "hash": "bb4d4f8d2006aad4"
+  },
+  "parts-1-actions-7-after.mp3": {
+    "path": "parts.1.actions.7.after",
+    "text": "绿色公共阴影夹在负 1 和 3 之间，公共解集就是 -1 ≤ x < 3！",
+    "hash": "f475bc9a228b189d"
+  },
+  "parts-1-actions-8-say.mp3": {
+    "path": "parts.1.actions.8.say",
+    "text": "最后核对两头空实心：左端 -1 是实心要算上，右端 3 是空心不算，点亮全部整数解！",
+    "hash": "9ba50e068c0ba7ca"
+  },
+  "parts-1-actions-8-after.mp3": {
+    "path": "parts.1.actions.8.after",
+    "text": "亮起的一共有 -1、0、1、2 四个整数解，空实心边界一个也没漏！",
+    "hash": "5d4815f5f7209343"
+  },
+  "parts-1-lines-present.mp3": {
+    "path": "parts.1.lines.present",
+    "text": "来看 (b) 题：解不等式组 2x - 1 ≥ -3 和 x + 2 < 5。我们先分别算出每条不等式的解集，再画到数轴上找公共重叠部分！",
+    "hash": "114dab132aeac599"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "试着找一找：不等式组 -2 < x ≤ 1 的全部整数解是哪些？看清哪一头是空心、哪一头是实心哦！",
+    "hash": "af0df90bc6b3ce32"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "一个不错！负 2 是空心不算，1 是实心要算，所以整数解是 -1、0、1 这三个！",
+    "hash": "d2ff5b4e8c10a88e"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "检查两头的符号：x 严格大于负 2 不含负 2，x 小于等于 1 包含 1，再数数中间的整数。",
+    "hash": "d7ce6d05d0a1c9cc"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "答案是 -1、0 和 1：不含左端点 -2，包含右端点 1。",
+    "hash": "679c7ec3f694d9fc"
+  },
+  "parts-2-actions-0-say.mp3": {
+    "path": "parts.2.actions.0.say",
+    "text": "先测试左边界 3：把空心端点 a 从 3.5 慢慢向左滑到正好压住 3，盯紧绿色的正整数解有几个！",
+    "hash": "be5a60dd05282a7a"
+  },
+  "parts-2-actions-0-after.mp3": {
+    "path": "parts.2.actions.0.after",
+    "text": "滑到 a = 3 时，因为是空心圈不含 3，正整数解瞬间掉成了 1 和 2 只有两个！所以 a 不能等于 3，必须严格大于 3！",
+    "hash": "bf44cc2c4e263e5c"
+  },
+  "parts-2-actions-1-say.mp3": {
+    "path": "parts.2.actions.1.say",
+    "text": "再测试右边界 4：把空心端点 a 从 3.2 向右滑到正好压住 4，看看 4 会不会被算进去！",
+    "hash": "f552faae3df8e83d"
+  },
+  "parts-2-actions-1-after.mp3": {
+    "path": "parts.2.actions.1.after",
+    "text": "滑到 a = 4 时，空心圈把 4 挡在外面，里面正好还是 1、2、3 这三个！所以 a = 4 成立！",
+    "hash": "ba39e1620863f74e"
+  },
+  "parts-2-actions-2-say.mp3": {
+    "path": "parts.2.actions.2.say",
+    "text": "那 a 能不能再往右越过 4 一点点呢？我们把它向右滑到 4.4 看看！",
+    "hash": "54329adfbc6da616"
+  },
+  "parts-2-actions-2-after.mp3": {
+    "path": "parts.2.actions.2.after",
+    "text": "只要稍微越过 4，整数 4 立刻掉进区间里，正整数解变成 4 个超标了！把两端合起来，a 的精确范围就是 3 < a ≤ 4！",
+    "hash": "abeeced6f831091f"
+  },
+  "parts-2-lines-present.mp3": {
+    "path": "parts.2.lines.present",
+    "text": "来看 (c) 题：x < a 恰有 3 个正整数解。要恰好包住 1、2、3 三个整数又不能包进 4，先盯住 3 和 4 之间！下面实测端点能不能取等号！",
+    "hash": "784999b5356d094a"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "换个符号考考你！如果改成实心端点 x ≤ m 恰有 3 个正整数解（1、2、3），把 3 和 4 代进去试一试，m 的范围是哪一项？",
+    "hash": "ca73d6c74064ba45"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "看穿本质啦！m = 3 时实心正好含 1、2、3 成立，m = 4 时会把 4 也包进去变成 4 个不行，所以是 3 ≤ m < 4！",
+    "hash": "b348c4340317c179"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "把 m = 3 代进 x ≤ 3 看有几个正整数解，再把 m = 4 代进 x ≤ 4 看有几个正整数解！",
+    "hash": "7537387ab9142459"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "答案是 3 ≤ m < 4：实心端点能让 3 成立，但不能让 4 成立。",
+    "hash": "ceac5f3fb5dc6f4b"
+  }
+}

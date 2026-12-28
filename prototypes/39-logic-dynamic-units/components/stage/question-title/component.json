@@ -1,0 +1,6 @@
+{
+  "needs": ["stage-glass", "font-cormorant-garamond"],
+  "implements": ["title"],
+  "scripts": ["question-title.js"],
+  "styles": ["question-title.css"]
+}

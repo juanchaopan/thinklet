@@ -1,0 +1,12 @@
+{
+  "demo-first.wav": {
+    "path": "demo.first",
+    "text": "这是演示用的第一句话，声音是合成的音调，不是老师的录音。",
+    "hash": "demo"
+  },
+  "demo-second.wav": {
+    "path": "demo.second",
+    "text": "第二句长一些：字幕最多显示两行，一句话比两行长的时候，会随着声音一行一行往上卷，让正在听的那一行留在眼前，上面离开的那一行慢慢淡出。",
+    "hash": "demo"
+  }
+}

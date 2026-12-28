@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "katex", "sound"],
+  "implements": ["answer", "point", "strike", "positions"],
+  "scripts": ["logic-answer.js"],
+  "styles": ["logic-answer.css"]
+}

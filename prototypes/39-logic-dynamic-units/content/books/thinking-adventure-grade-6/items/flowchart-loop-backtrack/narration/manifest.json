@@ -1,0 +1,192 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有三台运算流程图任务，带你掌握正向追踪循环、条件分岔判断，以及从输出往回倒推并筛掉假解。",
+    "hash": "29913452b4136086"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "顺着箭头算叫正向推演，逆着箭头算叫倒推检验。我们先看 (a)。",
+    "hash": "c5904ea3ccc9ab52"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "先送入 x = 4 跑第一轮，跟着光球经过乘 3 和加 5，看看在菱形判断处够不够 30。",
+    "hash": "120e435a3ffb1294"
+  },
+  "parts-0-actions-0-after.mp3": {
+    "path": "parts.0.actions.0.after",
+    "text": "第一轮算出 17，不大于 30，菱形亮出否，光球得沿下方回环再走一轮！",
+    "hash": "085fd09cae7462bd"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "带着 17 沿下方回环回到乘 3，跑第二轮，看看这一次能不能突破 30 顺利输出！",
+    "hash": "e56572e432529662"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "17 乘 3 得 51，再加 5 得 56，大于 30，走“是”支路顺利输出 56！",
+    "hash": "20b30f2b66cb81c4"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "先看清这台循环运算机的路线：数进来后先乘 3、再加 5，再到菱形判断是否大于 30，不够就走下面回环重来。",
+    "hash": "1d7d67b736691f96"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "现在轮到你，把 x = 3 送进这台循环运算机，算算最终输出是多少？",
+    "hash": "17dc6c4d9e3fe3de"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "算得真准！第一轮 3 × 3 + 5 = 14 不够 30，回环第二轮 14 × 3 + 5 = 47，大于 30 输出 47。",
+    "hash": "74204662ac4f1b89"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "别忘了在菱形处检查是否大于 30：第一轮算出 14 还不够大，要再走一轮哦。",
+    "hash": "f7be6a7c0de492fe"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "第一轮 3 × 3 + 5 = 14 ≤ 30 回到乘 3，第二轮 14 × 3 + 5 = 47 > 30，答案是 47。",
+    "hash": "a548bf34870989e8"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "先把 x = 7 送进分岔机，看看菱形判断后光球会走上支还是下支。",
+    "hash": "559e52dfc02f8ca5"
+  },
+  "parts-1-actions-0-after.mp3": {
+    "path": "parts.1.actions.0.after",
+    "text": "7 是奇数，判断为否，光球拐进下方支路加 4，输出 11。",
+    "hash": "b3a27b6dd4287256"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "再送入 x = 18，看看这一次光球会走哪一条路。",
+    "hash": "d4655c9df72a27eb"
+  },
+  "parts-1-actions-1-after.mp3": {
+    "path": "parts.1.actions.1.after",
+    "text": "18 是偶数，判断为是，走上方支路除以 2，输出 9。",
+    "hash": "e17a698591c61ae5"
+  },
+  "parts-1-lines-present.mp3": {
+    "path": "parts.1.lines.present",
+    "text": "这是一台奇偶分岔机：菱形先看输入的数是不是偶数，偶数走上支除以 2，奇数走下支加 4。",
+    "hash": "6620be95eb2410a7"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "把 26 先走一次分岔机，再把结果送回入口走第二次，最终输出是多少？",
+    "hash": "29706429b6de76ab"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "完全正确！第一次 26 是偶数除以 2 得 13，第二次 13 是奇数加 4 得 17。",
+    "hash": "98b7a4ae8bace2e6"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "拆成两步判断奇偶：第一次 26 是偶数走上支，得到的新数再重新判断奇偶哦。",
+    "hash": "cf559914953cba32"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "26 是偶数除以 2 得 13，13 是奇数加 4 得 17，所以最终输出 17。",
+    "hash": "5eaa4f58bf0ff3e4"
+  },
+  "parts-2-actions-0-say.mp3": {
+    "path": "parts.2.actions.0.say",
+    "text": "先从输出 14 沿上支往回倒推！上支原本是除以 2，倒推要乘 2，看看算出的数合不合偶数条件。",
+    "hash": "bacfb1f7c40def86"
+  },
+  "parts-2-actions-0-after.mp3": {
+    "path": "parts.2.actions.0.after",
+    "text": "14 乘 2 得 28，28 正好是偶数，符合进入上支的条件，绿框保留！",
+    "hash": "9376e281964cb037"
+  },
+  "parts-2-actions-1-say.mp3": {
+    "path": "parts.2.actions.1.say",
+    "text": "再试下支！下支原本是加 4，倒推要减 4，看看从 14 退回去的数能不能进奇数支路。",
+    "hash": "20e6a06346a492f7"
+  },
+  "parts-2-actions-1-after.mp3": {
+    "path": "parts.2.actions.1.after",
+    "text": "14 减 4 得 10，可 10 是偶数，根本进不了奇数支路，红框划掉舍去！",
+    "hash": "ebf3b4dde51f8378"
+  },
+  "parts-2-actions-2-say.mp3": {
+    "path": "parts.2.actions.2.say",
+    "text": "再换回循环运算机。如果已知输出是 50，同样顺着逆运算减 5 再除以 3，一轮一轮往回试探。",
+    "hash": "b767fe2d22458be7"
+  },
+  "parts-2-actions-3-say.mp3": {
+    "path": "parts.2.actions.3.say",
+    "text": "先看输出 50 倒推一轮直达：把 50 先减 5、再除以 3，看看是不是正整数。",
+    "hash": "c1e91003ff7f1c5a"
+  },
+  "parts-2-actions-3-after.mp3": {
+    "path": "parts.2.actions.3.after",
+    "text": "50 减 5 得 45，除以 3 得 15，是正整数，一轮直达合法保留！",
+    "hash": "c46a46faec7189d4"
+  },
+  "parts-2-actions-4-say.mp3": {
+    "path": "parts.2.actions.4.say",
+    "text": "别急着停！如果 15 也是上一轮回环过来的呢？把 15 再减 5 除以 3 试探第二轮！",
+    "hash": "46162378d6bfc675"
+  },
+  "parts-2-actions-4-after.mp3": {
+    "path": "parts.2.actions.4.after",
+    "text": "15 减 5 得 10，除以 3 是三分之十，不是整数，红框舍去！所以只有 15 一个解。",
+    "hash": "339a28884b246f6d"
+  },
+  "parts-2-actions-5-say.mp3": {
+    "path": "parts.2.actions.5.say",
+    "text": "把输出换成 38，先倒推一轮直达：38 减 5 再除以 3，看看能退回哪个数。",
+    "hash": "5eef86fa8ad7d182"
+  },
+  "parts-2-actions-5-after.mp3": {
+    "path": "parts.2.actions.5.after",
+    "text": "38 减 5 得 33，除以 3 得 11，是正整数，一轮直达保留！",
+    "hash": "ff473e0d51b4246f"
+  },
+  "parts-2-actions-6-say.mp3": {
+    "path": "parts.2.actions.6.say",
+    "text": "先检查中间数 11 小于等于 30，确实会走回环！现在把 11 沿回环倒推第二轮：减 5 再除以 3，看看能退回什么！",
+    "hash": "1bba633510e68aa7"
+  },
+  "parts-2-actions-6-after.mp3": {
+    "path": "parts.2.actions.6.after",
+    "text": "11 减 5 得 6，除以 3 得正整数 2！若再倒推第 3 轮，(2 - 5) ÷ 3 = -1 不是正整数，所以全部正整数解就是 11 和 2！",
+    "hash": "a642f219a480a1af"
+  },
+  "parts-2-lines-present.mp3": {
+    "path": "parts.2.lines.present",
+    "text": "已知输出往回求输入时，每条能到达出口的路径都要试，而且算完一定要代回条件检查，把假解筛掉。",
+    "hash": "e61b31de86b3efbe"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "轮到你来倒推！循环运算机最终输出 47，请选出全部可能的正整数输入，选好后点确认所选。",
+    "hash": "467c50e3655953df"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "太棒了！一轮倒推 (47 - 5) ÷ 3 = 14，二轮倒推 (14 - 5) ÷ 3 = 3，两个正整数都合法！",
+    "hash": "c408cf8f742ee3fc"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "先算第一轮倒推 (47 - 5) ÷ 3，再把结果继续减 5 除以 3，别漏掉两轮回环的解哦。",
+    "hash": "9a926b19304edf4a"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "一轮倒推得 14，二轮倒推 (14 - 5) ÷ 3 = 3，三轮不够减了，所以全部解是 3 和 14。",
+    "hash": "1db344ed472f11f7"
+  }
+}

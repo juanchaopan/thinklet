@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "katex", "sound", "anim-kit"],
+  "implements": ["axis", "answer", "point", "strike", "positions"],
+  "scripts": ["number-line.js"],
+  "styles": ["number-line.css"]
+}

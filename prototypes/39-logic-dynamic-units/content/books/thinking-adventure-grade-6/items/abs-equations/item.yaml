@@ -1,0 +1,1014 @@
+workflow: number-line-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  axis: number-line
+  canvas: expr-canvas
+  tree: case-tree
+  answer: logic-answer
+
+params:
+  title: '绝对值方程与多重剥壳'
+  prompt: '从数轴对称距离看清绝对值为什么会分出两支，学会双层嵌套逐步剥壳、两边绝对值相等，以及用数轴距离秒解双绝对值和方程'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '依次解四类绝对值方程：单层绝对值、双层嵌套剥壳、两边都有绝对值、双绝对值和方程：'
+    - tag: '(a)'
+      parts:
+        - text: '解单层绝对值方程：'
+        - tex: '|2x - 3| = 5'
+          mark: eq1
+          as: glow
+    - tag: '(b)'
+      parts:
+        - text: '层层剥壳解嵌套方程：'
+        - tex: '\bigl||x - 2| - 3\bigr| = 1'
+          mark: eq2
+          as: glow
+    - tag: '(c)'
+      parts:
+        - text: '解两边都有绝对值的方程：'
+        - tex: '|2x - 1| = |x + 5|'
+          mark: eq3
+          as: glow
+    - tag: '(d)'
+      parts:
+        - text: '借助数轴距离解方程：'
+        - tex: '|x + 1| + |x - 3| = 6'
+          mark: eq4
+          as: glow
+
+  lines:
+    read.question:
+      text: '这道题共有四小问：(a) 解单层绝对值方程，(b) 双层嵌套由外向内剥壳，(c) 解两边绝对值相等的方程，(d) 用数轴距离解双绝对值和方程。'
+      say: '这道题共有四小问：第一小问，解单层绝对值方程；第二小问，双层嵌套由外向内剥壳；第三小问，解两边绝对值相等的方程；第四小问，用数轴距离解双绝对值和方程。'
+    read.ask:
+      text: '我们从 (a) 开始，先借数轴看清对称的距离，再一步步把所有解找齐！'
+      say: '我们从第一小问开始，先借数轴看清对称的距离，再一步步把所有解找齐！'
+
+  parts:
+    # ============================================================
+    # (a) |2x - 3| = 5 -> x = 4 or x = -1
+    # verify: |2*4 - 3| = |5| = 5; |2*(-1) - 3| = |-5| = 5.
+    # ============================================================
+    - tag: '(a)'
+      kind: axis
+      mark: [eq1]
+      axis:
+        min: -6
+        max: 6
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: -5, label: '-5', tone: amber }
+          - { at: 0, label: '0' }
+          - { at: 5, label: '5', tone: blue }
+        distances:
+          - { from: -5, to: 0, label: '距离 5', tone: amber }
+          - { from: 0, to: 5, label: '距离 5', tone: blue }
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '$|2x - 3| = 5$'
+        branches:
+          - id: b1
+            cond: '支 ① 里面等于 $5$'
+            body: '$2x - 3 = 5 \;\Rightarrow\; 2x = 8$'
+            note: '两边除以 $2$'
+            hidden: true
+            roots:
+              - { id: r1, label: '$x = 4$', hidden: true }
+          - id: b2
+            cond: '支 ② 里面等于 $-5$'
+            body: '$2x - 3 = -5 \;\Rightarrow\; 2x = -2$'
+            note: '两边除以 $2$'
+            hidden: true
+            roots:
+              - { id: r2, label: '$x = -1$', hidden: true }
+      lines:
+        present:
+          text: '来看 (a) 题：|2x - 3| = 5。绝对值就是数轴上到原点 0 的距离，离 0 刚好 5 格的位置有对称的两个，一个是右边的 5，一个是左边的负 5。'
+          say: '来看第一小问，二 x 减三的绝对值等于五。绝对值就是数轴上到原点零的距离，离零刚好五格的位置有对称的两个，一个是右边的五，一个是左边的负五。'
+        choose.ask:
+          text: '轮到你啦！用同样的两支思路解 |2x + 1| = 7，点出它的全部解，再点确认所选。'
+          say: '轮到你啦！用同样的两支思路解二 x 加一的绝对值等于七，点出它的全部解，再点确认所选。'
+        choose.right:
+          text: '全找齐啦！2x + 1 等于 7 算出 x = 3，等于负 7 算出 x = -4，两个解都稳稳正确！'
+          say: '全找齐啦！二 x 加一等于七算出 x 等于三，等于负七算出 x 等于负四，两个解都稳稳正确！'
+        choose.hint:
+          text: '把 2x + 1 分别等于 7 和负 7，移项后再除以 2，看看哪两个数满足条件。'
+          say: '把二 x 加一分别等于七和负七，移项后再除以二，看看哪两个数满足条件。'
+        choose.demo:
+          text: '答案是 x = 3 和 x = -4：由 2x + 1 = 7 得 x = 3，由 2x + 1 = -7 得 x = -4。'
+          say: '答案是 x 等于三和 x 等于负四：由二 x 加一等于七得 x 等于三，由二 x 加一等于负七得 x 等于负四。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '|2x + 1| = 7' }
+            - { op: '→' }
+            - { tex: 'x = 3 \text{ 或 } x = -4' }
+      actions:
+        - target: axis
+          op: highlight
+          mark: [eq1]
+          arg: ['-5', '5']
+          say:
+            text: '看数轴上亮起光圈的两个对称点：左边的负 5 和右边的 5！把 2x - 3 看成一个整体，它到 0 的距离是 5，就会分成 5 和负 5 这两条路。'
+            say: '看数轴上亮起光圈的两个对称点：左边的负五和右边的五！把二 x 减三看成一个整体，它到零的距离是五，就会分成五和负五这两条路。'
+          after:
+            text: '这样，一层绝对值壳就顺顺当当拆成两个普通方程了！'
+            say: '这样，一层绝对值壳就顺顺当当拆成两个普通方程了！'
+          conclusion:
+            parts:
+              - { tex: '|u| = 5' }
+              - { op: '→' }
+              - { tex: 'u = 5 \text{ 或 } u = -5' }
+        - target: tree
+          op: open
+          mark: [eq1]
+          arg:
+            ids: [b1]
+          say:
+            text: '先展开第一支：让 2x - 3 等于右边的 5，看看移项得到什么。'
+            say: '先展开第一支：让二 x 减三等于右边的五，看看移项得到什么。'
+          after:
+            text: '把减 3 移到右边加 3，第一支整理成 2x = 8。'
+            say: '把减三移到右边加三，第一支整理成二 x 等于八。'
+        - target: tree
+          op: open
+          mark: [eq1]
+          arg:
+            ids: [b2]
+          say:
+            text: '再展开第二支：让 2x - 3 等于左边的负 5，同样移项整理。'
+            say: '再展开第二支：让二 x 减三等于左边的负五，同样移项整理。'
+          after:
+            text: '把减 3 移到右边加 3，第二支整理成 2x = -2。'
+            say: '把减三移到右边加三，第二支整理成二 x 等于负二。'
+        - target: tree
+          op: test
+          mark: [eq1]
+          arg:
+            reveal: [r1, r2]
+            keep: [r1, r2]
+          say:
+            text: '两边同时除以 2 算出两个候选解，并代回原方程验算一下。'
+            say: '两边同时除以二算出两个候选解，并代回原方程验算一下。'
+          after:
+            text: '算出 x = 4 和 x = -1：代入检查，2 乘 4 减 3 是 5，2 乘负 1 减 3 是负 5，绝对值都是 5，全部成立！'
+            say: '算出 x 等于四和 x 等于负一：代入检查，二乘四减三是五，二乘负一减三是负五，绝对值都是五，全部成立！'
+        - target: tree
+          op: summary
+          mark: [eq1]
+          arg:
+            text: '全部解：$x = 4$ 或 $x = -1$'
+          say:
+            text: '把两条分支的解合在一起，写下最终结论。'
+            say: '把两条分支的解合在一起，写下最终结论。'
+          after:
+            text: '方程 |2x - 3| = 5 的全部解就是 x = 4 或 x = -1。'
+            say: '方程二 x 减三的绝对值等于五的全部解就是 x 等于四或 x 等于负一。'
+          conclusion:
+            parts:
+              - { tex: '|2x - 3| = 5' }
+              - { op: '→' }
+              - { tex: 'x = 4 \text{ 或 } x = -1' }
+      options:
+        shape: chips
+        multi: true
+        tag: '多解试答'
+        prompt: '点出 $|2x + 1| = 7$ 的全部解：'
+        options:
+          - { id: '3', tex: 'x = 3' }
+          - { id: '-4', tex: 'x = -4' }
+          - { id: '4', tex: 'x = 4' }
+          - { id: '-3', tex: 'x = -3' }
+      # verify: 2x + 1 = 7 -> x = 3; 2x + 1 = -7 -> x = -4.
+      answer: { set: ['3', '-4'] }
+      demo: ['3', '-4']
+
+    # ============================================================
+    # (b) ||x - 2| - 3| = 1 -> |x-2| = 4 or 2 -> x = 6, -2, 4, 0
+    # verify: x=6: ||4|-3|=1; x=-2: ||-4|-3|=1; x=4: ||2|-3|=1; x=0: ||-2|-3|=1.
+    # ============================================================
+    - tag: '(b)'
+      kind: tree
+      mark: [eq2]
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '$\bigl||x - 2| - 3\bigr| = 1$'
+        branches:
+          - id: o1
+            cond: '外层 ① 里面 $= 1$'
+            body: '$|x - 2| - 3 = 1$'
+            note: '移项得 $|x - 2| = 4$'
+            hidden: true
+          - id: o2
+            cond: '外层 ② 里面 $= -1$'
+            body: '$|x - 2| - 3 = -1$'
+            note: '移项得 $|x - 2| = 2$'
+            hidden: true
+      lines:
+        present:
+          text: '来看 (b) 题：两层绝对值套在一起，像剥洋葱一样，必须从最外层壳开始，一层一层往里剥！'
+          say: '来看第二小问：两层绝对值套在一起，像剥洋葱一样，必须从最外层壳开始，一层一层往里剥！'
+        choose.ask:
+          text: '你也来剥一次外层！把 ||x + 1| - 2| = 1 剥去外层并移项后，内层 |x + 1| 等于哪两个数？'
+          say: '你也来剥一次外层！把 x 加一的绝对值减二，再套绝对值等于一，剥去外层并移项后，内层 x 加一的绝对值等于哪两个数？'
+        choose.right:
+          text: '又快又稳！外层拆成 1 和负 1，再各加 2，得到 |x + 1| = 3 或 1，接下来就能继续剥内层啦！'
+          say: '又快又稳！外层拆成一和负一，再各加二，得到 x 加一的绝对值等于三或一，接下来就能继续剥内层啦！'
+        choose.hint:
+          text: '先让 |x + 1| - 2 分别等于 1 和负 1，把减 2 移到右边变成加 2 算一算。'
+          say: '先让 x 加一的绝对值减二分别等于一和负一，把减二移到右边变成加二算一算。'
+        choose.demo:
+          text: '答案是 3 和 1：1 加 2 得 3，负 1 加 2 得 1。'
+          say: '答案是三和一：一加二得三，负一加二得一。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '|x + 1| = 3 \text{ 或 } 1' }
+      actions:
+        - target: tree
+          op: open
+          mark: [eq2]
+          arg:
+            ids: [o1, o2]
+          say:
+            text: '先把最外层的绝对值剥开：里面的 |x - 2| - 3 等于 1 或负 1，顺手把减 3 移到右边。'
+            say: '先把最外层的绝对值剥开：里面的 x 减二的绝对值减三等于一或负一，顺手把减三移到右边。'
+          after:
+            text: '左边一支移项得 |x - 2| = 4，右边一支移项得 |x - 2| = 2。'
+            say: '左边一支移项得 x 减二的绝对值等于四，右边一支移项得 x 减二的绝对值等于二。'
+        - target: tree
+          op: keep
+          mark: [eq2]
+          arg:
+            ids: [o1, o2]
+            label: '右边非负，继续剥壳'
+          say:
+            text: '剥内层前先养成好习惯：检查两支的右边是不是大于等于 0！'
+            say: '剥内层前先养成好习惯：检查两支的右边是不是大于等于零！'
+          after:
+            text: '4 和 2 都是正数，所以两条外层分支都能留下来继续剥内层！'
+            say: '四和二都是正数，所以两条外层分支都能留下来继续剥内层！'
+          conclusion:
+            parts:
+              - { text: '剥外层移项：' }
+              - { tex: '|x - 2| = 4 \text{ 或 } |x - 2| = 2' }
+        - target: tree
+          op: load
+          mark: [eq2]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            root: '$|x - 2| = 4 \;\text{ 或 }\; |x - 2| = 2$'
+            branches:
+              - id: i1
+                cond: '由 $|x-2|=4$ 得 ①'
+                body: '$x - 2 = 4$'
+                hidden: true
+                roots:
+                  - { id: s1, label: '$x = 6$', hidden: true }
+              - id: i2
+                cond: '由 $|x-2|=4$ 得 ②'
+                body: '$x - 2 = -4$'
+                hidden: true
+                roots:
+                  - { id: s2, label: '$x = -2$', hidden: true }
+              - id: i3
+                cond: '由 $|x-2|=2$ 得 ③'
+                body: '$x - 2 = 2$'
+                hidden: true
+                roots:
+                  - { id: s3, label: '$x = 4$', hidden: true }
+              - id: i4
+                cond: '由 $|x-2|=2$ 得 ④'
+                body: '$x - 2 = -2$'
+                hidden: true
+                roots:
+                  - { id: s4, label: '$x = 0$', hidden: true }
+          say:
+            text: '现在进入第二层剥壳，眼前是两个单层绝对值方程：|x - 2| = 4 和 |x - 2| = 2。'
+            say: '现在进入第二层剥壳，眼前是两个单层绝对值方程：x 减二的绝对值等于四，和 x 减二的绝对值等于二。'
+        - target: tree
+          op: open
+          mark: [eq2]
+          arg:
+            ids: [i1, i2]
+          say:
+            text: '先剥 |x - 2| = 4 这一支，看看 x - 2 等于哪两个数。'
+            say: '先剥 x 减二的绝对值等于四这一支，看看 x 减二等于哪两个数。'
+          after:
+            text: '拆成 x - 2 = 4 和 x - 2 = -4 两条小分支。'
+            say: '拆成 x 减二等于四和 x 减二等于负四两条小分支。'
+        - target: tree
+          op: open
+          mark: [eq2]
+          arg:
+            ids: [i3, i4]
+          say:
+            text: '接着剥 |x - 2| = 2 这一支，把它的两条小分支也展开。'
+            say: '接着剥 x 减二的绝对值等于二这一支，把它的两条小分支也展开。'
+          after:
+            text: '拆成 x - 2 = 2 和 x - 2 = -2，四条路径整整齐齐排好了！'
+            say: '拆成 x 减二等于二和 x 减二等于负二，四条路径整整齐齐排好了！'
+        - target: tree
+          op: test
+          mark: [eq2]
+          arg:
+            reveal: [s1, s2, s3, s4]
+            keep: [s1, s2, s3, s4]
+          say:
+            text: '把每条小分支的减 2 都移到右边加 2，算出全部四个解并逐一验算！'
+            say: '把每条小分支的减二都移到右边加二，算出全部四个解并逐一验算！'
+          after:
+            text: '四个解分别是 6、负 2、4 和 0！每个代回两层绝对值算完都正好等于 1，一个不漏！'
+            say: '四个解分别是六、负二、四和零！每个代回两层绝对值算完都正好等于一，一个不漏！'
+        - target: tree
+          op: summary
+          mark: [eq2]
+          arg:
+            text: '全部 4 个解：$x = 6,\; -2,\; 4,\; 0$'
+          say:
+            text: '把剥完两层壳拿到的四个解汇总到一起。'
+            say: '把剥完两层壳拿到的四个解汇总到一起。'
+          after:
+            text: '记住口诀：由外向内剥，先移项、查非负，再剥下一层！'
+            say: '记住口诀：由外向内剥，先移项、查非负，再剥下一层！'
+          conclusion:
+            parts:
+              - { tex: '\bigl||x-2|-3\bigr| = 1' }
+              - { op: '→' }
+              - { tex: 'x = 6,\,-2,\,4,\,0' }
+      options:
+        shape: chips
+        multi: true
+        tag: '剥外层试答'
+        prompt: '把 $\bigl||x + 1| - 2\bigr| = 1$ 剥外层移项后，$|x + 1|$ 等于哪两个数？'
+        options:
+          - { id: '3', tex: '3' }
+          - { id: '1', tex: '1' }
+          - { id: '-1', tex: '-1' }
+          - { id: '2', tex: '2' }
+      # verify: |x+1|-2 = 1 -> |x+1|=3; |x+1|-2 = -1 -> |x+1|=1.
+      answer: { set: ['3', '1'] }
+      demo: ['3', '1']
+
+    # ============================================================
+    # (c) |2x - 1| = |x + 5| -> x = 6 or x = -4/3
+    # verify: x=6: |11|=|11|; x=-4/3: |-11/3|=|11/3|=11/3.
+    # ============================================================
+    - tag: '(c)'
+      kind: tree
+      mark: [eq3]
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '$|2x - 1| = |x + 5|$'
+        branches:
+          - id: eq
+            cond: '支 ① 相等'
+            body: '$2x - 1 = x + 5$'
+            note: '移项合并求解'
+            hidden: true
+            roots:
+              - { id: r1, label: '$x = 6$', hidden: true }
+          - id: opp
+            cond: '支 ② 互为相反数'
+            body: '$2x - 1 = -(x + 5)$'
+            note: '去括号得 $2x - 1 = -x - 5$'
+            hidden: true
+            roots:
+              - { id: r2, label: '$x = -\frac{4}{3}$', hidden: true }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: b1_2x, tex: '2x' }
+          - { id: b1_m1, tex: '-1' }
+          - { id: b1_eq, tex: '=', role: rel }
+          - { id: b1_x, tex: 'x', tone: blue }
+          - { id: b1_p5, tex: '+5' }
+      lines:
+        present:
+          text: '来看 (c) 题：|2x - 1| = |x + 5|。两个数的绝对值相等，说明它们到 0 的距离一样远，只有两种可能：要么相等，要么互为相反数！'
+          say: '来看第三小问，二 x 减一的绝对值等于 x 加五的绝对值。两个数的绝对值相等，说明它们到零的距离一样远，只有两种可能：要么相等，要么互为相反数！'
+        choose.ask:
+          text: '用「相等」和「互为相反数」两支，解 |x - 2| = |3x + 4|，选出它的全部解！'
+          say: '用相等和互为相反数两支，解 x 减二的绝对值等于三 x 加四的绝对值，选出它的全部解！'
+        choose.right:
+          text: '非常准确！相等得 x = -3，互为相反数得 4x = -2 即 x = -1/2，两支都算对了！'
+          say: '非常准确！相等得 x 等于负三，互为相反数得四 x 等于负二，也就是 x 等于负二分之一，两支都算对了！'
+        choose.hint:
+          text: '相等支是 x - 2 = 3x + 4，相反数支是 x - 2 = -3x - 4，注意括号前面负号要把两项都变号哦。'
+          say: '相等支是 x 减二等于三 x 加四，相反数支是 x 减二等于负三 x 减四，注意括号前面负号要把两项都变号哦。'
+        choose.demo:
+          text: '答案是 x = -3 和 x = -1/2：第一支 -2x = 6 得 x = -3，第二支 4x = -2 得 x = -1/2。'
+          say: '答案是 x 等于负三和 x 等于负二分之一：第一支负二 x 等于六得 x 等于负三，第二支四 x 等于负二得 x 等于负二分之一。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '|x - 2| = |3x + 4|' }
+            - { op: '→' }
+            - { tex: 'x = -3 \text{ 或 } x = -\frac{1}{2}' }
+      actions:
+        - target: tree
+          op: open
+          mark: [eq3]
+          arg:
+            ids: [eq]
+          say:
+            text: '先展开第一支：绝对值里面的两式直接相等。'
+            say: '先展开第一支：绝对值里面的两式直接相等。'
+          after:
+            text: '得到 2x - 1 = x + 5，这一支很直接。'
+            say: '得到二 x 减一等于 x 加五，这一支很直接。'
+        - target: tree
+          op: open
+          mark: [eq3]
+          arg:
+            ids: [opp]
+          say:
+            text: '再展开第二支：两式互为相反数，记得给整个 x + 5 套上括号和负号！'
+            say: '再展开第二支：两式互为相反数，记得给整个 x 加五套上括号和负号！'
+          after:
+            text: '去括号把两项都变号后，第二支变成 2x - 1 = -x - 5。'
+            say: '去括号把两项都变号后，第二支变成二 x 减一等于负 x 减五。'
+          conclusion:
+            parts:
+              - { tex: '|A| = |B|' }
+              - { op: '→' }
+              - { tex: 'A = B \text{ 或 } A = -B' }
+        - target: canvas
+          op: move
+          mark: [eq3]
+          arg:
+            historyTex: '2x - 1 = x + 5'
+            fly:
+              - { id: b1_x, toId: b1_mx, toTex: '-x', tone: blue, arc: up, badge: '变号' }
+              - { id: b1_m1, toId: b1_p1, toTex: '+1', tone: amber, arc: down, badge: '变号' }
+            nextTokens:
+              - { id: b1_2x, tex: '2x' }
+              - { id: b1_mx, tex: '-x', tone: blue }
+              - { id: b1_eq, tex: '=', role: rel }
+              - { id: b1_p5, tex: '5' }
+              - { id: b1_p1, tex: '+1', tone: amber }
+          say:
+            text: '先切到算式画布解支一 2x - 1 = x + 5：把右边的 x 移到左边、左边的减 1 移到右边！'
+            say: '先切到算式画布解支一二 x 减一等于 x 加五：把右边的 x 移到左边、左边的减一移到右边！'
+          after:
+            text: '移项变号后变成 2x - x = 5 + 1。'
+            say: '移项变号后变成二 x 减 x 等于五加一。'
+        - target: canvas
+          op: merge
+          mark: [eq3]
+          arg:
+            groups:
+              - { ids: [b1_2x, b1_mx], toId: b1_rx, tone: blue }
+              - { ids: [b1_p5, b1_p1], toId: b1_r6, tone: teal }
+            historyTex: '2x - x = 5 + 1'
+            nextTokens:
+              - { id: b1_rx, tex: 'x', tone: blue }
+              - { id: b1_eq, tex: '=', role: rel }
+              - { id: b1_r6, tex: '6', tone: teal }
+          say:
+            text: '把左右两边的同类项分别合并，算出支一的解！'
+            say: '把左右两边的同类项分别合并，算出支一的解！'
+          after:
+            text: '2x 减 x 得 x，5 加 1 得 6，算出第一个解 x = 6！'
+            say: '二 x 减 x 得 x，五加一得六，算出第一个解 x 等于六！'
+        - target: tree
+          op: test
+          mark: [eq3]
+          arg:
+            reveal: [r1]
+            keep: [r1]
+          say:
+            text: '把刚才算出的 x = 6 代回原方程验算并贴上通过印章。'
+            say: '把刚才算出的 x 等于六代回原方程验算并贴上通过印章。'
+          after:
+            text: '代回原式左右两边都是 11，稳稳成立！下面切回算式画布细算支二。'
+            say: '代回原式左右两边都是十一，稳稳成立！下面切回算式画布细算支二。'
+        - target: canvas
+          op: load
+          mark: [eq3]
+          arg:
+            history: []
+            tokens:
+              - { id: l2x, tex: '2x' }
+              - { id: lm1, tex: '-1' }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rmx, tex: '-x', tone: blue }
+              - { id: rm5, tex: '-5' }
+          say:
+            text: '现在把支二 2x - 1 = -x - 5 摆上算式画布，按同样步骤求解！'
+            say: '现在把支二二 x 减一等于负 x 减五摆上算式画布，按同样步骤求解！'
+        - target: canvas
+          op: move
+          mark: [eq3]
+          arg:
+            historyTex: '2x - 1 = -x - 5'
+            fly:
+              - { id: rmx, toId: lpx, toTex: '+x', tone: blue, arc: up, badge: '变号' }
+              - { id: lm1, toId: rp1, toTex: '+1', tone: amber, arc: down, badge: '变号' }
+            nextTokens:
+              - { id: l2x, tex: '2x' }
+              - { id: lpx, tex: '+x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rm5, tex: '-5' }
+              - { id: rp1, tex: '+1', tone: amber }
+          say:
+            text: '解支二 2x - 1 = -x - 5：把右边的负 x 移到左边，左边的减 1 移到右边，跨过等号都要变号！'
+            say: '解支二二 x 减一等于负 x 减五：把右边的负 x 移到左边，左边的减一移到右边，跨过等号都要变号！'
+          after:
+            text: '移完项变成 2x + x = -5 + 1。'
+            say: '移完项变成二 x 加 x 等于负五加一。'
+        - target: canvas
+          op: merge
+          mark: [eq3]
+          arg:
+            groups:
+              - { ids: [l2x, lpx], tone: blue }
+              - { ids: [rm5, rp1], tone: amber }
+            historyTex: '2x + x = -5 + 1'
+            nextTokens:
+              - { id: c3, tex: '3', tone: blue }
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: rm4, tex: '-4', tone: amber }
+          say:
+            text: '把左右两边的同类项分别合并。'
+            say: '把左右两边的同类项分别合并。'
+          after:
+            text: '左边合成 3x，右边负 5 加 1 合成负 4，得到 3x = -4。'
+            say: '左边合成三 x，右边负五加一合成负四，得到三 x 等于负四。'
+        - target: canvas
+          op: divide
+          mark: [eq3]
+          arg:
+            coeffId: c3
+            numId: rm4
+            historyTex: '3x = -4'
+            nextTokens:
+              - { id: vx, tex: 'x', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: res, tex: '-\frac{4}{3}', tone: teal }
+          say:
+            text: '最后把系数 3 除到等号右边，得出分数解！'
+            say: '最后把系数三除到等号右边，得出分数解！'
+          after:
+            text: '得到 x = -4/3，绝对值方程的解也可以是负分数哦！'
+            say: '得到 x 等于负三分之四，绝对值方程的解也可以是负分数哦！'
+        - target: tree
+          op: test
+          mark: [eq3]
+          arg:
+            reveal: [r2]
+            keep: [r2]
+          say:
+            text: '把 x = -4/3 代回原方程验算并贴上通过印章。'
+            say: '把 x 等于负三分之四代回原方程验算并贴上通过印章。'
+          after:
+            text: '左边绝对值里是负三分之十一，右边是正三分之十一，绝对值都是三分之十一，完全吻合！'
+            say: '左边绝对值里是负三分之十一，右边是正三分之十一，绝对值都是三分之十一，完全吻合！'
+        - target: tree
+          op: summary
+          mark: [eq3]
+          arg:
+            text: '全部解：$x = 6$ 或 $x = -\frac{4}{3}$'
+          say:
+            text: '汇总两条分支的结果，完成 (c) 题！'
+            say: '汇总两条分支的结果，完成第三小问！'
+          after:
+            text: '方程 |2x - 1| = |x + 5| 的全部解是 x = 6 或 x = -4/3。'
+            say: '方程二 x 减一的绝对值等于 x 加五的绝对值，全部解是 x 等于六或 x 等于负三分之四。'
+          conclusion:
+            parts:
+              - { tex: '|2x - 1| = |x + 5|' }
+              - { op: '→' }
+              - { tex: 'x = 6 \text{ 或 } x = -\frac{4}{3}' }
+      options:
+        shape: chips
+        multi: true
+        tag: '多解试答'
+        prompt: '点出 $|x - 2| = |3x + 4|$ 的全部解：'
+        options:
+          - { id: '-3', tex: 'x = -3' }
+          - { id: '-1/2', tex: 'x = -\frac{1}{2}' }
+          - { id: '3', tex: 'x = 3' }
+          - { id: '1/2', tex: 'x = \frac{1}{2}' }
+      # verify: x-2=3x+4 -> -2x=6 -> x=-3; x-2=-3x-4 -> 4x=-2 -> x=-1/2.
+      answer: { set: ['-3', '-1/2'] }
+      demo: ['-3', '-1/2']
+
+    # ============================================================
+    # (d) |x + 1| + |x - 3| = 6 -> x = -2 or x = 4
+    # verify: min on [-1, 3] is 4 < 6; excess = 2; step outward = 2/2 = 1 -> -1-1=-2, 3+1=4.
+    # check: |-2+1|+|-2-3| = 1+5 = 6; |4+1|+|4-3| = 5+1 = 6.
+    # ============================================================
+    - tag: '(d)'
+      kind: axis
+      mark: [eq4]
+      axis:
+        min: -4
+        max: 6
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: -1, label: '-1', tone: blue }
+          - { at: 3, label: '3', tone: teal }
+        distances:
+          - { from: -1, to: 3, label: '段长 4', tone: good }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: distFar, tex: '(4 + d)', tone: blue }
+          - { id: distNear, tex: '+d', tone: teal }
+          - { id: eq, tex: '=', role: rel }
+          - { id: c6, tex: '6', tone: amber }
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '$|x + 1| + |x - 3| = 6$'
+        branches:
+          - id: z1
+            cond: '左段 $x < -1$'
+            body: '$-(x+1)-(x-3) = 6 \;\Rightarrow\; -2x + 2 = 6$'
+            note: '移项得 $-2x = 4$，验 $x < -1$'
+            hidden: true
+            roots:
+              - { id: r1, label: '$x = -2$', hidden: true }
+          - id: z2
+            cond: '中段 $-1 \le x \le 3$'
+            body: '$(x+1)-(x-3) = 4$'
+            note: '恒等于 $4$，小于 $6$'
+            dropLabel: '4 ≠ 6，无解'
+            hidden: true
+          - id: z3
+            cond: '右段 $x > 3$'
+            body: '$(x+1)+(x-3) = 6 \;\Rightarrow\; 2x - 2 = 6$'
+            note: '移项得 $2x = 8$，验 $x > 3$'
+            hidden: true
+            roots:
+              - { id: r3, label: '$x = 4$', hidden: true }
+      lines:
+        present:
+          text: '来看 (d) 题：|x + 1| + |x - 3| = 6。它可以看成数轴上动点 x 到负 1 和 3 两个定点的距离之和，负 1 到 3 之间刚好隔着 4 格！'
+          say: '来看第四小问，x 加一的绝对值加上 x 减三的绝对值等于六。它可以看成数轴上动点 x 到负一和三两个定点的距离之和，负一到三之间刚好隔着四格！'
+        choose.ask:
+          text: '用数轴平底谷快算试一题！|x - 1| + |x - 5| = 8，中段长度是 4，超出 4 格要往外走几格？点出全部解！'
+          say: '用数轴平底谷快算试一题！x 减一的绝对值加上 x 减五的绝对值等于八，中段长度是四，超出四格要往外走几格？点出全部解！'
+        choose.right:
+          text: '秒杀成功！超出 4 格除以 2 等于向外走 2 格，1 往左 2 格是负 1，5 往右 2 格是 7，太帅啦！'
+          say: '秒杀成功！超出四格除以二等于向外走两格，一往左两格是负一，五往右两格是七，太帅啦！'
+        choose.hint:
+          text: '目标 8 比段长 4 多出 4，每向外走 1 格总和涨 2，所以要各向外走 2 格，算算 1 - 2 和 5 + 2。'
+          say: '目标八比段长四多出四，每向外走一格总和涨二，所以要各向外走两格，算算一减二和五加二。'
+        choose.demo:
+          text: '答案是 x = -1 和 x = 7：从端点 1 和 5 各向外走 2 格，落在 -1 和 7。'
+          say: '答案是 x 等于负一和 x 等于七：从端点一和五各向外走两格，落在负一和七。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '试答结果：' }
+            - { tex: '|x - 1| + |x - 5| = 8' }
+            - { op: '→' }
+            - { tex: 'x = -1 \text{ 或 } x = 7' }
+      actions:
+        - target: axis
+          op: slide
+          mark: [eq4]
+          arg:
+            min: -4
+            max: 6
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            expr: '$|x+1|+|x-3|$'
+            targets:
+              - { at: -1, label: '-1', tone: blue }
+              - { at: 3, label: '3', tone: teal }
+            from: -1
+            to: 3
+            pauseAt: 3
+            hidePlot: true
+            hideMinBadge: true
+            duration: 1500
+          say:
+            text: '先检验两个定点之间：让动点 x 从 -1 滑到 3，看看两条水平线段的总和能不能达到 6？'
+            say: '先检验两个定点之间：让动点 x 从负一滑到三，看看两条水平线段的总和能不能达到六？'
+          after:
+            text: '无论滑到哪，中段距离和恒等于 3 - (-1) = 4，比 6 小，所以中段无解，解一定在区间外面！'
+            say: '无论滑到哪，中段距离和恒等于三减负一等于四，比六小，所以中段无解，解一定在区间外面！'
+          conclusion:
+            parts:
+              - { text: '中段 ' }
+              - { tex: '[-1, 3]' }
+              - { text: ' 恒为 ' }
+              - { tex: '4 < 6' }
+              - { text: '，无解' }
+        - target: canvas
+          op: highlight
+          mark: [eq4]
+          arg: [distFar, distNear, c6]
+          say:
+            text: '设 x 从端点向外多走 d 格：到近端点距离是 d，到远端点是 4 + d；总距离等于 6，拼成方程 (4 + d) + d = 6！'
+            say: '设 x 从端点向外多走 d 格：到近端点距离是 d，到远端点是四加 d；总距离等于六，拼成方程括号四加 d 加 d 等于六！'
+          conclusion:
+            parts:
+              - { text: '向外多走 $d$ 格列方程：' }
+              - { tex: '(4 + d) + d = 6' }
+        - target: canvas
+          op: merge
+          mark: [eq4]
+          arg:
+            groups:
+              - { ids: [distFar, distNear], toId: p2, tone: amber }
+            historyTex: '(4 + d) + d = 6'
+            nextTokens:
+              - { id: c4, tex: '4', tone: blue }
+              - { id: p2, tex: '+2', tone: amber }
+              - { id: vd, tex: 'd', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: c6, tex: '6', tone: amber }
+          say:
+            text: '把左边的两个 d 合并同类项，化简方程！'
+            say: '把左边的两个 d 合并同类项，化简方程！'
+          after:
+            text: '得到 4 + 2d = 6，每向外走 d 格，两条线段合起来总共长出 2d！'
+            say: '得到四加二 d 等于六，每向外走 d 格，两条线段合起来总共长出二 d！'
+        - target: canvas
+          op: move
+          mark: [eq4]
+          arg:
+            historyTex: '4 + 2d = 6'
+            fly:
+              - { id: c4, toId: m4, toTex: '-4', tone: blue, arc: up, badge: '变号' }
+            nextTokens:
+              - { id: p2, tex: '2', tone: amber }
+              - { id: vd, tex: 'd', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: c6, tex: '6', tone: teal }
+              - { id: m4, tex: '-4', tone: blue }
+          say:
+            text: '把左边的 4 移到等号右边变成减 4！'
+            say: '把左边的四移到等号右边变成减四！'
+          after:
+            text: '移项得到 2d = 6 - 4。'
+            say: '移项得到二 d 等于六减四。'
+        - target: canvas
+          op: merge
+          mark: [eq4]
+          arg:
+            groups:
+              - { ids: [c6, m4], toId: r2, tone: teal }
+            historyTex: '2d = 6 - 4'
+            nextTokens:
+              - { id: p2, tex: '2', tone: amber }
+              - { id: vd, tex: 'd', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: r2, tex: '2', tone: teal }
+          say:
+            text: '把右边的 6 减 4 合并算出差值！'
+            say: '把右边的六减四合并算出差值！'
+          after:
+            text: '得到 2d = 2，只需要总共多补出 2 格。'
+            say: '得到二 d 等于二，只需要总共多补出两格。'
+        - target: canvas
+          op: divide
+          mark: [eq4]
+          arg:
+            coeffId: p2
+            numId: r2
+            historyTex: '2d = 2'
+            nextTokens:
+              - { id: vd, tex: 'd', tone: amber }
+              - { id: eq, tex: '=', role: rel }
+              - { id: res1, tex: '1', tone: teal }
+          say:
+            text: '把系数 2 除到右边，算出向外要走的格数 d！'
+            say: '把系数二除到右边，算出向外要走的格数 d！'
+          after:
+            text: '算出 d = 1，也就是从两个端点分别向外走 1 格！'
+            say: '算出 d 等于一，也就是从两个端点分别向外走一格！'
+        - target: canvas
+          op: load
+          mark: [eq4]
+          arg:
+            history:
+              - '4 + 2d = 6 \Rightarrow d = 1'
+            tokens:
+              - { id: r3, tex: '3', tone: teal }
+              - { id: rp1, tex: '+1', tone: amber }
+              - { id: sep, tex: ',\;\;', role: op }
+              - { id: lm1, tex: '-1', tone: blue }
+              - { id: lm1b, tex: '-1', tone: amber }
+          say:
+            text: '右端点 3 向右加 1 格，左端点 -1 向左减 1 格，准备算出两个候选解！'
+            say: '右端点三向右加一格，左端点负一向左减一格，准备算出两个候选解！'
+        - target: canvas
+          op: merge
+          mark: [eq4]
+          arg:
+            groups:
+              - { ids: [r3, rp1], toId: x4, tone: teal }
+              - { ids: [lm1, lm1b], toId: xn2, tone: blue }
+            historyTex: '3 + 1,\;\; -1 - 1'
+            nextTokens:
+              - { id: x4, tex: 'x = 4', tone: teal }
+              - { id: sep, tex: '\text{ 或 }', role: op }
+              - { id: xn2, tex: 'x = -2', tone: blue }
+          say:
+            text: '把左右两边的算式各自算出来！'
+            say: '把左右两边的算式各自算出来！'
+          after:
+            text: '算得 x = 4 和 x = -2！下面切回数轴动画验算这两个解！'
+            say: '算得 x 等于四和 x 等于负二！下面切回数轴动画验算这两个解！'
+          conclusion:
+            parts:
+              - { text: '向外走 ' }
+              - { tex: 'd = 1' }
+              - { text: ' 格，算得 ' }
+              - { tex: '-2,\; 4' }
+        - target: axis
+          op: slide
+          mark: [eq4]
+          arg:
+            min: -4
+            max: 6
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            expr: '$|x+1|+|x-3|$'
+            targets:
+              - { at: -1, label: '-1', tone: blue }
+              - { at: 3, label: '3', tone: teal }
+            from: 3
+            to: 4
+            pauseAt: 4
+            duration: 1400
+          say:
+            text: '第一拍验算右解：让 x 从 3 滑到 4，验证两条水平线段总和是不是刚好涨到 6！'
+            say: '第一拍验算右解：让 x 从三滑到四，验证两条水平线段总和是不是刚好涨到六！'
+          after:
+            text: '滑到 x = 4 时，两段长分别是 5 和 1，总和正好等于 6，右解验算通过！'
+            say: '滑到 x 等于四时，两段长分别是五和一，总和正好等于六，右解验算通过！'
+        - target: axis
+          op: slide
+          mark: [eq4]
+          arg:
+            min: -4
+            max: 6
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            expr: '$|x+1|+|x-3|$'
+            targets:
+              - { at: -1, label: '-1', tone: blue }
+              - { at: 3, label: '3', tone: teal }
+            from: -1
+            to: -2
+            pauseAt: -2
+            duration: 1400
+          say:
+            text: '第二拍验算左解：让 x 从 -1 滑到 -2，验证总和是不是同样刚好等于 6！'
+            say: '第二拍验算左解：让 x 从负一滑到负二，验证总和是不是同样刚好等于六！'
+          after:
+            text: '滑到 x = -2 时，两段长分别是 1 和 5，总和同样等于 6，两个解全部验明！'
+            say: '滑到 x 等于负二时，两段长分别是一和五，总和同样等于六，两个解全部验明！'
+        - target: axis
+          op: zones
+          mark: [eq4]
+          arg:
+            min: -4
+            max: 6
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            cuts:
+              - { at: -1, label: 'x = -1', tone: blue }
+              - { at: 3, label: 'x = 3', tone: teal }
+            regions:
+              - from: -inf
+                to: -1
+                label: 'x < -1'
+                tone: amber
+                signs:
+                  - { expr: 'x+1', sign: '-' }
+                  - { expr: 'x-3', sign: '-' }
+              - from: -1
+                to: 3
+                label: '-1 ≤ x ≤ 3'
+                tone: blue
+                signs:
+                  - { expr: 'x+1', sign: '+' }
+                  - { expr: 'x-3', sign: '-' }
+              - from: 3
+                to: +inf
+                label: 'x > 3'
+                tone: teal
+                signs:
+                  - { expr: 'x+1', sign: '+' }
+                  - { expr: 'x-3', sign: '+' }
+            duration: 1100
+          say:
+            text: '下面按两个零点 -1 和 3 切开数轴，标出三段里两个绝对值的正负号，准备用代数验算一遍。'
+            say: '下面按两个零点负一和三切开数轴，标出三段里两个绝对值的正负号，准备用代数验算一遍。'
+          after:
+            text: '左段全负、中段一正一负、右段全正，三段符号清清楚楚！'
+            say: '左段全负、中段一正一负、右段全正，三段符号清清楚楚！'
+        - target: tree
+          op: open
+          mark: [eq4]
+          arg:
+            ids: [z1, z2, z3]
+          say:
+            text: '再用分类分支树按左、中、右三段去绝对值，把刚才数轴上的发现用代数验算一遍！'
+            say: '再用分类分支树按左、中、右三段去绝对值，把刚才数轴上的发现用代数验算一遍！'
+          after:
+            text: '三段去绝对值后的式子全列出来了：左段 -2x + 2 = 6，中段恒等于 4，右段 2x - 2 = 6。'
+            say: '三段去绝对值后的式子全列出来了：左段负二 x 加二等于六，中段恒等于四，右段二 x 减二等于六。'
+        - target: tree
+          op: dismiss
+          mark: [eq4]
+          arg:
+            ids: [z2]
+            label: '4 ≠ 6，无解'
+          say:
+            text: '中段算出 4 等于 6 显然矛盾，先把中段分支划掉。'
+            say: '中段算出四等于六显然矛盾，先把中段分支划掉。'
+          after:
+            text: '中段确实无解，和数轴平底谷的结论一模一样！'
+            say: '中段确实无解，和数轴平底谷的结论一模一样！'
+        - target: tree
+          op: test
+          mark: [eq4]
+          arg:
+            reveal: [r1, r3]
+            keep: [r1, r3]
+          say:
+            text: '把左右两段分别移项除以系数算出解，并检查是否落在各自范围内。'
+            say: '把左右两段分别移项除以系数算出解，并检查是否落在各自范围内。'
+          after:
+            text: '左段由 -2x = 4 得 x = -2 小于 -1，右段由 2x = 8 得 x = 4 大于 3，全部验根通过！'
+            say: '左段由负二 x 等于四得 x 等于负二小于负一，右段由二 x 等于八得 x 等于四大于三，全部验根通过！'
+        - target: tree
+          op: summary
+          mark: [eq4]
+          arg:
+            text: '全部解：$x = -2$ 或 $x = 4$'
+          say:
+            text: '把验根通过的两个解汇总起来，记住数轴距离和分类验根可以互相印证！'
+            say: '把验根通过的两个解汇总起来，记住数轴距离和分类验根可以互相印证！'
+          after:
+            text: '方程 |x + 1| + |x - 3| = 6 的全部解就是 x = -2 或 x = 4。'
+            say: '方程 x 加一的绝对值加上 x 减三的绝对值等于六，全部解就是 x 等于负二或 x 等于四。'
+          conclusion:
+            parts:
+              - { tex: '|x+1| + |x-3| = 6' }
+              - { op: '→' }
+              - { tex: 'x = -2 \text{ 或 } x = 4' }
+      options:
+        shape: chips
+        multi: true
+        tag: '数轴快算试答'
+        prompt: '点出 $|x - 1| + |x - 5| = 8$ 的全部解：'
+        options:
+          - { id: '-1', tex: 'x = -1' }
+          - { id: '7', tex: 'x = 7' }
+          - { id: '-3', tex: 'x = -3' }
+          - { id: '9', tex: 'x = 9' }
+      # verify: endpoints 1 and 5, min sum = 4, excess = 8 - 4 = 4, outward step = 4/2 = 2 -> 1-2=-1, 5+2=7.
+      # check: |-1-1|+|-1-5| = 2+6 = 8; |7-1|+|7-5| = 6+2 = 8.
+      answer: { set: ['-1', '7'] }
+      demo: ['-1', '7']

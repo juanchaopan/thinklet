@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>动态流程图推演台（flow-chart）· 设计验收演示</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../../../demo-review.css" />
+  </head>
+  <body data-boundary="on">
+    <div class="wrap">
+      <header>
+        <span class="tagline">组件 3 / 4 · 动态推演 · 直接画在画面上</span>
+        <h1>动态流程图推演台（flow-chart）</h1>
+        <p class="lede">
+          用于运算机、条件分岔与循环流程的实时动态推演：数据球沿 SVG 流程箭头以 60fps 平滑流转并随运算框变值，菱形节点当场判定分岔、循环迭代逐轮留痕；也支持从输出端逆向倒推，贴出逆运算徽章并按条件逐路盖章保留真解或划去假解。
+        </p>
+        <div class="toolbar">
+          <button type="button" class="chip" id="toggle-boundary" aria-pressed="true">显示组件边界</button>
+          <a class="back-link" href="../../../components-index.html">← 返回 4 个组件目录</a>
+        </div>
+      </header>
+
+      <section class="stage" aria-label="组件主舞台">
+        <div class="stage-top">
+          <span>星际实验室舞台 · 主视图</span>
+          <span class="mode-pill" id="mode-pill">讲题模式（有反馈音）</span>
+        </div>
+        <div class="main-box">
+          <div id="main" class="demo-comp-root" data-boundary-label="动态流程图推演台"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="流程指令模拟器">
+        <h2>像讲题流程一样发指令</h2>
+        <p class="what">
+          下方每一条按钮都会通过统一命令口同步驱动上方主舞台与下方 360px 窄盒两个实例；点击画布上的任意流程节点也会触发 <code>flow.tap</code> 事件并记入日志。
+        </p>
+
+        <div class="chip-group">
+          <span>场景与示例预设</span>
+          <div class="chips">
+            <button type="button" class="chip" data-cmd="preset-loop" aria-pressed="true">
+              循环运算机（×3 → +5 → &gt;30?）
+            </button>
+            <button type="button" class="chip" data-cmd="preset-parity" aria-pressed="false">
+              奇偶分岔机（偶 ÷2 / 奇 +4）
+            </button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>每步动画指令</span>
+          <div class="chips">
+            <button type="button" class="chip" data-cmd="run-single">正向单轮流转（x = 12 直接输出）</button>
+            <button type="button" class="chip" data-cmd="run-loop">循环迭代逐轮留痕（x = 4 两轮回环）</button>
+            <button type="button" class="chip" data-cmd="backtrack-loop">循环机逆向倒推与筛假解（输出 32）</button>
+            <button type="button" class="chip" data-cmd="run-parity">奇偶分岔正向流转（x = 7）</button>
+            <button type="button" class="chip" data-cmd="backtrack-parity">奇偶分岔双路逆向倒推（输出 14）</button>
+          </div>
+        </div>
+
+        <div class="chip-group">
+          <span>状态、标注与模式</span>
+          <div class="chips">
+            <button type="button" class="chip" data-cmd="highlight">高亮（point.highlight）</button>
+            <button type="button" class="chip" data-cmd="spotlight">聚光（point.spotlight）</button>
+            <button type="button" class="chip" data-cmd="hurry">瞬间终态（{ hurry: true }）</button>
+            <button type="button" class="chip" data-cmd="set-state">直接摆成讲完的样子（setState）</button>
+            <button type="button" class="chip" data-cmd="stop">立刻停（stop()）</button>
+            <button type="button" class="chip" data-cmd="clear">清除追踪与高亮（flow.clearTrace + point.clear）</button>
+            <button type="button" class="chip" id="toggle-mode" data-cmd="toggle-mode" aria-pressed="false">
+              切到练习模式
+            </button>
+          </div>
+        </div>
+
+        <div class="log" id="log" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-label="放不下时">
+        <h2>放不下时</h2>
+        <p class="what">
+          组件内置容器宽度自适应（<code>@container (max-width: 440px)</code>）与 <code>fit({ width, height })</code> 缩放比例（<code>--lg-fc-k</code>）。下方 360px 虚线框与主舞台实时同步，可切换矮高度验证紧凑空间下箭道、节点、徽章与判定卡不重叠、不裁切。
+        </p>
+        <div class="toolbar">
+          <button type="button" class="chip" id="fit-tight" aria-pressed="false">矮高度（360×210）</button>
+          <button type="button" class="chip" id="fit-normal" aria-pressed="true">正常高度</button>
+        </div>
+        <div class="stage">
+          <div class="narrow-box" id="narrow-box" style="--tight-h: 210px">
+            <div id="narrow" class="demo-comp-root" data-boundary-label="动态流程图推演台"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="它的接口（低耦合）">
+        <h2>它的接口（低耦合）</h2>
+        <p class="what">
+          组件只接收结构化图数据并通过统一命令与事件通信，不持有任何题目文案逻辑，也不硬编码颜色或外部地址。
+        </p>
+        <div class="tablebox">
+          <table>
+            <tbody>
+              <tr>
+                <th>输入</th>
+                <td>
+                  <code>{ nodes, edges, title?, badge?, caption?, trace?, backtrack?, highlighted?, spotlighted? }</code>；节点支持
+                  <code>start</code> / <code>op</code> / <code>cond</code> / <code>end</code> 四类与网格坐标
+                  <code>(col, row)</code>，连线支持 <code>branch</code>（<code>yes</code>/<code>no</code>/<code>loop</code>）与
+                  <code>bend</code>（<code>top</code>/<code>bottom</code>/<code>left</code>/<code>right</code>）。
+                </td>
+              </tr>
+              <tr>
+                <th>外观</th>
+                <td>
+                  全部取自当前主题的 <code>--th-*</code> 语义变量（本页加载 <code>starlab.yaml</code>）；<code>title</code> 与
+                  <code>badge</code> 均为空时自动隐藏顶栏，<code>caption</code> 为空时自动隐藏底注，保持少字留白。
+                </td>
+              </tr>
+              <tr>
+                <th>命令</th>
+                <td>
+                  <code>flow.load</code>（切换流程图）、<code>flow.run</code>（60fps 正向流转与逐轮留痕）、<code>flow.backtrack</code>（逆向倒推、逆运算徽章与真假解盖章）、<code>flow.clearTrace</code>（清空追踪与叠层）、<code>point.highlight</code> / <code>point.spotlight</code> / <code>point.clear</code>（标注节点或连线）、<code>positions.rect</code>（查询节点/连线/记录条矩形）；均支持 <code>{ hurry: true }</code> 瞬间落位。
+                </td>
+              </tr>
+              <tr>
+                <th>事件</th>
+                <td><code>{ name: 'flow.tap', id }</code>（点击任意流程节点时发出节点 <code>id</code>）。</td>
+              </tr>
+              <tr>
+                <th>状态</th>
+                <td>
+                  <code>getState()</code> / <code>setState(snapshot)</code> 完整导出与还原节点图、高亮/聚光、逐轮记录、逆推结论卡及当前落位；<code>stop()</code> 立刻终止所有进行中的 60fps 帧动画与定时器。
+                </td>
+              </tr>
+              <tr>
+                <th>放不下时</th>
+                <td>
+                  <code>fluid: true</code>；容器窄于 <code>440px</code> 时自动收紧字号、节点内边距与数据球尺寸以留出清晰箭道；外部高度受限时调用 <code>fit({ width, height })</code> 按比例缩放 <code>--lg-fc-k</code>（最低 <code>0.64</code>）并重绘 SVG 箭线。
+                </td>
+              </tr>
+              <tr>
+                <th>依赖</th>
+                <td>
+                  <code>teach-paper</code>（画布工具与缩放）、<code>katex</code>（数学公式排版）、<code>sound</code>（讲题模式提示音，练习模式静默）、<code>anim-kit</code>（缓动、缩放坐标测量与箭头定义）；零第三方网络请求。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <script src="../../../engine/vendor/js-yaml.js"></script>
+    <script src="../../../engine/theme.js"></script>
+    <script src="../../../engine/registry.js"></script>
+    <script src="demo.js"></script>
+  </body>
+</html>

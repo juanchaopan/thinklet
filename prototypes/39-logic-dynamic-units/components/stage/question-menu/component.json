@@ -1,0 +1,6 @@
+{
+  "needs": ["stage-glass"],
+  "implements": ["questions"],
+  "scripts": ["question-menu.js"],
+  "styles": ["question-menu.css"]
+}

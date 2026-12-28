@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "katex", "sound", "anim-kit"],
+  "implements": ["blocks", "point", "positions"],
+  "scripts": ["place-blocks.js"],
+  "styles": ["place-blocks.css"]
+}

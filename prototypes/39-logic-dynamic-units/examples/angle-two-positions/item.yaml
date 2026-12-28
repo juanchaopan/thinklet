@@ -1,0 +1,337 @@
+workflow: geo-motion-model
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  scene: geo-motion
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: '动态角度展开与双位置分类'
+  prompt: '画射线没指明“在角的内侧还是外侧”时，记得沿两侧各转一次，把全部可能位置都找齐'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '动态旋转射线，不漏掉任何一种合法位置：'
+    - tag: '(a)'
+      parts:
+        - text: '已知 $\angle AOB = 90^\circ$，从顶点 $O$ 引出射线 $OC$ 使 '
+        - tex: '\angle BOC = 30^\circ'
+          mark: ang1
+          as: glow
+        - text: '，求 $\angle AOC$ 的全部可能度数。'
+    - tag: '(b)'
+      parts:
+        - text: '若射线 $OD$ 平分 $\angle AOB$（$90^\circ$），射线 $OE$ 与 $OD$ 夹角为 '
+        - tex: '20^\circ'
+          mark: ang2
+          as: glow
+        - text: '，求 $\angle AOE$ 的全部可能度数。'
+
+  lines:
+    read.question:
+      text: '这道例题有两小问，专门练几何里最容易漏解的双位置分类：(a) 直角旁引出 30 度射线，(b) 直角平分线旁引出 20 度射线。'
+      say: '这道例题有两小问，专门练几何里最容易漏解的双位置分类：第一小问，直角旁引出三十度射线；第二小问，直角平分线旁引出二十度射线。'
+    read.ask:
+      text: '题目没说射线往哪一侧张开，我们就把两侧都动态展开看清楚。从 (a) 开始！'
+      say: '题目没说射线往哪一侧张开，我们就把两侧都动态展开看清楚。从第一小问开始！'
+
+  parts:
+    - tag: '(a)'
+      mark: [ang1]
+      scene:
+        kind: angle
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        vertex: { x: 280, y: 226, label: 'O' }
+        radius: 158
+        rays:
+          - { id: oa, deg: 0, label: 'OA', style: ray, tone: ink, fixed: true }
+          - { id: ob, deg: 0, label: 'OB', style: ray, tone: blue }
+        arcs: []
+        ghosts: []
+      lines:
+        present:
+          text: '先看画面：固定射线 OA 水平向右，射线 OB 先和 OA 重合。接下来把 OB 展开成 90 度直角，再看看夹角 30 度的射线 OC 能落在哪儿！'
+          say: '先看画面：固定射线 O A 水平向右，射线 O B 先和 O A 重合。接下来把 O B 展开成九十度直角，再看看夹角三十度的射线 O C 能落在哪儿！'
+        choose.ask:
+          text: '现在请你选出角 AOC 的全部可能度数！注意有两个位置，选齐后点「确认所选」。'
+          say: '现在请你选出角 A O C 的全部可能度数！注意有两个位置，选齐后点确认所选。'
+        choose.right:
+          text: '全选对啦！内侧 90 度减 30 度得 60 度，外侧 90 度加 30 度得 120 度，一个都没漏！'
+          say: '全选对啦！内侧九十度减三十度得六十度，外侧九十度加三十度得一百二十度，一个都没漏！'
+        choose.hint:
+          text: '别漏掉其中一侧哦：射线 OC 在内侧时做减法 90 - 30，在外侧时做加法 90 + 30，把两个结果都选上！'
+          say: '别漏掉其中一侧哦：射线 O C 在内侧时用九十减三十，在外侧时用九十加三十，把两个结果都选上！'
+        choose.demo:
+          text: '看这里：内侧 90 - 30 = 60 度，外侧 90 + 30 = 120 度，所以全部可能度数是 60 度和 120 度。'
+          say: '看这里：内侧九十减三十等于六十度，外侧九十加三十等于一百二十度，所以全部可能度数是六十度和一百二十度。'
+      conclusions:
+        present:
+          parts:
+            - { text: '已知 $\angle AOB = 90^\circ$，$\angle BOC = 30^\circ$（未指定内外侧）' }
+        answer:
+          final: true
+          parts:
+            - { text: '全部可能度数：' }
+            - { tex: '\angle AOC = 60^\circ\;\text{或}\;120^\circ' }
+      actions:
+        - target: scene
+          op: sweep
+          mark: [ang1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            rayId: ob
+            baseDeg: 0
+            fromDeg: 0
+            toDeg: 90
+            duration: 1200
+            arcLabel: '$\angle AOB = {deg}^\circ$'
+            liveReadout: '$\angle AOB = {deg}^\circ$'
+            finalReadout: '$\angle AOB = 90^\circ$'
+            ghosts: []
+          say:
+            text: '先把射线 OB 从 0 度逆时针展开，摆出题目给的 90 度直角！'
+            say: '先把射线 O B 从零度逆时针展开，摆出题目给的九十度直角！'
+          after:
+            text: '直角 AOB 就位啦！接下来看夹角 30 度的射线 OC 能落在哪一侧。'
+            say: '直角 A O B 就位啦！接下来看夹角三十度的射线 O C 能落在哪一侧。'
+          conclusion:
+            parts:
+              - { text: '先定基准：' }
+              - { tex: '\angle AOB = 90^\circ' }
+        - target: scene
+          op: sweep
+          mark: [ang1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            rayId: ob
+            baseDeg: 0
+            fromDeg: 90
+            toDeg: 90
+            keepGhosts: false
+            duration: 900
+            arcLabel: '$\angle AOB = 90^\circ$'
+            liveReadout: '内侧：$90^\circ - 30^\circ$'
+            finalReadout: '内侧：$90^\circ - 30^\circ$'
+            ghosts:
+              - { id: oc-in, deg: 60, label: '$OC_1$（内侧）', tone: teal, arcFromDeg: 90, arcLabel: '$30^\circ$' }
+          say:
+            text: '第一种情况：射线 OC 落在直角 AOB 的内侧，从 OB 往回转 30 度，看看新角怎么表示！'
+            say: '第一种情况：射线 O C 落在直角 A O B 的内侧，从 O B 往回转三十度，看看新角怎么表示！'
+          after:
+            text: 'OC1 落在内侧，比 90 度少了 30 度，所以角 AOC 等于 90 度减 30 度！'
+            say: 'O C 一落在内侧，比九十度少了三十度，所以角 A O C 等于九十度减三十度！'
+          conclusion:
+            parts:
+              - { text: '情况 1（内侧）：' }
+              - { tex: '90^\circ - 30^\circ' }
+        - target: scene
+          op: sweep
+          mark: [ang1]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            rayId: ob
+            baseDeg: 0
+            fromDeg: 90
+            toDeg: 90
+            keepGhosts: true
+            duration: 900
+            arcLabel: '$\angle AOB = 90^\circ$'
+            liveReadout: '内侧 $90^\circ - 30^\circ$ · 外侧 $90^\circ + 30^\circ$'
+            finalReadout: '内侧 $90^\circ - 30^\circ$ · 外侧 $90^\circ + 30^\circ$'
+            ghosts:
+              - { id: oc-out, deg: 120, label: '$OC_2$（外侧）', tone: amber, arcFromDeg: 90, arcLabel: '$30^\circ$' }
+          say:
+            text: '第二种情况：保留内侧叠影，再把射线 OC 往外侧转 30 度，和第一种并排对比！'
+            say: '第二种情况：保留内侧叠影，再把射线 O C 往外侧转三十度，和第一种并排对比！'
+          after:
+            text: 'OC2 落在外侧，比 90 度多了 30 度，所以角 AOC 等于 90 度加 30 度！'
+            say: 'O C 二落在外侧，比九十度多了三十度，所以角 A O C 等于九十度加三十度！'
+          conclusion:
+            parts:
+              - { text: '情况 2（外侧）：' }
+              - { tex: '90^\circ + 30^\circ' }
+        - target: scene
+          op: highlight
+          mark: [ang1]
+          arg: [oc-in, oc-out]
+          say:
+            text: '盯住亮起的两条叠影射线：内侧比 90 度少 30 度，外侧比 90 度多 30 度，下面交给你把两个度数都选出来！'
+            say: '盯住亮起的两条叠影射线：内侧比九十度少三十度，外侧比九十度多三十度，下面交给你把两个度数都选出来！'
+      options:
+        shape: chips
+        multi: true
+        tag: '多选集合'
+        prompt: '选出 $\angle AOC$ 的全部可能度数（选完点「确认所选」）：'
+        options:
+          - { id: '30', tex: '30^\circ' }
+          - { id: '60', tex: '60^\circ' }
+          - { id: '90', tex: '90^\circ' }
+          - { id: '120', tex: '120^\circ' }
+      # verify: angle AOB = 90 deg, angle BOC = 30 deg -> inside 90 - 30 = 60 deg, outside 90 + 30 = 120 deg.
+      answer:
+        set: ['60', '120']
+      demo: ['60', '120']
+
+    - tag: '(b)'
+      mark: [ang2]
+      scene:
+        kind: angle
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        vertex: { x: 280, y: 226, label: 'O' }
+        radius: 158
+        rays:
+          - { id: oa, deg: 0, label: 'OA', style: ray, tone: ink, fixed: true }
+          - { id: ob, deg: 90, label: 'OB', style: ray, tone: blue, fixed: true }
+          - { id: od, deg: 0, label: 'OD', style: ray, tone: teal }
+        arcs:
+          - { id: arc-aob, fromDeg: 0, toDeg: 90, radius: 42, label: '$90^\circ$', tone: blue, rightAngle: true }
+        ghosts: []
+      lines:
+        present:
+          text: '来看 (b) 题：直角 AOB 已经固定好。如果射线 OD 平分这个 90 度直角，射线 OE 又和 OD 成 20 度夹角，角 AOE 有哪几种可能？'
+          say: '来看第二小问：直角 A O B 已经固定好。如果射线 O D 平分这个九十度直角，射线 O E 又和 O D 成二十度夹角，角 A O E 有哪几种可能？'
+        choose.ask:
+          text: '轮到你啦！选出角 AOE 的全部可能度数，选齐后点「确认所选」。'
+          say: '轮到你啦！选出角 A O E 的全部可能度数，选齐后点确认所选。'
+        choose.right:
+          text: '完全正确！角 AOD 是 45 度，靠 OA 一侧 45 减 20 得 25 度，靠 OB 一侧 45 加 20 得 65 度！'
+          say: '完全正确！角 A O D 是四十五度，靠 O A 一侧四十五减二十得二十五度，靠 O B 一侧四十五加二十得六十五度！'
+        choose.hint:
+          text: '先算平分线角 AOD = 90 ÷ 2 = 45 度，再分别减 20 度和加 20 度，两个答案都要选哦！'
+          say: '先算平分线角 A O D 等于九十除以二等于四十五度，再分别减二十度和加二十度，两个答案都要选哦！'
+        choose.demo:
+          text: '看这里：45 - 20 = 25 度，45 + 20 = 65 度，所以全部可能度数是 25 度和 65 度。'
+          say: '看这里：四十五减二十等于二十五度，四十五加二十等于六十五度，所以全部可能度数是二十五度和六十五度。'
+      conclusions:
+        present:
+          parts:
+            - { text: '$OD$ 平分 $90^\circ$ 直角，$\angle DOE = 20^\circ$' }
+        answer:
+          final: true
+          parts:
+            - { text: '全部可能度数：' }
+            - { tex: '\angle AOE = 25^\circ\;\text{或}\;65^\circ' }
+      actions:
+        - target: scene
+          op: sweep
+          mark: [ang2]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            rayId: od
+            baseDeg: 0
+            fromDeg: 0
+            toDeg: 45
+            arcRadius: 72
+            duration: 1150
+            arcLabel: '$\angle AOD = {deg}^\circ$'
+            liveReadout: '$\angle AOD = {deg}^\circ$'
+            finalReadout: '$\angle AOD = 45^\circ$'
+            ghosts: []
+          say:
+            text: '角平分线 OD 把 90 度直角平分成两半，先算 90 除以 2 等于 45 度，再把 OD 展开到 45 度基准位置！'
+            say: '角平分线 O D 把九十度直角平分成两半，先算九十除以二等于四十五度，再把 O D 展开到四十五度基准位置！'
+          after:
+            text: '射线 OD 稳稳停在 45 度处，基准角 AOD 就位啦！接下来看夹角 20 度的射线 OE 能落在哪一侧。'
+            say: '射线 O D 稳稳停在四十五度处，基准角 A O D 就位啦！接下来看夹角二十度的射线 O E 能落在哪一侧。'
+          conclusion:
+            parts:
+              - { text: '角平分线基准：' }
+              - { tex: '\angle AOD = 90^\circ \div 2 = 45^\circ' }
+        - target: scene
+          op: sweep
+          mark: [ang2]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            rayId: od
+            baseDeg: 0
+            fromDeg: 45
+            toDeg: 45
+            arcRadius: 72
+            keepGhosts: false
+            duration: 900
+            arcLabel: '$\angle AOD = 45^\circ$'
+            liveReadout: '靠 $OA$ 侧：$45^\circ - 20^\circ$'
+            finalReadout: '靠 $OA$ 侧：$45^\circ - 20^\circ$'
+            ghosts:
+              - { id: oe-in, deg: 25, label: '$OE_1$（靠 $OA$ 侧）', tone: teal, arcFromDeg: 45, arcLabel: '$20^\circ$' }
+          say:
+            text: '第一种情况：射线 OE 从平分线 OD 往 OA 侧偏转 20 度，看看新角怎么表示！'
+            say: '第一种情况：射线 O E 从平分线 O D 往 O A 侧偏转二十度，看看新角怎么表示！'
+          after:
+            text: 'OE1 往 OA 侧退了 20 度，所以角 AOE 等于 45 度减 20 度！'
+            say: 'O E 一往 O A 侧退了二十度，所以角 A O E 等于四十五度减二十度！'
+          conclusion:
+            parts:
+              - { text: '情况 1（靠 $OA$ 侧）：' }
+              - { tex: '45^\circ - 20^\circ' }
+        - target: scene
+          op: sweep
+          mark: [ang2]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            rayId: od
+            baseDeg: 0
+            fromDeg: 45
+            toDeg: 45
+            arcRadius: 72
+            keepGhosts: true
+            duration: 900
+            arcLabel: '$\angle AOD = 45^\circ$'
+            liveReadout: '靠 $OA$ 侧 $45^\circ - 20^\circ$ · 靠 $OB$ 侧 $45^\circ + 20^\circ$'
+            finalReadout: '靠 $OA$ 侧 $45^\circ - 20^\circ$ · 靠 $OB$ 侧 $45^\circ + 20^\circ$'
+            ghosts:
+              - { id: oe-out, deg: 65, label: '$OE_2$（靠 $OB$ 侧）', tone: amber, arcFromDeg: 45, arcLabel: '$20^\circ$' }
+          say:
+            text: '第二种情况：保留 OE1，再把射线 OE 往 OB 侧偏转 20 度，和第一种并排对比！'
+            say: '第二种情况：保留 O E 一，再把射线 O E 往 O B 侧偏转二十度，和第一种并排对比！'
+          after:
+            text: 'OE2 往 OB 侧进了 20 度，所以角 AOE 等于 45 度加 20 度，两种位置并排一目了然！'
+            say: 'O E 二往 O B 侧进了二十度，所以角 A O E 等于四十五度加二十度，两种位置并排一目了然！'
+          conclusion:
+            parts:
+              - { text: '情况 2（靠 $OB$ 侧）：' }
+              - { tex: '45^\circ + 20^\circ' }
+        - target: scene
+          op: highlight
+          mark: [ang2]
+          arg: [oe-in, oe-out]
+          say:
+            text: '牢记“无图有双侧”：只要题目没限定方向，在基准射线左右两侧各转一次，就能一个不漏！'
+            say: '牢记无图有双侧：只要题目没限定方向，在基准射线左右两侧各转一次，就能一个不漏！'
+      options:
+        shape: chips
+        multi: true
+        tag: '多选集合'
+        prompt: '选出 $\angle AOE$ 的全部可能度数（选完点「确认所选」）：'
+        options:
+          - { id: '25', tex: '25^\circ' }
+          - { id: '45', tex: '45^\circ' }
+          - { id: '65', tex: '65^\circ' }
+          - { id: '70', tex: '70^\circ' }
+      # verify: OD bisects 90 deg => angle AOD = 45 deg; angle DOE = 20 deg => 45 - 20 = 25 deg or 45 + 20 = 65 deg.
+      answer:
+        set: ['25', '65']
+      demo: ['25', '65']

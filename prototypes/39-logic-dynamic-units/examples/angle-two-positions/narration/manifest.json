@@ -1,0 +1,132 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道例题有两小问，专门练几何里最容易漏解的双位置分类：(a) 直角旁引出 30 度射线，(b) 直角平分线旁引出 20 度射线。",
+    "hash": "1f452eb759c6d2c0"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "题目没说射线往哪一侧张开，我们就把两侧都动态展开看清楚。从 (a) 开始！",
+    "hash": "7a4dd2abef48170e"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "先把射线 OB 从 0 度逆时针展开，摆出题目给的 90 度直角！",
+    "hash": "efe8a9e9c64838e4"
+  },
+  "parts-0-actions-0-after.mp3": {
+    "path": "parts.0.actions.0.after",
+    "text": "直角 AOB 就位啦！接下来看夹角 30 度的射线 OC 能落在哪一侧。",
+    "hash": "7c129f1ce8f6efc5"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "第一种情况：射线 OC 落在直角 AOB 的内侧，从 OB 往回转 30 度，看看新角怎么表示！",
+    "hash": "f1d4c1f0c18db0b4"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "OC1 落在内侧，比 90 度少了 30 度，所以角 AOC 等于 90 度减 30 度！",
+    "hash": "64b7d131ad6a0c59"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "第二种情况：保留内侧叠影，再把射线 OC 往外侧转 30 度，和第一种并排对比！",
+    "hash": "d074510b9f26a9eb"
+  },
+  "parts-0-actions-2-after.mp3": {
+    "path": "parts.0.actions.2.after",
+    "text": "OC2 落在外侧，比 90 度多了 30 度，所以角 AOC 等于 90 度加 30 度！",
+    "hash": "ac96179c1e0c73cc"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "盯住亮起的两条叠影射线：内侧比 90 度少 30 度，外侧比 90 度多 30 度，下面交给你把两个度数都选出来！",
+    "hash": "6958374cd3a9b0a8"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "先看画面：固定射线 OA 水平向右，射线 OB 先和 OA 重合。接下来把 OB 展开成 90 度直角，再看看夹角 30 度的射线 OC 能落在哪儿！",
+    "hash": "fd4b351f198ed48d"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "现在请你选出角 AOC 的全部可能度数！注意有两个位置，选齐后点「确认所选」。",
+    "hash": "4558887493807fce"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "全选对啦！内侧 90 度减 30 度得 60 度，外侧 90 度加 30 度得 120 度，一个都没漏！",
+    "hash": "72cf0987fe3ccdbb"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "别漏掉其中一侧哦：射线 OC 在内侧时做减法 90 - 30，在外侧时做加法 90 + 30，把两个结果都选上！",
+    "hash": "8f4449deef7bf660"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "看这里：内侧 90 - 30 = 60 度，外侧 90 + 30 = 120 度，所以全部可能度数是 60 度和 120 度。",
+    "hash": "4be907e97a1766bf"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "角平分线 OD 把 90 度直角平分成两半，先算 90 除以 2 等于 45 度，再把 OD 展开到 45 度基准位置！",
+    "hash": "dddd5d87d0eb52ad"
+  },
+  "parts-1-actions-0-after.mp3": {
+    "path": "parts.1.actions.0.after",
+    "text": "射线 OD 稳稳停在 45 度处，基准角 AOD 就位啦！接下来看夹角 20 度的射线 OE 能落在哪一侧。",
+    "hash": "28a57028a3107d6d"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "第一种情况：射线 OE 从平分线 OD 往 OA 侧偏转 20 度，看看新角怎么表示！",
+    "hash": "45cb97180552d494"
+  },
+  "parts-1-actions-1-after.mp3": {
+    "path": "parts.1.actions.1.after",
+    "text": "OE1 往 OA 侧退了 20 度，所以角 AOE 等于 45 度减 20 度！",
+    "hash": "bac46c13d962f2a3"
+  },
+  "parts-1-actions-2-say.mp3": {
+    "path": "parts.1.actions.2.say",
+    "text": "第二种情况：保留 OE1，再把射线 OE 往 OB 侧偏转 20 度，和第一种并排对比！",
+    "hash": "40b3319bb19e540e"
+  },
+  "parts-1-actions-2-after.mp3": {
+    "path": "parts.1.actions.2.after",
+    "text": "OE2 往 OB 侧进了 20 度，所以角 AOE 等于 45 度加 20 度，两种位置并排一目了然！",
+    "hash": "6ca8e7ac20e2f2d6"
+  },
+  "parts-1-actions-3-say.mp3": {
+    "path": "parts.1.actions.3.say",
+    "text": "牢记“无图有双侧”：只要题目没限定方向，在基准射线左右两侧各转一次，就能一个不漏！",
+    "hash": "ef6fd5023b559134"
+  },
+  "parts-1-lines-present.mp3": {
+    "path": "parts.1.lines.present",
+    "text": "来看 (b) 题：直角 AOB 已经固定好。如果射线 OD 平分这个 90 度直角，射线 OE 又和 OD 成 20 度夹角，角 AOE 有哪几种可能？",
+    "hash": "a19f9aab106c2533"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "轮到你啦！选出角 AOE 的全部可能度数，选齐后点「确认所选」。",
+    "hash": "1b31de779bd24193"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "完全正确！角 AOD 是 45 度，靠 OA 一侧 45 减 20 得 25 度，靠 OB 一侧 45 加 20 得 65 度！",
+    "hash": "49cb80ee169333f3"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "先算平分线角 AOD = 90 ÷ 2 = 45 度，再分别减 20 度和加 20 度，两个答案都要选哦！",
+    "hash": "07ffeedd96514ef1"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "看这里：45 - 20 = 25 度，45 + 20 = 65 度，所以全部可能度数是 25 度和 65 度。",
+    "hash": "97b3926f672f096d"
+  }
+}

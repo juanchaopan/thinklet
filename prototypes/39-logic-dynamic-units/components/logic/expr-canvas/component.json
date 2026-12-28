@@ -1,0 +1,6 @@
+{
+  "needs": ["teach-paper", "katex", "sound", "anim-kit"],
+  "implements": ["transform", "point", "positions"],
+  "scripts": ["expr-canvas.js"],
+  "styles": ["expr-canvas.css"]
+}

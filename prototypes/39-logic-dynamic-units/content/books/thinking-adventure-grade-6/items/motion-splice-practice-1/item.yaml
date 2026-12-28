@@ -1,0 +1,111 @@
+workflow: logic-practice
+theme: starlab
+components:
+  scene: geo-motion
+  answer: logic-answer
+
+params:
+  title: '盈亏对比与图形拼接建模练习'
+  prompt: '抓住一盈一亏的单段总差，找出拼接图形里的对边等量，列出清晰方程求解'
+  parts:
+    - tag: '(a)'
+      text: '用一根彩带量手工展架的宽度：对折（$2$ 段）去量多出 $18\text{ cm}$，三折（$3$ 段）去量差 $6\text{ cm}$。这根彩带原长多少厘米？'
+      scene:
+        kind: compare
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        refLen: 54
+        refLabel: '展架宽 $L$'
+        unit: 'cm'
+        folded: true
+        showBracket: true
+        cases:
+          - { id: c2, label: '对折（2段）', folds: 2, diff: 18, diffLabel: '余 $18\text{ cm}$', tone: blue }
+          - { id: c3, label: '三折（3段）', folds: 3, diff: -6, diffLabel: '差 $6\text{ cm}$', tone: teal }
+        gapBracket:
+          label: '单段相差 $18 + 6 = 24\text{ cm}$'
+          tone: good
+      input:
+        shape: keypad
+        keypad: int
+        tag: '求彩带原长'
+        prompt: '填入彩带原长：'
+        parts:
+          - { tex: 'x =' }
+          - { field: { id: x } }
+          - { text: ' $\text{cm}$' }
+      # verify: x/2 - x/3 = 18 + 6 = 24 => x/6 = 24 => x = 144 cm (L = 72 - 18 = 54; 144/3 = 48 = 54 - 6).
+      points:
+        - item: x
+          answer: ['144']
+
+    - tag: '(b)'
+      text: '用 $7$ 块完全一样的小长方形拼成大宣传板（上排 $4$ 块竖放宽为 $x$，下排 $3$ 块横放长为 $y$），大宣传板总高 $x + y = 28\text{ cm}$。求小长方形的宽 $x$ 和长 $y$。'
+      scene:
+        kind: splice
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        assembled: true
+        pieces:
+          - { id: t1, x: 0, y: 0, w: 3, h: 4, label: '$x$', tone: blue }
+          - { id: t2, x: 3, y: 0, w: 3, h: 4, label: '$x$', tone: blue }
+          - { id: t3, x: 6, y: 0, w: 3, h: 4, label: '$x$', tone: blue }
+          - { id: t4, x: 9, y: 0, w: 3, h: 4, label: '$x$', tone: blue }
+          - { id: b1, x: 0, y: 4, w: 4, h: 3, label: '$y$', tone: teal }
+          - { id: b2, x: 4, y: 4, w: 4, h: 3, label: '$y$', tone: teal }
+          - { id: b3, x: 8, y: 4, w: 4, h: 3, label: '$y$', tone: teal }
+        braces:
+          - { id: br-top, side: top, from: 0, to: 12, label: '$4x$', tone: blue, equalGroup: h-eq }
+          - { id: br-bot, side: bottom, from: 0, to: 12, label: '$3y$', tone: teal, equalGroup: h-eq }
+          - { id: br-left, side: left, from: 0, to: 7, label: '$x+y=28$', tone: amber }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '求出宽与长'
+        prompt: '依次点选输入框，填入 $x$ 和 $y$（单位 $\text{cm}$）：'
+        parts:
+          - { tex: 'x =' }
+          - { field: { id: x } }
+          - { text: '，' }
+          - { tex: 'y =' }
+          - { field: { id: y } }
+      # verify: 4x = 3y and x + y = 28 => 3x + 3y = 84 => 7x = 84 => x = 12, y = 16 (4*12=48=3*16).
+      points:
+        - item: x
+          answer: ['12']
+        - item: y
+          answer: ['16']
+
+    - tag: '(c)'
+      text: '科学社团给队员分纪念徽章：如果每人分 $5$ 枚，还多出 $12$ 枚；如果每人分 $7$ 枚，就少了 $6$ 枚。这个社团一共有多少名队员？'
+      input:
+        shape: chips
+        tag: '单选'
+        prompt: '选出队员总人数：'
+        options:
+          - { id: A, text: '$7$ 名' }
+          - { id: B, text: '$8$ 名' }
+          - { id: C, text: '$9$ 名' }
+          - { id: D, text: '$12$ 名' }
+      # verify: 5n + 12 = 7n - 6 => 2n = 18 => n = 9 (badges = 5*9+12 = 57 = 7*9-6).
+      answer: C
+
+    - tag: '(d)'
+      text: '用 $5$ 块完全一样的小长方形拼成一个大长方形（上排 $3$ 块竖放、下排 $2$ 块横放），已知大长方形的一条横边长 $36\text{ cm}$，求这个大长方形的周长。'
+      input:
+        shape: keypad
+        keypad: int
+        tag: '求大长方形周长'
+        prompt: '填入大长方形的周长：'
+        parts:
+          - { text: '周长 $=$ ' }
+          - { field: { id: p } }
+          - { text: ' $\text{cm}$' }
+      # verify: 3x = 36 => x = 12; 2y = 36 => y = 18; total height = x + y = 30; perimeter = 2*(36 + 30) = 132 cm.
+      points:
+        - item: p
+          answer: ['132']
