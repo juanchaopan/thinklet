@@ -1,0 +1,320 @@
+import { userEvent } from 'vitest/browser';
+import { expectNoAxeViolations } from '../../../../../../testing/accessibility';
+import { useLogicTools } from '../../../../../../testing/logic-tools';
+import { expectToolAtEverySize, part } from '../../../../../../testing/teach-tools';
+import {
+  drawControl,
+  drawLectureControl,
+  removeStages,
+} from '../../../engine/testing/stage-controls';
+import './number-line';
+
+const SLIDE_INPUT = {
+  title: '绝对值距离和',
+  badge: '距离滑动',
+  min: -4,
+  max: 6,
+  step: 1,
+  caption: '滑动观察距离和的变化',
+};
+
+const SLIDE_CMD = {
+  targets: [
+    { at: -1, label: '-1', tone: 'blue' },
+    { at: 3, label: '3', tone: 'teal' },
+  ],
+  from: -3,
+  to: 5,
+  pauseAt: 1,
+  duration: 30,
+  expr: '$|x+1|+|x-3|$',
+  caption: '平底谷取得最小值 $4$',
+};
+
+beforeAll(async () => {
+  await useLogicTools('logic/number-line/number-line.css');
+});
+
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await removeStages();
+});
+
+describe('number-line', () => {
+  it('renders symbolic axis with straight horizontal distance rulers (zero Q curves) and passes axe', async () => {
+    const control = drawLectureControl(
+      'number-line',
+      {
+        title: '符号数轴',
+        min: -4,
+        max: 4,
+        step: 0,
+        onlyCustomTicks: true,
+        ticks: [
+          { at: -3, label: 'a', tone: 'blue', symbolic: true },
+          { at: 0, label: '0', major: true },
+          { at: 2, label: 'b', tone: 'teal', symbolic: true },
+        ],
+        distances: [
+          { from: -3, to: 0, label: '|a|', tone: 'blue' },
+          { from: 0, to: 2, label: '|b|', tone: 'teal' },
+        ],
+      },
+      'top',
+    );
+    const { host, instance } = control;
+
+    const distLayer = part(host, '.lg-nl-distances-layer');
+    expect(distLayer.querySelectorAll('line').length).toBeGreaterThanOrEqual(8);
+    for (const p of distLayer.querySelectorAll('path')) {
+      expect(p.getAttribute('d') ?? '').not.toContain('Q');
+    }
+    expect(host.querySelectorAll('.lg-nl-tick-lbl.is-sym')).toHaveLength(2);
+    expect((instance.call('positions.rect', '-3') as TeachRect | null)?.width).toBeGreaterThan(0);
+    expect(instance.call('positions.rect', 'missing')).toBeNull();
+    expect(() => instance.call('scene.run')).toThrow('number-line: scene.run');
+
+    await userEvent.click(part(host, '[data-nl-id="-3"]'));
+    expect(control.events).toEqual([{ name: 'axis.tap', at: -3, label: 'a' }]);
+    await expectNoAxeViolations(host);
+  });
+
+  it('runs axis.slide with straight ruler segments, hidePlot/hideMinBadge, hurry and axe', async () => {
+    const cue = vi.spyOn(Sound, 'cue');
+    const { host, instance } = drawLectureControl('number-line', SLIDE_INPUT, 'top');
+
+    await instance.call('axis.slide', SLIDE_CMD);
+    expect(cue).toHaveBeenCalledWith('move');
+    const slideLayer = part(host, '.lg-nl-slide-layer');
+    expect(slideLayer.querySelectorAll('line').length).toBeGreaterThanOrEqual(6);
+    for (const p of slideLayer.querySelectorAll('path')) {
+      expect(p.getAttribute('d') ?? '').not.toContain('Q');
+    }
+    expect(host.querySelector('.lg-nl-mini-plot')).not.toBeNull();
+    await expectNoAxeViolations(host);
+
+    await instance.call(
+      'axis.slide',
+      {
+        ...SLIDE_CMD,
+        pauseAt: 1,
+        hidePlot: true,
+        hideMinBadge: true,
+      },
+      { hurry: true },
+    );
+    expect(host.querySelector('.lg-nl-mini-plot')).toBeNull();
+    expect(part(host, '.lg-nl-telemetry').textContent).not.toContain('平底谷锁定最小值');
+    await expectNoAxeViolations(host);
+  });
+
+  it('runs axis.zones and axis.interval with boundary slide and open/closed toggle', async () => {
+    const cue = vi.spyOn(Sound, 'cue');
+    const { host, instance } = drawLectureControl('number-line', SLIDE_INPUT, 'top');
+
+    await instance.call('axis.zones', {
+      min: -4,
+      max: 5,
+      step: 1,
+      duration: 30,
+      cuts: [
+        { at: -1, label: 'x = -1', tone: 'amber' },
+        { at: 2, label: 'x = 2', tone: 'teal' },
+      ],
+      regions: [
+        {
+          from: '-inf',
+          to: -1,
+          label: '区①',
+          tone: 'amber',
+          signs: [{ expr: 'x+1', sign: '-' }],
+        },
+        {
+          from: -1,
+          to: 2,
+          label: '区②',
+          tone: 'blue',
+          signs: [{ expr: 'x+1', sign: '+' }],
+        },
+      ],
+    });
+    expect(cue).toHaveBeenCalledWith('split');
+    expect(host.querySelector('.lg-nl-zones-layer')).not.toBeNull();
+    await expectNoAxeViolations(host);
+
+    await instance.call('axis.interval', {
+      min: -2,
+      max: 6,
+      step: 1,
+      duration: 30,
+      intervals: [{ id: 'lo', from: 0, to: '+inf', fromOpen: true, label: 'x > 0', tone: 'blue' }],
+      boundary: {
+        fromAt: 2.2,
+        toAt: 4,
+        fixedFrom: 0,
+        fixedFromOpen: true,
+        open: true,
+        openAtEnd: false,
+        label: 'a',
+        tone: 'amber',
+      },
+    });
+    expect(part(host, '.lg-nl-telemetry').textContent).toContain('实心');
+    expect(part(host, '.lg-nl-telemetry').textContent).toContain('整数解 4 个');
+    await expectNoAxeViolations(host);
+  });
+
+  it('runs axis.motion (keepFreezes), axis.fold (3D flap + keepPairs) and axis.roll (keepStamps + showPeriod)', async () => {
+    const { host, instance } = drawLectureControl(
+      'number-line',
+      { min: -6, max: 8, step: 1 },
+      'top',
+    );
+
+    await instance.call('axis.motion', {
+      duration: 30,
+      movers: [
+        { id: 'P', label: 'P', start: -4, speed: 2, tone: 'blue' },
+        { id: 'Q', label: 'Q', start: 6, speed: -1, tone: 'amber' },
+      ],
+      tStart: 0,
+      tEnd: 2,
+      freezes: [{ id: 'f1', t: 2, label: '第 1 次', tag: 't=2s', tone: 'amber' }],
+      liveDist: { from: 'P', to: 'Q', label: 'PQ' },
+    });
+    await instance.call(
+      'axis.motion',
+      {
+        keepFreezes: true,
+        tStart: 2,
+        tEnd: 4,
+        freezes: [{ id: 'f2', t: 4, label: '第 2 次', tag: 't=4s', tone: 'good' }],
+      },
+      { hurry: true },
+    );
+    expect(part(host, '.lg-nl-telemetry').textContent).toContain('已定格 2 / 2 解');
+    await expectNoAxeViolations(host);
+
+    await instance.call('axis.fold', {
+      duration: 30,
+      center: 1,
+      pairs: [{ id: 'p1', left: -3, right: 5, leftLabel: '-3', rightLabel: '5', tone: 'blue' }],
+    });
+    await instance.call(
+      'axis.fold',
+      {
+        keepPairs: true,
+        center: 1,
+        pairs: [{ id: 'p2', left: -1, right: 3, leftLabel: '-1', rightLabel: '3', tone: 'teal' }],
+      },
+      { hurry: true },
+    );
+    expect(part(host, '.lg-nl-fold-layer').textContent).toContain('-3 ↔ 5 重合');
+    expect(part(host, '.lg-nl-fold-layer').textContent).toContain('-1 ↔ 3 重合');
+    await expectNoAxeViolations(host);
+
+    await instance.call('axis.roll', {
+      min: -1,
+      max: 7,
+      step: 1,
+      duration: 30,
+      shape: 'square',
+      vertices: ['A', 'B', 'C', 'D'],
+      startAt: 0,
+      steps: 2,
+      showPeriod: false,
+    });
+    expect(part(host, '.lg-nl-telemetry').textContent).not.toContain('周期 T');
+    await instance.call(
+      'axis.roll',
+      { keepStamps: true, steps: 2, showPeriod: true },
+      { hurry: true },
+    );
+    expect(part(host, '.lg-nl-telemetry').textContent).toContain('已滚动 4 / 4 步');
+    expect(part(host, '.lg-nl-telemetry').textContent).toContain('周期 T = 4');
+    await expectNoAxeViolations(host);
+  });
+
+  it('supports interactive points & interval answering, check/reveal/lock/clear and practice mute', async () => {
+    const cue = vi.spyOn(Sound, 'cue');
+    const chime = vi.spyOn(Sound, 'chime');
+    const practice = drawControl(
+      'number-line',
+      { min: -3, max: 3, step: 1, answerMode: 'points', multi: true, prompt: '标出 $|x|=2$' },
+      'bottom',
+    );
+    const { host, instance } = practice;
+
+    await userEvent.click(part(host, '.lg-nl-hit-group[data-cand="-2"]'));
+    await userEvent.click(part(host, '.lg-nl-hit-group[data-cand="2"]'));
+    expect(practice.events.at(-1)).toEqual({ name: 'answer.given', value: ['-2', '2'] });
+    expect(cue).not.toHaveBeenCalled();
+
+    instance.call('answer.check', true, {}, true);
+    expect(part(host, '.lg-nl-ans-readout').classList.contains('is-right')).toBe(true);
+    expect(chime).not.toHaveBeenCalled();
+
+    instance.call('answer.lock', true);
+    const lockedHit = part(host, '.lg-nl-hit-group[data-cand="0"]');
+    expect(lockedHit.getAttribute('aria-disabled')).toBe('true');
+    lockedHit.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(practice.events.at(-1)).toEqual({ name: 'answer.given', value: ['-2', '2'] });
+
+    instance.call('answer.lock', false);
+    instance.call('answer.reveal', [-2, 2]);
+    expect(part(host, '.lg-nl-reveal-bar').textContent).toContain('-2 或 2');
+    instance.call('answer.clear');
+    expect(part(host, '.lg-nl-ans-readout').textContent).toContain('未选点');
+    await expectNoAxeViolations(host);
+
+    // Interval mode answering: select ray direction, click endpoint, toggle solid/open, reveal.
+    instance.call('answer.wait', { min: -2, max: 4, step: 1, answerMode: 'interval' });
+    await userEvent.click(part(host, '.lg-nl-hit-group[data-cand="1"]'));
+    expect(practice.events.at(-1)).toEqual({ name: 'answer.given', value: '(1,+inf)' });
+    await userEvent.click(part(host, '.lg-nl-hit-group[data-cand="1"]'));
+    expect(practice.events.at(-1)).toEqual({ name: 'answer.given', value: '[1,+inf)' });
+    instance.call('answer.reveal', '[1,+inf)');
+    expect(part(host, '.lg-nl-reveal-bar').textContent).toContain('x ≥ 1');
+    await expectNoAxeViolations(host);
+  });
+
+  it('handles point.*, strike.*, axis.set, stop(), getState/setState and fit()', async () => {
+    const { host, instance } = drawLectureControl('number-line', SLIDE_INPUT, 'top');
+
+    instance.call('point.highlight', ['-1', '3']);
+    expect(part(host, '[data-nl-id="-1"]').classList.contains('is-lit')).toBe(true);
+    instance.call('point.spotlight', ['3']);
+    expect(part(host, '.lg-nl').classList.contains('is-spotlight')).toBe(true);
+    instance.call('strike.set', ['-2']);
+    expect(host.querySelectorAll('.lg-nl-tick-lbl.is-struck')).toHaveLength(1);
+    instance.call('strike.clear');
+    expect(host.querySelectorAll('.lg-nl-tick-lbl.is-struck')).toHaveLength(0);
+
+    const saved = instance.getState();
+    instance.call('point.clear');
+    expect(part(host, '.lg-nl').classList.contains('is-spotlight')).toBe(false);
+    instance.setState(saved);
+    expect(instance.getState()).toEqual(saved);
+
+    instance.call('axis.set', { min: -2, max: 2, step: 1, title: '重置数轴' });
+    expect(part(host, '.lg-nl-title').textContent).toBe('重置数轴');
+
+    const pending = instance.call('axis.slide', { ...SLIDE_CMD, duration: 5000 }) as Promise<void>;
+    instance.stop();
+    await pending;
+
+    const root = part(host, '.lg-nl');
+    instance.fit({ width: 360, height: 60 });
+    expect(Number(root.style.getPropertyValue('--lg-nl-k'))).toBeCloseTo(0.6, 2);
+    instance.fit(null);
+    expect(Number(root.style.getPropertyValue('--lg-nl-k'))).toBe(1);
+  });
+
+  it('matches screenshot baselines across viewport sizes', async () => {
+    await expectToolAtEverySize('number-line-slide', () => {
+      const shown = drawLectureControl('number-line', SLIDE_INPUT, 'top');
+      shown.instance.call('axis.slide', SLIDE_CMD, { hurry: true });
+      return shown;
+    });
+  });
+});
