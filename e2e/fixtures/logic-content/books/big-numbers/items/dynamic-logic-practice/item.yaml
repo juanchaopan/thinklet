@@ -1,0 +1,137 @@
+workflow: logic-practice
+theme: starlab
+components:
+  axisAnswer: number-line
+  scene: geo-motion
+  flow: flow-chart
+  table: relation-table
+  answer: logic-answer
+
+params:
+  title: '动态思维综合练习'
+  prompt: '结合数轴标点、彩带对比、流程图与关系表完成综合练习。'
+  parts:
+    # verify (a): |x - 1| = 2 => x - 1 = 2 or x - 1 = -2 => x = 3 or x = -1.
+    - tag: '(a)'
+      text: '在数轴上点出满足 $|x - 1| = 2$ 的全部整数解：'
+      axisInput:
+        min: -3
+        max: 5
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        answerMode: points
+        multi: true
+        candidates: [-3, -2, -1, 0, 1, 2, 3, 4, 5]
+        prompt: '点击数轴上的刻度标出全部解：'
+      answer:
+        set: ['-1', '3']
+
+    # verify (b): surplus 18 + deficit 6 = 24 cm gap between 2-fold and 3-fold.
+    - tag: '(b)'
+      text: '彩带对折量多出 $18\text{ cm}$，三折量差 $6\text{ cm}$，单段相差多少厘米？'
+      scene:
+        kind: compare
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        refLen: 54
+        refLabel: '展架宽 $L$'
+        unit: 'cm'
+        folded: true
+        showBracket: true
+        cases:
+          - {
+              id: c2,
+              label: '对折（2段）',
+              folds: 2,
+              diff: 18,
+              diffLabel: '余 $18\text{ cm}$',
+              tone: blue,
+            }
+          - {
+              id: c3,
+              label: '三折（3段）',
+              folds: 3,
+              diff: -6,
+              diffLabel: '差 $6\text{ cm}$',
+              tone: teal,
+            }
+        gapBracket:
+          label: '单段相差 $18 + 6$'
+          tone: good
+      input:
+        shape: chips
+        tag: '单选'
+        prompt: '选出单段相差的厘米数：'
+        options:
+          - { id: A, tex: '12' }
+          - { id: B, tex: '24' }
+      answer: B
+
+    # verify (c): x = 4 -> 4 * 2 = 8.
+    - tag: '(c)'
+      text: '按流程图输入 $x = 4$，最终输出的数是多少？'
+      flow:
+        title: ''
+        badge: ''
+        caption: ''
+        nodes:
+          - { id: f_in, kind: start, col: 0, row: 0, label: '输入 $x$' }
+          - { id: f_op, kind: op, col: 1, row: 0, label: '$\times 2$' }
+          - { id: f_out, kind: end, col: 2, row: 0, label: '输出' }
+        edges:
+          - { id: fe1, from: f_in, to: f_op }
+          - { id: fe2, from: f_op, to: f_out }
+      input:
+        shape: chips
+        tag: '单选'
+        prompt: '选出最终输出：'
+        options:
+          - { id: A, tex: '8' }
+          - { id: B, tex: '6' }
+      answer: A
+
+    # verify (d): x + 58 = 4(x + 4) => 3x = 42 => x = 14.
+    - tag: '(d)'
+      text: '爷爷今年比乐乐大 $54$ 岁，$4$ 年后爷爷年龄是乐乐的 $4$ 倍，乐乐今年多少岁？'
+      table:
+        title: ''
+        badge: ''
+        caption: ''
+        cornerLabel: '人物'
+        columns:
+          - { id: now, label: '今年', tone: blue }
+          - { id: after, label: '4 年后', tone: teal }
+        rows:
+          - id: grandpa
+            label: '爷爷'
+            tone: blue
+            cells:
+              now: { tex: 'x + 54' }
+              after: { tex: 'x + 58', tone: blue }
+          - id: lele
+            label: '乐乐'
+            tone: teal
+            cells:
+              now: { tex: 'x' }
+              after: { tex: 'x + 4', tone: teal }
+        links:
+          - {
+              id: r1,
+              from: 'grandpa:after',
+              to: 'lele:after',
+              label: '爷爷 $= 4 \times$ 乐乐',
+              kind: ratio,
+              tone: blue,
+            }
+      input:
+        shape: chips
+        tag: '单选'
+        prompt: '选出乐乐今年的岁数：'
+        options:
+          - { id: A, tex: '14' }
+          - { id: B, tex: '18' }
+      answer: A

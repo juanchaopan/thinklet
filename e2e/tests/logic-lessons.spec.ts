@@ -160,7 +160,46 @@ async function advanceWhenReady(page: Page): Promise<void> {
   await next.click();
 }
 
-/** Plays the logic lecture from opening through prev/next/speed controls to watched state. */
+/** Submits the current practice part and verifies the backend grading verdict. */
+async function submitPracticePart(page: Page, expectedResult: 'right' | 'wrong'): Promise<void> {
+  const submission = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname.endsWith('/submission'),
+  );
+  await page.getByRole('button', { name: '提交' }).click();
+  const score = (await (await submission).json()) as { result: string };
+  expect(score.result).toBe(expectedResult);
+}
+
+/** Answers a `logic-answer` chip turn in a lecture, waits for watched HTTP 204, and returns to the book. */
+async function finishLectureChipTurn(
+  page: Page,
+  itemName: string,
+  unitHeading: string,
+  optionId: string,
+): Promise<void> {
+  const watchedResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'PUT' &&
+      new URL(response.url()).pathname ===
+        `/api/child/books/${LOGIC_BOOK.id}/items/${itemName}/watched`,
+  );
+  const answerChip = page.locator(`.lg-chip[data-opt="${optionId}"]`);
+  await expect(answerChip).toBeEnabled({ timeout: 10_000 });
+  await expectZeroScrollbars(page);
+  await answerChip.click();
+  expect((await watchedResponse).status()).toBe(204);
+
+  await expect(page.getByRole('button', { name: '从头再讲一遍' })).toBeVisible({ timeout: 10_000 });
+  await page.getByRole('button', { name: '回到书本' }).click();
+  await expect(page).toHaveURL(childBookPage(LOGIC_BOOK.id));
+  await expect(
+    unitCard(page, unitHeading).getByRole('link', { name: WATCHED_LECTURE }),
+  ).toBeVisible();
+}
+
+/** Plays the Unit 1 logic lecture from opening through prev/next/speed controls to watched state. */
 async function playLogicLectureToWatched(page: Page): Promise<void> {
   await unitCard(page, LOGIC_UNITS.unit1).getByRole('link', { name: '讲题', exact: true }).click();
   await expect(page).toHaveURL(childItemPage(LOGIC_BOOK.id, LOGIC_ITEMS.exprCalc));
@@ -181,28 +220,83 @@ async function playLogicLectureToWatched(page: Page): Promise<void> {
   await advanceWhenReady(page);
   await advanceWhenReady(page);
 
-  // Answer the chips turn (`1`, option `b`) and wait for watched + replay.
-  const watchedResponse = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'PUT' &&
-      new URL(response.url()).pathname ===
-        `/api/child/books/${LOGIC_BOOK.id}/items/${LOGIC_ITEMS.exprCalc}/watched`,
-  );
-  const answerChip = page.locator('.lg-chip[data-opt="b"]');
-  await expect(answerChip).toBeEnabled({ timeout: 10_000 });
-  await expectZeroScrollbars(page);
-  await answerChip.click();
-  expect((await watchedResponse).status()).toBe(204);
+  await finishLectureChipTurn(page, LOGIC_ITEMS.exprCalc, LOGIC_UNITS.unit1, 'b');
+}
 
-  await expect(page.getByRole('button', { name: '从头再讲一遍' })).toBeVisible({ timeout: 10_000 });
+/** Plays the Unit 2 `number-line-deduce` lecture verifying `number-line` and stacked `expr-canvas`. */
+async function playAxisDeduceLectureToWatched(page: Page): Promise<void> {
+  await unitCard(page, LOGIC_UNITS.unit2).getByRole('link', { name: '讲题', exact: true }).click();
+  await expect(page).toHaveURL(childItemPage(LOGIC_BOOK.id, LOGIC_ITEMS.axisDeduce));
+  await expectLessonStarted(page);
+  await expect(page.locator('.katex').first()).toBeVisible();
+  await expectZeroScrollbars(page);
+
+  // read -> present-axis (`number-line` initial freeze).
+  await advanceWhenReady(page);
+  await expect(page.locator('.lg-nl')).toBeVisible();
+  await expectZeroScrollbars(page);
+
+  // present-axis -> canvas-step (stacked `expr-canvas` line-by-line derivation).
+  await advanceWhenReady(page);
+  await expect(page.locator('.lg-ec[data-layout="stack"]')).toBeVisible();
+  await expect(page.locator('.lg-ec-stack')).toBeVisible();
+  await expect(page.locator('.lg-ec-line-hist')).toBeVisible({ timeout: 10_000 });
+  await expectZeroScrollbars(page);
+
+  // canvas-step -> axis-step (`number-line` verification slide) -> answer-step.
+  await advanceWhenReady(page);
+  await expect(page.locator('.lg-nl')).toBeVisible();
+  await expectZeroScrollbars(page);
+  await advanceWhenReady(page);
+
+  await finishLectureChipTurn(page, LOGIC_ITEMS.axisDeduce, LOGIC_UNITS.unit2, 'b');
+}
+
+/** Verifies the summary part card, closes it, optionally checks purple reveal, and returns to the book. */
+async function finishPracticeAndReturn(
+  page: Page,
+  options: {
+    readonly cardTitle: string;
+    readonly statuses: readonly string[];
+    readonly expectReveal?: boolean;
+    readonly unitHeading: string;
+    readonly scorePattern: RegExp;
+  },
+): Promise<void> {
+  const card = page.getByRole('dialog', { name: options.cardTitle });
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  for (const status of options.statuses) {
+    await expect(card.getByRole('button', { name: status })).toBeVisible();
+  }
+
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+  if (options.expectReveal === true) {
+    await expect(page.locator('.lg-chip.wrong')).toBeVisible();
+    await expect(page.locator('.lg-chip.reveal')).toBeVisible();
+  }
+
   await page.getByRole('button', { name: '回到书本' }).click();
   await expect(page).toHaveURL(childBookPage(LOGIC_BOOK.id));
   await expect(
-    unitCard(page, LOGIC_UNITS.unit1).getByRole('link', { name: WATCHED_LECTURE }),
+    unitCard(page, options.unitHeading).getByRole('button', { name: options.scorePattern }),
   ).toBeVisible();
 }
 
-/** Completes the logic practice with a reverse-ordered set (`["13", "11"]`) and a scalar keypad fill (`8`). */
+/** Verifies a visual diagram component is rendered without scrollbars, selects a chip, and submits. */
+async function answerChipPartWithVisual(
+  page: Page,
+  visualSelector: string,
+  optionLabel: string,
+  expectedResult: 'right' | 'wrong',
+): Promise<void> {
+  await expect(page.locator(visualSelector)).toBeVisible({ timeout: 10_000 });
+  await expectZeroScrollbars(page);
+  await page.getByRole('button', { name: optionLabel, exact: true }).click();
+  await submitPracticePart(page, expectedResult);
+}
+
+/** Completes the Unit 1 logic practice with a reverse-ordered set (`["13", "11"]`) and a scalar keypad fill (`8`). */
 async function completeLogicPracticeWithUnorderedSet(page: Page): Promise<void> {
   await unitCard(page, LOGIC_UNITS.unit1)
     .getByRole('link', { name: /练习 1/ })
@@ -215,33 +309,50 @@ async function completeLogicPracticeWithUnorderedSet(page: Page): Promise<void> 
   // Part (a): submit unordered set in reverse order (`["13", "11"]` for `{ set: ["11", "13"] }`).
   await addSetEntry(page, '13');
   await addSetEntry(page, '11');
-  const setSubmission = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'POST' &&
-      new URL(response.url()).pathname.endsWith('/submission'),
-  );
-  await page.getByRole('button', { name: '提交' }).click();
-  const setScore = (await (await setSubmission).json()) as { result: string };
-  expect(setScore.result).toBe('right');
+  await submitPracticePart(page, 'right');
 
   // Part (b): place-blocks static diagram + scalar keypad entry (`8`).
   await expect(page.locator('.lg-pb')).toBeVisible({ timeout: 10_000 });
   await expectZeroScrollbars(page);
   await pressLogicKey(page, '8');
-  await page.getByRole('button', { name: '提交' }).click();
+  await submitPracticePart(page, 'right');
 
-  const card = page.getByRole('dialog', { name: '1-1 巧算与多解练习' });
-  await expect(card).toBeVisible({ timeout: 10_000 });
-  await expect(card.getByRole('button', { name: '(a)，做对了' })).toBeVisible();
-  await expect(card.getByRole('button', { name: '(b)，做对了' })).toBeVisible();
+  await finishPracticeAndReturn(page, {
+    cardTitle: '1-1 巧算与多解练习',
+    statuses: ['(a)，做对了', '(b)，做对了'],
+    unitHeading: LOGIC_UNITS.unit1,
+    scorePattern: /练习 1.*2\/2/,
+  });
+}
 
-  await page.keyboard.press('Escape');
-  await expect(card).toBeHidden();
-  await page.getByRole('button', { name: '回到书本' }).click();
-  await expect(page).toHaveURL(childBookPage(LOGIC_BOOK.id));
-  await expect(
-    unitCard(page, LOGIC_UNITS.unit1).getByRole('button', { name: /练习 1.*2\/2/ }),
-  ).toBeVisible();
+/** Completes the Unit 2 practice covering interactive `number-line`, `geo-motion`, `flow-chart`, `relation-table` and purple reveal. */
+async function completeDynamicLogicPractice(page: Page): Promise<void> {
+  await unitCard(page, LOGIC_UNITS.unit2)
+    .getByRole('link', { name: /练习 1/ })
+    .click();
+  await expect(page).toHaveURL(childItemPage(LOGIC_BOOK.id, LOGIC_ITEMS.dynamicLogicPractice));
+  await expectLessonStarted(page);
+  await expect(page.locator('.lg-nl')).toBeVisible();
+  await expectZeroScrollbars(page);
+
+  // Part (a): interactive `number-line` multi-point answering in reverse order (`3`, `-1`).
+  const axisControls = page.locator('.lg-nl-btn-row');
+  await axisControls.getByRole('button', { name: '3', exact: true }).click();
+  await axisControls.getByRole('button', { name: '-1', exact: true }).click();
+  await submitPracticePart(page, 'right');
+
+  // Parts (b)-(d): `geo-motion`, `flow-chart`, and `relation-table` (intentionally wrong to test purple reveal).
+  await answerChipPartWithVisual(page, '.lg-gm', '24', 'right');
+  await answerChipPartWithVisual(page, '.lg-fc', '8', 'right');
+  await answerChipPartWithVisual(page, '.lg-rt', '18', 'wrong');
+
+  await finishPracticeAndReturn(page, {
+    cardTitle: '2-1 动态思维综合练习',
+    statuses: ['(a)，做对了', '(b)，做对了', '(c)，做对了', '(d)，做错了'],
+    expectReveal: true,
+    unitHeading: LOGIC_UNITS.unit2,
+    scorePattern: /练习 1.*3\/4/,
+  });
 }
 
 /** Verifies a parent preview screen loaded with KaTeX rendered and zero scrollbars. */
@@ -267,11 +378,15 @@ function expectCleanLogicRun(run: {
     '/logic/expr-canvas/',
     '/logic/place-blocks/',
     '/logic/logic-answer/',
+    '/logic/number-line/',
+    '/logic/geo-motion/',
+    '/logic/flow-chart/',
+    '/logic/relation-table/',
   ]);
   expect(run.childProblems).toEqual([]);
 }
 
-/** Previews both logic practice and lecture as parent without triggering any API writes or DB records. */
+/** Previews Unit 1 and Unit 2 logic items as parent without triggering any API writes or DB records. */
 async function verifyParentLogicPreview(admin: Page, childId: string): Promise<void> {
   const writes = trackApiWrites(admin);
   const thirdParty = trackThirdPartyRequests(admin, new URL(admin.url()).origin);
@@ -300,6 +415,16 @@ async function verifyParentLogicPreview(admin: Page, childId: string): Promise<v
   await admin.getByRole('button', { name: /巧算乘方 讲题/ }).click();
   await expectLogicPreviewScreen(admin, parentPreviewPage(LOGIC_BOOK.id, LOGIC_ITEMS.exprCalc));
 
+  // Preview Unit 2 interactive number-line practice and confirm purple reveal bar renders.
+  await admin.goto(parentPreviewPage(LOGIC_BOOK.id, LOGIC_ITEMS.dynamicLogicPractice));
+  await expectLogicPreviewScreen(
+    admin,
+    parentPreviewPage(LOGIC_BOOK.id, LOGIC_ITEMS.dynamicLogicPractice),
+  );
+  await expect(admin.locator('.lg-nl')).toBeVisible();
+  await admin.getByRole('button', { name: '看答案' }).click();
+  await expect(admin.locator('.lg-nl-reveal-bar')).toBeVisible();
+
   await admin.getByRole('button', { name: '回到书本' }).click();
   await expect(admin).toHaveURL(bookPage(LOGIC_BOOK.id));
   await settle(admin);
@@ -311,6 +436,7 @@ async function verifyParentLogicPreview(admin: Page, childId: string): Promise<v
     '/base/katex/',
     '/logic/logic-answer/',
     '/logic/expr-canvas/',
+    '/logic/number-line/',
   ]);
   await expectNoStudyRecords(childId, LOGIC_BOOK.id);
 }
@@ -369,19 +495,25 @@ test.describe('logic thinking lessons', () => {
       const parentProblems = await collectPageProblems(admin);
       await verifyParentLogicPreview(admin, child.id);
 
-      // Child opens the logic book, watches the lecture, and completes the mixed practice.
+      // Child opens the logic book, completes Unit 1 and Unit 2 lectures and practices.
       await page.goto(childBookPage(LOGIC_BOOK.id));
       await expect(page.getByRole('heading', { level: 3, name: LOGIC_UNITS.unit1 })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 3, name: LOGIC_UNITS.unit2 })).toBeVisible();
 
       await playLogicLectureToWatched(page);
       await completeLogicPracticeWithUnorderedSet(page);
+      await playAxisDeduceLectureToWatched(page);
+      await completeDynamicLogicPractice(page);
 
-      // Parent sees the child's watched lecture and 2/2 practice score on the book page.
+      // Parent sees the child's watched lectures and practice scores on the book page.
       await admin.goto(bookPage(LOGIC_BOOK.id));
       await expect(readerRadio(admin, '小米')).toHaveAttribute('aria-checked', 'true');
       const parentU1 = unitCard(admin, LOGIC_UNITS.unit1);
       await expect(parentU1.getByRole('link', { name: WATCHED_LECTURE })).toBeVisible();
       await expect(parentU1.getByRole('link', { name: /练习 1.*2\/2/ })).toBeVisible();
+      const parentU2 = unitCard(admin, LOGIC_UNITS.unit2);
+      await expect(parentU2.getByRole('link', { name: WATCHED_LECTURE })).toBeVisible();
+      await expect(parentU2.getByRole('link', { name: /练习 1.*3\/4/ })).toBeVisible();
       await expectAccessiblePage(admin);
 
       expectCleanLogicRun({
@@ -407,6 +539,8 @@ test.describe('logic thinking lessons', () => {
       await page.goto(childBookPage(LOGIC_BOOK.id));
       await playLogicLectureToWatched(page);
       await completeLogicPracticeWithUnorderedSet(page);
+      await playAxisDeduceLectureToWatched(page);
+      await completeDynamicLogicPractice(page);
 
       expectCleanLogicRun(run);
     });

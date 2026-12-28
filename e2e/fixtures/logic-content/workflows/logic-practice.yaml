@@ -1,8 +1,8 @@
 summary: >-
   逻辑思维统一练习流程（对齐全站 answer-sheet）：练习不讲，无旁白，一小题一页。
-  题干支持 KaTeX，各小题按需展示对应静态图示（数位块、短除阶梯、算式卡、分叉树或方程组，纯文字小题不占位）；
-  作答区由题目绑定 logic-answer，支持单选、无序多选集合、多空填槽、数字分数键盘与无序多解输入。
-  每小题提交即锁住并自动跳下一未提交小题；全部提交后统一标对错、亮正解并浮出成绩小题卡，支持只重做错题与全站通用合成反馈音。
+  题干支持 KaTeX，各小题按需展示对应静态图示（数位块、短除阶梯、算式卡、分叉树、方程组、数轴、几何运动板、流程图或数量关系表，纯文字小题不占位）；
+  作答区支持 logic-answer（单选、无序多选集合、多空填槽、数字分数键盘与无序多解输入）以及 number-line（直接在数轴标点或选区间作答），
+  同一套练习可按小题自由混排。每小题提交即锁住并自动跳下一未提交小题；全部提交后统一标对错、亮正解并浮出成绩小题卡。
 
 grades:
   from: grade-3
@@ -23,7 +23,12 @@ params:
       canvas: { type: input, note: 可选静态图示：算式/方程卡片 }
       tree: { type: input, note: 可选静态图示：分情况讨论树 }
       system: { type: input, note: 可选静态图示：方程组 }
-      input: { type: answer-input, required: true, note: 作答组件拿到的参数 }
+      axis: { type: input, note: 可选静态图示：数轴与区间 }
+      scene: { type: input, note: 可选静态图示：几何与运动画板 }
+      flow: { type: input, note: 可选静态图示：流程图 }
+      table: { type: input, note: 可选静态图示：数量关系表 }
+      input: { type: answer-input, note: 常规作答组件参数（与 axisInput 二选一） }
+      axisInput: { type: answer-input, note: 数轴直接标点/选区间作答参数（与 input 二选一） }
       answer: { type: answers, note: '只有一个作答点时的正确答案（单值、数组或 { set / sets }）' }
       points:
         type: list
@@ -52,7 +57,12 @@ controls:
   canvas: { needs: [transform, point], inputs: $part.canvas }
   tree: { needs: [branch, point], inputs: $part.tree }
   system: { needs: [system, point], inputs: $part.system }
+  axis: { needs: [axis, point], inputs: $part.axis }
+  scene: { needs: [scene, point], inputs: $part.scene }
+  flow: { needs: [flow, point], inputs: $part.flow }
+  table: { needs: [table, point], inputs: $part.table }
   answer: { needs: [answer], inputs: $part.input }
+  axisAnswer: { needs: [axis, answer], inputs: $part.axisInput }
   submit: { needs: [submit], component: submit-button }
   card: { needs: [card], component: part-card, inputs: { no: $item.no, title: $title } }
 
@@ -75,6 +85,10 @@ layouts:
       figCanvas: canvas
       figTree: tree
       figSystem: system
+      figAxis: axis
+      figScene: scene
+      figFlow: flow
+      figTable: table
       answer: answer
       submit: submit
       card: card
@@ -83,7 +97,20 @@ layouts:
       title: { align: center }
       main:
         {
-          regions: [prompt, figBlocks, figLadder, figCanvas, figTree, figSystem, answer],
+          regions:
+            [
+              prompt,
+              figBlocks,
+              figLadder,
+              figCanvas,
+              figTree,
+              figSystem,
+              figAxis,
+              figScene,
+              figFlow,
+              figTable,
+              answer,
+            ],
           flow: column,
           fit: contain,
           width: 760,
@@ -118,8 +145,8 @@ layouts:
         rows: [auto, 'minmax(0, 1fr)', auto]
         areas:
           - parts title exits
-          - main main main
-          - dock dock dock
+          - main  main  main
+          - dock  dock  dock
         regions:
           main: { width: 580 }
           top: { regions: [] }
@@ -128,8 +155,8 @@ layouts:
         areas:
           - title exits
           - parts parts
-          - main main
-          - dock dock
+          - main  main
+          - dock  dock
         regions:
           title: { align: start }
           main: { width: 420, zoom: [0.6, 1.2] }
@@ -144,8 +171,20 @@ scenes:
       accept: $part.answer
       points: $part.points
 
+  axisPage:
+    title: 数轴作答
+    layout: sheet
+    place:
+      answer: axisAnswer
+    answer:
+      control: axisAnswer
+      accept: $part.answer
+      points: $part.points
+
 sequence:
   - for: $parts
     as: part
     segment: $part.tag
-    sequence: [page]
+    sequence:
+      - { scene: page, when: { has: $part.input } }
+      - { scene: axisPage, when: { has: $part.axisInput } }
