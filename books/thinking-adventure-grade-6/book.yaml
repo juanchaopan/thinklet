@@ -11,124 +11,124 @@ units:
       - gcd-lcm-practice-1
       - gcd-lcm-practice-2
   - lecture: factor-count-apps
-    free: true
+    free: false
     practices:
       - factor-count-practice-1
       - factor-count-practice-2
   - lecture: place-value-deduction
-    free: true
+    free: false
     practices:
       - place-value-practice-1
       - place-value-practice-2
 
   # 二、巧算与数系进阶（U5–U6）
   - lecture: clever-calc-powers
-    free: true
+    free: false
     practices:
       - clever-calc-practice-1
       - clever-calc-practice-2
   - lecture: repeating-decimal-calc
-    free: true
+    free: false
     practices:
       - repeating-decimal-practice-1
       - repeating-decimal-practice-2
 
   # 三、绝对值与数轴初步（U7–U8）
   - lecture: abs-zero-points
-    free: true
+    free: false
     practices:
       - abs-zero-practice-1
       - abs-zero-practice-2
   - lecture: abs-distance-min
-    free: true
+    free: false
     practices:
       - abs-distance-practice-1
       - abs-distance-practice-2
 
   # 四、代数、方程、不等式与新定义（U9–U14）
   - lecture: algebra-substitution-nonneg
-    free: true
+    free: false
     practices:
       - algebra-practice-1
       - algebra-practice-2
   - lecture: equations-substitution
-    free: true
+    free: false
     practices:
       - equations-practice-1
       - equations-practice-2
   - lecture: abs-equations
-    free: true
+    free: false
     practices:
       - abs-equations-practice-1
       - abs-equations-practice-2
   - lecture: parametric-equations
-    free: true
+    free: false
     practices:
       - parametric-practice-1
       - parametric-practice-2
   - lecture: linear-inequalities
-    free: true
+    free: false
     practices:
       - inequalities-practice-1
       - inequalities-practice-2
   - lecture: new-ops-functions
-    free: true
+    free: false
     practices:
       - new-ops-practice-1
       - new-ops-practice-2
 
   # 五、方程建模与算法思维（U15–U17）
   - lecture: motion-surplus-splice
-    free: true
+    free: false
     practices:
       - motion-splice-practice-1
       - motion-splice-practice-2
   - lecture: table-change-work
-    free: true
+    free: false
     practices:
       - table-work-practice-1
       - table-work-practice-2
   - lecture: flowchart-loop-backtrack
-    free: true
+    free: false
     practices:
       - flowchart-practice-1
       - flowchart-practice-2
 
   # 六、比例与百分数（U18–U19）
   - lecture: ratio-continued-props
-    free: true
+    free: false
     practices:
       - ratio-props-practice-1
       - ratio-props-practice-2
   - lecture: ratio-applications
-    free: true
+    free: false
     practices:
       - ratio-apps-practice-1
       - ratio-apps-practice-2
 
   # 七、数轴动点与线角动态几何（U20–U24）
   - lecture: axis-motion-fold-roll
-    free: true
+    free: false
     practices:
       - axis-motion-practice-1
       - axis-motion-practice-2
   - lecture: axis-motion-advanced
-    free: true
+    free: false
     practices:
       - axis-advanced-practice-1
       - axis-advanced-practice-2
   - lecture: segments-advanced
-    free: true
+    free: false
     practices:
       - segments-practice-1
       - segments-practice-2
   - lecture: angles-advanced
-    free: true
+    free: false
     practices:
       - angles-practice-1
       - angles-practice-2
   - lecture: line-angle-dynamics
-    free: true
+    free: false
     practices:
       - line-angle-practice-1
       - line-angle-practice-2
