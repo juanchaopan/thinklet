@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   bookContentsResponseSchema,
   errorResponseSchema,
@@ -5,9 +6,9 @@ import {
   type FamilyDetail,
 } from '@thinklet/contracts';
 import request from 'supertest';
-import { LESSON_BOOK, acquire, setReaders } from '../support/books.js';
+import { LESSON_BOOK, LOGIC_BOOK, acquire, setReaders } from '../support/books.js';
 import { addChild } from '../support/children.js';
-import { TEST_CLIENT_IP_HEADER, TEST_OPS_API_KEY } from '../support/containers.js';
+import { TEST_OPS_API_KEY } from '../support/containers.js';
 import { query } from '../support/database.js';
 import {
   as,
@@ -28,9 +29,8 @@ import {
   loadGatedLessonFixtures,
   studyRecordCounts,
 } from '../support/lessons.js';
-import { newClientIp } from '../support/rate-limits.js';
 import { each } from '../support/routes.js';
-import { mintKeyBatch } from '../support/unlock.js';
+import { redeemBookUnlock } from '../support/unlock.js';
 
 // Security test cases for #31 Work Unit 5:
 // - Direct URL requests to locked items, asset files, submissions, watched,
@@ -107,19 +107,11 @@ describe('lesson unit unlock gate security', () => {
     ]);
 
     // Unlock ONLY `unlockedFamily`.
-    const batch = await mintKeyBatch(running.server, {
+    await redeemBookUnlock(running.server, multiFamilyParent, {
+      familyId: unlockedFamily.id,
       bookId: LESSON_BOOK,
-      count: 1,
       batchId: 'batch-sec-gate-1',
     });
-    await as(running.server, multiFamilyParent)
-      .post('/api/unlock-keys/redeem', {
-        code: batch.keys[0].code,
-        familyId: unlockedFamily.id,
-        confirmed: true,
-      })
-      .set(TEST_CLIENT_IP_HEADER, newClientIp())
-      .expect(200);
 
     [paidLectureHash, paidPracticeHash] = await Promise.all([
       itemHashOf(running.databaseUrl, 'pitch-intro'),
@@ -292,5 +284,49 @@ describe('lesson unit unlock gate security', () => {
     expect(outcomesOf(fileNotFoundResponses)).toEqual(
       each(fileNotFoundResponses, [404, 'not_found']),
     );
+  });
+
+  it('does not leak an abrsm-theory-grade-5 family unlock to locked units of thinking-adventure-grade-6', async () => {
+    const parent = await signInParent(running.server, { name: '林悦' });
+    const family = await createFamily(running.server, parent, {
+      name: '跨书隔离之家',
+      timezone: 'Asia/Shanghai',
+    });
+    const child = await addChild(running.server, parent, family.id, { nickname: '乐乐' });
+
+    await Promise.all([
+      acquire(running.server, parent, family.id, LESSON_BOOK),
+      acquire(running.server, parent, family.id, LOGIC_BOOK),
+    ]);
+    await Promise.all([
+      setReaders(running.server, parent, { familyId: family.id, bookId: LESSON_BOOK }, [child.id]),
+      setReaders(running.server, parent, { familyId: family.id, bookId: LOGIC_BOOK }, [child.id]),
+    ]);
+
+    // Unlock only abrsm-theory-grade-5; thinking-adventure-grade-6 unit 3 must stay locked.
+    await redeemBookUnlock(running.server, parent, {
+      familyId: family.id,
+      bookId: LESSON_BOOK,
+      batchId: `batch-sec-cross-book-${randomUUID().slice(0, 8)}`,
+    });
+
+    const logicPaidHash = await itemHashOf(running.databaseUrl, 'pitch-intro', LOGIC_BOOK);
+    const parentClient = as(running.server, parent);
+    const childClient = asChild(running.server, child.id);
+
+    const [musicUnlocked, ...logicBlocked] = await Promise.all([
+      parentClient.get(familyItemPath(family.id, LESSON_BOOK, 'pitch-intro', paidLectureHash)),
+      parentClient.get(familyItemPath(family.id, LOGIC_BOOK, 'pitch-intro', logicPaidHash)),
+      childClient.get(childItemPath(LOGIC_BOOK, 'pitch-intro', logicPaidHash)),
+      childClient.get(
+        itemFileUrl(LOGIC_BOOK, 'pitch-intro', 'narration/lines-intro.mp3', logicPaidHash),
+      ),
+      parentClient.get(
+        itemFileUrl(LOGIC_BOOK, 'pitch-intro', 'narration/lines-intro.mp3', logicPaidHash),
+      ),
+    ]);
+
+    expect(musicUnlocked.status).toBe(200);
+    expect(outcomesOf(logicBlocked)).toEqual(each(logicBlocked, [403, 'unit_locked']));
   });
 });

@@ -4,7 +4,14 @@ import { join } from 'node:path';
 import type { Child, FamilyDetail } from '@thinklet/contracts';
 import request from 'supertest';
 import { importLessonContent } from './app.js';
-import { acquire, bookPath, childLoginCookie, LESSON_BOOK, setReaders } from './books.js';
+import {
+  acquire,
+  bookPath,
+  childLoginCookie,
+  LESSON_BOOK,
+  LOGIC_BOOK,
+  setReaders,
+} from './books.js';
 import { addChild } from './children.js';
 import { TEST_APP_ORIGIN } from './containers.js';
 import { query } from './database.js';
@@ -96,24 +103,27 @@ export async function loadLessonFixtures(running: RunningApp): Promise<void> {
 }
 
 /**
- * Clones the fixed lesson fixtures with 3 units on `abrsm-theory-grade-5`:
- * unit 1 (`free: true`), unit 2 (`free: false`), and unit 3 (`free` omitted,
- * verifying the default `true`), then uploads and imports them.
+ * Clones the fixed lesson fixtures with gated units for both official books:
+ * - `abrsm-theory-grade-5`: unit 1 (`free: true`), unit 2 (`free: false`),
+ *   unit 3 (`free` omitted, verifying the default `true`);
+ * - `thinking-adventure-grade-6`: units 1–2 (`free: true`) and unit 3
+ *   (`free: false`), matching its two-free-unit launch configuration.
+ * Uploads and imports both books into the throwaway environment.
  */
 export async function loadGatedLessonFixtures(running: RunningApp): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'thinklet-gated-lesson-'));
   try {
     cpSync(lessonContentDirectory, dir, { recursive: true });
-    const bookDir = join(dir, 'books', LESSON_BOOK);
-    const bonusDir = join(bookDir, 'items', 'bonus-intro');
-    cpSync(join(bookDir, 'items', 'pitch-intro'), bonusDir, { recursive: true });
+    const musicBookDir = join(dir, 'books', LESSON_BOOK);
+    const bonusDir = join(musicBookDir, 'items', 'bonus-intro');
+    cpSync(join(musicBookDir, 'items', 'pitch-intro'), bonusDir, { recursive: true });
     const bonusItemPath = join(bonusDir, 'item.yaml');
     writeFileSync(
       bonusItemPath,
       readFileSync(bonusItemPath, 'utf8').replace('title: 基础音高', 'title: 默认免费单元'),
     );
     writeFileSync(
-      join(bookDir, 'book.yaml'),
+      join(musicBookDir, 'book.yaml'),
       [
         'shared:',
         '  glossary: shared/glossary.yaml',
@@ -131,6 +141,30 @@ export async function loadGatedLessonFixtures(running: RunningApp): Promise<void
         '      - rhythm-practice-2',
       ].join('\n'),
     );
+
+    const logicBookDir = join(dir, 'books', LOGIC_BOOK);
+    cpSync(musicBookDir, logicBookDir, { recursive: true });
+    writeFileSync(
+      join(logicBookDir, 'book.yaml'),
+      [
+        'shared:',
+        '  glossary: shared/glossary.yaml',
+        'units:',
+        '  - free: true',
+        '    lecture: rhythm-intro',
+        '    practices:',
+        '      - rhythm-practice-1',
+        '  - free: true',
+        '    lecture: bonus-intro',
+        '    practices:',
+        '      - rhythm-practice-2',
+        '  - free: false',
+        '    lecture: pitch-intro',
+        '    practices:',
+        '      - pitch-practice-1',
+      ].join('\n'),
+    );
+
     await uploadLessonContent(running.storage, dir);
     await importLessonContent(running.databaseUrl, running.storage);
   } finally {

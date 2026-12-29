@@ -3,12 +3,11 @@ import { expectAccessiblePage } from '../support/accessibility.ts';
 import {
   LESSON_BOOK,
   acquireBook,
-  addReadersDialog,
+  assignChildOnBookPage,
   bookCard,
   bookPage,
   pickFilter,
   readerRadio,
-  readerRow,
   setReaders,
 } from '../support/books.ts';
 import {
@@ -328,12 +327,7 @@ test.describe('music theory lessons', () => {
     await expect(admin.getByText('已获取')).toBeVisible();
     await expect(admin.getByText('获取以后可以预览每一道题。')).toHaveCount(0);
 
-    await admin.getByRole('button', { name: '选择谁能读' }).click();
-    const dialog = addReadersDialog(admin, LESSON_BOOK.title);
-    await readerRow(dialog, '小米').click();
-    await dialog.getByRole('button', { name: '确定' }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(readerRadio(admin, '小米')).toHaveAttribute('aria-checked', 'true');
+    await assignChildOnBookPage(admin, LESSON_BOOK.title, '小米');
     await expectEmptyBookProgress(admin);
 
     await verifyParentPreview(admin);

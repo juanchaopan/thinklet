@@ -7,10 +7,10 @@ import {
   BATCH_SIZE,
   BUNNY,
   CARROT,
+  COVERED_BOOK_COUNT,
   LESSON_BOOK,
   NEWEST_TITLE,
   OLDEST_TITLE,
-  SAMPLE_BOOK_COUNT,
   bookCard,
   bookCards,
   cardCovers,
@@ -29,6 +29,7 @@ import {
 import { familyWithXiaomi } from '../support/children.ts';
 import { createFamily } from '../support/families.ts';
 import { expect, test } from '../support/fixtures.ts';
+import { THINKING_ADVENTURE_BOOK } from '../support/logic-book.ts';
 import { newUser, signIn } from '../support/sign-in.ts';
 import { PHONE_SCREEN } from '../support/viewports.ts';
 
@@ -51,8 +52,9 @@ const THEIR_LOGIC_AND_CODING = [
   '文言文不难读',
 ];
 
-/** The active sample books of 逻辑思维 and 科学, newest first: one batch and nine more. */
+/** The active books of 逻辑思维 and 科学, newest first: one batch and ten more. */
 const LOGIC_AND_SCIENCE = [
+  THINKING_ADVENTURE_BOOK.title,
   CARROT.title,
   'Hello，动物朋友',
   '月亮为什么会变脸',
@@ -136,14 +138,13 @@ async function expectUnauthenticatedGet(request: APIRequestContext, url: string)
 }
 
 // The library at / with the migrations' books: the sample books with their
-// sample covers, uploaded into the test's storage and recorded by the cover
-// import, and 英皇乐理五级精讲, the newest, whose cover comes with its
-// content and so shows the default cover here; all through the mock
-// identity provider (.docs/design/rules.md, 书库, 筛选, 书的卡片, 加载更多,
-// 谁能读, 移除): every active book in batches of 12, by 加载更多 with a mouse
-// and by scrolling to the end on a touch screen; the grade and subject
-// filters, each taking several values, kept in the address; and the whole
-// of it with only a keyboard. A page or dialog is checked with axe once
+// sample covers, 英皇乐理五级精讲 whose cover is not uploaded here and so shows
+// the default cover, and 思维探险六级, the newest, with its formal WebP cover;
+// all through the mock identity provider (.docs/design/rules.md, 书库, 筛选,
+// 书的卡片, 加载更多, 谁能读, 移除): every active book in batches of 12, by 加载更多
+// with a mouse and by scrolling to the end on a touch screen; the grade and
+// subject filters, each taking several values, kept in the address; and the
+// whole of it with only a keyboard. A page or dialog is checked with axe once
 // its content is shown.
 test.describe('the library', () => {
   test('shows every active book newest first, 12 at a time with 加载更多, the sample books with their covers', async ({
@@ -171,7 +172,7 @@ test.describe('the library', () => {
     await expect(more).toHaveCount(0);
     await expect(cardTitles(page).last()).toHaveText(OLDEST_TITLE);
     await expect(bookCard(page, BUNNY.title)).toHaveCount(0);
-    await expect(cardCovers(page)).toHaveCount(SAMPLE_BOOK_COUNT);
+    await expect(cardCovers(page)).toHaveCount(COVERED_BOOK_COUNT);
     await expectCoversLoaded(cardCovers(page));
   });
 

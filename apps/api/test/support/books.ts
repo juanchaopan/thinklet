@@ -37,11 +37,18 @@ export const ACTIVE_BOOK = 'carrot-counting';
 export const INACTIVE_BOOK = 'bunny-counts';
 
 /**
- * The book with lessons, 英皇乐理五级精讲 of 音乐 for 四年级 to 初二, the
- * newest in the library. Its cover comes with its content, which the
- * tests do not publish, so it shows the default cover.
+ * Official music lesson book, 英皇乐理五级精讲 of 音乐 for 四年级 to 初二.
+ * Its cover comes with its content, which the tests do not publish, so it
+ * shows the default cover.
  */
 export const LESSON_BOOK = 'abrsm-theory-grade-5';
+
+/**
+ * Official logic-thinking lesson book, 思维探险六级 of 逻辑思维 for 五年级 to
+ * 初一. Its cover comes with its content, which the tests do not publish, so it
+ * shows the default cover.
+ */
+export const LOGIC_BOOK = 'thinking-adventure-grade-6';
 
 /** The name of every grade and every subject a test writes. */
 export const TEST_GRADE_NAME = '测试年级';

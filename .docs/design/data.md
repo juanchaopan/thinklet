@@ -445,8 +445,8 @@ PostgreSQL 里的表，用 Drizzle 定义，由迁移脚本建立；Redis 里放
 
 - 迁移脚本写入 13 个年级（学前、一年级到六年级、初一到初三、高一到高三）、4 个学科（由增量迁移 `0012_logic_thinking_subject_and_book.sql` 清理未使用的 `chinese`、`math`、`english`，新增 `logic-thinking`「逻辑思维」排在首位 `position = 1`，保留 `music` = 2、`science` = 3、`coding` = 4）与两本正式书目：
   - 「英皇乐理五级精讲」（`abrsm-theory-grade-5`，四年级到初二，教学年级六年级，学科 `music`，状态 `active`）。它的封面（画的，不是纯色，WebP）和内容一起由内容发布上传；发布以前，这本书按没有封面的书显示。
-  - 「思维探险六级」（`thinking-adventure-grade-6`，五年级到初一，教学年级六年级，学科 `logic-thinking`，状态 `inactive`）。初始以 `inactive` 状态入库，完成前 7 个核心推演单元（21 道题），待后续剩余单元补齐后再另开 issue 上架。
+  - 「思维探险六级」（`thinking-adventure-grade-6`，五年级到初一，教学年级六年级，学科 `logic-thinking`，状态 `active`）。共 24 个原创单元（72 题），前 2 个单元免费试学，第 3–24 单元需一次性钥匙永久解锁；合规简介覆盖全书七大模块 24 个专题（不含主科名称及外部机构/课程词汇），封面（深午夜靛蓝星图精装布面，600×800 WebP）与内容一起由内容发布上传。
 - 早期迁移 `0002_library_and_books.sql` 写入的 31 本示例书已由迁移 `0011_remove_sample_books.sql` 删除（同时清理这 31 本示例书在测试环境可能残留的关联行）；需要多本书验证筛选、分页或已下架替代书的集成测试和端到端测试在临时库中按需写入测试书目，纯色测试封面保留在 `apps/api/test/fixtures/sample-covers/` 供测试使用。
 - 测试和设计图里的示例孩子是小米、豆豆、阿乐，学习记录只在测试和原型里，不写进迁移。
 
-Last changed: #38 (2026-12-26)
+Last changed: #46 (2026-12-28)

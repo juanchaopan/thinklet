@@ -11,10 +11,10 @@ import {
   ACTIVE_BOOK,
   INACTIVE_BOOK,
   LESSON_BOOK,
+  LOGIC_BOOK,
   TEST_GRADE_NAME,
   TEST_SUBJECT_NAME,
   acquire,
-  acquisitionPath,
   bookIdsInOrder,
   bookPath,
   booksPath,
@@ -47,9 +47,10 @@ const SUBJECTS = ['logic-thinking', 'music', 'science', 'coding'];
 /** The subject of the book with lessons, which no sample book has. */
 const MUSIC = { id: 'music', name: '音乐' };
 
-/** The logic-thinking subject and its inactive launch book. */
+/** The logic-thinking subject of the active launch book. */
 const LOGIC_THINKING = { id: 'logic-thinking', name: '逻辑思维' };
-const LOGIC_BOOK = 'thinking-adventure-grade-6';
+const LOGIC_BOOK_INTRO =
+  '涵盖数论与因数、位值巧算、循环小数、绝对值、字母式与方程不等式、新定义、列表与流程图建模、比例与面积比、数轴动点及线角动态几何等 24 个专题。通过动态图形推演与分层练习，帮孩子一步步建立清晰的逻辑思维。';
 
 type Parameters = Record<string, string | string[] | undefined>;
 
@@ -152,10 +153,12 @@ describe('library', () => {
       expect(batch.nextCursor).toEqual(expect.any(String));
       for (const book of batch.books) {
         expect(book).toMatchObject({ status: 'active', acquired: false, readers: [] });
-        // The sample books' covers are in the test storage; the book with
-        // lessons has none until its content is published.
+        // The sample books' covers are in the test storage; official books whose
+        // covers come with their content have none until published.
         expect(book.coverUrl, book.id).toEqual(
-          book.id === LESSON_BOOK ? null : expect.stringMatching(COVER_URL),
+          book.id === LESSON_BOOK || book.id === LOGIC_BOOK
+            ? null
+            : expect.stringMatching(COVER_URL),
         );
       }
     });
@@ -456,14 +459,14 @@ describe('library', () => {
   });
 
   describe('英皇乐理五级精讲', () => {
-    it('is the newest book, of 音乐 for 四年级 to 初二, with the default cover', async () => {
+    it('is in the library for 四年级 to 初二 under 音乐, with the default cover', async () => {
       const [row] = await query<{ title: string; intro: string }>(
         running.databaseUrl,
         'select title, intro from books where id = $1',
         [LESSON_BOOK],
       );
 
-      const [card] = (await batchOf(family.id)).books;
+      const card = (await batchOf(family.id)).books.find(({ id }) => id === LESSON_BOOK);
 
       expect(card).toEqual({
         id: LESSON_BOOK,
@@ -514,34 +517,71 @@ describe('library', () => {
   });
 
   describe('思维探险六级', () => {
-    it('stays invisible in the library scope, book detail and acquisition while inactive', async () => {
-      const [all, bySubject, byGrades] = await Promise.all([
-        everyBatch(family.id),
-        everyBatch(family.id, { subject: LOGIC_THINKING.id }),
-        everyBatch(family.id, { grade: ['grade-5', 'grade-6', 'grade-7'] }),
-      ]);
+    it('is visible in the library, logic-thinking and grade-5..grade-7 filters, and book detail', async () => {
+      const [all, bySubject, grade5, grade6, grade7, grade4, grade8, filtersGrade5, detail] =
+        await Promise.all([
+          everyBatch(family.id),
+          everyBatch(family.id, { subject: LOGIC_THINKING.id }),
+          everyBatch(family.id, { grade: 'grade-5' }),
+          everyBatch(family.id, { grade: 'grade-6' }),
+          everyBatch(family.id, { grade: 'grade-7' }),
+          everyBatch(family.id, { grade: 'grade-4' }),
+          everyBatch(family.id, { grade: 'grade-8' }),
+          filtersOf(family.id, { grade: 'grade-5' }),
+          asMember().get(bookPath(family.id, LOGIC_BOOK)),
+        ]);
 
-      expect(all.ids).not.toContain(LOGIC_BOOK);
-      expect(bySubject.ids).not.toContain(LOGIC_BOOK);
-      expect(byGrades.ids).not.toContain(LOGIC_BOOK);
+      expect(all.ids).toContain(LOGIC_BOOK);
+      expect(bySubject.ids).toContain(LOGIC_BOOK);
+      expect(grade5.ids).toContain(LOGIC_BOOK);
+      expect(grade6.ids).toContain(LOGIC_BOOK);
+      expect(grade7.ids).toContain(LOGIC_BOOK);
+      expect(grade4.ids).not.toContain(LOGIC_BOOK);
+      expect(grade8.ids).not.toContain(LOGIC_BOOK);
+      expect(filtersGrade5.subjects).toContainEqual(LOGIC_THINKING);
 
-      const [detail, acquired] = await Promise.all([
-        asMember().get(bookPath(family.id, LOGIC_BOOK)),
-        asMember().put(acquisitionPath(family.id, LOGIC_BOOK), {}),
-      ]);
-      expect(outcomesOf([detail, acquired])).toEqual([
-        [404, 'book_not_found'],
-        [409, 'book_inactive'],
-      ]);
+      expect(detail.status).toBe(200);
+      expect(bookDetailSchema.parse(detail.body)).toEqual({
+        id: LOGIC_BOOK,
+        title: '思维探险六级',
+        intro: LOGIC_BOOK_INTRO,
+        minGrade: { id: 'grade-5', name: '五年级' },
+        maxGrade: { id: 'grade-7', name: '初一' },
+        subject: LOGIC_THINKING,
+        status: 'active',
+        coverUrl: null,
+        acquired: false,
+        readers: [],
+        replacement: null,
+      });
     });
 
-    it('does not expose logic-thinking in book-filters when only an inactive book exists under it', async () => {
-      // No active sample book covers grade-5 under logic-thinking, so
-      // thinking-adventure-grade-6 (grade-5..grade-7, inactive) is the sole
-      // book matching that grade and subject.
-      const filters = await filtersOf(family.id, { grade: 'grade-5' });
+    it('is acquired for free by a parent and assigned to a child to read', async () => {
+      const ours = await newFamily();
+      const kid = await addChild(running.server, admin, ours.id, { nickname: '豆豆' });
 
-      expect(filters.subjects).not.toContainEqual(LOGIC_THINKING);
+      const acquired = await acquire(running.server, member, ours.id, LOGIC_BOOK);
+      const read = await setReaders(
+        running.server,
+        member,
+        { familyId: ours.id, bookId: LOGIC_BOOK },
+        [kid.id],
+      );
+
+      expect(acquired).toMatchObject({
+        id: LOGIC_BOOK,
+        status: 'active',
+        acquired: true,
+        readers: [],
+      });
+      expect(read).toMatchObject({
+        id: LOGIC_BOOK,
+        acquired: true,
+        readers: [{ childId: kid.id, nickname: '豆豆', hasRecords: false }],
+      });
+      expect((await batchOf(ours.id, { scope: 'child', child: kid.id })).books).toMatchObject([
+        { id: LOGIC_BOOK, subject: LOGIC_THINKING },
+      ]);
     });
   });
 
