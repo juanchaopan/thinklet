@@ -95,7 +95,7 @@ export class BookCover {
   host: { class: 'block' },
   template: `
     <article
-      class="relative flex h-full flex-col justify-between gap-3.5 rounded-card border border-line bg-surface p-4 shadow-card"
+      class="relative flex h-full flex-col justify-between gap-3.5 rounded-card border border-line bg-surface p-3 shadow-card sm:p-4"
       [class]="
         link()
           ? 'transition-[transform,box-shadow] duration-150 mouse:hover:-translate-y-0.5 mouse:hover:shadow-pop'

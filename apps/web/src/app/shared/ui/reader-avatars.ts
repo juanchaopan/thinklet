@@ -33,7 +33,7 @@ export function readersInWords(readers: readonly Reader[], whenNone: string): st
   host: { 'aria-hidden': 'true', class: 'inline-flex' },
   template: `
     @if (readers().length > 0) {
-      <span class="flex" [class]="large() ? '-space-x-2' : '-space-x-2 sm:-space-x-1.5'">
+      <span class="flex" [class]="large() ? '-space-x-2' : '-space-x-2.5 sm:-space-x-1.5'">
         @for (reader of shown(); track reader.childId) {
           <app-avatar
             [name]="reader.nickname"

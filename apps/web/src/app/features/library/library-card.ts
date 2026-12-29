@@ -96,7 +96,7 @@ import { ReaderAvatars, readersInWords } from '../../shared/ui/reader-avatars';
       }
       @if (book().acquired) {
         <span
-          class="inline-flex items-center gap-1 rounded-full bg-mint px-2.5 py-1 text-xs font-medium whitespace-nowrap text-mint-ink"
+          class="inline-flex items-center gap-1 rounded-full bg-mint px-2 py-1 text-xs font-medium whitespace-nowrap text-mint-ink sm:px-2.5"
         >
           <app-line-icon name="tick" size="xs" />已获取
         </span>
