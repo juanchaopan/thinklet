@@ -9,36 +9,51 @@
 @custom-variant mouse (@media (pointer: fine));
 
 @theme {
-  /* System fonts only; no font files are shipped. */
+  /* System fonts only; no external font files are loaded. */
   --font-sans:
     -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI',
     'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei',
     'WenQuanYi Zen Hei', sans-serif;
 
-  /* The colours of look.md. ink-muted and badge are dark enough for small
-     text and small marks to reach WCAG 2.1 AA (4.5:1) on surface, canvas and
-     tint. */
-  --color-canvas: #f7f4ef;
+  /* Editorial Warm Atelier palette (look.md). Every foreground/background pair
+     meets WCAG 2.1 AA (4.5:1) on surface, canvas and tint. */
+  --color-canvas: #f6f3ec;
   --color-surface: #ffffff;
-  --color-tint: #f4f0fb;
-  --color-line: #ebe6dc;
-  --color-line-strong: #d9d3c7;
-  --color-ink: #161a2b;
-  --color-ink-soft: #4b5168;
-  --color-ink-muted: #6a6e7e;
-  --color-primary: #1d2238;
-  --color-primary-hover: #2c3352;
-  --color-violet: #6d3cf0;
-  --color-fuchsia: #d23be6;
-  --color-sky: #2f6bff;
-  --color-mint: #dff7ea;
-  --color-mint-ink: #16794a;
-  --color-sun: #fff1cc;
-  --color-sun-ink: #8a5a00;
-  --color-peach: #ffe3cc;
-  --color-rose: #ffe4e8;
-  --color-rose-ink: #c0213f;
-  --color-badge: #d92d42;
+  --color-surface-bright: #fcf9f2;
+  --color-surface-container: #f1eee7;
+  --color-tint: #f5ece2;
+  --color-line: #e7e0d4;
+  --color-line-strong: #d3c9b8;
+  --color-ink: #172136;
+  --color-ink-soft: #464e63;
+  --color-ink-muted: #61687a;
+  --color-primary: #172136;
+  --color-primary-hover: #24324f;
+  --color-accent: #a85216;
+  /* Compatibility alias for the primary brand accent. */
+  --color-violet: #a85216;
+  --color-sky: #1e4d8c;
+  --color-fuchsia: #8a2853;
+  --color-mint: #e2f4ea;
+  --color-mint-ink: #136f46;
+  --color-sun: #fbf1d9;
+  --color-sun-ink: #825200;
+  --color-peach: #f5ece2;
+  --color-rose: #fce7ea;
+  --color-rose-ink: #b81d3a;
+  --color-badge: #c92a3e;
+
+  /* Pastel paper avatar background and high-contrast ink pairs (>= 5.4:1). */
+  --color-av-terracotta-bg: #f5ece2;
+  --color-av-terracotta-ink: #9a4810;
+  --color-av-emerald-bg: #e2f4ea;
+  --color-av-emerald-ink: #136f46;
+  --color-av-sapphire-bg: #e6eef9;
+  --color-av-sapphire-ink: #1e4d8c;
+  --color-av-plum-bg: #f5e7ee;
+  --color-av-plum-ink: #8a2853;
+  --color-av-amber-bg: #fbf1d9;
+  --color-av-amber-ink: #7d4e00;
 
   /* Cards have 20 px corners; dialogs and floating sheets 28 px. */
   --radius-card: 1.25rem;
@@ -46,11 +61,11 @@
   /* A floating sheet is at most 560 px wide. */
   --container-sheet: 35rem;
 
-  --shadow-card: 0 1px 2px rgb(60 45 20 / 0.04), 0 6px 20px rgb(60 45 20 / 0.05);
-  --shadow-pop: 0 12px 40px rgb(22 26 43 / 0.16);
-  /* The large cover of a book page casts a deep, soft shadow below it, so it
-     stands off the page like a book. */
-  --shadow-book: 0 28px 48px -18px rgb(22 26 43 / 0.5), 0 6px 14px rgb(22 26 43 / 0.12);
+  --shadow-card: 0 2px 6px rgb(23 33 54 / 0.03), 0 10px 28px -6px rgb(92 70 42 / 0.07);
+  --shadow-pop: 0 12px 36px -4px rgb(23 33 54 / 0.14), 0 2px 8px rgb(23 33 54 / 0.05);
+  /* Hardcover book cover shadows for library cards and book detail heroes. */
+  --shadow-book-sm: 0 8px 20px -4px rgb(23 33 54 / 0.18), 0 2px 6px rgb(23 33 54 / 0.08);
+  --shadow-book: 0 18px 40px -10px rgb(23 33 54 / 0.26), 0 8px 18px -6px rgb(92 70 42 / 0.15);
 
   /* Motion follows the Fluent 2 tokens: things that arrive decelerate into
      place, things that leave accelerate away, things that move between two
@@ -212,15 +227,25 @@
   }
 }
 
-/* The page background: warm cream with a peach glow at the top left and a
-   lavender glow at the top right that stay put while the page scrolls, so
-   white cards stand out from it. */
+/* Warm parchment canvas layered with two fixed ambient mists: warm apricot at
+   the top left and cool moonlight blue at the top right. */
 @utility bg-app {
   background-color: var(--color-canvas);
   background-image:
-    radial-gradient(56rem 28rem at 0% 0%, rgb(255 214 176 / 0.55), transparent 65%),
-    radial-gradient(48rem 26rem at 100% 0%, rgb(214 200 255 / 0.55), transparent 65%);
+    radial-gradient(circle at 12% 10%, rgb(245 236 226 / 0.92) 0%, rgb(246 243 236 / 0) 46%),
+    radial-gradient(circle at 88% 12%, rgb(216 226 255 / 0.42) 0%, rgb(246 243 236 / 0) 44%);
   background-attachment: fixed;
+}
+
+/* Vertical highlight-and-shadow crease along the left spine of a hardcover book. */
+@utility book-spine-crease {
+  background: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.26) 0%,
+    rgb(23 33 54 / 0.2) 40%,
+    rgb(255 255 255 / 0.12) 64%,
+    rgb(255 255 255 / 0) 100%
+  );
 }
 
 /* Every page sits on the app background in the system font. */

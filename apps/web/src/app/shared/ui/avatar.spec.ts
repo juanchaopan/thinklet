@@ -11,15 +11,15 @@ const MANY_IDS = Array.from(
 
 describe('avatarColor', () => {
   it('gives the parents of the design their colours', () => {
-    expect(avatarColor(LINYUE_ID)).toBe('bg-violet');
-    expect(avatarColor(ZIHANG_ID)).toBe('bg-sky');
-    expect(avatarColor(JIANGUO_ID)).toBe('bg-mint-ink');
+    expect(avatarColor(LINYUE_ID)).toContain('bg-av-terracotta-bg');
+    expect(avatarColor(ZIHANG_ID)).toContain('bg-av-sapphire-bg');
+    expect(avatarColor(JIANGUO_ID)).toContain('bg-av-emerald-bg');
   });
 
   it('gives the children of the design their colours by the same rule', () => {
-    expect(avatarColor(XIAOMI_ID)).toBe('bg-fuchsia');
-    expect(avatarColor(DOUDOU_ID)).toBe('bg-sun-ink');
-    expect(avatarColor(ALE_ID)).toBe('bg-mint-ink');
+    expect(avatarColor(XIAOMI_ID)).toContain('bg-av-plum-bg');
+    expect(avatarColor(DOUDOU_ID)).toContain('bg-av-amber-bg');
+    expect(avatarColor(ALE_ID)).toContain('bg-av-emerald-bg');
   });
 
   it('gives the same person the same colour every time', () => {
@@ -27,9 +27,7 @@ describe('avatarColor', () => {
   });
 
   it('uses all five colours across people', () => {
-    expect([...new Set(MANY_IDS.map(avatarColor))].sort()).toEqual(
-      ['bg-fuchsia', 'bg-mint-ink', 'bg-sky', 'bg-sun-ink', 'bg-violet'].sort(),
-    );
+    expect([...new Set(MANY_IDS.map(avatarColor))]).toHaveLength(5);
   });
 });
 
@@ -57,7 +55,8 @@ describe('Avatar', () => {
       inputs: { name: '周子航', personId: ZIHANG_ID },
     });
 
-    expect(container.classList).toContain('bg-sky');
+    expect(container.classList).toContain('bg-av-sapphire-bg');
+    expect(container.classList).toContain('text-av-sapphire-ink');
   });
 
   it.each([

@@ -31,8 +31,8 @@ describe('Button', () => {
     for (const name of ['保存', '取消', '移出', '离开家庭', '保存一下', '处理中']) {
       expect(box(name).height).toBeGreaterThanOrEqual(44);
     }
-    expect(box('保存').height).toBe(48);
-    expect(box('保存一下').height).toBe(48);
+    expect(box('保存').height).toBe(44);
+    expect(box('保存一下').height).toBe(44);
     const radius = getComputedStyle(screen.getByRole('button', { name: '保存' })).borderRadius;
     expect(Number.parseFloat(radius)).toBeGreaterThan(1000);
   });
@@ -40,15 +40,15 @@ describe('Button', () => {
   it('colours each kind from the theme', () => {
     const background = (name: string) =>
       getComputedStyle(screen.getByRole('button', { name })).backgroundColor;
-    expect(background('保存')).toBe('rgb(29, 34, 56)');
+    expect(background('保存')).toBe('rgb(23, 33, 54)');
     expect(background('取消')).toBe('rgb(255, 255, 255)');
-    expect(background('移出')).toBe('rgb(192, 33, 63)');
+    expect(background('移出')).toBe('rgb(184, 29, 58)');
   });
 
   it('makes a link look the same', () => {
     const link = screen.getByRole('link', { name: '孩子登录' });
 
-    expect(link.getBoundingClientRect().height).toBe(48);
+    expect(link.getBoundingClientRect().height).toBe(44);
   });
 
   it('gives a symbol-only button 44×44 px and its name', async () => {

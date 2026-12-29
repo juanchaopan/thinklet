@@ -1,30 +1,27 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Art } from './art';
 
 /**
  * The rabbit teacher's welcome banner at the top of the library and of the
- * child's home page (rules.md, 书库 and 孩子首页). The rabbit waves from the
- * banner's right edge, cut off at its waist by the banner's bottom.
+ * child's home page (look.md, 书; rules.md, 书库 and 孩子首页).
  *
- * The child's banner is `large`: the greeting, then 我是小兔老师，今天也一起学习
- * 吧！ in big text that suits children, each line kept whole so it never
- * breaks in the middle of a phrase; it has no entrance. The library's banner
- * is low, so the books start high on the page: the greeting as its heading
- * and one `line` of what to do there, with a smaller rabbit that rises
- * 120 ms after the banner.
+ * The library banner is a compact pure-white elevated card with the square
+ * waving rabbit portrait framed on the left (rising 120 ms after the banner)
+ * and the greeting and subtitle on the right. The child's banner (`large`)
+ * keeps the greeting and two-line child headline on the left with a larger
+ * framed portrait on the right.
  */
 @Component({
   selector: 'app-welcome-banner',
   imports: [Art],
   host: {
-    class:
-      'relative block overflow-hidden rounded-card bg-linear-to-r from-surface via-peach/60 to-tint ring-1 ring-line',
+    '[class]': 'hostClasses()',
   },
   template: `
     @if (large()) {
-      <div class="relative z-1 py-7 pl-5 sm:py-10 sm:pl-8">
-        <p class="text-lg font-black text-ink sm:text-2xl">{{ greeting() }}</p>
-        <h1 class="mt-2 text-2xl leading-snug font-black sm:text-4xl">
+      <div class="min-w-0">
+        <p class="text-lg font-semibold text-ink-soft sm:text-xl">{{ greeting() }}</p>
+        <h1 class="mt-2 text-2xl leading-snug font-bold tracking-[-0.02em] text-ink sm:text-4xl">
           <span class="whitespace-nowrap">我是小兔老师，</span><br /><span class="whitespace-nowrap"
             >今天也一起学习吧！</span
           >
@@ -32,20 +29,22 @@ import { Art } from './art';
       </div>
       <div
         aria-hidden="true"
-        class="absolute right-0 -bottom-2 w-32 sm:right-8 sm:w-52 lg:right-16 lg:w-60"
+        class="size-24 shrink-0 overflow-hidden rounded-2xl border border-line bg-surface-bright shadow-card sm:size-36 lg:size-44"
       >
-        <img alt="" appArt="rabbit-wave" class="w-full" />
+        <img alt="" appArt="rabbit-wave" class="size-full object-cover" />
       </div>
     } @else {
-      <div class="relative z-1 py-5 pr-28 pl-5 sm:py-6 sm:pr-48 sm:pl-8">
-        <h1 class="text-xl leading-snug font-black sm:text-2xl">{{ greeting() }}</h1>
-        <p class="mt-1 text-sm text-ink-soft sm:text-base">{{ line() }}</p>
-      </div>
       <div
         aria-hidden="true"
-        class="absolute right-1 -bottom-5 w-24 animate-rabbit [animation-delay:120ms] sm:right-10 sm:-bottom-6 sm:w-32 lg:right-14"
+        class="size-16 shrink-0 animate-rabbit overflow-hidden rounded-2xl border border-line bg-tint [animation-delay:120ms]"
       >
-        <img alt="" appArt="rabbit-wave" class="w-full" />
+        <img alt="" appArt="rabbit-wave" class="size-full object-cover" />
+      </div>
+      <div class="flex min-w-0 flex-col gap-0.5">
+        <h1 class="text-xl leading-[1.4] font-semibold tracking-[-0.02em] text-ink">
+          {{ greeting() }}
+        </h1>
+        <p class="text-sm leading-[1.5] font-normal text-ink-soft">{{ line() }}</p>
       </div>
     }
   `,
@@ -56,4 +55,10 @@ export class WelcomeBanner {
   /** What the low banner says under the greeting. */
   readonly line = input('');
   readonly large = input(false);
+
+  protected readonly hostClasses = computed(() =>
+    this.large()
+      ? 'flex items-center justify-between gap-5 rounded-card border border-line bg-linear-to-r from-surface via-surface-bright to-tint/70 p-5 shadow-card sm:gap-8 sm:px-8 sm:py-7'
+      : 'flex items-center gap-5 rounded-card border border-line bg-surface px-5 py-4 shadow-card sm:px-6',
+  );
 }

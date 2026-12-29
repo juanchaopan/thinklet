@@ -15,10 +15,10 @@ import {
   viewChild,
   type TemplateRef,
 } from '@angular/core';
-import { Art, type ArtName } from './art';
+import type { ArtName } from './art';
 import { IconButton } from './button';
 import { Layer, fullScreenLayer } from './layer';
-import { LineIcon } from './line-icon';
+import { IconBadge, LineIcon, type IconBadgeTone } from './line-icon';
 
 let nextDialogId = 0;
 
@@ -53,11 +53,11 @@ const WIDTHS: Record<DialogSize, string> = {
  * rises from below the screen and floats above the bottom edge, at most
  * 560 px wide; with a mouse it grows into place in the middle of the screen
  * (from 640 px up; below that it rises from the bottom edge). The backdrop
- * fades in. Focus stays inside while it is open and goes back where it was
- * when it closes. Escape, the backdrop and the × of a closable dialog emit
- * `dismissed`; the owner then sets `open` to false, and the dialog leaves in
- * 150 ms. A dialog opened from inside another one lies over it, and the
- * first one is dimmed by the second one's backdrop.
+ * fades in with subtle depth blur. Focus stays inside while it is open and
+ * goes back where it was when it closes. Escape, the backdrop and the × of a
+ * closable dialog emit `dismissed`; the owner then sets `open` to false, and
+ * the dialog leaves in 150 ms. A dialog opened from inside another one lies
+ * over it, and the first one is dimmed by the second one's backdrop.
  *
  * The body is the content; the buttons are the children marked
  * `appDialogAction`, secondary first. Below 640 px they fill the width with
@@ -65,7 +65,7 @@ const WIDTHS: Record<DialogSize, string> = {
  */
 @Component({
   selector: 'app-dialog',
-  imports: [Art, CdkTrapFocus, IconButton, LineIcon],
+  imports: [CdkTrapFocus, IconBadge, IconButton, LineIcon],
   template: `
     <ng-template #frame>
       <div
@@ -76,7 +76,7 @@ const WIDTHS: Record<DialogSize, string> = {
         <div
           aria-hidden="true"
           tabindex="-1"
-          class="absolute inset-0 bg-ink/45"
+          class="absolute inset-0 bg-ink/40 backdrop-blur-[3px]"
           [class]="layer.leaving() ? 'animate-fade-out' : 'animate-fade'"
           (click)="dismissed.emit()"
         ></div>
@@ -87,15 +87,17 @@ const WIDTHS: Record<DialogSize, string> = {
           [attr.aria-labelledby]="titleId"
           cdkTrapFocus
           [cdkTrapFocusAutoCapture]="true"
-          class="relative rounded-t-sheet bg-surface p-6 shadow-pop outline-none touch:max-w-sheet touch:rounded-sheet mouse:sm:rounded-sheet"
+          class="relative rounded-t-sheet border border-line bg-surface p-6 shadow-pop outline-none touch:max-w-sheet touch:rounded-sheet mouse:sm:rounded-sheet"
           [class]="panelClasses()"
           (keydown.escape)="dismissed.emit()"
         >
           <div class="flex items-center gap-3" [class.pr-10]="closable()">
             @if (icon(); as icon) {
-              <img alt="" [appArt]="icon" class="size-11" />
+              <app-icon-badge [art]="icon" [tone]="iconTone()" size="md" />
             }
-            <h2 [id]="titleId" class="text-xl font-black">{{ title() }}</h2>
+            <h2 [id]="titleId" class="text-lg font-semibold tracking-[-0.015em] text-ink">
+              {{ title() }}
+            </h2>
           </div>
           @if (closable()) {
             <span class="absolute top-3.5 right-3.5">
@@ -120,8 +122,10 @@ const WIDTHS: Record<DialogSize, string> = {
 export class Dialog {
   readonly open = input.required<boolean>();
   readonly title = input.required<string>();
-  /** The illustrated icon before the title. */
+  /** The circular line-icon badge shown before the title. */
   readonly icon = input<ArtName>();
+  /** Optional tone override for the header icon badge. */
+  readonly iconTone = input<IconBadgeTone>();
   readonly size = input<DialogSize>('small');
   /** A dialog that only shows something has a × at its top right instead of actions. */
   readonly closable = input(false);

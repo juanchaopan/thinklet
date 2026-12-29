@@ -11,14 +11,15 @@ import { Directive, computed, input } from '@angular/core';
 })
 export class Card {}
 
-export type ChipTone = 'mint' | 'sun' | 'rose' | 'gray' | 'violet';
+export type ChipTone = 'mint' | 'sun' | 'rose' | 'gray' | 'accent' | 'violet';
 
 const CHIP_TONES: Record<ChipTone, string> = {
   mint: 'bg-mint text-mint-ink',
   sun: 'bg-sun text-sun-ink',
   rose: 'bg-rose text-rose-ink',
   gray: 'bg-canvas text-ink-soft',
-  violet: 'bg-violet/10 text-violet',
+  accent: 'bg-tint text-accent',
+  violet: 'bg-tint text-accent',
 };
 
 /**
@@ -35,7 +36,7 @@ export class Chip {
 
   protected readonly classes = computed(
     () =>
-      `inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${CHIP_TONES[this.appChip()]}`,
+      `inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${CHIP_TONES[this.appChip()]}`,
   );
 }
 
@@ -44,7 +45,7 @@ export class Chip {
   selector: '[appBadge]',
   host: {
     class:
-      'inline-flex min-w-5 items-center justify-center rounded-full bg-badge px-1.5 text-xs leading-5 font-bold text-white',
+      'inline-flex min-w-5 items-center justify-center rounded-full bg-badge px-1.5 text-xs leading-5 font-medium text-white',
   },
 })
 export class Badge {}

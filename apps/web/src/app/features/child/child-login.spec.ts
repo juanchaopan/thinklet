@@ -310,7 +310,7 @@ describe('ChildLogin', () => {
       expect(logins).toEqual([{ code: FAMILY_CODE, account: 'doudou', remember: true }]);
       expect(screen.getByText('先设一个密码，以后登录要用。')).toBeTruthy();
       const card = screen.getByRole('heading', { level: 1 }).closest('section');
-      expect(card?.querySelector('app-avatar')?.classList).toContain('bg-sun-ink');
+      expect(card?.querySelector('app-avatar')?.classList).toContain('bg-av-amber-bg');
       expect(screen.getAllByRole('button', { name: '显示密码' })).toHaveLength(2);
       expect(screen.getByText('6–32 个字符')).toBeTruthy();
       expect(rememberBox().checked).toBe(true);
@@ -425,8 +425,12 @@ describe('ChildLogin', () => {
         '小小米',
         '豆豆豆',
       ]);
-      expect(avatarButton('小米').querySelector('app-avatar')?.classList).toContain('bg-fuchsia');
-      expect(avatarButton('豆豆').querySelector('app-avatar')?.classList).toContain('bg-sun-ink');
+      expect(avatarButton('小米').querySelector('app-avatar')?.classList).toContain(
+        'bg-av-plum-bg',
+      );
+      expect(avatarButton('豆豆').querySelector('app-avatar')?.classList).toContain(
+        'bg-av-amber-bg',
+      );
       expect(screen.getByRole('button', { name: '用账号登录' })).toBeTruthy();
       expect(screen.getByRole('link', { name: '回到首页' })).toBeTruthy();
       await expectNoAxeViolations();

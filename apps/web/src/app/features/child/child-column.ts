@@ -3,11 +3,11 @@ import { PublicLayout } from '../../core/layout/public-layout';
 import { Art } from '../../shared/ui/art';
 
 /**
- * The frame of the child's login pages: only the full logo at the top, and a
+ * The frame of the child's login pages: the public header at the top, and a
  * column in the middle of the screen holding the card and what goes under
- * it. With `rabbit` the rabbit teacher waves over the card (the child login
- * and the page of an invalid QR code); as on the product home it rises into
- * place, then bobs gently.
+ * it. With `rabbit`, the waving rabbit portrait sits in a rounded editorial
+ * frame above the card (the child login and invalid QR code pages), rising
+ * into place and then bobbing gently.
  */
 @Component({
   selector: 'app-child-column',
@@ -15,12 +15,14 @@ import { Art } from '../../shared/ui/art';
   template: `
     <app-public-layout>
       <div
-        class="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-2 px-5 py-8"
+        class="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-4 px-5 py-8"
       >
         @if (rabbit()) {
-          <div aria-hidden="true" class="w-36 animate-rabbit sm:w-44">
-            <div class="animate-bob motion-reduce:animate-none">
-              <img alt="" appArt="rabbit-wave" class="w-full" />
+          <div aria-hidden="true" class="animate-rabbit">
+            <div
+              class="size-28 animate-bob overflow-hidden rounded-2xl border border-line bg-surface-bright shadow-card motion-reduce:animate-none sm:size-36"
+            >
+              <img alt="" appArt="rabbit-wave" class="size-full object-cover" />
             </div>
           </div>
         }

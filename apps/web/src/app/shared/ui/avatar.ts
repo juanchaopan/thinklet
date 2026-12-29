@@ -1,8 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { truncateCharacters } from '@thinklet/contracts';
 
-/** The avatar colours of look.md. */
-const COLORS = ['bg-violet', 'bg-sky', 'bg-mint-ink', 'bg-fuchsia', 'bg-sun-ink'] as const;
+/** Warm pastel paper avatar tone pairs from look.md (WCAG AA >= 5.4:1). */
+const COLORS = [
+  'bg-av-terracotta-bg text-av-terracotta-ink border-line-strong/80',
+  'bg-av-sapphire-bg text-av-sapphire-ink border-av-sapphire-ink/20',
+  'bg-av-emerald-bg text-av-emerald-ink border-av-emerald-ink/20',
+  'bg-av-plum-bg text-av-plum-ink border-av-plum-ink/20',
+  'bg-av-amber-bg text-av-amber-ink border-av-amber-ink/20',
+] as const;
 
 /**
  * The colour of a person's avatar, worked out from the id of the parent or
@@ -48,8 +54,8 @@ const SIZES = {
 
 /**
  * The avatar of a parent or a child (look.md, 颜色): the first character of
- * the name (a child's nickname) on a round patch in the person's own colour.
- * It sits next to the name, so screen readers skip it.
+ * the name (a child's nickname) on a pastel paper circle in the person's own
+ * deterministic colour. It sits next to the name, so screen readers skip it.
  */
 @Component({
   selector: 'app-avatar',
@@ -84,6 +90,6 @@ export class Avatar {
 
   protected readonly classes = computed(
     () =>
-      `${SIZES[this.size()]} ${avatarColor(this.personId())} inline-flex shrink-0 items-center justify-center rounded-full font-bold text-white`,
+      `${SIZES[this.size()]} ${avatarColor(this.personId())} inline-flex shrink-0 items-center justify-center rounded-full border font-semibold`,
   );
 }

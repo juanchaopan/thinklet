@@ -88,9 +88,9 @@ describe('ChildrenPage', () => {
     expect(screen.getByText('林悦的家', { selector: 'header p' })).toBeTruthy();
     expect(listed()).toEqual(['小米 账号 xiaomi', '豆豆 账号 doudou', '阿乐 账号 ale2019']);
     expect(childRow('小米').querySelector('app-avatar')?.textContent).toBe('小');
-    expect(childRow('小米').querySelector('app-avatar')?.classList).toContain('bg-fuchsia');
-    expect(childRow('豆豆').querySelector('app-avatar')?.classList).toContain('bg-sun-ink');
-    expect(childRow('阿乐').querySelector('app-avatar')?.classList).toContain('bg-mint-ink');
+    expect(childRow('小米').querySelector('app-avatar')?.classList).toContain('bg-av-plum-bg');
+    expect(childRow('豆豆').querySelector('app-avatar')?.classList).toContain('bg-av-amber-bg');
+    expect(childRow('阿乐').querySelector('app-avatar')?.classList).toContain('bg-av-emerald-bg');
     const row = within(childRow('小米'));
     const name = row.getByText('小米', { selector: 'p' }).id;
     expect(

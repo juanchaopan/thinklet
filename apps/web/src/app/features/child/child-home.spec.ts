@@ -290,7 +290,7 @@ describe('ChildHome', () => {
       expect(settings.classList).not.toContain('bg-tint');
       const avatar = settings.querySelector('app-avatar');
       expect(avatar?.textContent).toBe('小');
-      expect(avatar?.classList).toContain('bg-fuchsia');
+      expect(avatar?.classList).toContain('bg-av-plum-bg');
       expect(settings.textContent).toContain('小米');
     });
 

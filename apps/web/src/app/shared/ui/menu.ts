@@ -40,8 +40,11 @@ import { Layer, fullScreenLayer } from './layer';
   host: {
     role: 'menuitem',
     class:
-      'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base hover:bg-canvas',
+      'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-ink-soft hover:bg-surface-container',
     '[class.bg-tint]': 'current()',
+    '[class.font-medium]': 'current()',
+    '[class.text-ink]': 'current()',
+    '[class.font-normal]': '!current()',
   },
 })
 export class MenuItem implements FocusableOption {
@@ -117,11 +120,11 @@ export function dropDownLayer(
 /**
  * A menu of actions opened from a button. As a drop-down it unfolds 4 px
  * below its button in 150 ms; otherwise it is a sheet rising from the bottom
- * over a dimmed page in 300 ms, floating above the bottom edge on a touch
- * screen. The owner chooses with `dropDown`: the mouse version drops down
- * where there is room under the button. A drop-down lines up with the
- * button's start edge, or with its end edge for a button at the far end of
- * a bar or a row (`align`), and is as wide as `width` says.
+ * over a dimmed, softly blurred page in 300 ms, floating above the bottom
+ * edge on a touch screen. The owner chooses with `dropDown`: the mouse
+ * version drops down where there is room under the button. A drop-down lines
+ * up with the button's start edge, or with its end edge for a button at the
+ * far end of a bar or a row (`align`), and is as wide as `width` says.
  *
  * The first entry takes the focus; the arrow keys, Home and End move between
  * entries. Escape, Tab and a click outside emit `dismissed`; the owner then
@@ -151,12 +154,12 @@ export function dropDownLayer(
         <div
           aria-hidden="true"
           tabindex="-1"
-          class="absolute inset-0 bg-ink/45"
+          class="absolute inset-0 bg-ink/40 backdrop-blur-[3px]"
           [class]="layer.leaving() ? 'animate-fade-out' : 'animate-fade'"
           (click)="dismissed.emit()"
         ></div>
         <div
-          class="relative w-full max-w-sheet rounded-t-sheet bg-surface p-2 pb-6 touch:rounded-sheet touch:pb-2"
+          class="relative w-full max-w-sheet rounded-t-sheet border border-line bg-surface p-2 pb-6 shadow-pop touch:rounded-sheet touch:pb-2"
           [class]="layer.leaving() ? sheetLeave : sheetEnter"
         >
           <div
