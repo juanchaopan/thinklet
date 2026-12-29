@@ -80,12 +80,7 @@ type MemberAction = 'admin' | 'remove';
                     <img alt="" appArt="crown" class="size-7" />
                     <span class="font-bold">设为管理员</span>
                   </button>
-                  <button
-                    type="button"
-                    appMenuItem
-                    class="text-rose-ink"
-                    (click)="ask('remove', member)"
-                  >
+                  <button type="button" appMenuItem [danger]="true" (click)="ask('remove', member)">
                     <img alt="" appArt="door" class="size-7" />
                     <span class="font-bold">移出家庭</span>
                   </button>

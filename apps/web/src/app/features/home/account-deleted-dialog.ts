@@ -14,8 +14,14 @@ import { Dialog } from '../../shared/ui/dialog';
   selector: 'app-account-deleted-dialog',
   imports: [Button, Dialog],
   template: `
-    <app-dialog [open]="deleted.on()" title="你的账号已删除" icon="door" (dismissed)="close()">
-      <p class="mt-3 text-base text-ink-soft">你在好奇星球上的账号和数据都已删掉。</p>
+    <app-dialog
+      [open]="deleted.on()"
+      title="你的账号已删除"
+      icon="door"
+      iconTone="tint"
+      (dismissed)="close()"
+    >
+      <p class="mt-3 text-sm leading-relaxed text-ink-soft">你在好奇星球上的账号和数据都已删掉。</p>
       <button type="button" appButton appDialogAction (click)="close()">关闭</button>
     </app-dialog>
   `,

@@ -39,7 +39,7 @@ describe('LoginFailedDialog over the library', () => {
     await renderFailedSignIn();
 
     const dialog = await screen.findByRole('dialog', { name: '登录没有成功' });
-    expect(dialog.textContent).toContain('请再试一次。');
+    expect(dialog.textContent).toContain('可能是取消了登录，或者连接出了问题。可以再试一次。');
     expect(within(dialog).getByRole('link', { name: '再试一次' }).getAttribute('href')).toBe(
       '/api/auth/login',
     );

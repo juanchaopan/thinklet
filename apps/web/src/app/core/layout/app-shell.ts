@@ -9,9 +9,10 @@ import {
   type IsActiveMatchOptions,
 } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { Art, Logo, type IconArt } from '../../shared/ui/art';
+import { Logo } from '../../shared/ui/art';
 import { Avatar } from '../../shared/ui/avatar';
 import { Badge, Dot } from '../../shared/ui/card';
+import { LineIcon, type LineIconName } from '../../shared/ui/line-icon';
 import { PopOnChange } from '../../shared/ui/pop-on-change';
 import { CreateFamilyDialog } from '../create-family-dialog';
 import { CurrentFamily } from '../current-family';
@@ -31,7 +32,7 @@ type Current = 'page' | 'true' | null;
 
 interface NavItem {
   readonly label: string;
-  readonly icon: IconArt;
+  readonly icon: LineIconName;
   readonly link: string;
   /** The number of join requests waiting, shown as a red count when there are any. */
   readonly count: number;
@@ -58,14 +59,15 @@ function currentOf(path: string, link: string, section?: string): Current {
  * own pages (消息, 输入解锁码, 加入家庭, 个人设置) under the parent's avatar
  * and name.
  *
- * From 1024 px a 256 px sidebar holds the logo mark, the family switcher,
- * the family's pages and, under a line, the parent's group; there is no bar
- * above the content. Below that a top bar holds the logo mark, the family
+ * From 1024 px a 248 px canvas-tinted sidebar holds the logo, the single-line
+ * family switcher pill, the family's pages and, anchored at the bottom under
+ * a hairline border, the parent's group; there is no bar above the content.
+ * Below that a translucent frosted top bar holds the compact logo, the family
  * switcher and the avatar, which opens the parent's menu, and the family's
- * pages are a tab bar at the bottom. A parent without a family gets the bare
- * frame instead: the full logo and the avatar with its menu, no family pages.
- * An entry is marked on its own page, whatever the query says; 书库 is also
- * marked on a book's page, which is reached from the library.
+ * pages are a fixed frosted tab bar at the bottom. A parent without a family
+ * gets the bare frame instead: the full logo and the avatar with its menu, no
+ * family pages. An entry is marked on its own page, whatever the query says;
+ * 书库 is also marked on a book's page, which is reached from the library.
  *
  * For the family's admin, 家庭管理 carries the red count of the join
  * requests waiting in the current family (rules.md, 通知); it reads "99+"
@@ -79,12 +81,12 @@ function currentOf(path: string, link: string, section?: string): Current {
 @Component({
   selector: 'app-shell',
   imports: [
-    Art,
     Avatar,
     Badge,
     CreateFamilyDialog,
     Dot,
     FamilySwitcher,
+    LineIcon,
     Logo,
     PopOnChange,
     RouterLink,
@@ -96,98 +98,122 @@ function currentOf(path: string, link: string, section?: string): Current {
     @if (navItems(); as items) {
       <div class="min-h-screen lg:flex">
         <aside
-          class="hidden w-64 shrink-0 flex-col gap-6 border-r border-line bg-surface/80 px-4 py-5 backdrop-blur lg:flex"
+          class="hidden w-sidebar shrink-0 flex-col justify-between gap-6 border-r border-line bg-canvas p-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto"
         >
-          <div class="px-2"><app-logo [height]="48" [mark]="true" /></div>
-          <app-family-switcher />
-          <nav aria-label="主菜单" class="flex flex-col gap-1">
-            @for (item of items; track item.link) {
-              <a
-                [routerLink]="item.link"
-                [attr.aria-current]="item.current"
-                class="flex min-h-12 items-center gap-3 rounded-2xl px-3 text-base font-bold transition-colors duration-150"
-                [class]="item.current ? 'bg-tint text-ink' : 'text-ink-soft hover:bg-canvas'"
-              >
-                <img alt="" [appArt]="item.icon" class="size-8" />
-                <span class="flex-1">{{ item.label }}</span>
-                @if (item.count > 0) {
-                  <span appBadge aria-hidden="true" [appPopOnChange]="item.count">{{
-                    countText(item.count)
-                  }}</span>
-                  <span class="sr-only">{{ waitingText(item.count) }}</span>
-                }
-              </a>
-            }
-          </nav>
-          @if (session.me(); as me) {
-            <nav [attr.aria-label]="me.name" class="flex flex-col gap-1 border-t border-line pt-5">
-              <div class="flex min-h-12 items-center gap-3 px-3">
-                <app-avatar [name]="me.name" [personId]="me.id" size="small" />
-                <span class="font-bold">{{ me.name }}</span>
-              </div>
-              @for (page of parentPages; track page.link) {
+          <div class="flex flex-col gap-6">
+            <div class="px-2 pt-1"><app-logo [height]="36" /></div>
+            <app-family-switcher />
+            <nav aria-label="主菜单" class="flex flex-col gap-1">
+              @for (item of items; track item.link) {
                 <a
-                  [routerLink]="page.link"
-                  routerLinkActive
-                  #own="routerLinkActive"
-                  [routerLinkActiveOptions]="samePage"
-                  ariaCurrentWhenActive="page"
-                  class="flex min-h-12 items-center gap-3 rounded-2xl px-3 text-base font-bold transition-colors duration-150"
-                  [class]="own.isActive ? 'bg-tint text-ink' : 'text-ink-soft hover:bg-canvas'"
+                  [routerLink]="item.link"
+                  [attr.aria-current]="item.current"
+                  class="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-150"
+                  [class]="
+                    item.current
+                      ? 'bg-tint font-semibold text-ink'
+                      : 'font-normal text-ink-soft hover:bg-surface-container hover:text-ink'
+                  "
                 >
-                  <img alt="" [appArt]="page.icon" class="size-8" />
-                  <span class="flex-1">{{ page.label }}</span>
-                  @if (page.showsUnreadMessages && me.unreadMessages > 0) {
-                    <span appBadge aria-hidden="true" [appPopOnChange]="me.unreadMessages">{{
-                      countText(me.unreadMessages)
+                  <app-line-icon
+                    [name]="item.icon"
+                    [class]="item.current ? 'text-accent' : 'text-ink-soft'"
+                  />
+                  <span class="flex-1">{{ item.label }}</span>
+                  @if (item.count > 0) {
+                    <span appBadge aria-hidden="true" [appPopOnChange]="item.count">{{
+                      countText(item.count)
                     }}</span>
-                    <span class="sr-only">{{ unreadMessagesText(me.unreadMessages) }}</span>
-                  }
-                  @if (page.showsRequestResults && me.requestResults > 0) {
-                    <span appDot class="mr-1.5"></span>
-                    <span class="sr-only">，有新的申请结果</span>
+                    <span class="sr-only">{{ waitingText(item.count) }}</span>
                   }
                 </a>
               }
+            </nav>
+          </div>
+          @if (session.me(); as me) {
+            <nav [attr.aria-label]="me.name" class="flex flex-col gap-2 border-t border-line pt-4">
+              <div class="flex items-center gap-2.5 px-3 py-1.5">
+                <app-avatar [name]="me.name" [personId]="me.id" size="small" />
+                <span class="truncate text-sm font-medium text-ink">{{ me.name }}</span>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                @for (page of parentPages; track page.link) {
+                  <a
+                    [routerLink]="page.link"
+                    routerLinkActive
+                    #own="routerLinkActive"
+                    [routerLinkActiveOptions]="samePage"
+                    ariaCurrentWhenActive="page"
+                    class="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-150"
+                    [class]="
+                      own.isActive
+                        ? 'bg-tint font-semibold text-ink'
+                        : 'font-normal text-ink-soft hover:bg-surface-container hover:text-ink'
+                    "
+                  >
+                    <app-line-icon
+                      [name]="page.icon"
+                      [class]="own.isActive ? 'text-accent' : 'text-ink-soft'"
+                    />
+                    <span class="flex-1">{{ page.label }}</span>
+                    @if (page.showsUnreadMessages && me.unreadMessages > 0) {
+                      <span
+                        appBadge="rose"
+                        aria-hidden="true"
+                        [appPopOnChange]="me.unreadMessages"
+                        >{{ countText(me.unreadMessages) }}</span
+                      >
+                      <span class="sr-only">{{ unreadMessagesText(me.unreadMessages) }}</span>
+                    }
+                    @if (page.showsRequestResults && me.requestResults > 0) {
+                      <span appDot="accent" class="mr-1"></span>
+                      <span class="sr-only">，有新的申请结果</span>
+                    }
+                  </a>
+                }
+              </div>
             </nav>
           }
         </aside>
         <div class="flex min-w-0 flex-1 flex-col">
           <header
-            class="sticky top-0 z-10 flex h-16 items-center gap-3 border-b border-line bg-surface/85 px-4 backdrop-blur sm:px-6 lg:hidden"
+            class="sticky top-0 z-10 flex h-16 items-center gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur-md sm:px-6 lg:hidden"
           >
-            <app-logo [height]="38" [mark]="true" />
+            <app-logo [height]="34" />
             <span class="ml-auto"><app-family-switcher [compact]="true" /></span>
             <app-user-menu />
           </header>
-          <main class="flex-1 px-4 pt-4 pb-28 sm:px-6 lg:px-10 lg:pt-20 lg:pb-12">
+          <main class="flex flex-1 flex-col px-4 pt-5 pb-24 sm:px-8 lg:px-10 lg:pt-8 lg:pb-14">
             <router-outlet />
           </main>
           <nav
             aria-label="主菜单"
-            class="fixed inset-x-0 bottom-0 z-10 grid border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+            class="fixed inset-x-0 bottom-0 z-10 grid border-t border-line/70 bg-surface/95 pb-safe shadow-bar-up backdrop-blur-md lg:hidden"
             [style.grid-template-columns]="'repeat(' + items.length + ', minmax(0, 1fr))'"
           >
             @for (item of items; track item.link) {
               <a
                 [routerLink]="item.link"
                 [attr.aria-current]="item.current"
-                class="relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-bold"
-                [class]="item.current ? 'text-ink' : 'text-ink-muted'"
+                class="relative flex min-h-16 flex-col items-center justify-center gap-1 text-xs"
+                [class]="item.current ? 'font-semibold text-ink' : 'font-normal text-ink-muted'"
               >
-                <span class="relative">
-                  <img alt="" [appArt]="item.icon" class="size-7" />
+                <span
+                  class="relative flex h-7 w-12 items-center justify-center rounded-full"
+                  [class]="item.current ? 'bg-tint text-accent' : ''"
+                >
+                  <app-line-icon [name]="item.icon" />
                   @if (item.count > 0) {
                     <span
                       appBadge
                       aria-hidden="true"
                       [appPopOnChange]="item.count"
-                      class="absolute -top-1.5 -right-3"
+                      class="absolute -top-1 right-0"
                       >{{ countText(item.count) }}</span
                     >
                   }
                 </span>
-                {{ item.label }}
+                <span>{{ item.label }}</span>
                 @if (item.count > 0) {
                   <span class="sr-only">{{ waitingText(item.count) }}</span>
                 }
@@ -198,9 +224,13 @@ function currentOf(path: string, link: string, section?: string): Current {
       </div>
     } @else {
       <div class="flex min-h-screen flex-col">
-        <header class="flex h-24 items-center px-4 sm:px-8">
-          <app-logo [height]="64" />
-          <span class="ml-auto"><app-user-menu [markCurrent]="false" /></span>
+        <header class="w-full">
+          <div
+            class="mx-auto flex max-w-public items-center justify-between px-6 pt-7 pb-4 md:px-10"
+          >
+            <app-logo [height]="40" />
+            <app-user-menu [markCurrent]="false" />
+          </div>
         </header>
         <main class="flex flex-1 flex-col px-4 pb-12 sm:px-8"><router-outlet /></main>
       </div>
@@ -250,21 +280,21 @@ export class AppShell {
     return [
       {
         label: '书库',
-        icon: 'home',
+        icon: 'library',
         link: '/',
         count: 0,
         current: currentOf(path, '/', '/books/'),
       },
       {
         label: '孩子',
-        icon: 'child',
+        icon: 'children',
         link: childrenPage,
         count: 0,
         current: currentOf(path, childrenPage),
       },
       {
         label: '家庭管理',
-        icon: 'settings',
+        icon: 'family',
         link: familyPage,
         count: family.role === 'admin' ? (family.pendingRequests ?? 0) : 0,
         current: currentOf(path, familyPage),

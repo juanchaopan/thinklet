@@ -31,7 +31,8 @@ import { SHEET_FRAME } from './dialog';
 import { Layer, fullScreenLayer } from './layer';
 
 /**
- * One entry of a menu. `current` marks the entry that is chosen now.
+ * One entry of a menu. `current` marks the entry that is chosen now; `danger`
+ * styles a destructive action in rose ink.
  *
  *   <button type="button" appMenuItem (click)="…">…</button>
  */
@@ -39,13 +40,23 @@ import { Layer, fullScreenLayer } from './layer';
   selector: 'button[appMenuItem], a[appMenuItem]',
   host: {
     role: 'menuitem',
-    class:
-      'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base hover:bg-canvas',
-    '[class.bg-tint]': 'current()',
+    '[class]': 'classes()',
   },
 })
 export class MenuItem implements FocusableOption {
   readonly current = input(false);
+  readonly danger = input(false);
+
+  protected readonly classes = computed(() => {
+    const base = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm';
+    if (this.danger()) {
+      return `${base} font-medium text-rose-ink hover:bg-rose/40`;
+    }
+    if (this.current()) {
+      return `${base} bg-tint font-medium text-ink hover:bg-surface-container`;
+    }
+    return `${base} font-normal text-ink-soft hover:bg-surface-container`;
+  });
 
   readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -117,11 +128,11 @@ export function dropDownLayer(
 /**
  * A menu of actions opened from a button. As a drop-down it unfolds 4 px
  * below its button in 150 ms; otherwise it is a sheet rising from the bottom
- * over a dimmed page in 300 ms, floating above the bottom edge on a touch
- * screen. The owner chooses with `dropDown`: the mouse version drops down
- * where there is room under the button. A drop-down lines up with the
- * button's start edge, or with its end edge for a button at the far end of
- * a bar or a row (`align`), and is as wide as `width` says.
+ * over a dimmed, softly blurred page in 300 ms, floating above the bottom
+ * edge on a touch screen. The owner chooses with `dropDown`: the mouse
+ * version drops down where there is room under the button. A drop-down lines
+ * up with the button's start edge, or with its end edge for a button at the
+ * far end of a bar or a row (`align`), and is as wide as `width` says.
  *
  * The first entry takes the focus; the arrow keys, Home and End move between
  * entries. Escape, Tab and a click outside emit `dismissed`; the owner then
@@ -151,12 +162,12 @@ export function dropDownLayer(
         <div
           aria-hidden="true"
           tabindex="-1"
-          class="absolute inset-0 bg-ink/45"
+          class="absolute inset-0 bg-ink/40 backdrop-blur-scrim"
           [class]="layer.leaving() ? 'animate-fade-out' : 'animate-fade'"
           (click)="dismissed.emit()"
         ></div>
         <div
-          class="relative w-full max-w-sheet rounded-t-sheet bg-surface p-2 pb-6 touch:rounded-sheet touch:pb-2"
+          class="relative w-full max-w-sheet rounded-t-sheet border border-line bg-surface p-2 pb-6 shadow-pop touch:rounded-sheet touch:pb-2"
           [class]="layer.leaving() ? sheetLeave : sheetEnter"
         >
           <div

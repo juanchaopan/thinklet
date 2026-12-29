@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Injectable, inject, signal } from '@angular/core';
-import { Art, type IconArt } from './art';
+import type { IconArt } from './art';
 import { PRESS } from './button';
-import { LineIcon } from './line-icon';
+import { LineIcon, iconArtToLineIcon, type LineIconName } from './line-icon';
 import { LEAVE_DURATION } from './motion';
 
 /** Good news stays 3 s, a problem 5 s (look.md). */
@@ -61,7 +61,7 @@ export class Toaster {
  */
 @Component({
   selector: 'app-toast-outlet',
-  imports: [Art, LineIcon],
+  imports: [LineIcon],
   host: {
     'aria-live': 'polite',
     class: 'pointer-events-none fixed inset-x-4 top-20 z-30 mx-auto flex max-w-md flex-col gap-2',
@@ -74,8 +74,13 @@ export class Toaster {
         [class.animate-toast-in]="!toast.leaving"
         [class.animate-toast-out]="toast.leaving"
       >
-        <img alt="" [appArt]="toast.icon" class="size-8" />
-        <span class="flex-1 text-base font-bold">{{ toast.text }}</span>
+        <span
+          aria-hidden="true"
+          class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-white/15"
+        >
+          <app-line-icon [name]="toastIcon(toast)" />
+        </span>
+        <span class="flex-1 text-sm font-medium">{{ toast.text }}</span>
         <button
           type="button"
           aria-label="关闭"
@@ -94,4 +99,8 @@ export class Toaster {
 export class ToastOutlet {
   protected readonly toaster = inject(Toaster);
   protected readonly press = PRESS;
+
+  protected toastIcon(toast: Toast): LineIconName {
+    return iconArtToLineIcon(toast.icon).name;
+  }
 }

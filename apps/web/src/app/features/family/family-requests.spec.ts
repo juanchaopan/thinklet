@@ -203,7 +203,7 @@ describe('FamilyRequests', () => {
     await renderRequests();
     const chenxiao = shownRow('陈晓');
 
-    expect(chenxiao.querySelector('app-avatar')?.classList).toContain('bg-fuchsia');
+    expect(chenxiao.querySelector('app-avatar')?.classList).toContain('bg-av-plum-bg');
     const name = chenxiao.querySelector('p[id]');
     for (const button of within(chenxiao).getAllByRole('button')) {
       expect(button.getAttribute('aria-describedby')).toBe(name?.id);

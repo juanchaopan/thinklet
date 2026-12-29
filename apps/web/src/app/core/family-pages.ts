@@ -133,6 +133,7 @@ export function followFamily(familyId: Signal<string>, reader: FamilyReader): vo
 @Component({
   selector: 'app-family-trouble',
   imports: [PageProblem],
+  host: { class: 'flex flex-1 flex-col' },
   template: `
     @if (failure(); as failure) {
       <app-page-problem kind="server" [requestId]="failure.requestId" (action)="retry.emit()" />

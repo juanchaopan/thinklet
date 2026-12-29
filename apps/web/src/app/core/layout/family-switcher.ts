@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Art } from '../../shared/ui/art';
 import { Badge, Chip } from '../../shared/ui/card';
 import { InputMode } from '../../shared/ui/input-mode';
 import { LineIcon } from '../../shared/ui/line-icon';
@@ -12,11 +11,11 @@ import { Session } from '../session';
 import { countText, waitingInAll, waitingText } from './waiting-count';
 
 /**
- * The current family in the navigation; it opens the menu of the parent's
- * families, in the order they joined them with the current one ticked, and
- * 创建家庭 under them. In the sidebar it says 切换家庭 under the name and,
- * with a mouse, its menu drops down; in the narrow top bar it shows the name
- * alone and its menu rises from the bottom.
+ * The current family in the navigation as a single-line white pill; it opens
+ * the menu of the parent's families, in the order they joined them with the
+ * current one ticked, and 创建家庭 under them. In the sidebar, with a mouse,
+ * its menu drops down; in the narrow top bar it uses a compact pill and its
+ * menu rises from the bottom. Screen readers always hear "<family> 切换家庭".
  *
  * The join requests waiting are counted in red (rules.md, 通知): on the
  * button, those of every family the parent runs, so requests to another
@@ -26,7 +25,7 @@ import { countText, waitingInAll, waitingText } from './waiting-count';
  */
 @Component({
   selector: 'app-family-switcher',
-  imports: [Art, Badge, Chip, LineIcon, Menu, MenuDivider, MenuItem, PopOnChange],
+  imports: [Badge, Chip, LineIcon, Menu, MenuDivider, MenuItem, PopOnChange],
   template: `
     @if (currentFamily.family(); as family) {
       <button
@@ -34,26 +33,27 @@ import { countText, waitingInAll, waitingText } from './waiting-count';
         type="button"
         aria-haspopup="menu"
         [attr.aria-expanded]="open()"
-        class="flex min-h-12 w-full items-center gap-3 rounded-2xl border border-line bg-surface px-3 text-left hover:bg-canvas"
-        [class.max-w-48]="compact()"
+        class="flex min-h-11 items-center justify-between rounded-full border border-line bg-surface px-3 text-left shadow-card transition-colors duration-100 hover:border-line-strong hover:bg-surface-container"
+        [class]="compact() ? 'max-w-44 gap-1.5' : 'w-full gap-2 py-2'"
         (click)="open.set(true)"
       >
-        <img alt="" appArt="family" class="size-7" />
-        <span class="min-w-0 flex-1">
-          <span class="block truncate text-sm font-bold text-ink">{{ family.name }}</span>
-          @if (compact()) {
-            <span class="sr-only">切换家庭</span>
-          } @else {
-            <span class="block text-xs text-ink-muted">切换家庭</span>
+        <span class="flex min-w-0 items-center gap-2">
+          @if (!compact()) {
+            <app-line-icon name="family" class="text-accent" />
           }
+          <span class="truncate font-medium text-ink" [class]="compact() ? 'text-xs' : 'text-sm'">{{
+            family.name
+          }}</span><span class="sr-only"> 切换家庭</span>
         </span>
-        @if (waiting() > 0) {
-          <span appBadge aria-hidden="true" [appPopOnChange]="waiting()">{{
-            countText(waiting())
-          }}</span>
-          <span class="sr-only">{{ waitingText(waiting()) }}</span>
-        }
-        <app-line-icon name="chevron" class="text-ink-muted" />
+        <span class="flex shrink-0 items-center gap-1.5">
+          @if (waiting() > 0) {
+            <span appBadge aria-hidden="true" [appPopOnChange]="waiting()">{{
+              countText(waiting())
+            }}</span>
+            <span class="sr-only">{{ waitingText(waiting()) }}</span>
+          }
+          <app-line-icon name="chevron" class="text-ink-muted" />
+        </span>
       </button>
       <app-menu
         [open]="open()"
@@ -70,8 +70,11 @@ import { countText, waitingInAll, waitingText } from './waiting-count';
             [attr.aria-current]="item.id === family.id ? 'true' : null"
             (click)="choose(item.id)"
           >
-            <img alt="" appArt="family" class="size-7" />
-            <span class="flex-1 font-bold">{{ item.name }}</span>
+            <app-line-icon
+              name="family"
+              [class]="item.id === family.id ? 'text-accent' : 'text-ink-muted'"
+            />
+            <span class="min-w-0 flex-1 truncate">{{ item.name }}</span>
             @if (item.role === 'admin') {
               <span appChip="sun">管理员</span>
             }
@@ -80,14 +83,14 @@ import { countText, waitingInAll, waitingText } from './waiting-count';
               <span class="sr-only">{{ waitingText(item.pendingRequests) }}</span>
             }
             @if (item.id === family.id) {
-              <app-line-icon name="check" class="text-violet" />
+              <app-line-icon name="check" class="text-accent" />
             }
           </button>
         }
         <div appMenuDivider></div>
         <button type="button" appMenuItem (click)="create()">
-          <img alt="" appArt="seedling" class="size-7" />
-          <span class="font-bold">创建家庭</span>
+          <app-line-icon name="seedling" class="text-accent" />
+          <span class="font-medium text-ink">创建家庭</span>
         </button>
       </app-menu>
     }
@@ -95,7 +98,7 @@ import { countText, waitingInAll, waitingText } from './waiting-count';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FamilySwitcher {
-  /** The top bar's version: the name alone, at most 192 px wide. */
+  /** The top bar's version: compact pill without the leading house icon, at most 176 px wide. */
   readonly compact = input(false);
 
   protected readonly currentFamily = inject(CurrentFamily);

@@ -33,7 +33,7 @@ export function readersInWords(readers: readonly Reader[], whenNone: string): st
   host: { 'aria-hidden': 'true', class: 'inline-flex' },
   template: `
     @if (readers().length > 0) {
-      <span class="flex" [class]="large() ? '-space-x-2' : '-space-x-2 sm:-space-x-1.5'">
+      <span class="flex" [class]="large() ? '-space-x-2' : '-space-x-2.5 sm:-space-x-1.5'">
         @for (reader of shown(); track reader.childId) {
           <app-avatar
             [name]="reader.nickname"
@@ -43,7 +43,7 @@ export function readersInWords(readers: readonly Reader[], whenNone: string): st
         }
         @if (more() > 0) {
           <span
-            class="inline-flex shrink-0 items-center justify-center rounded-full bg-canvas font-bold text-ink-soft {{
+            class="inline-flex shrink-0 items-center justify-center rounded-full bg-surface-container font-medium text-ink-soft {{
               countSize()
             }}"
             >+{{ more() }}</span
@@ -52,9 +52,10 @@ export function readersInWords(readers: readonly Reader[], whenNone: string): st
       </span>
     } @else {
       <span
-        class="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-line-strong text-ink-muted"
+        class="flex shrink-0 items-center justify-center rounded-full border border-dashed border-line-strong bg-surface text-ink-muted"
+        [class]="large() ? 'size-8' : 'size-7'"
       >
-        <app-line-icon name="plus" />
+        <app-line-icon name="plus" [size]="large() ? 'sm' : 'xs'" />
       </span>
     }
   `,

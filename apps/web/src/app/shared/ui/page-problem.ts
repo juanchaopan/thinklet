@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { Art, type IconArt } from './art';
+import type { IconArt } from './art';
 import { Button } from './button';
 import { Card } from './card';
+import { IconBadge } from './line-icon';
 
 export type PageProblemKind = 'not-found' | 'book-not-found' | 'server';
 
@@ -45,30 +46,38 @@ export function errorNumber(requestId: string): string {
 }
 
 /**
- * A page whose content could not be shown, in place of that content: the
- * family is not there (or the parent is no longer a member), the book is
- * not there (or the family cannot see it), or the server failed while the
- * page was opening. The server problem shows the error number of the
- * request; without an answer from the server there is no request id and no
- * error number. The button emits `action`: back to the parent's own family,
- * back to the library, or try again.
+ * A page whose content could not be shown, vertically centred in place of
+ * that content over a subtle warm-white radial glow: the family is not there
+ * (or the parent is no longer a member), the book is not there (or the family
+ * cannot see it), or the server failed while the page was opening. The server
+ * problem shows the error number of the request; without an answer from the
+ * server there is no request id and no error number. The button emits
+ * `action`: back to the parent's own family, back to the library, or try
+ * again.
  */
 @Component({
   selector: 'app-page-problem',
-  imports: [Art, Button, Card],
-  host: { class: 'mx-auto block w-full max-w-md animate-rise py-10' },
+  imports: [Button, Card, IconBadge],
+  host: { class: 'relative flex w-full flex-1 animate-rise items-center justify-center py-10' },
   template: `
-    <section appCard>
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-problem-glow"></div>
+    <section appCard class="relative z-10 w-full max-w-md p-8 sm:p-10">
       <div class="flex flex-col items-center text-center">
-        <img alt="" [appArt]="problem().icon" class="size-16" />
-        <h1 class="mt-4 text-2xl font-black">{{ problem().title }}</h1>
+        <app-icon-badge [art]="problem().icon" size="lg" />
+        <h1 class="mt-5 text-2xl leading-snug font-semibold tracking-heading text-ink">
+          {{ problem().title }}
+        </h1>
         @if (problem().text) {
-          <p class="mt-2 text-base text-ink-soft">{{ problem().text }}</p>
+          <p class="mt-2.5 text-base leading-relaxed text-ink-soft">{{ problem().text }}</p>
         }
         @if (kind() === 'server' && number()) {
-          <p class="mt-3 font-mono text-sm text-ink-muted">错误编号 {{ number() }}</p>
+          <p
+            class="mt-4 rounded-full border border-line bg-canvas px-3.5 py-1.5 font-mono text-xs text-ink-muted"
+          >
+            错误编号 {{ number() }}
+          </p>
         }
-        <div class="mt-6 w-full">
+        <div class="mt-7 w-full">
           <button type="button" appButton class="w-full" (click)="action.emit()">
             {{ problem().action }}
           </button>

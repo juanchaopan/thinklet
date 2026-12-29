@@ -39,7 +39,7 @@ function sameIds(first: ReadonlySet<string>, second: readonly string[]): boolean
  * 谁能读《<title>》 and 让谁读《<title>》 (rules.md, 谁能读): children of the
  * family in the order they were added, one row each with the avatar and the
  * nickname; the whole row ticks or unticks the child. A ticked row is tinted
- * and ends in the violet tick.
+ * with an accent border and ends in the accent circle-check icon.
  *
  * - In `manage` mode (the library), every child is listed, starting ticked for
  *   the current readers; 确定 appears once the choice differs from the readers
@@ -56,36 +56,43 @@ function sameIds(first: ReadonlySet<string>, second: readonly string[]): boolean
   selector: 'app-readers-dialog',
   imports: [Avatar, Button, Dialog, LineIcon],
   template: `
-    <app-dialog [open]="open()" [title]="heading()" size="large" (dismissed)="dismissed.emit()">
+    <app-dialog
+      [open]="open()"
+      icon="child"
+      [title]="heading()"
+      size="medium"
+      (dismissed)="dismissed.emit()"
+    >
       @if (listedChildren().length > 0) {
-        <ul class="mt-4 flex flex-col gap-1">
+        <p class="mt-1.5 text-sm text-ink-muted">{{ subtitle() }}</p>
+        <ul class="mt-4 flex flex-col gap-2.5">
           @for (child of listedChildren(); track child.id) {
             <li>
               <button
                 type="button"
                 role="checkbox"
-                class="flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left"
+                class="flex min-h-14 w-full items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-colors duration-100"
                 [class]="rowClasses(child.id)"
                 [attr.aria-checked]="chosen().has(child.id)"
                 [disabled]="locked(child.id)"
                 (click)="toggle(child.id)"
               >
                 <app-avatar [name]="child.nickname" [personId]="child.id" size="large" />
-                <span class="min-w-0 flex-1 truncate text-base font-bold">{{
+                <span class="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{{
                   child.nickname
                 }}</span>
                 @if (chosen().has(child.id)) {
-                  <app-line-icon name="check" class="text-violet" />
+                  <app-line-icon name="check-circle" class="shrink-0 text-accent" />
                 }
               </button>
             </li>
           }
         </ul>
         @if (retired() && mode() === 'manage') {
-          <p class="mt-3 px-3 text-sm text-ink-muted">下架的书不能再分派</p>
+          <p class="mt-3 px-1 text-xs text-ink-muted">下架的书不能再分派</p>
         }
       } @else {
-        <p class="mt-3 text-base text-ink-soft">
+        <p class="mt-3 text-sm leading-relaxed text-ink-soft">
           家里还没有孩子。在「孩子」里添加孩子后，就能选谁能读。
         </p>
       }
@@ -132,6 +139,10 @@ export class ReadersDialog {
 
   protected readonly heading = computed(() =>
     this.mode() === 'add' ? `让谁读《${this.title()}》` : `谁能读《${this.title()}》`,
+  );
+
+  protected readonly subtitle = computed(() =>
+    this.mode() === 'add' ? '选择要新分派这本书的孩子' : '选择可以在自己设备上阅读这本书的孩子',
   );
 
   /**
@@ -189,9 +200,11 @@ export class ReadersDialog {
 
   protected rowClasses(childId: string): string {
     if (this.locked(childId)) {
-      return 'cursor-not-allowed opacity-45';
+      return 'cursor-not-allowed border-line bg-surface opacity-45';
     }
-    return this.chosen().has(childId) ? 'bg-tint' : 'hover:bg-canvas';
+    return this.chosen().has(childId)
+      ? 'border-accent bg-tint text-ink'
+      : 'border-line bg-canvas/50 text-ink hover:bg-tint/50';
   }
 
   protected toggle(childId: string): void {

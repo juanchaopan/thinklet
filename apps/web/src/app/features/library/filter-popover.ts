@@ -17,15 +17,16 @@ import {
   viewChild,
   type TemplateRef,
 } from '@angular/core';
-import { Button } from '../../shared/ui/button';
+import { Button, IconButton } from '../../shared/ui/button';
 import { SHEET_FRAME } from '../../shared/ui/dialog';
 import { Layer, fullScreenLayer } from '../../shared/ui/layer';
+import { LineIcon } from '../../shared/ui/line-icon';
 import { dropDownLayer } from '../../shared/ui/menu';
 
 /** How wide each filter's drop-down is: grades three to a row, subjects two, scopes one. */
 export type FilterWidth = 'grade' | 'subject' | 'scope';
 
-const WIDTHS: Record<FilterWidth, string> = { grade: 'w-80', subject: 'w-64', scope: 'w-56' };
+const WIDTHS: Record<FilterWidth, string> = { grade: 'w-80', subject: 'w-64', scope: 'w-60' };
 
 /** The gap between a filter's button and its drop-down, in px. */
 const DROP_GAP = 8;
@@ -36,10 +37,10 @@ let nextPopoverId = 0;
  * The options of one filter of the library (look.md, 书), opened from the
  * filter's button. With a mouse they drop down 8 px below the button in
  * 150 ms; on a touch screen they rise in a sheet headed by the filter's
- * name, as menus do. A filter that takes several values (`multiple`) ends
- * with 清除, which emits `cleared`, and 完成, which only closes it: in the
- * drop-down the two share a compact row, in the sheet they follow the
- * dialogs' buttons.
+ * name over a softly blurred backdrop, as menus do. A filter that takes
+ * several values (`multiple`) ends with 清除, which emits `cleared`, and 完成,
+ * which only closes it: in the drop-down the two share a compact row, in the
+ * sheet they follow the dialogs' buttons.
  *
  * The focus moves into the options and stays there while they are open;
  * Escape, 完成 and a click outside emit `dismissed`, the owner then sets
@@ -47,7 +48,7 @@ let nextPopoverId = 0;
  */
 @Component({
   selector: 'app-filter-popover',
-  imports: [Button, CdkTrapFocus, NgTemplateOutlet],
+  imports: [Button, CdkTrapFocus, IconButton, LineIcon, NgTemplateOutlet],
   template: `
     <ng-template #options><ng-content /></ng-template>
 
@@ -58,13 +59,13 @@ let nextPopoverId = 0;
         cdkTrapFocus
         [cdkTrapFocusAutoCapture]="true"
         [attr.aria-label]="label()"
-        class="origin-top-left rounded-2xl border border-line bg-surface p-1.5 shadow-pop outline-none"
+        class="origin-top-left rounded-3xl border border-line bg-surface p-4 shadow-pop outline-none"
         [class]="dropDownClasses()"
         (keydown.escape)="dismissed.emit()"
       >
         <ng-container [ngTemplateOutlet]="options" />
         @if (multiple()) {
-          <div class="mt-1.5 flex items-center justify-between border-t border-line pt-1.5">
+          <div class="mt-3 flex items-center justify-end gap-2 border-t border-line pt-3">
             <button type="button" appButton="text" (click)="cleared.emit()">清除</button>
             <button type="button" appButton [compact]="true" (click)="dismissed.emit()">
               完成
@@ -78,7 +79,7 @@ let nextPopoverId = 0;
       <div class="fixed inset-0 flex items-end justify-center {{ sheetSpacing }}">
         <div
           aria-hidden="true"
-          class="absolute inset-0 bg-ink/45"
+          class="absolute inset-0 bg-ink/40 backdrop-blur-scrim"
           [class]="layer.leaving() ? 'animate-fade-out' : 'animate-fade'"
           (click)="dismissed.emit()"
         ></div>
@@ -89,20 +90,25 @@ let nextPopoverId = 0;
           cdkTrapFocus
           [cdkTrapFocusAutoCapture]="true"
           [attr.aria-labelledby]="titleId"
-          class="relative w-full max-w-sheet rounded-t-sheet bg-surface p-4 pb-8 outline-none touch:rounded-sheet touch:pb-4"
+          class="relative w-full max-w-sheet rounded-t-sheet border border-line bg-surface p-5 pb-8 shadow-pop outline-none touch:rounded-sheet touch:pb-5"
           [class]="sheetClasses()"
           (keydown.escape)="dismissed.emit()"
         >
-          <p [id]="titleId" class="px-3 pt-2 pb-3 text-lg font-black">{{ label() }}</p>
+          <p [id]="titleId" class="mb-3 pr-10 text-base font-semibold text-ink">{{ label() }}</p>
           <ng-container [ngTemplateOutlet]="options" />
           @if (multiple()) {
             <div
-              class="mt-3 flex flex-col-reverse gap-3 border-t border-line px-1 pt-3 sm:flex-row sm:justify-end"
+              class="mt-4 flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end"
             >
               <button type="button" appButton="secondary" (click)="cleared.emit()">清除</button>
               <button type="button" appButton (click)="dismissed.emit()">完成</button>
             </div>
           }
+          <span class="absolute top-3 right-3">
+            <button type="button" appIconButton aria-label="关闭" (click)="dismissed.emit()">
+              <app-line-icon name="close" />
+            </button>
+          </span>
         </div>
       </div>
     </ng-template>

@@ -19,8 +19,7 @@ export interface LegalDoc {
 
 export { CONSENT_VERSION as LEGAL_VERSION } from '@thinklet/contracts';
 export const LEGAL_EFFECTIVE_DATE = '2026 年 12 月 26 日';
-export const LEGAL_OPERATOR =
-  '上海市浦东新区微思星核电子商务工作室（个体工商户）（简称「好奇星球」）';
+export const LEGAL_OPERATOR = '上海市浦东新区微思星核电子商务工作室（简称「好奇星球」）';
 
 export const LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
   terms: {
@@ -34,7 +33,7 @@ export const LEGAL_DOCS: Record<LegalDocKind, LegalDoc> = {
       {
         heading: '1. 服务内容与适用主体',
         paragraphs: [
-          '「好奇星球」是由上海市浦东新区微思星核电子商务工作室（个体工商户）运营的面向 3–18 岁孩子及家长的交互式学习平台，提供互动讲题、练习、学习进度追踪与书本管理功能。',
+          '「好奇星球」是由上海市浦东新区微思星核电子商务工作室运营的面向 3–18 岁孩子及家长的交互式学习平台，提供互动讲题、练习、学习进度追踪与书本管理功能。',
           '家长账号面向年满 18 周岁、具备完全民事行为能力的监护人开放注册；孩子账号仅由家长在家庭内创建与管理，孩子无法自行注册。',
         ],
       },

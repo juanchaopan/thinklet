@@ -11,14 +11,15 @@ import { Directive, computed, input } from '@angular/core';
 })
 export class Card {}
 
-export type ChipTone = 'mint' | 'sun' | 'rose' | 'gray' | 'violet';
+export type ChipTone = 'mint' | 'sun' | 'rose' | 'gray' | 'accent' | 'violet';
 
 const CHIP_TONES: Record<ChipTone, string> = {
   mint: 'bg-mint text-mint-ink',
   sun: 'bg-sun text-sun-ink',
   rose: 'bg-rose text-rose-ink',
   gray: 'bg-canvas text-ink-soft',
-  violet: 'bg-violet/10 text-violet',
+  accent: 'bg-tint text-accent',
+  violet: 'bg-tint text-accent',
 };
 
 /**
@@ -35,29 +36,55 @@ export class Chip {
 
   protected readonly classes = computed(
     () =>
-      `inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${CHIP_TONES[this.appChip()]}`,
+      `inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${CHIP_TONES[this.appChip()]}`,
   );
 }
 
-/** The red badge with the number of requests waiting, next to a menu entry. */
+export type BadgeTone = 'badge' | 'rose';
+
+const BADGE_TONES: Record<BadgeTone, string> = {
+  badge: 'bg-badge text-white',
+  rose: 'bg-rose text-rose-ink',
+};
+
+/** The badge with a count (waiting requests or unread messages), next to a menu entry. */
 @Directive({
   selector: '[appBadge]',
-  host: {
-    class:
-      'inline-flex min-w-5 items-center justify-center rounded-full bg-badge px-1.5 text-xs leading-5 font-bold text-white',
-  },
+  host: { '[class]': 'classes()' },
 })
-export class Badge {}
+export class Badge {
+  readonly appBadge = input<BadgeTone | ''>('badge');
+
+  protected readonly classes = computed(() => {
+    const tone = this.appBadge() || 'badge';
+    return `inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs leading-5 font-medium ${BADGE_TONES[tone]}`;
+  });
+}
+
+export type DotTone = 'badge' | 'accent';
+
+const DOT_TONES: Record<DotTone, string> = {
+  badge: 'size-2.5 bg-badge',
+  accent: 'size-1.5 bg-accent',
+};
 
 /**
- * The red dot for news without a number, such as request results not yet
- * seen. It is only a mark; the entry it sits on says the same in words for
+ * The notification dot for news without a number, such as request results not
+ * yet seen. It is only a mark; the entry it sits on says the same in words for
  * screen readers.
  *
  *   <span appDot></span>
+ *   <span appDot="accent"></span>
  */
 @Directive({
   selector: '[appDot]',
-  host: { 'aria-hidden': 'true', class: 'block size-2.5 shrink-0 rounded-full bg-badge' },
+  host: { 'aria-hidden': 'true', '[class]': 'classes()' },
 })
-export class Dot {}
+export class Dot {
+  readonly appDot = input<DotTone | ''>('badge');
+
+  protected readonly classes = computed(() => {
+    const tone = this.appDot() || 'badge';
+    return `block shrink-0 rounded-full ${DOT_TONES[tone]}`;
+  });
+}

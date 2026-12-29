@@ -26,27 +26,25 @@ export const LEGAL_LINKS: readonly LegalLink[] = [
   selector: 'app-site-footer',
   imports: [LineIcon, RouterLink],
   template: `
-    <footer
-      class="mt-auto border-t border-line/80 bg-surface/50 px-5 py-2.5 backdrop-blur-sm sm:px-8"
-    >
+    <footer class="mt-auto border-t border-line bg-surface-bright/70 backdrop-blur-md">
       <div
-        class="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-x-6 gap-y-0 text-center text-xs text-ink-muted sm:flex-row sm:text-left"
+        class="mx-auto flex w-full max-w-public flex-col items-center justify-between gap-x-6 gap-y-0 px-6 py-2.5 text-center text-xs font-medium text-ink-muted md:flex-row md:px-10 md:text-left"
       >
         <nav
           aria-label="法律协议"
-          class="flex flex-wrap items-center justify-center gap-x-5 gap-y-0"
+          class="flex flex-wrap items-center justify-center gap-x-6 gap-y-0"
         >
           @for (link of legalLinks; track link.route) {
             <a
               [routerLink]="link.route"
-              class="inline-flex min-h-11 items-center font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+              class="inline-flex min-h-11 items-center text-ink-muted underline-offset-4 hover:text-ink hover:underline"
             >
               {{ link.label }}
             </a>
           }
         </nav>
         <div
-          class="flex flex-wrap items-center justify-center gap-x-4 gap-y-0 pb-2 sm:justify-end sm:pb-0"
+          class="flex flex-wrap items-center justify-center gap-x-5 gap-y-0 pb-2 md:justify-end md:pb-0"
         >
           @if (config()?.icpFiling; as icp) {
             <a
@@ -69,7 +67,9 @@ export const LEGAL_LINKS: readonly LegalLink[] = [
               <span>{{ ps.number }}</span>
             </a>
           }
-          <span class="inline-flex min-h-7 items-center sm:min-h-11">© 2026 好奇星球</span>
+          <span class="inline-flex min-h-7 items-center text-ink-soft md:min-h-11"
+            >© 2026 好奇星球</span
+          >
         </div>
       </div>
     </footer>

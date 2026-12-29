@@ -141,7 +141,7 @@ describe('ChildProfile', () => {
     expect(settings.textContent).toContain('小米的个人设置');
     expect(settings.getAttribute('aria-current')).toBe('page');
     expect(settings.classList).toContain('bg-tint');
-    expect(settings.querySelector('app-avatar')?.classList).toContain('bg-fuchsia');
+    expect(settings.querySelector('app-avatar')?.classList).toContain('bg-av-plum-bg');
     expect(screen.queryByRole('navigation')).toBeNull();
     await expectNoAxeViolations();
     await expectScreenshotsAtEverySize('child-profile');

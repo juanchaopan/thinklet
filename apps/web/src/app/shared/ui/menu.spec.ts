@@ -58,7 +58,10 @@ describe('Menu', () => {
       expect(document.activeElement?.textContent?.trim()).toBe('设为管理员');
     });
     expect(within(menu).getByRole('separator')).toBeTruthy();
-    expect(within(menu).getByRole('menuitem', { name: '移出家庭' }).classList).toContain('bg-tint');
+    const currentItem = within(menu).getByRole('menuitem', { name: '移出家庭' });
+    expect(currentItem.classList).toContain('bg-tint');
+    expect(currentItem.classList).toContain('text-ink');
+    expect(currentItem.classList).not.toContain('text-ink-soft');
     await expectNoAxeViolations();
   });
 

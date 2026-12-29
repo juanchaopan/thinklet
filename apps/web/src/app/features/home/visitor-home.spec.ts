@@ -19,7 +19,6 @@ describe('VisitorHome', () => {
     expect(document.title).toBe('好奇星球');
     expect(screen.getByRole('img', { name: '好奇星球' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('把难懂的课');
-    expect(screen.getByText('给 3–18 岁的孩子')).toBeTruthy();
     expect(screen.getByRole('link', { name: '家长登录 / 注册' }).getAttribute('href')).toBe(
       '/api/auth/login',
     );
@@ -91,19 +90,15 @@ describe('VisitorHome', () => {
     );
   });
 
-  it('keeps the rabbit floating, but not with reduced motion', async () => {
-    await renderApp('/');
-    const floating = () =>
-      document
-        .getAnimations()
-        .some((animation) => (animation as CSSAnimation).animationName === 'bob');
-
-    expect(floating()).toBe(true);
-
+  it('shortens entrance animations within 100 ms with reduced motion', async () => {
     await emulateReducedMotion(true);
+    await renderApp('/');
     await nextFrames();
 
-    expect(floating()).toBe(false);
+    const durations = document
+      .getAnimations()
+      .map((animation) => Number(animation.effect?.getTiming().duration ?? 0));
+    expect(durations.every((duration) => duration <= 100)).toBe(true);
   });
 
   describe('after a failed sign-in', () => {
@@ -111,7 +106,7 @@ describe('VisitorHome', () => {
       await renderApp('/?login=failed');
 
       const dialog = await screen.findByRole('dialog', { name: '登录没有成功' });
-      expect(dialog.textContent).toContain('请再试一次。');
+      expect(dialog.textContent).toContain('可能是取消了登录，或者连接出了问题。可以再试一次。');
       expect(screen.getByRole('link', { name: '再试一次' }).getAttribute('href')).toBe(
         '/api/auth/login',
       );
