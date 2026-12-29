@@ -335,7 +335,7 @@
 
 ## 讲题与练习的逻辑思维组件、流程与书目（《思维探险六级》）
 
-《思维探险六级》（`thinking-adventure-grade-6`，适用五年级～初一，教学年级六年级，学科 `logic-thinking`，初始状态 `inactive`）使用浅蓝星云实验室主题 `starlab`，与 `music/` 彻底解耦：不引入 `music/piano`、`base/abcjs` 或任何乐谱组件，公式由同源基础组件 `base/katex` 渲染，通用交互与反馈音效由 `base/sound` 实时合成，复用扩展了 KaTeX 公式支持的 `teach/statement`、`teach/question-text`、`teach/conclusion-stack` 与 `stage/*` 通用控件。
+《思维探险六级》（`thinking-adventure-grade-6`，适用五年级～初一，教学年级六年级，学科 `logic-thinking`，状态 `active`）使用浅蓝星云实验室主题 `starlab`，与 `music/` 彻底解耦：不引入 `music/piano`、`base/abcjs` 或任何乐谱组件，公式由同源基础组件 `base/katex` 渲染，通用交互与反馈音效由 `base/sound` 实时合成，复用扩展了 KaTeX 公式支持的 `teach/statement`、`teach/question-text`、`teach/conclusion-stack` 与 `stage/*` 通用控件。
 
 ### 14 个独立逻辑思维组件（`logic/`）
 
@@ -395,7 +395,7 @@ Logic 类讲题遵循六条专项教学铁律：
 
 ### 《思维探险六级》完整 24 单元讲题与练习（七大模块体系化编排）
 
-本书全部 24 个单元按七大知识模块循序递进编排、100% 原创编写，每单元 1 道讲题 + 2 道练习（共 24 讲题 + 48 练习 = 72 题），本阶段均设为 `free: true`，整本书保持 `status: 'inactive'` 暂不对公开书库开放（封面与免费/解锁划分留给 `#46`）。完整保留 `#38` 与 `#39` 已有 15 个单元的全部题目 ID，并新增 9 个原创单元（U3、U6、U14、U18、U19、U21、U22、U23、U24，共 27 道新题）：
+本书全部 24 个单元按七大知识模块循序递进编排、100% 原创编写，每单元 1 道讲题 + 2 道练习（共 24 讲题 + 48 练习 = 72 题），状态为 `active` 正式上架对外开放；`book.yaml` 中第 1–2 单元设为 `free: true`（免费试学），第 3–24 单元设为 `free: false`（需一次性钥匙永久解锁）。完整保留 `#38` 与 `#39` 已有 15 个单元的全部题目 ID，并包含 `#45` 新增的 9 个原创单元（U3、U6、U14、U18、U19、U21、U22、U23、U24，共 27 道新题）：
 
 | 模块           | 单元 | 讲题（流程）                                                 | 讲什么（原题各小题）                                                                                                                                                                                                                                                         | 两道练习（`logic-practice`）                                                                                               |
 | -------------- | ---- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -545,4 +545,4 @@ Logic 类讲题遵循六条专项教学铁律：
 - 逻辑思维最后 4 个动态组件（`segment-board`、`angle-dial`、`ratio-model`、`scale-area`）、升级版 `number-line`（整点覆盖/变速区/碰壁折返）与 `logic-answer`（讲题态小键盘确认按钮）、全书全部 11 个 Logic 讲题流程的「思维上下文常驻（图文同屏）」四端排法重构（含 3 个新流程 `segment-deduce`/`angle-dial-deduce`/`ratio-scale-deduce` 与 `expr-canvas` 离场残影修复）、《思维探险六级》完整 24 单元七大模块体系化目录、9 个新增原创单元 27 道题目及书外跨学科例题 `physics-density-mix` 在 `scratch/45-logic-remaining-units` 的 `prototypes/45-logic-remaining-units/`：`handbook-draft.md` 沉淀 §2.3 极简无剧透禁令、图文同屏「脑图」法则与三段式逐阶段自查门禁；`tools/verify-stage1.mjs`、`tools/verify-stage3.mjs` 与 `tools/verify-existing-context.mjs` 全量验证 5 个组件、10 道新讲题、18 道新练习 × 四端视口、6 个已有老单元回归及 1.0× 旁白音字字节一致性。
 - 播放器无中转加载页与中途等待胶囊的原型在 `scratch/25-fast-player-loading` 的 `prototypes/25-fast-player-loading/`。截图不放进 `screens/`。目录页和书本页的原型见 `README.md`。
 
-Last changed: #45 (2026-12-28)
+Last changed: #46 (2026-12-28)
