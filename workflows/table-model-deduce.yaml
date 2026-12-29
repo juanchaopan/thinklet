@@ -108,30 +108,41 @@ layouts:
     regions:
       parts: { align: start }
       board: { fit: fill }
-      main: { regions: [strip, lead, match, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.4], overflow: wheel }
+      main: { regions: [strip, lead, match, answer], flow: column, fit: contain, width: 760, zoom: [0.55, 1.35], overflow: wheel }
       title: { align: center }
       dock: { regions: [prev, narrator, next, replay], flow: row, grow: narrator, maxWidth: 1100 }
       exits: { regions: [menu, close], flow: row, align: end }
     variants:
       - when: wide
-        columns: [{ share: board }, { share: main }]
-        rows: [auto, 'minmax(0, 1fr)', auto]
+        columns: [{ share: board }, { share: main }, { share: side }]
+        rows: [auto, auto, 'minmax(0, 1fr)', auto]
         areas:
-          - top   top
-          - board main
-          - dock  dock
-        regions:
-          top: { regions: [parts, title, menu, close], flow: row, grow: title }
-          board: { fit: none, valign: start, width: 240 }
-      - when: short
-        columns: [230px, 'minmax(0, 1fr)', auto]
-        rows: [auto, 'minmax(0, 1fr)', auto]
-        areas:
-          - parts title exits
-          - board main  main
+          - top   top   top
+          - board strip strip
+          - board main  side
           - dock  dock  dock
         regions:
-          main: { zoom: [0.5, 1.15] }
+          board: { fit: none, valign: start, width: 250 }
+          strip: { fit: none, align: center, maxWidth: 1080 }
+          main: { regions: [lead], flow: column, fit: contain, width: 660, zoom: [0.55, 1.35], overflow: wheel }
+          side: { regions: [match, answer], flow: column, fit: contain, width: 580, zoom: [0.55, 1.35], overflow: wheel }
+          match: { width: 620, keepWidth: true }
+          top: { regions: [parts, title, menu, close], flow: row, grow: title }
+      - when: short
+        columns: [225px, { share: main }, { share: side }]
+        rows: [auto, 'minmax(0, 1fr)', auto]
+        areas:
+          - top   top  top
+          - board main side
+          - dock  dock dock
+        regions:
+          main: { regions: [strip, lead], flow: column, fit: contain, width: 760, zoom: [0.28, 1.15], overflow: wheel }
+          side: { regions: [match, answer], flow: column, fit: contain, width: 580, zoom: [0.28, 1.15], overflow: wheel }
+          strip: { width: 760, keepWidth: true }
+          lead: { width: 660, keepWidth: true }
+          match: { width: 620, keepWidth: true }
+          answer: { width: 560, keepWidth: true }
+          top: { regions: [parts, title, menu, close], flow: row, grow: title }
       - when: tall
         columns: [auto, 'minmax(0, 1fr)', auto]
         rows: [auto, auto, 'minmax(0, 1fr)', auto]
@@ -150,7 +161,11 @@ layouts:
           - dock  dock
         regions:
           title: { align: start }
-          main: { width: 420, zoom: [0.6, 1.15] }
+          main: { width: 560, zoom: [0.55, 1.15] }
+          strip: { width: 560, keepWidth: true }
+          lead: { width: 560, keepWidth: true }
+          match: { width: 560, keepWidth: true }
+          answer: { width: 440, keepWidth: true }
 
 scenes:
   read:
@@ -210,8 +225,9 @@ scenes:
   canvas-step:
     title: 列式求解
     layout: stage
-    place: { strip: partPrompt, lead: canvas }
+    place: { strip: partPrompt, lead: table, match: canvas }
     exit:
+      table: { kind: fly, to: board }
       canvas: { kind: fly, to: board }
     steps:
       - do: { control: board, call: conclude.expect, with: $step.conclusion }
@@ -246,7 +262,7 @@ scenes:
   answer-step:
     title: 动手作答
     layout: stage
-    place: { strip: partPrompt, answer: answer }
+    place: { strip: partPrompt, lead: table, answer: answer }
     forward: done
     steps:
       - do: { control: board, call: conclude.expect, with: $part.conclusions.answer }

@@ -1,0 +1,114 @@
+workflow: logic-practice
+theme: starlab
+components:
+  ratio: ratio-model
+  answer: logic-answer
+
+params:
+  title: '百分数、反比与浓度练习'
+  prompt: '紧盯每次变化的基准单位「1」，区分百分点与增长率，浓度题看清加溶质与加水的不同变法'
+  parts:
+    - tag: '(a)'
+      text: '一款护眼台灯先降价 $20\%$ 促销，活动结束后又按促销价涨价 $25\%$。最终售价是原价的百分之几？'
+      ratio:
+        kind: bars
+        barMode: percent
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        unitLabel: '$100\%$'
+        bars:
+          - { id: base, label: '原价', parts: 100, percent: 100, tone: blue, role: base }
+          - { id: target, label: '促销价', parts: 80, percent: 80, tone: teal, role: target }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '先降后涨'
+        prompt: '填入最终售价占原价的百分数：'
+        parts:
+          - { field: { id: pct } }
+          - { tex: '\%' }
+      # verify (a): 100% * (1 - 20%) = 80%; 80% * (1 + 25%) = 80% * 1.25 = 100%.
+      points:
+        - { item: pct, answer: ['100'] }
+
+    - tag: '(b)'
+      text: '种子发芽实验里，甲、乙两组上周发芽率都是 $76\%$。本周甲组比上周提高了 $9$ 个百分点，乙组比上周提高了 $25\%$。分别填入甲、乙两组本周的发芽率：'
+      input:
+        shape: keypad
+        keypad: int
+        tag: '百分点与增长率'
+        prompt: '依次填入两组本周的发芽率：'
+        parts:
+          - { text: '甲组 ' }
+          - { field: { id: p1 } }
+          - { tex: '\%' }
+          - { text: '，乙组 ' }
+          - { field: { id: p2 } }
+          - { tex: '\%' }
+      # verify (b):
+      #   Group A (+9 percentage points): 76% + 9% = 85%.
+      #   Group B (+25% relative increase): 76% * (1 + 25%) = 76% * 1.25 = 95%.
+      points:
+        - { item: p1, answer: ['85'] }
+        - { item: p2, answer: ['95'] }
+
+    - tag: '(c)'
+      text: '沿同一条路线骑行，小宇因为顶风把骑行速度降低了 $20\%$，那么他走完这段路所用时间比原来增加了百分之几？'
+      ratio:
+        kind: bars
+        barMode: inverse
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        inverseFactor: 0.8
+        inverseProductLabel: '$v \times t = 20$'
+        bars:
+          - { id: speed, label: '速度 $v$', parts: 5, baseParts: 5, tone: blue, role: direct }
+          - { id: time, label: '时间 $t$', parts: 4, baseParts: 4, tone: amber, role: inverse }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '速度时间反比'
+        prompt: '填入时间增加的百分数：'
+        parts:
+          - { text: '增加 ' }
+          - { field: { id: inc } }
+          - { tex: '\%' }
+      # verify (c): speed * 0.8 = 4/5 -> inverse time * 5/4 = 1.25 (from 4 to 5) -> (5 - 4) / 4 = 25%.
+      points:
+        - { item: inc, answer: ['25'] }
+
+    - tag: '(d)'
+      text: '烧杯中现有 $80\text{ g}$ 浓度 $15\%$ 的糖水（含糖 $12\text{ g}$）。要配成浓度 $32\%$ 的糖水，需要再加入多少克糖？'
+      ratio:
+        kind: beaker
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hidePercent: true
+        showFraction: false
+        soluteName: '糖'
+        solventName: '水'
+        solutionName: '糖水'
+        unit: 'g'
+        beakers:
+          - { id: cup, label: '糖水杯', solute: 12, total: 80, capacity: 140, tone: blue }
+      input:
+        shape: keypad
+        keypad: int
+        tag: '加溶质方程'
+        prompt: '填入需加入的糖的质量：'
+        parts:
+          - { tex: 'x =' }
+          - { field: { id: x } }
+          - { text: ' g' }
+      # verify (d):
+      #   (12 + x) / (80 + x) = 32% = 8/25 -> 25(12 + x) = 8(80 + x)
+      #   -> 300 + 25x = 640 + 8x -> 17x = 340 -> x = 20 g.
+      #   Check: (12 + 20) / (80 + 20) = 32 / 100 = 32%.
+      points:
+        - { item: x, answer: ['20'] }

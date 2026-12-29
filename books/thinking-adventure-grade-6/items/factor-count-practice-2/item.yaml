@@ -1,0 +1,124 @@
+workflow: logic-practice
+theme: starlab
+components:
+  area: scale-area
+  segment: segment-board
+  answer: logic-answer
+
+params:
+  title: '数论情景应用与多重刻度练习'
+  prompt: '综合运用最大公因数与最小公倍数，解决矩形裁方格、拐弯种树、木棍多重刻度与配套均衡问题'
+  parts:
+    # verify (a): gcd(56, 32) = 8 cm. cols = 56/8 = 7, rows = 32/8 = 4. Total squares = 7 * 4 = 28.
+    - tag: '(a)'
+      text: '一块长 $56\text{ cm}$、宽 $32\text{ cm}$ 的长方形木板，要无剩余地裁成大小相同、面积尽可能大的正方形小块，一共能裁出多少块？'
+      area:
+        kind: scale
+        layout: grid
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        rows: 4
+        cols: 7
+        widthLabel: '$56\text{ cm}$'
+        heightLabel: '$32\text{ cm}$'
+        tileLabel: ''
+        gridTotalLabel: ''
+        unitTone: blue
+        scaledTone: teal
+        highlightTile: false
+        stretchProgress: 0
+      input:
+        shape: keypad
+        tag: '矩形裁方格'
+        prompt: '算出最多能裁出的等大正方形块数'
+        parts:
+          - { text: '一共裁出' }
+          - { field: { id: tiles } }
+          - { text: '块' }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: tiles, answer: '28' }
+
+    # verify (b): gcd(45, 75) = 15 m. Total = 45 + 75 = 120 m. Intervals = 120/15 = 8. Trees = 8 + 1 = 9.
+    - tag: '(b)'
+      text: '折线河堤 $A \to B \to C$ 中，$AB = 45\text{ m}$、$BC = 75\text{ m}$。要在两端 $A, C$ 和拐点 $B$ 都种树，且相邻两棵树间距相等、间距尽可能大，一共至少要种多少棵树？'
+      segment:
+        kind: polyline
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        unit: 'm'
+        showCornerRing: true
+        unfoldProgress: 0
+        segments:
+          - { id: s1, length: 45, angleDeg: 0, label: '$45\text{ m}$', tone: blue }
+          - { id: s2, length: 75, angleDeg: -58, label: '$75\text{ m}$', tone: teal }
+        vertices:
+          - { id: vA, label: '$A$', tone: ink }
+          - { id: vB, label: '$B$', tone: amber }
+          - { id: vC, label: '$C$', tone: ink }
+        markers: []
+        straightBraces: []
+      input:
+        shape: keypad
+        tag: '拐弯等距'
+        prompt: '算出至少要种的棵数（拐点不重复计点）'
+        parts:
+          - { text: '至少种' }
+          - { field: { id: trees } }
+          - { text: '棵树' }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: trees, answer: '9' }
+
+    # verify (c): 12-div (11 inner ticks) & 15-div (14 inner ticks), gcd(12,15)=3 (2 overlap ticks).
+    # Distinct inner ticks = 11 + 14 - 2 = 23 -> segments = 23 + 1 = 24 (= 12 + 15 - 3).
+    - tag: '(c)'
+      text: '一根长 $120\text{ cm}$ 的竹竿，先按 $12$ 等分画红刻度，再按 $15$ 等分画蓝刻度。沿全部刻度把竹竿锯断，一共能锯成多少段？'
+      segment:
+        kind: ticks
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        length: 120
+        unit: 'cm'
+        showEndpoints: true
+        showSegments: false
+        dedupe: true
+        overlayProgress: 0
+        groups:
+          - { id: g12, divisions: 12, label: '$12$等分', tone: blue, showFractions: false }
+          - { id: g15, divisions: 15, label: '$15$等分', tone: teal, showFractions: false }
+      input:
+        shape: keypad
+        tag: '多重刻度'
+        prompt: '算出锯断后的总段数'
+        parts:
+          - { text: '一共锯成' }
+          - { field: { id: segs } }
+          - { text: '段' }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: segs, answer: '24' }
+
+    # verify (d): lcm(18, 24) = 72 blocks each. Blue boxes = 72/18 = 4, Yellow boxes = 72/24 = 3.
+    - tag: '(d)'
+      text: '手工坊里，蓝色积木每盒 $18$ 块，黄色积木每盒 $24$ 块。要使买到的蓝色与黄色积木块数刚好一样多且整盒拆完不剩，至少要买几盒蓝色积木和几盒黄色积木？'
+      input:
+        shape: keypad
+        tag: '配套均衡'
+        prompt: '分别填入蓝色和黄色积木至少要买的盒数'
+        parts:
+          - { text: '蓝积木' }
+          - { field: { id: blue } }
+          - { text: '盒，黄积木' }
+          - { field: { id: yellow } }
+          - { text: '盒' }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: blue, answer: '4' }
+        - { item: yellow, answer: '3' }

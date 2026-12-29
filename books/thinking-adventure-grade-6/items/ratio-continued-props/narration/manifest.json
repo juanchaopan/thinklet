@@ -1,0 +1,362 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有四个小问：(a) 化简异单位小数时间比与三项连比，(b) 公共项搭桥连比与两两乘积连比反推，(c) 交叉相乘解比例方程与比例中项，(d) 区分有序成比例与无序能组成比例。",
+    "hash": "d7ccda2ecdb55a87"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "四个小问环环相扣，我们从 (a) 的化简细节与比值概念开始看起！",
+    "hash": "09fe282f10c8b8a4"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "时间是 60 进制，1 小时等于 60 分钟。把前项 1.25 小时乘 60，换算成分钟！",
+    "hash": "30aabc662c7a0221"
+  },
+  "parts-0-actions-0-after.mp3": {
+    "path": "parts.0.actions.0.after",
+    "text": "1.25 乘 60 等于 75 分钟，现在前后两项单位完全统一成 75 分钟比 45 分钟了！",
+    "hash": "4cf950eb56a0fe88"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "同单位相消，再找出 75 和 45 的最大公因数 15，前后两项同时除以 15。",
+    "hash": "8c5bcb0d6b1cf2cc"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "得到最简整数比 5 比 3；如果题目问「比值」，必须写成前项除以后项的数，也就是三分之五。",
+    "hash": "35aee6e01d3eb4a9"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "再来看第二组三项连比：0.6 比 4 分之 3 比 10 分之 9，既有小数又有分数。",
+    "hash": "2ecfbd69669606ad"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "先把小数 0.6 统一成分数，方便找分母的最小公倍数。",
+    "hash": "f81744fb77576089"
+  },
+  "parts-0-actions-3-after.mp3": {
+    "path": "parts.0.actions.3.after",
+    "text": "0.6 写成五分之三，三个分母分别是 5、4、10，它们的最小公倍数是 20。",
+    "hash": "544933ae5cb355fe"
+  },
+  "parts-0-actions-4-say.mp3": {
+    "path": "parts.0.actions.4.say",
+    "text": "把连比的每一项都乘上最小公倍数 20，一次性去掉全部分母！",
+    "hash": "773adb34870e1912"
+  },
+  "parts-0-actions-4-after.mp3": {
+    "path": "parts.0.actions.4.after",
+    "text": "三项变成整数 12 比 15 比 18。还没完，再看看它们有没有共同的公因数！",
+    "hash": "e144dacbec9a5785"
+  },
+  "parts-0-actions-5-say.mp3": {
+    "path": "parts.0.actions.5.say",
+    "text": "12、15、18 都能被 3 整除，把三项同时除以 3。",
+    "hash": "c47af3fd21598339"
+  },
+  "parts-0-actions-5-after.mp3": {
+    "path": "parts.0.actions.5.after",
+    "text": "结果是 4 比 5 比 6！留意 4 和 6 虽然都能被 2 整除，但 5 不能，三数整体最大公因数是 1，已经是最简整数连比了！",
+    "hash": "19beb328c071dd99"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "先看第一组比：1.25 小时比 45 分钟。前项是小时，后项是分钟，单位不统一，绝对不能直接把小数点往右移两位当成 125 分钟。",
+    "hash": "fb7290e7afc04201"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "来练一题！把 1.5 小时比 50 分钟化成最简整数比，并写出它的比值，选出正确的一项。",
+    "hash": "b1565717b28c11d8"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "全对！1.5 小时是 90 分钟，90 比 50 化简成 9 比 5，比值是一个数，写作 5 分之 9。",
+    "hash": "9e3bb8ccffb0d614"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "先按 1 小时等于 60 分钟把 1.5 小时换算成分钟，再约去公因数；注意比是带冒号的，比值是一个数。",
+    "hash": "d1c0737cb527dcd6"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "1.5 乘 60 等于 90 分钟，90 比 50 同除以 10 得最简整数比 9 比 5，比值是 5 分之 9，选 B。",
+    "hash": "c3ca2ec14810f8bf"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "先盯住公共项 b：在比 ① 里它占 3 份，在比 ② 里它占 4 份，每份大小不同，没法直接拼。",
+    "hash": "7e7354879436170a"
+  },
+  "parts-1-actions-0-after.mp3": {
+    "path": "parts.1.actions.0.after",
+    "text": "3 和 4 的最小公倍数是 12，只要把两边的 b 都细分对齐成 12 份就能合体！",
+    "hash": "3907b3c732456428"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "比 ① 整体乘 4，比 ② 整体乘 3，看两边的 b 对齐成 12 份并合体！",
+    "hash": "0b3a55a3d8d5701f"
+  },
+  "parts-1-actions-1-after.mp3": {
+    "path": "parts.1.actions.1.after",
+    "text": "a 变成 8 份，b 统一为 12 份，c 变成 15 份，三项连比就是 8 比 12 比 15！",
+    "hash": "fcb7cc02125eb2a0"
+  },
+  "parts-1-actions-2-say.mp3": {
+    "path": "parts.1.actions.2.say",
+    "text": "再看第二部分：已知两两乘积连比 ab 比 bc 比 ac 等于 6 比 10 比 15，怎么反推单个字母的连比？我们先拆出前两项 ab 比 bc！",
+    "hash": "cef07bb976f31256"
+  },
+  "parts-1-actions-3-say.mp3": {
+    "path": "parts.1.actions.3.say",
+    "text": "前两项 ab 和 bc 都带着公因式 b，把 b 约掉，同时把 6 比 10 约分！",
+    "hash": "d4dfe8f6f9c09ce7"
+  },
+  "parts-1-actions-3-after.mp3": {
+    "path": "parts.1.actions.3.after",
+    "text": "立刻得出 a 比 c 等于 3 比 5！",
+    "hash": "0859f7e46fd48508"
+  },
+  "parts-1-actions-4-say.mp3": {
+    "path": "parts.1.actions.4.say",
+    "text": "同样办法，拆出后两项 bc 比 ac 等于 10 比 15。",
+    "hash": "1c553d736cc31c22"
+  },
+  "parts-1-actions-5-say.mp3": {
+    "path": "parts.1.actions.5.say",
+    "text": "把共同的公因式 c 约掉，同时把 10 比 15 约分！",
+    "hash": "3594dd2dc5878047"
+  },
+  "parts-1-actions-5-after.mp3": {
+    "path": "parts.1.actions.5.after",
+    "text": "得出 b 比 a 等于 2 比 3，反过来就是 a 比 b 等于 3 比 2。",
+    "hash": "f5b74afb9ef738c3"
+  },
+  "parts-1-actions-6-say.mp3": {
+    "path": "parts.1.actions.6.say",
+    "text": "看两组比里的公共项 a，两边正好都是 3 份，直接并成三项连比！",
+    "hash": "20a0e4f0f551bf38"
+  },
+  "parts-1-actions-6-after.mp3": {
+    "path": "parts.1.actions.6.after",
+    "text": "得到 a 比 b 比 c 等于 3 比 2 比 5！代回验算：3 乘 2 是 6，2 乘 5 是 10，3 乘 5 是 15，丝毫不差！",
+    "hash": "ef0b4edc8ebba805"
+  },
+  "parts-1-lines-present.mp3": {
+    "path": "parts.1.lines.present",
+    "text": "看 (b) 题第一部分：上面是 a 比 b 等于 2 比 3，下面是 b 比 c 等于 4 比 5。要合成三项连比，关键在两头都出现的公共项 b。",
+    "hash": "2492fdf2355a12f2"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "动手搭一次桥！已知 a 比 b 等于 3 比 5，b 比 c 等于 2 比 3，最简连比 a 比 b 比 c 是哪一项？",
+    "hash": "762b26beb2a0b96e"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "搭桥精准！公共项 b 统一成 10 份，a 变成 6 份，c 变成 15 份，合起来就是 6 比 10 比 15！",
+    "hash": "53566ac8fe0e5847"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "找 5 和 2 的最小公倍数 10：第一组同乘 2，第二组同乘 5，再把三项连起来。",
+    "hash": "064919a96ba7c1fc"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "第一组乘 2 得 6 比 10，第二组乘 5 得 10 比 15，合体得 6 比 10 比 15，选 C。",
+    "hash": "95d0a9da044c7907"
+  },
+  "parts-2-actions-0-say.mp3": {
+    "path": "parts.2.actions.0.say",
+    "text": "外项相乘放左边，内项相乘放右边，把比例改写成普通等式！",
+    "hash": "690db76881436b7c"
+  },
+  "parts-2-actions-0-after.mp3": {
+    "path": "parts.2.actions.0.after",
+    "text": "得到 3 乘括号 x 加 y，等于 7 乘括号 x 减 y！",
+    "hash": "f97d0fe7b563822b"
+  },
+  "parts-2-actions-1-say.mp3": {
+    "path": "parts.2.actions.1.say",
+    "text": "把等号左右两边的括号各自乘开！",
+    "hash": "d14d4b68bcdc0955"
+  },
+  "parts-2-actions-1-after.mp3": {
+    "path": "parts.2.actions.1.after",
+    "text": "展开后是 3x 加 3y 等于 7x 减 7y。",
+    "hash": "8848c41643ef3daf"
+  },
+  "parts-2-actions-2-say.mp3": {
+    "path": "parts.2.actions.2.say",
+    "text": "把含 y 的项聚到左边，含 x 的项聚到右边，跨等号记得变号！",
+    "hash": "5cc4db8e1594d9d7"
+  },
+  "parts-2-actions-3-say.mp3": {
+    "path": "parts.2.actions.3.say",
+    "text": "左右两边分别合并同类项。",
+    "hash": "bbd0ac4790413cf5"
+  },
+  "parts-2-actions-3-after.mp3": {
+    "path": "parts.2.actions.3.after",
+    "text": "得到 10y 等于 4x！接下来把乘积式反写回比例式。",
+    "hash": "437fd581cf06f64d"
+  },
+  "parts-2-actions-4-say.mp3": {
+    "path": "parts.2.actions.4.say",
+    "text": "x 乘 4 等于 y 乘 10，所以 x 比 y 等于 10 比 4，再约去公因数 2！",
+    "hash": "9986c8fcc308b519"
+  },
+  "parts-2-actions-4-after.mp3": {
+    "path": "parts.2.actions.4.after",
+    "text": "得到 x 比 y 等于 5 比 2！验算：5 加 2 比 5 减 2 正好是 7 比 3！",
+    "hash": "28680487c922a15e"
+  },
+  "parts-2-actions-5-say.mp3": {
+    "path": "parts.2.actions.5.say",
+    "text": "再看第二部分：4 和 9 的比例中项满足 4 比 m 等于 m 比 9，也就是 m 的平方等于 36。先看第一种场景：求两个实数的比例中项。",
+    "hash": "2ff33460373ab1ab"
+  },
+  "parts-2-actions-5-after.mp3": {
+    "path": "parts.2.actions.5.after",
+    "text": "在实数范围内，正 6 和负 6 的平方都是 36，有两个解！",
+    "hash": "2160370e4de6152e"
+  },
+  "parts-2-actions-6-say.mp3": {
+    "path": "parts.2.actions.6.say",
+    "text": "再展开第二种场景：如果题目说的是两条线段的比例中项呢？",
+    "hash": "316d5a8070523f7d"
+  },
+  "parts-2-actions-6-after.mp3": {
+    "path": "parts.2.actions.6.after",
+    "text": "线段长度一定是正数，负 6 厘米没有实际长度意义，必须淘汰！",
+    "hash": "08f3666d53f3be30"
+  },
+  "parts-2-actions-7-say.mp3": {
+    "path": "parts.2.actions.7.say",
+    "text": "给两种场景的候选解逐一盖章验根！",
+    "hash": "c9ee5d7129e901e2"
+  },
+  "parts-2-actions-7-after.mp3": {
+    "path": "parts.2.actions.7.after",
+    "text": "实数支保留正 6 和负 6 双解；线段支淘汰负 6，只保留 6 厘米单解！",
+    "hash": "e09b0d7042218ac0"
+  },
+  "parts-2-actions-8-say.mp3": {
+    "path": "parts.2.actions.8.say",
+    "text": "把两类比例中项的区别总结进结论里！",
+    "hash": "11b6507dc393f7ad"
+  },
+  "parts-2-actions-8-after.mp3": {
+    "path": "parts.2.actions.8.after",
+    "text": "今后看到比例中项，先看清求的是「数」还是「线段」，再决定留双解还是留正数单解！",
+    "hash": "6ba8a0c468139714"
+  },
+  "parts-2-lines-present.mp3": {
+    "path": "parts.2.lines.present",
+    "text": "来看 (c) 题第一部分：已知 x 加 y 比 x 减 y 等于 7 比 3，想反推 x 比 y。遇到带括号的比例，立刻想到比例的基本性质：外项之积等于内项之积。",
+    "hash": "5cb792217d8c4d49"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "考验审题啦！长 2 厘米和 8 厘米的两条线段，它们的比例中项长多少厘米？",
+    "hash": "ea6defb20a0605cd"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "审题太细心了！2 乘 8 等于 16，因为问的是线段长度，必须舍去负 4，只留正 4 厘米！",
+    "hash": "9e09f887648ec591"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "先算 m 的平方等于 2 乘 8 得 16，再看清题目问的是「线段」还是「数」。",
+    "hash": "6be1eef8e7938072"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "m 的平方等于 16，线段长度大于 0，所以比例中项只取正数 4 厘米，选 A。",
+    "hash": "d6f4b2e0fcb07a2c"
+  },
+  "parts-3-actions-0-say.mp3": {
+    "path": "parts.3.actions.0.say",
+    "text": "先展开第一类配对：让 x 与 2 同组相乘，等于另外两数 4 与 6 的乘积。",
+    "hash": "6c8ab50b31136978"
+  },
+  "parts-3-actions-0-after.mp3": {
+    "path": "parts.3.actions.0.after",
+    "text": "列出 2x 等于 24，这一类正好对应有序时的 2 比 4 等于 6 比 x。",
+    "hash": "34318cd65cdbe253"
+  },
+  "parts-3-actions-1-say.mp3": {
+    "path": "parts.3.actions.1.say",
+    "text": "再展开第二类配对：让 x 与 4 同组相乘，等于 2 乘 6。",
+    "hash": "59c49f54e1d621c1"
+  },
+  "parts-3-actions-1-after.mp3": {
+    "path": "parts.3.actions.1.after",
+    "text": "列出 4x 等于 12，算出新的配对可能！",
+    "hash": "fc6000a0c7238b48"
+  },
+  "parts-3-actions-2-say.mp3": {
+    "path": "parts.3.actions.2.say",
+    "text": "最后展开第三类配对：让 x 与 6 同组相乘，等于 2 乘 4。",
+    "hash": "e708190d0c579a72"
+  },
+  "parts-3-actions-2-after.mp3": {
+    "path": "parts.3.actions.2.after",
+    "text": "列出 6x 等于 8，这样三类搭档就全部穷举完毕，不会漏掉任何一种排列！",
+    "hash": "dae8cb674cd7371c"
+  },
+  "parts-3-actions-3-say.mp3": {
+    "path": "parts.3.actions.3.say",
+    "text": "分别解出三类配对的 x，并检查有没有重复值或 0！",
+    "hash": "cfbfb47571445c77"
+  },
+  "parts-3-actions-3-after.mp3": {
+    "path": "parts.3.actions.3.after",
+    "text": "算出 12、3 和三分之四，三个数全都不为 0 且互不重复，全部保留！如果原三数里有相同的数，算出的重复解还要记得去重。",
+    "hash": "8f3963fde30df719"
+  },
+  "parts-3-actions-4-say.mp3": {
+    "path": "parts.3.actions.4.say",
+    "text": "把有序与无序的结论并排收进结论板！",
+    "hash": "e595e233fb29c8b8"
+  },
+  "parts-3-actions-4-after.mp3": {
+    "path": "parts.3.actions.4.after",
+    "text": "记住判断口诀：看清「按顺序成比例」还是「能组成比例」，无序题一定按两两乘积相等分三类！",
+    "hash": "c857d8058c26d831"
+  },
+  "parts-3-lines-present.mp3": {
+    "path": "parts.3.lines.present",
+    "text": "最后看 (d) 题：用 2、4、6 再配一个数 x。如果题目说「2、4、6、x 按顺序成比例」，位置固定死，只能列 2 比 4 等于 6 比 x，算出唯一解 x 等于 12。但如果说「这四个数能组成比例」，顺序不限，就要按谁和 x 搭档相乘来分三类讨论！",
+    "hash": "732995172d261098"
+  },
+  "parts-3-lines-choose-ask.mp3": {
+    "path": "parts.3.lines.choose.ask",
+    "text": "按三类配对法试一题！给 3、6、8 再配一个数 x，使这四个数能组成比例，选出 x 的全部可能值，再点确认所选。",
+    "hash": "ec5adc5ee738b6be"
+  },
+  "parts-3-lines-choose-right.mp3": {
+    "path": "parts.3.lines.choose.right",
+    "text": "一个没漏！3x 等于 48 得 16，6x 等于 24 得 4，8x 等于 18 得四分之九，三个解全部找齐！",
+    "hash": "cd75754c36b0313f"
+  },
+  "parts-3-lines-choose-hint.mp3": {
+    "path": "parts.3.lines.choose.hint",
+    "text": "让 x 分别和 3、6、8 搭档相乘，令它等于另外两个数的乘积，算出三个解。",
+    "hash": "40dfe2d35d1087a9"
+  },
+  "parts-3-lines-choose-demo.mp3": {
+    "path": "parts.3.lines.choose.demo",
+    "text": "3x = 48 得 16，6x = 24 得 4，8x = 18 得四分之九，全部三个解是 16、4 和四分之九。",
+    "hash": "3821d8c228ae8c02"
+  }
+}

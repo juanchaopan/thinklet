@@ -1,0 +1,141 @@
+workflow: logic-practice
+theme: starlab
+components:
+  segment: segment-board
+  answer: logic-answer
+
+params:
+  title: '多位置、剪绳与折线中点'
+  prompt: 独立画出不同位置的线段情形，检验长度范围，完成双中点、三等分点、对折剪绳与折线拉直练习。
+  parts:
+    # verify (a):
+    #   Collinear A, B, C; AB = 16 cm, BC = 6 cm; M mid of AB (MB = 8), N mid of BC (BN = 3).
+    #   Case 1 (C on AB): MN = 8 - 3 = 5 cm (valid since 6 < 16).
+    #   Case 2 (C on extension of AB): MN = 8 + 3 = 11 cm (valid).
+    #   Case 3 (C left of A): requires BC > 16, impossible.
+    #   Set: {5, 11}.
+    - tag: (a)
+      text: '点 $A, B, C$ 在同一条直线上，已知 $AB = 16\text{ cm}$，$BC = 6\text{ cm}$，$M, N$ 分别是 $AB, BC$ 的中点。线段 $MN$ 的长可能是多少厘米？'
+      segment:
+        kind: line
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        lineStyle: line
+        min: -4
+        max: 24
+        unit: cm
+        points:
+          - { id: pt-A, pos: 0, label: '$A$', tone: ink }
+          - { id: pt-M, pos: 8, label: '$M$', tone: blue, style: mid }
+          - { id: pt-B, pos: 16, label: '$B$', tone: ink }
+        braces:
+          - { id: br-AB, from: 0, to: 16, label: '$AB = 16\text{ cm}$', side: bottom, level: 0, tone: blue }
+      input:
+        shape: multi-entry
+        count: 2
+        keypad: int
+        prefix: '$MN =$'
+        joiner: ' cm 或 '
+      answer:
+        set: ['5', '11']
+
+    # verify (b):
+    #   AB = 24 cm, P is a trisection point of AB, N is midpoint of AP.
+    #   Case 1: AP = 8 cm -> AN = 4 cm -> BN = 24 - 4 = 20 cm.
+    #   Case 2: AP = 16 cm -> AN = 8 cm -> BN = 24 - 8 = 16 cm.
+    #   Set: {16, 20}.
+    - tag: (b)
+      text: '已知线段 $AB = 24\text{ cm}$，点 $P$ 是线段 $AB$ 的一个三等分点（$AP = \frac{1}{3}AB$ 或 $AP = \frac{2}{3}AB$），$N$ 是线段 $AP$ 的中点。线段 $BN$ 可能是多少厘米？'
+      segment:
+        kind: line
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        lineStyle: segment
+        min: 0
+        max: 24
+        unit: cm
+        points:
+          - { id: pt-A, pos: 0, label: '$A$', tone: ink }
+          - { id: pt-B, pos: 24, label: '$B$', tone: ink }
+        braces:
+          - { id: br-AB, from: 0, to: 24, label: '$AB = 24\text{ cm}$', side: bottom, level: 0, tone: blue }
+      input:
+        shape: multi-entry
+        count: 2
+        keypad: int
+        prefix: '$BN =$'
+        joiner: ' cm 或 '
+      answer:
+        set: ['16', '20']
+
+    # verify (c):
+    #   Rope folded once -> half = 4k, total L = 8k. Cut splits folded bundle into 1:3.
+    #   Case 1 (1k open, 3k fold): pieces = k, k, 6k. Longest = 6k = 18 -> k = 3 -> L = 24 cm (pieces 3, 3, 18).
+    #   Case 2 (3k open, 1k fold): pieces = 3k, 3k, 2k. Longest = 3k = 18 -> k = 6 -> L = 48 cm (pieces 18, 18, 12).
+    #   Set: {24, 48}.
+    - tag: (c)
+      text: '把一根绳子对折一次后，在将对折绳束分成 $1 : 3$ 的位置剪断，展开成 $3$ 段。若其中最长的一段长 $18\text{ cm}$，原绳子可能的总长是多少？（多选）'
+      segment:
+        kind: ropeFold
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        unit: 份
+        upperLen: 4
+        lowerLen: 4
+        foldEnd: right
+        cutAt: 1
+        showScissors: true
+        unfoldProgress: 0
+      input:
+        shape: chips
+        multi: true
+        tag: 多选
+        options:
+          - { id: '24', tex: '24\text{ cm}' }
+          - { id: '36', tex: '36\text{ cm}' }
+          - { id: '48', tex: '48\text{ cm}' }
+          - { id: '72', tex: '72\text{ cm}' }
+      answer:
+        set: ['24', '48']
+
+    # verify (d):
+    #   Polyline A-B-C-D: AB = 35 m, BC = 55 m, CD = 30 m.
+    #   Total = 35 + 55 + 30 = 120 m; midpoint M is at 60 m from A.
+    #   Since AB = 35 m < 60 m < AB + BC = 90 m, M lies on BC at BM = 60 - 35 = 25 m.
+    - tag: (d)
+      text: '如图，折线小路 $A\text{-}B\text{-}C\text{-}D$ 的三段长分别为 $AB = 35\text{ m}$，$BC = 55\text{ m}$，$CD = 30\text{ m}$。把折线拉直后，中点 $M$ 落在线段 $BC$ 上，求 $BM$ 的长。'
+      segment:
+        kind: polyline
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        unit: m
+        showCornerRing: true
+        stagger: true
+        unfoldProgress: 0
+        segments:
+          - { id: seg-ab, length: 35, angleDeg: 0, label: '$35\text{ m}$', tone: blue }
+          - { id: seg-bc, length: 55, angleDeg: -65, label: '$55\text{ m}$', tone: teal }
+          - { id: seg-cd, length: 30, angleDeg: 15, label: '$30\text{ m}$', tone: purple }
+        vertices:
+          - { id: v-A, label: '$A$', tone: ink }
+          - { id: v-B, label: '$B$', tone: amber }
+          - { id: v-C, label: '$C$', tone: amber }
+          - { id: v-D, label: '$D$', tone: ink }
+        markers: []
+        straightBraces: []
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '$BM =$' }
+          - { field: { id: bm, placeholder: '输入数' } }
+          - { text: ' m' }
+      answer: ['25']

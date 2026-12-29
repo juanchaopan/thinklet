@@ -1,0 +1,80 @@
+workflow: logic-practice
+theme: starlab
+components:
+  ladder: short-division
+  answer: logic-answer
+
+params:
+  title: '因数个数定理与逆推基础练习'
+  prompt: '运用质因数幂次选法求因数个数、逆推最小正整数，并用配对规律判断平方数与开关状态'
+  parts:
+    # verify (a): 240 = 2^4 * 3^1 * 5^1 -> (4+1)*(1+1)*(1+1) = 5*2*2 = 20.
+    - tag: '(a)'
+      text: '下方短除梯子把 $240$ 分解为质因数连乘 $2^4 \times 3^1 \times 5^1$，请问 $240$ 一共有多少个正因数？'
+      ladder:
+        title: ''
+        badge: ''
+        caption: ''
+        progressive: false
+        rows:
+          - { id: r1, divisor: '2', values: ['240'] }
+          - { id: r2, divisor: '2', values: ['120'] }
+          - { id: r3, divisor: '2', values: ['60'] }
+          - { id: r4, divisor: '2', values: ['30'] }
+          - { id: r5, divisor: '3', values: ['15'] }
+        bottom: ['5']
+      input:
+        shape: keypad
+        tag: '因数个数'
+        prompt: '算出 $240$ 的正因数总个数'
+        parts:
+          - { text: '共有' }
+          - { field: { id: cnt } }
+          - { text: '个正因数' }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: cnt, answer: '20' }
+
+    # verify (b): 8 = 8 -> 2^7 = 128; 8 = 4*2 -> 2^3*3^1 = 24; 8 = 2*2*2 -> 2*3*5 = 30. Min = 24.
+    - tag: '(b)'
+      text: '恰好有 $8$ 个正因数的最小正整数是多少？（提示：比较 $8$、$4 \times 2$、$2 \times 2 \times 2$ 三种拆法）'
+      input:
+        shape: keypad
+        tag: '逆推最小数'
+        prompt: '填入恰好有 $8$ 个正因数的最小正整数'
+        parts:
+          - { text: '最小正整数 $=$' }
+          - { field: { id: minN } }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      points:
+        - { item: minN, answer: '24' }
+
+    # verify (c): exactly 3 positive factors <=> p^2 for prime p.
+    # In 1..50: 2^2=4, 3^2=9, 5^2=25, 7^2=49 (next 11^2=121>50). Set: {4, 9, 25, 49}.
+    - tag: '(c)'
+      text: '在 $1$ 到 $50$ 的正整数中，哪些数恰好只有 $3$ 个正因数？请写出全部 $4$ 个这样的数（顺序不限）。'
+      input:
+        shape: multi-entry
+        count: 4
+        tag: '无序多解'
+        prompt: '填入全部 $4$ 个恰好只有 $3$ 个正因数的数（顺序不限）'
+        prefix: '这 $4$ 个数是'
+        joiner: '、'
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      answer:
+        set: ['4', '9', '25', '49']
+
+    # verify (d): Switch on <=> odd number of factors <=> perfect square.
+    # Squares in 1..60: 1, 4, 9, 16, 25, 36, 49 (7^2=49 <= 60 < 64=8^2) -> 7 lamps -> b.
+    - tag: '(d)'
+      text: '礼堂里有 $60$ 盏按压灯，编号为 $1$ 到 $60$，起初全关。第 $k$ 轮把 $k$ 的倍数号灯各按一次（$k = 1 \sim 60$），全部按完后，亮着的灯共有几盏？'
+      input:
+        shape: chips
+        tag: '开关配对'
+        prompt: '选出最后亮着的灯的盏数'
+        options:
+          - { id: a, text: '6 盏' }
+          - { id: b, text: '7 盏' }
+          - { id: c, text: '8 盏' }
+          - { id: d, text: '15 盏' }
+      answer: b

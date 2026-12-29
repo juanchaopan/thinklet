@@ -1,0 +1,90 @@
+workflow: logic-practice
+theme: starlab
+components:
+  axis: number-line
+  axisAnswer: number-line
+  answer: logic-answer
+
+params:
+  title: '高斯取整与最值函数'
+  prompt: 结合数轴上的左闭右开区间、分界点切段与不等式组，完成各小题。
+  parts:
+    # verify (a):
+    #   -4 <= -3.7 < -3 => [-3.7] = -4 (round left).
+    #   {-3.7} = -3.7 - (-4) = -3.7 + 4 = 0.3 (check: 0 <= 0.3 < 1).
+    #   Answer: A.
+    - tag: (a)
+      text: '记 $[x]$ 为不超过 $x$ 的最大整数，$\{x\} = x - [x]$ 为 $x$ 的小数部分。求 $[-3.7]$ 与 $\{-3.7\}$ 的值。'
+      axis:
+        min: -5
+        max: 0
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        intervals:
+          - { id: iv, from: -4, to: -3, fromOpen: false, toOpen: true, label: '[-4, -3)', tone: blue }
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, tex: '[-3.7] = -4,\; \{-3.7\} = 0.3' }
+          - { id: B, tex: '[-3.7] = -3,\; \{-3.7\} = -0.7' }
+          - { id: C, tex: '[-3.7] = -4,\; \{-3.7\} = 0.7' }
+          - { id: D, tex: '[-3.7] = -3,\; \{-3.7\} = 0.3' }
+      answer: ['A']
+
+    # verify (b):
+    #   [(x + 1)/2] = 2 <=> 2 <= (x + 1)/2 < 3 <=> 4 <= x + 1 < 6 <=> 3 <= x < 5.
+    #   Check: x=3 -> [2]=2 (included); x=4.9 -> [2.95]=2; x=5 -> [3]=3 != 2 (excluded).
+    #   Canonical interval string: '[3,5)'.
+    - tag: (b)
+      text: '解取整方程 $\left[\dfrac{x + 1}{2}\right] = 2$，然后直接在下方数轴上画出 $x$ 的解集区间（留意左右端点谁实心、谁空心）：'
+      axisInput:
+        min: 0
+        max: 7
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        answerMode: interval
+        candidates: [0, 1, 2, 3, 4, 5, 6, 7]
+        prompt: '选「两端点区间」，标好实心与空心画出解集：'
+      answer: '[3,5)'
+
+    # verify (c):
+    #   0 < a < 1 => each of a+1/5, a+2/5, a+3/5, a+4/5 is in (0, 2), so floor is 0 or 1.
+    #   Sum = 2 <=> largest two >= 1 and smallest two < 1:
+    #     a + 3/5 >= 1 => a >= 2/5;
+    #     a + 2/5 < 1  => a < 3/5.
+    #   Thus 2/5 <= a < 3/5 -> B.
+    #   Check a = 0.4: [0.6]+[0.8]+[1.0]+[1.2] = 0+0+1+1 = 2;
+    #   Check a = 0.6: [0.8]+[1.0]+[1.2]+[1.4] = 0+1+1+1 = 3.
+    - tag: (c)
+      text: '已知 $0 < a < 1$，且 $\left[a + \dfrac{1}{5}\right] + \left[a + \dfrac{2}{5}\right] + \left[a + \dfrac{3}{5}\right] + \left[a + \dfrac{4}{5}\right] = 2$，选出 $a$ 的取值范围。'
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, tex: '\frac{1}{5} \le a < \frac{2}{5}' }
+          - { id: B, tex: '\frac{2}{5} \le a < \frac{3}{5}' }
+          - { id: C, tex: '\frac{2}{5} < a \le \frac{3}{5}' }
+          - { id: D, tex: '\frac{3}{5} \le a < \frac{4}{5}' }
+      answer: ['B']
+
+    # verify (d):
+    #   M(x + 2, 2x - 1, 6) = 6 <=> x + 2 <= 6 AND 2x - 1 <= 6.
+    #   x + 2 <= 6 => x <= 4.
+    #   2x - 1 <= 6 => 2x <= 7 => x <= 3.5.
+    #   Intersection: x <= 3.5 => largest integer x = 3.
+    #   Check x=3: M(5, 5, 6) = 6; x=4: M(6, 7, 6) = 7 != 6.
+    - tag: (d)
+      text: '记 $M(p, q, r)$ 表示三个数中的最大值。若 $M(x + 2,\; 2x - 1,\; 6) = 6$，求满足条件的最大整数 $x$。'
+      input:
+        shape: keypad
+        keypad: signed
+        parts:
+          - { text: '最大整数 ' }
+          - { tex: 'x =' }
+          - { field: { id: x, placeholder: '输入整数' } }
+      answer: ['3']

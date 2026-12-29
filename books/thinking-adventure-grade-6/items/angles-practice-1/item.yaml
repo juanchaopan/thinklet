@@ -1,0 +1,134 @@
+workflow: logic-practice
+theme: starlab
+components:
+  dial: angle-dial
+  answer: logic-answer
+
+params:
+  title: 角表示、余补角与度分秒运算
+  prompt: 辨清角的规范表示与余补角性质，列方程求角，并完成度分秒六十进制互化与借进位计算。
+  parts:
+    # verify (a):
+    #   A wrong: vertex O has 3 angles sharing it, cannot write ∠O.
+    #   B wrong: 90° + 90° = 180°, two right angles are supplementary.
+    #   C right: (180° - a) - (90° - a) = 90° for any acute angle a.
+    #   D wrong: straight line has no vertex; two rays must share a common endpoint to form an angle.
+    - tag: (a)
+      text: '观察图中从顶点 $O$ 引出的三条射线 $OA, OC, OB$，下面说法中哪一项是正确的？'
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hideReadout: true
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OC, deg: 50, startDeg: 50, omega: 0, label: '$OC$', tone: blue, fixed: true }
+          - { id: OB, deg: 130, startDeg: 130, omega: 0, label: '$OB$', tone: teal, fixed: true }
+        angles:
+          - { id: ang-aoc, fromRay: OA, toRay: OC, radius: 52, tone: blue, label: '$\angle AOC$' }
+          - { id: ang-cob, fromRay: OC, toRay: OB, radius: 66, tone: teal, label: '$\angle COB$' }
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, text: '图中的 $\angle AOB$ 可以简记成 $\angle O$' }
+          - { id: B, text: '两个互补的角一定是一个锐角和一个钝角' }
+          - { id: C, text: '同一个锐角的补角一定比它的余角大 $90^\circ$' }
+          - { id: D, text: '一条直线就是一个平角，两条射线组成的图形就是角' }
+      answer: ['C']
+
+    # verify (b):
+    #   Let angle = x°. Supplement = 180 - x.
+    #   180 - x = 2x - 36 -> 3x = 216 -> x = 72°.
+    #   Check: supplement = 108°, 2 * 72 - 36 = 144 - 36 = 108°.
+    - tag: (b)
+      text: '如图，已知一个锐角的补角比这个角的 $2$ 倍还小 $36^\circ$，求这个角的度数。'
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hideReadout: true
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OB, deg: 180, startDeg: 180, omega: 0, label: '$OB$', tone: ink, fixed: true }
+          - { id: OP, deg: 72, startDeg: 72, omega: 0, label: '$OP$', tone: blue, fixed: true }
+        angles:
+          - { id: ang-x, fromRay: OA, toRay: OP, radius: 54, tone: blue, label: '$x^\circ$' }
+          - { id: ang-s, fromRay: OP, toRay: OB, radius: 64, tone: teal, label: '$180^\circ - x^\circ$' }
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '这个角是 ' }
+          - { field: { id: x, placeholder: '输入数' } }
+          - { text: '°' }
+      answer: ['72']
+
+    # verify (c):
+    #   48.25° -> 0.25 * 60' = 15' -> 48°15' (m1 = 15).
+    #   15°36' -> 15 + 36/60 = 15 + 0.6 = 15.6° (d2 = 15.6).
+    - tag: (c)
+      text: '运用度分秒 $60$ 进制双向换算填空：把 $48.25^\circ$ 化成度分，再把 $15^\circ 36\text{分}$ 化成小数度。'
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hideReadout: true
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OB, deg: 48.25, startDeg: 48.25, omega: 0, label: '$OB$', tone: blue, fixed: true }
+        angles:
+          - { id: ang-ab, fromRay: OA, toRay: OB, radius: 60, tone: blue, label: '$48.25^\circ$' }
+      input:
+        shape: keypad
+        keypad: decimal
+        parts:
+          - { text: '$48.25^\circ = 48^\circ$ ' }
+          - { field: { id: m1, placeholder: '分' } }
+          - { text: "$'$；$15^\\circ 36' =$" }
+          - { field: { id: d2, placeholder: '小数' } }
+          - { text: '°' }
+      points:
+        - { item: m1, answer: ['15'] }
+        - { item: d2, answer: ['15.6'] }
+
+    # verify (d):
+    #   1) 50°18' - 21°45' = 49°78' - 21°45' = 28°33' -> blank msub = 33.
+    #      Check: 28°33' + 21°45' = 49°78' = 50°18'.
+    #   2) 3 * 18°25' = 54°75' = 55°15' -> blank mmul = 15.
+    #      Check: 3 * (18*60 + 25) = 3 * 1105 = 3315' = 55*60 + 15.
+    - tag: (d)
+      text: '按度分秒 $60$ 进制进退位法则计算，补全两道算式的“分”位结果：'
+      dial:
+        kind: dms
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hideReadout: true
+        dmsMode: op
+        operator: '-'
+        rows:
+          - { id: r0, deg: 50, min: 18, sec: 0, tone: blue }
+          - { id: r1, deg: 21, min: 45, sec: 0, tone: teal }
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: "$50^\\circ 18' - 21^\\circ 45' = 28^\\circ$" }
+          - { field: { id: msub, placeholder: '分' } }
+          - { text: "$'$；$3 \\times 18^\\circ 25' = 55^\\circ$" }
+          - { field: { id: mmul, placeholder: '分' } }
+          - { text: "$'$" }
+      points:
+        - { item: msub, answer: ['33'] }
+        - { item: mmul, answer: ['15'] }

@@ -1,6 +1,7 @@
 summary: >-
   逻辑思维统一练习流程（对齐全站 answer-sheet）：练习不讲，无旁白，一小题一页。
-  题干支持 KaTeX，各小题按需展示对应静态图示（数位块、短除阶梯、算式卡、分叉树、方程组、数轴、几何运动板、流程图或数量关系表，纯文字小题不占位）；
+  题干支持 KaTeX，各小题按需展示对应静态图示（数位块、短除阶梯、算式卡、分叉树、方程组、数轴、几何运动板、
+  流程图、数量关系表、线段图画板、角度圆盘、比例模型或面积缩放画板，纯文字小题不占位）；
   作答区支持 logic-answer（单选、无序多选集合、多空填槽、数字分数键盘与无序多解输入）以及 number-line（直接在数轴标点或选区间作答），
   同一套练习可按小题自由混排。每小题提交即锁住并自动跳下一未提交小题；全部提交后统一标对错、亮正解并浮出成绩小题卡。
 
@@ -27,6 +28,10 @@ params:
       scene: { type: input, note: 可选静态图示：几何与运动画板 }
       flow: { type: input, note: 可选静态图示：流程图 }
       table: { type: input, note: 可选静态图示：数量关系表 }
+      segment: { type: input, note: 可选静态图示：线段图画板 }
+      dial: { type: input, note: 可选静态图示：角度圆盘 }
+      ratio: { type: input, note: 可选静态图示：比例与浓度模型 }
+      area: { type: input, note: 可选静态图示：面积缩放与分割画板 }
       input: { type: answer-input, note: 常规作答组件参数（与 axisInput 二选一） }
       axisInput: { type: answer-input, note: 数轴直接标点/选区间作答参数（与 input 二选一） }
       answer: { type: answers, note: "只有一个作答点时的正确答案（单值、数组或 { set / sets }）" }
@@ -56,6 +61,10 @@ controls:
   scene: { needs: [scene, point], inputs: $part.scene }
   flow: { needs: [flow, point], inputs: $part.flow }
   table: { needs: [table, point], inputs: $part.table }
+  segment: { needs: [segment, point], inputs: $part.segment }
+  dial: { needs: [dial, point], inputs: $part.dial }
+  ratio: { needs: [ratio, point], inputs: $part.ratio }
+  area: { needs: [area, point], inputs: $part.area }
   answer: { needs: [answer], inputs: $part.input }
   axisAnswer: { needs: [axis, answer], inputs: $part.axisInput }
   submit: { needs: [submit], component: submit-button }
@@ -84,13 +93,17 @@ layouts:
       figScene: scene
       figFlow: flow
       figTable: table
+      figSegment: segment
+      figDial: dial
+      figRatio: ratio
+      figArea: area
       answer: answer
       submit: submit
       card: card
     regions:
+      main: { regions: [prompt, figBlocks, figLadder, figCanvas, figTree, figSystem, figAxis, figScene, figFlow, figTable, figSegment, figDial, figRatio, figArea, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.4], overflow: wheel }
       parts: { align: start }
       title: { align: center }
-      main: { regions: [prompt, figBlocks, figLadder, figCanvas, figTree, figSystem, figAxis, figScene, figFlow, figTable, answer], flow: column, fit: contain, width: 760, zoom: [0.6, 1.4], overflow: wheel }
       dock: { regions: [submit], flow: row, grow: submit, maxWidth: 760 }
       submit: { align: center }
       exits: { regions: [sound, menu, close], flow: row, align: end }

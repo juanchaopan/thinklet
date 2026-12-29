@@ -1,0 +1,843 @@
+workflow: number-line-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  axis: number-line
+  canvas: expr-canvas
+  tree: case-tree
+  flow: flow-chart
+  system: equation-system
+  answer: logic-answer
+
+params:
+  title: 新定义运算与特殊函数
+  prompt: 掌握自定义符号的规则映射与连除转乘方通项，吃透高斯取整与小数部分、取整夹逼求和，以及最值函数与关联新定义整体换元。
+  narration: narration
+  statement:
+    - tag: (a)
+      parts:
+        - text: '规定 '
+        - tex: 'a \star b = 2a - b + 1'
+          mark: a_rule
+          as: glow
+        - text: '，先求 '
+        - tex: '(5 \star 3) \star 4'
+          mark: a_nest
+        - text: '；再记 '
+        - tex: 'f(n)'
+          mark: a_div
+          as: glow
+        - text: ' 为 '
+        - tex: 'n'
+        - text: ' 个 '
+        - tex: '3'
+        - text: ' 从左往右连除（'
+        - tex: 'n \ge 2'
+        - text: '），归纳通项并求 '
+        - tex: 'f(6)'
+          mark: a_ask
+          as: line
+        - text: '。'
+    - tag: (b)
+      parts:
+        - text: '记 '
+        - tex: '[x]'
+          mark: b_floor
+          as: glow
+        - text: ' 为不超过 '
+        - tex: 'x'
+        - text: ' 的最大整数，'
+        - tex: '\{x\} = x - [x]'
+          mark: b_frac
+          as: glow
+        - text: ' 为小数部分。求 '
+        - tex: '[-2.4]'
+          mark: b_neg
+        - text: ' 与 '
+        - tex: '\{-2.4\}'
+          mark: b_neg
+        - text: '，并解 '
+        - tex: '[2x - 1] = 3'
+          mark: b_eq
+          as: line
+        - text: '。'
+    - tag: (c)
+      parts:
+        - text: '已知 '
+        - tex: '0 < a < 1'
+          mark: c_range
+          as: glow
+        - text: '，且 '
+        - tex: '\left[a + \frac{1}{4}\right] + \left[a + \frac{1}{2}\right] + \left[a + \frac{3}{4}\right] = 2'
+          mark: c_sum
+          as: line
+        - text: '，求 '
+        - tex: 'a'
+          mark: c_ask
+        - text: ' 的取值范围。'
+    - tag: (d)
+      parts:
+        - text: '记 '
+        - tex: '\max(p, q)'
+          mark: d_max
+          as: glow
+        - text: ' 取两数中较大者，解 '
+        - tex: '\max(2x - 1, x + 3) = x + 3'
+          mark: d_eq1
+        - text: '；再结合 '
+        - tex: 'u \oplus v = 2u + 3v'
+          mark: d_sys
+          as: glow
+        - text: ' 用整体换元求关联方程组的解。'
+  lines:
+    read.question:
+      text: 这道题带我们逐一攻克四类新定义与特殊函数：规则映射与连除转乘方、高斯取整与小数部分、取整夹逼求和，以及最值函数与整体换元。
+      say: 这道题带我们逐一攻克四类新定义与特殊函数：规则映射与连除转乘方、高斯取整与小数部分、取整夹逼求和，以及最值函数与整体换元。
+    read.ask:
+      text: 面对陌生符号，只要看清输入规则、转化成熟悉的不等式或方程就能迎刃而解。我们先看 (a)。
+      say: 面对陌生符号，只要看清输入规则、转化成熟悉的不等式或方程就能迎刃而解。我们先看第一小题。
+
+  parts:
+    # verify (a):
+    #   a ★ b = 2a - b + 1.
+    #   Inner: 5 ★ 3 = 2*5 - 3 + 1 = 10 - 3 + 1 = 8.
+    #   Outer: 8 ★ 4 = 2*8 - 4 + 1 = 16 - 4 + 1 = 13.
+    #   Chained division f(n) = 3 ÷ 3 ÷ ... ÷ 3 (n copies of 3, n >= 2):
+    #   f(2) = 3 ÷ 3 = 1 = 1 / 3^0; f(3) = 1/3 = 1 / 3^1; f(4) = 1/9 = 1 / 3^2;
+    #   f(n) = 1 / 3^(n-2).
+    #   f(5) = 1 / 3^3 = 1/27; question f(6) = 1 / 3^4 = 1/81 -> B.
+    - kind: flow
+      tag: (a)
+      mark: [a_rule, a_nest]
+      flow:
+        title: ''
+        badge: ''
+        caption: ''
+        nodes:
+          - { id: in, kind: start, col: 0, row: 0, label: '输入 $(a, b)$' }
+          - { id: mul, kind: op, col: 1, row: 0, label: '$2a$', tone: blue }
+          - { id: sub, kind: op, col: 2, row: 0, label: '$- b + 1$', tone: teal }
+          - { id: out, kind: end, col: 3, row: 0, label: '输出 $a \star b$' }
+        edges:
+          - { id: e1, from: in, to: mul }
+          - { id: e2, from: mul, to: sub }
+          - { id: e3, from: sub, to: out }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: f2, tex: 'f(2)=3\div 3=1', tone: blue }
+      actions:
+        - target: flow
+          op: run
+          mark: [a_rule, a_nest]
+          say:
+            text: 先算括号里的 5 ★ 3！把 a = 5、b = 3 送进规则机器，先乘 2，再减 b 加 1！
+            say: 先算括号里的五运算三！把 a 等于五、b 等于三送进规则机器，先乘二，再减 b 加一！
+          arg:
+            startValue: '$(5, 3)$'
+            clearTrace: true
+            roundLabel: '5★3'
+            steps:
+              - { edgeId: e1, toNode: mul, value: '$10$' }
+              - { edgeId: e2, toNode: sub, value: '$8$' }
+              - { edgeId: e3, toNode: out, value: '$8$' }
+          after:
+            text: 5 乘 2 得 10，减 3 加 1 得到 8！所以内层 5 ★ 3 = 8。
+            say: 五乘二得十，减三加一得到八！所以内层五运算三等于八。
+          conclusion:
+            parts: [{ text: '内层代入：' }, { tex: '5 \star 3 = 8' }]
+
+        - target: flow
+          op: run
+          mark: [a_nest]
+          say:
+            text: 再把刚才算出的 8 当作新的 a，和 b = 4 一起送进同一台规则机器，算出外层 8 ★ 4！
+            say: 再把刚才算出的八当作新的 a，和 b 等于四一起送进同一台规则机器，算出外层八运算四！
+          arg:
+            startValue: '$(8, 4)$'
+            clearTrace: false
+            roundLabel: '8★4'
+            steps:
+              - { edgeId: e1, toNode: mul, value: '$16$' }
+              - { edgeId: e2, toNode: sub, value: '$13$' }
+              - { edgeId: e3, toNode: out, value: '$13$' }
+          after:
+            text: 8 乘 2 得 16，减 4 加 1 得到 13！新定义嵌套题记住：先内后外，严格对号入座。
+            say: 八乘二得十六，减四加一得到十三！新定义嵌套题记住：先内后外，严格对号入座。
+          conclusion:
+            parts: [{ text: '外层代入：' }, { tex: '(5 \star 3) \star 4 = 13' }]
+
+        - target: canvas
+          op: load
+          mark: [a_div]
+          say:
+            text: 接着看连除迭代 f(n)！从最小的 n = 2 开始数：2 个 3 相除是 3 ÷ 3 = 1，再多除一个 3 呢？
+            say: 接着看连除迭代 f n！从最小的 n 等于二开始数：两个三相除是三除以三等于一，再多除一个三呢？
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            tokens:
+              - { id: l2, tex: 'f(2) = 3 \div 3 = 1', tone: blue }
+
+        - target: canvas
+          op: load
+          mark: [a_div]
+          say:
+            text: 算一算 f(3) 和 f(4)：每次多写一个除号和 3，就相当于把结果再乘一个 1/3！
+            say: 算一算 f 三和 f 四：每次多写一个除号和三，就相当于把结果再乘一个三分之一！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 'f(2) = 3 \div 3 = 1 = \frac{1}{3^{0}}'
+            tokens:
+              - { id: f3, tex: 'f(3) = 1 \div 3 = \frac{1}{3^{1}}', tone: blue }
+              - { id: sp, tex: ',\quad', role: op }
+              - { id: f4, tex: 'f(4) = \frac{1}{3} \div 3 = \frac{1}{3^{2}}', tone: teal }
+          after:
+            text: 看规律：前两个 3 互相除掉变成 1，后面剩下的 (n - 2) 个 3 全都落在分母里连乘！
+            say: 看规律：前两个三互相除掉变成一，后面剩下的 n 减二个三全都落在分母里连乘！
+
+        - target: canvas
+          op: load
+          mark: [a_div]
+          say:
+            text: 把连除写成倒数乘方通项：当 n ≥ 2 时，f(n) 等于 1 除以 3 的 (n - 2) 次方！代入 n = 5 检验一下。
+            say: 把连除写成倒数乘方通项：当 n 大于等于二时，f n 等于一除以三的 n 减二次方！代入 n 等于五检验一下。
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 'f(n) = \frac{1}{3^{n-2}} \quad (n \ge 2)'
+            tokens:
+              - { id: f5l, tex: 'f(5)', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: f5m, tex: '\frac{1}{3^{5-2}}', tone: amber }
+              - { id: eq2, tex: '=', role: rel }
+              - { id: f5r, tex: '\frac{1}{27}', tone: teal }
+          after:
+            text: 5 减 2 得 3，分母是 3 的 3 次方 27，所以 f(5) = 1/27，连除立刻变成了干净的乘方！
+            say: 五减二得三，分母是三的三次方二十七，所以 f 五等于二十七分之一，连除立刻变成了干净的乘方！
+          conclusion:
+            parts: [{ text: '连除通项：' }, { tex: 'f(n) = \frac{1}{3^{n-2}}\;(n \ge 2)' }]
+
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '按照刚才归纳的连除通项，求 $f(6)$（共 $6$ 个 $3$ 从左往右连除）的值：'
+        options:
+          - { id: A, tex: '\frac{1}{27}' }
+          - { id: B, tex: '\frac{1}{81}' }
+          - { id: C, tex: '\frac{1}{243}' }
+          - { id: D, tex: '\frac{1}{9}' }
+      answer: ['B']
+      demo: 'B'
+      lines:
+        present:
+          text: 先看自定义符号的规则流程图：输入一对数 (a, b)，先把第一个数乘 2，再减去第二个数并加 1。我们按顺序代入 (5 ★ 3) ★ 4。
+          say: 先看自定义符号的规则流程图：输入一对数 a 和 b，先把第一个数乘二，再减去第二个数并加一。我们按顺序代入五运算三再运算四。
+        choose.ask:
+          text: 轮到你用通项来算一算！6 个 3 从左往右连除，f(6) 等于下面哪一个分数？
+          say: 轮到你用通项来算一算！六个三从左往右连除，f 六等于下面哪一个分数？
+        choose.right:
+          text: 算得真准！前两个 3 相除得 1，剩下 6 - 2 = 4 个 3 进分母，3 的 4 次方是 81，所以是 1/81。
+          say: 算得真准！前两个三相除得一，剩下六个减两个等于四个三进分母，三的四次方是八十一，所以是八十一分之一。
+        choose.hint:
+          text: 别忘了最前面那两个 3 相除等于 1，指数是 n - 2 而不是 n 哦，再算一次 3 的 4 次方！
+          say: 别忘了最前面那两个三相除等于一，指数是 n 减二而不是 n 哦，再算一次三的四次方！
+        choose.demo:
+          text: 代入 n = 6，指数 6 - 2 = 4，分母 3 的 4 次方等于 81，正确答案是 B，即 1/81。
+          say: 代入 n 等于六，指数六减二等于四，分母三的四次方等于八十一，正确答案是 B，也就是八十一分之一。
+      conclusions:
+        present:
+          parts: [{ text: '规则：' }, { tex: 'a \star b = 2a - b + 1' }]
+        answer:
+          parts: [{ tex: 'f(6) = \frac{1}{3^{4}} = \frac{1}{81}' }]
+          final: true
+
+    # verify (b):
+    #   -2.4 in [-3, -2), so [-2.4] = -3 (largest integer <= -2.4, round LEFT on number line).
+    #   {-2.4} = -2.4 - (-3) = -2.4 + 3 = 0.6 (check: 0 <= 0.6 < 1, -3 + 0.6 = -2.4).
+    #   [2x - 1] = 3 <=> 3 <= 2x - 1 < 4 <=> 4 <= 2x < 5 <=> 2 <= x < 2.5.
+    #   Question: [3x - 2] = 4 <=> 4 <= 3x - 2 < 5 <=> 6 <= 3x < 7 <=> 2 <= x < 7/3 -> A.
+    - kind: axis
+      tag: (b)
+      mark: [b_floor, b_neg]
+      axis:
+        min: -4
+        max: 4
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: -4, label: '-4' }
+          - { at: -3, label: '-3', tone: blue }
+          - { at: -2.4, label: '-2.4', tone: amber }
+          - { at: -2, label: '-2', tone: teal }
+          - { at: -1, label: '-1' }
+          - { at: 0, label: '0' }
+          - { at: 1, label: '1' }
+          - { at: 2, label: '2' }
+          - { at: 3, label: '3' }
+          - { at: 4, label: '4' }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: f1, tex: '\{-2.4\}', tone: teal }
+          - { id: eq, tex: '=', role: rel }
+          - { id: v1, tex: '-2.4', tone: amber }
+          - { id: sub, tex: '-(-3)', tone: blue }
+      actions:
+        - target: axis
+          op: interval
+          mark: [b_floor, b_neg]
+          say:
+            text: 在数轴上找到 -2.4，它夹在 -3 和 -2 之间。“不超过”就是向左找最近的整数，看看它落在哪一段左闭右开区间里！
+            say: 在数轴上找到负二点四，它夹在负三和负二之间。不超过就是向左找最近的整数，看看它落在哪一段左闭右开区间里！
+          arg:
+            min: -4
+            max: 4
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            intervals:
+              - { id: iv_neg, from: -3, to: -2, fromOpen: false, toOpen: true, label: '[-3, -2)', tone: blue }
+          after:
+            text: 区间 [-3, -2) 里所有数向左靠齐的最大整数都是 -3！所以 [-2.4] = -3，千万别误写成 -2！
+            say: 左闭右开区间负三到负二里，所有数向左靠齐的最大整数都是负三！所以负二点四取整等于负三，千万别误写成负二！
+          conclusion:
+            parts: [{ text: '向左取整：' }, { tex: '[-2.4] = -3' }]
+
+        - target: canvas
+          op: merge
+          mark: [b_frac, b_neg]
+          say:
+            text: 再算小数部分 {-2.4}：用原数 -2.4 减去它的整数部分 -3，注意减去负数等于加上正数！
+            say: 再算小数部分：用原数负二点四减去它的整数部分负三，注意减去负数等于加上正数！
+          arg:
+            groups:
+              - { ids: [v1, sub], toId: res, tone: teal }
+            historyTex: '\{-2.4\} = -2.4 - (-3) = -2.4 + 3'
+            nextTokens:
+              - { id: f1, tex: '\{-2.4\}', tone: teal }
+              - { id: eq, tex: '=', role: rel }
+              - { id: res, tex: '0.6', tone: teal }
+          after:
+            text: 算出 {-2.4} = 0.6！在数轴上它就是从 -3 往右走到 -2.4 的距离，所以任何数的小数部分都大于等于 0 且小于 1。
+            say: 算出小数部分等于零点六！在数轴上它就是从负三往右走到负二点四的距离，所以任何数的小数部分都大于等于零且小于一。
+          conclusion:
+            parts: [{ text: '非负小数：' }, { tex: '\{-2.4\} = 0.6 \in [0, 1)' }]
+
+        - target: canvas
+          op: load
+          mark: [b_eq]
+          say:
+            text: 接着解取整方程 [2x - 1] = 3！把 2x - 1 看成一个整体：取整等于 3，说明它落在左闭右开区间 3 到 4 之间！
+            say: 接着解取整方程二 x 减一取整等于三！把二 x 减一看成一个整体：取整等于三，说明它落在左闭右开区间三到四之间！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - '[u] = k \iff k \le u < k + 1'
+            tokens:
+              - { id: l3, tex: '3', tone: blue }
+              - { id: r1, tex: '\le', role: rel }
+              - { id: c2, tex: '2', tone: teal }
+              - { id: vx, tex: 'x', tone: teal }
+              - { id: m1, tex: '-1', tone: amber }
+              - { id: r2, tex: '<', role: rel }
+              - { id: u4, tex: '4', tone: blue }
+          after:
+            text: 这样就立刻把取整方程变成了连写不等式 3 ≤ 2x - 1 < 4！
+            say: 这样就立刻把取整方程变成了连写不等式：三小于等于二 x 减一，小于四！
+
+        - target: canvas
+          op: merge
+          mark: [b_eq]
+          say:
+            text: 把左、中、右三部分同时加上 1，消掉中间的 -1！
+            say: 把左、中、右三部分同时加上一，消掉中间的减一！
+          arg:
+            groups:
+              - { ids: [l3, m1], toId: l4, tone: blue }
+              - { ids: [u4], toId: u5, tone: blue }
+            historyTex: '3 + 1 \le 2x < 4 + 1'
+            nextTokens:
+              - { id: l4, tex: '4', tone: blue }
+              - { id: r1, tex: '\le', role: rel }
+              - { id: c2, tex: '2', tone: teal }
+              - { id: vx, tex: 'x', tone: teal }
+              - { id: r2, tex: '<', role: rel }
+              - { id: u5, tex: '5', tone: blue }
+          after:
+            text: 三边加 1 后得到 4 ≤ 2x < 5。
+            say: 三边加一后得到四小于等于二 x 小于五。
+
+        - target: canvas
+          op: divide
+          mark: [b_eq]
+          say:
+            text: 再把三部分同时除以正数 2，不等号方向保持不变，求出 x 的范围！
+            say: 再把三部分同时除以正数二，不等号方向保持不变，求出 x 的范围！
+          arg:
+            coeffId: c2
+            numId: u5
+            historyTex: '4 \le 2x < 5'
+            nextTokens:
+              - { id: l2, tex: '2', tone: blue }
+              - { id: r1, tex: '\le', role: rel }
+              - { id: vx, tex: 'x', tone: teal }
+              - { id: r2, tex: '<', role: rel }
+              - { id: u25, tex: '\frac{5}{2}', tone: blue }
+          after:
+            text: 得到 2 ≤ x < 5/2（也就是 2.5），左闭右开！
+            say: 得到二小于等于 x 小于二分之五，也就是二点五，左闭右开！
+          conclusion:
+            parts: [{ text: '取整转不等式：' }, { tex: '2 \le x < \frac{5}{2}' }]
+
+        - target: axis
+          op: interval
+          mark: [b_eq]
+          say:
+            text: 回到数轴画出解集 [2, 2.5) 验算一下：左边 2 是实心点，右边 2.5 是空心圈！
+            say: 回到数轴画出解集二到二点五左闭右开验算一下：左边二是实心点，右边二点五是空心圈！
+          arg:
+            min: 0
+            max: 5
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            intervals:
+              - { id: sol, from: 2, to: 2.5, fromOpen: false, toOpen: true, label: '[2, 2.5)', tone: teal }
+          after:
+            text: 代入左端 x = 2 得 [3] = 3 成立；代入右端 x = 2.5 得 [4] = 4 不成立，空心圈和实心点严丝合缝！
+            say: 代入左端 x 等于二得三取整等于三，成立；代入右端 x 等于二点五得四取整等于四，不成立，空心圈和实心点严丝合缝！
+
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '仿照刚才的步骤，解取整方程 $[3x - 2] = 4$，选出 $x$ 的正确取值范围：'
+        options:
+          - { id: A, tex: '2 \le x < \frac{7}{3}' }
+          - { id: B, tex: '2 < x \le \frac{7}{3}' }
+          - { id: C, tex: '2 \le x \le \frac{7}{3}' }
+          - { id: D, tex: '\frac{4}{3} \le x < \frac{5}{3}' }
+      answer: ['A']
+      demo: 'A'
+      lines:
+        present:
+          text: 这一问认识高斯取整函数 [x] 和小数部分 {x}。先在数轴上看看 -2.4 落在哪两个相邻整数之间，特别注意负数取整容易踩坑！
+          say: 这一问认识高斯取整函数和小数部分。先在数轴上看看负二点四落在哪两个相邻整数之间，特别注意负数取整容易踩坑！
+        choose.ask:
+          text: 轮到你解取整方程 [3x - 2] = 4！先写成左闭右开的连写不等式，再选出正确答案。
+          say: 轮到你解取整方程三 x 减二取整等于四！先写成左闭右开的连写不等式，再选出正确答案。
+        choose.right:
+          text: 完全正确！4 ≤ 3x - 2 < 5，三边加 2 得 6 ≤ 3x < 7，同除以 3 就得到 2 ≤ x < 7/3。
+          say: 完全正确！四小于等于三 x 减二小于五，三边加二得六小于等于三 x 小于七，同除以三就得到二小于等于 x 小于三分之七。
+        choose.hint:
+          text: 记住取整等于 4 对应左闭右开 4 ≤ 3x - 2 < 5，先三边同时加 2，再同除以 3，注意哪边带等号哦！
+          say: 记住取整等于四对应左闭右开四小于等于三 x 减二小于五，先三边同时加二，再同除以三，注意哪边带等号哦！
+        choose.demo:
+          text: 由 4 ≤ 3x - 2 < 5 推出 6 ≤ 3x < 7，再除以 3 得 2 ≤ x < 7/3，选 A。
+          say: 由四小于等于三 x 减二小于五推出六小于等于三 x 小于七，再除以三得二小于等于 x 小于三分之七，选 A。
+      conclusions:
+        present:
+          parts: [{ tex: '-3 < -2.4 < -2' }]
+        answer:
+          parts: [{ text: '[3x - 2] = 4：' }, { tex: '2 \le x < \frac{7}{3}' }]
+          final: true
+
+    # verify (c):
+    #   0 < a < 1 => a + 1/4 in (1/4, 5/4), a + 1/2 in (1/2, 3/2), a + 3/4 in (3/4, 7/4).
+    #   Each floor is 0 or 1. Jump points from 0 to 1:
+    #     a + 3/4 = 1 => a = 1/4 = 0.25
+    #     a + 1/2 = 1 => a = 1/2 = 0.50
+    #     a + 1/4 = 1 => a = 3/4 = 0.75
+    #   Zones on (0, 1):
+    #     (0, 1/4):       0 + 0 + 0 = 0
+    #     [1/4, 1/2):     0 + 0 + 1 = 1
+    #     [1/2, 3/4):     0 + 1 + 1 = 2  <-- lecture target
+    #     [3/4, 1):       1 + 1 + 1 = 3
+    #   Question: sum = 1 => [1/4, 1/2), i.e. 1/4 <= a < 1/2 -> B.
+    - kind: axis
+      tag: (c)
+      mark: [c_range, c_sum]
+      axis:
+        min: 0
+        max: 1
+        step: 0.25
+        title: ''
+        badge: ''
+        caption: ''
+        ticks:
+          - { at: 0, label: '0' }
+          - { at: 0.25, label: '1/4' }
+          - { at: 0.5, label: '1/2' }
+          - { at: 0.75, label: '3/4' }
+          - { at: 1, label: '1' }
+        intervals:
+          - { id: base, from: 0, to: 1, fromOpen: true, toOpen: true, label: '0 < a < 1', tone: blue }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: t1, tex: 'a+\frac{1}{4}=1 \Rightarrow a=\frac{3}{4}', tone: blue }
+      actions:
+        - target: canvas
+          op: load
+          mark: [c_range, c_sum]
+          say:
+            text: 因为 a 在 0 和 1 之间，所以三个括号里的数都大于 0 且小于 2，每一项取整之后只能是 0 或者 1！
+            say: 因为 a 在零和一之间，所以三个括号里的数都大于零且小于二，每一项取整之后只能是零或者一！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            tokens:
+              - { id: p1, tex: 'a+\frac{1}{4}=1 \Rightarrow a=\frac{3}{4}', tone: blue }
+              - { id: sp1, tex: ',\;', role: op }
+              - { id: p2, tex: 'a+\frac{1}{2}=1 \Rightarrow a=\frac{1}{2}', tone: teal }
+              - { id: sp2, tex: ',\;', role: op }
+              - { id: p3, tex: 'a+\frac{3}{4}=1 \Rightarrow a=\frac{1}{4}', tone: amber }
+          after:
+            text: 算出每一项刚好跳到 1 的分界点：分别是 a = 1/4、1/2 和 3/4！这三个点把 (0, 1) 切成了四段！
+            say: 算出每一项刚好跳到一的分界点：分别是四分之一、二分之一和四分之三！这三个点把零到一切成了四段！
+          conclusion:
+            parts: [{ text: '三个跳变点：' }, { tex: 'a = \frac{1}{4},\; \frac{1}{2},\; \frac{3}{4}' }]
+
+        - target: axis
+          op: zones
+          mark: [c_sum]
+          say:
+            text: 把这三个分界点标到数轴 (0, 1) 上切开，逐段数一数每一项取 0 还是取 1，总和分别是几！
+            say: 把这三个分界点标到数轴零到一上切开，逐段数一数每一项取零还是取一，总和分别是几！
+          arg:
+            min: 0
+            max: 1
+            step: 0.25
+            title: ''
+            badge: ''
+            caption: ''
+            ticks:
+              - { at: 0, label: '0' }
+              - { at: 0.25, label: '1/4' }
+              - { at: 0.5, label: '1/2' }
+              - { at: 0.75, label: '3/4' }
+              - { at: 1, label: '1' }
+            cuts:
+              - { at: 0.25, label: '1/4', tone: amber }
+              - { at: 0.5, label: '1/2', tone: teal }
+              - { at: 0.75, label: '3/4', tone: blue }
+            regions:
+              - from: 0
+                to: 0.25
+                label: '和 = 0'
+                tone: purple
+                signs:
+                  - { expr: '0+0+0', sign: '0' }
+              - from: 0.25
+                to: 0.5
+                label: '和 = 1'
+                tone: amber
+                signs:
+                  - { expr: '0+0+1', sign: '1' }
+              - from: 0.5
+                to: 0.75
+                label: '和 = 2'
+                tone: teal
+                signs:
+                  - { expr: '0+1+1', sign: '2' }
+              - from: 0.75
+                to: 1
+                label: '和 = 3'
+                tone: blue
+                signs:
+                  - { expr: '1+1+1', sign: '3' }
+          after:
+            text: 一目了然！越往右越多一项跨过 1，三项之和依次是 0、1、2、3！只有第三段能让总和恰好等于 2！
+            say: 一目了然！越往右越多一项跨过一，三项之和依次是零、一、二、三！只有第三段能让总和恰好等于二！
+
+        - target: canvas
+          op: load
+          mark: [c_sum, c_ask]
+          say:
+            text: 再用不等式核对端点：要让较大的两项跨过 1、最小的一项还没到 1，就是 a + 1/2 ≥ 1 且 a + 1/4 < 1！
+            say: 再用不等式核对端点：要让较大的两项跨过一、最小的一项还没到一，就是 a 加二分之一大于等于一，并且 a 加四分之一小于一！
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history:
+              - 'a + \frac{1}{2} \ge 1 \;\text{ 且 }\; a + \frac{1}{4} < 1'
+            tokens:
+              - { id: lo, tex: '\frac{1}{2}', tone: teal }
+              - { id: r1, tex: '\le', role: rel }
+              - { id: va, tex: 'a', tone: blue }
+              - { id: r2, tex: '<', role: rel }
+              - { id: hi, tex: '\frac{3}{4}', tone: amber }
+          after:
+            text: 移项一夹逼，精确锁定 1/2 ≤ a < 3/4，左闭右开！
+            say: 移项一夹逼，精确锁定二分之一小于等于 a 小于四分之三，左闭右开！
+          conclusion:
+            parts: [{ text: '和为 2 夹逼：' }, { tex: '\frac{1}{2} \le a < \frac{3}{4}' }]
+
+        - target: axis
+          op: interval
+          mark: [c_ask]
+          say:
+            text: 在数轴上标出 [1/2, 3/4) 验算：左端 1/2 时三项是 0 + 1 + 1 = 2 成立，右端 3/4 时会跳成 1 + 1 + 1 = 3，必须画空心圈！
+            say: 在数轴上标出二分之一到四分之三左闭右开验算：左端二分之一时三项是零加一加一等于二成立，右端四分之三时会跳成一加一加一等于三，必须画空心圈！
+          arg:
+            min: 0
+            max: 1
+            step: 0.25
+            title: ''
+            badge: ''
+            caption: ''
+            ticks:
+              - { at: 0, label: '0' }
+              - { at: 0.25, label: '1/4' }
+              - { at: 0.5, label: '1/2' }
+              - { at: 0.75, label: '3/4' }
+              - { at: 1, label: '1' }
+            intervals:
+              - { id: ans, from: 0.5, to: 0.75, fromOpen: false, toOpen: true, label: '[1/2, 3/4)', tone: teal }
+
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '条件不变（$0 < a < 1$），如果改成 $\left[a + \frac{1}{4}\right] + \left[a + \frac{1}{2}\right] + \left[a + \frac{3}{4}\right] = 1$，则 $a$ 的取值范围是哪一段？'
+        options:
+          - { id: A, tex: '0 < a < \frac{1}{4}' }
+          - { id: B, tex: '\frac{1}{4} \le a < \frac{1}{2}' }
+          - { id: C, tex: '\frac{1}{4} < a \le \frac{1}{2}' }
+          - { id: D, tex: '\frac{1}{2} \le a < \frac{3}{4}' }
+      answer: ['B']
+      demo: 'B'
+      lines:
+        present:
+          text: 这一问要把三个带分数的取整加起来等于 2。先在数轴上锁定 a 的大本营 (0, 1)，再找每一项从 0 跳到 1 的分界点！
+          say: 这一问要把三个带分数的取整加起来等于二。先在数轴上锁定 a 的大本营零到一，再找每一项从零跳到一的分界点！
+        choose.ask:
+          text: 现在换成三项之和等于 1，也就是只有最大的那一项跨过 1，选出 a 对应的范围！
+          say: 现在换成三项之和等于一，也就是只有最大的那一项跨过一，选出 a 对应的范围！
+        choose.right:
+          text: 抓得太准了！a + 3/4 ≥ 1 且 a + 1/2 < 1，解出来就是 1/4 ≤ a < 1/2。
+          say: 抓得太准了！a 加四分之三大于等于一且 a 加二分之一小于一，解出来就是四分之一小于等于 a 小于二分之一。
+        choose.hint:
+          text: 和等于 1 说明最大项 a + 3/4 ≥ 1 而中间项 a + 1/2 < 1，特别留意哪一端带等号哦！
+          say: 和等于一说明最大项 a 加四分之三大于等于一，而中间项 a 加二分之一小于一，特别留意哪一端带等号哦！
+        choose.demo:
+          text: 由 a + 3/4 ≥ 1 得 a ≥ 1/4，由 a + 1/2 < 1 得 a < 1/2，合并成 1/4 ≤ a < 1/2，选 B。
+          say: 由 a 加四分之三大于等于一得 a 大于等于四分之一，由 a 加二分之一小于一得 a 小于二分之一，合并成四分之一小于等于 a 小于二分之一，选 B。
+      conclusions:
+        present:
+          parts: [{ text: '已知范围：' }, { tex: '0 < a < 1' }]
+        answer:
+          parts: [{ text: '和为 1：' }, { tex: '\frac{1}{4} \le a < \frac{1}{2}' }]
+          final: true
+
+    # verify (d):
+    #   Part 1: max(2x - 1, x + 3) = x + 3 <=> 2x - 1 <= x + 3 <=> x <= 4.
+    #     Check x=4: max(7,7)=7; x=2: max(3,5)=5; x=5: max(9,8)=9 != 8.
+    #   Part 2: u ⊕ v = 2u + 3v. Known { 2u + 3v = 17, 3u - v = 9 } => u = 4, v = 3.
+    #     (Check: 2*4 + 3*3 = 8 + 9 = 17; 3*4 - 3 = 9.)
+    #     Linked system: { (m-1) ⊕ (n+2) = 17, 3(m-1) - (n+2) = 9 }.
+    #     By structural alignment: m - 1 = u = 4 => m = 5; n + 2 = v = 3 => n = 1.
+    #   Question: min(3x - 5, x + 1) = 3x - 5 <=> 3x - 5 <= x + 1 <=> 2x <= 6 <=> x <= 3 -> A.
+    - kind: tree
+      tag: (d)
+      mark: [d_max, d_eq1]
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '$\max(2x - 1,\; x + 3) = x + 3$'
+        branches:
+          - id: c1
+            cond: '$2x - 1 \le x + 3$'
+            body: '较大者为 $x + 3$，解得 $x \le 4$'
+            keepLabel: '成立'
+            hidden: true
+          - id: c2
+            cond: '$2x - 1 > x + 3$'
+            body: '较大者为 $2x - 1 \ne x + 3$'
+            dropLabel: '矛盾'
+            hidden: true
+      axis:
+        min: -1
+        max: 7
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+      system:
+        title: ''
+        badge: ''
+        caption: ''
+        equations:
+          - id: s1
+            tag: '①'
+            parts:
+              - { tex: '2' }
+              - { tex: 'u', slot: u1, group: a }
+              - { tex: '+ 3' }
+              - { tex: 'v', slot: v1, group: b }
+              - { tex: '= 17,\quad 3' }
+              - { tex: 'u', group: a }
+              - { tex: '-' }
+              - { tex: 'v', group: b }
+              - { tex: '= 9' }
+            note: '已知 $u=4, v=3$'
+          - id: s2
+            tag: '②'
+            parts:
+              - { tex: '2' }
+              - { tex: '(m-1)', slot: m1, group: a }
+              - { tex: '+ 3' }
+              - { tex: '(n+2)', slot: n1, group: b }
+              - { tex: '= 17,\quad 3' }
+              - { tex: '(m-1)', group: a }
+              - { tex: '-' }
+              - { tex: '(n+2)', group: b }
+              - { tex: '= 9' }
+        substitution:
+          title: ''
+          pairs:
+            - { id: r1, from: u, to: 'm-1', value: 4, result: 'm = 5', group: a, hidden: true }
+            - { id: r2, from: v, to: 'n+2', value: 3, result: 'n = 1', group: b, hidden: true }
+      actions:
+        - target: tree
+          op: open
+          mark: [d_max, d_eq1]
+          say:
+            text: 两个数取较大值结果等于后面的 x + 3，我们按谁大谁小展开两条分支来检验！
+            say: 两个数取较大值结果等于后面的 x 加三，我们按谁大谁小展开两条分支来检验！
+          arg:
+            ids: [c1, c2]
+
+        - target: tree
+          op: keep
+          mark: [d_eq1]
+          say:
+            text: 先看第一支：当 2x - 1 ≤ x + 3 时，移项得 x ≤ 4，此时较大者正好是 x + 3（相等时也成立），保留！
+            say: 先看第一支：当二 x 减一小于等于 x 加三时，移项得 x 小于等于四，此时较大者正好是 x 加三，相等时也成立，保留！
+          arg:
+            ids: [c1]
+
+        - target: tree
+          op: dismiss
+          mark: [d_eq1]
+          say:
+            text: 再看第二支：若 2x - 1 严格大于 x + 3，较大者就是 2x - 1，不可能等于 x + 3，矛盾舍去！
+            say: 再看第二支：若二 x 减一严格大于 x 加三，较大者就是二 x 减一，不可能等于 x 加三，矛盾舍去！
+          arg:
+            ids: [c2]
+          after:
+            text: 所以 max(A, B) = B 就等价于不等式 A ≤ B，解集是 x ≤ 4！
+            say: 所以较大值等于后者就等价于前者小于等于后者，解集是 x 小于等于四！
+          conclusion:
+            parts: [{ text: '最值转不等式：' }, { tex: '2x - 1 \le x + 3 \Rightarrow x \le 4' }]
+
+        - target: axis
+          op: interval
+          mark: [d_eq1]
+          say:
+            text: 在数轴上画出 x ≤ 4：4 处画实心点向左延伸，代表 4 也能让两数相等取到 7！
+            say: 在数轴上画出 x 小于等于四：四处画实心点向左延伸，代表四也能让两数相等取到七！
+          arg:
+            min: -1
+            max: 7
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            intervals:
+              - { id: iv_max, from: '-inf', to: 4, toOpen: false, label: 'x ≤ 4', tone: blue }
+
+        - target: system
+          op: align
+          mark: [d_sys]
+          say:
+            text: 最后看双方程关联的新定义换元！把已知方程组 ① 和待求方程组 ② 上下对齐，看看 (m - 1) 和 (n + 2) 分别占了谁的位置！
+            say: 最后看双方程关联的新定义换元！把已知方程组一和待求方程组二上下对齐，看看括号 m 减一和括号 n 加二分别占了谁的位置！
+          arg:
+            links:
+              - { from: u1, to: m1, group: a, label: '同位' }
+              - { from: v1, to: n1, group: b, label: '同位' }
+          after:
+            text: 结构完全同构！根本不用展开硬算，(m - 1) 整个对应 u，(n + 2) 整个对应 v！
+            say: 结构完全同构！根本不用展开硬算，括号 m 减一整个对应 u，括号 n 加二整个对应 v！
+
+        - target: system
+          op: substitute
+          mark: [d_sys]
+          say:
+            text: 把已知解 u = 4、v = 3 整体代回对应括号，一步算出 m 和 n！
+            say: 把已知解 u 等于四、v 等于三整体代回对应括号，一步算出 m 和 n！
+          arg:
+            reveal: [r1, r2]
+            fromSlot: u1
+          after:
+            text: 由 m - 1 = 4 得 m = 5，由 n + 2 = 3 得 n = 1！
+            say: 由 m 减一等于四得 m 等于五，由 n 加二等于三得 n 等于一！
+
+        - target: system
+          op: verdict
+          mark: [d_sys]
+          say:
+            text: 盖章锁定关联方程组的解：m = 5，n = 1！
+            say: 盖章锁定关联方程组的解：m 等于五，n 等于一！
+          arg:
+            tex: 'm = 5,\quad n = 1'
+            keepIds: [r1, r2]
+          conclusion:
+            parts: [{ text: '整体换元：' }, { tex: 'm = 5,\; n = 1' }]
+
+      options:
+        shape: chips
+        tag: 单选
+        prompt: '记 $\min(p, q)$ 取两数中较小者，若 $\min(3x - 5, x + 1) = 3x - 5$，则 $x$ 满足什么条件？'
+        options:
+          - { id: A, tex: 'x \le 3' }
+          - { id: B, tex: 'x < 3' }
+          - { id: C, tex: 'x \ge 3' }
+          - { id: D, tex: 'x \le 2' }
+      answer: ['A']
+      demo: 'A'
+      lines:
+        present:
+          text: 最后一问先攻克最值函数：max(2x - 1, x + 3) = x + 3，用分类树看看它等价于什么不等式！
+          say: 最后一问先攻克最值函数：两数取较大值等于 x 加三，用分类树看看它等价于什么不等式！
+        choose.ask:
+          text: 轮到你来转换最小值函数！min(3x - 5, x + 1) = 3x - 5，说明哪个数小于等于哪个数？选出正确解集！
+          say: 轮到你来转换最小值函数！三 x 减五与 x 加一取较小者等于三 x 减五，说明哪个数小于等于哪个数？选出正确解集！
+        choose.right:
+          text: 又快又准！3x - 5 ≤ x + 1，移项得 2x ≤ 6，所以 x ≤ 3，相等时也符合，别漏等号！
+          say: 又快又准！三 x 减五小于等于 x 加一，移项得二 x 小于等于六，所以 x 小于等于三，相等时也符合，别漏等号！
+        choose.hint:
+          text: 较小者是 3x - 5，说明 3x - 5 ≤ x + 1，注意两数相等时最小值也是它本身，等号要保留哦！
+          say: 较小者是三 x 减五，说明三 x 减五小于等于 x 加一，注意两数相等时最小值也是它本身，等号要保留哦！
+        choose.demo:
+          text: 解不等式 3x - 5 ≤ x + 1 得 2x ≤ 6，即 x ≤ 3，选 A。
+          say: 解不等式三 x 减五小于等于 x 加一得二 x 小于等于六，即 x 小于等于三，选 A。
+      conclusions:
+        present:
+          parts: [{ text: '最值分类：' }, { tex: '\max(2x-1, x+3) = x+3' }]
+        answer:
+          parts: [{ text: 'min 转不等式：' }, { tex: 'x \le 3' }]
+          final: true

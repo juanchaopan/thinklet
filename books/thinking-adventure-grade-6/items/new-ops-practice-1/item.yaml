@@ -1,0 +1,111 @@
+workflow: logic-practice
+theme: starlab
+components:
+  flow: flow-chart
+  system: equation-system
+  answer: logic-answer
+
+params:
+  title: 新定义运算、通项与整体换元
+  prompt: 运用自定义规则映射、连除转乘方、同构方程组换元与数字和算子，完成各小题。
+  parts:
+    # verify (a):
+    #   a △ b = 3a - 2b.
+    #   4 △ 5 = 3*4 - 2*5 = 12 - 10 = 2.
+    #   (4 △ 5) △ 1 = 2 △ 1 = 3*2 - 2*1 = 6 - 2 = 4.
+    - tag: (a)
+      text: '规定新运算 $a \triangle b = 3a - 2b$，先算内层再算外层，求 $(4 \triangle 5) \triangle 1$ 的值。'
+      flow:
+        title: ''
+        badge: ''
+        caption: ''
+        nodes:
+          - { id: in, kind: start, col: 0, row: 0, label: '输入 $(a, b)$' }
+          - { id: op1, kind: op, col: 1, row: 0, label: '$3a - 2b$', tone: blue }
+          - { id: out, kind: end, col: 2, row: 0, label: '输出 $a \triangle b$' }
+        edges:
+          - { id: e1, from: in, to: op1 }
+          - { id: e2, from: op1, to: out }
+      input:
+        shape: keypad
+        keypad: signed
+        parts:
+          - { tex: '(4 \triangle 5) \triangle 1 =' }
+          - { field: { id: v, placeholder: '输入数' } }
+      answer: ['4']
+
+    # verify (b):
+    #   g(n) = 2 ÷ 2 ÷ ... ÷ 2 (n copies of 2, n >= 2).
+    #   g(2) = 1 = 1/2^0; g(3) = 1/2^1; ...; g(n) = 1/2^(n-2).
+    #   g(7) = 1/2^(7-2) = 1/2^5 = 1/32 -> B.
+    - tag: (b)
+      text: '记 $g(n)$ 表示 $n$ 个 $2$ 从左往右依次连除：$g(n) = 2 \div 2 \div \cdots \div 2$（共 $n$ 个 $2$，$n \ge 2$）。求 $g(7)$ 的值。'
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, tex: '\frac{1}{16}' }
+          - { id: B, tex: '\frac{1}{32}' }
+          - { id: C, tex: '\frac{1}{64}' }
+          - { id: D, tex: '\frac{1}{128}' }
+      answer: ['B']
+
+    # verify (c):
+    #   Known { x ⊗ y = 11, 2x - y = 4 } has solution x = 3, y = 2.
+    #   Target { (p + 2) ⊗ (q - 1) = 11, 2(p + 2) - (q - 1) = 4 }.
+    #   By isomorphism: p + 2 = 3 => p = 1; q - 1 = 2 => q = 3.
+    #   p + q = 1 + 3 = 4.
+    - tag: (c)
+      text: '定义新运算 $x \otimes y = ax + by$。已知方程组 ① 的解是 $x = 3, y = 2$，利用整体换元求方程组 ② 的解中 $p + q$ 的值。'
+      system:
+        title: ''
+        badge: ''
+        caption: ''
+        equations:
+          - id: s1
+            tag: '①'
+            parts:
+              - { tex: 'x', slot: x1, group: a }
+              - { tex: '\otimes' }
+              - { tex: 'y', slot: y1, group: b }
+              - { tex: '= 11,\quad 2' }
+              - { tex: 'x', group: a }
+              - { tex: '-' }
+              - { tex: 'y', group: b }
+              - { tex: '= 4' }
+            note: '$x=3, y=2$'
+          - id: s2
+            tag: '②'
+            parts:
+              - { tex: '(p+2)', slot: p1, group: a }
+              - { tex: '\otimes' }
+              - { tex: '(q-1)', slot: q1, group: b }
+              - { tex: '= 11,\quad 2' }
+              - { tex: '(p+2)', group: a }
+              - { tex: '-' }
+              - { tex: '(q-1)', group: b }
+              - { tex: '= 4' }
+      input:
+        shape: keypad
+        keypad: signed
+        parts:
+          - { tex: 'p + q =' }
+          - { field: { id: sum, placeholder: '输入数' } }
+      answer: ['4']
+
+    # verify (d):
+    #   Let two-digit integer n = 10a + b (a in {1..9}, b in {0..9}).
+    #   S(n) = a + b, T(n) = n + S(n) = 11a + 2b = 47.
+    #   a = 4 => 44 + 2b = 47 => 2b = 3 (no integer solution).
+    #   a = 3 => 33 + 2b = 47 => 2b = 14 => b = 7 => n = 37.
+    #   a <= 2 => 11a + 2b <= 22 + 18 = 40 < 47 (no solution).
+    #   Check: S(37) = 3 + 7 = 10, T(37) = 37 + 10 = 47. Unique answer: 37.
+    - tag: (d)
+      text: '对正整数 $n$，记 $S(n)$ 为 $n$ 各位数字之和（如 $S(25) = 2 + 5 = 7$），再定义 $T(n) = n + S(n)$。若两位数 $n$ 满足 $T(n) = 47$，求这个两位数 $n$。'
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { tex: 'n =' }
+          - { field: { id: n, placeholder: '输入两位数' } }
+      answer: ['37']

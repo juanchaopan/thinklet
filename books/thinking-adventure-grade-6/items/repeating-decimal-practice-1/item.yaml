@@ -1,0 +1,83 @@
+workflow: logic-practice
+theme: starlab
+components:
+  ratio: ratio-model
+  answer: logic-answer
+
+params:
+  title: '循环小数与分数比较练习'
+  prompt: '先约成最简分数再判小数类型，用乘 10^k 错位相减化循环小数为分数，并用巧法比较分数大小'
+  parts:
+    # verify (a): 21/35 = 3/5 = 0.6 (finite); 9/24 = 3/8 = 0.375 (finite);
+    # 7/30 (denom 2*3*5, irreducible -> mixed repeating); 5/14 (denom 2*7, irreducible -> mixed repeating).
+    # Finite set: [a, b].
+    - tag: '(a)'
+      text: '下面四个分数中，哪些化成小数后是有限小数？（先约成最简分数再检查分母的质因数）'
+      input:
+        shape: chips
+        multi: true
+        tag: '多选判定'
+        prompt: '勾选全部能化成有限小数的分数'
+        options:
+          - { id: a, tex: '\dfrac{21}{35}' }
+          - { id: b, tex: '\dfrac{9}{24}' }
+          - { id: c, tex: '\dfrac{7}{30}' }
+          - { id: d, tex: '\dfrac{5}{14}' }
+      answer:
+        set: [a, b]
+
+    # verify (b): x = 0.4545... -> 100x - x = 45 -> 99x = 45 -> x = 45/99 = 5/11.
+    - tag: '(b)'
+      text: '把纯循环小数 $0.\dot{4}\dot{5}$（即 $0.454545\cdots$）化为最简分数。'
+      input:
+        shape: keypad
+        keypad: fraction
+        tag: '纯循环化分数'
+        prompt: '输入最简分数（用 / 输入分数线）'
+        parts:
+          - { text: '$0.\dot{4}\dot{5} =$' }
+          - { field: { id: frac } }
+      points:
+        - { item: frac, answer: '5/11' }
+
+    # verify (c): x = 0.3181818... -> 10x = 3.1818..., 1000x = 318.1818... -> 990x = 315 -> x = 315/990 = 7/22 (gcd=45).
+    - tag: '(c)'
+      text: '把混循环小数 $0.3\dot{1}\dot{8}$（即 $0.3181818\cdots$）化为最简分数。'
+      input:
+        shape: keypad
+        keypad: fraction
+        tag: '混循环化分数'
+        prompt: '输入最简分数（用 / 输入分数线）'
+        parts:
+          - { text: '$0.3\dot{1}\dot{8} =$' }
+          - { field: { id: frac } }
+      points:
+        - { item: frac, answer: '7/22' }
+
+    # verify (d): 5/7 = 1 - 2/7 ≈ 0.714; 9/11 = 1 - 2/11 ≈ 0.818; 11/13 = 1 - 2/13 ≈ 0.846.
+    # Largest is 11/13 -> b.
+    - tag: '(d)'
+      text: '借助糖水加糖越来越甜或离 $1$ 的距离，比较 $\dfrac{5}{7}$、$\dfrac{11}{13}$ 和 $\dfrac{9}{11}$，其中最大的是哪一个？'
+      ratio:
+        kind: beaker
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hidePercent: true
+        showFraction: true
+        soluteName: '糖'
+        solventName: '水'
+        solutionName: '糖水'
+        unit: 'g'
+        beakers:
+          - { id: b1, label: '参照杯', solute: 50, total: 70, capacity: 120, tone: blue }
+      input:
+        shape: chips
+        tag: '分数比较'
+        prompt: '选出三个分数中最大的一个'
+        options:
+          - { id: a, tex: '\dfrac{5}{7}' }
+          - { id: b, tex: '\dfrac{11}{13}' }
+          - { id: c, tex: '\dfrac{9}{11}' }
+      answer: b

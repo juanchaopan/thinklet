@@ -1,0 +1,139 @@
+workflow: logic-practice
+theme: starlab
+components:
+  dial: angle-dial
+  answer: logic-answer
+
+params:
+  title: '角平分线与动射线旋转'
+  prompt: 独立分析无图双角平分线的同侧与异侧情形、平角内比例与双设元角平分线，以及单动射线旋转的时间区间验根。
+  parts:
+    # verify (a):
+    #   ∠AOB = 96°, ∠BOC = 28°, OM bisects ∠AOB (48°), ON bisects ∠BOC (14°).
+    #   Same side (OC inside ∠AOB): ∠MON = 48° - 14° = 34°.
+    #   Opposite side (OC outside ∠AOB): ∠MON = 48° + 14° = 62°.
+    #   Set: {34, 62}.
+    - tag: (a)
+      text: '无图题：从点 $O$ 引出三条射线 $OA, OB, OC$，已知 $\angle AOB = 96^\circ$，$\angle BOC = 28^\circ$，$OM, ON$ 分别是 $\angle AOB, \angle BOC$ 的角平分线。$\angle MON$ 可能是多少度？'
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hideReadout: true
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OB, deg: 96, startDeg: 96, omega: 0, label: '$OB$', tone: ink, fixed: true }
+        bisectors:
+          - { id: OM, fromRay: OA, toRay: OB, ratio: 0.5, label: '$OM$', tone: teal, showTicks: true }
+        angles:
+          - { id: ang-aob, fromRay: OA, toRay: OB, radius: 46, tone: blue, label: '$96^\circ$' }
+      input:
+        shape: multi-entry
+        count: 2
+        keypad: int
+        prefix: '$\angle MON =$'
+        joiner: '° 或 '
+      answer:
+        set: ['34', '62']
+
+    # verify (b):
+    #   Straight angle ∠AOB = 180°, ∠AOC : ∠BOC = 2 : 3 -> 2k + 3k = 180 -> k = 36°.
+    #   ∠AOC = 72°, ∠BOC = 108°. OD bisects ∠AOC -> ∠AOD = ∠DOC = 36°.
+    #   ∠BOD = 180° - 36° = 144° (also ∠DOC + ∠BOC = 36 + 108 = 144°).
+    - tag: (b)
+      text: '如图，点 $O$ 在直线 $AB$ 上，射线 $OC$ 将平角 $\angle AOB$ 分成 $\angle AOC : \angle BOC = 2 : 3$，$OD$ 平分 $\angle AOC$，求 $\angle BOD$ 的度数。'
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hideReadout: true
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OC, deg: 72, startDeg: 72, omega: 0, label: '$OC$', tone: blue, fixed: true }
+          - { id: OB, deg: 180, startDeg: 180, omega: 0, label: '$OB$', tone: ink, fixed: true }
+        bisectors:
+          - { id: OD, fromRay: OA, toRay: OC, ratio: 0.5, label: '$OD$', tone: teal, showTicks: true }
+        angles:
+          - { id: ang-aoc, fromRay: OA, toRay: OC, radius: 44, tone: blue, label: '$2k$' }
+          - { id: ang-boc, fromRay: OC, toRay: OB, radius: 54, tone: amber, label: '$3k$' }
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '$\angle BOD =$' }
+          - { field: { id: bod, placeholder: '输入数' } }
+          - { text: '°' }
+      answer: ['144']
+
+    # verify (c):
+    #   Straight angle ∠AOB = 180°, OD bisects ∠AOC -> ∠AOD = ∠DOC = x, ∠BOC = y.
+    #   2x + y = 180 and y - x = 24 -> subtract: 3x = 156 -> x = 52°.
+    #   Check: y = 76°, 2*52 + 76 = 180°, 76 - 52 = 24°.
+    - tag: (c)
+      text: '如图，点 $O$ 在直线 $AB$ 上，$OD$ 平分 $\angle AOC$。已知 $\angle BOC$ 比 $\angle AOD$ 大 $24^\circ$，求 $\angle AOD$ 的度数。'
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hideReadout: true
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OC, deg: 104, startDeg: 104, omega: 0, label: '$OC$', tone: blue, fixed: true }
+          - { id: OB, deg: 180, startDeg: 180, omega: 0, label: '$OB$', tone: ink, fixed: true }
+        bisectors:
+          - { id: OD, fromRay: OA, toRay: OC, ratio: 0.5, label: '$OD$', tone: teal, showTicks: true }
+        angles:
+          - { id: ang-aod, fromRay: OA, toRay: OD, radius: 46, tone: teal, label: '$x$' }
+          - { id: ang-boc, fromRay: OC, toRay: OB, radius: 56, tone: amber, label: '$y$' }
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '$\angle AOD =$' }
+          - { field: { id: aod, placeholder: '输入数' } }
+          - { text: '°' }
+      answer: ['52']
+
+    # verify (d):
+    #   Straight angle ∠AOB = 180°, fixed OC at 110°.
+    #   OP starts at OA (0°), rotates CCW at 10°/s, stops at OB (180°) -> 0 <= t <= 18 s.
+    #   Boundary when OP reaches OC: t = 11 s.
+    #   Interval 1 (0 <= t <= 11): 110 - 10t = 80 -> 10t = 30 -> t = 3 s (in [0, 11], VALID).
+    #   Interval 2 (11 < t <= 18): 10t - 110 = 80 -> 10t = 190 -> t = 19 s (> 18, exceeds OB, DISMISSED).
+    #   Unique valid answer: t = 3 s (A).
+    - tag: (d)
+      text: '如图，平角 $\angle AOB = 180^\circ$，定射线 $OC$ 满足 $\angle AOC = 110^\circ$。动射线 $OP$ 从 $OA$ 出发，以每秒 $10^\circ$ 的速度逆时针旋转，到达 $OB$ 即停止。经过几秒时 $\angle POC = 80^\circ$？'
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        hideReadout: true
+        showTimer: false
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, startDeg: 0, omega: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OB, deg: 180, startDeg: 180, omega: 0, label: '$OB$', tone: ink, fixed: true }
+          - { id: OC, deg: 110, startDeg: 110, omega: 0, label: '$OC$', tone: teal, fixed: true }
+          - { id: OP, deg: 0, startDeg: 0, omega: 10, bounds: [0, 180], label: '$OP$', tone: blue, fixed: false }
+        angles:
+          - { id: ang-aoc, fromRay: OA, toRay: OC, radius: 52, tone: teal, label: '$110^\circ$' }
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, text: '$t = 3\text{ s}$' }
+          - { id: B, text: '$t = 3\text{ s}$ 或 $t = 19\text{ s}$' }
+          - { id: C, text: '$t = 19\text{ s}$' }
+          - { id: D, text: '$t = 8\text{ s}$' }
+      answer: ['A']

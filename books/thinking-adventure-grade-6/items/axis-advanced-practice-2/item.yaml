@@ -1,0 +1,115 @@
+workflow: logic-practice
+theme: starlab
+components:
+  axis: number-line
+  answer: logic-answer
+
+params:
+  title: 碰壁折返与变速区时间轴切段
+  prompt: 运用动线段净行程折返公式与变速区时间轴分段验根法，完成各小题。
+  parts:
+    # verify (a):
+    #   Walls [-6, 10], wall spacing = 10 - (-6) = 16.
+    #   Segment AB length L = 4, initial [-6, -2], speed = +3 units/s.
+    #   One-way effective net travel = 16 - 4 = 12 (B goes from -2 to 10).
+    #   Time to 1st right-wall bounce = 12 / 3 = 4 s (check: AB at [6, 10]).
+    - tag: (a)
+      text: '在左右壁 $x = -6$ 与 $x = 10$ 之间，长为 $4$ 的线段 $AB$ 初始位于 $[-6, -2]$，以每秒 $3$ 个单位向右滑行，任一端碰壁立刻原速折返。经过多少秒，线段 $AB$ 首次碰到右壁 $x = 10$？'
+      axis:
+        min: -7
+        max: 11
+        step: 2
+        title: ''
+        badge: ''
+        caption: ''
+        motion:
+          bounds: [-6, 10]
+          segments:
+            - { id: AB, label: A, labelB: B, startA: -6, startB: -2, speed: 3, midpointLabel: M, tone: teal }
+          tStart: 0
+          tEnd: 4
+          t: 0
+          freezes: []
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '经过 ' }
+          - { field: { id: t, placeholder: '输入数' } }
+          - { text: ' 秒首次碰右壁' }
+      answer: ['4']
+
+    # verify (b):
+    #   Same walls [-6, 10] and AB length 4 starting at [-6, -2] (midpoint M = -4), speed 3.
+    #   t = 4 s: hits right wall at [6, 10] (M = 8), bounces left.
+    #   t = 4 -> 7 s (3 s left at speed 3): moves -9 units => M(7) = 8 - 9 = -1 (AB at [-3, 1]).
+    - tag: (b)
+      text: '承接上一题的墙壁 $[-6, 10]$ 与线段 $AB$（初位 $[-6, -2]$，速度 $3$ 单位/秒向右，第 $4$ 秒首次在 $[6, 10]$ 碰右壁折返）。当 $t = 7$ 秒时，线段中点 $M$ 落在哪个数上？'
+      input:
+        shape: keypad
+        keypad: signed
+        parts:
+          - { text: '中点 ' }
+          - { tex: 'M =' }
+          - { field: { id: m, placeholder: '输入数' } }
+      answer: ['-1']
+
+    # verify (c):
+    #   Slow zone [0, 6] with factor 0.5. P starts at -4, base speed +2.
+    #   -4 -> 0 (outside, dist 4, speed 2): 2 s.
+    #    0 -> 6 (inside, dist 6, speed 2*0.5 = 1): 6 s.
+    #    6 -> 10 (outside, dist 4, speed 2): 2 s.
+    #   Total time = 2 + 6 + 2 = 10 s.
+    - tag: (c)
+      text: '数轴上 $[0, 6]$ 为减速区（经过时速度变为原来的 $0.5$ 倍）。点 $P$ 从 $-4$ 出发，常规速度为每秒 $2$ 个单位向右运动，到达刻度 $10$ 一共需要多少秒？'
+      axis:
+        min: -5
+        max: 11
+        step: 2
+        title: ''
+        badge: ''
+        caption: ''
+        motion:
+          movers:
+            - { id: P, label: P, start: -4, speed: 2, tone: blue }
+          speedZones:
+            - { id: slow, from: 0, to: 6, factor: 0.5, label: '0.5× 减速区', tone: purple }
+          tStart: 0
+          tEnd: 10
+          t: 0
+          freezes: []
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { text: '一共需要 ' }
+          - { field: { id: t, placeholder: '输入数' } }
+          - { text: ' 秒' }
+      answer: ['10']
+
+    # verify (d):
+    #   Speed zone [0, 4] with factor 2 (2x).
+    #   P starts at -4, base speed +2:
+    #     [0, 2]: P(t) = -4 + 2t (at t=2, P=0).
+    #     (2, 3]: P(t) = 4(t - 2) = 4t - 8 (at t=3, P=4).
+    #     (3, +inf): P(t) = 4 + 2(t - 3) = 2t - 2.
+    #   Q starts at 10, base speed -2:
+    #     [0, 3]: Q(t) = 10 - 2t (at t=3, Q=4 -> meets P at t=3, x=4).
+    #     (3, 4]: Q(t) = 4 - 4(t - 3) = 16 - 4t (at t=4, Q=0).
+    #     (4, +inf): Q(t) = 0 - 2(t - 4) = 8 - 2t.
+    #   Solve |P(t) - Q(t)| = 10:
+    #     Seg 1 [0, 2]: Q - P = (10 - 2t) - (-4 + 2t) = 14 - 4t = 10 => t = 1 in [0, 2] -> KEEP (P=-2, Q=8).
+    #     Seg 2 (2, 3]: Q - P = 18 - 6t = 10 => t = 4/3 not in (2, 3] -> DISMISS.
+    #     Seg 3 (3, 4]: P - Q = (2t - 2) - (16 - 4t) = 6t - 18 = 10 => t = 14/3 not in (3, 4] -> DISMISS.
+    #     Seg 4 (4, +inf): P - Q = (2t - 2) - (8 - 2t) = 4t - 10 = 10 => t = 5 in (4, +inf) -> KEEP (P=8, Q=-2).
+    #   Unordered answer set: {1, 5}.
+    - tag: (d)
+      text: '数轴上 $[0, 4]$ 为加速区（速度变为 $2$ 倍）。点 $P$ 从 $-4$ 以常规速度 $2$ 向右出发，点 $Q$ 同时从 $10$ 以常规速度 $2$ 向左出发。当 $P, Q$ 两点恰好相距 $10$ 个单位时，时间 $t$ 可以是多少秒？（填出全部两个时刻）'
+      input:
+        shape: multi-entry
+        count: 2
+        keypad: int
+        prefix: '$t =$'
+        joiner: ' 秒 或 '
+      answer:
+        set: ['1', '5']

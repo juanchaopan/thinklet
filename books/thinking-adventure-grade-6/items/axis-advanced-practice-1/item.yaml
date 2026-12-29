@@ -1,0 +1,89 @@
+workflow: logic-practice
+theme: starlab
+components:
+  axis: number-line
+  axisAnswer: number-line
+  answer: logic-answer
+
+params:
+  title: 整点覆盖与动点定值综合
+  prompt: 运用整长线段覆盖整点的双态分类与动点定值消元法，完成各小题。
+  parts:
+    # verify (a):
+    #   Integer length L = 15:
+    #   Endpoints on integers => 15 + 1 = 16 integers.
+    #   Endpoints between integers => 15 integers.
+    #   Answer set: {B, C}.
+    - tag: (a)
+      text: '一条长度为 $15$ 的线段平放在数轴上，它能够盖住的整数点个数可能是下面哪几个？（多选）'
+      axis:
+        min: -1
+        max: 5
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        distances:
+          - { from: 0, to: 3, label: '长 3 落整盖 4 个', tone: blue }
+      input:
+        shape: chips
+        multi: true
+        tag: 多选
+        options:
+          - { id: A, text: '$14$ 个' }
+          - { id: B, text: '$15$ 个' }
+          - { id: C, text: '$16$ 个' }
+          - { id: D, text: '$17$ 个' }
+      answer:
+        set: ['B', 'C']
+
+    # verify (b):
+    #   A(t) = -2 - 2t, B(t) = 4 + t, C(t) = 12 + 7t (A < B < C for all t >= 0).
+    #   AB = (4 + t) - (-2 - 2t) = 6 + 3t.
+    #   BC = (12 + 7t) - (4 + t) = 8 + 6t.
+    #   m*AB - BC = m(6 + 3t) - (8 + 6t) = (3m - 6)t + (6m - 8).
+    #   Independent of t <=> 3m - 6 = 0 => m = 2 (constant value = 4).
+    - tag: (b)
+      text: '数轴上三点 $A, B, C$ 初始分别在 $-2, 4, 12$，同时出发：$A$ 以每秒 $2$ 个单位向左，$B$ 以每秒 $1$ 个单位向右，$C$ 以每秒 $7$ 个单位向右。若 $m \cdot AB - BC$ 的值不随时间 $t$ 变化，求 $m$ 的值。'
+      input:
+        shape: keypad
+        keypad: int
+        parts:
+          - { tex: 'm =' }
+          - { field: { id: m, placeholder: '输入数' } }
+      answer: ['2']
+
+    # verify (c):
+    #   OP = 4 + 2t = 2(2 + t), OQ = 10 + 5t = 5(2 + t).
+    #   OQ / OP = 5(2 + t) / (2(2 + t)) = 5/2 = 2.5 (constant for all t >= 0) -> B.
+    - tag: (c)
+      text: '数轴上 $O$ 为原点，点 $P$ 从 $4$ 出发以每秒 $2$ 个单位向右运动，点 $Q$ 同时从 $10$ 出发以每秒 $5$ 个单位向右运动。经过 $t$ 秒后，比值 $\dfrac{OQ}{OP}$ 是否为定值？'
+      input:
+        shape: chips
+        tag: 单选
+        options:
+          - { id: A, text: '是定值 $2$' }
+          - { id: B, text: '是定值 $2.5$' }
+          - { id: C, text: '是定值 $3$' }
+          - { id: D, text: '随 $t$ 变化' }
+      answer: ['B']
+
+    # verify (d):
+    #   Segment AB starts on [-3, 1], translates right by 2.5 -> [-0.5, 3.5].
+    #   Integers in [-0.5, 3.5]: 0, 1, 2, 3 (4 integers, since endpoints are not integers).
+    #   Answer set: ['0', '1', '2', '3'].
+    - tag: (d)
+      text: '长为 $4$ 的线段 $AB$ 初始在 $[-3, 1]$，向右平移 $2.5$ 个单位后落在 $[-0.5, 3.5]$。请在下方数轴上点出此时线段 $AB$ 盖住的全部整数点。'
+      axisInput:
+        min: -3
+        max: 5
+        step: 1
+        title: ''
+        badge: ''
+        caption: ''
+        answerMode: points
+        multi: true
+        candidates: [-3, -2, -1, 0, 1, 2, 3, 4, 5]
+        prompt: '在数轴上点出 $[-0.5, 3.5]$ 盖住的全部整数点：'
+      answer:
+        set: ['0', '1', '2', '3']

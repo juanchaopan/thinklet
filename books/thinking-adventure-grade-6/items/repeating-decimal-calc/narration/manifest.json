@@ -1,0 +1,447 @@
+{
+  "lines-read-question.mp3": {
+    "path": "lines.read.question",
+    "text": "这道题有四小问：(a) 先约分判小数类型，再把混循环小数化为最简分数；(b) 用糖水加糖、基准平移和倒数法比较分数大小；(c) 用整体换元巧算长分数式；(d) 练整体约分、连锁约分和同分母重组求和。",
+    "hash": "81dced136d11c7e9"
+  },
+  "lines-read-ask.mp3": {
+    "path": "lines.read.ask",
+    "text": "只要看清小数尾巴怎么对齐、分数结构怎么打包，再长的算式都能化繁为简。我们从 (a) 开始。",
+    "hash": "4659e8c5e8e9905e"
+  },
+  "parts-0-actions-0-say.mp3": {
+    "path": "parts.0.actions.0.say",
+    "text": "千万别一看到分母 120 含质因数 3 就急着判混循环！分子 21 和分母 120 都能被 3 整除，我们先把分数约成最简分数。",
+    "hash": "9c23abb29cec8778"
+  },
+  "parts-0-actions-0-after.mp3": {
+    "path": "parts.0.actions.0.after",
+    "text": "约掉公因数 3 以后，得到最简分数四十分之七！判断小数类型前，第一步永远是先约分。",
+    "hash": "3334253dd88f5672"
+  },
+  "parts-0-actions-1-say.mp3": {
+    "path": "parts.0.actions.1.say",
+    "text": "现在对最简分母 40 做短除分解质因数，先用质数 2 除一次。",
+    "hash": "3c8f1c7eaa3088aa"
+  },
+  "parts-0-actions-1-after.mp3": {
+    "path": "parts.0.actions.1.after",
+    "text": "40 除以 2 得到 20。",
+    "hash": "7d5d4c001483b40b"
+  },
+  "parts-0-actions-2-say.mp3": {
+    "path": "parts.0.actions.2.say",
+    "text": "继续除以 2。",
+    "hash": "66b5b1b6cba20124"
+  },
+  "parts-0-actions-2-after.mp3": {
+    "path": "parts.0.actions.2.after",
+    "text": "得到 10，还能再除以 2。",
+    "hash": "141b55359b594844"
+  },
+  "parts-0-actions-3-say.mp3": {
+    "path": "parts.0.actions.3.say",
+    "text": "再除以 2，看看底行剩下什么。",
+    "hash": "1f7d4f3dd52d3045"
+  },
+  "parts-0-actions-3-after.mp3": {
+    "path": "parts.0.actions.3.after",
+    "text": "底行落下质数 5，分解完毕。",
+    "hash": "c84019b7bf71db21"
+  },
+  "parts-0-actions-4-say.mp3": {
+    "path": "parts.0.actions.4.say",
+    "text": "把左边除数和底行连乘，检查 40 里含有哪些质因数。",
+    "hash": "a82efc9ed07edc2e"
+  },
+  "parts-0-actions-4-after.mp3": {
+    "path": "parts.0.actions.4.after",
+    "text": "40 等于 2 的 3 次方乘 5，只含质因数 2 和 5，所以二十一除以一百二十一定是有限小数！如果最简分母不含 2 和 5 就是纯循环，既有 2 或 5 又有别的质因数就是混循环。",
+    "hash": "fd72b6e091409254"
+  },
+  "parts-0-actions-5-say.mp3": {
+    "path": "parts.0.actions.5.say",
+    "text": "接下来把混循环小数 0.23636… 化为最简分数。先设 x 等于 0.23636…，想办法把后面无限长的循环尾巴消掉。",
+    "hash": "1b27d42a2c70ae1e"
+  },
+  "parts-0-actions-6-say.mp3": {
+    "path": "parts.0.actions.6.say",
+    "text": "小数点后有 1 位不循环数字 2，先两边同乘 10，把不循环的 2 挪到小数点左边。",
+    "hash": "90b48f9827af9fe6"
+  },
+  "parts-0-actions-6-after.mp3": {
+    "path": "parts.0.actions.6.after",
+    "text": "得到 10x 等于 2.3636…，小数点后刚好整整齐齐从循环节 36 开始！",
+    "hash": "88263d9c422df9d2"
+  },
+  "parts-0-actions-7-say.mp3": {
+    "path": "parts.0.actions.7.say",
+    "text": "不循环 1 位加循环节 2 位一共 3 位，再把原式两边同乘 1000，把一整段 236 挪到小数点左边。",
+    "hash": "96de92ccb2d98daa"
+  },
+  "parts-0-actions-7-after.mp3": {
+    "path": "parts.0.actions.7.after",
+    "text": "得到 1000x 等于 236.3636…！",
+    "hash": "180e844688f96d31"
+  },
+  "parts-0-actions-8-say.mp3": {
+    "path": "parts.0.actions.8.say",
+    "text": "把 ① 和 ② 的小数部分上下对齐看一看！",
+    "hash": "c9109fcd8175ef03"
+  },
+  "parts-0-actions-8-after.mp3": {
+    "path": "parts.0.actions.8.after",
+    "text": "两行小数点后一模一样，全都是 3636 无限循环！",
+    "hash": "00ca387e9ad0bab7"
+  },
+  "parts-0-actions-9-say.mp3": {
+    "path": "parts.0.actions.9.say",
+    "text": "现在把 ② 减 ①，错位相减，看看无限循环尾巴会发生什么。",
+    "hash": "cfba5e6ee1566802"
+  },
+  "parts-0-actions-9-after.mp3": {
+    "path": "parts.0.actions.9.after",
+    "text": "循环尾巴整段抵消干净！左边 1000 减 10 得 990x，右边 236 减 2 得 234。",
+    "hash": "59ad6c44a88419fa"
+  },
+  "parts-0-actions-10-say.mp3": {
+    "path": "parts.0.actions.10.say",
+    "text": "两边同除以 990 写成九百九十分之二百三十四，再分子分母同时除以 18 约到最简。",
+    "hash": "243345c5f5c861a8"
+  },
+  "parts-0-actions-10-after.mp3": {
+    "path": "parts.0.actions.10.after",
+    "text": "算出 x 等于五十五分之十三！无论纯循环还是混循环，乘 10 的幂次对齐尾巴再相减，永远不会错。",
+    "hash": "934f57223053d5a9"
+  },
+  "parts-0-actions-11-say.mp3": {
+    "path": "parts.0.actions.11.say",
+    "text": "盖章确认最终的最简分数结果。",
+    "hash": "4b0722d702979f7d"
+  },
+  "parts-0-actions-11-after.mp3": {
+    "path": "parts.0.actions.11.after",
+    "text": "0.23636… 化为最简分数就是五十五分之十三。",
+    "hash": "b0c125cf45f24763"
+  },
+  "parts-0-lines-present.mp3": {
+    "path": "parts.0.lines.present",
+    "text": "来看 (a) 题，题目先问 120 分之 21 化成小数是什么类型。在拆开分母前，先仔细看一看分子和分母能不能约分。",
+    "hash": "781d12f873e88b8c"
+  },
+  "parts-0-lines-choose-ask.mp3": {
+    "path": "parts.0.lines.choose.ask",
+    "text": "轮到你动手试试啦！把混循环小数 0.1666… 化为最简分数，记得最后一定要约分哦。",
+    "hash": "ca1897fd8722a51f"
+  },
+  "parts-0-lines-choose-right.mp3": {
+    "path": "parts.0.lines.choose.right",
+    "text": "算得太棒了！100x 减 10x 得 90x 等于 15，约分正好是六分之一！",
+    "hash": "cb68eb2c32ab7bcb"
+  },
+  "parts-0-lines-choose-hint.mp3": {
+    "path": "parts.0.lines.choose.hint",
+    "text": "10x = 1.666…，100x = 16.666…，相减得到 90x = 15，把九十分之十五约到最简再试试！",
+    "hash": "1c95f6178356d1ec"
+  },
+  "parts-0-lines-choose-demo.mp3": {
+    "path": "parts.0.lines.choose.demo",
+    "text": "看这里：100x - 10x = 16 - 1 = 15，所以 x = 15/90 = 1/6。",
+    "hash": "aa7bfa08a82ab0cc"
+  },
+  "parts-1-actions-0-say.mp3": {
+    "path": "parts.1.actions.0.say",
+    "text": "杯子里原本 50 克糖水含 30 克糖，含糖率就是五分之三。现在往杯里再加 20 克纯糖，糖和糖水总量同时加 20，看看杯子会不会变甜！",
+    "hash": "45ccddd37502d19f"
+  },
+  "parts-1-actions-0-after.mp3": {
+    "path": "parts.1.actions.0.after",
+    "text": "糖变成 50 克，糖水变成 70 克，新分数是七分之五！加纯糖当然越加越甜。",
+    "hash": "9b21fc6029e144c3"
+  },
+  "parts-1-actions-1-say.mp3": {
+    "path": "parts.1.actions.1.say",
+    "text": "我们亮出精确的含糖率，印证一下直观感觉！",
+    "hash": "00ad06552069d469"
+  },
+  "parts-1-actions-1-after.mp3": {
+    "path": "parts.1.actions.1.after",
+    "text": "七分之五大约是百分之七十一点四，比原来的五分之三也就是百分之六十更大！所以真分数的分子分母同时加上同一个正数，分数值一定变大。",
+    "hash": "e812412be0394119"
+  },
+  "parts-1-actions-2-say.mp3": {
+    "path": "parts.1.actions.2.say",
+    "text": "接着比较二千零二十四分之二千零二十三和二千零二十五分之二千零二十四，通分太大了，观察它们离基准数 1 有多远。",
+    "hash": "690d585bbf3b10af"
+  },
+  "parts-1-actions-3-say.mp3": {
+    "path": "parts.1.actions.3.say",
+    "text": "把这两个分数都写成 1 减去一个很小的差。",
+    "hash": "e2d1137f6faa741d"
+  },
+  "parts-1-actions-3-after.mp3": {
+    "path": "parts.1.actions.3.after",
+    "text": "一个是 1 减二千零二十四分之一，另一个是 1 减二千零二十五分之一！",
+    "hash": "798e3c89cd65a40e"
+  },
+  "parts-1-actions-4-say.mp3": {
+    "path": "parts.1.actions.4.say",
+    "text": "减得越少，剩下的就越大！比较两个小差，写出大小关系。",
+    "hash": "2d45f62bbbb6817d"
+  },
+  "parts-1-actions-4-after.mp3": {
+    "path": "parts.1.actions.4.after",
+    "text": "二千零二十五分之一更小，所以二千零二十五分之二千零二十四离 1 更近、更大！",
+    "hash": "d6c732f77263b61c"
+  },
+  "parts-1-actions-5-say.mp3": {
+    "path": "parts.1.actions.5.say",
+    "text": "再看五十八分之十九和七十分之二十三，分母都大约是分子的 3 倍多一点，适合翻过来用倒数法！",
+    "hash": "9f906944f2753af2"
+  },
+  "parts-1-actions-6-say.mp3": {
+    "path": "parts.1.actions.6.say",
+    "text": "先分别取倒数并化成带分数，比较两个倒数的大小。",
+    "hash": "d16c3203c641f9a7"
+  },
+  "parts-1-actions-6-after.mp3": {
+    "path": "parts.1.actions.6.after",
+    "text": "十九分之五十八等于 3 加十九分之一，二十三分之七十等于 3 加二十三分之一，显然第一个倒数更大！",
+    "hash": "c5286970d6436d47"
+  },
+  "parts-1-actions-7-say.mp3": {
+    "path": "parts.1.actions.7.say",
+    "text": "正数的倒数越大，原数反而越小，翻回原分数写出大小关系。",
+    "hash": "1b6e522326fe3a6b"
+  },
+  "parts-1-actions-7-after.mp3": {
+    "path": "parts.1.actions.7.after",
+    "text": "所以五十八分之十九小于七十分之二十三！",
+    "hash": "ed8e363539bdc17d"
+  },
+  "parts-1-lines-present.mp3": {
+    "path": "parts.1.lines.present",
+    "text": "来看 (b) 题：先把真分数想象成一杯糖水——分子是糖、分母是糖水总量。往糖水里加糖，含糖率会怎么变呢？",
+    "hash": "dcc091b04abfa992"
+  },
+  "parts-1-lines-choose-ask.mp3": {
+    "path": "parts.1.lines.choose.ask",
+    "text": "轮到你来比一比！三十四分之十一和四十分之十三，哪一个更大？试试取倒数化成带分数。",
+    "hash": "cd90491ad360f763"
+  },
+  "parts-1-lines-choose-right.mp3": {
+    "path": "parts.1.lines.choose.right",
+    "text": "又快又准！倒数分别是 3 加十一分之一和 3 加十三分之一，后面倒数更小，所以四十分之十三更大！",
+    "hash": "50bb1e441afec54f"
+  },
+  "parts-1-lines-choose-hint.mp3": {
+    "path": "parts.1.lines.choose.hint",
+    "text": "取倒数看看：三十四除以十一得 3 余 1，四十除以十三得 3 余 1；倒数小的原分数反而更大哦！",
+    "hash": "20d3313af1b71c13"
+  },
+  "parts-1-lines-choose-demo.mp3": {
+    "path": "parts.1.lines.choose.demo",
+    "text": "一起看：34/11 = 3 + 1/11 > 3 + 1/13 = 40/13，倒数越小原数越大，所以四十分之十三更大。",
+    "hash": "0031f8020f10fe0b"
+  },
+  "parts-2-actions-0-say.mp3": {
+    "path": "parts.2.actions.0.say",
+    "text": "硬通分太麻烦了！仔细看，三分之一加五分之一加七分之一反复出现了两次，我们把它整体打包设成 A。",
+    "hash": "738633cab0b7702f"
+  },
+  "parts-2-actions-0-after.mp3": {
+    "path": "parts.2.actions.0.after",
+    "text": "三项分数合起来只用一个字母 A 代替，清爽多了！",
+    "hash": "d8e44d7622a74757"
+  },
+  "parts-2-actions-1-say.mp3": {
+    "path": "parts.2.actions.1.say",
+    "text": "再把反复出现的五分之一加七分之一整体打包设成 B。",
+    "hash": "4c690c33616276fe"
+  },
+  "parts-2-actions-1-after.mp3": {
+    "path": "parts.2.actions.1.after",
+    "text": "留意 A 和 B 只差一个三分之一，一会儿回代会非常省事。",
+    "hash": "5b61b5b768113f10"
+  },
+  "parts-2-actions-2-say.mp3": {
+    "path": "parts.2.actions.2.say",
+    "text": "把 A 和 B 换进原式，看看长长的算式缩成什么样。",
+    "hash": "5c6623580f80b4dd"
+  },
+  "parts-2-actions-2-after.mp3": {
+    "path": "parts.2.actions.2.after",
+    "text": "立刻缩成了 A 乘括号 B 加九分之一，减去括号 A 加九分之一乘 B！",
+    "hash": "2e3f058026973f4a"
+  },
+  "parts-2-actions-3-say.mp3": {
+    "path": "parts.2.actions.3.say",
+    "text": "用乘法分配律把两对括号展开，留意后半段前面是减号，两项都要变减号。",
+    "hash": "4bc4100a94ae6b0d"
+  },
+  "parts-2-actions-3-after.mp3": {
+    "path": "parts.2.actions.3.after",
+    "text": "展开后是 AB 加九分之一 A，减 AB 减九分之一 B！",
+    "hash": "6814ca78307534b9"
+  },
+  "parts-2-actions-4-say.mp3": {
+    "path": "parts.2.actions.4.say",
+    "text": "正 AB 和负 AB 互相抵消，再把剩下的两项提取公因数九分之一。",
+    "hash": "3a06692064bc4eb1"
+  },
+  "parts-2-actions-4-after.mp3": {
+    "path": "parts.2.actions.4.after",
+    "text": "只剩下九分之一乘括号 A 减 B！复杂乘积全不见了。",
+    "hash": "0e4fd80bcacd376a"
+  },
+  "parts-2-actions-5-say.mp3": {
+    "path": "parts.2.actions.5.say",
+    "text": "现在回代原数：A 比 B 正好多出一个三分之一，看看 A 减 B 等于什么。",
+    "hash": "93204be68e711f9f"
+  },
+  "parts-2-actions-5-after.mp3": {
+    "path": "parts.2.actions.5.after",
+    "text": "A 减 B 直接等于三分之一，连五分之一和七分之一都不用通分！",
+    "hash": "3166a28a774674ee"
+  },
+  "parts-2-actions-6-say.mp3": {
+    "path": "parts.2.actions.6.say",
+    "text": "把三分之一代回九分之一乘括号 A 减 B，算出最终结果。",
+    "hash": "cc523288996204cc"
+  },
+  "parts-2-actions-6-after.mp3": {
+    "path": "parts.2.actions.6.after",
+    "text": "九分之一乘三分之一等于二十七分之一！",
+    "hash": "341400d7434e5c33"
+  },
+  "parts-2-actions-7-say.mp3": {
+    "path": "parts.2.actions.7.say",
+    "text": "盖章确认最终计算结果。",
+    "hash": "583789a916ec44ed"
+  },
+  "parts-2-actions-7-after.mp3": {
+    "path": "parts.2.actions.7.after",
+    "text": "整道长分数式的结果就是二十七分之一！",
+    "hash": "dd024a9bc5dcbd15"
+  },
+  "parts-2-lines-present.mp3": {
+    "path": "parts.2.lines.present",
+    "text": "来看 (c) 题，屏幕上是四个长长的分数括号相乘再相减。先别急着通分，看看哪些分数块在重复出现。",
+    "hash": "b680981afdf37144"
+  },
+  "parts-2-lines-choose-ask.mp3": {
+    "path": "parts.2.lines.choose.ask",
+    "text": "轮到你用整体换元巧算一题！找准多出来的头尾两项，直接算出结果。",
+    "hash": "58c87eaf4fb24a91"
+  },
+  "parts-2-lines-choose-right.mp3": {
+    "path": "parts.2.lines.choose.right",
+    "text": "太厉害了！消去乘积后只剩八分之一乘二分之一，正好等于十六分之一！",
+    "hash": "7fbaf5442e69ce90"
+  },
+  "parts-2-lines-choose-hint.mp3": {
+    "path": "parts.2.lines.choose.hint",
+    "text": "设 A = 1/2 + 1/4 + 1/6，B = 1/4 + 1/6，原式化简成八分之一乘 (A - B)，算算 A - B 是多少再相乘！",
+    "hash": "ccb6f750efe3cdcd"
+  },
+  "parts-2-lines-choose-demo.mp3": {
+    "path": "parts.2.lines.choose.demo",
+    "text": "一起看：展开消去 AB 得 (1/8)(A - B) = (1/8) × (1/2) = 1/16。",
+    "hash": "192a3adac2e69d7e"
+  },
+  "parts-3-actions-0-say.mp3": {
+    "path": "parts.3.actions.0.say",
+    "text": "先看第一招整体约分：分子每一项都有 3，分母每一项都有 2，我们先分别把 3 和 2 提取出来。",
+    "hash": "5422c564ec986a70"
+  },
+  "parts-3-actions-0-after.mp3": {
+    "path": "parts.3.actions.0.after",
+    "text": "分子分母后面的括号变得一模一样，全是五分之一加七分之一加十一分之一！",
+    "hash": "7e83c10beb670ddd"
+  },
+  "parts-3-actions-1-say.mp3": {
+    "path": "parts.3.actions.1.say",
+    "text": "把分子分母里完全相同的整块括号一起约掉！",
+    "hash": "cb74d46f74fb8d4e"
+  },
+  "parts-3-actions-1-after.mp3": {
+    "path": "parts.3.actions.1.after",
+    "text": "根本不用通分，一眼直接约出二分之三！",
+    "hash": "487c804dded556b1"
+  },
+  "parts-3-actions-2-say.mp3": {
+    "path": "parts.3.actions.2.say",
+    "text": "再看第二招交叉连锁约分：从 1 减二分之一一直连乘到 1 减十分之一。先把每个括号里的减法算出来。",
+    "hash": "0dbd180108888ca6"
+  },
+  "parts-3-actions-3-say.mp3": {
+    "path": "parts.3.actions.3.say",
+    "text": "把每个括号改写成真分数连乘，注意相邻两项的分子和分母有什么规律！",
+    "hash": "bad358ed5f7b4b9f"
+  },
+  "parts-3-actions-3-after.mp3": {
+    "path": "parts.3.actions.3.after",
+    "text": "二分之一乘三分之二乘四分之三一直乘到十分之九，前一个分母正好等于后一个分子！",
+    "hash": "06347c9dfbeb70ff"
+  },
+  "parts-3-actions-4-say.mp3": {
+    "path": "parts.3.actions.4.say",
+    "text": "让中间的 2、3、4 一直到 9 斜着成对抵消，看看头尾留下什么。",
+    "hash": "940b69148ba2f6f5"
+  },
+  "parts-3-actions-4-after.mp3": {
+    "path": "parts.3.actions.4.after",
+    "text": "中间全部消空，只留下最前面的分子 1 和最后面的分母 10，结果是十分之一！",
+    "hash": "cf22653839ee34c4"
+  },
+  "parts-3-actions-5-say.mp3": {
+    "path": "parts.3.actions.5.say",
+    "text": "最后看第三招同分母重组求和：把同分母的真分数各自打包成一组，算算每组的和。",
+    "hash": "11195c43c2810c35"
+  },
+  "parts-3-actions-6-say.mp3": {
+    "path": "parts.3.actions.6.say",
+    "text": "把每组同分母括号先分别加起来，看看出现什么规律。",
+    "hash": "13805f2e518392f8"
+  },
+  "parts-3-actions-6-after.mp3": {
+    "path": "parts.3.actions.6.after",
+    "text": "得到二分之一加 1 加二分之三，正好每次多二分之一！",
+    "hash": "a6f82163b0772f1a"
+  },
+  "parts-3-actions-7-say.mp3": {
+    "path": "parts.3.actions.7.say",
+    "text": "把这三项合起来算出总和。",
+    "hash": "e72d8f946af2b74f"
+  },
+  "parts-3-actions-7-after.mp3": {
+    "path": "parts.3.actions.7.after",
+    "text": "二分之一加二分之三得 2，再加 1 正好等于 3！",
+    "hash": "a7146a98b873bbbf"
+  },
+  "parts-3-lines-present.mp3": {
+    "path": "parts.3.lines.present",
+    "text": "来看 (d) 题，遇到带复杂分子分母的分数式，别急着硬算，我们先从整体约分、连锁约分和同分母重组三招来练手。",
+    "hash": "dbfbc892c31bea0b"
+  },
+  "parts-3-lines-choose-ask.mp3": {
+    "path": "parts.3.lines.choose.ask",
+    "text": "轮到你来算一题！把 1 加二分之一一直连乘到 1 加九分之一，先写成假分数再交叉约分，结果是多少？",
+    "hash": "53e26898fac1b8cc"
+  },
+  "parts-3-lines-choose-right.mp3": {
+    "path": "parts.3.lines.choose.right",
+    "text": "算得非常漂亮！化成二分之三乘三分之四一直乘到九分之十，中间全消掉，留下二分之十正好等于 5！",
+    "hash": "fae56d83aa28dcb3"
+  },
+  "parts-3-lines-choose-hint.mp3": {
+    "path": "parts.3.lines.choose.hint",
+    "text": "把每个括号化成假分数：二分之三乘三分之四乘四分之五一直乘到九分之十，消掉中间的 3 到 9 看看剩下几除以几！",
+    "hash": "3d2e87e38fc42e89"
+  },
+  "parts-3-lines-choose-demo.mp3": {
+    "path": "parts.3.lines.choose.demo",
+    "text": "看这里：(3/2) × (4/3) × … × (10/9) = 10/2 = 5。",
+    "hash": "8b743ecbecc162a3"
+  }
+}

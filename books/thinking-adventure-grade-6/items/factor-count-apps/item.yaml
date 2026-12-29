@@ -1,0 +1,943 @@
+workflow: short-division-model
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  ladder: short-division
+  canvas: expr-canvas
+  tree: case-tree
+  blocks: place-blocks
+  area: scale-area
+  segment: segment-board
+  answer: logic-answer
+
+params:
+  title: '因数个数定理与数论情景应用'
+  prompt: '用质因数幂次选法推出因数个数规律，学会逆推最小正整数与开关配对，并解决裁方格、拐弯布灯与木棍多重刻度问题'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '从质因数分解出发，掌握因数个数规律，再解决逆推、翻牌、裁方格、拐弯布灯和多重刻度四类情景题：'
+    - tag: '(a)'
+      parts:
+        - text: '把 '
+        - tex: '180'
+          mark: m_180
+          as: glow
+        - text: ' 分解质因数，用质因数幂次的搭配选法，推出 '
+        - text: '因数个数规律'
+          mark: m_cnt
+          as: line
+        - text: ' 并算出它共有多少个正因数。'
+    - tag: '(b)'
+      parts:
+        - text: '求恰好有 '
+        - tex: '6'
+          mark: m_inv6
+          as: glow
+        - text: ' 个正因数的最小正整数；再看编号 $1 \sim 30$ 的翻牌规则，说明为什么只有 '
+        - text: '完全平方数'
+          mark: m_sq
+          as: line
+        - text: ' 翻奇数次。'
+    - tag: '(c)'
+      parts:
+        - text: '把长 $42\text{ cm}$、宽 $24\text{ cm}$ 的卡纸无剩余裁成最大的等大正方格；再看折线步道 '
+        - tex: 'AB = 36\text{ m},\; BC = 54\text{ m}'
+          mark: m_path
+          as: glow
+        - text: ' 两端和拐点等距装路灯，求最少灯数。'
+    - tag: '(d)'
+      parts:
+        - text: '把长 $48\text{ cm}$ 的木棍分别做 '
+        - tex: '8\text{ 等分}'
+          mark: m_div8
+          as: glow
+        - text: ' 和 '
+        - tex: '12\text{ 等分}'
+          mark: m_div12
+          as: line
+        - text: ' 刻度并沿全部刻度锯开，求一共锯成多少段。'
+
+  lines:
+    read.question:
+      text: '这道题有四小问：(a) 用质因数分解推出因数个数规律，(b) 逆推最小正整数并看清翻牌配对规律，(c) 解决矩形裁方格和拐弯装路灯，(d) 算清木棍两组等分刻度重合后能锯成多少段。'
+      say: '这道题有四小问：第一小问，用质因数分解推出因数个数规律；第二小问，逆推最小正整数并看清翻牌配对规律；第三小问，解决矩形裁方格和拐弯装路灯；第四小问，算清木棍两组等分刻度重合后能锯成多少段。'
+    read.ask:
+      text: '只要抓紧质因数、最大公因数和去重这几把钥匙，四类情景题都能一步步看透。我们从 (a) 开始。'
+      say: '只要抓紧质因数、最大公因数和去重这几把钥匙，四类情景题都能一步步看透。我们从第一小问开始。'
+
+  parts:
+    # verify (a): 180 = 2^2 * 3^2 * 5^1 -> (2+1)*(2+1)*(1+1) = 3*3*2 = 18 factors.
+    # verify (a) try-it: 72 = 2^3 * 3^2 -> (3+1)*(2+1) = 4*3 = 12 factors.
+    - tag: '(a)'
+      kind: ladder
+      mark: [m_180]
+      ladder:
+        title: ''
+        badge: ''
+        caption: ''
+        progressive: true
+        rows:
+          - { id: r1, divisor: '2', values: ['180'] }
+          - { id: r2, divisor: '2', values: ['90'] }
+          - { id: r3, divisor: '3', values: ['45'] }
+          - { id: r4, divisor: '3', values: ['15'] }
+        bottom: ['5']
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '$180 = 2^2 \times 3^2 \times 5^1$'
+        branches:
+          - { id: b2, cond: '选质因数 $2$ 的个数', body: '$2^0,\; 2^1,\; 2^2$', note: '共 $2+1=3$ 种', hidden: true }
+          - { id: b3, cond: '选质因数 $3$ 的个数', body: '$3^0,\; 3^1,\; 3^2$', note: '共 $2+1=3$ 种', hidden: true }
+          - { id: b5, cond: '选质因数 $5$ 的个数', body: '$5^0,\; 5^1$', note: '共 $1+1=2$ 种', hidden: true }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: p2, tex: '(2+1)', tone: blue }
+          - { id: m1, tex: '\times', role: op }
+          - { id: p3, tex: '(2+1)', tone: teal }
+          - { id: m2, tex: '\times', role: op }
+          - { id: p5, tex: '(1+1)', tone: amber }
+      actions:
+        - target: ladder
+          op: step
+          mark: [m_180]
+          arg: { id: r2 }
+          say:
+            text: '180 是偶数，先用最小的质数 2 除一次，看看商是多少。'
+            say: '一百八十是偶数，先用最小的质数二除一次，看看商是多少。'
+          after:
+            text: '180 除以 2 得到 90，还是偶数，可以继续用 2 除。'
+            say: '一百八十除以二得到九十，还是偶数，可以继续用二除。'
+        - target: ladder
+          op: step
+          mark: [m_180]
+          arg: { id: r3 }
+          say:
+            text: '继续用质数 2 去除 90。'
+            say: '继续用质数二去除九十。'
+          after:
+            text: '得到 45。45 各位数字和是 9，接下来换用质数 3 除。'
+            say: '得到四十五。四十五各位数字和是九，接下来换用质数三除。'
+        - target: ladder
+          op: step
+          mark: [m_180]
+          arg: { id: r4 }
+          say:
+            text: '用质数 3 去除 45，看看剩下几。'
+            say: '用质数三去除四十五，看看剩下几。'
+          after:
+            text: '剩下 15，还能再除以 3。'
+            say: '剩下十五，还能再除以三。'
+        - target: ladder
+          op: step
+          mark: [m_180]
+          arg: { id: bottom }
+          say:
+            text: '再用 3 去除 15，看底行落下的商是不是质数。'
+            say: '再用三去除十五，看底行落下的商是不是质数。'
+          after:
+            text: '底行落下 5，已经是质数，短除到头了。'
+            say: '底行落下五，已经是质数，短除到头了。'
+        - target: ladder
+          op: lcm
+          mark: [m_180]
+          arg:
+            formula: '$180 = 2^2 \times 3^2 \times 5^1$'
+          say:
+            text: '把左边一列质除数和底行质数连乘起来，写成幂次的形式。'
+            say: '把左边一列质除数和底行质数连乘起来，写成幂次的形式。'
+          after:
+            text: '180 写成质因数连乘就是 2 的 2 次方乘 3 的 2 次方乘 5 的 1 次方。'
+            say: '一百八十写成质因数连乘就是二的二次方乘三的二次方乘五的一次方。'
+          conclusion:
+            parts:
+              - { text: '质因数分解：' }
+              - { tex: '180 = 2^2 \times 3^2 \times 5^1' }
+        - target: tree
+          op: open
+          mark: [m_cnt]
+          arg: { ids: [b2] }
+          say:
+            text: '180 的任意一个因数，都是从 2、3、5 这三堆质因数里各拿几个拼出来的。先看质因数 2，最多能拿 2 个，也可以一个都不拿，展开看看有几种拿法。'
+            say: '一百八十的任意一个因数，都是从二、三、五这三堆质因数里各拿几个拼出来的。先看质因数二，最多能拿两个，也可以一个都不拿，展开看看有几种拿法。'
+          after:
+            text: '2 的 0 次方、1 次方、2 次方，一共 2 加 1 等于 3 种选法！记住 0 次方代表不选，等于 1，千万别漏掉。'
+            say: '二的零次方、一次方、二次方，一共二加一等于三种选法！记住零次方代表不选，等于一，千万别漏掉。'
+        - target: tree
+          op: open
+          mark: [m_cnt]
+          arg: { ids: [b3] }
+          say:
+            text: '再看质因数 3，指数也是 2，展开它的所有选法。'
+            say: '再看质因数三，指数也是二，展开它的所有选法。'
+          after:
+            text: '3 的 0 次方、1 次方、2 次方，同样是 2 加 1 等于 3 种选法。'
+            say: '三的零次方、一次方、二次方，同样是二加一等于三种选法。'
+        - target: tree
+          op: open
+          mark: [m_cnt]
+          arg: { ids: [b5] }
+          say:
+            text: '最后看质因数 5，指数是 1，展开它的选法。'
+            say: '最后看质因数五，指数是一，展开它的选法。'
+          after:
+            text: '可以不拿选 5 的 0 次方，也可以拿 1 个选 5 的 1 次方，一共 1 加 1 等于 2 种选法。'
+            say: '可以不拿选五的零次方，也可以拿一个选五的一次方，一共一加一等于两种选法。'
+        - target: tree
+          op: summary
+          mark: [m_cnt]
+          arg:
+            text: '三堆选法两两独立搭配：$(2+1)\times(2+1)\times(1+1)$'
+          say:
+            text: '三堆质因数各自选好后再乘到一起，就能拼出每一个不同的因数，我们汇总一下搭配总数。'
+            say: '三堆质因数各自选好后再乘到一起，就能拼出每一个不同的因数，我们汇总一下搭配总数。'
+          after:
+            text: '每个质因数的指数加 1 再连乘，就是因数总个数！'
+            say: '每个质因数的指数加一再连乘，就是因数总个数！'
+        - target: canvas-solo
+          op: merge
+          mark: [m_cnt]
+          arg:
+            groups:
+              - { ids: [p2], tone: blue }
+              - { ids: [p3], tone: teal }
+              - { ids: [p5], tone: amber }
+            historyTex: '(2+1) \times (2+1) \times (1+1)'
+            nextTokens:
+              - { id: v3a, tex: '3', tone: blue }
+              - { id: m1, tex: '\times', role: op }
+              - { id: v3b, tex: '3', tone: teal }
+              - { id: m2, tex: '\times', role: op }
+              - { id: v2, tex: '2', tone: amber }
+          say:
+            text: '我们把括号里的指数加 1 先分别算出来。'
+            say: '我们把括号里的指数加一先分别算出来。'
+          after:
+            text: '得到 3 乘 3 乘 2。'
+            say: '得到三乘三乘二。'
+        - target: canvas-solo
+          op: merge
+          mark: [m_cnt]
+          arg:
+            groups:
+              - { ids: [v3a, m1, v3b, m2, v2], tone: good }
+            historyTex: '3 \times 3 \times 2'
+            nextTokens:
+              - { id: ans18, tex: '18', tone: good }
+          say:
+            text: '再把这三个数连乘起来，算出 180 的正因数总个数。'
+            say: '再把这三个数连乘起来，算出一百八十的正因数总个数。'
+          after:
+            text: '3 乘 3 乘 2 等于 18！所以 180 一共有 18 个正因数。一般地，把正整数分解成质因数幂次相乘，各指数分别加 1 再相乘就是因数个数。'
+            say: '三乘三乘二等于十八！所以一百八十一共有十八个正因数。一般地，把正整数分解成质因数幂次相乘，各指数分别加一再相乘就是因数个数。'
+          conclusion:
+            parts:
+              - { text: '因数个数定理：' }
+              - { tex: 'N=p_1^{e_1}p_2^{e_2}\cdots \Rightarrow (e_1+1)(e_2+1)\cdots' }
+      options:
+        shape: keypad
+        tag: '因数个数'
+        prompt: '已知 $72 = 2^3 \times 3^2$，求 $72$ 一共有多少个正因数：'
+        parts:
+          - { text: '共有' }
+          - { field: { id: cnt } }
+          - { text: '个正因数' }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      answer: '12'
+      demo: '12'
+      lines:
+        present:
+          text: '来看 (a) 题，我们要求 180 一共有多少个正因数。一个一个列容易漏，先用短除法把 180 分解成质因数连乘。'
+          say: '来看第一小问，我们要求一百八十一共有多少个正因数。一个一个列容易漏，先用短除法把一百八十分解成质因数连乘。'
+        choose.ask:
+          text: '轮到你啦！已知 72 等于 2 的 3 次方乘 3 的 2 次方，用刚才的指数加 1 连乘规律，算出 72 有多少个正因数。'
+          say: '轮到你啦！已知七十二等于二的三次方乘三的二次方，用刚才的指数加一连乘规律，算出七十二有多少个正因数。'
+        choose.right:
+          text: '算得又快又准！(3 + 1) 乘 (2 + 1) 等于 4 乘 3，正好是 12 个正因数！'
+          say: '算得又快又准！三加一乘二加一等于四乘三，正好是十二个正因数！'
+        choose.hint:
+          text: '注意每个指数都要先加 1 再相乘：2 的指数是 3，加 1 得 4；3 的指数是 2，加 1 得 3，再把它们乘起来试试看。'
+          say: '注意每个指数都要先加一再相乘：二的指数是三，加一得四；三的指数是二，加一得三，再把它们乘起来试试看。'
+        choose.demo:
+          text: '看这里：(3 + 1) × (2 + 1) = 4 × 3 = 12，所以 72 共有 12 个正因数。'
+          say: '看这里：三加一乘二加一等于四乘三等于十二，所以七十二共有十二个正因数。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { tex: '72 = 2^3 \times 3^2' }
+            - { op: '→' }
+            - { tex: '(3+1)(2+1) = 12' }
+
+    # verify (b): min N with 6 factors: 6 -> 2^5 = 32; 3*2 -> 2^2 * 3^1 = 12. Min = 12.
+    # verify (b) flip cards: 12 has 6 factors -> 3 pairs -> even flips (face down); 9 has 3 factors -> (1,9) + lone 3 -> odd flips (face up).
+    # verify (b) try-it: 1..40 perfect squares: 1, 4, 9, 16, 25, 36 -> 6 cards face up -> b.
+    - tag: '(b)'
+      kind: tree
+      mark: [m_inv6]
+      tree:
+        title: ''
+        badge: ''
+        caption: ''
+        root: '因数个数 $= 6$'
+        branches:
+          - { id: f1, cond: '单质因数：$6 = 6$', body: '$e_1 = 6 - 1 = 5$', note: '最小取 $2^5 = 32$', hidden: true }
+          - { id: f2, cond: '两质因数：$6 = 3 \times 2$', body: '$e_1 = 2,\; e_2 = 1$', note: '大指数配小底数 $2^2 \times 3^1 = 12$', hidden: true }
+      blocks:
+        title: ''
+        badge: ''
+        caption: ''
+        mode: blocks
+        source: { label: '12 号被翻的轮次' }
+        blocks:
+          - { id: d1, tex: '1', tone: blue }
+          - { id: d2, tex: '2', tone: teal }
+          - { id: d3, tex: '3', tone: amber }
+          - { id: d4, tex: '4', tone: amber }
+          - { id: d6, tex: '6', tone: teal }
+          - { id: d12, tex: '12', tone: blue }
+      actions:
+        - target: tree
+          op: open
+          mark: [m_inv6]
+          arg: { ids: [f1] }
+          say:
+            text: '已知因数个数是 6，逆推原数时，要先把 6 写成大于 1 的整数连乘。第一条路最容易忘——就是不拆，只用 1 个质因数！展开看看。'
+            say: '已知因数个数是六，逆推原数时，要先把六写成大于一的整数连乘。第一条路最容易忘，就是不拆，只用一个质因数！展开看看。'
+          after:
+            text: '指数加 1 等于 6，指数就是 5。想让数尽量小，底数取最小的质数 2，算出 2 的 5 次方等于 32。'
+            say: '指数加一等于六，指数就是五。想让数尽量小，底数取最小的质数二，算出二的五次方等于三十二。'
+        - target: tree
+          op: open
+          mark: [m_inv6]
+          arg: { ids: [f2] }
+          say:
+            text: '第二条路是把 6 拆成 3 乘 2，用两个不同质因数，展开看看该怎么配底数和指数。'
+            say: '第二条路是把六拆成三乘二，用两个不同质因数，展开看看该怎么配底数和指数。'
+          after:
+            text: '两个指数分别是 2 和 1。要把大指数配给小质数 2、小指数配给质数 3，算出 2 的平方乘 3 等于 12。'
+            say: '两个指数分别是二和一。要把大指数配给小质数二、小指数配给质数三，算出二的平方乘三等于十二。'
+        - target: tree
+          op: dismiss
+          mark: [m_inv6]
+          arg: { ids: [f1], label: '32 较大' }
+          say:
+            text: '把两条路算出的结果比一比，先把偏大的那个划掉。'
+            say: '把两条路算出的结果比一比，先把偏大的那个划掉。'
+          after:
+            text: '32 比 12 大，划掉它；不过在别的题里，单质因数有时反而是最小的，所以每次逆推都必须检查这条路。'
+            say: '三十二比十二大，划掉它；不过在别的题里，单质因数有时反而是最小的，所以每次逆推都必须检查这条路。'
+        - target: tree
+          op: keep
+          mark: [m_inv6]
+          arg: { ids: [f2], label: '最小 = 12' }
+          say:
+            text: '给更小的那条路盖章确认！'
+            say: '给更小的那条路盖章确认！'
+          after:
+            text: '恰好有 6 个正因数的最小正整数就是 12。'
+            say: '恰好有六个正因数的最小正整数就是十二。'
+          conclusion:
+            parts:
+              - { text: '逆推最小数：拆乘积不忘单质因数，大指数配小底数' }
+        - target: blocks
+          op: load
+          mark: [m_sq]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            mode: blocks
+            source: { label: '12 号被翻的轮次' }
+            blocks:
+              - { id: d1, tex: '1', tone: blue }
+              - { id: d2, tex: '2', tone: teal }
+              - { id: d3, tex: '3', tone: amber }
+              - { id: d4, tex: '4', tone: amber }
+              - { id: d6, tex: '6', tone: teal }
+              - { id: d12, tex: '12', tone: blue }
+          say:
+            text: '再来看翻牌问题：编号 1 到 30 的牌原本背面朝上，第 k 轮翻 k 的倍数号牌。一张牌被翻几次，正好等于它有几个因数。先看 12 号，它会在第 1、2、3、4、6、12 轮被翻。'
+            say: '再来看翻牌问题：编号一到三十的牌原本背面朝上，第 k 轮翻 k 的倍数号牌。一张牌被翻几次，正好等于它有几个因数。先看十二号，它会在第一、二、三、四、六、十二轮被翻。'
+        - target: blocks
+          op: group
+          mark: [m_sq]
+          arg:
+            groups:
+              - { id: g12a, from: [d1, d12], tex: '1 \times 12', tag: '抵消', tone: blue }
+              - { id: g12b, from: [d2, d6], tex: '2 \times 6', tag: '抵消', tone: teal }
+              - { id: g12c, from: [d3, d4], tex: '3 \times 4', tag: '抵消', tone: amber }
+          say:
+            text: '我们把乘积等于 12 的因数两两配成对，看看它们怎么抵消翻牌效果。'
+            say: '我们把乘积等于十二的因数两两配成对，看看它们怎么抵消翻牌效果。'
+          after:
+            text: '每两轮一正一反刚好翻回背面！12 的 6 个因数全配成了 3 对，翻了偶数次，最后还是背面朝上。'
+            say: '每两轮一正一反刚好翻回背面！十二的六个因数全配成了三对，翻了偶数次，最后还是背面朝上。'
+        - target: blocks
+          op: load
+          mark: [m_sq]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            mode: blocks
+            source: { label: '9 号被翻的轮次' }
+            blocks:
+              - { id: n1, tex: '1', tone: blue }
+              - { id: n3, tex: '3', tone: good }
+              - { id: n9, tex: '9', tone: blue }
+          say:
+            text: '那换看完全平方数 9 号，它的因数只有 1、3、9 这三个。'
+            say: '那换看完全平方数九号，它的因数只有一、三、九这三个。'
+        - target: blocks
+          op: group
+          mark: [m_sq]
+          arg:
+            groups:
+              - { id: g9a, from: [n1, n9], tex: '1 \times 9', tag: '抵消', tone: blue }
+              - { id: g9mid, from: [n3], tex: '3 \times 3', tag: '落单', tone: good }
+          say:
+            text: '同样把乘积等于 9 的因数两两配对，看看中间那个 3 会怎样。'
+            say: '同样把乘积等于九的因数两两配对，看看中间那个三会怎样。'
+          after:
+            text: '1 和 9 配成一对抵消了，唯独 3 因为 3 乘 3 等于 9，自己跟自己是一对，只翻了 1 次落了单！'
+            say: '一和九配成一对抵消了，唯独三因为三乘三等于九，自己跟自己是一对，只翻了一次落了单！'
+        - target: blocks
+          op: check
+          mark: [m_sq]
+          arg:
+            keep: [g9mid]
+          say:
+            text: '我们把落单的这一块标记出来，总结翻奇数次的数有什么特征。'
+            say: '我们把落单的这一块标记出来，总结翻奇数次的数有什么特征。'
+          after:
+            text: '只有完全平方数的因数个数是奇数，所以最终正面朝上的牌，恰好全是完全平方数！'
+            say: '只有完全平方数的因数个数是奇数，所以最终正面朝上的牌，恰好全是完全平方数！'
+          conclusion:
+            parts:
+              - { text: '因数个数为奇数 ' }
+              - { tex: '\iff' }
+              - { text: ' 完全平方数（成对抵消、中间落单）' }
+      options:
+        shape: chips
+        tag: '翻牌开关'
+        prompt: '桌上有编号 $1 \sim 40$ 的牌全部背面朝上，第 $k$ 轮翻 $k$ 的倍数号牌（$k=1\sim 40$），结束后正面朝上的牌共有几张？'
+        options:
+          - { id: a, text: '5 张' }
+          - { id: b, text: '6 张' }
+          - { id: c, text: '7 张' }
+          - { id: d, text: '8 张' }
+      answer: b
+      demo: b
+      lines:
+        present:
+          text: '来看 (b) 题：先反过来想，如果知道一个数恰好有 6 个正因数，最小能是多少？我们先在分支树上列出 6 的拆法。'
+          say: '来看第二小问：先反过来想，如果知道一个数恰好有六个正因数，最小能是多少？我们先在分支树上列出六的拆法。'
+        choose.ask:
+          text: '轮到你来判断啦！编号 1 到 40 的牌按同样规则翻完 40 轮，最后正面朝上的牌有几张？数数 40 以内有几个完全平方数就行。'
+          say: '轮到你来判断啦！编号一到四十的牌按同样规则翻完四十轮，最后正面朝上的牌有几张？数数四十以内有几个完全平方数就行。'
+        choose.right:
+          text: '非常准确！1、4、9、16、25、36 一共 6 个完全平方数，所以有 6 张牌正面朝上！'
+          say: '非常准确！一、四、九、十六、二十五、三十六一共六个完全平方数，所以有六张牌正面朝上！'
+        choose.hint:
+          text: '从 1 的平方、2 的平方一直数到 6 的平方等于 36，7 的平方 49 已经超过 40 了，再选一次！'
+          say: '从一的平方、二的平方一直数到六的平方等于三十六，七的平方四十九已经超过四十了，再选一次！'
+        choose.demo:
+          text: '一起数：1、4、9、16、25、36 共 6 个完全平方数，答案是 6 张。'
+          say: '一起数：一、四、九、十六、二十五、三十六共六个完全平方数，答案是六张。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '$1 \sim 40$ 的完全平方数：$1^2 \sim 6^2$，共 $6$ 张' }
+
+    # verify (c): Rect 42x24 -> gcd(42,24)=6 -> (42/6)*(24/6) = 7*4 = 28 squares.
+    # verify (c) path: AB=36m, BC=54m -> gcd(36,54)=18m -> total=90m -> intervals=90/18=5 -> lamps=5+1=6.
+    # verify (c) try-it: AB=40m, BC=64m -> gcd(40,64)=8m -> total=104m -> intervals=104/8=13 -> lamps=13+1=14.
+    - tag: '(c)'
+      kind: area
+      mark: [m_path]
+      area:
+        kind: scale
+        layout: grid
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        rows: 4
+        cols: 7
+        widthLabel: '$42\text{ cm}$'
+        heightLabel: '$24\text{ cm}$'
+        tileLabel: '$6\text{ cm}$'
+        gridTotalLabel: '$7 \times 4 = 28$'
+        unitTone: blue
+        scaledTone: teal
+        highlightTile: true
+        stretchProgress: 0
+      ladder:
+        title: ''
+        badge: ''
+        caption: ''
+        progressive: true
+        rows:
+          - { id: r1, divisor: '2', values: ['42', '24'] }
+          - { id: r2, divisor: '3', values: ['21', '12'] }
+        bottom: ['7', '4']
+      segment:
+        kind: polyline
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        unit: 'm'
+        showCornerRing: true
+        stagger: true
+        unfoldProgress: 0
+        segments:
+          - { id: seg-ab, length: 36, angleDeg: 0, label: '$36\text{ m}$', tone: blue }
+          - { id: seg-bc, length: 54, angleDeg: -62, label: '$54\text{ m}$', tone: teal }
+        vertices:
+          - { id: v-A, label: '$A$', tone: ink }
+          - { id: v-B, label: '$B$', tone: amber }
+          - { id: v-C, label: '$C$', tone: ink }
+        markers: []
+        straightBraces: []
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: t90, tex: '90', tone: blue }
+          - { id: div, tex: '\div', role: op }
+          - { id: t18, tex: '18', tone: teal }
+          - { id: add1, tex: '+ 1', tone: amber }
+      actions:
+        - target: ladder
+          op: step
+          mark: [m_path]
+          arg: { id: r2 }
+          say:
+            text: '正方形边长既要整除长 42，又要整除宽 24，最大边长就是它们的最大公因数。我们先用 2 除一次。'
+            say: '正方形边长既要整除长四十二，又要整除宽二十四，最大边长就是它们的最大公因数。我们先用二除一次。'
+          after:
+            text: '得到 21 和 12，还能同时除以 3。'
+            say: '得到二十一和十二，还能同时除以三。'
+        - target: ladder
+          op: step
+          mark: [m_path]
+          arg: { id: bottom }
+          say:
+            text: '再同时除以 3，看看底行剩下几。'
+            say: '再同时除以三，看看底行剩下几。'
+          after:
+            text: '底行剩下 7 和 4，已经互质，短除结束。'
+            say: '底行剩下七和四，已经互质，短除结束。'
+        - target: ladder
+          op: gcd
+          mark: [m_path]
+          arg:
+            formula: '$(42, 24) = 2 \times 3 = 6$'
+          say:
+            text: '把左边公因数乘起来，算出正方形的最大边长。'
+            say: '把左边公因数乘起来，算出正方形的最大边长。'
+          after:
+            text: '最大边长是 6 厘米，而且底行的 7 和 4 正好就是沿长和宽能裁出的列数与行数！'
+            say: '最大边长是六厘米，而且底行的七和四正好就是沿长和宽能裁出的列数与行数！'
+        - target: area
+          op: stretch
+          mark: [m_path]
+          arg:
+            from: 0
+            to: 1
+            duration: 1300
+          say:
+            text: '我们回到长方形卡纸，按边长 6 厘米拉出网格线裁开看看。'
+            say: '我们回到长方形卡纸，按边长六厘米拉出网格线裁开看看。'
+          after:
+            text: '沿着长刚好裁成 7 列，沿着宽裁成 4 行，一共 7 乘 4 等于 28 块正方形，一点不剩！'
+            say: '沿着长刚好裁成七列，沿着宽裁成四行，一共七乘四等于二十八块正方形，一点不剩！'
+          conclusion:
+            parts:
+              - { text: '矩形裁方格：最大边长 $= (a,b)$，块数 $= \frac{a}{d}\times\frac{b}{d}$' }
+        - target: segment
+          op: load
+          mark: [m_path]
+          arg:
+            kind: polyline
+            title: ''
+            badge: ''
+            readout: ''
+            caption: ''
+            unit: 'm'
+            showCornerRing: true
+            stagger: true
+            unfoldProgress: 0
+            segments:
+              - { id: seg-ab, length: 36, angleDeg: 0, label: '$36\text{ m}$', tone: blue }
+              - { id: seg-bc, length: 54, angleDeg: -62, label: '$54\text{ m}$', tone: teal }
+            vertices:
+              - { id: v-A, label: '$A$', tone: ink }
+              - { id: v-B, label: '$B$', tone: amber }
+              - { id: v-C, label: '$C$', tone: ink }
+            markers: []
+            straightBraces: []
+          say:
+            text: '再来看拐弯步道：AB 长 36 米，BC 长 54 米，两端 A、C 和拐点 B 都要装路灯，且相邻等距、间距最大。'
+            say: '再来看拐弯步道：A B 长三十六米，B C 长五十四米，两端 A、C 和拐点 B 都要装路灯，且相邻等距、间距最大。'
+        - target: ladder
+          op: load
+          mark: [m_path]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            progressive: true
+            rows:
+              - { id: p1, divisor: '2', values: ['36', '54'] }
+              - { id: p2, divisor: '3', values: ['18', '27'] }
+              - { id: p3, divisor: '3', values: ['6', '9'] }
+            bottom: ['2', '3']
+          say:
+            text: '间距要同时整除 36 和 54，我们用短除阶梯求 36 和 54 的最大公因数。'
+            say: '间距要同时整除三十六和五十四，我们用短除阶梯求三十六和五十四的最大公因数。'
+        - target: ladder
+          op: step
+          mark: [m_path]
+          arg: { id: p2 }
+          say:
+            text: '先同时除以 2。'
+            say: '先同时除以二。'
+          after:
+            text: '得到 18 和 27。'
+            say: '得到十八和二十七。'
+        - target: ladder
+          op: step
+          mark: [m_path]
+          arg: { id: p3 }
+          say:
+            text: '再同时除以 3。'
+            say: '再同时除以三。'
+          after:
+            text: '得到 6 和 9，还能再除以 3。'
+            say: '得到六和九，还能再除以三。'
+        - target: ladder
+          op: step
+          mark: [m_path]
+          arg: { id: bottom }
+          say:
+            text: '继续除以 3，看看底行商是多少。'
+            say: '继续除以三，看看底行商是多少。'
+          after:
+            text: '底行落下 2 和 3，已经互质！'
+            say: '底行落下二和三，已经互质！'
+        - target: ladder
+          op: gcd
+          mark: [m_path]
+          arg:
+            formula: '$(36, 54) = 2 \times 3 \times 3 = 18$'
+          say:
+            text: '圈出左边公因数连乘，算出相邻两盏灯的最大间距。'
+            say: '圈出左边公因数连乘，算出相邻两盏灯的最大间距。'
+          after:
+            text: '最大间距是 18 米！AB 分成 2 段，BC 分成 3 段。'
+            say: '最大间距是十八米！A B 分成两段，B C 分成三段。'
+        - target: segment
+          op: unfold
+          mark: [m_path]
+          arg:
+            kind: polyline
+            title: ''
+            badge: ''
+            readout: ''
+            caption: ''
+            unit: 'm'
+            showCornerRing: true
+            stagger: true
+            from: 0
+            to: 1
+            duration: 1500
+            segments:
+              - { id: seg-ab, length: 36, angleDeg: 0, label: '$36\text{ m}$', tone: blue }
+              - { id: seg-bc, length: 54, angleDeg: -62, label: '$54\text{ m}$', tone: teal }
+            vertices:
+              - { id: v-A, label: '$A$', tone: ink }
+              - { id: v-B, label: '$B$', tone: amber }
+              - { id: v-C, label: '$C$', tone: ink }
+            markers:
+              - { id: l0, dist: 0, label: '', tone: amber, kind: lamp }
+              - { id: l1, dist: 18, label: '', tone: amber, kind: lamp }
+              - { id: l2, dist: 36, label: '', tone: amber, kind: lamp }
+              - { id: l3, dist: 54, label: '', tone: amber, kind: lamp }
+              - { id: l4, dist: 72, label: '', tone: amber, kind: lamp }
+              - { id: l5, dist: 90, label: '', tone: amber, kind: lamp }
+            straightBraces:
+              - { id: sb1, fromDist: 0, toDist: 36, label: '$36\text{ m}$', side: bottom, level: 0, tone: blue }
+              - { id: sb2, fromDist: 36, toDist: 90, label: '$54\text{ m}$', side: bottom, level: 0, tone: teal }
+          say:
+            text: '为了不把拐点 B 的灯算重，我们把折线步道绕着拐点 B 展平拉直，同时按每 18 米放上路灯！'
+            say: '为了不把拐点 B 的灯算重，我们把折线步道绕着拐点 B 展平拉直，同时按每十八米放上路灯！'
+          after:
+            text: '拉直后全长 36 加 54 等于 90 米！拐点 B 是两段共用的同一个点，只装 1 盏灯，绝不能两段各加 1 算重。'
+            say: '拉直后全长三十六加五十四等于九十米！拐点 B 是两段共用的同一个点，只装一盏灯，绝不能两段各加一算重。'
+        - target: canvas-solo
+          op: merge
+          mark: [m_path]
+          arg:
+            groups:
+              - { ids: [t90, div, t18], tone: blue }
+            historyTex: '90 \div 18 + 1'
+            nextTokens:
+              - { id: t5, tex: '5', tone: blue }
+              - { id: add1, tex: '+ 1', tone: amber }
+          say:
+            text: '总长 90 米除以间距 18 米算出总段数，再加上开头的 1 盏灯。先算除法。'
+            say: '总长九十米除以间距十八米算出总段数，再加上开头的一盏灯。先算除法。'
+          after:
+            text: '一共 5 个间隔段，再加 1 就是灯数。'
+            say: '一共五个间隔段，再加一就是灯数。'
+        - target: canvas-solo
+          op: merge
+          mark: [m_path]
+          arg:
+            groups:
+              - { ids: [t5, add1], tone: good }
+            historyTex: '5 + 1'
+            nextTokens:
+              - { id: t6, tex: '6', tone: good }
+          say:
+            text: '把 5 和 1 加起来，算出最少要装几盏灯。'
+            say: '把五和一加起来，算出最少要装几盏灯。'
+          after:
+            text: '一共至少要装 6 盏路灯！拐弯拉直算总段数再加 1，拐点永远不会算重。'
+            say: '一共至少要装六盏路灯！拐弯拉直算总段数再加一，拐点永远不会算重。'
+          conclusion:
+            parts:
+              - { text: '拐弯装灯：拉直求最大间距 $d$，灯数 $=$ 总长 $\div d + 1$' }
+      options:
+        shape: keypad
+        tag: '拐弯装灯'
+        prompt: '折线小路 $A \to B \to C$ 中，$AB = 40\text{ m}$、$BC = 64\text{ m}$，两端和拐点都装灯，相邻等距且间距最大，至少装几盏灯？'
+        parts:
+          - { text: '至少装' }
+          - { field: { id: lamps } }
+          - { text: '盏灯' }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      answer: '14'
+      demo: '14'
+      lines:
+        present:
+          text: '来看 (c) 题，我们先看第一块长 42 厘米、宽 24 厘米的卡纸，要无剩余裁成最大的等大正方格，先用短除找边长。'
+          say: '来看第三小问，我们先看第一块长四十二厘米、宽二十四厘米的卡纸，要无剩余裁成最大的等大正方格，先用短除找边长。'
+        choose.ask:
+          text: '轮到你来算一题！折线小路 AB 长 40 米，BC 长 64 米，两端和拐点都装灯、间距最大，至少要装多少盏灯？'
+          say: '轮到你来算一题！折线小路 A B 长四十米，B C 长六十四米，两端和拐点都装灯、间距最大，至少要装多少盏灯？'
+        choose.right:
+          text: '算得完全正确！最大间距是 8 米，总长 104 米分成 13 段，加 1 正好是 14 盏灯！'
+          say: '算得完全正确！最大间距是八米，总长一百零四米分成十三段，加一正好是十四盏灯！'
+        choose.hint:
+          text: '先求 40 和 64 的最大公因数得 8 米，总长 40 加 64 等于 104 米，除以 8 算出段数后别忘了加 1！'
+          say: '先求四十和六十四的最大公因数得八米，总长四十加六十四等于一百零四米，除以八算出段数后别忘了加一！'
+        choose.demo:
+          text: '看这里：(40, 64) = 8，总段数 104 ÷ 8 = 13 段，加上起点 1 盏，一共 13 + 1 = 14 盏灯。'
+          say: '看这里：四十和六十四的最大公因数是八，总段数一百零四除以八等于十三段，加上起点一盏，一共十三加一等于十四盏灯。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { tex: '(40,64)=8,\; 104 \div 8 + 1 = 14' }
+
+    # verify (d): 48cm stick with 8-div (7 inner ticks) and 12-div (11 inner ticks).
+    # overlap ticks = gcd(8,12) - 1 = 4 - 1 = 3 ticks (at 12cm, 24cm, 36cm).
+    # distinct inner ticks = 7 + 11 - 3 = 15. Segments = 15 + 1 = 16 (= 8 + 12 - 4).
+    # verify (d) try-it: 10-div & 15-div -> gcd(10,15)=5 -> ticks = 9+14-4 = 19 -> segments = 20.
+    - tag: '(d)'
+      kind: segment
+      mark: [m_div8, m_div12]
+      segment:
+        kind: ticks
+        title: ''
+        badge: ''
+        readout: ''
+        caption: ''
+        length: 48
+        unit: 'cm'
+        showEndpoints: true
+        showSegments: false
+        dedupe: true
+        overlayProgress: 0
+        groups:
+          - { id: grp-8, divisions: 8, label: '$8$等分', tone: blue, showFractions: true }
+          - { id: grp-12, divisions: 12, label: '$12$等分', tone: teal, showFractions: true }
+      ladder:
+        title: ''
+        badge: ''
+        caption: ''
+        progressive: true
+        rows:
+          - { id: g1, divisor: '2', values: ['8', '12'] }
+          - { id: g2, divisor: '2', values: ['4', '6'] }
+        bottom: ['2', '3']
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: k8, tex: '(8-1)', tone: blue }
+          - { id: pl, tex: '+', role: op }
+          - { id: k12, tex: '(12-1)', tone: teal }
+          - { id: mi, tex: '-', role: op }
+          - { id: k4, tex: '(4-1)', tone: amber }
+      actions:
+        - target: segment
+          op: overlay
+          mark: [m_div8, m_div12]
+          arg:
+            dedupe: true
+            showSegments: true
+            duration: 1850
+          say:
+            text: '先把 8 等分的蓝色刻度和 12 等分的绿色刻度依次打到木棍上，留意它们有没有撞在同一个位置！'
+            say: '先把八等分的蓝色刻度和十二等分的绿色刻度依次打到木棍上，留意它们有没有撞在同一个位置！'
+          after:
+            text: '看！在四分之一、二分之一、四分之三这 3 个位置，蓝绿刻度重合了！重合的地方锯一刀就行，不能重复算。'
+            say: '看！在四分之一、二分之一、四分之三这三个位置，蓝绿刻度重合了！重合的地方锯一刀就行，不能重复算。'
+        - target: ladder
+          op: step
+          mark: [m_div8, m_div12]
+          arg: { id: g2 }
+          say:
+            text: '为什么正好重合 3 个内部刻度？我们用短除算一下 8 和 12 的最大公因数。先同除以 2。'
+            say: '为什么正好重合三个内部刻度？我们用短除算一下八和十二的最大公因数。先同除以二。'
+          after:
+            text: '得到 4 和 6，还能再除以 2。'
+            say: '得到四和六，还能再除以二。'
+        - target: ladder
+          op: step
+          mark: [m_div8, m_div12]
+          arg: { id: bottom }
+          say:
+            text: '继续同除以 2。'
+            say: '继续同除以二。'
+          after:
+            text: '底行落下 2 和 3，已经互质。'
+            say: '底行落下二和三，已经互质。'
+        - target: ladder
+          op: gcd
+          mark: [m_div8, m_div12]
+          arg:
+            formula: '$(8, 12) = 4$'
+          say:
+            text: '圈出左边公因数，看看 8 和 12 的最大公因数是多少。'
+            say: '圈出左边公因数，看看八和十二的最大公因数是多少。'
+          after:
+            text: '最大公因数是 4！所以重合的刻度刚好对应 4 等分的内部刻度，一共 4 减 1 等于 3 个。'
+            say: '最大公因数是四！所以重合的刻度刚好对应四等分的内部刻度，一共四减一等于三个。'
+        - target: canvas-solo
+          op: merge
+          mark: [m_div8, m_div12]
+          arg:
+            groups:
+              - { ids: [k8], tone: blue }
+              - { ids: [k12], tone: teal }
+              - { ids: [k4], tone: amber }
+            historyTex: '(8-1) + (12-1) - (4-1)'
+            nextTokens:
+              - { id: n7, tex: '7', tone: blue }
+              - { id: pl, tex: '+', role: op }
+              - { id: n11, tex: '11', tone: teal }
+              - { id: mi, tex: '-', role: op }
+              - { id: n3, tex: '3', tone: amber }
+          say:
+            text: '按容斥去重列式：8 等分有 8 减 1 个内部刻度，12 等分有 12 减 1 个，减掉重合的 4 减 1 个。先算括号里。'
+            say: '按容斥去重列式：八等分有八减一个内部刻度，十二等分有十二减一个，减掉重合的四减一个。先算括号里。'
+          after:
+            text: '变成 7 加 11 减 3。'
+            say: '变成七加十一减三。'
+        - target: canvas-solo
+          op: merge
+          mark: [m_div8, m_div12]
+          arg:
+            groups:
+              - { ids: [n7, pl, n11, mi, n3], tone: blue }
+            historyTex: '7 + 11 - 3'
+            nextTokens:
+              - { id: n15, tex: '15', tone: blue }
+          say:
+            text: '算出木棍上一共有多少个互不重合的内部刻度。'
+            say: '算出木棍上一共有多少个互不重合的内部刻度。'
+          after:
+            text: '一共有 15 个不同的内部刻度。'
+            say: '一共有十五个不同的内部刻度。'
+        - target: canvas-solo
+          op: load
+          mark: [m_div8, m_div12]
+          arg:
+            title: ''
+            badge: ''
+            caption: ''
+            history: ['7 + 11 - 3 = 15']
+            tokens:
+              - { id: s15, tex: '15', tone: blue }
+              - { id: s1, tex: '+ 1', tone: amber }
+          say:
+            text: '锯 1 刀多出 1 段，沿着 15 个刻度锯开，段数等于刻度数加 1。'
+            say: '锯一刀多出一段，沿着十五个刻度锯开，段数等于刻度数加一。'
+        - target: canvas-solo
+          op: merge
+          mark: [m_div8, m_div12]
+          arg:
+            groups:
+              - { ids: [s15, s1], tone: good }
+            historyTex: '15 + 1'
+            nextTokens:
+              - { id: s16, tex: '16', tone: good }
+          say:
+            text: '把 15 加 1 合起来，算出最终段数。'
+            say: '把十五加一合起来，算出最终段数。'
+          after:
+            text: '一共锯成 16 段！你看，把前面整理一下，段数恰好等于 8 加 12 减最大公因数 4，同样是 16 段！'
+            say: '一共锯成十六段！你看，把前面整理一下，段数恰好等于八加十二减最大公因数四，同样是十六段！'
+          conclusion:
+            parts:
+              - { text: '多重等分锯段：段数 $= m + n - (m, n)$' }
+      options:
+        shape: keypad
+        tag: '多重刻度'
+        prompt: '一根彩带分别按 $10$ 等分和 $15$ 等分画上刻度，沿所有刻度剪开，一共能剪成多少段？'
+        parts:
+          - { text: '一共剪成' }
+          - { field: { id: segs } }
+          - { text: '段' }
+        keys: ['7', '8', '9', '⌫', '清空', '4', '5', '6', '1', '2', '3', '0']
+      answer: '20'
+      demo: '20'
+      lines:
+        present:
+          text: '来看 (d) 题：这根 48 厘米长的木棍，要先后打上 8 等分和 12 等分的刻度。直接把 7 个和 11 个刻度相加，会多算重合的点，我们来叠加看看。'
+          say: '来看第四小问：这根四十八厘米长的木棍，要先后打上八等分和十二等分的刻度。直接把七个和十一个刻度相加，会多算重合的点，我们来叠加看看。'
+        choose.ask:
+          text: '轮到你来算一题！彩带按 10 等分和 15 等分画刻度，沿全部刻度剪开，一共能剪成多少段？'
+          say: '轮到你来算一题！彩带按十等分和十五等分画刻度，沿全部刻度剪开，一共能剪成多少段？'
+        choose.right:
+          text: '算得真漂亮！10 和 15 的最大公因数是 5，段数等于 10 加 15 减 5，正好是 20 段！'
+          say: '算得真漂亮！十和十五的最大公因数是五，段数等于十加十五减五，正好是二十段！'
+        choose.hint:
+          text: '先找 10 和 15 的最大公因数得 5，说明重合了 4 个内部刻度；用 10 加 15 减最大公因数 5 再算一次！'
+          say: '先找十和十五的最大公因数得五，说明重合了四个内部刻度；用十加十五减最大公因数五再算一次！'
+        choose.demo:
+          text: '看这里：(10, 15) = 5，内部刻度 9 + 14 - 4 = 19 个，剪成 19 + 1 = 20 段。'
+          say: '看这里：十和十五的最大公因数是五，内部刻度九加十四减四等于十九个，剪成十九加一等于二十段。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { tex: '10 + 15 - (10,15) = 20' }
