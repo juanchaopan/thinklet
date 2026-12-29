@@ -8,9 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import type { BookCard } from '@thinklet/contracts';
-import { Art } from '../../shared/ui/art';
 import { BookCover, BookTile } from '../../shared/ui/book-tile';
-import { Button, IconButton, PRESS } from '../../shared/ui/button';
+import { PRESS } from '../../shared/ui/button';
 import { InputMode } from '../../shared/ui/input-mode';
 import { LineIcon } from '../../shared/ui/line-icon';
 import { Menu, MenuItem } from '../../shared/ui/menu';
@@ -34,7 +33,7 @@ import { ReaderAvatars, readersInWords } from '../../shared/ui/reader-avatars';
  */
 @Component({
   selector: 'app-library-card',
-  imports: [Art, BookCover, BookTile, Button, IconButton, LineIcon, Menu, MenuItem, ReaderAvatars],
+  imports: [BookCover, BookTile, LineIcon, Menu, MenuItem, ReaderAvatars],
   host: { class: 'block' },
   template: `
     <app-book-tile class="h-full" [book]="book()" [link]="'/books/' + book().id">
@@ -43,16 +42,23 @@ import { ReaderAvatars, readersInWords } from '../../shared/ui/reader-avatars';
           <button
             #actions
             type="button"
-            appIconButton
             aria-haspopup="menu"
             aria-label="更多操作"
-            class="shadow-card"
-            [class]="menuOpen() ? 'bg-canvas' : 'bg-surface/90'"
+            class="inline-flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent {{
+              press
+            }}"
             [attr.aria-describedby]="titleId()"
             [attr.aria-expanded]="menuOpen()"
             (click)="menuOpen.set(true)"
           >
-            <app-line-icon name="more" />
+            <span
+              class="inline-flex size-8 items-center justify-center rounded-full border border-line text-ink-soft shadow-card transition-colors duration-100"
+              [class]="
+                menuOpen() ? 'bg-surface-container' : 'bg-surface/95 hover:bg-surface-container'
+              "
+            >
+              <app-line-icon name="more" size="sm" />
+            </span>
           </button>
           <app-menu
             class="contents"
@@ -65,32 +71,39 @@ import { ReaderAvatars, readersInWords } from '../../shared/ui/reader-avatars';
             (dismissed)="menuOpen.set(false)"
           >
             @if (inputMode.touch()) {
-              <div aria-hidden="true" class="flex items-center gap-3 px-3 py-3">
+              <div aria-hidden="true" class="flex items-center gap-3 px-2 pb-3">
                 <app-book-cover
                   class="w-10 shrink-0 rounded-md ring-1 ring-line"
                   [coverUrl]="book().coverUrl"
                 />
-                <p class="min-w-0 flex-1 truncate font-bold">{{ book().title }}</p>
+                <p class="min-w-0 flex-1 truncate text-base font-semibold text-ink">
+                  {{ book().title }}
+                </p>
               </div>
               <div role="separator" class="my-1 border-t border-line"></div>
             }
-            <button type="button" appMenuItem class="text-rose-ink" (click)="askToRemove()">
-              <img alt="" appArt="door" class="size-7" />
-              <span class="font-bold">从我家的书里移除</span>
+            <button
+              type="button"
+              appMenuItem
+              class="font-medium! text-rose-ink!"
+              (click)="askToRemove()"
+            >
+              <app-line-icon name="door" />
+              <span>从我家的书里移除</span>
             </button>
           </app-menu>
         </span>
       }
       @if (book().acquired) {
         <span
-          class="inline-flex items-center gap-1 text-sm font-bold whitespace-nowrap text-mint-ink"
+          class="inline-flex items-center gap-1 rounded-full bg-mint px-2.5 py-1 text-xs font-medium whitespace-nowrap text-mint-ink"
         >
-          <app-line-icon name="tick" />已获取
+          <app-line-icon name="tick" size="xs" />已获取
         </span>
-        <span class="-mr-1 ml-auto sm:-mr-1.5">
+        <span class="-mr-1 ml-auto">
           <button
             type="button"
-            class="relative z-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-1 hover:bg-canvas sm:px-1.5 {{
+            class="relative z-1 inline-flex min-h-11 min-w-11 items-center justify-end rounded-full px-1 hover:bg-surface-container {{
               press
             }}"
             [attr.aria-describedby]="readersId()"
@@ -104,14 +117,18 @@ import { ReaderAvatars, readersInWords } from '../../shared/ui/reader-avatars';
       } @else if (book().status === 'active') {
         <button
           type="button"
-          appButton
-          class="relative z-1"
-          [compact]="true"
+          class="relative z-1 ml-auto inline-flex min-h-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent {{
+            press
+          }}"
           [attr.aria-describedby]="titleId()"
           [disabled]="acquiring()"
           (click)="acquire.emit()"
         >
-          {{ acquiring() ? '处理中…' : '获取' }}
+          <span
+            class="inline-flex h-9 items-center justify-center rounded-full bg-primary px-4 text-xs font-semibold text-white transition-colors duration-100 hover:bg-primary-hover"
+          >
+            {{ acquiring() ? '处理中…' : '获取' }}
+          </span>
         </button>
       }
       <span [id]="titleId()" class="sr-only">《{{ book().title }}》</span>

@@ -65,7 +65,7 @@ async function renderLinkedProgress(): Promise<PickedUnitItem[]> {
 }
 
 describe('UnitProgress', () => {
-  it('draws progress bars, counts, clip-path shares, spoken progress, and emits linkActivated on click', async () => {
+  it('draws bottom progress bars, counts, fill widths, spoken progress, and emits linkActivated on click', async () => {
     const activated = await renderLinkedProgress();
 
     const section = screen.getByRole('region', { name: '目录' });
@@ -84,25 +84,22 @@ describe('UnitProgress', () => {
 
     expect(heardText(links[0])).toContain('讲题');
     expect(heardText(links[0])).toContain('看完了');
-    expect(links[0].className).toContain('border-mint-ink');
+    expect(links[0].className).toContain('border-mint-ink/35');
+    expect(links[0].querySelector<HTMLElement>('.bg-mint-ink')?.style.width).toBe('100%');
 
     expect(links[1].textContent).toContain('3/3');
-    expect(links[1].className).toContain('border-mint-ink');
-    expect(links[1].querySelector<HTMLElement>('[aria-hidden="true"]')?.style.clipPath).toBe(
-      'inset(0px 0% 0px 0px)',
-    );
+    expect(links[1].className).toContain('border-mint-ink/35');
+    expect(links[1].querySelector<HTMLElement>('.bg-mint-ink')?.style.width).toBe('100%');
 
     expect(links[2].textContent).toContain('1/3');
     expect(links[2].className).toContain('border-line');
-    expect(links[2].querySelector<HTMLElement>('[aria-hidden="true"]')?.style.clipPath).toBe(
-      'inset(0px 66.7% 0px 0px)',
-    );
+    expect(links[2].querySelector<HTMLElement>('.bg-mint-ink')?.style.width).toBe('33.3%');
     expect(heardText(links[2])).toContain('做出来 1 题，共 3 题');
 
     expect(links[3].textContent).toContain('0/3');
-    expect(links[3].querySelector('[aria-hidden="true"]')).toBeNull();
+    expect(links[3].querySelector('.bg-mint-ink')).toBeNull();
 
-    expect(links[4].querySelector('[aria-hidden="true"]')).toBeNull();
+    expect(links[4].querySelector('.bg-mint-ink')).toBeNull();
     expect(links[5].textContent).toContain('0/0');
 
     await userEvent.click(links[0]);
@@ -144,7 +141,7 @@ describe('UnitProgress', () => {
     const links = screen.getAllByRole('link');
     expect(links).toHaveLength(6);
     expect(links[1].textContent?.trim()).toBe('练习 1');
-    expect(links[1].querySelector('[aria-hidden="true"]')).toBeNull();
+    expect(links[1].querySelector('.bg-mint-ink')).toBeNull();
   });
 
   it('renders non-interactive tiles and the note when locked', async () => {
@@ -185,7 +182,7 @@ describe('UnitProgress', () => {
 
     const buttons = screen.getAllByRole('button');
     expect(buttons).toHaveLength(2);
-    expect(buttons[0].className).toContain('min-h-14');
+    expect(buttons[0].className).toContain('min-h-16');
 
     buttons[0].focus();
     await userEvent.keyboard('{Enter}');

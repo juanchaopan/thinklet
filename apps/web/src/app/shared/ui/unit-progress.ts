@@ -22,20 +22,20 @@ export type UnitItemLink = (
 
 interface SizeTokens {
   readonly tile: string;
-  readonly count: string;
+  readonly label: string;
   readonly heading: string;
 }
 
 const SIZE_TOKENS: Record<UnitProgressSize, SizeTokens> = {
-  parent: { tile: 'min-h-12 text-base', count: 'text-sm', heading: 'text-lg' },
-  child: { tile: 'min-h-14 text-lg', count: 'text-base', heading: 'text-xl' },
+  parent: { tile: 'min-h-15 p-3', label: 'text-xs', heading: 'text-base' },
+  child: { tile: 'min-h-16 p-3.5', label: 'text-sm', heading: 'text-lg' },
 };
 
 interface TileProgress {
   readonly share: number;
+  readonly percent: number;
   readonly count: string;
   readonly full: boolean;
-  readonly clipPath: string | null;
   readonly spoken: string;
 }
 
@@ -55,25 +55,27 @@ interface DrawnUnit {
 
 const EMPTY_PROGRESS: TileProgress = {
   share: 0,
+  percent: 0,
   count: '',
   full: false,
-  clipPath: null,
   spoken: '',
 };
 
 let nextSectionId = 0;
 
 /**
- * How far a child has come in one item: the share to fill in deep green, the
- * `x/y` count for practices, and what screen readers hear after the label.
+ * How far a child has come in one item: the share and percentage for the
+ * bottom progress bar, the `x/y` count for practices, and what screen readers
+ * hear after the label.
  */
 function progressOf(item: BookContentItem): TileProgress {
   if (item.kind === 'lecture') {
+    const share = item.watched ? 1 : 0;
     return {
-      share: item.watched ? 1 : 0,
+      share,
+      percent: share * 100,
       count: '',
       full: item.watched,
-      clipPath: item.watched ? 'inset(0 0.0% 0 0)' : null,
       spoken: item.watched ? '，看完了' : '',
     };
   }
@@ -82,9 +84,9 @@ function progressOf(item: BookContentItem): TileProgress {
   const share = total > 0 ? right / total : 0;
   return {
     share,
+    percent: Math.round(share * 1000) / 10,
     count: `${right}/${total}`,
     full: total > 0 && right === total,
-    clipPath: share > 0 ? `inset(0 ${(100 - share * 100).toFixed(1)}% 0 0)` : null,
     spoken: `，做出来 ${right} 题，共 ${total} 题`,
   };
 }
@@ -111,17 +113,16 @@ function tilesOf(
 }
 
 /**
- * A book's units as cards (rules.md, 书的单元; look.md, 单元、进度格子): one
- * white card per unit from 第 1 单元 onwards, with the unit heading on the
- * left from 1024 px and its items as a grid of tiles (2 per row on phones, 4
- * from 640 px, wrapping onto further rows without horizontal scrolling).
+ * A book's units as cards (rules.md, 书的单元; look.md, 书本页): one white
+ * card per unit from 第 1 单元 onwards, with the unit heading and status label
+ * on the left from 1024 px and its items as a grid of airy bottom-bar progress
+ * tiles (2 per row on phones, 4 from 640 px, wrapping onto further rows
+ * without horizontal scrolling).
  *
- * - With `showProgress`, each tile fills from the left in `mint-ink`: a
- *   watched lecture fills completely, and a practice fills by right / total
- *   parts with `x/y` at the right edge; a clipped white-on-green overlay
- *   keeps text contrast across the fill boundary.
+ * - With `showProgress`, each tile shows its label (`讲题` or `练习 N · x/y`)
+ *   above a 6 px rounded track filled in `mint-ink` to the child's progress.
  * - A unit with `unit.locked === true` displays a lock chip (`需解锁` for
- *   parents, `需家长解锁` for children) beside its heading and muted,
+ *   parents, `需家长解锁` for children) under its heading and muted,
  *   non-interactive tiles carrying a line lock icon.
  * - With `locked` (a book the family has not acquired), unlocked units also
  *   render muted, non-interactive tiles, with `note` above the list.
@@ -136,78 +137,100 @@ function tilesOf(
   host: { class: 'block' },
   template: `
     <ng-template #tileFace let-tile="tile">
-      <span class="min-w-0 truncate">{{ tile.label }}</span>
-      @if (tile.progress.count) {
-        <span class="font-bold text-ink-soft tabular-nums {{ tokens().count }}">{{
-          tile.progress.count
-        }}</span>
-      }
-      @if (tile.progress.clipPath; as clip) {
-        <span
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-0 flex items-center justify-between gap-2 bg-mint-ink px-4 text-white"
-          [style.clip-path]="clip"
-        >
-          <span class="min-w-0 truncate">{{ tile.label }}</span>
-          @if (tile.progress.count) {
-            <span class="font-bold text-white tabular-nums {{ tokens().count }}">{{
-              tile.progress.count
-            }}</span>
-          }
-        </span>
-      }
+      <span class="min-w-0 truncate font-medium text-ink {{ tokens().label }}">
+        {{ tile.label }}
+        @if (tile.progress.count) {
+          <span class="tabular-nums"> · {{ tile.progress.count }}</span>
+        }
+      </span>
+      <span
+        aria-hidden="true"
+        class="block h-1.5 w-full overflow-hidden rounded-full"
+        [class]="tile.progress.share > 0 ? 'bg-mint' : 'bg-line/85'"
+      >
+        @if (tile.progress.share > 0) {
+          <span
+            class="block h-full rounded-full bg-mint-ink"
+            [style.width.%]="tile.progress.percent"
+          ></span>
+        }
+      </span>
       @if (tile.progress.spoken) {
         <span class="sr-only">{{ tile.progress.spoken }}</span>
       }
     </ng-template>
-    <section [attr.aria-labelledby]="headingId" class="mx-auto w-full max-w-5xl">
+    <section [attr.aria-labelledby]="headingId" class="mx-auto w-full max-w-[1024px]">
       <h2 [id]="headingId" class="sr-only">目录</h2>
       @if (note()) {
-        <p class="mb-4 text-base text-ink-muted">{{ note() }}</p>
+        <p class="mb-4 text-sm text-ink-muted">{{ note() }}</p>
       }
-      <ol class="flex flex-col gap-3">
+      <ol class="flex flex-col gap-4">
         @for (entry of drawnUnits(); track entry.unit.number) {
           <li
-            class="rounded-card border border-line p-4 shadow-card sm:p-5 lg:flex lg:items-center lg:gap-6"
+            class="flex flex-col justify-between gap-5 rounded-card border border-line p-5 shadow-card md:p-6 lg:flex-row lg:items-center"
             [class]="entry.unitLocked ? 'bg-surface/90' : 'bg-surface'"
           >
-            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 lg:w-80 lg:shrink-0">
+            <div class="shrink-0 lg:w-[252px]">
               <h3
-                class="leading-snug font-black {{ tokens().heading }}"
-                [class.text-ink-soft]="entry.unitLocked"
+                class="leading-snug font-semibold tracking-[-0.01em] {{ tokens().heading }}"
+                [class]="entry.unitLocked ? 'text-ink-soft' : 'text-ink'"
               >
-                <span class="text-ink-muted">第 {{ entry.unit.number }} 单元 ·</span>
-                {{ entry.unit.title }}
+                第 {{ entry.unit.number }} 单元 · {{ entry.unit.title }}
               </h3>
               @if (entry.unitLocked) {
-                <span
-                  class="inline-flex shrink-0 items-center gap-1 rounded-full bg-canvas px-2.5 py-0.5 text-xs font-bold text-ink-muted"
-                >
-                  <app-line-icon name="lock" class="size-3.5" />
-                  {{ lockLabel() }}
-                </span>
+                <div class="mt-1.5">
+                  <span
+                    class="inline-flex items-center gap-1 rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink-muted"
+                  >
+                    <app-line-icon name="lock" size="xs" />
+                    {{ lockLabel() }}
+                  </span>
+                </div>
+              } @else if (size() === 'parent' && hasPaidUnits()) {
+                <div class="mt-1.5">
+                  <span class="text-xs font-medium text-mint-ink">{{
+                    entry.unit.free ? '免费试学' : '已解锁'
+                  }}</span>
+                </div>
               }
             </div>
-            <ul class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:mt-0 lg:flex-1">
+            <ul class="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-4">
               @for (tile of entry.tiles; track tile.key) {
                 <li>
                   @if (entry.unitLocked) {
                     <span
-                      class="flex w-full items-center justify-between gap-2 rounded-2xl bg-canvas px-4 font-bold text-ink-muted {{
+                      class="flex w-full flex-col justify-between gap-2.5 rounded-xl border border-line/70 bg-canvas/50 text-ink-muted {{
                         tokens().tile
                       }}"
                     >
-                      <span class="min-w-0 truncate">{{ tile.label }}</span>
-                      <app-line-icon name="lock" class="size-4 shrink-0 text-ink-muted" />
+                      <span
+                        class="flex items-center justify-between gap-2 font-medium {{
+                          tokens().label
+                        }}"
+                      >
+                        <span class="min-w-0 truncate">{{ tile.label }}</span>
+                        <app-line-icon name="lock" size="xs" class="shrink-0 text-ink-muted" />
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        class="block h-1.5 w-full rounded-full bg-line/65"
+                      ></span>
                       <span class="sr-only">，{{ lockLabel() }}</span>
                     </span>
                   } @else if (locked()) {
                     <span
-                      class="flex w-full items-center rounded-2xl bg-canvas px-4 font-bold text-ink-muted {{
+                      class="flex w-full flex-col justify-between gap-2.5 rounded-xl border border-line/75 bg-canvas/55 text-ink-muted {{
                         tokens().tile
                       }}"
-                      >{{ tile.label }}</span
                     >
+                      <span class="min-w-0 truncate font-medium {{ tokens().label }}">{{
+                        tile.label
+                      }}</span>
+                      <span
+                        aria-hidden="true"
+                        class="block h-1.5 w-full rounded-full bg-line/65"
+                      ></span>
+                    </span>
                   } @else if (tile.link !== null) {
                     <a
                       [routerLink]="tile.link"
@@ -265,6 +288,7 @@ export class UnitProgress {
   protected readonly lockLabel = computed(() =>
     this.size() === 'child' ? '需家长解锁' : '需解锁',
   );
+  protected readonly hasPaidUnits = computed(() => this.units().some((unit) => !unit.free));
 
   protected readonly drawnUnits = computed<readonly DrawnUnit[]>(() => {
     const showProgress = this.showProgress();
@@ -285,7 +309,9 @@ export class UnitProgress {
   }
 
   protected interactiveClasses(full: boolean): string {
-    const border = full ? 'border-mint-ink' : 'border-line';
-    return `relative isolate flex w-full items-center justify-between gap-2 overflow-hidden rounded-2xl border bg-surface px-4 text-left font-bold hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet ${border} ${this.tokens().tile} ${PRESS}`;
+    const border = full
+      ? 'border-mint-ink/35 bg-canvas/70 hover:border-mint-ink/55 hover:bg-mint/30'
+      : 'border-line bg-canvas/70 hover:border-line-strong hover:bg-tint/45';
+    return `flex w-full flex-col justify-between gap-2.5 rounded-xl border text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${border} ${this.tokens().tile} ${PRESS}`;
   }
 }

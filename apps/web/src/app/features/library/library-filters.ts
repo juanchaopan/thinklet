@@ -8,10 +8,9 @@ import {
   signal,
 } from '@angular/core';
 import type { BookFiltersResponse, BookScope, Child } from '@thinklet/contracts';
-import { Art, type IconArt } from '../../shared/ui/art';
 import { Avatar } from '../../shared/ui/avatar';
 import { InputMode } from '../../shared/ui/input-mode';
-import { LineIcon } from '../../shared/ui/line-icon';
+import { LineIcon, type LineIconName } from '../../shared/ui/line-icon';
 import { FilterPopover } from './filter-popover';
 import { chosenText, namesOf, type FilterOption, type LibraryQuery } from './library-query';
 
@@ -27,15 +26,16 @@ export interface ScopeChoice {
   readonly child: string | null;
 }
 
-/** A scope as its menu lists it: its name, and its picture or the child's avatar. */
+/** A scope as its menu lists it: its name, and its line icon or the child's avatar. */
 interface ScopeEntry extends ScopeChoice {
   readonly name: string;
-  readonly art: IconArt | null;
+  readonly icon: LineIconName | null;
 }
 
 /** 年级 or 学科 as its pill and its tiles show it. */
 interface ManyFilterView {
   readonly filter: ManyFilter;
+  readonly icon: LineIconName;
   readonly label: string;
   /** What the pill says the filter lets through. */
   readonly text: string;
@@ -54,23 +54,23 @@ const GRADES_PER_ROW = 3;
 
 /**
  * The library's three filters (rules.md, 筛选; look.md, 书): 年级 and 学科,
- * each taking any number of values, and the scope: 书库, 我家的书 or one of
- * the family's children. Each is a white pill saying what it lets through,
- * tinted once it narrows the books, and ringed while its options are open;
- * screen readers hear the scope's pill as 范围：<scope>. The grades are tiles
- * three to a row, so each school stage has a row and the grade left over
- * starts the first one alone; the subjects, the ones with books under the
- * other two filters, are tiles two to a row; a tile applies as it is
- * pressed, and a chosen tile is tinted with the violet tick. The scopes are
- * one to a row, each with its picture or the child's avatar, the children
- * after a line; choosing one closes them.
+ * each taking any number of values, and 范围: 书库, 我家的书 or one of the
+ * family's children. Each is a white pill with an accent line icon and a
+ * chevron saying what it lets through, tinted once it narrows the books, and
+ * ringed while its options are open. The grades are tiles three to a row, so
+ * each school stage has a row and the grade left over starts the first one
+ * alone; the subjects, the ones with books under the other two filters, are
+ * tiles two to a row; a tile applies as it is pressed, and a chosen tile is
+ * tinted with an accent tick. The scopes are one to a row, each with its line
+ * icon or the child's avatar, the children after a line; choosing one closes
+ * them.
  *
  * The filters only say what was chosen; the page applies it.
  */
 @Component({
   selector: 'app-library-filters',
-  imports: [Art, Avatar, FilterPopover, LineIcon],
-  host: { class: 'flex flex-wrap gap-2' },
+  imports: [Avatar, FilterPopover, LineIcon],
+  host: { class: 'flex flex-wrap items-center gap-2.5 sm:gap-3' },
   template: `
     @for (view of manyFilters(); track view.filter) {
       <button
@@ -81,7 +81,9 @@ const GRADES_PER_ROW = 3;
         [class]="buttonClasses(view.filter, view.chosen.length > 0)"
         (click)="open.set(view.filter)"
       >
-        {{ view.label }}：{{ view.text }}<app-line-icon name="chevron" class="text-ink-muted" />
+        <app-line-icon [name]="view.icon" class="text-accent" />
+        <span>{{ view.label }}：{{ view.text }}</span>
+        <app-line-icon name="chevron" class="text-ink-muted" />
       </button>
       <app-filter-popover
         class="contents"
@@ -100,14 +102,14 @@ const GRADES_PER_ROW = 3;
             <button
               type="button"
               role="checkbox"
-              class="flex min-h-11 items-center gap-1 rounded-xl border font-bold"
+              class="flex min-h-11 items-center gap-1 rounded-xl border text-sm transition-colors duration-100"
               [class]="tileClasses(view.tile, ticked, index === view.rowStart)"
               [attr.aria-checked]="ticked"
               (click)="pick(view.filter, option.id)"
             >
               <span class="min-w-0 flex-1 text-left">{{ option.name }}</span>
               @if (ticked) {
-                <app-line-icon name="check" class="text-violet" />
+                <app-line-icon name="check" class="text-accent" />
               }
             </button>
           }
@@ -119,12 +121,13 @@ const GRADES_PER_ROW = 3;
       #scopeButton
       type="button"
       aria-haspopup="dialog"
-      [attr.aria-label]="'范围：' + scopeText()"
       [attr.aria-expanded]="open() === 'scope'"
       [class]="buttonClasses('scope', query().scope !== 'library')"
       (click)="open.set('scope')"
     >
-      {{ scopeText() }}<app-line-icon name="chevron" class="text-ink-muted" />
+      <app-line-icon name="scope" class="text-accent" />
+      <span>范围：{{ scopeText() }}</span>
+      <app-line-icon name="chevron" class="text-ink-muted" />
     </button>
     <app-filter-popover
       class="contents"
@@ -135,7 +138,7 @@ const GRADES_PER_ROW = 3;
       [dropDown]="!inputMode.touch()"
       (dismissed)="open.set(null)"
     >
-      <div role="radiogroup" aria-label="范围" class="flex flex-col">
+      <div role="radiogroup" aria-label="范围" class="flex flex-col gap-0.5">
         @for (entry of scopes(); track entry.child ?? entry.scope; let index = $index) {
           @if (index === 2) {
             <div aria-hidden="true" class="my-1 border-t border-line"></div>
@@ -143,19 +146,26 @@ const GRADES_PER_ROW = 3;
           <button
             type="button"
             role="radio"
-            class="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left font-bold"
-            [class]="isChosen(entry) ? 'bg-tint' : 'hover:bg-canvas'"
+            class="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors duration-100"
+            [class]="
+              isChosen(entry)
+                ? 'bg-tint font-medium text-ink'
+                : 'font-normal text-ink-soft hover:bg-surface-container'
+            "
             [attr.aria-checked]="isChosen(entry)"
             (click)="choose(entry)"
           >
-            @if (entry.art; as art) {
-              <img alt="" [appArt]="art" class="size-7" />
+            @if (entry.icon; as icon) {
+              <app-line-icon
+                [name]="icon"
+                [class]="isChosen(entry) ? 'text-accent' : 'text-ink-muted'"
+              />
             } @else if (entry.child; as child) {
               <app-avatar [name]="entry.name" [personId]="child" size="mark" />
             }
             <span class="min-w-0 truncate">{{ entry.name }}</span>
             @if (isChosen(entry)) {
-              <app-line-icon name="check" class="ml-auto text-violet" />
+              <app-line-icon name="check" class="ml-auto text-accent" />
             }
           </button>
         }
@@ -190,16 +200,18 @@ export class LibraryFilters {
     return [
       {
         filter: 'grade',
+        icon: 'grade',
         label: '年级',
         text: chosenText(namesOf(grades, options.grades)),
         chosen: grades,
         options: options.grades,
         columns: 'grid-cols-3',
-        tile: 'px-2.5 text-sm',
+        tile: 'px-2.5',
         rowStart: options.grades.length % GRADES_PER_ROW || -1,
       },
       {
         filter: 'subject',
+        icon: 'subject',
         label: '学科',
         text: chosenText(namesOf(subjects, options.subjects)),
         chosen: subjects,
@@ -211,15 +223,15 @@ export class LibraryFilters {
     ];
   });
 
-  /** 书库 with the cabin, 我家的书 with the heart-shaped house, then each child. */
+  /** 书库 with the open book, 我家的书 with the house, then each child. */
   protected readonly scopes = computed<ScopeEntry[]>(() => [
-    { scope: 'library', child: null, name: '书库', art: 'home' },
-    { scope: 'family', child: null, name: '我家的书', art: 'family' },
+    { scope: 'library', child: null, name: '书库', icon: 'library' },
+    { scope: 'family', child: null, name: '我家的书', icon: 'family' },
     ...this.children().map(({ id, nickname }) => ({
       scope: 'child' as const,
       child: id,
       name: nickname,
-      art: null,
+      icon: null,
     })),
   ]);
 
@@ -229,17 +241,19 @@ export class LibraryFilters {
 
   protected buttonClasses(filter: Filter, narrowed: boolean): string {
     const base =
-      'inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-sm font-bold whitespace-nowrap transition-colors duration-100 sm:gap-1.5 sm:px-4';
+      'inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-100 sm:px-4';
     if (this.open() === filter) {
-      return `${base} border-violet bg-surface ring-2 ring-violet/20`;
+      return `${base} border-accent bg-surface text-ink ring-2 ring-accent/20`;
     }
     return narrowed
-      ? `${base} border-violet/40 bg-tint text-ink`
-      : `${base} border-line-strong bg-surface hover:bg-canvas`;
+      ? `${base} border-accent/40 bg-tint text-ink`
+      : `${base} border-line-strong bg-surface text-ink shadow-[0_1px_2px_rgb(23_33_54/0.04)] hover:bg-surface-container`;
   }
 
   protected tileClasses(tile: string, chosen: boolean, startsRow: boolean): string {
-    const state = chosen ? 'border-violet/30 bg-tint' : 'border-line hover:bg-canvas';
+    const state = chosen
+      ? 'border-accent/40 bg-tint font-medium text-ink'
+      : 'border-line bg-surface font-normal text-ink hover:bg-surface-container';
     return startsRow ? `${tile} ${state} col-start-1` : `${tile} ${state}`;
   }
 

@@ -193,7 +193,6 @@ describe('BookPage', () => {
       expect(screen.getByRole('link', { name: '书库' }).getAttribute('aria-current')).toBe('true');
       expect(pagePictures().map((picture) => picture.getAttribute('src'))).toEqual([
         `/api/books/${ABRSM_BOOK_ID}/cover?v=6c1f33`,
-        `/api/books/${ABRSM_BOOK_ID}/cover?v=6c1f33`,
       ]);
       await expectPageAtEverySize('book');
     });

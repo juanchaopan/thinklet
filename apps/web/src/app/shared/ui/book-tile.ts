@@ -14,15 +14,17 @@ export interface ShownBook extends GradeSpan {
 }
 
 /** A label on a cover: a small pill in a top corner. */
-const COVER_TAG = 'absolute top-2 rounded-full px-2.5 py-1 text-xs font-bold shadow-card';
+const COVER_TAG = 'absolute top-2 rounded-full px-2.5 py-0.5 text-xs font-medium shadow-card';
 
 /**
  * A book's cover at 3:4 (look.md, 书). A book without its own cover yet, or
  * whose cover cannot be read, shows the default one: the tint colour with a
- * line book a third as wide as the cover in the middle. An inactive book
- * (`retired`) carries 已下架 at the top left; a book the child has not opened
- * yet (`isNew`) carries 新 at the top right. It is as wide as its box unless
- * the owner sizes it, and the owner rounds its corners.
+ * line book a third as wide as the cover in the middle. When `spine` is set
+ * and an image is shown, a subtle vertical highlight-and-shadow crease runs
+ * along the left edge. An inactive book (`retired`) carries 已下架 at the top
+ * left; a book the child has not opened yet (`isNew`) carries 新 at the top
+ * right. It is as wide as its box unless the owner sizes it, and the owner
+ * rounds its corners.
  */
 @Component({
   selector: 'app-book-cover',
@@ -37,13 +39,20 @@ const COVER_TAG = 'absolute top-2 rounded-full px-2.5 py-1 text-xs font-bold sha
         [src]="coverUrl()"
         (error)="broken.set(true)"
       />
+      @if (spine()) {
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-y-0 left-0 book-spine-crease"
+          [class]="spineWidth() === 'md' ? 'w-3.5' : 'w-3'"
+        ></div>
+      }
     } @else {
-      <div class="flex size-full items-center justify-center bg-tint text-primary">
+      <div class="flex size-full items-center justify-center bg-tint text-accent">
         <app-line-icon name="book" class="aspect-square w-1/3" />
       </div>
     }
     @if (retired()) {
-      <span class="left-2 bg-surface text-ink-soft {{ tag }}">已下架</span>
+      <span class="left-2 border border-line bg-surface/95 text-ink-soft {{ tag }}">已下架</span>
     }
     @if (isNew()) {
       <span class="right-2 bg-badge text-white {{ tag }}">新</span>
@@ -56,6 +65,10 @@ export class BookCover {
   readonly coverUrl = input.required<string | null>();
   readonly retired = input(false);
   readonly isNew = input(false);
+  /** Whether to draw the hardcover spine crease along the left edge of a cover image. */
+  readonly spine = input(false);
+  /** Width of the spine crease: `sm` on cards, `md` on book detail heroes. */
+  readonly spineWidth = input<'sm' | 'md'>('sm');
 
   protected readonly tag = COVER_TAG;
 
@@ -64,15 +77,15 @@ export class BookCover {
 }
 
 /**
- * A book in a grid (rules.md, 书的卡片): a white card with the cover on top,
- * then the title in at most two lines, the grades and subject such as
- * “五年级～初一 · 逻辑思维” or “四年级～初二 · 编程”, and the introduction in at most
- * two lines. With a `link` the whole card leads there, through the title's
- * link stretched over the card, and with a mouse it lifts a little while
- * hovered. The card's footer is its content, the children marked
- * `appBookTileCorner` sit over the cover's top right; both stay above the
- * stretched link, so pressing them does not follow it. The card does not
- * clip what it holds; the cover rounds its own top corners.
+ * A book in a grid (rules.md, 书的卡片; look.md, 书): a white card with an
+ * inset 3:4 hardcover cover on top, then the title in at most two lines, the
+ * grades and subject such as “五年级～初一 · 逻辑思维” or “四年级～初二 · 编程”,
+ * and the introduction in at most two lines. With a `link` the whole card
+ * leads there, through the title's link stretched over the card, and with a
+ * mouse it lifts a little while hovered. The card's footer is its content
+ * under a hairline divider; the children marked `appBookTileCorner` sit over
+ * the cover's top right. Both stay above the stretched link, so pressing them
+ * does not follow it.
  *
  *   <app-book-tile [book]="book" link="/books/…">…footer…</app-book-tile>
  */
@@ -82,39 +95,52 @@ export class BookCover {
   host: { class: 'block' },
   template: `
     <article
-      class="relative flex h-full flex-col rounded-card border border-line bg-surface shadow-card"
+      class="relative flex h-full flex-col justify-between gap-3.5 rounded-card border border-line bg-surface p-4 shadow-card"
       [class]="
-        link() ? 'transition duration-150 mouse:hover:-translate-y-0.5 mouse:hover:shadow-pop' : ''
+        link()
+          ? 'transition-[transform,box-shadow] duration-150 mouse:hover:-translate-y-0.5 mouse:hover:shadow-pop'
+          : ''
       "
     >
-      <app-book-cover
-        class="rounded-t-[calc(var(--radius-card)-1px)]"
-        [coverUrl]="book().coverUrl"
-        [retired]="book().status === 'inactive'"
-        [isNew]="isNew()"
-      />
-      <div class="absolute top-2 right-2 z-1 empty:hidden">
-        <ng-content select="[appBookTileCorner]" />
-      </div>
-      <div class="flex flex-1 flex-col p-3 sm:p-4">
-        <h3 class="line-clamp-2 text-base leading-snug font-black">
-          @if (link(); as link) {
-            <a
-              class="outline-none after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-violet/40"
-              [routerLink]="link"
-              >{{ book().title }}</a
-            >
-          } @else {
-            {{ book().title }}
-          }
-        </h3>
-        <p class="mt-1 text-xs font-bold text-ink-muted">
-          <app-grade-range [grades]="book()" /> · {{ book().subject.name }}
-        </p>
-        <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-soft">{{ book().intro }}</p>
-        <div class="mt-auto flex min-h-11 items-center gap-1 pt-3 empty:hidden sm:gap-2">
-          <ng-content />
+      <div class="flex flex-col gap-3">
+        <div class="relative">
+          <app-book-cover
+            class="rounded-lg border border-ink/8 shadow-book-sm"
+            [coverUrl]="book().coverUrl"
+            [retired]="book().status === 'inactive'"
+            [isNew]="isNew()"
+            [spine]="true"
+          />
+          <div class="absolute top-0.5 right-0.5 z-1 empty:hidden">
+            <ng-content select="[appBookTileCorner]" />
+          </div>
         </div>
+        <div class="flex flex-col gap-1">
+          <h3
+            class="line-clamp-2 text-base leading-[1.4] font-semibold tracking-[-0.01em] text-ink"
+          >
+            @if (link(); as link) {
+              <a
+                class="outline-none after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-accent/40"
+                [routerLink]="link"
+                >{{ book().title }}</a
+              >
+            } @else {
+              {{ book().title }}
+            }
+          </h3>
+          <p class="text-xs leading-[1.5] font-normal text-ink-muted">
+            <app-grade-range [grades]="book()" /> · {{ book().subject.name }}
+          </p>
+          <p class="mt-0.5 line-clamp-2 text-sm leading-[1.55] font-normal text-ink-soft">
+            {{ book().intro }}
+          </p>
+        </div>
+      </div>
+      <div
+        class="flex min-h-11 items-center justify-between gap-1 border-t border-line pt-2.5 empty:hidden sm:gap-2"
+      >
+        <ng-content />
       </div>
     </article>
   `,
@@ -137,7 +163,7 @@ export class BookTile {
   selector: 'app-book-grid',
   host: { class: '@container block' },
   template: `
-    <div class="grid grid-cols-2 gap-3 @xl:grid-cols-3 @xl:gap-4 @4xl:grid-cols-4">
+    <div class="grid grid-cols-2 gap-4 @xl:grid-cols-3 @xl:gap-5 @4xl:grid-cols-4 @4xl:gap-6">
       <ng-content />
     </div>
   `,

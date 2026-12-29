@@ -21,12 +21,11 @@ import { FamilyTroubleView } from '../../core/family-pages';
 import { LibraryAddress } from '../../core/library-address';
 import { pageTitle } from '../../core/page-title';
 import { preparePlaybackFromGesture } from '../../shared/lesson/player/playback-boot';
-import { Art } from '../../shared/ui/art';
 import { Avatar } from '../../shared/ui/avatar';
 import { BOOK_HERO_PILL, BookObject, CoverGlow } from '../../shared/ui/book-hero';
 import { Button, PRESS } from '../../shared/ui/button';
 import { GradeRange } from '../../shared/ui/grade-range';
-import { LineIcon } from '../../shared/ui/line-icon';
+import { IconBadge, LineIcon } from '../../shared/ui/line-icon';
 import { PageProblem } from '../../shared/ui/page-problem';
 import { ReadersDialog } from '../../shared/ui/readers-dialog';
 import { RemoveBookDialog } from '../../shared/ui/remove-book-dialog';
@@ -46,35 +45,36 @@ const READER_KEY_STEP: Readonly<Record<string, number | undefined>> = {
 };
 
 /** A button that is only text on the page, 44 px high. */
-const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-full text-sm font-bold hover:bg-canvas ${PRESS}`;
+const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-full text-sm font-medium hover:bg-surface-container ${PRESS}`;
 
 /**
  * One book as the current family sees it, at `/books/<id>` (rules.md, 书本页;
- * look.md, 书本页). A band as wide as the content area, coloured by the
- * cover, holds 返回, the cover drawn as a book, the grades and subject, the
- * title and the actions: 获取 while the family does not have the book; once
- * it does, ✓ 已获取 followed by a radio group of reading-child capsules and
- * a dashed + button (or 选择谁能读 while nobody reads it) opening 让谁读, or
- * 还没有孩子 with 去添加孩子 while the family has no children.
+ * look.md, 书本页). A luminous warm atmospheric band at the top holds 返回,
+ * the cover drawn as a hardcover book, the grades and subject pills, the title
+ * and the actions: 获取 while the family does not have the book; once it does,
+ * ✓ 已获取 followed by a radio group of reading-child capsules and a dashed +
+ * button (or 选择谁能读 while nobody reads it) opening 让谁读, or 还没有孩子 with
+ * 去添加孩子 while the family has no children.
  *
  * The full intro follows under the band with no subheading, then the book's
- * units as progress tiles for the selected child (clicking opens the parent
- * preview when acquired; non-interactive with 获取以后可以预览每一道题。 when
- * not acquired), then the bottom action line (不让<昵称>读这本书 for the
- * selected child, confirming when that child has learning records; otherwise
- * 从我家的书里移除), and finally the deduplicated component credits footer.
+ * units as airy bottom-bar progress tiles for the selected child (clicking
+ * opens the parent preview when acquired; non-interactive with
+ * 获取以后可以预览每一道题。 when not acquired), then the bottom action line
+ * (不让<昵称>读这本书 for the selected child, confirming when that child has
+ * learning records; otherwise 从我家的书里移除), and finally the deduplicated
+ * component credits footer.
  */
 @Component({
   selector: 'app-book-page',
   providers: [BookStore],
   imports: [
-    Art,
     Avatar,
     BookObject,
     Button,
     CoverGlow,
     FamilyTroubleView,
     GradeRange,
+    IconBadge,
     LineIcon,
     PageProblem,
     ReadersDialog,
@@ -83,6 +83,7 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
     UnitProgress,
     WithdrawReadersDialog,
   ],
+  host: { class: 'flex flex-1 flex-col' },
   template: `
     @if (store.trouble(); as trouble) {
       @if (trouble === 'book-not-found') {
@@ -93,65 +94,75 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
     } @else if (store.book(); as book) {
       <div class="flex stagger flex-col">
         <section
-          class="relative -mx-4 -mt-4 px-4 pt-3 pb-14 sm:-mx-6 sm:px-6 sm:pb-16 lg:-mx-10 lg:-mt-20 lg:px-10 lg:pt-10 lg:pb-20"
+          class="relative -mx-4 -mt-5 overflow-hidden px-4 pt-5 pb-10 sm:-mx-8 sm:px-8 lg:-mx-10 lg:-mt-8 lg:px-10 lg:pt-8 lg:pb-11"
         >
           <app-cover-glow [coverUrl]="book.coverUrl" />
-          <div class="relative mx-auto max-w-5xl">
-            <a appButton="text" class="-ml-3 pl-2" routerLink="/" [queryParams]="libraryQuery()">
-              <app-line-icon name="back" />返回
-            </a>
-            <div
-              class="mt-4 flex flex-col items-center gap-8 sm:flex-row sm:items-end sm:gap-10 lg:mt-8 lg:gap-14"
-            >
+          <div class="relative mx-auto max-w-[1024px]">
+            <div class="mb-6">
+              <a
+                class="-ml-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-soft hover:bg-surface-container {{
+                  press
+                }}"
+                routerLink="/"
+                [queryParams]="libraryQuery()"
+              >
+                <app-line-icon name="back" />返回
+              </a>
+            </div>
+            <div class="flex flex-col items-center gap-7 md:flex-row md:items-end md:gap-10">
               <app-book-object
-                class="w-44 shrink-0 sm:w-52 lg:w-64"
+                class="w-[180px] shrink-0 sm:w-[210px] md:w-[236px]"
                 [coverUrl]="book.coverUrl"
                 [retired]="book.status === 'inactive'"
               />
               <div
-                class="flex min-w-0 flex-1 flex-col items-center text-center sm:items-start sm:pb-2 sm:text-left"
+                class="flex min-w-0 flex-1 flex-col items-center text-center md:items-start md:pb-1 md:text-left"
               >
                 @if (book.status === 'inactive') {
-                  <p class="mb-5 rounded-2xl bg-sun px-4 py-3 text-sm text-sun-ink">
+                  <p
+                    class="mb-4 rounded-2xl border border-sun-ink/15 bg-sun px-4 py-2.5 text-sm text-sun-ink"
+                  >
                     <span>这本书已下架。</span>
                     @if (book.replacement; as replacement) {
                       <span>可以换成</span>
                       <a
-                        class="inline-block font-bold underline underline-offset-2"
+                        class="inline-block font-semibold underline underline-offset-2"
                         [routerLink]="['/books', replacement.id]"
                         >《{{ replacement.title }}》</a
                       >
                     }
                   </p>
                 }
-                <div class="flex flex-wrap justify-center gap-2 sm:justify-start">
+                <div class="mb-3 flex flex-wrap justify-center gap-2 md:justify-start">
                   <span class="{{ pill }}"><app-grade-range [grades]="book" /></span>
                   <span class="{{ pill }}">{{ book.subject.name }}</span>
                 </div>
-                <h1 class="mt-4 text-4xl leading-tight font-black tracking-tight sm:text-5xl">
+                <h1
+                  class="mb-5 text-[30px] leading-[1.2] font-bold tracking-[-0.025em] text-ink md:text-[44px]"
+                >
                   {{ book.title }}
                 </h1>
                 @if (book.acquired) {
-                  <div
-                    class="mt-7 flex flex-wrap items-center justify-center gap-2 sm:justify-start"
-                  >
+                  <div class="flex flex-wrap items-center justify-center gap-2.5 md:justify-start">
                     <span
-                      class="inline-flex min-h-11 items-center gap-1 rounded-full bg-mint px-4 text-sm font-bold whitespace-nowrap text-mint-ink"
+                      class="inline-flex min-h-11 items-center gap-1 rounded-full bg-mint px-4 text-xs font-semibold whitespace-nowrap text-mint-ink"
                     >
-                      <app-line-icon name="tick" />已获取
+                      <app-line-icon name="tick" size="xs" />已获取
                     </span>
                     @if (showUnlockedBadge()) {
                       <span
-                        class="inline-flex min-h-11 items-center gap-1 rounded-full bg-mint px-4 text-sm font-bold whitespace-nowrap text-mint-ink"
+                        class="inline-flex min-h-11 items-center gap-1 rounded-full bg-mint px-4 text-xs font-semibold whitespace-nowrap text-mint-ink"
                       >
-                        <app-line-icon name="tick" />已永久解锁全部单元
+                        <app-line-icon name="tick" size="xs" />已永久解锁全部单元
                       </span>
                     }
                     @if (store.children().length === 0) {
-                      <span class="flex flex-wrap items-center justify-center gap-x-1">
+                      <span class="flex flex-wrap items-center justify-center gap-x-1.5 pl-1">
                         <span class="text-sm text-ink-muted">还没有孩子</span>
                         <a
-                          class="px-2 text-ink underline underline-offset-4 {{ textButton }}"
+                          class="px-2 font-semibold text-ink underline underline-offset-4 {{
+                            textButton
+                          }}"
                           [routerLink]="childrenLink()"
                           >去添加孩子</a
                         >
@@ -186,7 +197,7 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
                             type="button"
                             aria-haspopup="dialog"
                             [attr.aria-label]="'让更多孩子读《' + book.title + '》'"
-                            class="inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-line-strong bg-surface/80 text-ink-soft hover:bg-canvas {{
+                            class="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-dashed border-line-strong bg-surface/70 text-ink-soft hover:bg-surface-container {{
                               press
                             }}"
                             (click)="dialog.set('add-readers')"
@@ -197,16 +208,16 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
                           <button
                             type="button"
                             aria-haspopup="dialog"
-                            class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface py-1 pr-4 pl-1.5 text-sm font-bold shadow-card hover:bg-canvas {{
+                            class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface py-1.5 pr-4 pl-2 text-sm font-medium text-ink shadow-card hover:bg-surface-container {{
                               press
                             }}"
                             (click)="dialog.set('add-readers')"
                           >
                             <span
                               aria-hidden="true"
-                              class="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-line-strong text-ink-muted"
+                              class="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-line-strong text-ink-muted"
                             >
-                              <app-line-icon name="plus" />
+                              <app-line-icon name="plus" size="xs" />
                             </span>
                             <span>选择谁能读</span>
                           </button>
@@ -215,11 +226,11 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
                     }
                   </div>
                 } @else if (book.status === 'active') {
-                  <div class="mt-7 w-full sm:w-auto">
+                  <div class="w-full sm:w-auto">
                     <button
                       type="button"
                       appButton
-                      class="w-full sm:w-auto sm:min-w-48"
+                      class="w-full sm:w-auto sm:min-w-40"
                       [disabled]="store.busy()?.action === 'acquire'"
                       (click)="store.acquire()"
                     >
@@ -231,76 +242,77 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
             </div>
           </div>
         </section>
-        <section class="mx-auto w-full max-w-5xl">
-          <p class="max-w-2xl text-lg leading-loose text-ink-soft">{{ book.intro }}</p>
-        </section>
-        @if (trialBanner(); as banner) {
-          <section
-            aria-label="试学与解锁说明"
-            class="mx-auto mt-10 flex w-full max-w-5xl flex-col gap-4 rounded-card border border-violet/25 bg-tint p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:p-5"
-          >
-            <div class="flex items-center gap-3.5">
-              <img alt="" appArt="key" class="size-10 shrink-0" />
-              <div class="min-w-0">
-                <p class="text-base font-black text-ink">{{ banner.heading }}</p>
-                <p class="mt-0.5 text-sm leading-relaxed text-ink-soft">{{ banner.detail }}</p>
-              </div>
-            </div>
-            <a
-              appButton
-              [compact]="true"
-              routerLink="/unlock"
-              class="w-full shrink-0 sm:w-auto sm:min-w-32"
-              >输入解锁码</a
+        <div class="mx-auto w-full max-w-[1024px] space-y-6 md:space-y-8">
+          <p class="max-w-[768px] text-base leading-[1.7] font-normal text-ink-soft">
+            {{ book.intro }}
+          </p>
+          @if (trialBanner(); as banner) {
+            <section
+              aria-label="试学与解锁说明"
+              class="flex flex-col justify-between gap-4 rounded-card border border-line bg-tint p-4 sm:flex-row sm:items-center md:px-6 md:py-4"
             >
-          </section>
-        }
-        @if (units().length > 0) {
-          <app-unit-progress
-            class="block"
-            [class]="trialBanner() ? 'mt-5' : 'mt-12'"
-            [units]="units()"
-            size="parent"
-            [locked]="!book.acquired"
-            [showProgress]="book.acquired && book.readers.length > 0"
-            [note]="unitProgressNote()"
-            [itemLink]="book.acquired ? previewLink : null"
-            (linkActivated)="preparePlayback()"
-          />
-        }
-        @if (book.acquired) {
-          <div class="mx-auto mt-10 flex w-full max-w-5xl justify-end border-t border-line pt-4">
-            @if (selectedReader(); as reader) {
-              <button
-                type="button"
-                class="px-4 text-rose-ink {{ textButton }}"
-                [disabled]="store.busy()?.action === 'readers'"
-                (click)="requestWithdraw(reader)"
+              <div class="flex items-start gap-3 sm:items-center">
+                <app-icon-badge name="key" tone="tint" size="md" class="bg-surface!" />
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-ink">{{ banner.heading }}</p>
+                  <p class="mt-0.5 text-sm leading-relaxed text-ink-soft">{{ banner.detail }}</p>
+                </div>
+              </div>
+              <a
+                appButton
+                [compact]="true"
+                routerLink="/unlock"
+                class="w-full shrink-0 sm:w-auto sm:min-w-32"
+                >输入解锁码</a
               >
-                不让{{ reader.nickname }}读这本书
-              </button>
-            } @else {
-              <button
-                type="button"
-                class="px-4 text-rose-ink {{ textButton }}"
-                (click)="dialog.set('remove')"
-              >
-                从我家的书里移除
-              </button>
-            }
-          </div>
-        }
-        @if (store.credits().length > 0) {
-          <footer class="mx-auto mt-12 w-full max-w-5xl">
-            @for (credit of store.credits(); track credit) {
-              <p class="text-xs leading-relaxed text-ink-muted sm:text-right">
-                @for (piece of creditPieces(credit); track $index; let last = $last) {
-                  <span class="inline-block">{{ piece }}{{ last ? '' : '，' }}</span>
-                }
-              </p>
-            }
-          </footer>
-        }
+            </section>
+          }
+          @if (units().length > 0) {
+            <app-unit-progress
+              class="block"
+              [units]="units()"
+              size="parent"
+              [locked]="!book.acquired"
+              [showProgress]="book.acquired && book.readers.length > 0"
+              [note]="unitProgressNote()"
+              [itemLink]="book.acquired ? previewLink : null"
+              (linkActivated)="preparePlayback()"
+            />
+          }
+          @if (book.acquired) {
+            <div class="flex justify-end border-t border-line pt-4">
+              @if (selectedReader(); as reader) {
+                <button
+                  type="button"
+                  class="px-4 text-rose-ink {{ textButton }}"
+                  [disabled]="store.busy()?.action === 'readers'"
+                  (click)="requestWithdraw(reader)"
+                >
+                  不让{{ reader.nickname }}读这本书
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="px-4 text-rose-ink {{ textButton }}"
+                  (click)="dialog.set('remove')"
+                >
+                  从我家的书里移除
+                </button>
+              }
+            </div>
+          }
+          @if (store.credits().length > 0) {
+            <footer class="pt-2">
+              @for (credit of store.credits(); track credit) {
+                <p class="text-xs leading-relaxed text-ink-muted sm:text-right">
+                  @for (piece of creditPieces(credit); track $index; let last = $last) {
+                    <span class="inline-block">{{ piece }}{{ last ? '' : '，' }}</span>
+                  }
+                </p>
+              }
+            </footer>
+          }
+        </div>
       </div>
     }
     @if (dialogBook(); as book) {
@@ -496,9 +508,9 @@ export class BookPage {
   protected readerChipClasses(childId: string): string {
     const state =
       childId === this.store.selectedChildId()
-        ? 'border-violet bg-tint'
-        : 'border-line-strong bg-surface hover:bg-canvas';
-    return `inline-flex min-h-11 items-center gap-2 rounded-full border py-1 pr-4 pl-1.5 text-sm font-bold shadow-card ${PRESS} ${state}`;
+        ? 'border-2 border-accent bg-tint/80 text-ink'
+        : 'border border-line bg-surface text-ink-soft hover:bg-surface-container';
+    return `inline-flex min-h-11 items-center gap-2 rounded-full py-1.5 pr-4 pl-2 text-sm font-medium ${PRESS} ${state}`;
   }
 
   /** Moves selection and focus across reading-child radio pills with arrow keys. */
