@@ -165,10 +165,7 @@ function tilesOf(
             [class]="entry.unitLocked ? 'bg-surface/90' : 'bg-surface'"
           >
             <div class="shrink-0 lg:w-unit-label">
-              <h3
-                class="leading-snug font-semibold tracking-subtle {{ tokens().heading }}"
-                [class]="entry.unitLocked ? 'text-ink-soft' : 'text-ink'"
-              >
+              <h3 [class]="headingClasses(entry.unitLocked)">
                 第 {{ entry.unit.number }} 单元 · {{ entry.unit.title }}
               </h3>
               @if (entry.unitLocked) {
@@ -192,16 +189,7 @@ function tilesOf(
               @for (tile of entry.tiles; track tile.key) {
                 <li>
                   @if (entry.unitLocked || locked()) {
-                    <span
-                      class="flex w-full flex-col justify-between gap-2.5 rounded-xl border text-ink-muted {{
-                        tokens().tile
-                      }}"
-                      [class]="
-                        entry.unitLocked
-                          ? 'border-line/70 bg-canvas/50'
-                          : 'border-line/75 bg-canvas/55'
-                      "
-                    >
+                    <span [class]="inactiveTileClasses(entry.unitLocked)">
                       <span
                         class="flex items-center justify-between gap-2 font-medium {{
                           tokens().label
@@ -295,6 +283,16 @@ export class UnitProgress {
       return;
     }
     this.linkActivated.emit({ unit, item });
+  }
+
+  protected headingClasses(unitLocked: boolean): string {
+    const tone = unitLocked ? 'text-ink-soft' : 'text-ink';
+    return `leading-snug font-semibold tracking-subtle ${this.tokens().heading} ${tone}`;
+  }
+
+  protected inactiveTileClasses(unitLocked: boolean): string {
+    const surface = unitLocked ? 'border-line/70 bg-canvas/50' : 'border-line/75 bg-canvas/55';
+    return `flex w-full flex-col justify-between gap-2.5 rounded-xl border text-ink-muted ${this.tokens().tile} ${surface}`;
   }
 
   protected interactiveClasses(full: boolean): string {
