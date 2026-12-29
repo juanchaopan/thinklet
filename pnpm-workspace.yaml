@@ -2,6 +2,11 @@ packages:
   - apps/*
   - packages/*
 
+# Hold back package versions published within the last 3 days (4320 minutes),
+# matching Renovate's minimumReleaseAge so lockfile maintenance and installs
+# also gate transitive dependencies.
+minimumReleaseAge: 4320
+
 allowBuilds:
   '@go-task/cli': true
   '@parcel/watcher': false
