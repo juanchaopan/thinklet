@@ -261,28 +261,12 @@ describe('cover import', () => {
       expect(await rowOf(fourth)).toMatchObject({ cover_type: null, cover_sha256: null });
     });
 
-    it('keeps the recorded covers when a later import fails', async () => {
-      const [first = '', second = '', third = ''] = bookIds;
-      const before = await rows();
-      await publish(coverKey(first), await readSampleCover(third));
-      await publish(coverKey(second), 'not an image');
-
-      await expect(run()).rejects.toThrow(`- book ${second}: cover.png is not a PNG image`);
-
-      expect(await rows()).toEqual(before);
-      expect((await stored(coverKey(first))).sha256).toBeUndefined();
-      // Restore the broken cover so later tests can import cleanly.
-      await publish(coverKey(second), await readSampleCover(second));
-    });
-
     it('imports a 3:4 WebP cover for thinking-adventure-grade-6 and records its type and hash', async () => {
+      const before = await rows();
       const bytes = webpCover();
       await publish(coverKey(LOGIC_BOOK, 'webp'), bytes);
 
-      expect(await run()).toMatchObject({
-        labelled: expect.any(Number),
-        recorded: expect.any(Number),
-      });
+      expect(await run()).toMatchObject({ labelled: 1, recorded: 1 });
 
       expect(await rowOf(LOGIC_BOOK)).toMatchObject({
         cover_type: 'webp',
@@ -293,6 +277,28 @@ describe('cover import', () => {
         sha256: sha256(bytes),
         body: new Uint8Array(bytes),
       });
+      expect((await rows()).filter((row) => row.id !== LOGIC_BOOK)).toEqual(
+        before.filter((row) => row.id !== LOGIC_BOOK),
+      );
+    });
+
+    it('keeps the recorded covers when a later import fails', async () => {
+      const [first = '', second = '', third = ''] = bookIds;
+      const before = await rows();
+      try {
+        await publish(coverKey(first), await readSampleCover(third));
+        await publish(coverKey(second), 'not an image');
+
+        await expect(run()).rejects.toThrow(`- book ${second}: cover.png is not a PNG image`);
+
+        expect(await rows()).toEqual(before);
+        expect((await stored(coverKey(first))).sha256).toBeUndefined();
+      } finally {
+        await Promise.all([
+          publish(coverKey(first), await readSampleCover(first)),
+          publish(coverKey(second), await readSampleCover(second)),
+        ]);
+      }
     });
   });
 });

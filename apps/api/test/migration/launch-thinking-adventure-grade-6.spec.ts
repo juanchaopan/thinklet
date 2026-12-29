@@ -7,6 +7,7 @@ import {
   readBookDependents,
   seedBookDependents,
   startDatabaseBefore,
+  stopDatabaseBefore,
   type MigrationBookRow,
   type SeededBookDependents,
 } from '../support/migrations.js';
@@ -34,14 +35,21 @@ const DISALLOWED_INTRO_TERMS = [
 ];
 const PREVIOUS_UPDATED_AT = new Date('2026-12-01T00:00:00.000Z');
 const HASH = 'c'.repeat(64);
+const LOGIC_COVER_HASH = 'd'.repeat(64);
+const LOGIC_ITEM_HASH = 'e'.repeat(64);
+const BOOK_COLUMNS = `id, title, intro, min_grade_id, min_grade_level, max_grade_id, max_grade_level,
+  teaching_grade_id, teaching_grade_level, subject_id, status, replacement_id,
+  cover_type, cover_sha256, created_at, updated_at`;
 
 interface BookRow extends MigrationBookRow {
+  readonly created_at: Date;
   readonly updated_at: Date;
 }
 
-// Activates thinking-adventure-grade-6 and updates its launch introduction and
-// updated_at timestamp while leaving its grade/subject fields and
-// abrsm-theory-grade-5 (with all dependent rows) untouched.
+// Activates thinking-adventure-grade-6 and updates its launch introduction,
+// created_at ordering, and updated_at timestamp while preserving its pre-launch
+// cover/lesson content, grade/subject fields, and abrsm-theory-grade-5 (with
+// all dependent rows).
 describe(`migration ${TAG}`, () => {
   let database: StartedPostgreSqlContainer;
   let databaseUrl: string;
@@ -52,25 +60,30 @@ describe(`migration ${TAG}`, () => {
   const { rows } = migrationRows(() => client);
 
   const selectBook = async (id: string): Promise<BookRow | undefined> => {
-    const [book] = await rows<BookRow>(
-      `select id, title, intro, min_grade_id, min_grade_level, max_grade_id, max_grade_level,
-              teaching_grade_id, teaching_grade_level, subject_id, status, replacement_id,
-              cover_type, cover_sha256, updated_at
-       from books
-       where id = $1`,
-      [id],
-    );
+    const [book] = await rows<BookRow>(`select ${BOOK_COLUMNS} from books where id = $1`, [id]);
     return book;
   };
+
+  const selectAllBooks = (): Promise<BookRow[]> =>
+    rows<BookRow>(`select ${BOOK_COLUMNS} from books order by id`);
 
   beforeAll(async () => {
     const started = await startDatabaseBefore(TAG);
     ({ database, client, url: databaseUrl } = started);
 
-    await client.query('update books set updated_at = $2 where id = $1', [
-      LOGIC_BOOK,
-      PREVIOUS_UPDATED_AT,
-    ]);
+    await client.query(
+      'update books set cover_type = $2, cover_sha256 = $3, updated_at = $4 where id = $1',
+      [LOGIC_BOOK, 'webp', LOGIC_COVER_HASH, PREVIOUS_UPDATED_AT],
+    );
+    await client.query(
+      `insert into lesson_units (book_id, number, title, free) values ($1, 1, '数论与因数', true)`,
+      [LOGIC_BOOK],
+    );
+    await client.query(
+      `insert into lesson_items (book_id, name, unit, position, kind, parts, components, sha256)
+       values ($1, 'u01-lecture', 1, 0, 'lecture', '{}', '{expr-canvas}', $2)`,
+      [LOGIC_BOOK, LOGIC_ITEM_HASH],
+    );
     beforeLogicBook = await selectBook(LOGIC_BOOK);
     beforeMusicBook = await selectBook(MUSIC_BOOK);
 
@@ -78,23 +91,24 @@ describe(`migration ${TAG}`, () => {
     await migrateThrough(databaseUrl, TAG);
   });
 
-  afterAll(async () => {
-    if (client) await client.end();
-    if (database) await database.stop();
-  });
+  afterAll(() => stopDatabaseBefore(client, database));
 
   it('saw thinking-adventure-grade-6 as inactive with the previous intro before running', () => {
     expect(beforeLogicBook).toMatchObject({
       id: LOGIC_BOOK,
       status: 'inactive',
       intro: PREVIOUS_INTRO,
+      cover_type: 'webp',
+      cover_sha256: LOGIC_COVER_HASH,
     });
   });
 
-  it('activates thinking-adventure-grade-6 with its compliant launch intro and preserves grade/subject fields', async () => {
-    const book = await selectBook(LOGIC_BOOK);
+  it('activates thinking-adventure-grade-6 with its compliant launch intro and newest created_at', async () => {
+    const [book, musicBook] = await Promise.all([selectBook(LOGIC_BOOK), selectBook(MUSIC_BOOK)]);
+    if (!book || !musicBook) {
+      throw new Error('Expected official books to exist after migration');
+    }
 
-    expect(book).toBeDefined();
     expect(book).toMatchObject({
       id: LOGIC_BOOK,
       title: '思维探险六级',
@@ -108,15 +122,41 @@ describe(`migration ${TAG}`, () => {
       subject_id: 'logic-thinking',
       status: 'active',
       replacement_id: null,
-      cover_type: null,
-      cover_sha256: null,
+      cover_type: 'webp',
+      cover_sha256: LOGIC_COVER_HASH,
     });
-    expect(book?.updated_at).toBeInstanceOf(Date);
-    expect(Number.isNaN(book?.updated_at.getTime())).toBe(false);
-    expect(book?.updated_at.getTime()).toBeGreaterThan(PREVIOUS_UPDATED_AT.getTime());
+    expect(book.created_at).toBeInstanceOf(Date);
+    expect(Number.isNaN(book.created_at.getTime())).toBe(false);
+    expect(book.created_at.getTime()).toBeGreaterThan(musicBook.created_at.getTime());
+    expect(book.updated_at).toBeInstanceOf(Date);
+    expect(Number.isNaN(book.updated_at.getTime())).toBe(false);
+    expect(book.updated_at.getTime()).toBeGreaterThan(PREVIOUS_UPDATED_AT.getTime());
     for (const term of DISALLOWED_INTRO_TERMS) {
-      expect(book?.intro).not.toContain(term);
+      expect(book.intro).not.toContain(term);
     }
+  });
+
+  it('preserves pre-launch lesson units and items on thinking-adventure-grade-6', async () => {
+    expect(
+      await rows(
+        'select number, title, free from lesson_units where book_id = $1 order by number',
+        [LOGIC_BOOK],
+      ),
+    ).toEqual([{ number: 1, title: '数论与因数', free: true }]);
+    expect(
+      await rows(
+        'select name, unit, position, kind, sha256 from lesson_items where book_id = $1 order by position',
+        [LOGIC_BOOK],
+      ),
+    ).toEqual([
+      {
+        name: 'u01-lecture',
+        unit: 1,
+        position: 0,
+        kind: 'lecture',
+        sha256: LOGIC_ITEM_HASH,
+      },
+    ]);
   });
 
   it('leaves abrsm-theory-grade-5 and all of its dependent rows untouched', async () => {
@@ -127,24 +167,10 @@ describe(`migration ${TAG}`, () => {
   });
 
   it('is idempotent when migrate runs again', async () => {
-    const booksBefore = await rows<BookRow>(
-      `select id, title, intro, min_grade_id, min_grade_level, max_grade_id, max_grade_level,
-              teaching_grade_id, teaching_grade_level, subject_id, status, replacement_id,
-              cover_type, cover_sha256, updated_at
-       from books
-       order by id`,
-    );
+    const booksBefore = await selectAllBooks();
 
     await migrateThrough(databaseUrl, TAG);
 
-    expect(
-      await rows<BookRow>(
-        `select id, title, intro, min_grade_id, min_grade_level, max_grade_id, max_grade_level,
-                teaching_grade_id, teaching_grade_level, subject_id, status, replacement_id,
-                cover_type, cover_sha256, updated_at
-         from books
-         order by id`,
-      ),
-    ).toEqual(booksBefore);
+    expect(await selectAllBooks()).toEqual(booksBefore);
   });
 });

@@ -138,8 +138,8 @@ async function expectUnauthenticatedGet(request: APIRequestContext, url: string)
 }
 
 // The library at / with the migrations' books: the sample books with their
-// sample covers, 思维探险六级 with its formal WebP cover, and 英皇乐理五级精讲,
-// the newest, whose cover is not uploaded here and so shows the default cover;
+// sample covers, 英皇乐理五级精讲 whose cover is not uploaded here and so shows
+// the default cover, and 思维探险六级, the newest, with its formal WebP cover;
 // all through the mock identity provider (.docs/design/rules.md, 书库, 筛选,
 // 书的卡片, 加载更多, 谁能读, 移除): every active book in batches of 12, by 加载更多
 // with a mouse and by scrolling to the end on a touch screen; the grade and

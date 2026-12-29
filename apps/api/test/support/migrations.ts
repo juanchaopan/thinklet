@@ -107,6 +107,18 @@ export async function startDatabaseBefore(tag: string): Promise<DatabaseBefore> 
   }
 }
 
+/** Closes the SQL client and always stops the throwaway database container. */
+export async function stopDatabaseBefore(
+  client: Client | undefined,
+  database: StartedPostgreSqlContainer | undefined,
+): Promise<void> {
+  try {
+    await client?.end();
+  } finally {
+    await database?.stop();
+  }
+}
+
 /**
  * The raw SQL a migration test reads and writes its rows with, before and
  * after the migration. The client is asked for on every query, so the

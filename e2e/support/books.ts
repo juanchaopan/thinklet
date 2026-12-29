@@ -13,9 +13,9 @@ import { sentFrom } from './children.ts';
 export const BATCH_SIZE = 12;
 
 /**
- * The book with lessons, 英皇乐理五级精讲, the newest in the library. The
- * test environment uploads its fixed lesson fixtures (2 units, 5 items)
- * without a cover image, so its card shows the default cover.
+ * The music book with lessons, 英皇乐理五级精讲. The test environment uploads
+ * its fixed lesson fixtures (2 units, 5 items) without a cover image, so its
+ * card shows the default cover.
  */
 export const LESSON_BOOK = { id: 'abrsm-theory-grade-5', title: '英皇乐理五级精讲' };
 
@@ -34,8 +34,8 @@ export const ACTIVE_BOOK_COUNT = SAMPLE_BOOK_COUNT + 2;
  */
 export const COVERED_BOOK_COUNT = SAMPLE_BOOK_COUNT + 1;
 
-/** The newest and the oldest active books, which open and end the library. */
-export const NEWEST_TITLE = LESSON_BOOK.title;
+/** The newest (`思维探险六级`) and the oldest active books, which open and end the library. */
+export const NEWEST_TITLE = '思维探险六级';
 export const OLDEST_TITLE = '成语小故事';
 
 /** An active sample book of 一年级 · 逻辑思维. */
@@ -146,14 +146,17 @@ export async function pickScope(page: Page, name: string): Promise<void> {
   await expect(scopeButton(page)).toHaveAccessibleName(`范围：${name}`);
 }
 
-/** Checks that every cover the locator holds has been loaded and drawn as an image. */
+/** Checks that at least one cover is present and every cover the locator holds has loaded. */
 export async function expectCoversLoaded(covers: Locator): Promise<void> {
   await expect
     .poll(() =>
-      covers.evaluateAll((images) =>
-        images.every(
-          (image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0,
-        ),
+      covers.evaluateAll(
+        (images) =>
+          images.length > 0 &&
+          images.every(
+            (image) =>
+              image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0,
+          ),
       ),
     )
     .toBe(true);

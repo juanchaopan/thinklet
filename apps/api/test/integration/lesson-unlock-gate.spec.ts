@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   bookContentsResponseSchema,
   lessonItemResponseSchema,
@@ -5,9 +6,16 @@ import {
   studySessionResponseSchema,
 } from '@thinklet/contracts';
 import { acquire, LESSON_BOOK, LOGIC_BOOK, setReaders } from '../support/books.js';
-import { TEST_CLIENT_IP_HEADER, TEST_OPS_API_KEY } from '../support/containers.js';
+import { addChild } from '../support/children.js';
+import { TEST_OPS_API_KEY } from '../support/containers.js';
 import { query } from '../support/database.js';
-import { as, outcomesOf, useAppWithServices } from '../support/families.js';
+import {
+  as,
+  createFamily,
+  outcomesOf,
+  signInParent,
+  useAppWithServices,
+} from '../support/families.js';
 import {
   asChild,
   callChildProgressEndpoints,
@@ -21,9 +29,8 @@ import {
   setupAssignedLessonHousehold,
   type LessonHousehold,
 } from '../support/lessons.js';
-import { newClientIp } from '../support/rate-limits.js';
 import { each } from '../support/routes.js';
-import { mintKeyBatch, postOps } from '../support/unlock.js';
+import { postOps, redeemBookUnlock } from '../support/unlock.js';
 
 // Integration coverage for #31 Work Unit 5:
 // - `task rebuild` / content import syncs `lesson_units.free` (explicit true,
@@ -51,24 +58,35 @@ describe('lesson unit unlock gating', () => {
       ]);
   });
 
-  async function callAllSixEndpointsOnPaidUnit() {
-    const { parent, family, child } = household;
+  async function callAllSixEndpointsOnPaidUnit(
+    options: {
+      household?: LessonHousehold;
+      bookId?: string;
+      lectureHash?: string;
+    } = {},
+  ) {
+    const { parent, family, child } = options.household ?? household;
+    const bookId = options.bookId ?? LESSON_BOOK;
+    const lectureHash = options.lectureHash ?? paidLectureHash;
     const childClient = asChild(running.server, child.id);
     const parentClient = as(running.server, parent);
     const [parentItem, childItem, progress, childFile, parentFile] = await Promise.all([
-      parentClient.get(familyItemPath(family.id, LESSON_BOOK, 'pitch-intro', paidLectureHash)),
-      childClient.get(childItemPath(LESSON_BOOK, 'pitch-intro', paidLectureHash)),
-      callChildProgressEndpoints(running.server, child.id, {
-        lecture: 'pitch-intro',
-        practice: 'pitch-practice-1',
-        part: '(a)',
-        answer: 'C',
-      }),
-      childClient.get(
-        itemFileUrl(LESSON_BOOK, 'pitch-intro', 'narration/lines-intro.mp3', paidLectureHash),
+      parentClient.get(familyItemPath(family.id, bookId, 'pitch-intro', lectureHash)),
+      childClient.get(childItemPath(bookId, 'pitch-intro', lectureHash)),
+      callChildProgressEndpoints(
+        running.server,
+        child.id,
+        {
+          lecture: 'pitch-intro',
+          practice: 'pitch-practice-1',
+          part: '(a)',
+          answer: 'C',
+        },
+        bookId,
       ),
+      childClient.get(itemFileUrl(bookId, 'pitch-intro', 'narration/lines-intro.mp3', lectureHash)),
       parentClient.get(
-        itemFileUrl(LESSON_BOOK, 'pitch-intro', 'narration/lines-intro.mp3', paidLectureHash),
+        itemFileUrl(bookId, 'pitch-intro', 'narration/lines-intro.mp3', lectureHash),
       ),
     ]);
     return [parentItem, childItem, ...progress, childFile, parentFile];
@@ -146,22 +164,11 @@ describe('lesson unit unlock gating', () => {
 
   it('unlocks unit 2 across contents and all 6 endpoints after redeeming a key, then immediately re-locks on revoke', async () => {
     const { parent, family, child } = household;
-    const batch = await mintKeyBatch(running.server, {
+    await redeemBookUnlock(running.server, parent, {
+      familyId: family.id,
       bookId: LESSON_BOOK,
-      count: 1,
       batchId: 'batch-lesson-gate-1',
     });
-    const key = batch.keys[0];
-    expect(key).toBeDefined();
-
-    await as(running.server, parent)
-      .post('/api/unlock-keys/redeem', {
-        code: key.code,
-        familyId: family.id,
-        confirmed: true,
-      })
-      .set(TEST_CLIENT_IP_HEADER, newClientIp())
-      .expect(200);
 
     // Contents now show unlocked: true and unit 2 locked: false.
     const unlockedContentsRes = await asChild(running.server, child.id).get(
@@ -220,7 +227,10 @@ describe('lesson unit unlock gating', () => {
   });
 
   it('keeps units 1–2 free, gates unit 3 before unlock, and unlocks unit 3 after redeeming a key for thinking-adventure-grade-6', async () => {
-    const { parent, family, child } = household;
+    const parent = await signInParent(running.server, { name: '周子航' });
+    const family = await createFamily(running.server, parent);
+    const child = await addChild(running.server, parent, family.id, { nickname: '豆豆' });
+    const logicHousehold: LessonHousehold = { parent, family, child };
     await acquire(running.server, parent, family.id, LOGIC_BOOK);
     await setReaders(running.server, parent, { familyId: family.id, bookId: LOGIC_BOOK }, [
       child.id,
@@ -231,9 +241,9 @@ describe('lesson unit unlock gating', () => {
       itemHashOf(running.databaseUrl, 'pitch-intro', LOGIC_BOOK),
     ]);
 
-    const beforeContentsRes = await asChild(running.server, child.id).get(
-      childContentsPath(LOGIC_BOOK),
-    );
+    const childClient = asChild(running.server, child.id);
+
+    const beforeContentsRes = await childClient.get(childContentsPath(LOGIC_BOOK));
     expect(beforeContentsRes.status).toBe(200);
     const beforeContents = bookContentsResponseSchema.parse(beforeContentsRes.body);
     expect(beforeContents.unlocked).toBe(false);
@@ -245,40 +255,24 @@ describe('lesson unit unlock gating', () => {
       { number: 3, free: false, locked: true },
     ]);
 
-    const childClient = asChild(running.server, child.id);
-    const parentClient = as(running.server, parent);
-    const [u1, u2, blockedParent, blockedChild, blockedProgress, blockedFile] = await Promise.all([
+    const [u1, u2] = await Promise.all([
       childClient.get(childItemPath(LOGIC_BOOK, 'rhythm-intro', unit1Hash)),
       childClient.get(childItemPath(LOGIC_BOOK, 'bonus-intro', unit2Hash)),
-      parentClient.get(familyItemPath(family.id, LOGIC_BOOK, 'pitch-intro', unit3Hash)),
-      childClient.get(childItemPath(LOGIC_BOOK, 'pitch-intro', unit3Hash)),
-      callChildProgressEndpoints(
-        running.server,
-        child.id,
-        { lecture: 'pitch-intro', practice: 'pitch-practice-1', part: '(a)', answer: 'C' },
-        LOGIC_BOOK,
-      ),
-      childClient.get(
-        itemFileUrl(LOGIC_BOOK, 'pitch-intro', 'narration/lines-intro.mp3', unit3Hash),
-      ),
     ]);
     expect([u1.status, u2.status]).toEqual([200, 200]);
-    const blocked = [blockedParent, blockedChild, ...blockedProgress, blockedFile];
+
+    const blocked = await callAllSixEndpointsOnPaidUnit({
+      household: logicHousehold,
+      bookId: LOGIC_BOOK,
+      lectureHash: unit3Hash,
+    });
     expect(outcomesOf(blocked)).toEqual(each(blocked, [403, 'unit_locked']));
 
-    const batch = await mintKeyBatch(running.server, {
+    await redeemBookUnlock(running.server, parent, {
+      familyId: family.id,
       bookId: LOGIC_BOOK,
-      count: 1,
-      batchId: 'batch-logic-gate-1',
+      batchId: `batch-logic-gate-${randomUUID().slice(0, 8)}`,
     });
-    await parentClient
-      .post('/api/unlock-keys/redeem', {
-        code: batch.keys[0].code,
-        familyId: family.id,
-        confirmed: true,
-      })
-      .set(TEST_CLIENT_IP_HEADER, newClientIp())
-      .expect(200);
 
     const afterContentsRes = await childClient.get(childContentsPath(LOGIC_BOOK));
     expect(afterContentsRes.status).toBe(200);
@@ -286,15 +280,11 @@ describe('lesson unit unlock gating', () => {
     expect(afterContents.unlocked).toBe(true);
     expect(afterContents.units[2]).toMatchObject({ number: 3, free: false, locked: false });
 
-    const [unlockedParent, unlockedChild, unlockedFile] = await Promise.all([
-      parentClient.get(familyItemPath(family.id, LOGIC_BOOK, 'pitch-intro', unit3Hash)),
-      childClient.get(childItemPath(LOGIC_BOOK, 'pitch-intro', unit3Hash)),
-      childClient.get(
-        itemFileUrl(LOGIC_BOOK, 'pitch-intro', 'narration/lines-intro.mp3', unit3Hash),
-      ),
-    ]);
-    expect([unlockedParent.status, unlockedChild.status, unlockedFile.status]).toEqual([
-      200, 200, 200,
-    ]);
+    const unlockedResponses = await callAllSixEndpointsOnPaidUnit({
+      household: logicHousehold,
+      bookId: LOGIC_BOOK,
+      lectureHash: unit3Hash,
+    });
+    expect(unlockedResponses.map((r) => r.status)).toEqual([200, 200, 200, 204, 201, 200, 200]);
   });
 });

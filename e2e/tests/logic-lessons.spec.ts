@@ -593,9 +593,8 @@ async function verifyParentLogicPreview(admin: Page, childId: string): Promise<v
   await expectNoStudyRecords(childId, LOGIC_BOOK.id);
 }
 
-/** Verifies the card renders `thinking-adventure-grade-6`'s real 600×800 WebP cover. */
-async function expectFormalWebpCover(page: Page, card: Locator): Promise<void> {
-  const cover = coversOf(card);
+/** Verifies the locator renders `thinking-adventure-grade-6`'s real 600×800 WebP cover. */
+async function expectFormalWebpCover(page: Page, cover: Locator): Promise<void> {
   await expect(cover).toHaveCount(1);
   await expectCoversLoaded(cover);
   const meta = await cover.first().evaluate((img: HTMLImageElement) => ({
@@ -630,13 +629,13 @@ async function verifyLibraryListingAndCover(admin: Page): Promise<void> {
   // Public library shows 思维探险六级 with its formal 600×800 WebP cover.
   const publicCard = bookCard(admin, THINKING_ADVENTURE_BOOK.title);
   await expect(publicCard).toBeVisible();
-  await expectFormalWebpCover(admin, publicCard);
+  await expectFormalWebpCover(admin, coversOf(publicCard));
 
   // Filtering by 逻辑思维 also lists 思维探险六级 with the same formal cover.
   await pickFilter(admin, '学科', ['逻辑思维']);
   const filteredCard = bookCard(admin, THINKING_ADVENTURE_BOOK.title);
   await expect(filteredCard).toBeVisible();
-  await expectFormalWebpCover(admin, filteredCard);
+  await expectFormalWebpCover(admin, coversOf(filteredCard));
 }
 
 /** Presses Escape and waits for a dialog to close. */
@@ -652,7 +651,7 @@ async function acquireAndAssignLaunchBook(admin: Page): Promise<void> {
     .click();
   await expect(admin).toHaveURL(bookPage(THINKING_ADVENTURE_BOOK.id));
   await expect(admin.getByText(THINKING_ADVENTURE_BOOK.intro)).toBeVisible();
-  await expectCoversLoaded(admin.locator('app-book-object img'));
+  await expectFormalWebpCover(admin, admin.locator('app-book-object img'));
 
   await admin.getByRole('button', { name: '获取', exact: true }).click();
   await expect(admin.getByText('已获取')).toBeVisible();

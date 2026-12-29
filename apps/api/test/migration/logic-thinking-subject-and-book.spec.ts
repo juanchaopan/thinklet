@@ -7,6 +7,7 @@ import {
   readBookDependents,
   seedBookDependents,
   startDatabaseBefore,
+  stopDatabaseBefore,
   type MigrationBookRow,
   type SeededBookDependents,
 } from '../support/migrations.js';
@@ -52,10 +53,7 @@ describe(`migration ${TAG}`, () => {
     await migrateThrough(databaseUrl, TAG);
   });
 
-  afterAll(async () => {
-    await client?.end();
-    await database?.stop();
-  });
+  afterAll(() => stopDatabaseBefore(client, database));
 
   it('saw the 6 previous subjects and only abrsm-theory-grade-5 before running', () => {
     expect(beforeSubjects.map(({ id }) => id)).toEqual([

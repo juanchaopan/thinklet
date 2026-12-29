@@ -8,7 +8,7 @@ import request from 'supertest';
 import { insertBook, insertGrade, insertSubject } from './books.js';
 import { TEST_APP_ORIGIN, TEST_CLIENT_IP_HEADER, TEST_OPS_API_KEY } from './containers.js';
 import { query } from './database.js';
-import type { RunningApp } from './families.js';
+import { as, type Parent, type RunningApp } from './families.js';
 import { type Target } from './login.js';
 import { newClientIp } from './rate-limits.js';
 
@@ -46,6 +46,31 @@ export async function mintKeyBatch(
     throw new Error(`Expected 201 from batch creation, got ${response.status}`);
   }
   return opsBatchKeysResponseSchema.parse(response.body);
+}
+
+/** Mints a single-use unlock key for `bookId` and redeems it onto `familyId` as `parent`. */
+export async function redeemBookUnlock(
+  target: Target,
+  parent: Parent,
+  input: { familyId: string; bookId: string; batchId: string },
+): Promise<void> {
+  const batch = await mintKeyBatch(target, {
+    bookId: input.bookId,
+    count: 1,
+    batchId: input.batchId,
+  });
+  const key = batch.keys[0];
+  if (key === undefined) {
+    throw new Error('Expected minted unlock key');
+  }
+  await as(target, parent)
+    .post('/api/unlock-keys/redeem', {
+      code: key.code,
+      familyId: input.familyId,
+      confirmed: true,
+    })
+    .set(TEST_CLIENT_IP_HEADER, newClientIp())
+    .expect(200);
 }
 
 /** Creates a fresh test book with its own grade and subject, then mints a batch of unlock keys for it. */
