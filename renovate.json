@@ -18,6 +18,9 @@
     "enabled": true,
     "schedule": ["at any time"]
   },
+  "toolSettings": {
+    "minimumReleaseAgeExcludeSecurityUpdates": true
+  },
   "customManagers": [
     {
       "customType": "regex",
