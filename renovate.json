@@ -18,6 +18,12 @@
     "enabled": true,
     "schedule": ["at any time"]
   },
+  "lockFileMaintenance": {
+    "minimumReleaseAge": null
+  },
+  "toolSettings": {
+    "minimumReleaseAgeExcludeSecurityUpdates": true
+  },
   "customManagers": [
     {
       "customType": "regex",

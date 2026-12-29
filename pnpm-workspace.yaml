@@ -2,6 +2,12 @@ packages:
   - apps/*
   - packages/*
 
+# Hold back package versions published within the last 3 days (4320 minutes)
+# for direct and transitive dependencies, and prune minimumReleaseAgeExclude
+# entries automatically once the lockfile no longer resolves them.
+minimumReleaseAge: 4320
+minimumReleaseAgeExcludePrune: true
+
 allowBuilds:
   '@go-task/cli': true
   '@parcel/watcher': false
