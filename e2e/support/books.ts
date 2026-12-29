@@ -22,8 +22,17 @@ export const LESSON_BOOK = { id: 'abrsm-theory-grade-5', title: '英皇乐理五
 /** How many active sample books the library has, each with its sample cover. */
 export const SAMPLE_BOOK_COUNT = 30;
 
-/** How many books are in the library: the active sample books and the book with lessons. */
-export const ACTIVE_BOOK_COUNT = SAMPLE_BOOK_COUNT + 1;
+/**
+ * How many active books are in the library: the active sample books plus the
+ * two official books (`英皇乐理五级精讲` and `思维探险六级`).
+ */
+export const ACTIVE_BOOK_COUNT = SAMPLE_BOOK_COUNT + 2;
+
+/**
+ * How many active books have uploaded covers in the E2E environment: the
+ * active sample books plus `思维探险六级` (`英皇乐理五级精讲` uses the default cover).
+ */
+export const COVERED_BOOK_COUNT = SAMPLE_BOOK_COUNT + 1;
 
 /** The newest and the oldest active books, which open and end the library. */
 export const NEWEST_TITLE = LESSON_BOOK.title;
@@ -148,6 +157,20 @@ export async function expectCoversLoaded(covers: Locator): Promise<void> {
       ),
     )
     .toBe(true);
+}
+
+/** Assigns one child on a book page through `选择谁能读` and confirms the reader radio pill. */
+export async function assignChildOnBookPage(
+  page: Page,
+  title: string,
+  nickname: string,
+): Promise<void> {
+  await page.getByRole('button', { name: '选择谁能读' }).click();
+  const dialog = addReadersDialog(page, title);
+  await readerRow(dialog, nickname).click();
+  await dialog.getByRole('button', { name: '确定' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(readerRadio(page, nickname)).toHaveAttribute('aria-checked', 'true');
 }
 
 /** Acquires the book for the family through the api, as 获取 does. */

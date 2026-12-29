@@ -20,16 +20,18 @@ import {
 import type { BucketAccess } from '../../apps/api/test/support/sample-covers.ts';
 
 /**
- * Active `logic-thinking` sample book seeded with logic workflows and items
- * in the throwaway E2E environment. Using an existing active sample book
- * keeps `thinking-adventure-grade-6` inactive and preserves library counts.
+ * Active `logic-thinking` sample book seeded with all-free logic workflows
+ * and items in the throwaway E2E environment so full multi-unit playback
+ * runs without requiring unlock.
  */
 export const LOGIC_BOOK = { id: 'big-numbers', title: '大数有多大' } as const;
 
-/** The migrated logic-thinking book that stays inactive until launch. */
-export const LOGIC_INACTIVE_BOOK = {
+/** The launched official logic-thinking book with its formal WebP cover and 2 free units. */
+export const THINKING_ADVENTURE_BOOK = {
   id: 'thinking-adventure-grade-6',
   title: '思维探险六级',
+  intro:
+    '涵盖数论与因数、位值巧算、循环小数、绝对值、字母式与方程不等式、新定义、列表与流程图建模、比例与面积比、数轴动点及线角动态几何等 24 个专题。通过动态图形推演与分层练习，帮孩子一步步建立清晰的逻辑思维。',
 } as const;
 
 /** Unit headings imported for `LOGIC_BOOK`. */
@@ -92,12 +94,29 @@ function writeLectureNarration(root: string, workflowFile: string, itemName: str
   writeFileSync(join(narrationDir, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
 }
 
+const THINKING_ADVENTURE_BOOK_YAML = [
+  'units:',
+  '  - free: true',
+  `    lecture: ${LOGIC_ITEMS.exprCalc}`,
+  '    practices:',
+  `      - ${LOGIC_ITEMS.logicMixPractice}`,
+  '  - free: true',
+  `    lecture: ${LOGIC_ITEMS.axisDeduce}`,
+  '    practices:',
+  `      - ${LOGIC_ITEMS.dynamicLogicPractice}`,
+  '  - free: false',
+  `    lecture: ${LOGIC_ITEMS.segmentKeypadDeduce}`,
+  '    practices:',
+  `      - ${LOGIC_ITEMS.geometryRatioPractice}`,
+  '',
+].join('\n');
+
 /**
  * Uploads the `starlab` theme, logic workflows (`expr-transform`,
  * `number-line-deduce`, `segment-deduce`, `angle-dial-deduce`,
- * `ratio-scale-deduce`, `logic-practice`), and `LOGIC_BOOK`'s lecture and
- * practice items into throwaway storage so `rebuild` imports them alongside
- * the book's sample cover.
+ * `ratio-scale-deduce`, `logic-practice`), `LOGIC_BOOK`'s all-free items, and
+ * `THINKING_ADVENTURE_BOOK`'s formal WebP cover plus gated 3-unit catalog
+ * (units 1–2 free, unit 3 locked) into throwaway storage for `rebuild`.
  */
 export async function uploadLogicLessonBook(storage: BucketAccess): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'thinklet-e2e-logic-book-'));
@@ -106,6 +125,11 @@ export async function uploadLogicLessonBook(storage: BucketAccess): Promise<void
     writeLectureNarration(dir, 'expr-transform.yaml', LOGIC_ITEMS.exprCalc);
     writeLectureNarration(dir, 'number-line-deduce.yaml', LOGIC_ITEMS.axisDeduce);
     writeLectureNarration(dir, 'segment-deduce.yaml', LOGIC_ITEMS.segmentKeypadDeduce);
+    const launchBookDir = join(dir, 'books', THINKING_ADVENTURE_BOOK.id);
+    cpSync(join(dir, 'books', LOGIC_BOOK.id, 'items'), join(launchBookDir, 'items'), {
+      recursive: true,
+    });
+    writeFileSync(join(launchBookDir, 'book.yaml'), THINKING_ADVENTURE_BOOK_YAML, 'utf8');
     await uploadLessonContent(storage, dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });

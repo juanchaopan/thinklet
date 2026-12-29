@@ -17,6 +17,7 @@ import {
 import { opsBatchUnlockKeys, opsDeliverKey, opsSendNotice } from '../support/ops.ts';
 import { collectPageProblems } from '../support/page-problems.ts';
 import { newUser, signInAtProvider } from '../support/sign-in.ts';
+import { confirmPermanentUnlock } from '../support/unlock.ts';
 
 /** Verifies the 3-pill platform availability bar on visitor home and unlock landing. */
 async function expectPlatformStrip(page: Page): Promise<void> {
@@ -65,19 +66,6 @@ async function messagesNavEntry(
   const item = page.getByRole('menuitem', { name: messagesEntryPattern(expectedUnread) });
   await expect(item).toBeVisible();
   return item;
-}
-
-/** Checks the non-commercial confirmation checkbox and submits `确认永久解锁`. */
-async function confirmPermanentUnlock(page: Page): Promise<void> {
-  const confirmation = /仅供你自己的家庭使用，不可用于商业用途/;
-  const checkbox = page.getByRole('checkbox', { name: confirmation });
-  await expect(checkbox).not.toBeChecked();
-  await page.getByText(confirmation).click();
-  await expect(checkbox).toBeChecked();
-  const submit = page.getByRole('button', { name: '确认永久解锁' });
-  await expect(submit).toBeEnabled();
-  await submit.click();
-  await expect(page.getByRole('heading', { level: 1, name: /已永久解锁/ })).toBeVisible();
 }
 
 /** Drops expected browser console entries produced when testing 403 `unit_locked` routes. */

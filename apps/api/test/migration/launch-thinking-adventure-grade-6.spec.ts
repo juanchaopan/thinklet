@@ -1,7 +1,15 @@
-import { randomBytes, randomUUID } from 'node:crypto';
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import type { Client } from 'pg';
-import { migrateThrough, migrationRows, startDatabaseBefore } from '../support/migrations.js';
+import {
+  expectedBookDependents,
+  migrateThrough,
+  migrationRows,
+  readBookDependents,
+  seedBookDependents,
+  startDatabaseBefore,
+  type MigrationBookRow,
+  type SeededBookDependents,
+} from '../support/migrations.js';
 
 const TAG = '0013_launch_thinking_adventure_grade_6';
 const MUSIC_BOOK = 'abrsm-theory-grade-5';
@@ -27,21 +35,7 @@ const DISALLOWED_INTRO_TERMS = [
 const PREVIOUS_UPDATED_AT = new Date('2026-12-01T00:00:00.000Z');
 const HASH = 'c'.repeat(64);
 
-interface BookRow {
-  readonly id: string;
-  readonly title: string;
-  readonly intro: string;
-  readonly min_grade_id: string;
-  readonly min_grade_level: number;
-  readonly max_grade_id: string;
-  readonly max_grade_level: number;
-  readonly teaching_grade_id: string;
-  readonly teaching_grade_level: number;
-  readonly subject_id: string;
-  readonly status: string;
-  readonly replacement_id: string | null;
-  readonly cover_type: string | null;
-  readonly cover_sha256: string | null;
+interface BookRow extends MigrationBookRow {
   readonly updated_at: Date;
 }
 
@@ -54,9 +48,8 @@ describe(`migration ${TAG}`, () => {
   let client: Client;
   let beforeLogicBook: BookRow | undefined;
   let beforeMusicBook: BookRow | undefined;
-  let familyId: string;
-  let childId: string;
-  const { rows, insertedId, newParent, newFamily } = migrationRows(() => client);
+  let seeded: SeededBookDependents;
+  const { rows } = migrationRows(() => client);
 
   const selectBook = async (id: string): Promise<BookRow | undefined> => {
     const [book] = await rows<BookRow>(
@@ -81,44 +74,13 @@ describe(`migration ${TAG}`, () => {
     beforeLogicBook = await selectBook(LOGIC_BOOK);
     beforeMusicBook = await selectBook(MUSIC_BOOK);
 
-    // Seed dependent rows on abrsm-theory-grade-5 to confirm the migration
-    // leaves the other official book and its family/lesson rows untouched.
-    const parentId = await newParent();
-    familyId = await newFamily();
-    await client.query(
-      `insert into family_members (family_id, parent_id, role) values ($1, $2, 'admin')`,
-      [familyId, parentId],
-    );
-    childId = await insertedId(
-      `insert into children (id, family_id, nickname, account, account_lookup)
-       values ($1, $2, 'nickname-ciphertext', 'account-ciphertext', $3)
-       returning id`,
-      [randomUUID(), familyId, randomBytes(32).toString('hex')],
-    );
-    await client.query('insert into family_books (family_id, book_id) values ($1, $2)', [
-      familyId,
-      MUSIC_BOOK,
-    ]);
-    await client.query(
-      'insert into book_assignments (child_id, family_id, book_id) values ($1, $2, $3)',
-      [childId, familyId, MUSIC_BOOK],
-    );
-    await client.query(
-      `insert into lesson_units (book_id, number, title, free) values ($1, 1, '第一单元', true)`,
-      [MUSIC_BOOK],
-    );
-    await client.query(
-      `insert into lesson_items (book_id, name, unit, position, kind, parts, components, sha256)
-       values ($1, 'lecture-1', 1, 0, 'lecture', '{}', '{score}', $2)`,
-      [MUSIC_BOOK, HASH],
-    );
-
+    seeded = await seedBookDependents(client, MUSIC_BOOK, HASH);
     await migrateThrough(databaseUrl, TAG);
   });
 
   afterAll(async () => {
-    await client?.end();
-    await database?.stop();
+    if (client) await client.end();
+    if (database) await database.stop();
   });
 
   it('saw thinking-adventure-grade-6 as inactive with the previous intro before running', () => {
@@ -159,20 +121,9 @@ describe(`migration ${TAG}`, () => {
 
   it('leaves abrsm-theory-grade-5 and all of its dependent rows untouched', async () => {
     expect(await selectBook(MUSIC_BOOK)).toEqual(beforeMusicBook);
-    expect(
-      await rows('select family_id, book_id from family_books where book_id = $1', [MUSIC_BOOK]),
-    ).toEqual([{ family_id: familyId, book_id: MUSIC_BOOK }]);
-    expect(
-      await rows('select child_id, family_id, book_id from book_assignments where book_id = $1', [
-        MUSIC_BOOK,
-      ]),
-    ).toEqual([{ child_id: childId, family_id: familyId, book_id: MUSIC_BOOK }]);
-    expect(
-      await rows('select number, title from lesson_units where book_id = $1', [MUSIC_BOOK]),
-    ).toEqual([{ number: 1, title: '第一单元' }]);
-    expect(await rows('select name from lesson_items where book_id = $1', [MUSIC_BOOK])).toEqual([
-      { name: 'lecture-1' },
-    ]);
+    expect(await readBookDependents(client, MUSIC_BOOK)).toEqual(
+      expectedBookDependents(MUSIC_BOOK, seeded),
+    );
   });
 
   it('is idempotent when migrate runs again', async () => {

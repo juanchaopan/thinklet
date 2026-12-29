@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -162,4 +162,95 @@ export function migrationRows(client: () => Client) {
   }
 
   return { rows, insertedId, failureOf, relationExists, newParent, newFamily };
+}
+
+/** Standard columns read from `books` by book-catalog migration tests. */
+export interface MigrationBookRow {
+  readonly id: string;
+  readonly title: string;
+  readonly intro: string;
+  readonly min_grade_id: string;
+  readonly min_grade_level: number;
+  readonly max_grade_id: string;
+  readonly max_grade_level: number;
+  readonly teaching_grade_id: string;
+  readonly teaching_grade_level: number;
+  readonly subject_id: string;
+  readonly status: string;
+  readonly replacement_id: string | null;
+  readonly cover_type: string | null;
+  readonly cover_sha256: string | null;
+}
+
+/** Dependent rows seeded on an official book before running a migration. */
+export interface SeededBookDependents {
+  readonly familyId: string;
+  readonly childId: string;
+}
+
+/**
+ * Seeds a parent, family, child, family book, assignment, lesson unit, and
+ * lesson item for `bookId` to confirm a migration preserves dependent rows.
+ */
+export async function seedBookDependents(
+  client: Client,
+  bookId: string,
+  itemHash: string,
+): Promise<SeededBookDependents> {
+  const { insertedId, newParent, newFamily } = migrationRows(() => client);
+  const parentId = await newParent();
+  const familyId = await newFamily();
+  await client.query(
+    `insert into family_members (family_id, parent_id, role) values ($1, $2, 'admin')`,
+    [familyId, parentId],
+  );
+  const childId = await insertedId(
+    `insert into children (id, family_id, nickname, account, account_lookup)
+     values ($1, $2, 'nickname-ciphertext', 'account-ciphertext', $3)
+     returning id`,
+    [randomUUID(), familyId, randomBytes(32).toString('hex')],
+  );
+  await client.query('insert into family_books (family_id, book_id) values ($1, $2)', [
+    familyId,
+    bookId,
+  ]);
+  await client.query(
+    'insert into book_assignments (child_id, family_id, book_id) values ($1, $2, $3)',
+    [childId, familyId, bookId],
+  );
+  await client.query(
+    `insert into lesson_units (book_id, number, title, free) values ($1, 1, '第一单元', true)`,
+    [bookId],
+  );
+  await client.query(
+    `insert into lesson_items (book_id, name, unit, position, kind, parts, components, sha256)
+     values ($1, 'lecture-1', 1, 0, 'lecture', '{}', '{score}', $2)`,
+    [bookId, itemHash],
+  );
+  return { familyId, childId };
+}
+
+/** Expected shape returned by `readBookDependents` for the seeded rows. */
+export function expectedBookDependents(bookId: string, seeded: SeededBookDependents) {
+  return {
+    familyBooks: [{ family_id: seeded.familyId, book_id: bookId }],
+    assignments: [{ child_id: seeded.childId, family_id: seeded.familyId, book_id: bookId }],
+    units: [{ number: 1, title: '第一单元' }],
+    items: [{ name: 'lecture-1' }],
+  };
+}
+
+/** Reads the dependent rows seeded by `seedBookDependents` for `bookId`. */
+export async function readBookDependents(client: Client, bookId: string) {
+  const { rows } = migrationRows(() => client);
+  const familyBooks = await rows('select family_id, book_id from family_books where book_id = $1', [
+    bookId,
+  ]);
+  const assignments = await rows(
+    'select child_id, family_id, book_id from book_assignments where book_id = $1',
+    [bookId],
+  );
+  const units = await rows('select number, title from lesson_units where book_id = $1', [bookId]);
+  const items = await rows('select name from lesson_items where book_id = $1', [bookId]);
+  return { familyBooks, assignments, units, items };
 }
