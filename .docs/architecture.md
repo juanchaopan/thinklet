@@ -575,7 +575,7 @@ LICENSE
 - **工具**：Renovate，用 Mend 免费托管的 GitHub App，只装到这个仓库，大约每 4 小时检查一次。
 - **配置**：
   - 用 `config:best-practices`；GitHub Actions 和 Docker 镜像都按摘要固定版本。
-  - 新版本发布满 3 天才开 PR。
+  - 新版本发布满 3 天才开 PR；并在 `pnpm-workspace.yaml` 同步配置 pnpm 原生的 `minimumReleaseAge: 4320`（默认严格模式、不设排除名单），使直接与传递依赖解析同样遵守 3 天冷却期，避免 `lockFileMaintenance` 拉入发布不足 3 天的传递依赖；若遇紧急安全补丁发布不足 3 天，再按需临时通过 `minimumReleaseAgeExclude` 放行。
   - Angular、NestJS 这类一起发版的包合成一个 PR。
   - 每周一早上开 PR，安全更新随时开。
   - 大版本升级要先在依赖面板里勾选才开。
@@ -658,4 +658,4 @@ LICENSE
 - 删除家长账号走 Logto Management API 与 HMAC-SHA256 签名的 Logto webhook；以后若再换身份服务，只改 `apps/api/src/infrastructure/identity-provider/`、webhook 控制器和 `LOGTO_*` 这几项。
 - 开发机和测试用的值写在不提交的 `.env` 文件里，示例写在提交的 `.env.example` 里；`OIDC_*` 指向本机的 mock-oauth2-server，`LOGTO_*` 指向替身服务，`REDIS_URL` 指向本机的 Valkey，`JWT_SIGNING_KEY`、`CHILD_DATA_KEY` 用测试专用的密钥。
 
-Last changed: #46 (2026-12-28)
+Last changed: #49 (2026-12-29)
