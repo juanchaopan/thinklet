@@ -1,0 +1,331 @@
+<!doctype html>
+<!--
+  Option A: 星图精装典藏 (Starlab Folio) at 600×800.
+  Sister edition to 英皇乐理五级精讲: deep midnight-indigo cloth weave with subtle
+  celestial coordinate grid, brushed silver-gold double frame, a finely drafted
+  astrolabe/number-line/angle-prism emblem, and bold Noto Serif SC foil title.
+-->
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 600px;
+        height: 800px;
+        overflow: hidden;
+      }
+
+      .cloth {
+        position: relative;
+        width: 600px;
+        height: 800px;
+        background:
+          radial-gradient(ellipse 85% 60% at 32% 24%, #1d356b 0%, #101f44 48%, #081024 100%);
+        font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', serif;
+      }
+
+      /* Fine celestial coordinate grid behind the cloth weave */
+      .grid {
+        position: absolute;
+        inset: 42px;
+        background-image:
+          linear-gradient(to right, rgb(147 174 214 / 0.065) 1px, transparent 1px),
+          linear-gradient(to bottom, rgb(147 174 214 / 0.065) 1px, transparent 1px);
+        background-size: 32px 32px;
+        mask-image: radial-gradient(ellipse 85% 75% at 50% 44%, #000 35%, transparent 100%);
+      }
+
+      /* Subtle cloth weave matching the sister music edition */
+      .weave {
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(0deg, rgb(255 255 255 / 0.028) 0 1px, transparent 1px 3px),
+          repeating-linear-gradient(90deg, rgb(0 0 0 / 0.09) 0 1px, transparent 1px 3px);
+      }
+
+      .grain {
+        position: absolute;
+        inset: 0;
+        opacity: 0.24;
+        mix-blend-mode: overlay;
+      }
+
+      /* Soft nebula halo behind the central emblem */
+      .halo {
+        position: absolute;
+        top: 115px;
+        left: 50%;
+        width: 440px;
+        height: 320px;
+        transform: translateX(-50%);
+        background:
+          radial-gradient(circle at 42% 46%, rgb(96 165 250 / 0.22) 0%, transparent 56%),
+          radial-gradient(circle at 64% 56%, rgb(114 227 208 / 0.16) 0%, transparent 52%),
+          radial-gradient(circle at 50% 30%, rgb(143 128 255 / 0.14) 0%, transparent 50%);
+        pointer-events: none;
+      }
+
+      /* Star-silver / champagne metallic foil text */
+      .foil-silver {
+        background: linear-gradient(
+          118deg,
+          #9db8e6 0%,
+          #eaf3ff 24%,
+          #ffffff 38%,
+          #96d8da 56%,
+          #e8f1ff 74%,
+          #8da9d8 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 2px 0 rgb(4 9 22 / 0.65)) drop-shadow(0 -0.5px 0 rgb(219 234 254 / 0.3));
+      }
+
+      .foil-gold {
+        background: linear-gradient(
+          118deg,
+          #c4953a 0%,
+          #f8e09b 28%,
+          #fff5d1 46%,
+          #d4a64a 68%,
+          #fae6a8 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 1.5px 0 rgb(4 9 22 / 0.65));
+      }
+
+      .frame {
+        position: absolute;
+        border-radius: 4px;
+        box-shadow: 0 1px 0 rgb(4 9 22 / 0.6);
+      }
+
+      .frame.outer {
+        inset: 30px;
+        border: 2px solid rgb(164 196 240 / 0.72);
+      }
+
+      .frame.inner {
+        inset: 40px;
+        border: 1px solid rgb(114 227 208 / 0.45);
+      }
+
+      /* Corner diamond ornaments */
+      .corner-svg {
+        position: absolute;
+        inset: 0;
+        width: 600px;
+        height: 800px;
+        pointer-events: none;
+      }
+
+      .grade {
+        position: absolute;
+        top: 84px;
+        left: 0;
+        right: 0;
+        margin: 0;
+        text-align: center;
+        font-size: 23px;
+        font-weight: 600;
+        letter-spacing: 0.52em;
+        padding-left: 0.52em;
+      }
+
+      .emblem {
+        position: absolute;
+        top: 138px;
+        left: 60px;
+        width: 480px;
+        height: 270px;
+        filter: drop-shadow(0 3px 10px rgb(3 8 20 / 0.55));
+      }
+
+      .title-wrap {
+        position: absolute;
+        top: 432px;
+        left: 0;
+        right: 0;
+        text-align: center;
+      }
+
+      .title {
+        margin: 0;
+        font-size: 86px;
+        line-height: 1.22;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        padding-left: 0.08em;
+      }
+
+      .title-sub {
+        margin: 14px 0 0;
+        font-size: 46px;
+        line-height: 1.15;
+        font-weight: 700;
+        letter-spacing: 0.34em;
+        padding-left: 0.34em;
+      }
+
+      .rule {
+        position: absolute;
+        bottom: 84px;
+        left: 50%;
+        width: 240px;
+        height: 18px;
+        transform: translateX(-50%);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="cloth">
+      <div class="grid"></div>
+      <div class="weave"></div>
+      <div class="halo"></div>
+      <svg class="grain" viewBox="0 0 600 800" preserveAspectRatio="none">
+        <filter id="clothGrain">
+          <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" seed="17" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="600" height="800" filter="url(#clothGrain)" />
+      </svg>
+
+      <div class="frame outer"></div>
+      <div class="frame inner"></div>
+
+      <!-- Subtle corner stars on the double frame -->
+      <svg class="corner-svg" viewBox="0 0 600 800">
+        <g fill="#f6d57a" opacity="0.85">
+          <path d="M56 56 l3 -7 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 z" />
+          <path d="M544 56 l3 -7 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 z" />
+          <path d="M56 744 l3 -7 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 z" />
+          <path d="M544 744 l3 -7 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 z" />
+        </g>
+      </svg>
+
+      <p class="grade foil-gold">六级 · 逻辑思维</p>
+
+      <!-- Starlab Astrolabe + Dynamic Number Line + Angle Prism Emblem -->
+      <svg class="emblem" viewBox="0 0 480 270" fill="none">
+        <defs>
+          <linearGradient id="ringGrad" gradientUnits="userSpaceOnUse" x1="34" y1="22" x2="448" y2="238">
+            <stop offset="0%" stop-color="#93c5fd" />
+            <stop offset="48%" stop-color="#f8fafc" />
+            <stop offset="100%" stop-color="#72e3d0" />
+          </linearGradient>
+          <linearGradient id="goldGrad" gradientUnits="userSpaceOnUse" x1="240" y1="62" x2="340" y2="130">
+            <stop offset="0%" stop-color="#d4a64a" />
+            <stop offset="50%" stop-color="#fff0b8" />
+            <stop offset="100%" stop-color="#f59e0b" />
+          </linearGradient>
+          <linearGradient id="sectorFill" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#72e3d0" stop-opacity="0.06" />
+          </linearGradient>
+          <radialGradient id="amberGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fde68a" stop-opacity="1" />
+            <stop offset="45%" stop-color="#f59e0b" stop-opacity="0.5" />
+            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <!-- Outer precision dial circle & dashed orbit -->
+        <circle cx="240" cy="130" r="108" stroke="url(#ringGrad)" stroke-width="1.6" opacity="0.88" />
+        <circle cx="240" cy="130" r="95" stroke="#93c5fd" stroke-width="0.9" stroke-dasharray="3 5" opacity="0.55" />
+        <circle cx="240" cy="130" r="64" stroke="#72e3d0" stroke-width="1" opacity="0.48" />
+
+        <!-- Degree ticks around top/bottom arcs -->
+        <g stroke="#cbd5e1" stroke-width="1.1" opacity="0.65">
+          <line x1="240" y1="22" x2="240" y2="32" />
+          <line x1="240" y1="228" x2="240" y2="238" />
+          <line x1="294" y1="36.5" x2="289" y2="45" />
+          <line x1="186" y1="36.5" x2="191" y2="45" />
+          <line x1="333.5" y1="76" x2="325" y2="81" />
+          <line x1="146.5" y1="76" x2="155" y2="81" />
+          <line x1="333.5" y1="184" x2="325" y2="179" />
+          <line x1="146.5" y1="184" x2="155" y2="179" />
+          <line x1="294" y1="223.5" x2="289" y2="215" />
+          <line x1="186" y1="223.5" x2="191" y2="215" />
+        </g>
+
+        <!-- Angle sector highlight (representing angle-dial & line-angle dynamics) -->
+        <path d="M240 130 L318 74 A96 96 0 0 1 335 130 Z" fill="url(#sectorFill)" />
+        <path d="M279 102 A48 48 0 0 1 288 130" stroke="url(#goldGrad)" stroke-width="2" />
+
+        <!-- Inscribed geometric triangle / prism -->
+        <polygon
+          points="240,34 323,178 157,178"
+          stroke="url(#ringGrad)"
+          stroke-width="1.5"
+          fill="rgb(37 99 235 / 0.10)"
+        />
+        <!-- Dual angle rays from center -->
+        <line x1="240" y1="130" x2="334" y2="62" stroke="url(#goldGrad)" stroke-width="1.8" />
+        <line x1="240" y1="130" x2="152" y2="74" stroke="#72e3d0" stroke-width="1.4" stroke-dasharray="5 4" />
+
+        <!-- Horizontal precision number-line piercing the astrolabe -->
+        <line x1="34" y1="130" x2="438" y2="130" stroke="url(#ringGrad)" stroke-width="2.2" />
+        <polygon points="448,130 434,123 437,130 434,137" fill="#e8f1ff" />
+
+        <!-- Number line tick marks -->
+        <g stroke="#cfe2ff" stroke-width="1.5">
+          <line x1="76" y1="123" x2="76" y2="137" />
+          <line x1="130" y1="124" x2="130" y2="136" />
+          <line x1="185" y1="124" x2="185" y2="136" />
+          <line x1="240" y1="121" x2="240" y2="139" />
+          <line x1="295" y1="124" x2="295" y2="136" />
+          <line x1="350" y1="124" x2="350" y2="136" />
+          <line x1="404" y1="123" x2="404" y2="137" />
+        </g>
+
+        <!-- Motion leap arc above the number line (moving point & rebound) -->
+        <path
+          d="M130 124 Q185 66 240 122 Q295 82 350 124"
+          stroke="#72e3d0"
+          stroke-width="2"
+          stroke-dasharray="5 4"
+          fill="none"
+        />
+
+        <!-- Glowing nodes -->
+        <circle cx="130" cy="130" r="6" fill="#0e1a3a" stroke="#72e3d0" stroke-width="2.4" />
+        <circle cx="240" cy="130" r="7" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.5" />
+        <circle cx="350" cy="130" r="14" fill="url(#amberGlow)" />
+        <circle cx="350" cy="130" r="5.5" fill="#fde68a" stroke="#f59e0b" stroke-width="1.8" />
+
+        <!-- Vertex stars on prism -->
+        <circle cx="240" cy="34" r="4" fill="#eaf3ff" />
+        <circle cx="323" cy="178" r="3.5" fill="#72e3d0" />
+        <circle cx="157" cy="178" r="3.5" fill="#60a5fa" />
+
+        <!-- Delicate floating accent stars -->
+        <g fill="#fde68a">
+          <path d="M98 64 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" opacity="0.9" />
+          <path d="M394 82 l2.5 -6 l2.5 6 l6 2.5 l-6 2.5 l-2.5 6 l-2.5 -6 l-6 -2.5 z" opacity="0.95" />
+          <circle cx="104" cy="198" r="2" opacity="0.7" />
+          <circle cx="384" cy="194" r="2.2" opacity="0.75" />
+        </g>
+      </svg>
+
+      <div class="title-wrap">
+        <h1 class="title foil-silver">思维探险</h1>
+        <p class="title-sub foil-gold">六 级</p>
+      </div>
+
+      <!-- Bottom star-diamond divider -->
+      <svg class="rule" viewBox="0 0 240 18" fill="none">
+        <line x1="0" y1="9" x2="96" y2="9" stroke="#a4c4f0" stroke-width="1.3" opacity="0.75" />
+        <line x1="144" y1="9" x2="240" y2="9" stroke="#a4c4f0" stroke-width="1.3" opacity="0.75" />
+        <circle cx="106" cy="9" r="2.2" fill="#72e3d0" />
+        <path d="M120 1.5 L127.5 9 L120 16.5 L112.5 9 Z" fill="#f6d57a" />
+        <circle cx="134" cy="9" r="2.2" fill="#72e3d0" />
+      </svg>
+    </div>
+  </body>
+</html>
