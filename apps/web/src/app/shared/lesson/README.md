@@ -106,7 +106,9 @@ thinklet 的互动讲题与练习由五类产物协作完成：添加一道新�
 
 - **画面只画对象，解说交给旁白（少字留白原则）**：
   - 视觉组件只绘制核心学科对象本身，**严禁**把大段解释性文字、每行旁注或底栏长说明铺满画面，避免信息过载让孩子不知从何看起。
-  - 组件内的 `title`、`badge`、行内 `note`、底栏 `caption` 等辅助文本字段一律可选且**默认留空**；仅在某步动作发生的瞬间呈现 2–4 字极短提示标牌（如「变号」「同一位置」「✓ 成立」「✕ 矛盾」）。
+  - 组件内的 `title`、`badge`、`readout`、行内 `note`、底栏 `caption` 等辅助文本字段一律可选且**默认留空**；仅在某步动作发生的瞬间呈现 2–4 字极短提示标牌（如「变号」「同一位置」「✓ 成立」「✕ 矛盾」）。
+  - **组件 JS 严禁自动生成中文解说或剧透**：严禁在动画回调、默认状态或画布横幅里自动拼接中文解说句、占位提示语（如「待计算」「待对齐计算」）或公式规律剧透；读数条（`readout`）仅在调用方显式传入极短符号或数值时渲染，解说与归纳一律交给旁白与结论板。
+  - **组件 CSS 严禁使用 `visibility: visible`**：引擎将未上台或待测量的组件隐藏在 `.lx-wings`（`visibility: hidden`）中；子元素若声明 `visibility: visible` 会覆盖祖先隐藏状态并在屏外产生残影，显隐切换一律改用 `opacity`（例如 `expr-canvas` 的步号显隐）或 `display`。
 - **用连续动态直观建立“脑回路”，原子分步不跳变**：
   - 讲解抽象关系时，优先用符合直觉的连续物理动效展示对象的移动、拆解、合并、抵消、翻号、展开或代换，让孩子用眼睛直接“看见”推理过程。
   - 组件只暴露单一逻辑动作的通用双向原语（如拆/合、移、消、展开/收拢、对齐、正向设元/反向回代、开枝/验根/留删），不把具体业务先后顺序写死在组件内部，具体教学编排交由流程与题目层决定。
@@ -220,16 +222,16 @@ sequence: [...]
   - 缩放容器按子区域 `width` 渲染后统一等比缩放；`keepWidth: true` 让窄列内容按设定宽度排版后再整体缩小。
   - 区域属性：`fit`（`none` / `fill` / `contain` / `width` / `height`）、`width`、`keepWidth`、`height`、`zoom: [最小, 最大]`、`align` / `valign`（`start` / `center` / `end`）、`maxWidth`、`over`（叠放覆盖目标区域）、`overflow: wheel`（容器缩到下限仍放不下时自动切换为单卡转盘，换页时先撤销转盘尺寸再重新评估）。
   - 网格轨道支持固定/弹性 CSS 值（含逗号的值如 `'minmax(0, 1fr)'` 须加引号）以及 `{ share: <区域名> }` 按区域自然尺寸比例分列或分行；某区域为空隐藏时其份额为 0，其他区域平滑填满。
-- **四档屏幕适配基线**：每个流程的 `layouts` 必须覆盖全部 4 类屏幕：
+- **四档屏幕适配基线**：每个流程的 `layouts` 必须覆盖全部 4 类屏幕；需要图文同屏联动推演的流程（如 `logic/` 讲题流程）统一采用 `board` + `strip` + `main(lead)` + `side(match, answer)` 四区思维脑图排法：
 
-| 变体              | 屏幕条件                         | 关键布局要求                                                                          |
-| ----------------- | -------------------------------- | ------------------------------------------------------------------------------------- |
-| `wide`（桌面）    | `minWidth: 900, minAspect: 1.15` | 结论板与主舞台按 `{ share: board }, { share: main }` 分列，结论板为空时主舞台居中占满 |
-| `short`（横手机） | `maxHeight: 520, minAspect: 1.3` | 高度紧促，适当放宽缩放下限；练习页将「提交」按钮移入顶栏并省略底栏                    |
-| `tall`（竖平板）  | `minWidth: 600`                  | 结论板横置顶部且保持 `fit: fill`（有内容时才展开，切勿改为 `fit: none` 压扁）         |
-| 兜底（竖手机）    | 无条件                           | 顶栏、小题切换条、横置结论板、主舞台与底栏纵向排布，主区宽度约 `420px`                |
+| 变体              | 屏幕条件                         | 关键布局要求                                                                                                                                                                                       |
+| ----------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wide`（桌面）    | `minWidth: 900, minAspect: 1.15` | 结论板与主舞台按 `{ share: board }, { share: main }`（图文联排时增设 `{ share: side }` 三栏，上方 `strip` 横跨 `main`/`side`，`match` 配 `width: 620, keepWidth: true`），空列自动收起为 `0fr`     |
+| `short`（横手机） | `maxHeight: 520, minAspect: 1.3` | 高度紧促，适当放宽缩放下限；图文联排采用 `225px` 结论板 + `{ share: main }`（`strip`/`lead`）+ `{ share: side }`（`match`/`answer`）并配 `keepWidth: true`；练习页将「提交」按钮移入顶栏并省略底栏 |
+| `tall`（竖平板）  | `minWidth: 600`                  | 结论板横置顶部且保持 `fit: fill`（有内容时才展开，切勿改为 `fit: none` 压扁），主区纵向叠放 `[strip, lead, match, answer]`                                                                         |
+| 兜底（竖手机）    | 无条件                           | 顶栏、小题切换条、横置结论板、主舞台与底栏纵向排布；常规主区宽度 `420px`，图文联排流程配 `width: 560` 与 `keepWidth: true` 防算式裁切并铺满屏宽                                                    |
 
-- **区域叠放顺序（务必遵守）**：静态区域严格按 `regions:` 中键的先后顺序绘制，**后写的盖在先写的上面**。因此顶栏 `bar`（含换题菜单与展开题干）和全屏浮层区域（如练习的 `card` 小题卡）必须写在 `work` / `main` 等主舞台内容区域**之后**；跨区域飞行元素自动进入引擎顶层飞行层，无需手写 `z-index`。
+- **区域叠放顺序（务必遵守）**：静态区域严格按 `regions:` 中键的先后顺序绘制，**后写的盖在先写的上面**。因此顶栏 `top` / `bar`（含换题菜单与展开题干，特别是 `wide` 与 `short` 变体的 `regions` 中）和全屏浮层区域（如练习的 `card` 小题卡）必须写在 `work` / `main` / `side` 等主舞台内容区域**之后**；跨区域飞行元素自动进入引擎顶层飞行层，无需手写 `z-index`。
 
 ### 3.4 幕（`scenes`）、顺序（`sequence`）与无序多解判分
 
@@ -412,12 +414,15 @@ units:
    - **中途打断（`stop`）**：动画或发声进行到一半调用 `stop()`，核对无残影、无晚发声、无悬空计时器；
    - **状态复位与无动画还原（`clear` / `getState` / `setState` / `hurry`）**：多次复位无残留，瞬间还原与最终画面像素一致；
    - **触控命中与事件（`tap`）**：所有交互点 ≥ 44×44px，讲题/练习双模式事件与静音规则准确；
+   - **极简留白与零剧透断言（§2.3）**：自动检查组件默认渲染与动作终态下的 `readout` / `caption` / `title` / `badge` 及画布图元，确认不含长中文解说句、自动生成的占位提示语（如「待计算」）或公式规律剧透，且组件 CSS 不含 `visibility: visible`。
    - **窄屏防遮挡、双轴滑窗渐隐与多端关键帧**：在 `390px` 窄盒与桌面端检查零溢出/零原生滚动条；超宽或超高组件沿用 `StageGlass.slide`（`st-slide`）的 `transform` 滑窗 + 边缘 `mask-image` 渐隐策略，支持手指拖滑/滚轮回看并自动聚焦当前活跃项；逐帧核对半空运动元素绝不遮挡相邻框体文字；对核心动效生成**起态 → 中段 → 终态**成组关键帧截图，并在 `prefers-reduced-motion: reduce` 下核对领域教学动画与终态清晰完整。
-4. 本地起静态服务（对应 #20 `serve`）供开发者在浏览器逐个互动试用，全部组件签字确认后进入阶段 2。
+4. **阶段 1 手册自查门禁（必过）**：组件交付确认前，逐条对照本手册**第二章**（极简留白/零自动解说句、CSS 禁用 `visibility: visible`、rAF 动画期关 `transition`、练习态静默、缩放与无滚动条、6 件套验收页）自查并修清。
+5. 本地起静态服务（对应 #20 `serve`）供开发者在浏览器逐个互动试用，全部组件签字确认后进入阶段 2。
 
 #### 阶段 2：独立流程与全书编排确认
 
-用结构化总表确认每个流程的思维模型、适用单元、强类型参数、低耦合接口占位、舞台编排（含“先听后动”四段时序与“一幕只演一拍”节奏）与四端排法，以及全书单元顺序；确认后再落流程 YAML。
+1. 用结构化总表确认每个流程的思维模型、适用单元、强类型参数、低耦合接口占位、舞台编排（含“先听后动”四段时序、“一幕只演一拍”节奏与图文同屏上下文常驻）与四端排法，以及全书单元顺序；确认后再落流程 YAML。
+2. **阶段 2 手册自查门禁（必过）**：流程落盘后立即逐条对照本手册**第三章**（强类型形参、领域占位只写接口不写死组件名、首幕不抢跑、先说后动四段时序、一幕只演一拍、**图文同屏上下文常驻与四端排法 `top` 末位叠放顺序**）执行静态审计并修清，切勿拖到阶段 3 结尾才统一查。
 
 #### 阶段 3：完整声明式题目、讲题/练习全链路自动化走查与逐题试看
 
@@ -431,12 +436,13 @@ units:
    - 第二轮（重做 + 静音 + 断网补交）：从小题卡点题开新轮、静音作答、中途断网照常锁住并在轮尾提示重试、恢复网络自动补交；
    - 家长预览：锁定作答、按钮为「看答案」、无小题卡、零写记录；四端视口全量过检。
 4. **旁白音字一致性门禁**：逐题校验 `manifest.json` 全部 `.mp3` 存在非空，且任意两条不同 `hash` 的台词绝不共享完全相同的 `.mp3` 字节 SHA-256。
-5. **开发者实机/浏览器逐题试看确认**：全部自动化走查零错后，开放原型播放器供开发者在电脑与手机逐题试看并签字确认；三段全部通过后再落入正式文档（`.docs/design/`）、提交 `Step: design`，进入依赖安装（`scaffold`）与严格 TypeScript 移植、内容工作树同步、Linux 截图基准、全量测试与三项独立 AI 评审（`implement`）。
+5. **阶段 3 手册自查门禁（必过）**：全部题目与旁白完成后，逐条对照本手册**第四章**（跨学科六律、对应学科专属要点——含 `logic/` 六律中的防剧透、四步建模与**图文同屏上下文常驻**、原创合规红线、`1.0×` 旁白音字一致、四端电影帧与练习多轮断网走查）自查并修清。
+6. **开发者实机/浏览器逐题试看确认**：全部自动化走查与三阶段手册自查零错后，开放原型播放器供开发者在电脑与手机逐题试看并签字确认；三段全部通过后再落入正式文档（`.docs/design/`）、提交 `Step: design`，进入依赖安装（`scaffold`）与严格 TypeScript 移植、内容工作树同步、Linux 截图基准、全量测试与三项独立 AI 评审（`implement`）。
 
 ### 4.5 逻辑推理类（`logic/`）专属设计要点
 
 > [!IMPORTANT]
-> 本节为**逻辑思维学科专属约定**，独立于前文的跨学科通用规范，仅适用于 `logic/` 逻辑推理与代数几何建模类课程（如《思维探险》系列），围绕**建立动态思维（Dynamic Mindset）**与**学会如何列式思考**沉淀以下五条刚性设计要点：
+> 本节为**逻辑思维学科专属约定**，独立于前文的跨学科通用规范，仅适用于 `logic/` 逻辑推理与代数几何建模类课程（如《思维探险》系列），围绕**建立动态思维（Dynamic Mindset）**、**学会如何列式思考**与**构建解题脑图**沉淀以下六条刚性设计要点：
 
 1. **列方程应用题「四步建模律」（教“怎么列”，绝不莫名甩出成品方程）**：
    对于行程、盈亏、图形拼接、年龄/调配/工程列表、数轴动点与对折等需要自己列方程的题型，讲题必须把列方程本身作为独立节拍演透，严格走完四步：
@@ -464,6 +470,19 @@ units:
 5. **分类讨论与逆向倒推的穷举验根律**：
    - 绝对值去壳、含参方程与不等式分类讨论时，`case-tree` 逐枝展开、逐枝显性检验前提范围（假解红叉淘汰、真解绿章保留）；
    - 流程图循环倒推时，每条候选路径独立一幕反推，且必须同时交代**中间回环条件校验**（确认前轮确实未提前输出）与**终止条件**（说明为何不再继续多退一轮）。
+6. **「思维上下文常驻（图文同屏）律」（屏幕即大脑信息图 / 脑图）**：
+   - **核心设计观**：**界面上显示的东西，就是孩子此刻脑子里应该同时装着的东西；我们是在教孩子如何建立自己大脑里的解题信息图与脑图**。孩子推导每一步时，工作记忆里同时存在着四个要素——**当前题干与高亮锚点（`strip`）**、**已锁定的阶段结论（`board`）**、**题目的几何图/数轴/罗盘/线段/比例条/烧杯/面积图/关系表/流程图/短除阶梯/数位拆块（主视觉上下文 `lead`）**，以及**正在推演的草稿算式/分类树/方程组（`match`）或作答卡（`answer`）**。**严禁在切到算式变形（`canvas`）、分类讨论（`tree`）、联立方程（`system`）或动手作答（`answer`）时把主视觉图表擦掉或移出舞台**，导致孩子对着孤零零的算式丢失“这个数是从图上哪儿来的”思维上下文。
+   - **四端排法标准结构（全书所有 `logic/` 讲题流程统一采用）**：
+     - **桌面宽屏（`wide`）**：采用三栏共享网格 `columns: [{ share: board }, { share: main }, { share: side }]`、`rows: [auto, auto, 'minmax(0, 1fr)', auto]`、`areas: [top top top / board strip strip / board main side / dock dock dock]`；左栏 `board` 常驻结论（`width: 250`），上方 `strip` 横跨主辅两栏展示当前小题原题干（`fit: none, maxWidth: 1080`），中间 `main`（`regions: [lead], width: 660`）常驻图形/图表，右侧 `side`（`regions: [match, answer], width: 580`，且 `match: { width: 620, keepWidth: true }` 防算式右缘裁切）并排展示算式/分支树/方程组或作答卡；无辅台时 `side` 自动收起为 `0fr`、`main` 自动居中全宽；**`top` 必须写在 `wide.regions` 末尾**以保证展开题干与换题抽屉始终浮于最顶层。
+     - **手机横屏（`short`）**：采用 `columns: [225px, { share: main }, { share: side }]`，左侧结论板、中间 `main`（`strip` + `lead`，配合 `keepWidth: true` 减少题干折行）与右侧 `side`（`match` / `answer`）左右并排同屏，`top` 同样写在 `short.regions` 末尾。
+     - **平板竖屏（`tall`）与手机竖屏（兜底）**：`main` 内纵向叠放 `[strip, lead, match, answer]`（手机竖屏配 `width: 560` + `keepWidth: true` 保证题干精简、算式不裁切且铺满屏宽；`overflow: wheel` 仅作极端超长兜底），保证题干、图形与算式上下连贯同屏。
+   - **流程编排规则**：
+     - 凡以图形或思维模型开场的小题（`dial`、`segment`、`ratio`、`area`、`axis`、`flow`、`scene`、`table`、`ladder`、`blocks`，以及先整理后分叉的 `canvas -> tree`），切入 `canvas-step` / `tree-step` / `system-step` / `answer-step` 时，主视觉控件必须继续保留在 `lead`，新推演台或作答台置于 `match` / `answer`；
+     - 仅纯代数、无主图小题（如 `kind: expr` 且无配套图）才由 `canvas` 单独居中占 `lead`；
+     - 回到主图做验算动画时，`side` 收起，主图平滑滑回居中放大，已推出的结果留在左栏 `board` 供对照。
+   - **双阶段自动化自查门禁（阶段 2 & 阶段 3 必过）**：
+     - **阶段 2 静态审计**：核对所有包含主视觉占位与推导占位的 `logic/` 流程，确认每个 `canvas`/`tree`/`system` 推演幕的 `place` 同时保留对应主视觉占位（不得孤立擦图），且 `wide`/`short` 排法中 `top` 位于 `regions` 末位；
+     - **阶段 3 运行时走查**：Playwright 在桌面宽屏遍历全部图文联动推演幕时，断言主视觉组件（`lead`）与推导台（`match` 中的 `canvas`/`tree`/`system`）**同时可见（`width > 0 && height > 0`）且互不重叠、不越界、无滚动条**。
 
 ## 五、研发、校验与发布工作流（Authoring & Operations）
 
@@ -583,7 +602,7 @@ pnpm exec task delete-records -- staging
 
 ## 六、附录：组件与接口参考目录
 
-以下目录与 `apps/web/src/app/shared/lesson/components/catalog.json`、各组件 `component.json` 及构建生成的 `COMPONENT_INDEX` 保持一致（共 47 个组件）；增删组件或改动接口时须同步更新本附录。
+以下目录与 `apps/web/src/app/shared/lesson/components/catalog.json`、各组件 `component.json` 及构建生成的 `COMPONENT_INDEX` 保持一致（共 51 个组件）；增删组件或改动接口时须同步更新本附录。
 
 ### 6.1 全站通用接口（跨学科共享）
 
@@ -666,7 +685,7 @@ pnpm exec task delete-records -- staging
 | `circle-of-fifths` | 五度圈，支持步进走调、关系大小调框选与中间谱号切换           | `point`、`count`、`mask`、`set`                  | `teach-paper`、`abcjs`、`piano`                |
 | `orchestra`        | 俯视弧形座位图，支持飞入落座、高低箭头、聚光与窄屏镜头推近   | `point`、`seat`、`positions`                     | `teach-paper`                                  |
 
-#### 逻辑思维学科（`logic/*`，共 10 个组件）
+#### 逻辑思维学科（`logic/*`，共 14 个组件）
 
 **专属接口**：
 
@@ -681,18 +700,26 @@ pnpm exec task delete-records -- staging
 | `scene`     | `load`、`set`、`sweep`、`assemble`、`brace`、`foldCompare`、`run`                 |
 | `flow`      | `load`、`set`、`run`、`backtrack`、`clearTrace`                                   |
 | `table`     | `load`、`set`、`reveal`、`shift`、`link`、`progress`、`clear`                     |
+| `segment`   | `load`、`set`、`count`、`divide`、`ghost`、`unfold`、`overlay`                    |
+| `dial`      | `load`、`set`、`dmsStep`、`rotate`、`ghost`、`angle`                              |
+| `ratio`     | `load`、`set`、`bridge`、`scaleBar`、`tagK`、`pour`                               |
+| `area`      | `load`、`set`、`stretch`、`overlap`、`cut`                                        |
 
 **组件清单**：
 
-| 组件名            | 说明                                                                                                                           | `implements`                                     | `needs`                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ | ------------------------------------------- |
-| `expr-canvas`     | 算式/方程/不等式 60fps 连续物理变形画布（默认竖排逐行下写 `layout: 'stack'`、关系符竖向对齐、双轴滑窗渐隐聚焦；兼容单行模式）  | `transform`、`point`、`positions`                | `teach-paper`、`katex`、`sound`、`anim-kit` |
-| `short-division`  | 两数/三数（照抄虚线箭头）/字母短除梯子，支持逐层展开、公因数与 L 形公倍数                                                      | `ladder`、`point`、`positions`                   | `teach-paper`、`katex`、`sound`、`anim-kit` |
-| `place-blocks`    | 数位拆块、虚线切段、重复块打包与上下界估算卡尺                                                                                 | `blocks`、`point`、`positions`                   | `teach-paper`、`katex`、`sound`、`anim-kit` |
-| `case-tree`       | 带 SVG 连线的分情况决策树与候选解逐个检验                                                                                      | `branch`、`point`、`positions`                   | `teach-paper`、`katex`、`sound`、`anim-kit` |
-| `equation-system` | 大括号联立方程组、加减消元、结构对齐与双向整体设元/回代                                                                        | `system`、`point`、`positions`                   | `teach-paper`、`katex`、`sound`、`anim-kit` |
-| `logic-answer`    | 轻量结构化作答：单选/无序多选、多空填槽、标准 4×4 数字分数键盘与多解框                                                         | `answer`、`point`、`strike`、`positions`         | `teach-paper`、`katex`、`sound`             |
-| `number-line`     | 动态数轴与区间推演台（平行直线段标尺、零点分区、区间端点滑移、动点/线段定格、三维纸带对折、滚动周期，支持数轴标点/选区间作答） | `axis`、`answer`、`point`、`strike`、`positions` | `teach-paper`、`katex`、`sound`、`anim-kit` |
-| `geo-motion`      | 动态几何与行程运动画板（角旋转与双影射线、图形拼接与对边等长括号、总长守恒刚体折尺彩带对比、直道/流水/环形跑道追踪与多解定格） | `scene`、`point`、`positions`                    | `teach-paper`、`katex`、`sound`、`anim-kit` |
-| `flow-chart`      | 动态流程图执行与逆向倒推工作台（60fps 光球沿路穿梭、循环轮次追踪条、逆运算回推与候选输入合法性核验）                           | `flow`、`point`、`positions`                     | `teach-paper`、`katex`、`sound`、`anim-kit` |
-| `relation-table`  | 动态数量关系列表与分段进度条（行列/单元格渐进揭示、时间/调配平移飞囊、零重叠 SVG 关系弧线与分段进度条联动）                    | `table`、`point`、`positions`                    | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| 组件名            | 说明                                                                                                                                                                | `implements`                                     | `needs`                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------- |
+| `expr-canvas`     | 算式/方程/不等式 60fps 连续物理变形画布（默认竖排逐行下写 `layout: 'stack'`、关系符竖向对齐、步号用 `opacity` 显隐防屏外残影、双轴滑窗渐隐聚焦；兼容单行模式）      | `transform`、`point`、`positions`                | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `short-division`  | 两数/三数（照抄虚线箭头）/字母短除梯子，支持逐层展开、公因数与 L 形公倍数                                                                                           | `ladder`、`point`、`positions`                   | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `place-blocks`    | 数位拆块、虚线切段、重复块打包与上下界估算卡尺                                                                                                                      | `blocks`、`point`、`positions`                   | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `case-tree`       | 带 SVG 连线的分情况决策树与候选解逐个检验                                                                                                                           | `branch`、`point`、`positions`                   | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `equation-system` | 大括号联立方程组、加减消元、结构对齐与双向整体设元/回代                                                                                                             | `system`、`point`、`positions`                   | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `logic-answer`    | 轻量结构化作答：单选/无序多选、多空填槽、标准 4×4 数字分数键盘与多解框（讲题模式下 `keypad` / `multi-entry` 提供显式「确认答案」按钮，防输入多位数首键即误判）      | `answer`、`point`、`strike`、`positions`         | `teach-paper`、`katex`、`sound`             |
+| `number-line`     | 动态数轴与区间推演台（平行直线段标尺、零点分区、区间滑移、动点/动线段定格含 `countIntegers`/`hideCount` 整点覆盖、`speedZones` 变速区与 `bounds` 折返、对折、滚动） | `axis`、`answer`、`point`、`strike`、`positions` | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `geo-motion`      | 动态几何与行程运动画板（角旋转与双影射线、图形拼接与对边等长括号、总长守恒刚体折尺彩带对比、直道/流水/环形跑道追踪与多解定格）                                      | `scene`、`point`、`positions`                    | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `flow-chart`      | 动态流程图执行与逆向倒推工作台（60fps 光球沿路穿梭、循环轮次追踪条、逆运算回推与候选输入合法性核验）                                                                | `flow`、`point`、`positions`                     | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `relation-table`  | 动态数量关系列表与分段进度条（行列/单元格渐进揭示、时间/调配平移飞囊、零重叠 SVG 关系弧线与分段进度条联动）                                                         | `table`、`point`、`positions`                    | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `segment-board`   | 一维线段与折线动态板（直线/射线/线段扫弧计数、按比例 `k` 设元切分、一维双解虚影、折线拉直展平、折绳剪开与多组等分刻度叠加去重）                                     | `segment`、`point`、`positions`                  | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `angle-dial`      | 动态角与旋转仪表板（度分秒六十进制进退位竖式、旋转射线折返与联动角平分线、方位角罗盘、时钟双针追及与双三角板旋转重叠）                                              | `dial`、`point`、`positions`                     | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `ratio-model`     | 比例条与烧杯浓度板（连比公共项通分桥接、设 `k` 贴片、单位“1”百分数缩放与反比例联动条、物理烧杯加溶质/加水稀释/双杯混合及防剧透浓度开关）                            | `ratio`、`point`、`positions`                    | `teach-paper`、`katex`、`sound`、`anim-kit` |
+| `scale-area`      | 比例尺与面积比动态板（1D 边长到 2D 面积平方倍增、矩形等大正方形裁切、双图形滑入重叠占比桥梁与等高三角形/十字矩形面积分割）                                          | `area`、`point`、`positions`                     | `teach-paper`、`katex`、`sound`、`anim-kit` |

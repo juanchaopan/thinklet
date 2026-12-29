@@ -1,0 +1,108 @@
+workflow: logic-practice
+theme: starlab
+components:
+  segment: segment-board
+  dial: angle-dial
+  ratio: ratio-model
+  area: scale-area
+  answer: logic-answer
+
+params:
+  title: '图形与比例综合练习'
+  prompt: '结合线段图、角度圆盘、比例条与面积缩放画板完成综合练习。'
+  parts:
+    # verify (a): 4 collinear points form C(4, 2) = 6 segments.
+    - tag: '(a)'
+      text: '直线上依次有 $A, B, C, D$ 四个点，一共可以数出多少条不同的线段？'
+      segment:
+        kind: line
+        title: ''
+        badge: ''
+        caption: ''
+        lineStyle: line
+        points:
+          - { id: A, pos: 0, label: '$A$' }
+          - { id: B, pos: 3, label: '$B$' }
+          - { id: C, pos: 6, label: '$C$' }
+          - { id: D, pos: 9, label: '$D$' }
+      input:
+        shape: chips
+        tag: '单选'
+        prompt: '选出线段总条数：'
+        options:
+          - { id: A, tex: '4' }
+          - { id: B, tex: '6' }
+      answer: B
+
+    # verify (b): straight angle 180° - 60° = 120°.
+    - tag: '(b)'
+      text: '如图，$OA$ 与 $OC$ 成平角，$\angle AOB = 60^\circ$，求 $\angle BOC$ 的度数。'
+      dial:
+        kind: rays
+        title: ''
+        badge: ''
+        caption: ''
+        protractor: semi
+        rays:
+          - { id: OA, deg: 0, label: '$OA$', tone: ink, fixed: true }
+          - { id: OB, deg: 60, label: '$OB$', tone: blue, fixed: true }
+          - { id: OC, deg: 180, label: '$OC$', tone: ink, fixed: true }
+        angles:
+          - { id: aob, fromRay: OA, toRay: OB, radius: 52, label: '$60^\circ$', tone: blue }
+      input:
+        shape: chips
+        tag: '单选'
+        prompt: '选出 $\angle BOC$ 的度数：'
+        options:
+          - { id: A, tex: '120^\circ' }
+          - { id: B, tex: '110^\circ' }
+      answer: A
+
+    # verify (c): A : B = 2 : 3, total 5 parts = 20 -> 1 part = 4 -> A = 8.
+    - tag: '(c)'
+      text: '甲、乙两数的比是 $2 : 3$，两数之和为 $20$，甲数是多少？'
+      ratio:
+        kind: bars
+        title: ''
+        badge: ''
+        caption: ''
+        bars:
+          - { id: A, label: '甲', parts: 2, tone: blue }
+          - { id: B, label: '乙', parts: 3, tone: teal }
+      input:
+        shape: chips
+        tag: '单选'
+        prompt: '选出甲数的值：'
+        options:
+          - { id: A, tex: '8' }
+          - { id: B, tex: '12' }
+      answer: A
+
+    # verify (d): edge ratio 1 : 3 -> area ratio 1 : 9.
+    - tag: '(d)'
+      text: '把正方形边长按 $1 : 3$ 放大后，面积是原来的多少倍？'
+      area:
+        kind: scale
+        title: ''
+        badge: ''
+        caption: ''
+        layout: factor
+        direction: enlarge
+        factor: 3
+        gridK: 3
+        ratioLabel: '$1 : 3$'
+        fromLabel: '原图'
+        toLabel: '放大'
+        unitEdgeLabel: '$1$'
+        scaledEdgeLabel: '$3$'
+        unitAreaLabel: '$1$'
+        scaledAreaLabel: '$9$'
+        stretchProgress: 1
+      input:
+        shape: chips
+        tag: '单选'
+        prompt: '选出面积扩大的倍数：'
+        options:
+          - { id: A, tex: '3' }
+          - { id: B, tex: '9' }
+      answer: B
