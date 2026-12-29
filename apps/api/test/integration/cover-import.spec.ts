@@ -14,6 +14,7 @@ import {
   startStorage,
   type StartedStorage,
 } from '../support/containers.js';
+import { LOGIC_BOOK } from '../support/books.js';
 import { query } from '../support/database.js';
 import { seedSampleBooks } from '../support/sample-books.js';
 import {
@@ -270,6 +271,28 @@ describe('cover import', () => {
 
       expect(await rows()).toEqual(before);
       expect((await stored(coverKey(first))).sha256).toBeUndefined();
+      // Restore the broken cover so later tests can import cleanly.
+      await publish(coverKey(second), await readSampleCover(second));
+    });
+
+    it('imports a 3:4 WebP cover for thinking-adventure-grade-6 and records its type and hash', async () => {
+      const bytes = webpCover();
+      await publish(coverKey(LOGIC_BOOK, 'webp'), bytes);
+
+      expect(await run()).toMatchObject({
+        labelled: expect.any(Number),
+        recorded: expect.any(Number),
+      });
+
+      expect(await rowOf(LOGIC_BOOK)).toMatchObject({
+        cover_type: 'webp',
+        cover_sha256: sha256(bytes),
+      });
+      expect(await stored(coverKey(LOGIC_BOOK, 'webp'))).toEqual({
+        contentType: 'image/webp',
+        sha256: sha256(bytes),
+        body: new Uint8Array(bytes),
+      });
     });
   });
 });

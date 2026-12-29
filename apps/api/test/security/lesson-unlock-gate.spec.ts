@@ -5,7 +5,7 @@ import {
   type FamilyDetail,
 } from '@thinklet/contracts';
 import request from 'supertest';
-import { LESSON_BOOK, acquire, setReaders } from '../support/books.js';
+import { LESSON_BOOK, LOGIC_BOOK, acquire, setReaders } from '../support/books.js';
 import { addChild } from '../support/children.js';
 import { TEST_CLIENT_IP_HEADER, TEST_OPS_API_KEY } from '../support/containers.js';
 import { query } from '../support/database.js';
@@ -292,5 +292,30 @@ describe('lesson unit unlock gate security', () => {
     expect(outcomesOf(fileNotFoundResponses)).toEqual(
       each(fileNotFoundResponses, [404, 'not_found']),
     );
+  });
+
+  it('does not leak an abrsm-theory-grade-5 family unlock to locked units of thinking-adventure-grade-6', async () => {
+    await acquire(running.server, multiFamilyParent, unlockedFamily.id, LOGIC_BOOK);
+    await setReaders(
+      running.server,
+      multiFamilyParent,
+      { familyId: unlockedFamily.id, bookId: LOGIC_BOOK },
+      [unlockedChild.id],
+    );
+    const logicPaidHash = await itemHashOf(running.databaseUrl, 'pitch-intro', LOGIC_BOOK);
+
+    const responses = await Promise.all([
+      as(running.server, multiFamilyParent).get(
+        familyItemPath(unlockedFamily.id, LOGIC_BOOK, 'pitch-intro', logicPaidHash),
+      ),
+      asChild(running.server, unlockedChild.id).get(
+        childItemPath(LOGIC_BOOK, 'pitch-intro', logicPaidHash),
+      ),
+      asChild(running.server, unlockedChild.id).get(
+        itemFileUrl(LOGIC_BOOK, 'pitch-intro', 'narration/lines-intro.mp3', logicPaidHash),
+      ),
+    ]);
+
+    expect(outcomesOf(responses)).toEqual(each(responses, [403, 'unit_locked']));
   });
 });

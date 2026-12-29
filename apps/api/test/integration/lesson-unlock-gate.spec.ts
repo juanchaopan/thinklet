@@ -4,7 +4,7 @@ import {
   practiceSubmissionResponseSchema,
   studySessionResponseSchema,
 } from '@thinklet/contracts';
-import { LESSON_BOOK } from '../support/books.js';
+import { acquire, LESSON_BOOK, LOGIC_BOOK, setReaders } from '../support/books.js';
 import { TEST_CLIENT_IP_HEADER, TEST_OPS_API_KEY } from '../support/containers.js';
 import { query } from '../support/database.js';
 import { as, outcomesOf, useAppWithServices } from '../support/families.js';
@@ -217,5 +217,84 @@ describe('lesson unit unlock gating', () => {
 
     const reLockedResponses = await callAllSixEndpointsOnPaidUnit();
     expect(outcomesOf(reLockedResponses)).toEqual(each(reLockedResponses, [403, 'unit_locked']));
+  });
+
+  it('keeps units 1–2 free, gates unit 3 before unlock, and unlocks unit 3 after redeeming a key for thinking-adventure-grade-6', async () => {
+    const { parent, family, child } = household;
+    await acquire(running.server, parent, family.id, LOGIC_BOOK);
+    await setReaders(running.server, parent, { familyId: family.id, bookId: LOGIC_BOOK }, [
+      child.id,
+    ]);
+    const [unit1Hash, unit2Hash, unit3Hash] = await Promise.all([
+      itemHashOf(running.databaseUrl, 'rhythm-intro', LOGIC_BOOK),
+      itemHashOf(running.databaseUrl, 'bonus-intro', LOGIC_BOOK),
+      itemHashOf(running.databaseUrl, 'pitch-intro', LOGIC_BOOK),
+    ]);
+
+    const beforeContentsRes = await asChild(running.server, child.id).get(
+      childContentsPath(LOGIC_BOOK),
+    );
+    expect(beforeContentsRes.status).toBe(200);
+    const beforeContents = bookContentsResponseSchema.parse(beforeContentsRes.body);
+    expect(beforeContents.unlocked).toBe(false);
+    expect(
+      beforeContents.units.map(({ number, free, locked }) => ({ number, free, locked })),
+    ).toEqual([
+      { number: 1, free: true, locked: false },
+      { number: 2, free: true, locked: false },
+      { number: 3, free: false, locked: true },
+    ]);
+
+    const childClient = asChild(running.server, child.id);
+    const parentClient = as(running.server, parent);
+    const [u1, u2, blockedParent, blockedChild, blockedProgress, blockedFile] = await Promise.all([
+      childClient.get(childItemPath(LOGIC_BOOK, 'rhythm-intro', unit1Hash)),
+      childClient.get(childItemPath(LOGIC_BOOK, 'bonus-intro', unit2Hash)),
+      parentClient.get(familyItemPath(family.id, LOGIC_BOOK, 'pitch-intro', unit3Hash)),
+      childClient.get(childItemPath(LOGIC_BOOK, 'pitch-intro', unit3Hash)),
+      callChildProgressEndpoints(
+        running.server,
+        child.id,
+        { lecture: 'pitch-intro', practice: 'pitch-practice-1', part: '(a)', answer: 'C' },
+        LOGIC_BOOK,
+      ),
+      childClient.get(
+        itemFileUrl(LOGIC_BOOK, 'pitch-intro', 'narration/lines-intro.mp3', unit3Hash),
+      ),
+    ]);
+    expect([u1.status, u2.status]).toEqual([200, 200]);
+    const blocked = [blockedParent, blockedChild, ...blockedProgress, blockedFile];
+    expect(outcomesOf(blocked)).toEqual(each(blocked, [403, 'unit_locked']));
+
+    const batch = await mintKeyBatch(running.server, {
+      bookId: LOGIC_BOOK,
+      count: 1,
+      batchId: 'batch-logic-gate-1',
+    });
+    await parentClient
+      .post('/api/unlock-keys/redeem', {
+        code: batch.keys[0].code,
+        familyId: family.id,
+        confirmed: true,
+      })
+      .set(TEST_CLIENT_IP_HEADER, newClientIp())
+      .expect(200);
+
+    const afterContentsRes = await childClient.get(childContentsPath(LOGIC_BOOK));
+    expect(afterContentsRes.status).toBe(200);
+    const afterContents = bookContentsResponseSchema.parse(afterContentsRes.body);
+    expect(afterContents.unlocked).toBe(true);
+    expect(afterContents.units[2]).toMatchObject({ number: 3, free: false, locked: false });
+
+    const [unlockedParent, unlockedChild, unlockedFile] = await Promise.all([
+      parentClient.get(familyItemPath(family.id, LOGIC_BOOK, 'pitch-intro', unit3Hash)),
+      childClient.get(childItemPath(LOGIC_BOOK, 'pitch-intro', unit3Hash)),
+      childClient.get(
+        itemFileUrl(LOGIC_BOOK, 'pitch-intro', 'narration/lines-intro.mp3', unit3Hash),
+      ),
+    ]);
+    expect([unlockedParent.status, unlockedChild.status, unlockedFile.status]).toEqual([
+      200, 200, 200,
+    ]);
   });
 });

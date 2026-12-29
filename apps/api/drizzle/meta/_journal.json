@@ -92,6 +92,13 @@
       "when": 1798344000000,
       "tag": "0012_logic_thinking_subject_and_book",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798430400000,
+      "tag": "0013_launch_thinking_adventure_grade_6",
+      "breakpoints": true
     }
   ]
 }
