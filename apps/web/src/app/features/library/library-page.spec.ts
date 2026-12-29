@@ -131,7 +131,9 @@ async function closeFilter(): Promise<void> {
 function showFilter(name: RegExp, label: string): () => Promise<void> {
   return async () => {
     await closeFilter();
+    await pageAtTop();
     await openFilter(name, label);
+    await pageAtTop();
     await holdOverlaysAt(OPEN);
   };
 }

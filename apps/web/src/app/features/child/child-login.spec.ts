@@ -3,6 +3,7 @@ import { HttpResponse } from 'msw';
 import { userEvent } from 'vitest/browser';
 import { expectNoAxeViolations } from '../../../testing/accessibility';
 import { renderApp } from '../../../testing/app';
+import { pageAtTop } from '../../../testing/books';
 import {
   DOUDOU_SIGNED_IN,
   FAMILY_CODE,
@@ -75,7 +76,7 @@ async function alertText(): Promise<string | undefined> {
 async function expectAtRestAtEverySize(name: string): Promise<void> {
   await moveMouseOffPage();
   await expectNoAxeViolations();
-  await expectScreenshotsAtEverySize(name);
+  await expectScreenshotsAtEverySize(name, undefined, { prepare: pageAtTop });
 }
 
 /**
