@@ -32,7 +32,6 @@ const SIZE_TOKENS: Record<UnitProgressSize, SizeTokens> = {
 };
 
 interface TileProgress {
-  readonly share: number;
   readonly percent: number;
   readonly count: string;
   readonly full: boolean;
@@ -54,7 +53,6 @@ interface DrawnUnit {
 }
 
 const EMPTY_PROGRESS: TileProgress = {
-  share: 0,
   percent: 0,
   count: '',
   full: false,
@@ -64,16 +62,14 @@ const EMPTY_PROGRESS: TileProgress = {
 let nextSectionId = 0;
 
 /**
- * How far a child has come in one item: the share and percentage for the
- * bottom progress bar, the `x/y` count for practices, and what screen readers
- * hear after the label.
+ * How far a child has come in one item: the percentage for the bottom
+ * progress bar, the `x/y` count for practices, and what screen readers hear
+ * after the label.
  */
 function progressOf(item: BookContentItem): TileProgress {
   if (item.kind === 'lecture') {
-    const share = item.watched ? 1 : 0;
     return {
-      share,
-      percent: share * 100,
+      percent: item.watched ? 100 : 0,
       count: '',
       full: item.watched,
       spoken: item.watched ? '，看完了' : '',
@@ -81,10 +77,8 @@ function progressOf(item: BookContentItem): TileProgress {
   }
   const total = item.parts.length;
   const right = item.parts.filter((part) => part.result === 'right').length;
-  const share = total > 0 ? right / total : 0;
   return {
-    share,
-    percent: Math.round(share * 1000) / 10,
+    percent: total > 0 ? Math.round((right / total) * 1000) / 10 : 0,
     count: `${right}/${total}`,
     full: total > 0 && right === total,
     spoken: `，做出来 ${right} 题，共 ${total} 题`,
@@ -146,9 +140,9 @@ function tilesOf(
       <span
         aria-hidden="true"
         class="block h-1.5 w-full overflow-hidden rounded-full"
-        [class]="tile.progress.share > 0 ? 'bg-mint' : 'bg-line/85'"
+        [class]="tile.progress.percent > 0 ? 'bg-mint' : 'bg-line/85'"
       >
-        @if (tile.progress.share > 0) {
+        @if (tile.progress.percent > 0) {
           <span
             class="block h-full rounded-full bg-mint-ink"
             [style.width.%]="tile.progress.percent"
@@ -159,7 +153,7 @@ function tilesOf(
         <span class="sr-only">{{ tile.progress.spoken }}</span>
       }
     </ng-template>
-    <section [attr.aria-labelledby]="headingId" class="mx-auto w-full max-w-[1024px]">
+    <section [attr.aria-labelledby]="headingId" class="mx-auto w-full max-w-5xl">
       <h2 [id]="headingId" class="sr-only">目录</h2>
       @if (note()) {
         <p class="mb-4 text-sm text-ink-muted">{{ note() }}</p>
@@ -170,9 +164,9 @@ function tilesOf(
             class="flex flex-col justify-between gap-5 rounded-card border border-line p-5 shadow-card md:p-6 lg:flex-row lg:items-center"
             [class]="entry.unitLocked ? 'bg-surface/90' : 'bg-surface'"
           >
-            <div class="shrink-0 lg:w-[252px]">
+            <div class="shrink-0 lg:w-unit-label">
               <h3
-                class="leading-snug font-semibold tracking-[-0.01em] {{ tokens().heading }}"
+                class="leading-snug font-semibold tracking-subtle {{ tokens().heading }}"
                 [class]="entry.unitLocked ? 'text-ink-soft' : 'text-ink'"
               >
                 第 {{ entry.unit.number }} 单元 · {{ entry.unit.title }}
@@ -197,11 +191,16 @@ function tilesOf(
             <ul class="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-4">
               @for (tile of entry.tiles; track tile.key) {
                 <li>
-                  @if (entry.unitLocked) {
+                  @if (entry.unitLocked || locked()) {
                     <span
-                      class="flex w-full flex-col justify-between gap-2.5 rounded-xl border border-line/70 bg-canvas/50 text-ink-muted {{
+                      class="flex w-full flex-col justify-between gap-2.5 rounded-xl border text-ink-muted {{
                         tokens().tile
                       }}"
+                      [class]="
+                        entry.unitLocked
+                          ? 'border-line/70 bg-canvas/50'
+                          : 'border-line/75 bg-canvas/55'
+                      "
                     >
                       <span
                         class="flex items-center justify-between gap-2 font-medium {{
@@ -209,27 +208,17 @@ function tilesOf(
                         }}"
                       >
                         <span class="min-w-0 truncate">{{ tile.label }}</span>
-                        <app-line-icon name="lock" size="xs" class="shrink-0 text-ink-muted" />
+                        @if (entry.unitLocked) {
+                          <app-line-icon name="lock" size="xs" class="shrink-0 text-ink-muted" />
+                        }
                       </span>
                       <span
                         aria-hidden="true"
                         class="block h-1.5 w-full rounded-full bg-line/65"
                       ></span>
-                      <span class="sr-only">，{{ lockLabel() }}</span>
-                    </span>
-                  } @else if (locked()) {
-                    <span
-                      class="flex w-full flex-col justify-between gap-2.5 rounded-xl border border-line/75 bg-canvas/55 text-ink-muted {{
-                        tokens().tile
-                      }}"
-                    >
-                      <span class="min-w-0 truncate font-medium {{ tokens().label }}">{{
-                        tile.label
-                      }}</span>
-                      <span
-                        aria-hidden="true"
-                        class="block h-1.5 w-full rounded-full bg-line/65"
-                      ></span>
+                      @if (entry.unitLocked) {
+                        <span class="sr-only">，{{ lockLabel() }}</span>
+                      }
                     </span>
                   } @else if (tile.link !== null) {
                     <a

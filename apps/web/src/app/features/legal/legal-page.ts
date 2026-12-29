@@ -31,7 +31,7 @@ const TAB_INACTIVE = `${TAB_BASE} border border-line bg-surface font-normal text
   template: `
     <app-public-layout>
       <article
-        class="mx-auto flex w-full max-w-[768px] stagger flex-col gap-6 px-6 pt-2 pb-14 md:px-10"
+        class="mx-auto flex w-full max-w-3xl stagger flex-col gap-6 px-6 pt-2 pb-14 md:px-10"
       >
         <div>
           <a appButton="text" routerLink="/" class="-ml-3 px-3!">
@@ -51,7 +51,7 @@ const TAB_INACTIVE = `${TAB_BASE} border border-line bg-surface font-normal text
         </nav>
         <header class="flex flex-col gap-2">
           <h1
-            class="text-[30px] leading-[1.3] font-bold tracking-[-0.025em] text-ink md:text-[36px]"
+            class="text-3xl leading-title font-bold tracking-tight text-ink md:text-4xl md:leading-title"
           >
             {{ content().title }}
           </h1>
@@ -59,7 +59,7 @@ const TAB_INACTIVE = `${TAB_BASE} border border-line bg-surface font-normal text
             <span>版本 {{ version }}</span>
             <span>生效日期 {{ effectiveDate }}</span>
           </div>
-          <p class="mt-1 max-w-[65ch] text-sm leading-relaxed text-ink-soft">
+          <p class="mt-1 max-w-prose text-sm leading-relaxed text-ink-soft">
             {{ content().summary }}
           </p>
         </header>
@@ -69,7 +69,7 @@ const TAB_INACTIVE = `${TAB_BASE} border border-line bg-surface font-normal text
               <section class="flex flex-col gap-2.5">
                 <h2 class="text-base font-semibold text-ink sm:text-lg">{{ section.heading }}</h2>
                 @for (paragraph of section.paragraphs; track paragraph) {
-                  <p class="max-w-[65ch] text-sm leading-[1.8] font-normal text-ink-soft">
+                  <p class="max-w-prose text-sm leading-legal font-normal text-ink-soft">
                     {{ paragraph }}
                   </p>
                 }

@@ -58,17 +58,13 @@ export function errorNumber(requestId: string): string {
 @Component({
   selector: 'app-page-problem',
   imports: [Button, Card, IconBadge],
-  host: { class: 'relative flex flex-1 animate-rise items-center justify-center py-10' },
+  host: { class: 'relative flex w-full flex-1 animate-rise items-center justify-center py-10' },
   template: `
-    <div
-      aria-hidden="true"
-      class="pointer-events-none absolute inset-0"
-      style="background: radial-gradient(circle at 50% 42%, rgb(255 255 255 / 0.6), transparent 62%)"
-    ></div>
-    <section appCard class="relative z-10 w-full max-w-[448px] p-8 sm:p-10">
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-problem-glow"></div>
+    <section appCard class="relative z-10 w-full max-w-md p-8 sm:p-10">
       <div class="flex flex-col items-center text-center">
         <app-icon-badge [art]="problem().icon" size="lg" />
-        <h1 class="mt-5 text-2xl leading-snug font-semibold tracking-[-0.02em] text-ink">
+        <h1 class="mt-5 text-2xl leading-snug font-semibold tracking-heading text-ink">
           {{ problem().title }}
         </h1>
         @if (problem().text) {

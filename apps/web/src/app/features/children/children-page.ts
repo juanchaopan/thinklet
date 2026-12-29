@@ -149,7 +149,7 @@ const SETUP_OVER = '请让孩子扫登录二维码设密码，或者重设密码
                     <button
                       type="button"
                       appMenuItem
-                      class="text-rose-ink"
+                      [danger]="true"
                       (click)="openFor('delete', child)"
                     >
                       <img alt="" appArt="door" class="size-7" />

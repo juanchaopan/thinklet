@@ -79,7 +79,7 @@ let nextPopoverId = 0;
       <div class="fixed inset-0 flex items-end justify-center {{ sheetSpacing }}">
         <div
           aria-hidden="true"
-          class="absolute inset-0 bg-ink/40 backdrop-blur-[3px]"
+          class="absolute inset-0 bg-ink/40 backdrop-blur-scrim"
           [class]="layer.leaving() ? 'animate-fade-out' : 'animate-fade'"
           (click)="dismissed.emit()"
         ></div>

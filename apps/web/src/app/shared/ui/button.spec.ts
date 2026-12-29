@@ -37,6 +37,21 @@ describe('Button', () => {
     expect(Number.parseFloat(radius)).toBeGreaterThan(1000);
   });
 
+  it('applies mutually exclusive horizontal padding for regular, compact and text kinds', () => {
+    const regular = screen.getByRole('button', { name: '保存' });
+    const compact = screen.getByRole('button', { name: '保存一下' });
+    const text = screen.getByRole('button', { name: '离开家庭' });
+
+    expect(regular.classList).toContain('px-6');
+    expect(regular.classList).not.toContain('px-5');
+    expect(compact.classList).toContain('px-5');
+    expect(compact.classList).not.toContain('px-6');
+    expect(text.classList).toContain('px-4');
+    expect(getComputedStyle(regular).paddingLeft).toBe('24px');
+    expect(getComputedStyle(compact).paddingLeft).toBe('20px');
+    expect(getComputedStyle(text).paddingLeft).toBe('16px');
+  });
+
   it('colours each kind from the theme', () => {
     const background = (name: string) =>
       getComputedStyle(screen.getByRole('button', { name })).backgroundColor;

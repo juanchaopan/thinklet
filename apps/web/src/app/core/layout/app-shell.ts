@@ -98,7 +98,7 @@ function currentOf(path: string, link: string, section?: string): Current {
     @if (navItems(); as items) {
       <div class="min-h-screen lg:flex">
         <aside
-          class="hidden w-[248px] shrink-0 flex-col justify-between gap-6 border-r border-line bg-canvas p-4 lg:flex"
+          class="hidden w-sidebar shrink-0 flex-col justify-between gap-6 border-r border-line bg-canvas p-4 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto"
         >
           <div class="flex flex-col gap-6">
             <div class="px-2 pt-1"><app-logo [height]="36" /></div>
@@ -158,16 +158,15 @@ function currentOf(path: string, link: string, section?: string): Current {
                     <span class="flex-1">{{ page.label }}</span>
                     @if (page.showsUnreadMessages && me.unreadMessages > 0) {
                       <span
-                        appBadge
+                        appBadge="rose"
                         aria-hidden="true"
                         [appPopOnChange]="me.unreadMessages"
-                        class="bg-rose! text-rose-ink!"
                         >{{ countText(me.unreadMessages) }}</span
                       >
                       <span class="sr-only">{{ unreadMessagesText(me.unreadMessages) }}</span>
                     }
                     @if (page.showsRequestResults && me.requestResults > 0) {
-                      <span appDot class="mr-1 size-1.5! bg-accent!"></span>
+                      <span appDot="accent" class="mr-1"></span>
                       <span class="sr-only">，有新的申请结果</span>
                     }
                   </a>
@@ -189,7 +188,7 @@ function currentOf(path: string, link: string, section?: string): Current {
           </main>
           <nav
             aria-label="主菜单"
-            class="fixed inset-x-0 bottom-0 z-10 grid border-t border-line/70 bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(23,33,54,0.04)] backdrop-blur-md lg:hidden"
+            class="fixed inset-x-0 bottom-0 z-10 grid border-t border-line/70 bg-surface/95 pb-safe shadow-bar-up backdrop-blur-md lg:hidden"
             [style.grid-template-columns]="'repeat(' + items.length + ', minmax(0, 1fr))'"
           >
             @for (item of items; track item.link) {
@@ -227,7 +226,7 @@ function currentOf(path: string, link: string, section?: string): Current {
       <div class="flex min-h-screen flex-col">
         <header class="w-full">
           <div
-            class="mx-auto flex max-w-[1120px] items-center justify-between px-6 pt-7 pb-4 md:px-10"
+            class="mx-auto flex max-w-public items-center justify-between px-6 pt-7 pb-4 md:px-10"
           >
             <app-logo [height]="40" />
             <app-user-menu [markCurrent]="false" />

@@ -76,7 +76,7 @@ const WIDTHS: Record<DialogSize, string> = {
         <div
           aria-hidden="true"
           tabindex="-1"
-          class="absolute inset-0 bg-ink/40 backdrop-blur-[3px]"
+          class="absolute inset-0 bg-ink/40 backdrop-blur-scrim"
           [class]="layer.leaving() ? 'animate-fade-out' : 'animate-fade'"
           (click)="dismissed.emit()"
         ></div>
@@ -95,7 +95,7 @@ const WIDTHS: Record<DialogSize, string> = {
             @if (icon(); as icon) {
               <app-icon-badge [art]="icon" [tone]="iconTone()" size="md" />
             }
-            <h2 [id]="titleId" class="text-lg font-semibold tracking-[-0.015em] text-ink">
+            <h2 [id]="titleId" class="text-lg font-semibold tracking-subhead text-ink">
               {{ title() }}
             </h2>
           </div>

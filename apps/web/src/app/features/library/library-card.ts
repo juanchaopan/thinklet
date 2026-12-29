@@ -82,12 +82,7 @@ import { ReaderAvatars, readersInWords } from '../../shared/ui/reader-avatars';
               </div>
               <div role="separator" class="my-1 border-t border-line"></div>
             }
-            <button
-              type="button"
-              appMenuItem
-              class="font-medium! text-rose-ink!"
-              (click)="askToRemove()"
-            >
+            <button type="button" appMenuItem [danger]="true" (click)="askToRemove()">
               <app-line-icon name="door" />
               <span>从我家的书里移除</span>
             </button>

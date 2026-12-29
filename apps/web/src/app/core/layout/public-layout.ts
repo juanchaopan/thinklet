@@ -16,7 +16,7 @@ import { SiteConfig } from '../site-config';
   host: { class: 'flex min-h-screen flex-col' },
   template: `
     <header class="w-full">
-      <div class="mx-auto flex max-w-[1120px] items-center justify-between px-6 pt-7 pb-4 md:px-10">
+      <div class="mx-auto flex max-w-public items-center justify-between px-6 pt-7 pb-4 md:px-10">
         <a routerLink="/" aria-label="好奇星球首页" class="inline-flex min-h-11 items-center">
           <app-logo [height]="40" />
         </a>

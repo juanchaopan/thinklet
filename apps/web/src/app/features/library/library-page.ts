@@ -109,7 +109,7 @@ const RISE_STEP = 40;
     @if (store.trouble(); as trouble) {
       <app-family-trouble [trouble]="trouble" (retry)="store.load()" />
     } @else if (store.listing(); as listing) {
-      <div class="mx-auto flex w-full max-w-[1024px] stagger flex-col gap-6">
+      <div class="mx-auto flex w-full max-w-5xl stagger flex-col gap-6">
         <app-welcome-banner [greeting]="greeting()" line="挑几本书，分派给孩子吧。" />
         <app-library-filters
           [query]="shown() ?? listing.query"
@@ -164,10 +164,10 @@ const RISE_STEP = 40;
           }
         } @else {
           <div class="flex justify-center pt-4 pb-8">
-            <section appCard class="w-full max-w-[540px] px-6 py-14 sm:px-8">
+            <section appCard class="w-full max-w-empty px-6 py-14 sm:px-8 sm:py-14">
               <div class="flex flex-col items-center text-center">
                 <app-icon-badge name="seedling" tone="tint" size="empty" class="mb-5" />
-                <h2 class="text-lg font-semibold tracking-[-0.015em] text-ink">没有符合条件的书</h2>
+                <h2 class="text-lg font-semibold tracking-subhead text-ink">没有符合条件的书</h2>
                 <p class="mt-2 text-sm text-ink-soft">试试调整年级、学科或书架范围</p>
                 <button type="button" appButton class="mt-7" (click)="clearFilters()">
                   清除筛选

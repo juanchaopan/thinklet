@@ -97,12 +97,10 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
           class="relative -mx-4 -mt-5 overflow-hidden px-4 pt-5 pb-10 sm:-mx-8 sm:px-8 lg:-mx-10 lg:-mt-8 lg:px-10 lg:pt-8 lg:pb-11"
         >
           <app-cover-glow [coverUrl]="book.coverUrl" />
-          <div class="relative mx-auto max-w-[1024px]">
+          <div class="relative mx-auto max-w-5xl">
             <div class="mb-6">
               <a
-                class="-ml-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-soft hover:bg-surface-container {{
-                  press
-                }}"
+                class="-ml-3 gap-1.5 px-3 text-ink-soft {{ textButton }}"
                 routerLink="/"
                 [queryParams]="libraryQuery()"
               >
@@ -111,7 +109,7 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
             </div>
             <div class="flex flex-col items-center gap-7 md:flex-row md:items-end md:gap-10">
               <app-book-object
-                class="w-[180px] shrink-0 sm:w-[210px] md:w-[236px]"
+                class="w-hero-cover-sm shrink-0 sm:w-hero-cover-md md:w-hero-cover-lg"
                 [coverUrl]="book.coverUrl"
                 [retired]="book.status === 'inactive'"
               />
@@ -138,7 +136,7 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
                   <span class="{{ pill }}">{{ book.subject.name }}</span>
                 </div>
                 <h1
-                  class="mb-5 text-[30px] leading-[1.2] font-bold tracking-[-0.025em] text-ink md:text-[44px]"
+                  class="mb-5 text-3xl leading-display font-bold tracking-tight text-ink md:text-book-title md:leading-display"
                 >
                   {{ book.title }}
                 </h1>
@@ -242,8 +240,8 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
             </div>
           </div>
         </section>
-        <div class="mx-auto w-full max-w-[1024px] space-y-6 md:space-y-8">
-          <p class="max-w-[768px] text-base leading-[1.7] font-normal text-ink-soft">
+        <div class="mx-auto w-full max-w-5xl space-y-6 md:space-y-8">
+          <p class="max-w-3xl text-base leading-prose font-normal text-ink-soft">
             {{ book.intro }}
           </p>
           @if (trialBanner(); as banner) {
@@ -252,7 +250,7 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
               class="flex flex-col justify-between gap-4 rounded-card border border-line bg-tint p-4 sm:flex-row sm:items-center md:px-6 md:py-4"
             >
               <div class="flex items-start gap-3 sm:items-center">
-                <app-icon-badge name="key" tone="tint" size="md" class="bg-surface!" />
+                <app-icon-badge name="key" tone="surface" size="md" />
                 <div class="min-w-0">
                   <p class="text-sm font-semibold text-ink">{{ banner.heading }}</p>
                   <p class="mt-0.5 text-sm leading-relaxed text-ink-soft">{{ banner.detail }}</p>

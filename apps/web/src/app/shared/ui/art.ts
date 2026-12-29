@@ -75,7 +75,7 @@ export class Art {
       <span
         aria-hidden="true"
         class="font-semibold text-ink select-none"
-        [class]="compactWordmark() ? 'text-base tracking-tight' : 'text-xl tracking-[-0.02em]'"
+        [class]="compactWordmark() ? 'text-base tracking-tight' : 'text-xl tracking-heading'"
         >好奇星球</span
       >
     }

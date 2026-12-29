@@ -49,12 +49,7 @@ export class BookObject {
     class:
       'pointer-events-none absolute inset-0 overflow-hidden bg-linear-to-b from-tint via-surface-bright to-canvas',
   },
-  template: `
-    <div
-      class="size-full"
-      style="background: radial-gradient(ellipse at top left, rgb(168 82 22 / 0.08), transparent 55%)"
-    ></div>
-  `,
+  template: `<div class="size-full bg-book-glow"></div>`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoverGlow {

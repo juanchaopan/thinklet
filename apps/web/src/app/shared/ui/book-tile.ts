@@ -117,7 +117,7 @@ export class BookCover {
         </div>
         <div class="flex flex-col gap-1">
           <h3
-            class="line-clamp-2 text-base leading-[1.4] font-semibold tracking-[-0.01em] text-ink"
+            class="line-clamp-2 text-base leading-card-title font-semibold tracking-subtle text-ink"
           >
             @if (link(); as link) {
               <a
@@ -129,10 +129,10 @@ export class BookCover {
               {{ book().title }}
             }
           </h3>
-          <p class="text-xs leading-[1.5] font-normal text-ink-muted">
+          <p class="text-xs leading-normal font-normal text-ink-muted">
             <app-grade-range [grades]="book()" /> · {{ book().subject.name }}
           </p>
-          <p class="mt-0.5 line-clamp-2 text-sm leading-[1.55] font-normal text-ink-soft">
+          <p class="mt-0.5 line-clamp-2 text-sm leading-card-body font-normal text-ink-soft">
             {{ book().intro }}
           </p>
         </div>

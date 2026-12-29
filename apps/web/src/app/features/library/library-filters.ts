@@ -247,7 +247,7 @@ export class LibraryFilters {
     }
     return narrowed
       ? `${base} border-accent/40 bg-tint text-ink`
-      : `${base} border-line-strong bg-surface text-ink shadow-[0_1px_2px_rgb(23_33_54/0.04)] hover:bg-surface-container`;
+      : `${base} border-line-strong bg-surface text-ink shadow-pill hover:bg-surface-container`;
   }
 
   protected tileClasses(tile: string, chosen: boolean, startsRow: boolean): string {

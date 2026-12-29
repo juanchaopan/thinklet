@@ -84,14 +84,11 @@ import { countText, unreadMessagesText } from './waiting-count';
             />
             <span class="flex-1">{{ page.label }}</span>
             @if (page.showsUnreadMessages && unreadMessages() > 0) {
-              <span appBadge aria-hidden="true" class="bg-rose! text-rose-ink!">{{
-                countText(unreadMessages())
-              }}</span>
+              <span appBadge="rose" aria-hidden="true">{{ countText(unreadMessages()) }}</span>
               <span class="sr-only">{{ unreadMessagesText(unreadMessages()) }}</span>
             }
             @if (page.showsRequestResults && requestResults() > 0) {
-              <span appDot class="size-1.5! bg-accent!"></span
-              ><span class="sr-only">，有新的申请结果</span>
+              <span appDot="accent"></span><span class="sr-only">，有新的申请结果</span>
             }
           </a>
         }

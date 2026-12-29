@@ -31,17 +31,17 @@ import { AccountDeletedDialog } from './account-deleted-dialog';
   ],
   template: `
     <app-public-layout>
-      <section class="mx-auto my-auto w-full max-w-[1120px] px-6 py-10 md:px-10 md:py-16">
+      <section class="mx-auto my-auto w-full max-w-public px-6 py-10 md:px-10 md:py-16">
         <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
           <div
             class="flex stagger flex-col items-center text-center lg:col-span-6 lg:items-start lg:text-left"
           >
             <h1
-              class="text-[36px] leading-[1.2] font-bold tracking-[-0.025em] text-ink md:text-[48px]"
+              class="text-4xl leading-display font-bold tracking-tight text-ink md:text-5xl md:leading-display"
             >
               把难懂的课，<br />变成好玩的题
             </h1>
-            <p class="mt-6 max-w-lg text-base leading-[1.65] font-normal text-ink-soft">
+            <p class="mt-6 max-w-lg text-base leading-editorial font-normal text-ink-soft">
               用有趣的方式带孩子学习难懂、复杂的课程，教他们解题，帮他们整理思路。
             </p>
             <div class="mt-8 flex w-full flex-col items-center gap-3.5 sm:w-auto sm:flex-row">
@@ -55,12 +55,12 @@ import { AccountDeletedDialog } from './account-deleted-dialog';
                 >孩子登录</a
               >
             </div>
-            <div class="mt-10 animate-rise">
+            <div class="mt-10">
               <app-platform-strip align="responsive" />
             </div>
           </div>
           <div aria-hidden="true" class="flex flex-col items-center lg:col-span-6 lg:items-end">
-            <div class="flex w-full max-w-[480px] flex-col items-center gap-5">
+            <div class="flex w-full max-w-hero-art flex-col items-center gap-5">
               <div
                 class="flex animate-bubble items-center gap-2.5 self-start rounded-full border border-line bg-surface px-5 py-2.5 shadow-card lg:ml-6"
               >
@@ -68,10 +68,10 @@ import { AccountDeletedDialog } from './account-deleted-dialog';
                 <p class="text-sm font-medium text-ink">一起把难题想明白吧！</p>
               </div>
               <div
-                class="w-full animate-rabbit rounded-[24px] border border-line bg-linear-to-br from-tint/75 via-surface-bright to-surface p-5 shadow-card md:p-7"
+                class="w-full animate-rabbit rounded-3xl border border-line bg-linear-to-br from-tint/75 via-surface-bright to-surface p-5 shadow-card md:p-7"
               >
                 <div
-                  class="aspect-4/3 w-full overflow-hidden rounded-[18px] border border-line/70 bg-surface-bright"
+                  class="aspect-4/3 w-full overflow-hidden rounded-frame border border-line/70 bg-surface-bright"
                 >
                   <img alt="" appArt="rabbit" class="block size-full object-cover select-none" />
                 </div>

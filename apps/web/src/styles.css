@@ -55,12 +55,44 @@
   --color-av-amber-bg: #fbf1d9;
   --color-av-amber-ink: #7d4e00;
 
-  /* Cards have 20 px corners; dialogs and floating sheets 28 px. */
+  /* Cards have 20 px corners; dialogs and floating sheets 28 px; framed art 18 px. */
   --radius-card: 1.25rem;
   --radius-sheet: 1.75rem;
-  /* A floating sheet is at most 560 px wide. */
-  --container-sheet: 35rem;
+  --radius-frame: 1.125rem;
 
+  /* Named container widths for public pages, sheets, empty states and prose. */
+  --container-public: 70rem;
+  --container-sheet: 35rem;
+  --container-empty: 33.75rem;
+  --container-hero-art: 30rem;
+  --container-prose: 65ch;
+
+  /* Named layout dimensions for the desktop sidebar, unit headers and book covers. */
+  --spacing-sidebar: 15.5rem;
+  --spacing-unit-label: 15.75rem;
+  --spacing-hero-cover-sm: 11.25rem;
+  --spacing-hero-cover-md: 13.125rem;
+  --spacing-hero-cover-lg: 14.75rem;
+
+  /* Editorial typography scale, line heights and tracking tokens. */
+  --text-book-title: 2.75rem;
+  --text-book-title--line-height: 1.2;
+  --leading-display: 1.2;
+  --leading-title: 1.3;
+  --leading-card-title: 1.4;
+  --leading-card-body: 1.55;
+  --leading-editorial: 1.65;
+  --leading-prose: 1.7;
+  --leading-legal: 1.8;
+  --tracking-heading: -0.02em;
+  --tracking-subhead: -0.015em;
+  --tracking-subtle: -0.01em;
+
+  /* Subtle backdrop blur for modal and sheet scrims. */
+  --blur-scrim: 3px;
+
+  --shadow-pill: 0 1px 2px rgb(23 33 54 / 0.04);
+  --shadow-bar-up: 0 -4px 20px rgb(23 33 54 / 0.04);
   --shadow-card: 0 2px 6px rgb(23 33 54 / 0.03), 0 10px 28px -6px rgb(92 70 42 / 0.07);
   --shadow-pop: 0 12px 36px -4px rgb(23 33 54 / 0.14), 0 2px 8px rgb(23 33 54 / 0.05);
   /* Hardcover book cover shadows for library cards and book detail heroes. */
@@ -246,6 +278,29 @@
     rgb(255 255 255 / 0.12) 64%,
     rgb(255 255 255 / 0) 100%
   );
+}
+
+/* Soft top-left terracotta-amber glow layered over the book page's warm hero band. */
+@utility bg-book-glow {
+  background: radial-gradient(
+    ellipse at top left,
+    color-mix(in srgb, var(--color-accent) 8%, transparent),
+    transparent 55%
+  );
+}
+
+/* Subtle warm-white radial glow behind a centred page-problem card. */
+@utility bg-problem-glow {
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--color-surface) 60%, transparent),
+    transparent 62%
+  );
+}
+
+/* Bottom padding for the device's home-indicator safe area. */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* Every page sits on the app background in the system font. */

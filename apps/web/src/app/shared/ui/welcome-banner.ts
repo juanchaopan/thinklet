@@ -21,7 +21,7 @@ import { Art } from './art';
     @if (large()) {
       <div class="min-w-0">
         <p class="text-lg font-semibold text-ink-soft sm:text-xl">{{ greeting() }}</p>
-        <h1 class="mt-2 text-2xl leading-snug font-bold tracking-[-0.02em] text-ink sm:text-4xl">
+        <h1 class="mt-2 text-2xl leading-snug font-bold tracking-heading text-ink sm:text-4xl">
           <span class="whitespace-nowrap">我是小兔老师，</span><br /><span class="whitespace-nowrap"
             >今天也一起学习吧！</span
           >
@@ -41,10 +41,10 @@ import { Art } from './art';
         <img alt="" appArt="rabbit-wave" class="size-full object-cover" />
       </div>
       <div class="flex min-w-0 flex-col gap-0.5">
-        <h1 class="text-xl leading-[1.4] font-semibold tracking-[-0.02em] text-ink">
+        <h1 class="text-xl leading-card-title font-semibold tracking-heading text-ink">
           {{ greeting() }}
         </h1>
-        <p class="text-sm leading-[1.5] font-normal text-ink-soft">{{ line() }}</p>
+        <p class="text-sm leading-normal font-normal text-ink-soft">{{ line() }}</p>
       </div>
     }
   `,
