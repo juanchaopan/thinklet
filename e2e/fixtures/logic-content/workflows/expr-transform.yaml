@@ -1,6 +1,6 @@
 summary: >-
   算式、方程与方程组等价变形：支持巧算拆数与连锁抵消、字母式化简与整体代入、解方程与不等式单步连续变形，
-  以及方程组加减消元、结构对齐、整体设元与回代；估算类小题可配合上下界夹逼台。
+  以及方程组加减消元、结构对齐、整体设元与回代；估算、分数化小数与比例方程类小题可配合上下界夹逼台、短除阶梯或比例模型。
   每步只执行一个原子动画，确保因果链完整、不动项自然滑移不提前染高亮，最后收进结论板由孩子作答。
 
 grades:
@@ -29,24 +29,27 @@ params:
     note: 按小题一部分一部分讲
     each:
       kind:
-        type: { oneOf: [expr, system, bound] }
+        type: { oneOf: [expr, system, bound, ladder, ratio] }
         required: true
-        note: expr 以算式变形台开场；system 以方程组联立台开场；bound 以范围夹逼台开场
+        note: expr 以算式变形台开场；system 以方程组联立台开场；bound 以范围夹逼台开场；ladder 以短除阶梯开场；ratio 以比例模型开场
       tag: { type: text, required: true, note: 小题标号，例如 (a) }
       mark: { type: list, note: 开场观察时在当前题干句上高亮的词标记 }
       canvas: { type: input, required: { $kind: [expr] }, note: 算式变形台初始数据 }
       system: { type: input, required: { $kind: [system] }, note: 方程组联立台初始数据 }
       blocks: { type: input, required: { $kind: [bound] }, note: 范围夹逼台初始数据 }
+      ladder: { type: input, required: { $kind: [ladder] }, note: 短除阶梯初始数据 }
+      ratio: { type: input, required: { $kind: [ratio] }, note: 比例模型初始数据 }
       actions:
         type: list
         required: true
-        note: 原子推演步骤列表，每一步只执行一个动作
+        note: 原子推演步骤列表，每一步只执行一个动作，严格先听后动
         each:
-          target: { type: { oneOf: [canvas, system, blocks] }, required: true }
+          target: { type: { oneOf: [canvas, system, blocks, ladder, ratio] }, required: true }
           op:
             type:
               oneOf:
                 - load
+                - set
                 - split
                 - pack
                 - move
@@ -63,13 +66,21 @@ params:
                 - group
                 - bundle
                 - check
+                - step
+                - gcd
+                - lcm
+                - coprime
+                - bridge
+                - scaleBar
+                - tagK
+                - pour
                 - highlight
                 - spotlight
                 - clear
             required: true
           arg: { note: 传给这一步组件指令的参数 }
           mark: { type: list, note: 这一步高亮的题干词标记 }
-          say: { type: speech, required: true, note: 动作开始时同步播放的讲解台词 }
+          say: { type: speech, required: true, note: 动作前播放的讲解台词，不剧透落地结果 }
           after: { type: speech, note: 动作落地后的补充台词（可选） }
           conclusion: { type: conclusion, note: 阶段结论（可选，写则上结论板） }
       options: { type: answer-input, required: true, note: 作答组件参数 }
@@ -114,6 +125,8 @@ controls:
   canvas: { needs: [transform, point], uses: [positions], inputs: $part.canvas }
   system: { needs: [system, point], uses: [positions], inputs: $part.system }
   blocks: { needs: [blocks, point], uses: [positions], inputs: $part.blocks }
+  ladder: { needs: [ladder, point], uses: [positions], inputs: $part.ladder }
+  ratio: { needs: [ratio, point], uses: [positions], inputs: $part.ratio }
   answer: { needs: [answer, point], uses: [strike, positions], inputs: $part.options }
 
 screens:
@@ -142,7 +155,7 @@ layouts:
           flow: column,
           fit: contain,
           width: 760,
-          zoom: [0.6, 1.4],
+          zoom: [0.55, 1.35],
           overflow: wheel,
         }
       title: { align: center }
@@ -150,43 +163,90 @@ layouts:
       exits: { regions: [menu, close], flow: row, align: end }
     variants:
       - when: wide
-        columns: [{ share: board }, { share: main }]
-        rows: [auto, 'minmax(0, 1fr)', auto]
+        columns: [{ share: board }, { share: main }, { share: side }]
+        rows: [auto, auto, 'minmax(0, 1fr)', auto]
         areas:
-          - top top
-          - board main
-          - dock dock
+          - top   top   top
+          - board strip strip
+          - board main  side
+          - dock  dock  dock
         regions:
+          board: { fit: none, valign: start, width: 250 }
+          strip: { fit: none, align: center, maxWidth: 1080 }
+          main:
+            {
+              regions: [lead],
+              flow: column,
+              fit: contain,
+              width: 660,
+              zoom: [0.55, 1.35],
+              overflow: wheel,
+            }
+          side:
+            {
+              regions: [match, answer],
+              flow: column,
+              fit: contain,
+              width: 580,
+              zoom: [0.55, 1.35],
+              overflow: wheel,
+            }
+          match: { width: 620, keepWidth: true }
           top: { regions: [parts, title, menu, close], flow: row, grow: title }
-          board: { fit: none, valign: start, width: 240 }
       - when: short
-        columns: [230px, 'minmax(0, 1fr)', auto]
+        columns: [225px, { share: main }, { share: side }]
         rows: [auto, 'minmax(0, 1fr)', auto]
         areas:
-          - parts title exits
-          - board main main
-          - dock dock dock
+          - top   top  top
+          - board main side
+          - dock  dock dock
         regions:
-          main: { zoom: [0.5, 1.15] }
+          main:
+            {
+              regions: [strip, lead],
+              flow: column,
+              fit: contain,
+              width: 760,
+              zoom: [0.28, 1.15],
+              overflow: wheel,
+            }
+          side:
+            {
+              regions: [match, answer],
+              flow: column,
+              fit: contain,
+              width: 580,
+              zoom: [0.28, 1.15],
+              overflow: wheel,
+            }
+          strip: { width: 760, keepWidth: true }
+          lead: { width: 660, keepWidth: true }
+          match: { width: 620, keepWidth: true }
+          answer: { width: 560, keepWidth: true }
+          top: { regions: [parts, title, menu, close], flow: row, grow: title }
       - when: tall
         columns: [auto, 'minmax(0, 1fr)', auto]
         rows: [auto, auto, 'minmax(0, 1fr)', auto]
         areas:
           - parts title exits
           - board board board
-          - main main main
-          - dock dock dock
+          - main  main  main
+          - dock  dock  dock
       - columns: ['minmax(0, 1fr)', auto]
         rows: [auto, auto, auto, 'minmax(0, 1fr)', auto]
         areas:
           - title exits
           - parts parts
           - board board
-          - main main
-          - dock dock
+          - main  main
+          - dock  dock
         regions:
           title: { align: start }
-          main: { width: 420, zoom: [0.6, 1.15] }
+          main: { width: 560, zoom: [0.55, 1.15] }
+          strip: { width: 560, keepWidth: true }
+          lead: { width: 560, keepWidth: true }
+          match: { width: 560, keepWidth: true }
+          answer: { width: 440, keepWidth: true }
 
 scenes:
   read:
@@ -260,13 +320,55 @@ scenes:
             wait: true,
           }
 
+  present-ladder:
+    title: 观察短除
+    layout: stage
+    place: { strip: partPrompt, lead: ladder }
+    exit:
+      ladder: { kind: fly, to: board }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.present }
+      - together:
+          - do: { control: partPrompt, call: point.highlight, with: $part.mark }
+          - do: { control: narrator, call: narrate.say, with: $part.lines.present, wait: true }
+    leave:
+      - do:
+          {
+            control: board,
+            call: conclude.push,
+            with: $part.conclusions.present,
+            from: ladder,
+            wait: true,
+          }
+
+  present-ratio:
+    title: 观察比例
+    layout: stage
+    place: { strip: partPrompt, lead: ratio }
+    exit:
+      ratio: { kind: fly, to: board }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $part.conclusions.present }
+      - together:
+          - do: { control: partPrompt, call: point.highlight, with: $part.mark }
+          - do: { control: narrator, call: narrate.say, with: $part.lines.present, wait: true }
+    leave:
+      - do:
+          {
+            control: board,
+            call: conclude.push,
+            with: $part.conclusions.present,
+            from: ratio,
+            wait: true,
+          }
+
   canvas-step:
     title: 等价变形
     layout: stage
     place: { strip: partPrompt, lead: canvas }
     exit:
       canvas: { kind: fly, to: board }
-    steps:
+    steps: &canvas-steps
       - do: { control: board, call: conclude.expect, with: $step.conclusion }
       - do: { control: partPrompt, call: point.highlight, with: $step.mark }
       - when: { $step.op: load }
@@ -293,9 +395,39 @@ scenes:
       - when: { $step.op: divide }
         do: { control: canvas, call: transform.divide, with: $step.arg, wait: true }
       - do: { control: narrator, call: narrate.say, with: $step.after, wait: true }
-    leave:
+    leave: &canvas-leave
       - do:
           { control: board, call: conclude.push, with: $step.conclusion, from: canvas, wait: true }
+
+  canvas-step-ratio:
+    title: 等价变形
+    layout: stage
+    place: { strip: partPrompt, lead: ratio, match: canvas }
+    exit:
+      ratio: { kind: fly, to: board }
+      canvas: { kind: fly, to: board }
+    steps: *canvas-steps
+    leave: *canvas-leave
+
+  canvas-step-ladder:
+    title: 等价变形
+    layout: stage
+    place: { strip: partPrompt, lead: ladder, match: canvas }
+    exit:
+      ladder: { kind: fly, to: board }
+      canvas: { kind: fly, to: board }
+    steps: *canvas-steps
+    leave: *canvas-leave
+
+  canvas-step-bound:
+    title: 等价变形
+    layout: stage
+    place: { strip: partPrompt, lead: blocks, match: canvas }
+    exit:
+      blocks: { kind: fly, to: board }
+      canvas: { kind: fly, to: board }
+    steps: *canvas-steps
+    leave: *canvas-leave
 
   system-step:
     title: 联立推演
@@ -337,8 +469,14 @@ scenes:
     steps:
       - do: { control: board, call: conclude.expect, with: $step.conclusion }
       - do: { control: partPrompt, call: point.highlight, with: $step.mark }
+      - when: { $step.op: load }
+        do: { control: blocks, call: blocks.load, with: $step.arg }
       - when: { $step.op: highlight }
         do: { control: blocks, call: point.highlight, with: $step.arg }
+      - when: { $step.op: spotlight }
+        do: { control: blocks, call: point.spotlight, with: $step.arg }
+      - when: { $step.op: clear }
+        do: { control: blocks, call: point.clear }
       - do: { control: narrator, call: narrate.say, with: $step.say, wait: true }
       - when: { $step.op: bound }
         do: { control: blocks, call: blocks.bound, with: $step.arg, wait: true }
@@ -349,18 +487,91 @@ scenes:
       - when: { $step.op: bundle }
         do: { control: blocks, call: blocks.bundle, with: $step.arg, wait: true }
       - when: { $step.op: check }
-        do: { control: blocks, call: blocks.check, with: $step.arg }
+        do: { control: blocks, call: blocks.check, with: $step.arg, wait: true }
       - do: { control: narrator, call: narrate.say, with: $step.after, wait: true }
     leave:
       - do:
           { control: board, call: conclude.push, with: $step.conclusion, from: blocks, wait: true }
+
+  ladder-step:
+    title: 逐层短除
+    layout: stage
+    place: { strip: partPrompt, lead: ladder }
+    exit:
+      ladder: { kind: fly, to: board }
+    steps: &ladder-steps
+      - do: { control: board, call: conclude.expect, with: $step.conclusion }
+      - do: { control: partPrompt, call: point.highlight, with: $step.mark }
+      - when: { $step.op: load }
+        do: { control: ladder, call: ladder.load, with: $step.arg }
+      - when: { $step.op: highlight }
+        do: { control: ladder, call: point.highlight, with: $step.arg }
+      - when: { $step.op: spotlight }
+        do: { control: ladder, call: point.spotlight, with: $step.arg }
+      - when: { $step.op: clear }
+        do: { control: ladder, call: point.clear }
+      - do: { control: narrator, call: narrate.say, with: $step.say, wait: true }
+      - when: { $step.op: step }
+        do: { control: ladder, call: ladder.step, with: $step.arg, wait: true }
+      - when: { $step.op: gcd }
+        do: { control: ladder, call: ladder.gcd, with: $step.arg, wait: true }
+      - when: { $step.op: lcm }
+        do: { control: ladder, call: ladder.lcm, with: $step.arg, wait: true }
+      - when: { $step.op: coprime }
+        do: { control: ladder, call: ladder.coprime, with: $step.arg, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $step.after, wait: true }
+    leave: &ladder-leave
+      - do:
+          { control: board, call: conclude.push, with: $step.conclusion, from: ladder, wait: true }
+
+  ladder-step-expr:
+    title: 逐层短除
+    layout: stage
+    place: { strip: partPrompt, lead: canvas, match: ladder }
+    exit:
+      canvas: { kind: fly, to: board }
+      ladder: { kind: fly, to: board }
+    steps: *ladder-steps
+    leave: *ladder-leave
+
+  ratio-step:
+    title: 比例推演
+    layout: stage
+    place: { strip: partPrompt, lead: ratio }
+    exit:
+      ratio: { kind: fly, to: board }
+    steps:
+      - do: { control: board, call: conclude.expect, with: $step.conclusion }
+      - do: { control: partPrompt, call: point.highlight, with: $step.mark }
+      - when: { $step.op: load }
+        do: { control: ratio, call: ratio.load, with: $step.arg }
+      - when: { $step.op: set }
+        do: { control: ratio, call: ratio.set, with: $step.arg }
+      - when: { $step.op: highlight }
+        do: { control: ratio, call: point.highlight, with: $step.arg }
+      - when: { $step.op: spotlight }
+        do: { control: ratio, call: point.spotlight, with: $step.arg }
+      - when: { $step.op: clear }
+        do: { control: ratio, call: point.clear }
+      - do: { control: narrator, call: narrate.say, with: $step.say, wait: true }
+      - when: { $step.op: bridge }
+        do: { control: ratio, call: ratio.bridge, with: $step.arg, wait: true }
+      - when: { $step.op: scaleBar }
+        do: { control: ratio, call: ratio.scaleBar, with: $step.arg, wait: true }
+      - when: { $step.op: tagK }
+        do: { control: ratio, call: ratio.tagK, with: $step.arg, wait: true }
+      - when: { $step.op: pour }
+        do: { control: ratio, call: ratio.pour, with: $step.arg, wait: true }
+      - do: { control: narrator, call: narrate.say, with: $step.after, wait: true }
+    leave:
+      - do: { control: board, call: conclude.push, with: $step.conclusion, from: ratio, wait: true }
 
   answer-step:
     title: 动手作答
     layout: stage
     place: { strip: partPrompt, answer: answer }
     forward: done
-    steps:
+    steps: &answer-steps
       - do: { control: board, call: conclude.expect, with: $part.conclusions.answer }
       - together:
           - do: { control: narrator, call: narrate.say, with: $part.lines.choose.ask, wait: true }
@@ -403,6 +614,27 @@ scenes:
       - exit: answer
         motion: { kind: fly, to: { control: board, item: $part.conclusions.answer } }
 
+  answer-step-ratio:
+    title: 动手作答
+    layout: stage
+    place: { strip: partPrompt, lead: ratio, answer: answer }
+    forward: done
+    steps: *answer-steps
+
+  answer-step-ladder:
+    title: 动手作答
+    layout: stage
+    place: { strip: partPrompt, lead: ladder, answer: answer }
+    forward: done
+    steps: *answer-steps
+
+  answer-step-bound:
+    title: 动手作答
+    layout: stage
+    place: { strip: partPrompt, lead: blocks, answer: answer }
+    forward: done
+    steps: *answer-steps
+
 sequence:
   - scene: read
     segment: 读题
@@ -415,10 +647,24 @@ sequence:
       - { scene: present-expr, when: { $part.kind: expr } }
       - { scene: present-system, when: { $part.kind: system } }
       - { scene: present-bound, when: { $part.kind: bound } }
+      - { scene: present-ladder, when: { $part.kind: ladder } }
+      - { scene: present-ratio, when: { $part.kind: ratio } }
       - for: $part.actions
         as: step
         sequence:
-          - { scene: canvas-step, when: { $step.target: canvas } }
+          - { scene: canvas-step, when: { $step.target: canvas, $part.kind: [expr, system] } }
+          - { scene: canvas-step-ratio, when: { $step.target: canvas, $part.kind: ratio } }
+          - { scene: canvas-step-ladder, when: { $step.target: canvas, $part.kind: ladder } }
+          - { scene: canvas-step-bound, when: { $step.target: canvas, $part.kind: bound } }
           - { scene: system-step, when: { $step.target: system } }
           - { scene: blocks-step, when: { $step.target: blocks } }
-      - scene: answer-step
+          - { scene: ladder-step-expr, when: { $step.target: ladder, $part.kind: expr } }
+          - {
+              scene: ladder-step,
+              when: { $step.target: ladder, $part.kind: [system, bound, ladder, ratio] },
+            }
+          - { scene: ratio-step, when: { $step.target: ratio } }
+      - { scene: answer-step, when: { $part.kind: [expr, system] } }
+      - { scene: answer-step-ratio, when: { $part.kind: ratio } }
+      - { scene: answer-step-ladder, when: { $part.kind: ladder } }
+      - { scene: answer-step-bound, when: { $part.kind: bound } }

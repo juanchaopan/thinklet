@@ -344,10 +344,11 @@
 
 .lg-add-btn:hover:not(:disabled),
 .lg-set-submit:hover:not(:disabled) {
-  background: var(--th-button-hi);
+  background: color-mix(in srgb, var(--th-button) 84%, var(--th-dark));
 }
 
-.lg-add-btn:disabled {
+.lg-add-btn:disabled,
+.lg-set-submit:disabled {
   opacity: 0.48;
   cursor: not-allowed;
 }

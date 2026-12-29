@@ -5,3 +5,6 @@ units:
   - lecture: axis-deduce
     practices:
       - dynamic-logic-practice
+  - lecture: segment-keypad-deduce
+    practices:
+      - geometry-ratio-practice

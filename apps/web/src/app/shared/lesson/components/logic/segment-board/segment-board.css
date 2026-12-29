@@ -1,0 +1,608 @@
+/* logic/segment-board — Unified 1D line, polyline, folded-rope, and multi-scale
+   tick deduction board. Uses --th-* theme tokens and color-mix() exclusively;
+   zero hardcoded colors. Scales smoothly via --lg-sb-k down to 0.65. */
+
+.lg-sb {
+  --lg-sb-k: 1;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--lg-sb-k));
+  width: min(100%, 760px);
+  max-width: 100%;
+  margin-inline: auto;
+  padding: calc(11px * var(--lg-sb-k)) calc(13px * var(--lg-sb-k));
+  border-radius: calc(18px * var(--lg-sb-k));
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 52%, transparent);
+  background: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
+  color: var(--th-ink);
+  container-type: inline-size;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow:
+    0 12px 28px color-mix(in srgb, var(--th-shade) 14%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--th-light) 90%, transparent);
+}
+
+/* Optional header bar (collapses cleanly when title, badge & readout are empty) */
+.lg-sb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-height: calc(22px * var(--lg-sb-k));
+  gap: calc(6px * var(--lg-sb-k)) calc(10px * var(--lg-sb-k));
+}
+
+.lg-sb-head[data-only-readout='true'] {
+  justify-content: flex-end;
+  min-height: 0;
+}
+
+.lg-sb-head-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(7px * var(--lg-sb-k));
+  min-width: 0;
+}
+
+.lg-sb-title {
+  color: var(--th-accent-ink);
+  font-size: calc(13.5px * var(--lg-sb-k));
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.lg-sb-badge {
+  border: 1px solid color-mix(in srgb, var(--th-accent) 24%, transparent);
+  background: color-mix(in srgb, var(--th-accent) 11%, transparent);
+  color: var(--th-ink-soft);
+  border-radius: 999px;
+  white-space: nowrap;
+  padding: 2px calc(9px * var(--lg-sb-k));
+  font-size: calc(11px * var(--lg-sb-k));
+  font-weight: 700;
+}
+
+.lg-sb-readout {
+  --sb-rt: var(--th-accent);
+  --sb-rt-bg: 10%;
+  --sb-rt-bd: 34%;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5px * var(--lg-sb-k));
+  padding: calc(3px * var(--lg-sb-k)) calc(10px * var(--lg-sb-k));
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--sb-rt) var(--sb-rt-bd), transparent);
+  background: color-mix(in srgb, var(--sb-rt) var(--sb-rt-bg), var(--th-sheet-a));
+  color: var(--th-accent-ink);
+  font-size: calc(12px * var(--lg-sb-k));
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.lg-sb-readout:empty {
+  display: none;
+}
+
+.lg-sb-readout[data-tone='amber'] {
+  --sb-rt: var(--th-alert);
+  --sb-rt-bg: 15%;
+  --sb-rt-bd: 52%;
+  color: var(--th-ink-strong);
+}
+
+.lg-sb-readout[data-tone='teal'] {
+  --sb-rt: var(--th-wood-a);
+  --sb-rt-bg: 13%;
+  --sb-rt-bd: 48%;
+  color: color-mix(in srgb, var(--th-wood-b) 55%, var(--th-ink-strong));
+}
+
+.lg-sb-readout[data-tone='good'] {
+  --sb-rt: var(--th-glass-right);
+  --sb-rt-bg: 13%;
+  --sb-rt-bd: 48%;
+  color: color-mix(in srgb, var(--th-glass-right) 60%, var(--th-ink-strong));
+}
+
+.lg-sb-readout[data-tone='wrong'] {
+  --sb-rt: var(--th-wrong);
+  --sb-rt-bg: 12%;
+  --sb-rt-bd: 48%;
+  color: color-mix(in srgb, var(--th-wrong) 65%, var(--th-ink-strong));
+}
+
+.lg-sb-readout[data-tone='purple'] {
+  --sb-rt: var(--th-frame-glow-b);
+  --sb-rt-bg: 14%;
+  --sb-rt-bd: 55%;
+  color: color-mix(in srgb, var(--th-frame-glow-b) 65%, var(--th-ink-strong));
+}
+
+/* Main paper canvas container */
+.lg-sb-stage {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: calc(4px * var(--lg-sb-k));
+  border-radius: calc(14px * var(--lg-sb-k));
+  box-shadow: inset 0 1px 4px color-mix(in srgb, var(--th-shade) 6%, transparent);
+  background: linear-gradient(180deg, var(--th-sheet-a), var(--th-sheet-b));
+  border: 1px solid color-mix(in srgb, var(--th-edge) 48%, transparent);
+}
+
+/* Aspect-locked inner canvas so SVG and HTML/KaTeX chips align pixel-for-pixel */
+.lg-sb-canvas {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 640 / 276;
+  width: min(calc(100% * var(--lg-sb-k)), calc(246px * var(--lg-sb-k) * 640 / 276));
+}
+
+.lg-sb-svg {
+  display: block;
+  overflow: visible;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* Crisp HTML/KaTeX chip overlay aligned in percentage SVG coordinates */
+.lg-sb-chips {
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+}
+
+.lg-sb-chip {
+  --sb-ct: var(--th-edge);
+  --sb-ct-bd: 62%;
+  --sb-ct-bg: 0%;
+  cursor: pointer;
+  pointer-events: auto;
+  position: absolute;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  transform: translate(-50%, -50%);
+  padding: calc(2px * var(--lg-sb-k)) calc(7px * var(--lg-sb-k));
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--sb-ct) var(--sb-ct-bd), transparent);
+  background: color-mix(in srgb, var(--th-sheet-a) 95%, transparent);
+  color: var(--th-ink-strong);
+  font-size: calc(11.5px * var(--lg-sb-k));
+  font-weight: 800;
+  white-space: nowrap;
+  line-height: 1.25;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease,
+    transform 0.18s ease;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--th-shade) 11%, transparent);
+}
+
+.lg-sb-chip .katex {
+  font-size: 1em;
+}
+
+.lg-sb-chip[data-tone] {
+  background: color-mix(in srgb, var(--sb-ct) var(--sb-ct-bg), var(--th-sheet-a));
+}
+
+.lg-sb-chip[data-variant='pill'] {
+  border-radius: 999px;
+}
+
+.lg-sb-chip[data-variant='tag'] {
+  border-radius: calc(7px * var(--lg-sb-k));
+  padding: calc(2px * var(--lg-sb-k)) calc(6px * var(--lg-sb-k));
+}
+
+.lg-sb-chip[data-variant='plain'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--th-sheet-a) 84%, transparent);
+  box-shadow: none;
+  padding: 1px calc(5px * var(--lg-sb-k));
+}
+
+.lg-sb-chip[data-size='sm'] {
+  font-size: calc(10px * var(--lg-sb-k));
+  padding: 1px calc(5px * var(--lg-sb-k));
+}
+
+.lg-sb-chip[data-tone='blue'] {
+  --sb-ct: var(--th-accent);
+  --sb-ct-bd: 62%;
+  --sb-ct-bg: 13%;
+  color: var(--th-accent-ink);
+}
+
+.lg-sb-chip[data-tone='amber'] {
+  --sb-ct: var(--th-alert);
+  --sb-ct-bd: 74%;
+  --sb-ct-bg: 18%;
+  color: var(--th-ink-strong);
+}
+
+.lg-sb-chip[data-tone='teal'] {
+  --sb-ct: var(--th-wood-a);
+  --sb-ct-bd: 66%;
+  --sb-ct-bg: 15%;
+  color: color-mix(in srgb, var(--th-wood-b) 55%, var(--th-ink-strong));
+}
+
+.lg-sb-chip[data-tone='good'] {
+  --sb-ct: var(--th-glass-right);
+  --sb-ct-bd: 66%;
+  --sb-ct-bg: 15%;
+  color: color-mix(in srgb, var(--th-glass-right) 60%, var(--th-ink-strong));
+}
+
+.lg-sb-chip[data-tone='wrong'] {
+  --sb-ct: var(--th-wrong);
+  --sb-ct-bd: 64%;
+  --sb-ct-bg: 13%;
+  color: color-mix(in srgb, var(--th-wrong) 65%, var(--th-ink-strong));
+}
+
+.lg-sb-chip[data-tone='purple'] {
+  --sb-ct: var(--th-frame-glow-b);
+  --sb-ct-bd: 66%;
+  --sb-ct-bg: 15%;
+  color: color-mix(in srgb, var(--th-frame-glow-b) 65%, var(--th-ink-strong));
+}
+
+.lg-sb-chip[data-ghost='true'] {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--th-sheet-a) 92%, transparent);
+}
+
+.lg-sb-chip[data-pop='true'] {
+  animation: lg-sb-chip-pop 0.34s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+
+@keyframes lg-sb-chip-pop {
+  0% {
+    transform: translate(-50%, -50%) scale(0.72);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+/* Interactive cursor & practice-mode silence */
+.lg-sb-item {
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.lg-sb[data-mode='practice'] .lg-sb-item,
+.lg-sb[data-mode='practice'] .lg-sb-chip {
+  cursor: default;
+}
+
+/* SVG semantic styles */
+.lg-sb-grid-line {
+  stroke: color-mix(in srgb, var(--th-edge) 22%, transparent);
+  stroke-width: 1;
+}
+
+.lg-sb-line-base {
+  fill: none;
+  stroke: var(--th-ink-strong);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+.lg-sb-line-ext {
+  fill: none;
+  stroke: color-mix(in srgb, var(--th-staff) 68%, transparent);
+  stroke-width: 2.2;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
+}
+
+.lg-sb-ext-arrow {
+  fill: color-mix(in srgb, var(--th-staff) 82%, transparent);
+}
+
+.lg-sb-point-dot {
+  stroke: var(--th-sheet-a);
+  stroke-width: 2.4;
+}
+
+.lg-sb-point-open {
+  fill: var(--th-sheet-a);
+  stroke-width: 2.8;
+}
+
+.lg-sb-point-ring {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-dasharray: 3.5 2.5;
+  opacity: 0.78;
+}
+
+.lg-sb-brace {
+  fill: none;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lg-sb-brace-dashed {
+  stroke-dasharray: 5 3.5;
+}
+
+.lg-sb-count-arc {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.lg-sb-count-arc-active {
+  stroke-width: 3.4;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--th-accent) 45%, transparent));
+}
+
+.lg-sb-subbar {
+  stroke-width: 8.5;
+  stroke-linecap: round;
+  opacity: 0.34;
+}
+
+.lg-sb-unit-notch {
+  stroke: color-mix(in srgb, var(--th-ink-strong) 45%, transparent);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.lg-sb-ghost-bar {
+  fill: none;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-dasharray: 7 5;
+  opacity: 0.72;
+}
+
+.lg-sb-ghost-pin {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-dasharray: 3.5 3;
+}
+
+.lg-sb-ghost-dot {
+  fill: var(--th-sheet-a);
+  stroke-width: 2.6;
+  stroke-dasharray: 3 2;
+}
+
+/* Polyline mode */
+.lg-sb-poly-shadow {
+  fill: none;
+  stroke: color-mix(in srgb, var(--th-edge) 38%, transparent);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lg-sb-poly-seg {
+  fill: none;
+  stroke-width: 5.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lg-sb-hinge-arc {
+  fill: color-mix(in srgb, var(--th-alert) 16%, transparent);
+  stroke: color-mix(in srgb, var(--th-alert) 78%, transparent);
+  stroke-width: 1.6;
+  stroke-dasharray: 3 2.5;
+}
+
+.lg-sb-lamp-glow {
+  fill: color-mix(in srgb, var(--th-alert) 28%, transparent);
+}
+
+.lg-sb-lamp-dot {
+  stroke: var(--th-sheet-a);
+  stroke-width: 2;
+}
+
+/* RopeFold mode */
+.lg-sb-rope-bed {
+  fill: none;
+  stroke: color-mix(in srgb, var(--th-edge) 36%, transparent);
+  stroke-width: 12;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lg-sb-rope-strand {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lg-sb-rope-fiber {
+  fill: none;
+  stroke: color-mix(in srgb, var(--th-sheet-a) 55%, transparent);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 5;
+  stroke-linecap: round;
+}
+
+.lg-sb-cut-line {
+  fill: none;
+  stroke: var(--th-wrong);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.lg-sb-scissors-blade {
+  fill: none;
+  stroke: var(--th-wrong);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+}
+
+.lg-sb-scissors-ring {
+  fill: color-mix(in srgb, var(--th-wrong) 15%, var(--th-sheet-a));
+  stroke: var(--th-wrong);
+  stroke-width: 2;
+}
+
+/* Ticks / Ruler mode */
+.lg-sb-ruler-body {
+  fill: color-mix(in srgb, var(--th-paper-back) 48%, var(--th-sheet-a));
+  stroke: color-mix(in srgb, var(--th-staff) 62%, transparent);
+  stroke-width: 2;
+}
+
+.lg-sb-ruler-seg-a {
+  fill: color-mix(in srgb, var(--th-accent) 13%, transparent);
+}
+
+.lg-sb-ruler-seg-b {
+  fill: color-mix(in srgb, var(--th-wood-a) 13%, transparent);
+}
+
+.lg-sb-tick-line {
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.lg-sb-tick-end {
+  stroke: var(--th-ink-strong);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.lg-sb-overlap-halo {
+  fill: color-mix(in srgb, var(--th-alert) 24%, transparent);
+  stroke: var(--th-alert);
+  stroke-width: 2.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lg-sb-overlap-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes lg-sb-overlap-pulse {
+  0%,
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.18);
+  }
+}
+
+/* Highlight & Spotlight states */
+.lg-sb-item[data-dimmed='true'],
+.lg-sb-chip[data-dimmed='true'] {
+  opacity: 0.22;
+}
+
+.lg-sb-item[data-highlighted='true'] > *,
+.lg-sb-item[data-spotlight='true'] > * {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--th-alert) 82%, transparent));
+}
+
+.lg-sb-chip[data-highlighted='true'],
+.lg-sb-chip[data-spotlight='true'] {
+  z-index: 4;
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow:
+    0 4px 12px color-mix(in srgb, var(--th-shade) 16%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--th-alert) 34%, transparent);
+  border-color: var(--th-alert);
+}
+
+/* Optional footer caption bar (collapses cleanly when empty) */
+.lg-sb-caption {
+  align-self: center;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  color: var(--th-caption);
+  font-size: calc(12px * var(--lg-sb-k));
+  font-weight: 600;
+  line-height: 1.45;
+  padding: calc(5px * var(--lg-sb-k)) calc(12px * var(--lg-sb-k));
+  border-radius: calc(10px * var(--lg-sb-k));
+  background: color-mix(in srgb, var(--th-sheet-a) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-edge) 42%, transparent);
+}
+
+.lg-sb-caption:empty {
+  display: none;
+}
+
+/* Compact responsive layout on narrow screens (<= 440px) */
+@container (max-width: 440px) {
+  .lg-sb {
+    gap: calc(5px * var(--lg-sb-k));
+    padding: calc(8px * var(--lg-sb-k)) calc(9px * var(--lg-sb-k));
+    border-radius: calc(14px * var(--lg-sb-k));
+  }
+
+  .lg-sb-title {
+    font-size: calc(12px * var(--lg-sb-k));
+  }
+
+  .lg-sb-badge {
+    font-size: calc(10px * var(--lg-sb-k));
+    padding: 1px 7px;
+  }
+
+  .lg-sb-readout {
+    font-size: calc(10.5px * var(--lg-sb-k));
+    padding: 2px 7px;
+  }
+
+  .lg-sb-chip {
+    font-size: calc(9.5px * var(--lg-sb-k));
+    padding: 1px 5px;
+    border-width: 1px;
+  }
+
+  .lg-sb-chip[data-size='sm'] {
+    font-size: calc(8.5px * var(--lg-sb-k));
+    padding: 1px 4px;
+  }
+
+  .lg-sb-caption {
+    font-size: calc(10.5px * var(--lg-sb-k));
+    padding: 3px 8px;
+  }
+}
+
+/* Disable CSS transitions on animated nodes during 60fps rAF frames. */
+.lg-sb[data-animating='true'] .lg-sb-chip,
+.lg-sb[data-animating='true'] .lg-sb-item {
+  transition: none !important;
+}

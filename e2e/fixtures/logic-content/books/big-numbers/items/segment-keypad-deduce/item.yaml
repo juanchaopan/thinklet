@@ -1,0 +1,112 @@
+workflow: segment-deduce
+theme: starlab
+components:
+  board: conclusion-stack
+  overview: statement
+  partPrompt: statement
+  segment: segment-board
+  canvas: expr-canvas
+  answer: logic-answer
+
+params:
+  title: '线段比例推演'
+  prompt: '先按比例切分线段，再结合竖排方程算出每份长度并用键盘确认答案。'
+  narration: narration
+
+  statement:
+    - tag: '题目'
+      parts:
+        - text: '在线段图中按比例设元，结合右侧竖排方程求线段总长：'
+    - tag: '(a)'
+      parts:
+        - text: '已知线段 '
+        - tex: 'AB'
+          mark: seg
+          as: glow
+        - text: ' 按 $1 : 2$ 分成两段，短段长 $4$，求整段总长。'
+
+  lines:
+    read.question: '这道题把线段按比例分成若干等份，再配合右侧算式求出总长。'
+    read.ask: '先观察整条线段，我们从第一小问开始。'
+
+  parts:
+    - tag: '(a)'
+      kind: segment
+      mark: [seg]
+      segment:
+        kind: line
+        title: ''
+        badge: ''
+        caption: ''
+        lineStyle: segment
+        points:
+          - { id: A, pos: 0, label: '$A$' }
+          - { id: B, pos: 12, label: '$B$' }
+      canvas:
+        title: ''
+        badge: ''
+        caption: ''
+        tokens:
+          - { id: lhs, tex: 'AB', tone: blue }
+          - { id: eq, tex: '=', role: rel }
+          - { id: rhs, tex: '3k', tone: teal }
+      lines:
+        present: '先看线段两端点，整条线段由短段与长段拼成。'
+        choose.ask: '轮到你用小键盘输入整段总长，并点击确认答案。'
+        choose.right: '算对了，每份是四，三份一共是十二。'
+        choose.hint: '每份是四，整条线段共有三份，再算算三乘四是多少。'
+        choose.demo: '三乘四等于十二，整段总长就是十二。'
+      conclusions:
+        answer:
+          final: true
+          parts:
+            - { text: '线段总长：' }
+            - { tex: 'AB = 12' }
+      actions:
+        - target: segment
+          op: divide
+          mark: [seg]
+          arg:
+            from: 0
+            to: 12
+            unitVar: k
+            duration: 300
+            parts:
+              - { id: p1, ratio: 1, label: '$k$', tone: blue }
+              - { id: p2, ratio: 2, label: '$2k$', tone: teal }
+            totalBrace: { id: all, label: '$3k$', side: bottom, tone: ink }
+          say: '按一比二把线段切分，一份记作 k，总长就是三 k。'
+          after: '图中左边一份对应四，总长三份一目了然。'
+          conclusion:
+            parts:
+              - { text: '按比例设元：' }
+              - { tex: 'AB = k + 2k = 3k' }
+        - target: canvas
+          op: split
+          mark: [seg]
+          arg:
+            id: rhs
+            toIds: [n3, mul, n4]
+            historyTex: 'AB = 3k'
+            nextTokens:
+              - { id: lhs, tex: 'AB', tone: blue }
+              - { id: eq, tex: '=', role: rel }
+              - { id: n3, tex: '3', tone: teal }
+              - { id: mul, tex: '\times', role: op }
+              - { id: n4, tex: '4', tone: blue }
+          say: '保持左侧线段图不动，在右侧把 k 等于四代入三 k。'
+          after: '三乘四得到总长十二。'
+          conclusion:
+            parts:
+              - { text: '代入求解：' }
+              - { tex: '3 \times 4 = 12' }
+      options:
+        shape: keypad
+        keypad: int
+        tag: '小试身手'
+        prompt: '输入整段总长并点「确认答案」：'
+        parts:
+          - { text: '$AB =$' }
+          - { field: { id: len } }
+      answer: ['12']
+      demo: '12'

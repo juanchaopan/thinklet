@@ -1,0 +1,507 @@
+/* logic/scale-area — Scale factor (1D -> 2D area), rectangular GCD square-cut
+   grid tiling, sliding shape overlap bridge, and equal-height / cross-cut area
+   subdivision board. Uses --th-* theme tokens and color-mix() exclusively. */
+
+.lg-sa {
+  --lg-sa-k: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: visible;
+  container-type: inline-size;
+  margin-inline: auto;
+  width: min(100%, 760px);
+  max-width: 100%;
+  color: var(--th-ink);
+  gap: calc(9px * var(--lg-sa-k));
+  padding: calc(12px * var(--lg-sa-k)) calc(14px * var(--lg-sa-k));
+  border-radius: calc(18px * var(--lg-sa-k));
+  -webkit-user-select: none;
+  user-select: none;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--th-light) 90%, transparent),
+    0 12px 28px color-mix(in srgb, var(--th-shade) 14%, transparent);
+  background: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 52%, transparent);
+}
+
+/* Header bar: optional title, badge, and live KaTeX telemetry pill */
+.lg-sa-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: calc(24px * var(--lg-sa-k));
+  gap: calc(6px * var(--lg-sa-k)) calc(10px * var(--lg-sa-k));
+}
+
+.lg-sa-head[data-only-readout='true'] {
+  min-height: 0;
+  justify-content: flex-end;
+}
+
+.lg-sa-head-left {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  gap: calc(7px * var(--lg-sa-k));
+}
+
+.lg-sa-title {
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--th-accent-ink);
+  font-size: calc(13.5px * var(--lg-sa-k));
+}
+
+.lg-sa-badge {
+  white-space: nowrap;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: calc(11px * var(--lg-sa-k));
+  padding: 2px calc(9px * var(--lg-sa-k));
+  color: var(--th-ink-soft);
+  border: 1px solid color-mix(in srgb, var(--th-accent) 24%, transparent);
+  background: color-mix(in srgb, var(--th-accent) 11%, transparent);
+}
+
+.lg-sa-readout {
+  --sa-rt: var(--th-accent);
+  --sa-rt-bg: 10%;
+  --sa-rt-bd: 34%;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  font-weight: 800;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  border-radius: 999px;
+  gap: calc(6px * var(--lg-sa-k));
+  font-size: calc(12.5px * var(--lg-sa-k));
+  padding: calc(3px * var(--lg-sa-k)) calc(11px * var(--lg-sa-k));
+  color: var(--th-accent-ink);
+  background: color-mix(in srgb, var(--sa-rt) var(--sa-rt-bg), var(--th-sheet-a));
+  border: 1.5px solid color-mix(in srgb, var(--sa-rt) var(--sa-rt-bd), transparent);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.lg-sa-readout:empty {
+  display: none;
+}
+
+.lg-sa-readout .katex {
+  font-size: 0.96em;
+}
+
+.lg-sa-readout[data-tone='amber'] {
+  --sa-rt: var(--th-alert);
+  --sa-rt-bg: 16%;
+  --sa-rt-bd: 56%;
+  color: var(--th-ink-strong);
+}
+
+.lg-sa-readout[data-tone='teal'] {
+  --sa-rt: var(--th-wood-a);
+  --sa-rt-bg: 13%;
+  --sa-rt-bd: 48%;
+  color: color-mix(in srgb, var(--th-wood-b) 55%, var(--th-ink-strong));
+}
+
+.lg-sa-readout[data-tone='good'] {
+  --sa-rt: var(--th-glass-right);
+  --sa-rt-bg: 13%;
+  --sa-rt-bd: 48%;
+  color: color-mix(in srgb, var(--th-glass-right) 60%, var(--th-ink-strong));
+}
+
+.lg-sa-readout[data-tone='wrong'] {
+  --sa-rt: var(--th-wrong);
+  --sa-rt-bg: 12%;
+  --sa-rt-bd: 48%;
+  color: color-mix(in srgb, var(--th-wrong) 65%, var(--th-ink-strong));
+}
+
+/* Main paper stage container */
+.lg-sa-stage {
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: calc(4px * var(--lg-sa-k));
+  border-radius: calc(14px * var(--lg-sa-k));
+  background: linear-gradient(180deg, var(--th-sheet-a), var(--th-sheet-b));
+  border: 1px solid color-mix(in srgb, var(--th-edge) 48%, transparent);
+  box-shadow: inset 0 1px 4px color-mix(in srgb, var(--th-shade) 6%, transparent);
+}
+
+/* Aspect-locked inner canvas so SVG and HTML/KaTeX chips align pixel-for-pixel */
+.lg-sa-canvas {
+  position: relative;
+  overflow: hidden;
+  width: min(calc(100% * var(--lg-sa-k)), calc(254px * var(--lg-sa-k) * 640 / 290));
+  aspect-ratio: 640 / 290;
+}
+
+.lg-sa-svg {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+
+/* Crisp HTML/KaTeX chip overlay aligned in percentage SVG coordinates */
+.lg-sa-chips {
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  position: absolute;
+}
+
+.lg-sa-chip {
+  --sa-ch: var(--th-edge);
+  --sa-ch-bd: 62%;
+  --sa-ch-bg: 0%;
+  position: absolute;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  pointer-events: auto;
+  white-space: nowrap;
+  font-weight: 800;
+  line-height: 1.25;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  font-size: calc(11.5px * var(--lg-sa-k));
+  padding: calc(2px * var(--lg-sa-k)) calc(7px * var(--lg-sa-k));
+  color: var(--th-ink-strong);
+  background: color-mix(in srgb, var(--th-sheet-a) 95%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--sa-ch) var(--sa-ch-bd), transparent);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--th-shade) 11%, transparent);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease,
+    transform 0.18s ease;
+}
+
+.lg-sa-chip[data-tone] {
+  background: color-mix(in srgb, var(--sa-ch) var(--sa-ch-bg), var(--th-sheet-a));
+}
+
+.lg-sa-chip .katex {
+  font-size: 0.98em;
+}
+
+.lg-sa-chip[data-variant='tag'] {
+  border-radius: calc(7px * var(--lg-sa-k));
+  padding-block: calc(2px * var(--lg-sa-k));
+  padding-inline: calc(6px * var(--lg-sa-k));
+}
+
+.lg-sa-chip[data-variant='plain'] {
+  background-color: color-mix(in srgb, var(--th-sheet-a) 84%, transparent);
+  border-color: transparent;
+  padding-block: 1px;
+  padding-inline: calc(5px * var(--lg-sa-k));
+  box-shadow: none;
+}
+
+.lg-sa-chip[data-tone='blue'] {
+  --sa-ch: var(--th-accent);
+  --sa-ch-bd: 62%;
+  --sa-ch-bg: 13%;
+  color: var(--th-accent-ink);
+}
+
+.lg-sa-chip[data-tone='amber'] {
+  --sa-ch: var(--th-alert);
+  --sa-ch-bd: 78%;
+  --sa-ch-bg: 20%;
+  color: var(--th-ink-strong);
+}
+
+.lg-sa-chip[data-tone='teal'] {
+  --sa-ch: var(--th-wood-a);
+  --sa-ch-bd: 66%;
+  --sa-ch-bg: 15%;
+  color: color-mix(in srgb, var(--th-wood-b) 55%, var(--th-ink-strong));
+}
+
+.lg-sa-chip[data-tone='good'] {
+  --sa-ch: var(--th-glass-right);
+  --sa-ch-bd: 66%;
+  --sa-ch-bg: 15%;
+  color: color-mix(in srgb, var(--th-glass-right) 60%, var(--th-ink-strong));
+}
+
+.lg-sa-chip[data-tone='wrong'] {
+  --sa-ch: var(--th-wrong);
+  --sa-ch-bd: 64%;
+  --sa-ch-bg: 13%;
+  color: color-mix(in srgb, var(--th-wrong) 65%, var(--th-ink-strong));
+}
+
+.lg-sa-chip[data-ghost='true'] {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--th-sheet-a) 90%, transparent);
+}
+
+.lg-sa-chip[data-pop='true'] {
+  animation: lg-sa-chip-pop 0.34s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+
+@keyframes lg-sa-chip-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* SVG base grid & labels */
+.lg-sa-grid-line {
+  stroke-width: 1;
+  stroke: color-mix(in srgb, var(--th-edge) 22%, transparent);
+}
+
+.lg-sa-guide {
+  fill: none;
+  stroke: color-mix(in srgb, var(--th-staff) 40%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.lg-sa-ghost-frame {
+  fill: color-mix(in srgb, var(--th-edge) 7%, transparent);
+  stroke: color-mix(in srgb, var(--th-edge) 62%, transparent);
+  stroke-width: 1.6;
+  stroke-dasharray: 6 4;
+}
+
+.lg-sa-item {
+  cursor: pointer;
+  transition: opacity 0.22s ease;
+}
+
+.lg-sa[data-mode='practice'] .lg-sa-item,
+.lg-sa[data-mode='practice'] .lg-sa-chip {
+  cursor: default;
+}
+
+.lg-sa-svg-label,
+.lg-sa-svg-sublabel {
+  font-family: inherit;
+  paint-order: stroke;
+  stroke: var(--th-sheet-a);
+  stroke-linejoin: round;
+}
+
+.lg-sa-svg-label {
+  font-size: 13px;
+  font-weight: 800;
+  fill: var(--th-ink-strong);
+  stroke-width: 3.5px;
+}
+
+.lg-sa-svg-sublabel {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--th-ink-soft);
+  stroke-width: 3px;
+}
+
+/* Mode 1: Scale 1D -> 2D cells, braces & arrows */
+.lg-sa-unit-cell {
+  stroke-width: 2.2;
+}
+
+.lg-sa-grid-cell {
+  stroke-width: 1.4;
+}
+
+.lg-sa-grid-outer {
+  fill: none;
+  stroke-width: 2.4;
+}
+
+.lg-sa-cut-line {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.lg-sa-brace-path {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lg-sa-arrow-line {
+  fill: none;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+
+/* Mode 2: Overlap sliding shapes & intersection bridge */
+.lg-sa-shape-body {
+  stroke-width: 2.4;
+}
+
+.lg-sa-overlap-fill {
+  stroke: var(--th-alert);
+  stroke-width: 2.6;
+}
+
+.lg-sa-overlap-hatch {
+  stroke: color-mix(in srgb, var(--th-alert) 48%, transparent);
+  stroke-width: 1.6;
+}
+
+.lg-sa-overlap-pulse {
+  animation: lg-sa-bridge-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes lg-sa-bridge-pulse {
+  0%,
+  100% {
+    opacity: 0.94;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+
+/* Mode 3: Equal-height triangle & polygon cross-cut subdivision */
+.lg-sa-poly-region {
+  stroke-width: 2.1;
+  stroke-linejoin: round;
+}
+
+.lg-sa-poly-outline {
+  fill: none;
+  stroke: var(--th-ink-strong);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+.lg-sa-altitude {
+  fill: none;
+  stroke: var(--th-wrong);
+  stroke-width: 2.2;
+  stroke-dasharray: 6 4;
+  stroke-linecap: round;
+}
+
+.lg-sa-right-angle {
+  fill: none;
+  stroke: var(--th-wrong);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.lg-sa-cevian {
+  fill: none;
+  stroke: var(--th-ink-strong);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.lg-sa-vertex-dot {
+  fill: var(--th-sheet-a);
+  stroke: var(--th-ink-strong);
+  stroke-width: 2.2;
+}
+
+/* Highlight & Spotlight annotations */
+.lg-sa-item[data-dimmed='true'],
+.lg-sa-chip[data-dimmed='true'] {
+  opacity: 0.24;
+}
+
+.lg-sa-item[data-highlighted='true'] > *,
+.lg-sa-item[data-spotlight='true'] > * {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--th-alert) 78%, transparent));
+}
+
+.lg-sa-chip[data-highlighted='true'],
+.lg-sa-chip[data-spotlight='true'] {
+  z-index: 4;
+  transform: translate(-50%, -50%) scale(1.08);
+  border-color: var(--th-alert);
+  box-shadow:
+    0 4px 12px color-mix(in srgb, var(--th-shade) 16%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--th-alert) 32%, transparent);
+}
+
+/* Optional footer caption bar */
+.lg-sa-caption {
+  align-self: center;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  text-align: center;
+  color: var(--th-caption);
+  font-size: calc(12.5px * var(--lg-sa-k));
+  font-weight: 600;
+  line-height: 1.45;
+  padding-block: calc(5px * var(--lg-sa-k));
+  padding-inline: calc(12px * var(--lg-sa-k));
+  border-radius: calc(10px * var(--lg-sa-k));
+  border: 1px solid color-mix(in srgb, var(--th-edge) 42%, transparent);
+  background-color: color-mix(in srgb, var(--th-sheet-a) 88%, transparent);
+}
+
+.lg-sa-caption:empty {
+  display: none;
+}
+
+/* Disable CSS transitions on animated nodes during 60fps rAF frames. */
+.lg-sa[data-animating='true'] :is(.lg-sa-chip, .lg-sa-item) {
+  transition: none !important;
+}
+
+/* Responsive compact layout on narrow portrait containers (<= 440px) */
+@container (max-width: 440px) {
+  .lg-sa {
+    border-radius: calc(14px * var(--lg-sa-k));
+    padding: calc(9px * var(--lg-sa-k)) calc(10px * var(--lg-sa-k));
+    gap: calc(6px * var(--lg-sa-k));
+  }
+
+  .lg-sa-title {
+    font-size: calc(12px * var(--lg-sa-k));
+  }
+
+  .lg-sa-badge {
+    padding: 1px 7px;
+    font-size: calc(10px * var(--lg-sa-k));
+  }
+
+  .lg-sa-readout {
+    padding: 2px 8px;
+    font-size: calc(11px * var(--lg-sa-k));
+  }
+
+  .lg-sa-chip {
+    border-width: 1px;
+    padding: 1px 5px;
+    font-size: calc(9.5px * var(--lg-sa-k));
+  }
+
+  .lg-sa-caption {
+    padding: 4px 8px;
+    font-size: calc(11px * var(--lg-sa-k));
+  }
+}

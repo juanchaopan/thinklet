@@ -67,6 +67,57 @@ async function expectZeroScrollbars(page: Page): Promise<void> {
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
 }
 
+interface BoxRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Returns true when both boxes are non-empty and do not overlap (side-by-side on wide screens). */
+function boxesSeparated(leadBox: BoxRect | null, matchBox: BoxRect | null, wide: boolean): boolean {
+  if (leadBox === null || matchBox === null) return false;
+  if (Math.min(leadBox.width, leadBox.height, matchBox.width, matchBox.height) <= 0) return false;
+  if (wide) {
+    // On desktop wide layout, `lead` stays on the left and `match` sits side-by-side on the right.
+    return leadBox.x + leadBox.width <= matchBox.x + 1;
+  }
+  return (
+    leadBox.x + leadBox.width <= matchBox.x + 1 ||
+    matchBox.x + matchBox.width <= leadBox.x + 1 ||
+    leadBox.y + leadBox.height <= matchBox.y + 1 ||
+    matchBox.y + matchBox.height <= leadBox.y + 1
+  );
+}
+
+/** Verifies primary visual (`lead`) and derivation (`match`) render together without overlap. */
+async function expectCoDisplayNonOverlapping(
+  page: Page,
+  leadSelector: string,
+  matchSelector: string,
+): Promise<void> {
+  const lead = page.locator(leadSelector);
+  const match = page.locator(matchSelector);
+  await expect(lead).toBeVisible();
+  await expect(match).toBeVisible();
+
+  const viewport = page.viewportSize();
+  const wide = viewport !== null && viewport.width >= 900;
+
+  await expect
+    .poll(
+      async () => {
+        const [leadBox, matchBox] = await Promise.all([lead.boundingBox(), match.boundingBox()]);
+        return boxesSeparated(leadBox, matchBox, wide);
+      },
+      {
+        timeout: 10_000,
+        message: `expected ${leadSelector} and ${matchSelector} to settle visible and non-overlapping`,
+      },
+    )
+    .toBe(true);
+}
+
 /** Checks that all requested component path prefixes loaded cleanly with HTTP 200. */
 function expectComponentsLoaded(
   responses: readonly RecordedComponentResponse[],
@@ -172,12 +223,12 @@ async function submitPracticePart(page: Page, expectedResult: 'right' | 'wrong')
   expect(score.result).toBe(expectedResult);
 }
 
-/** Answers a `logic-answer` chip turn in a lecture, waits for watched HTTP 204, and returns to the book. */
-async function finishLectureChipTurn(
+/** Submits a lecture answer turn, waits for watched HTTP 204, and returns to the book. */
+async function submitLectureTurnAndReturn(
   page: Page,
   itemName: string,
   unitHeading: string,
-  optionId: string,
+  submit: () => Promise<void>,
 ): Promise<void> {
   const watchedResponse = page.waitForResponse(
     (response) =>
@@ -185,10 +236,7 @@ async function finishLectureChipTurn(
       new URL(response.url()).pathname ===
         `/api/child/books/${LOGIC_BOOK.id}/items/${itemName}/watched`,
   );
-  const answerChip = page.locator(`.lg-chip[data-opt="${optionId}"]`);
-  await expect(answerChip).toBeEnabled({ timeout: 10_000 });
-  await expectZeroScrollbars(page);
-  await answerChip.click();
+  await submit();
   expect((await watchedResponse).status()).toBe(204);
 
   await expect(page.getByRole('button', { name: '从头再讲一遍' })).toBeVisible({ timeout: 10_000 });
@@ -197,6 +245,19 @@ async function finishLectureChipTurn(
   await expect(
     unitCard(page, unitHeading).getByRole('link', { name: WATCHED_LECTURE }),
   ).toBeVisible();
+}
+
+/** Answers a `logic-answer` chip turn in a lecture, waits for watched HTTP 204, and returns to the book. */
+async function finishLectureChipTurn(
+  page: Page,
+  itemName: string,
+  unitHeading: string,
+  optionId: string,
+): Promise<void> {
+  const answerChip = page.locator(`.lg-chip[data-opt="${optionId}"]`);
+  await expect(answerChip).toBeEnabled({ timeout: 10_000 });
+  await expectZeroScrollbars(page);
+  await submitLectureTurnAndReturn(page, itemName, unitHeading, () => answerChip.click());
 }
 
 /** Plays the Unit 1 logic lecture from opening through prev/next/speed controls to watched state. */
@@ -223,7 +284,7 @@ async function playLogicLectureToWatched(page: Page): Promise<void> {
   await finishLectureChipTurn(page, LOGIC_ITEMS.exprCalc, LOGIC_UNITS.unit1, 'b');
 }
 
-/** Plays the Unit 2 `number-line-deduce` lecture verifying `number-line` and stacked `expr-canvas`. */
+/** Plays the Unit 2 `number-line-deduce` lecture verifying co-display and upgraded `motion`. */
 async function playAxisDeduceLectureToWatched(page: Page): Promise<void> {
   await unitCard(page, LOGIC_UNITS.unit2).getByRole('link', { name: '讲题', exact: true }).click();
   await expect(page).toHaveURL(childItemPage(LOGIC_BOOK.id, LOGIC_ITEMS.axisDeduce));
@@ -236,20 +297,66 @@ async function playAxisDeduceLectureToWatched(page: Page): Promise<void> {
   await expect(page.locator('.lg-nl')).toBeVisible();
   await expectZeroScrollbars(page);
 
-  // present-axis -> canvas-step (stacked `expr-canvas` line-by-line derivation).
+  // present-axis -> canvas-step (`number-line` stays in `lead` alongside stacked `expr-canvas` in `match`).
   await advanceWhenReady(page);
   await expect(page.locator('.lg-ec[data-layout="stack"]')).toBeVisible();
   await expect(page.locator('.lg-ec-stack')).toBeVisible();
   await expect(page.locator('.lg-ec-line-hist')).toBeVisible({ timeout: 10_000 });
+  await expectCoDisplayNonOverlapping(page, '.lg-nl', '.lg-ec');
   await expectZeroScrollbars(page);
 
-  // canvas-step -> axis-step (`number-line` verification slide) -> answer-step.
+  // canvas-step -> slide -> upgraded motion (bounds + countIntegers) -> answer-step.
+  await advanceWhenReady(page);
+  await expect(page.locator('.lg-nl')).toBeVisible();
+  await expectZeroScrollbars(page);
   await advanceWhenReady(page);
   await expect(page.locator('.lg-nl')).toBeVisible();
   await expectZeroScrollbars(page);
   await advanceWhenReady(page);
 
   await finishLectureChipTurn(page, LOGIC_ITEMS.axisDeduce, LOGIC_UNITS.unit2, 'b');
+}
+
+/** Plays the Unit 3 `segment-deduce` lecture verifying co-display and lecture-mode keypad confirm. */
+async function playSegmentKeypadLectureToWatched(page: Page): Promise<void> {
+  await unitCard(page, LOGIC_UNITS.unit3).getByRole('link', { name: '讲题', exact: true }).click();
+  await expect(page).toHaveURL(childItemPage(LOGIC_BOOK.id, LOGIC_ITEMS.segmentKeypadDeduce));
+  await expectLessonStarted(page);
+  await expectZeroScrollbars(page);
+
+  // read -> present-segment -> segment-step (`segment.divide`).
+  await advanceWhenReady(page);
+  await expect(page.locator('.lg-sb')).toBeVisible();
+  await expectZeroScrollbars(page);
+
+  await advanceWhenReady(page);
+  await expect(page.locator('.lg-sb')).toBeVisible();
+  await expectZeroScrollbars(page);
+
+  // segment-step -> canvas-step (`segment-board` in `lead` + `expr-canvas` in `match`).
+  await advanceWhenReady(page);
+  await expect(page.locator('.lg-ec-line-hist')).toBeVisible({ timeout: 10_000 });
+  await expectCoDisplayNonOverlapping(page, '.lg-sb', '.lg-ec');
+  await expectZeroScrollbars(page);
+  await expectAccessiblePage(page);
+
+  // canvas-step -> answer-step (lecture-mode `keypad` requires explicit 「确认答案」).
+  await advanceWhenReady(page);
+  await expect(page.locator('.lg-sb')).toBeVisible();
+  const confirm = page.getByRole('button', { name: '确认答案' });
+  await expect(confirm).toBeVisible({ timeout: 10_000 });
+  await expect(confirm).toBeDisabled();
+  await expectZeroScrollbars(page);
+
+  // Entering the first digit of `12` must NOT submit or trigger completion prematurely.
+  await pressLogicKey(page, '1');
+  await expect(confirm).toBeEnabled();
+  await expect(page.getByRole('button', { name: '从头再讲一遍' })).toHaveCount(0);
+
+  await pressLogicKey(page, '2');
+  await submitLectureTurnAndReturn(page, LOGIC_ITEMS.segmentKeypadDeduce, LOGIC_UNITS.unit3, () =>
+    confirm.click(),
+  );
 }
 
 /** Verifies the summary part card, closes it, optionally checks purple reveal, and returns to the book. */
@@ -355,6 +462,42 @@ async function completeDynamicLogicPractice(page: Page): Promise<void> {
   });
 }
 
+/** Verifies a visual diagram renders cleanly (accessible, zero scrollbars), clicks an option id, and submits. */
+async function answerChipOptionWithVisual(
+  page: Page,
+  visualSelector: string,
+  optionId: string,
+  expectedResult: 'right' | 'wrong',
+): Promise<void> {
+  await expect(page.locator(visualSelector)).toBeVisible({ timeout: 10_000 });
+  await expectZeroScrollbars(page);
+  await expectAccessiblePage(page);
+  await page.locator(`.lg-chip[data-opt="${optionId}"]`).click();
+  await submitPracticePart(page, expectedResult);
+}
+
+/** Completes the Unit 3 practice covering `segment-board`, `angle-dial`, `ratio-model`, and `scale-area`. */
+async function completeGeometryRatioPractice(page: Page): Promise<void> {
+  await unitCard(page, LOGIC_UNITS.unit3)
+    .getByRole('link', { name: /练习 1/ })
+    .click();
+  await expect(page).toHaveURL(childItemPage(LOGIC_BOOK.id, LOGIC_ITEMS.geometryRatioPractice));
+  await expectLessonStarted(page);
+  await expectZeroScrollbars(page);
+
+  await answerChipOptionWithVisual(page, '.lg-sb', 'B', 'right');
+  await answerChipOptionWithVisual(page, '.lg-ad', 'A', 'right');
+  await answerChipOptionWithVisual(page, '.lg-rm', 'A', 'right');
+  await answerChipOptionWithVisual(page, '.lg-sa', 'B', 'right');
+
+  await finishPracticeAndReturn(page, {
+    cardTitle: '3-1 图形与比例综合练习',
+    statuses: ['(a)，做对了', '(b)，做对了', '(c)，做对了', '(d)，做对了'],
+    unitHeading: LOGIC_UNITS.unit3,
+    scorePattern: /练习 1.*4\/4/,
+  });
+}
+
 /** Verifies a parent preview screen loaded with KaTeX rendered and zero scrollbars. */
 async function expectLogicPreviewScreen(page: Page, expectedUrl: string): Promise<void> {
   await expect(page).toHaveURL(expectedUrl);
@@ -382,6 +525,10 @@ function expectCleanLogicRun(run: {
     '/logic/geo-motion/',
     '/logic/flow-chart/',
     '/logic/relation-table/',
+    '/logic/segment-board/',
+    '/logic/angle-dial/',
+    '/logic/ratio-model/',
+    '/logic/scale-area/',
   ]);
   expect(run.childProblems).toEqual([]);
 }
@@ -413,6 +560,7 @@ async function verifyParentLogicPreview(admin: Page, childId: string): Promise<v
   // Switch to logic lecture via question-menu and confirm KaTeX + zero scrollbars.
   await admin.getByRole('button', { name: '换一道题' }).click();
   await admin.getByRole('button', { name: /巧算乘方 讲题/ }).click();
+  await expect(admin.getByRole('button', { name: '下一幕' })).toBeVisible({ timeout: 10_000 });
   await expectLogicPreviewScreen(admin, parentPreviewPage(LOGIC_BOOK.id, LOGIC_ITEMS.exprCalc));
 
   // Preview Unit 2 interactive number-line practice and confirm purple reveal bar renders.
@@ -495,15 +643,18 @@ test.describe('logic thinking lessons', () => {
       const parentProblems = await collectPageProblems(admin);
       await verifyParentLogicPreview(admin, child.id);
 
-      // Child opens the logic book, completes Unit 1 and Unit 2 lectures and practices.
+      // Child opens the logic book, completes Units 1–3 lectures and practices.
       await page.goto(childBookPage(LOGIC_BOOK.id));
       await expect(page.getByRole('heading', { level: 3, name: LOGIC_UNITS.unit1 })).toBeVisible();
       await expect(page.getByRole('heading', { level: 3, name: LOGIC_UNITS.unit2 })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 3, name: LOGIC_UNITS.unit3 })).toBeVisible();
 
       await playLogicLectureToWatched(page);
       await completeLogicPracticeWithUnorderedSet(page);
       await playAxisDeduceLectureToWatched(page);
       await completeDynamicLogicPractice(page);
+      await playSegmentKeypadLectureToWatched(page);
+      await completeGeometryRatioPractice(page);
 
       // Parent sees the child's watched lectures and practice scores on the book page.
       await admin.goto(bookPage(LOGIC_BOOK.id));
@@ -514,6 +665,9 @@ test.describe('logic thinking lessons', () => {
       const parentU2 = unitCard(admin, LOGIC_UNITS.unit2);
       await expect(parentU2.getByRole('link', { name: WATCHED_LECTURE })).toBeVisible();
       await expect(parentU2.getByRole('link', { name: /练习 1.*3\/4/ })).toBeVisible();
+      const parentU3 = unitCard(admin, LOGIC_UNITS.unit3);
+      await expect(parentU3.getByRole('link', { name: WATCHED_LECTURE })).toBeVisible();
+      await expect(parentU3.getByRole('link', { name: /练习 1.*4\/4/ })).toBeVisible();
       await expectAccessiblePage(admin);
 
       expectCleanLogicRun({
@@ -541,6 +695,8 @@ test.describe('logic thinking lessons', () => {
       await completeLogicPracticeWithUnorderedSet(page);
       await playAxisDeduceLectureToWatched(page);
       await completeDynamicLogicPractice(page);
+      await playSegmentKeypadLectureToWatched(page);
+      await completeGeometryRatioPractice(page);
 
       expectCleanLogicRun(run);
     });

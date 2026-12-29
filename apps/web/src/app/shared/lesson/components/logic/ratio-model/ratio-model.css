@@ -1,0 +1,588 @@
+/* logic/ratio-model — Proportional bar strips & laboratory beaker concentration model:
+   - bars   : pair-ratio LCM bridging into continued ratios, Unit "1" percentage
+              scaling, inverse-proportion linked bars, and set-k stamping
+   - beaker : graduated glass beakers with bottom solute band, upper solvent layer,
+              anti-spoiler concentration gauge, and 60fps addSolute/addSolvent/mix pours
+   Uses --th-* theme tokens and color-mix() exclusively; zero hardcoded colors. */
+
+.lg-rm {
+  --lg-rm-k: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(9px * var(--lg-rm-k));
+  inline-size: min(100%, 760px);
+  max-inline-size: 100%;
+  margin-inline: auto;
+  box-sizing: border-box;
+  container-type: inline-size;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  padding-block: calc(12px * var(--lg-rm-k));
+  padding-inline: calc(14px * var(--lg-rm-k));
+  border-radius: calc(18px * var(--lg-rm-k));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--th-light) 90%, transparent),
+    0 12px 28px color-mix(in srgb, var(--th-shade) 14%, transparent);
+  color: var(--th-ink);
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 52%, transparent);
+  background: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
+}
+
+/* Header bar: optional title, badge, and live KaTeX telemetry pill */
+.lg-rm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(6px * var(--lg-rm-k)) calc(10px * var(--lg-rm-k));
+  min-block-size: calc(24px * var(--lg-rm-k));
+}
+
+.lg-rm-head[data-only-readout='true'] {
+  justify-content: flex-end;
+  min-block-size: 0;
+}
+
+.lg-rm-head-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(7px * var(--lg-rm-k));
+  min-inline-size: 0;
+}
+
+.lg-rm-title {
+  color: var(--th-accent-ink);
+  font-size: calc(13.5px * var(--lg-rm-k));
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.lg-rm-badge {
+  border: 1px solid color-mix(in srgb, var(--th-accent) 24%, transparent);
+  background-color: color-mix(in srgb, var(--th-accent) 11%, transparent);
+  color: var(--th-ink-soft);
+  padding: 2px calc(9px * var(--lg-rm-k));
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: calc(11px * var(--lg-rm-k));
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.lg-rm-readout {
+  --rm-rt-c: var(--th-accent);
+  --rm-rt-bg: 10%;
+  --rm-rt-bd: 34%;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6px * var(--lg-rm-k));
+  padding-block: calc(3px * var(--lg-rm-k));
+  padding-inline: calc(11px * var(--lg-rm-k));
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--rm-rt-c) var(--rm-rt-bd), transparent);
+  background-color: color-mix(in srgb, var(--rm-rt-c) var(--rm-rt-bg), var(--th-sheet-a));
+  color: var(--th-accent-ink);
+  font-size: calc(12.5px * var(--lg-rm-k));
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.lg-rm-readout:empty {
+  display: none;
+}
+
+.lg-rm-readout[data-tone='amber'] {
+  color: var(--th-ink-strong);
+  --rm-rt-bd: 52%;
+  --rm-rt-bg: 15%;
+  --rm-rt-c: var(--th-alert);
+}
+
+.lg-rm-readout[data-tone='teal'] {
+  --rm-rt-c: var(--th-wood-a);
+  --rm-rt-bg: 13%;
+  --rm-rt-bd: 48%;
+  color: color-mix(in srgb, var(--th-wood-b) 55%, var(--th-ink-strong));
+}
+
+.lg-rm-readout[data-tone='good'] {
+  --rm-rt-c: var(--th-glass-right);
+  --rm-rt-bg: 13%;
+  --rm-rt-bd: 48%;
+  color: color-mix(in srgb, var(--th-glass-right) 60%, var(--th-ink-strong));
+}
+
+.lg-rm-readout[data-tone='wrong'] {
+  --rm-rt-c: var(--th-wrong);
+  --rm-rt-bg: 12%;
+  --rm-rt-bd: 48%;
+  color: color-mix(in srgb, var(--th-wrong) 65%, var(--th-ink-strong));
+}
+
+/* Main paper stage */
+.lg-rm-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: calc(4px * var(--lg-rm-k));
+  border: 1px solid color-mix(in srgb, var(--th-edge) 48%, transparent);
+  background-image: linear-gradient(180deg, var(--th-sheet-a), var(--th-sheet-b));
+  box-shadow: inset 0 1px 4px color-mix(in srgb, var(--th-shade) 6%, transparent);
+  border-radius: calc(14px * var(--lg-rm-k));
+}
+
+/* Aspect-locked inner canvas so SVG and HTML/KaTeX chips align pixel-for-pixel */
+.lg-rm-canvas {
+  position: relative;
+  aspect-ratio: 640 / 290;
+  inline-size: min(calc(100% * var(--lg-rm-k)), calc(254px * var(--lg-rm-k) * 640 / 290));
+  overflow: hidden;
+}
+
+/* Crisp HTML/KaTeX chip overlay aligned in percentage SVG coordinates */
+.lg-rm-chips {
+  inset: 0;
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.lg-rm-svg {
+  overflow: visible;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.lg-rm-chip {
+  --rm-ch-c: var(--th-edge);
+  --rm-ch-bd: 62%;
+  --rm-ch-bg: 0%;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-block: calc(2px * var(--lg-rm-k));
+  padding-inline: calc(7px * var(--lg-rm-k));
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--rm-ch-c) var(--rm-ch-bd), transparent);
+  background: color-mix(in srgb, var(--th-sheet-a) 95%, transparent);
+  color: var(--th-ink-strong);
+  font-size: calc(11.5px * var(--lg-rm-k));
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--th-shade) 11%, transparent);
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    opacity 0.2s ease,
+    transform 0.18s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.lg-rm[data-mode='practice'] :is(.lg-rm-chip, .lg-rm-item) {
+  cursor: default;
+}
+
+.lg-rm-chip .katex {
+  font-size: 1em;
+}
+
+.lg-rm-chip[data-tone] {
+  background: color-mix(in srgb, var(--rm-ch-c) var(--rm-ch-bg), var(--th-sheet-a));
+}
+
+.lg-rm-chip[data-variant='tag'] {
+  border-radius: calc(7px * var(--lg-rm-k));
+  padding-block: calc(2px * var(--lg-rm-k));
+  padding-inline: calc(6px * var(--lg-rm-k));
+}
+
+.lg-rm-chip[data-variant='plain'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--th-sheet-a) 84%, transparent);
+  box-shadow: none;
+  padding-block: 1px;
+  padding-inline: calc(5px * var(--lg-rm-k));
+}
+
+.lg-rm-chip[data-variant='mystery'] {
+  border-style: dashed;
+  --rm-ch-c: var(--th-alert);
+  --rm-ch-bd: 72%;
+  --rm-ch-bg: 14%;
+  background: color-mix(in srgb, var(--th-alert) 14%, var(--th-sheet-a));
+  color: var(--th-ink-strong);
+}
+
+.lg-rm-chip[data-variant='meta'] {
+  font-size: calc(10px * var(--lg-rm-k));
+  font-weight: 700;
+  border-color: color-mix(in srgb, var(--th-edge) 45%, transparent);
+  background: color-mix(in srgb, var(--th-sheet-a) 90%, transparent);
+  color: var(--th-ink-soft);
+  box-shadow: none;
+  padding-block: 1px;
+  padding-inline: calc(6px * var(--lg-rm-k));
+}
+
+.lg-rm-chip[data-tone='blue'] {
+  --rm-ch-c: var(--th-accent);
+  --rm-ch-bd: 62%;
+  --rm-ch-bg: 13%;
+  color: var(--th-accent-ink);
+}
+
+.lg-rm-chip[data-tone='amber'] {
+  --rm-ch-c: var(--th-alert);
+  --rm-ch-bd: 74%;
+  --rm-ch-bg: 18%;
+  color: var(--th-ink-strong);
+}
+
+.lg-rm-chip[data-tone='teal'] {
+  --rm-ch-c: var(--th-wood-a);
+  --rm-ch-bd: 66%;
+  --rm-ch-bg: 15%;
+  color: color-mix(in srgb, var(--th-wood-b) 55%, var(--th-ink-strong));
+}
+
+.lg-rm-chip[data-tone='good'] {
+  --rm-ch-c: var(--th-glass-right);
+  --rm-ch-bd: 66%;
+  --rm-ch-bg: 15%;
+  color: color-mix(in srgb, var(--th-glass-right) 60%, var(--th-ink-strong));
+}
+
+.lg-rm-chip[data-tone='wrong'] {
+  --rm-ch-c: var(--th-wrong);
+  --rm-ch-bd: 64%;
+  --rm-ch-bg: 13%;
+  color: color-mix(in srgb, var(--th-wrong) 65%, var(--th-ink-strong));
+}
+
+.lg-rm-chip[data-tone='ink'] {
+  --rm-ch-c: var(--th-staff);
+  --rm-ch-bd: 52%;
+  --rm-ch-bg: 0%;
+  background: color-mix(in srgb, var(--th-paper-a) 95%, transparent);
+  color: var(--th-ink-strong);
+}
+
+.lg-rm-chip[data-ghost='true'] {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--th-sheet-a) 90%, transparent);
+}
+
+.lg-rm-chip[data-pop='true'] {
+  animation: lg-rm-chip-pop 0.34s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+
+@keyframes lg-rm-chip-pop {
+  from {
+    transform: translate(-50%, -50%) scale(0.7);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+/* SVG semantic styles */
+.lg-rm-grid-line {
+  stroke: color-mix(in srgb, var(--th-edge) 22%, transparent);
+  stroke-width: 1;
+}
+
+.lg-rm-item {
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.lg-rm-pair-box {
+  fill: color-mix(in srgb, var(--th-paper-b) 56%, transparent);
+  stroke: color-mix(in srgb, var(--th-edge) 48%, transparent);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 4;
+}
+
+.lg-rm-bar-body {
+  stroke-width: 2;
+  rx: 7;
+  ry: 7;
+}
+
+.lg-rm-bar-cell-line {
+  stroke-width: 1.35;
+  stroke-linecap: round;
+}
+
+.lg-rm-bar-sub-line {
+  stroke-width: 1.2;
+  stroke-dasharray: 3 2.5;
+  stroke-linecap: round;
+}
+
+.lg-rm-bar-ghost {
+  fill: color-mix(in srgb, var(--th-wrong) 10%, var(--th-sheet-a));
+  stroke: color-mix(in srgb, var(--th-wrong) 66%, transparent);
+  stroke-width: 1.75;
+  stroke-dasharray: 5 3.5;
+}
+
+.lg-rm-ref-line {
+  stroke: color-mix(in srgb, var(--th-accent) 72%, transparent);
+  stroke-width: 1.8;
+  stroke-dasharray: 5 4;
+}
+
+.lg-rm-bridge-guide {
+  stroke: color-mix(in srgb, var(--th-alert) 82%, transparent);
+  stroke-width: 2;
+  stroke-dasharray: 5 3.5;
+}
+
+.lg-rm-brace-path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lg-rm-merge-pulse {
+  fill: none;
+  stroke: var(--th-alert);
+  stroke-width: 2.8;
+  animation: lg-rm-pulse-out 0.65s ease-out both;
+}
+
+@keyframes lg-rm-pulse-out {
+  0% {
+    opacity: 0.9;
+    stroke-width: 3.5;
+  }
+  100% {
+    opacity: 0;
+    stroke-width: 1;
+  }
+}
+
+.lg-rm-unit-k-text {
+  font-size: 11px;
+  font-weight: 800;
+  font-style: italic;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+/* Beaker glass & physical liquid visuals */
+.lg-rm-bench-line {
+  stroke: color-mix(in srgb, var(--th-edge) 55%, transparent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.lg-rm-beaker-glass {
+  fill: color-mix(in srgb, var(--th-light-warm) 36%, var(--th-sheet-a));
+  stroke: color-mix(in srgb, var(--th-staff) 68%, transparent);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.lg-rm-beaker-rim {
+  fill: none;
+  stroke: color-mix(in srgb, var(--th-staff) 82%, transparent);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lg-rm-beaker-sheen {
+  fill: color-mix(in srgb, var(--th-light) 64%, transparent);
+  pointer-events: none;
+}
+
+.lg-rm-tick-line {
+  stroke: color-mix(in srgb, var(--th-staff) 44%, transparent);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+.lg-rm-tick-label {
+  fill: var(--th-ink-soft);
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.lg-rm-liquid-solvent {
+  fill: color-mix(in srgb, var(--th-accent) 28%, var(--th-light-warm));
+}
+
+.lg-rm-liquid-solute {
+  fill: color-mix(in srgb, var(--th-alert) 58%, var(--th-paper-a));
+}
+
+.lg-rm-liquid-solute-sep {
+  stroke: color-mix(in srgb, var(--th-alert) 86%, var(--th-ink-strong));
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+}
+
+.lg-rm-meniscus {
+  fill: none;
+  stroke: color-mix(in srgb, var(--th-accent) 72%, var(--th-light));
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.lg-rm-crystal {
+  fill: var(--th-alert);
+  stroke: color-mix(in srgb, var(--th-ink-strong) 35%, var(--th-alert));
+  stroke-width: 0.9;
+}
+
+.lg-rm-pour-stream {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.lg-rm-pour-stream-water {
+  stroke: color-mix(in srgb, var(--th-accent) 68%, var(--th-light-warm));
+}
+
+.lg-rm-pour-stream-mix {
+  stroke: color-mix(in srgb, var(--th-wood-a) 74%, var(--th-light-warm));
+}
+
+.lg-rm-gauge-panel {
+  fill: color-mix(in srgb, var(--th-paper-a) 92%, transparent);
+  stroke: color-mix(in srgb, var(--th-edge) 54%, transparent);
+  stroke-width: 1.3;
+}
+
+.lg-rm-gauge-track {
+  fill: color-mix(in srgb, var(--th-paper-back) 62%, transparent);
+  stroke: color-mix(in srgb, var(--th-edge) 48%, transparent);
+  stroke-width: 1;
+}
+
+.lg-rm-op-symbol {
+  fill: var(--th-ink-soft);
+  font-size: 20px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+/* Highlight & Spotlight states */
+.lg-rm-item[data-dimmed='true'],
+.lg-rm-chip[data-dimmed='true'] {
+  opacity: 0.24;
+}
+
+.lg-rm-item[data-highlighted='true'] > *,
+.lg-rm-item[data-spotlight='true'] > * {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--th-alert) 78%, transparent));
+}
+
+.lg-rm-chip[data-highlighted='true'],
+.lg-rm-chip[data-spotlight='true'] {
+  z-index: 4;
+  border-color: var(--th-alert);
+  transform: translate(-50%, -50%) scale(1.08);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--th-alert) 32%, transparent),
+    0 4px 12px color-mix(in srgb, var(--th-shade) 16%, transparent);
+}
+
+.lg-rm-caption:empty {
+  display: none;
+}
+
+/* Footer caption bar */
+.lg-rm-caption {
+  align-self: center;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  font-size: calc(12.5px * var(--lg-rm-k));
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--th-caption);
+  padding-block: calc(5px * var(--lg-rm-k));
+  padding-inline: calc(12px * var(--lg-rm-k));
+  background-color: color-mix(in srgb, var(--th-sheet-a) 88%, transparent);
+  border-radius: calc(10px * var(--lg-rm-k));
+  border: 1px solid color-mix(in srgb, var(--th-edge) 42%, transparent);
+}
+
+/* Disable CSS transitions on animated nodes during 60fps rAF frames. */
+.lg-rm[data-animating='true'] .lg-rm-item,
+.lg-rm[data-animating='true'] .lg-rm-chip {
+  transition-property: none !important;
+}
+
+/* Compact responsive layout for narrow phones (<= 440px) */
+@container (max-width: 440px) {
+  .lg-rm {
+    gap: calc(6px * var(--lg-rm-k));
+    padding-block: calc(9px * var(--lg-rm-k));
+    padding-inline: calc(10px * var(--lg-rm-k));
+    border-radius: calc(14px * var(--lg-rm-k));
+  }
+
+  .lg-rm-title {
+    font-size: calc(12px * var(--lg-rm-k));
+  }
+
+  .lg-rm-badge {
+    font-size: calc(10px * var(--lg-rm-k));
+    padding: 1px 7px;
+  }
+
+  .lg-rm-readout {
+    font-size: calc(11px * var(--lg-rm-k));
+    padding: 2px 8px;
+  }
+
+  .lg-rm-chip {
+    font-size: calc(9.5px * var(--lg-rm-k));
+    padding: 1px 5px;
+    border-width: 1px;
+  }
+
+  .lg-rm-chip[data-variant='meta'] {
+    font-size: calc(8.5px * var(--lg-rm-k));
+    padding: 1px 4px;
+  }
+
+  .lg-rm-caption {
+    padding-block: 4px;
+    padding-inline: 8px;
+    font-size: calc(11px * var(--lg-rm-k));
+  }
+}

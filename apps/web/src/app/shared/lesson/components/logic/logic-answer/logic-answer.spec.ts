@@ -318,4 +318,119 @@ describe('logic-answer', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(capped.host.querySelectorAll('.lg-capsule')).toHaveLength(32);
   });
+
+  it('defers keypad and multi-entry submission in lecture mode until confirm click or Enter, while keeping practice immediate', async () => {
+    const lecture = drawLectureControl('logic-answer', FRACTION_KEYPAD, 'top');
+    const confirmBtn = (): HTMLButtonElement =>
+      part(lecture.host, 'button[data-confirm-keypad="1"]') as HTMLButtonElement;
+
+    expect(confirmBtn().textContent).toBe('确认答案');
+    expect(confirmBtn().disabled).toBe(true);
+    expectMinTouchTarget(lecture.host);
+    await expectNoAxeViolations(lecture.host);
+
+    // Pressing Enter while empty does not emit.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(lecture.events).toEqual([]);
+
+    // Multi-character fraction entry does not emit on intermediate keystrokes.
+    for (const key of ['7', '/', '3']) {
+      await userEvent.click(part(lecture.host, `[data-key="${key}"]`));
+    }
+    expect(lecture.events).toHaveLength(0);
+    expect(confirmBtn().disabled).toBe(false);
+    await userEvent.click(confirmBtn());
+    expect(lecture.events).toEqual([{ name: 'answer.given', item: 'x', value: '7/3' }]);
+
+    // Pressing Enter while a keypad digit button or external button is focused does not hijack or prematurely submit.
+    lecture.events.length = 0;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await userEvent.click(part(lecture.host, '[data-key="7"]'));
+    const digitFive = part(lecture.host, '[data-key="5"]');
+    digitFive.focus();
+    const keyBtnEnter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    digitFive.dispatchEvent(keyBtnEnter);
+    expect(keyBtnEnter.defaultPrevented).toBe(false);
+    expect(lecture.events).toEqual([]);
+
+    const externalBtn = document.createElement('button');
+    externalBtn.type = 'button';
+    externalBtn.textContent = '其他按钮';
+    document.body.append(externalBtn);
+    try {
+      externalBtn.focus();
+      const extEnter = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      });
+      externalBtn.dispatchEvent(extEnter);
+      expect(extEnter.defaultPrevented).toBe(false);
+      expect(lecture.events).toEqual([]);
+    } finally {
+      externalBtn.remove();
+    }
+
+    // Pressing Enter while the [data-field] slot is focused submits cleanly.
+    const fieldSlot = part(lecture.host, '[data-field="x"]');
+    fieldSlot.focus();
+    fieldSlot.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    expect(lecture.events).toEqual([{ name: 'answer.given', item: 'x', value: '7' }]);
+
+    // Physical keyboard entry + Enter submits cleanly without duplicating the focused keypad button.
+    lecture.events.length = 0;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '-', bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '4', bubbles: true }));
+    expect(lecture.events).toEqual([]);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(lecture.events).toEqual([{ name: 'answer.given', item: 'x', value: '-4' }]);
+
+    // Locking hides confirm button and blocks Enter.
+    lecture.events.length = 0;
+    lecture.instance.call('answer.lock', true);
+    expect(lecture.host.querySelector('button[data-confirm-keypad="1"]')).toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(lecture.events).toEqual([]);
+    await expectNoAxeViolations(lecture.host);
+
+    // Lecture-mode fixed-count multi-entry also defers until confirm / Enter.
+    const MULTI_ENTRY_PAIR = {
+      shape: 'multi-entry',
+      count: 2,
+      keypad: 'signed',
+      prefix: '$x =$',
+      joiner: ' 或 ',
+    };
+    const lecturePair = drawLectureControl('logic-answer', MULTI_ENTRY_PAIR, 'bottom');
+    const pairConfirm = (): HTMLButtonElement =>
+      part(lecturePair.host, 'button[data-confirm-keypad="1"]') as HTMLButtonElement;
+    expect(pairConfirm().disabled).toBe(true);
+    await userEvent.click(part(lecturePair.host, '[data-key="5"]'));
+    await userEvent.click(part(lecturePair.host, '[data-field="1"]'));
+    await userEvent.click(part(lecturePair.host, '[data-key="-"]'));
+    await userEvent.click(part(lecturePair.host, '[data-key="1"]'));
+    expect(lecturePair.events).toEqual([]);
+    expect(pairConfirm().disabled).toBe(false);
+    await userEvent.click(pairConfirm());
+    expect(lecturePair.events).toEqual([{ name: 'answer.given', item: null, value: ['5', '-1'] }]);
+
+    // Enter also submits lecture multi-entry.
+    lecturePair.events.length = 0;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(lecturePair.events).toEqual([{ name: 'answer.given', item: null, value: ['5', '-1'] }]);
+    await expectNoAxeViolations(lecturePair.host);
+
+    // Practice-mode fixed-count multi-entry keeps immediate emit and renders no confirm button.
+    const practicePair = drawControl('logic-answer', MULTI_ENTRY_PAIR, 'top');
+    expect(practicePair.host.querySelector('button[data-confirm-keypad="1"]')).toBeNull();
+    await userEvent.click(part(practicePair.host, '[data-key="5"]'));
+    expect(practicePair.events).toEqual([{ name: 'answer.given', item: null, value: ['5'] }]);
+  });
 });

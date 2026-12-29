@@ -36,6 +36,7 @@ export const LOGIC_INACTIVE_BOOK = {
 export const LOGIC_UNITS = {
   unit1: '第 1 单元 · 巧算乘方',
   unit2: '第 2 单元 · 数轴推演',
+  unit3: '第 3 单元 · 线段比例推演',
 } as const;
 
 /** Item names imported for `LOGIC_BOOK`. */
@@ -44,6 +45,8 @@ export const LOGIC_ITEMS = {
   logicMixPractice: 'logic-mix-practice',
   axisDeduce: 'axis-deduce',
   dynamicLogicPractice: 'dynamic-logic-practice',
+  segmentKeypadDeduce: 'segment-keypad-deduce',
+  geometryRatioPractice: 'geometry-ratio-practice',
 } as const;
 
 const logicFixturesDirectory = join(
@@ -90,9 +93,11 @@ function writeLectureNarration(root: string, workflowFile: string, itemName: str
 }
 
 /**
- * Uploads the `starlab` theme, `expr-transform`, `number-line-deduce` and
- * `logic-practice` workflows, and `LOGIC_BOOK`'s lecture + practice items into
- * throwaway storage so `rebuild` imports them alongside the book's sample cover.
+ * Uploads the `starlab` theme, logic workflows (`expr-transform`,
+ * `number-line-deduce`, `segment-deduce`, `angle-dial-deduce`,
+ * `ratio-scale-deduce`, `logic-practice`), and `LOGIC_BOOK`'s lecture and
+ * practice items into throwaway storage so `rebuild` imports them alongside
+ * the book's sample cover.
  */
 export async function uploadLogicLessonBook(storage: BucketAccess): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'thinklet-e2e-logic-book-'));
@@ -100,6 +105,7 @@ export async function uploadLogicLessonBook(storage: BucketAccess): Promise<void
     cpSync(logicFixturesDirectory, dir, { recursive: true });
     writeLectureNarration(dir, 'expr-transform.yaml', LOGIC_ITEMS.exprCalc);
     writeLectureNarration(dir, 'number-line-deduce.yaml', LOGIC_ITEMS.axisDeduce);
+    writeLectureNarration(dir, 'segment-deduce.yaml', LOGIC_ITEMS.segmentKeypadDeduce);
     await uploadLessonContent(storage, dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });

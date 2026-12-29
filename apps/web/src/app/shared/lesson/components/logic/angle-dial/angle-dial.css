@@ -1,0 +1,673 @@
+/* logic/angle-dial — Unified polar/angular measurement & rotation dial:
+   five cohesive modes under one dial mental model:
+   - dms       : base-60 degrees-minutes-seconds vertical/dial board with 60fps borrow/carry & conversion
+   - rays      : single/dual rotating rays, boundary bounce, live linked bisectors/trisectors, freezes & ghosts
+   - compass   : N/S/E/W navigation bearing compass with meridian sectors & cross-quadrant angles
+   - clock     : analog clock dial with true 0.5°/min & 6°/min chase + pre/post-overtake freeze sectors
+   - setSquare : translucent 30°-60°-90° & 45°-45°-90° drafting set squares rotating around a common vertex
+   Uses --th-* theme tokens and color-mix(...) only; zero hardcoded hex colors. */
+
+.lg-ad {
+  --lg-ad-k: 1;
+  color: var(--th-ink);
+  width: min(100%, 760px);
+  max-width: 100%;
+  margin-inline: auto;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--lg-ad-k));
+  padding-block: calc(11px * var(--lg-ad-k));
+  padding-inline: calc(13px * var(--lg-ad-k));
+  border-radius: calc(18px * var(--lg-ad-k));
+  background-image: linear-gradient(180deg, var(--th-paper-a), var(--th-paper-b));
+  border: 1.5px solid color-mix(in srgb, var(--th-edge) 52%, transparent);
+  box-shadow:
+    0 12px 28px color-mix(in srgb, var(--th-shade) 14%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--th-light) 90%, transparent);
+  container-type: inline-size;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Header chrome: optional title, badge, and live KaTeX readout pill */
+.lg-ad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--lg-ad-k)) calc(10px * var(--lg-ad-k));
+  min-height: calc(22px * var(--lg-ad-k));
+}
+
+.lg-ad-head[data-only-readout='true'] {
+  min-height: 0;
+  justify-content: flex-end;
+}
+
+.lg-ad-head-left {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  gap: calc(7px * var(--lg-ad-k));
+}
+
+.lg-ad-title {
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--th-accent-ink);
+  font-size: calc(13.5px * var(--lg-ad-k));
+}
+
+.lg-ad-badge {
+  white-space: nowrap;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: calc(11px * var(--lg-ad-k));
+  padding-block: 2px;
+  padding-inline: calc(9px * var(--lg-ad-k));
+  color: var(--th-ink-soft);
+  background: color-mix(in srgb, var(--th-accent) 11%, transparent);
+  border: 1px solid color-mix(in srgb, var(--th-accent) 26%, transparent);
+}
+
+.lg-ad-readout {
+  --ad-rt: var(--th-accent);
+  --ad-rt-bg: 10%;
+  --ad-rt-bd: 36%;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5px * var(--lg-ad-k));
+  padding: calc(3px * var(--lg-ad-k)) calc(11px * var(--lg-ad-k));
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--ad-rt) var(--ad-rt-bd), transparent);
+  background: color-mix(in srgb, var(--ad-rt) var(--ad-rt-bg), var(--th-sheet-a));
+  color: var(--th-accent-ink);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  font-weight: 800;
+  font-size: calc(12px * var(--lg-ad-k));
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.lg-ad-readout:empty {
+  display: none;
+}
+
+.lg-ad-readout[data-tone='amber'] {
+  --ad-rt: var(--th-alert);
+  --ad-rt-bg: 16%;
+  --ad-rt-bd: 54%;
+  color: var(--th-ink-strong);
+}
+
+.lg-ad-readout[data-tone='teal'] {
+  --ad-rt: var(--th-wood-a);
+  --ad-rt-bg: 13%;
+  --ad-rt-bd: 50%;
+  color: color-mix(in srgb, var(--th-wood-b) 58%, var(--th-ink-strong));
+}
+
+.lg-ad-readout[data-tone='good'] {
+  --ad-rt: var(--th-glass-right);
+  --ad-rt-bg: 13%;
+  --ad-rt-bd: 50%;
+  color: color-mix(in srgb, var(--th-glass-right) 62%, var(--th-ink-strong));
+}
+
+.lg-ad-readout[data-tone='wrong'] {
+  --ad-rt: var(--th-wrong);
+  --ad-rt-bg: 12%;
+  --ad-rt-bd: 48%;
+  color: color-mix(in srgb, var(--th-wrong) 65%, var(--th-ink-strong));
+}
+
+/* Main paper dial stage */
+.lg-ad-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: calc(4px * var(--lg-ad-k));
+  border-radius: calc(14px * var(--lg-ad-k));
+  border: 1px solid color-mix(in srgb, var(--th-edge) 48%, transparent);
+  box-shadow: inset 0 1px 4px color-mix(in srgb, var(--th-shade) 6%, transparent);
+  background: linear-gradient(180deg, var(--th-sheet-a), var(--th-sheet-b));
+}
+
+/* Aspect-locked inner canvas so SVG and HTML/KaTeX chips align pixel-for-pixel */
+.lg-ad-canvas {
+  aspect-ratio: 640 / 300;
+  width: min(calc(100% * var(--lg-ad-k)), calc(272px * var(--lg-ad-k) * 640 / 300));
+  overflow: hidden;
+  position: relative;
+}
+
+.lg-ad-svg {
+  overflow: visible;
+  height: 100%;
+  width: 100%;
+  display: block;
+}
+
+/* Crisp HTML/KaTeX chip overlay aligned in percentage SVG coordinates */
+.lg-ad-chips {
+  inset: 0;
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.lg-ad-chip {
+  --ad-ct: var(--th-edge);
+  --ad-ct-bd: 62%;
+  --ad-ct-bg: 0%;
+  transform: translate(-50%, -50%);
+  position: absolute;
+  gap: 3px;
+  justify-content: center;
+  align-items: center;
+  display: inline-flex;
+  padding: calc(2px * var(--lg-ad-k)) calc(7px * var(--lg-ad-k));
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--ad-ct) var(--ad-ct-bd), transparent);
+  background: color-mix(in srgb, var(--th-sheet-a) 95%, transparent);
+  color: var(--th-ink-strong);
+  font-size: calc(11.5px * var(--lg-ad-k));
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--th-shade) 11%, transparent);
+  transition:
+    opacity 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.18s ease;
+}
+
+.lg-ad-chip .katex {
+  font-size: 1em;
+}
+
+.lg-ad-chip[data-tone] {
+  background: color-mix(in srgb, var(--ad-ct) var(--ad-ct-bg), var(--th-sheet-a));
+}
+
+.lg-ad-chip[data-variant='tag'] {
+  border-radius: calc(7px * var(--lg-ad-k));
+  padding: calc(2px * var(--lg-ad-k)) calc(6px * var(--lg-ad-k));
+}
+
+.lg-ad-chip[data-variant='plain'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--th-sheet-a) 84%, transparent);
+  box-shadow: none;
+  padding: 1px calc(5px * var(--lg-ad-k));
+}
+
+.lg-ad-chip[data-variant='fly'] {
+  z-index: 6;
+  border-width: 2px;
+  box-shadow:
+    0 6px 16px color-mix(in srgb, var(--th-shade) 20%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--th-alert) 24%, transparent);
+}
+
+.lg-ad-chip[data-tone='blue'] {
+  --ad-ct: var(--th-accent);
+  --ad-ct-bd: 64%;
+  --ad-ct-bg: 13%;
+  color: var(--th-accent-ink);
+}
+
+.lg-ad-chip[data-tone='amber'] {
+  --ad-ct: var(--th-alert);
+  --ad-ct-bd: 76%;
+  --ad-ct-bg: 19%;
+  color: var(--th-ink-strong);
+}
+
+.lg-ad-chip[data-tone='teal'] {
+  --ad-ct: var(--th-wood-a);
+  --ad-ct-bd: 68%;
+  --ad-ct-bg: 15%;
+  color: color-mix(in srgb, var(--th-wood-b) 58%, var(--th-ink-strong));
+}
+
+.lg-ad-chip[data-tone='good'] {
+  --ad-ct: var(--th-glass-right);
+  --ad-ct-bd: 68%;
+  --ad-ct-bg: 15%;
+  color: color-mix(in srgb, var(--th-glass-right) 62%, var(--th-ink-strong));
+}
+
+.lg-ad-chip[data-tone='wrong'] {
+  --ad-ct: var(--th-wrong);
+  --ad-ct-bd: 64%;
+  --ad-ct-bg: 13%;
+  color: color-mix(in srgb, var(--th-wrong) 65%, var(--th-ink-strong));
+}
+
+.lg-ad-chip[data-tone='ink'] {
+  --ad-ct: var(--th-staff);
+  --ad-ct-bd: 52%;
+  background: color-mix(in srgb, var(--th-paper-b) 92%, var(--th-sheet-a));
+  color: var(--th-ink-strong);
+}
+
+.lg-ad-chip[data-ghost='true'] {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--th-sheet-a) 90%, transparent);
+}
+
+.lg-ad-chip[data-pop='true'] {
+  animation: lg-ad-chip-pop 0.34s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+
+@keyframes lg-ad-chip-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* Shared SVG grid, dial rings & interactive hit groups */
+.lg-ad-grid-line {
+  stroke: color-mix(in srgb, var(--th-edge) 22%, transparent);
+  stroke-width: 1;
+}
+
+.lg-ad-item {
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.lg-ad-dial-face {
+  fill: color-mix(in srgb, var(--th-ivory) 94%, var(--th-paper-a));
+  stroke: color-mix(in srgb, var(--th-edge) 64%, transparent);
+  stroke-width: 1.8;
+}
+
+.lg-ad-dial-inner-ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--th-edge) 38%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.lg-ad-tick-minor {
+  stroke: color-mix(in srgb, var(--th-edge) 66%, transparent);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.lg-ad-tick-mid {
+  stroke: color-mix(in srgb, var(--th-staff) 62%, transparent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.lg-ad-tick-major {
+  stroke: color-mix(in srgb, var(--th-ink-strong) 78%, transparent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.lg-ad-dial-num,
+.lg-ad-clock-num,
+.lg-ad-dms-col-head,
+.lg-ad-dms-bridge-txt,
+.lg-ad-dms-val,
+.lg-ad-dms-old,
+.lg-ad-dms-op {
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.lg-ad-dial-num {
+  fill: var(--th-ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lg-ad-clock-num {
+  fill: var(--th-ink-strong);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mode 1: DMS base-60 board */
+.lg-ad-dms-panel {
+  fill: color-mix(in srgb, var(--th-paper-a) 78%, var(--th-sheet-a));
+  stroke: color-mix(in srgb, var(--th-edge) 50%, transparent);
+  stroke-width: 1.3;
+}
+
+.lg-ad-dms-col-bg {
+  fill: color-mix(in srgb, var(--th-paper-b) 48%, transparent);
+  stroke: color-mix(in srgb, var(--th-edge) 32%, transparent);
+  stroke-width: 1;
+}
+
+.lg-ad-dms-col-head {
+  fill: var(--th-ink-soft);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.lg-ad-dms-bridge {
+  fill: color-mix(in srgb, var(--th-accent) 11%, var(--th-sheet-a));
+  stroke: color-mix(in srgb, var(--th-accent) 34%, transparent);
+  stroke-width: 1;
+}
+
+.lg-ad-dms-bridge-txt {
+  fill: var(--th-accent-ink);
+  font-size: 9.5px;
+  font-weight: 800;
+}
+
+.lg-ad-dms-cell {
+  fill: var(--th-sheet-a);
+  stroke: color-mix(in srgb, var(--th-edge) 54%, transparent);
+  stroke-width: 1.4;
+  transition:
+    fill 0.2s ease,
+    stroke 0.2s ease;
+}
+
+.lg-ad-dms-cell[data-active='true'] {
+  fill: color-mix(in srgb, var(--th-alert) 17%, var(--th-sheet-a));
+  stroke: var(--th-alert);
+  stroke-width: 2.2;
+}
+
+.lg-ad-dms-cell[data-result='true'] {
+  fill: color-mix(in srgb, var(--th-glass-right) 11%, var(--th-sheet-a));
+  stroke: color-mix(in srgb, var(--th-glass-right) 58%, transparent);
+  stroke-width: 1.8;
+}
+
+.lg-ad-dms-val {
+  fill: var(--th-ink-strong);
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.lg-ad-dms-old {
+  fill: var(--th-ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: line-through;
+  opacity: 0.72;
+}
+
+.lg-ad-dms-rule {
+  stroke: var(--th-ink-strong);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.lg-ad-dms-op {
+  fill: var(--th-accent-ink);
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.lg-ad-dms-arc {
+  fill: none;
+  stroke: var(--th-alert);
+  stroke-width: 2.4;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+}
+
+/* Mode 2: Rays, bisectors, bounce markers, ghosts & angle sectors */
+.lg-ad-ray {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.lg-ad-ray-fixed {
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.lg-ad-ray-bisector {
+  stroke-width: 2.6;
+  stroke-dasharray: 7 4;
+  stroke-linecap: round;
+}
+
+.lg-ad-ray-ghost {
+  stroke-width: 2.2;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+  opacity: 0.78;
+}
+
+.lg-ad-ray-freeze {
+  stroke-width: 1.9;
+  stroke-dasharray: 3 4;
+  stroke-linecap: round;
+  opacity: 0.62;
+}
+
+.lg-ad-bound-wall {
+  stroke: color-mix(in srgb, var(--th-alert) 74%, transparent);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+
+.lg-ad-sector {
+  stroke: none;
+}
+
+.lg-ad-arc {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.lg-ad-arc-dashed {
+  fill: none;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+}
+
+.lg-ad-right-angle {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: miter;
+}
+
+.lg-ad-equal-tick {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.lg-ad-vertex-dot {
+  fill: var(--th-sheet-a);
+  stroke: var(--th-ink-strong);
+  stroke-width: 2.4;
+}
+
+/* Mode 3: Compass axes & star */
+.lg-ad-compass-axis {
+  stroke: color-mix(in srgb, var(--th-staff) 54%, transparent);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 4;
+}
+
+.lg-ad-compass-star {
+  fill: color-mix(in srgb, var(--th-accent) 16%, transparent);
+  stroke: color-mix(in srgb, var(--th-accent) 44%, transparent);
+  stroke-width: 1.1;
+}
+
+/* Mode 4: Clock hands & freeze stamps */
+.lg-ad-clock-bezel {
+  fill: color-mix(in srgb, var(--th-ivory) 96%, var(--th-paper-a));
+  stroke: color-mix(in srgb, var(--th-staff) 62%, transparent);
+  stroke-width: 3;
+}
+
+.lg-ad-clock-hand-hour {
+  stroke-width: 5.4;
+  stroke-linecap: round;
+}
+
+.lg-ad-clock-hand-min {
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+
+.lg-ad-clock-hand-ghost {
+  stroke-width: 2.1;
+  stroke-dasharray: 4 3;
+  stroke-linecap: round;
+  opacity: 0.72;
+}
+
+.lg-ad-clock-trail {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.34;
+}
+
+.lg-ad-clock-jewel {
+  fill: var(--th-sheet-a);
+  stroke: var(--th-ink-strong);
+  stroke-width: 2.6;
+}
+
+/* Mode 5: Drafting set squares */
+.lg-ad-setsquare-body {
+  fill-rule: evenodd;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.lg-ad-setsquare-ghost {
+  fill-rule: evenodd;
+  stroke-width: 1.8;
+  stroke-dasharray: 5 4;
+  stroke-linejoin: round;
+  opacity: 0.65;
+}
+
+.lg-ad-setsquare-tick {
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.56;
+}
+
+/* Highlight & Spotlight states */
+.lg-ad-item[data-dimmed='true'],
+.lg-ad-chip[data-dimmed='true'] {
+  opacity: 0.22;
+}
+
+.lg-ad-item[data-highlighted='true'] > *,
+.lg-ad-item[data-spotlight='true'] > * {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--th-alert) 82%, transparent));
+}
+
+.lg-ad-chip[data-highlighted='true'],
+.lg-ad-chip[data-spotlight='true'] {
+  z-index: 5;
+  transform: translate(-50%, -50%) scale(1.08);
+  border-color: var(--th-alert);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--th-alert) 34%, transparent),
+    0 4px 12px color-mix(in srgb, var(--th-shade) 18%, transparent);
+}
+
+/* Footer caption bar */
+.lg-ad-caption {
+  align-self: center;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-block: calc(5px * var(--lg-ad-k));
+  padding-inline: calc(12px * var(--lg-ad-k));
+  border-radius: calc(10px * var(--lg-ad-k));
+  border: 1px solid color-mix(in srgb, var(--th-edge) 42%, transparent);
+  background: color-mix(in srgb, var(--th-sheet-a) 88%, transparent);
+  color: var(--th-caption);
+  font-size: calc(12.5px * var(--lg-ad-k));
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.lg-ad-caption:empty {
+  display: none;
+}
+
+/* Compact phone portrait layout (<= 440px) */
+@container (max-width: 440px) {
+  .lg-ad {
+    gap: calc(5px * var(--lg-ad-k));
+    padding: calc(8px * var(--lg-ad-k)) calc(9px * var(--lg-ad-k));
+    border-radius: calc(14px * var(--lg-ad-k));
+  }
+
+  .lg-ad-title {
+    font-size: calc(12px * var(--lg-ad-k));
+  }
+
+  .lg-ad-badge {
+    font-size: calc(10px * var(--lg-ad-k));
+    padding: 1px 7px;
+  }
+
+  .lg-ad-readout {
+    font-size: calc(10.5px * var(--lg-ad-k));
+    padding: 2px 8px;
+  }
+
+  .lg-ad-chip {
+    font-size: calc(9.5px * var(--lg-ad-k));
+    padding: 1px 5px;
+    border-width: 1px;
+  }
+
+  .lg-ad-caption {
+    font-size: calc(11px * var(--lg-ad-k));
+    padding: 4px 8px;
+  }
+}
+
+/* Silent cursor in practice mode and disable CSS transitions during rAF frames. */
+.lg-ad[data-mode='practice'] .lg-ad-item,
+.lg-ad[data-mode='practice'] .lg-ad-chip {
+  cursor: default;
+}
+
+.lg-ad[data-animating='true'] .lg-ad-chip,
+.lg-ad[data-animating='true'] .lg-ad-item {
+  transition: none !important;
+}

@@ -123,11 +123,47 @@
     readonly hideMinBadge: boolean;
   }
 
+  type NlBounds = readonly [number, number];
+
+  interface NlSpeedZone {
+    readonly id: string;
+    readonly from: number;
+    readonly to: number;
+    readonly factor: number;
+    readonly label: string;
+    readonly tone: NlTone;
+  }
+
+  interface KinematicsResult {
+    readonly pos: number;
+    readonly vel: number;
+    readonly factor: number;
+    readonly bounces: number;
+  }
+
+  interface SegmentKinematics {
+    readonly a: number;
+    readonly b: number;
+    readonly mid: number;
+    readonly vel: number;
+    readonly factor: number;
+    readonly bounces: number;
+  }
+
+  interface KinematicsQuery {
+    readonly x0: number;
+    readonly speed: number;
+    readonly t: number;
+    readonly zones: readonly NlSpeedZone[];
+    readonly bounds: NlBounds | null;
+  }
+
   interface NlMover {
     readonly id: string;
     readonly label: string;
     readonly start: number;
     readonly speed: number;
+    readonly bounds?: NlBounds | null;
     readonly tone: NlTone;
   }
 
@@ -138,6 +174,7 @@
     readonly startA: number;
     readonly startB: number;
     readonly speed: number;
+    readonly bounds?: NlBounds | null;
     readonly midpointLabel: string;
     readonly tone: NlTone;
   }
@@ -165,6 +202,10 @@
     t: number;
     readonly freezes: NlFreeze[];
     readonly liveDist: NlLiveDist | null;
+    readonly countIntegers?: boolean;
+    readonly hideCount?: boolean;
+    readonly speedZones?: readonly NlSpeedZone[];
+    readonly bounds?: NlBounds | null;
   }
 
   interface NlFoldPair {
@@ -262,6 +303,7 @@
     readonly axisY: number;
     readonly freezeStartY?: number;
     readonly freezeRowH?: number;
+    readonly fSpace?: number;
   }
 
   interface PillOpts {
@@ -596,6 +638,40 @@
     return { minSum, low, high, isFlat: n % 2 === 0 && high > low + 1e-6 };
   };
 
+  const makeBoundsPair = (a: number, b: number): NlBounds | null =>
+    Number.isFinite(a) && Number.isFinite(b) && Math.abs(b - a) > 1e-6
+      ? [Math.min(a, b), Math.max(a, b)]
+      : null;
+
+  const parseBounds = (raw: unknown): NlBounds | null => {
+    if (raw === null || raw === undefined) return null;
+    if (Array.isArray(raw) && raw.length >= 2) {
+      return makeBoundsPair(Number(raw[0]), Number(raw[1]));
+    }
+    const o = record(raw);
+    return makeBoundsPair(Number(o['min'] ?? o['from']), Number(o['max'] ?? o['to']));
+  };
+
+  const parseSpeedZones = (raw: unknown): NlSpeedZone[] => {
+    const out: NlSpeedZone[] = [];
+    for (const [idx, entry] of util.list(raw).entries()) {
+      const o = record(entry);
+      const pair = makeBoundsPair(Number(o['from']), Number(o['to']));
+      if (pair === null) continue;
+      const factorRaw = Number(o['factor']);
+      const factor = Number.isFinite(factorRaw) && factorRaw > 1e-4 ? factorRaw : 1;
+      out.push({
+        id: text(o['id']) || `sz-${idx}`,
+        from: pair[0],
+        to: pair[1],
+        factor,
+        label: text(o['label']),
+        tone: toneKey(o['tone'], ZONE_TONES[idx % ZONE_TONES.length]),
+      });
+    }
+    return out;
+  };
+
   const parseMovers = (raw: unknown): NlMover[] =>
     util.list(raw).map((m, idx) => {
       const o = record(m);
@@ -604,6 +680,7 @@
         label: text(o['label']) || text(o['id']) || `P${idx + 1}`,
         start: numOr(o['start'], 0),
         speed: numOr(o['speed'], 1),
+        bounds: parseBounds(o['bounds']),
         tone: toneKey(o['tone'], idx === 0 ? 'blue' : 'amber'),
       };
     });
@@ -618,6 +695,7 @@
         startA: numOr(o['startA'], 0),
         startB: numOr(o['startB'], 2),
         speed: numOr(o['speed'], 1),
+        bounds: parseBounds(o['bounds']),
         midpointLabel: text(o['midpointLabel']),
         tone: toneKey(o['tone'], idx === 0 ? 'teal' : 'blue'),
       };
@@ -661,6 +739,22 @@
     return { from: text(o['from']), to: text(o['to']), label: text(o['label']) };
   };
 
+  const optFlag = (raw: unknown, fallback: boolean | undefined): boolean =>
+    raw !== undefined ? raw === true : fallback === true;
+
+  const resolveMotionExtras = (
+    v: Readonly<Record<string, unknown>>,
+    prev: NlMotionState | null,
+  ): Pick<NlMotionState, 'countIntegers' | 'hideCount' | 'speedZones' | 'bounds'> => ({
+    countIntegers: optFlag(v['countIntegers'], prev?.countIntegers),
+    hideCount: optFlag(v['hideCount'], prev?.hideCount),
+    speedZones:
+      v['speedZones'] !== undefined
+        ? parseSpeedZones(v['speedZones'])
+        : util.clone(prev?.speedZones ?? []),
+    bounds: v['bounds'] !== undefined ? parseBounds(v['bounds']) : util.clone(prev?.bounds ?? null),
+  });
+
   const buildMotionState = (
     v: Readonly<Record<string, unknown>>,
     prev: NlMotionState | null,
@@ -688,7 +782,16 @@
         : [];
     const freezes = parseMotionFreezes(v['freezes'], tStart, prevCaptured, hurry);
     const initT = v['t'] !== undefined ? numOr(v['t'], tStart) : hurry ? tEnd : tStart;
-    return { movers, segments, tStart, tEnd, t: initT, freezes, liveDist: parseLiveDist(v, prev) };
+    return {
+      movers,
+      segments,
+      tStart,
+      tEnd,
+      t: initT,
+      freezes,
+      liveDist: parseLiveDist(v, prev),
+      ...resolveMotionExtras(v, prev),
+    };
   };
 
   const foldPairKey = (p: Pick<NlFoldPair, 'id' | 'left' | 'right'>): string =>
@@ -865,14 +968,310 @@
     return state;
   };
 
-  const segmentPosAt = (key: string, t: number, segments: readonly NlSegment[]): number | null => {
-    for (const s of segments) {
-      const a = s.startA + s.speed * t;
-      const b = s.startB + s.speed * t;
-      if (key === `${s.id}:a` || key === s.label) return a;
-      if (key === `${s.id}:b` || key === s.labelB) return b;
+  /** Exact piecewise speed factor at a strictly interior coordinate across all speed zones. */
+  const zoneFactorAt = (x: number, zones: readonly NlSpeedZone[]): number => {
+    let f = 1;
+    for (const z of zones) {
+      if (x > z.from && x < z.to) f *= z.factor;
+    }
+    return f;
+  };
+
+  const collectZoneBreaks = (zones: readonly NlSpeedZone[], lo: number, hi: number): number[] => {
+    const raw: number[] = [];
+    for (const z of zones) {
+      if (z.from > lo + 1e-9 && z.from < hi - 1e-9) raw.push(z.from);
+      if (z.to > lo + 1e-9 && z.to < hi - 1e-9) raw.push(z.to);
+    }
+    raw.sort((a, b) => a - b);
+    const uniq: number[] = [];
+    for (const p of raw) {
+      if (uniq.length === 0 || p - uniq[uniq.length - 1] > 1e-9) uniq.push(p);
+    }
+    return uniq;
+  };
+
+  const findIntervalIdx = (pts: readonly number[], x: number, dir: 1 | -1): number => {
+    const last = pts.length - 2;
+    if (dir > 0) {
+      let idx = 0;
+      for (let i = 0; i <= last; i += 1) {
+        if (pts[i] <= x + 1e-11) idx = i;
+      }
+      return idx;
+    }
+    let idx = last;
+    for (let i = last; i >= 0; i -= 1) {
+      if (pts[i + 1] >= x - 1e-11) idx = i;
+    }
+    return idx;
+  };
+
+  const intervalMidpoint = (lo: number, hi: number): number => {
+    if (Number.isFinite(lo) && Number.isFinite(hi)) return (lo + hi) / 2;
+    if (Number.isFinite(hi)) return hi - 1;
+    return Number.isFinite(lo) ? lo + 1 : 0;
+  };
+
+  /** Exact analytical piecewise integration without wall bounds. */
+  const solvePiecewiseUnbounded = (
+    x0: number,
+    speed: number,
+    t: number,
+    zones: readonly NlSpeedZone[],
+  ): KinematicsResult => {
+    const dir: 1 | -1 = speed > 0 ? 1 : -1;
+    const baseV = Math.abs(speed);
+    const pts = [-Infinity, ...collectZoneBreaks(zones, -Infinity, Infinity), Infinity];
+    let x = x0;
+    let rem = t;
+    let idx = findIntervalIdx(pts, x, dir);
+    let lastFactor = 1;
+    const maxIter = pts.length + 4;
+    for (let iter = 0; iter < maxIter; iter += 1) {
+      lastFactor = zoneFactorAt(intervalMidpoint(pts[idx], pts[idx + 1]), zones);
+      const v = baseV * lastFactor;
+      const edge = dir > 0 ? pts[idx + 1] : pts[idx];
+      if (!Number.isFinite(edge)) {
+        x += dir * v * rem;
+        break;
+      }
+      const dt = Math.abs(edge - x) / v;
+      if (rem <= dt + 1e-12) {
+        x += dir * v * rem;
+        break;
+      }
+      rem -= dt;
+      x = edge;
+      idx += dir;
+      if (idx < 0 || idx >= pts.length - 1) break;
+    }
+    return { pos: x, vel: dir * baseV * lastFactor, factor: lastFactor, bounces: 0 };
+  };
+
+  interface BoundedCursor {
+    x: number;
+    rem: number;
+    dir: 1 | -1;
+    idx: number;
+    bounces: number;
+    lastFactor: number;
+  }
+
+  const buildBoundedProfile = (
+    pts: readonly number[],
+    baseV: number,
+    zones: readonly NlSpeedZone[],
+  ): { readonly factors: readonly number[]; readonly cycleTime: number } => {
+    const factors: number[] = [];
+    let oneWayTime = 0;
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      const f = zoneFactorAt((pts[i] + pts[i + 1]) / 2, zones);
+      factors.push(f);
+      oneWayTime += (pts[i + 1] - pts[i]) / (baseV * f);
+    }
+    return { factors, cycleTime: 2 * oneWayTime };
+  };
+
+  const finishBoundedPartial = (
+    cur: BoundedCursor,
+    v: number,
+    dt: number,
+    meta: { readonly wMin: number; readonly wMax: number; readonly lastIdx: number },
+  ): void => {
+    const hitWall = cur.rem > 1e-12 && Math.abs(cur.rem - dt) <= 1e-9;
+    cur.x += cur.dir * v * cur.rem;
+    if (hitWall && cur.dir > 0 && cur.idx === meta.lastIdx) {
+      cur.x = meta.wMax;
+      cur.dir = -1;
+      cur.bounces += 1;
+    } else if (hitWall && cur.dir < 0 && cur.idx === 0) {
+      cur.x = meta.wMin;
+      cur.dir = 1;
+      cur.bounces += 1;
+    }
+  };
+
+  const stepBoundedCursor = (
+    cur: BoundedCursor,
+    pts: readonly number[],
+    factors: readonly number[],
+    baseV: number,
+  ): boolean => {
+    const lastIdx = factors.length - 1;
+    cur.lastFactor = factors[cur.idx];
+    const v = baseV * cur.lastFactor;
+    const edge = cur.dir > 0 ? pts[cur.idx + 1] : pts[cur.idx];
+    const dt = Math.abs(edge - cur.x) / v;
+    if (cur.rem <= dt + 1e-12) {
+      finishBoundedPartial(cur, v, dt, { wMin: pts[0], wMax: pts[pts.length - 1], lastIdx });
+      return true;
+    }
+    cur.rem -= dt;
+    cur.x = edge;
+    const atWall = cur.dir > 0 ? cur.idx === lastIdx : cur.idx === 0;
+    if (atWall) {
+      cur.dir = cur.dir > 0 ? -1 : 1;
+      cur.bounces += 1;
+    } else {
+      cur.idx += cur.dir;
+    }
+    return false;
+  };
+
+  const initBoundedCursor = (
+    q: KinematicsQuery & { readonly bounds: NlBounds },
+    pts: readonly number[],
+    factors: readonly number[],
+    cycleTime: number,
+  ): BoundedCursor => {
+    const [wMin, wMax] = q.bounds;
+    const xInit = Math.max(wMin, Math.min(wMax, q.x0));
+    const cycles = cycleTime > 1e-12 && q.t >= cycleTime ? Math.floor(q.t / cycleTime) : 0;
+    const remInit = Math.max(0, q.t - cycles * cycleTime);
+    let dir: 1 | -1 = q.speed > 0 ? 1 : -1;
+    let bounces = cycles * 2;
+    const atWallOutward = (xInit >= wMax - 1e-11 && dir > 0) || (xInit <= wMin + 1e-11 && dir < 0);
+    if (remInit > 1e-12 && atWallOutward) {
+      dir = dir > 0 ? -1 : 1;
+      bounces += 1;
+    }
+    const idx = findIntervalIdx(pts, xInit, dir);
+    return { x: xInit, rem: remInit, dir, idx, bounces, lastFactor: factors[idx] };
+  };
+
+  /** Exact analytical piecewise integration with periodic wall bounce inside `[wMin, wMax]`. */
+  const solvePiecewiseBounded = (
+    q: KinematicsQuery & { readonly bounds: NlBounds },
+  ): KinematicsResult => {
+    const [wMin, wMax] = q.bounds;
+    if (wMax - wMin <= 1e-9) {
+      const c = (wMin + wMax) / 2;
+      return { pos: c, vel: 0, factor: zoneFactorAt(c, q.zones), bounces: 0 };
+    }
+    const baseV = Math.abs(q.speed);
+    const pts = [wMin, ...collectZoneBreaks(q.zones, wMin, wMax), wMax];
+    const { factors, cycleTime } = buildBoundedProfile(pts, baseV, q.zones);
+    const cur = initBoundedCursor(q, pts, factors, cycleTime);
+    const maxIter = factors.length * 4 + 16;
+    for (let iter = 0; iter < maxIter; iter += 1) {
+      if (stepBoundedCursor(cur, pts, factors, baseV)) break;
+    }
+    return {
+      pos: Math.max(wMin, Math.min(wMax, cur.x)),
+      vel: cur.dir * baseV * cur.lastFactor,
+      factor: cur.lastFactor,
+      bounces: cur.bounces,
+    };
+  };
+
+  const solveKinematics = (q: KinematicsQuery): KinematicsResult => {
+    if (q.zones.length === 0 && q.bounds === null) {
+      return { pos: q.x0 + q.speed * q.t, vel: q.speed, factor: 1, bounces: 0 };
+    }
+    const x0 = q.bounds !== null ? Math.max(q.bounds[0], Math.min(q.bounds[1], q.x0)) : q.x0;
+    if (Math.abs(q.speed) <= 1e-12) {
+      return { pos: x0, vel: 0, factor: zoneFactorAt(x0, q.zones), bounces: 0 };
+    }
+    if (Math.abs(q.t) <= 1e-12) {
+      const f = zoneFactorAt(x0 + (q.speed > 0 ? 1e-7 : -1e-7), q.zones);
+      return { pos: x0, vel: q.speed * f, factor: f, bounces: 0 };
+    }
+    if (q.t < 0) {
+      const rev = solveKinematics({ ...q, x0, speed: -q.speed, t: -q.t });
+      return { pos: rev.pos, vel: -rev.vel, factor: rev.factor, bounces: rev.bounces };
+    }
+    return q.bounds !== null
+      ? solvePiecewiseBounded({ ...q, x0, bounds: q.bounds })
+      : solvePiecewiseUnbounded(x0, q.speed, q.t, q.zones);
+  };
+
+  const evalMoverKinematics = (mv: NlMover, t: number, mo: NlMotionState): KinematicsResult =>
+    solveKinematics({
+      x0: mv.start,
+      speed: mv.speed,
+      t,
+      zones: mo.speedZones ?? [],
+      bounds: mv.bounds ?? mo.bounds ?? null,
+    });
+
+  const evalSegmentKinematics = (
+    sg: NlSegment,
+    t: number,
+    mo: NlMotionState,
+  ): SegmentKinematics => {
+    const rawBounds = sg.bounds ?? mo.bounds ?? null;
+    const len = Math.abs(sg.startB - sg.startA);
+    const mid0 = (sg.startA + sg.startB) / 2;
+    const halfA = sg.startA - mid0;
+    const halfB = sg.startB - mid0;
+    if (rawBounds !== null && rawBounds[1] - rawBounds[0] <= len + 1e-9) {
+      const center = (rawBounds[0] + rawBounds[1]) / 2;
+      return {
+        a: center + halfA,
+        b: center + halfB,
+        mid: center,
+        vel: 0,
+        factor: zoneFactorAt(center, mo.speedZones ?? []),
+        bounces: 0,
+      };
+    }
+    const effBounds: NlBounds | null =
+      rawBounds !== null ? [rawBounds[0] + len / 2, rawBounds[1] - len / 2] : null;
+    const res = solveKinematics({
+      x0: mid0,
+      speed: sg.speed,
+      t,
+      zones: mo.speedZones ?? [],
+      bounds: effBounds,
+    });
+    return {
+      a: res.pos + halfA,
+      b: res.pos + halfB,
+      mid: res.pos,
+      vel: res.vel,
+      factor: res.factor,
+      bounces: res.bounces,
+    };
+  };
+
+  const coveredIntegers = (a: number, b: number): number[] => {
+    const lo = Math.min(a, b);
+    const hi = Math.max(a, b);
+    const eps = 1e-6;
+    const start = Math.ceil(lo - eps);
+    const end = Math.floor(hi + eps);
+    const out: number[] = [];
+    for (let n = start; n <= end; n += 1) out.push(n);
+    return out;
+  };
+
+  const segmentEndpointsOnInt = (a: number, b: number): boolean =>
+    Math.abs(a - Math.round(a)) < 1e-3 && Math.abs(b - Math.round(b)) < 1e-3;
+
+  const collectMotionBounds = (mo: NlMotionState): NlBounds[] => {
+    const seen = new Set<string>();
+    const out: NlBounds[] = [];
+    const add = (b: NlBounds | null | undefined): void => {
+      if (b === null || b === undefined) return;
+      const k = `${canonNum(b[0])}:${canonNum(b[1])}`;
+      if (seen.has(k)) return;
+      seen.add(k);
+      out.push(b);
+    };
+    add(mo.bounds);
+    for (const m of mo.movers) add(m.bounds);
+    for (const sg of mo.segments) add(sg.bounds);
+    return out;
+  };
+
+  const segmentPosAt = (key: string, t: number, mo: NlMotionState): number | null => {
+    for (const s of mo.segments) {
+      const kin = evalSegmentKinematics(s, t, mo);
+      if (key === `${s.id}:a` || key === s.label) return kin.a;
+      if (key === `${s.id}:b` || key === s.labelB) return kin.b;
       if (key === `${s.id}:mid` || (s.midpointLabel !== '' && key === s.midpointLabel)) {
-        return (a + b) / 2;
+        return kin.mid;
       }
     }
     return null;
@@ -883,9 +1282,9 @@
     const asNum = Number(key);
     if (Number.isFinite(asNum)) return asNum;
     for (const m of motion.movers) {
-      if (m.id === key || m.label === key) return m.start + m.speed * t;
+      if (m.id === key || m.label === key) return evalMoverKinematics(m, t, motion).pos;
     }
-    return segmentPosAt(key, t, motion.segments);
+    return segmentPosAt(key, t, motion);
   };
 
   const liveDistSpan = (
@@ -1775,6 +2174,90 @@
     ctx.svg.append(g);
   };
 
+  interface IntDotStyle {
+    readonly y: number;
+    readonly dotR: number;
+    readonly dotSw: string;
+    readonly haloR?: number;
+    readonly haloFill?: string;
+    readonly haloStroke?: string;
+  }
+
+  const drawIntDotMarkers = (
+    ctx: SvgCtx,
+    g: SVGGElement,
+    ints: readonly number[],
+    st: IntDotStyle,
+  ): void => {
+    for (const n of ints) {
+      const ix = ctx.mapX(n);
+      if (ix < PAD_L - 4 || ix > VB_W - PAD_R + 4) continue;
+      if (st.haloR !== undefined && st.haloFill !== undefined) {
+        g.append(
+          shape('circle', {
+            cx: fx(ix),
+            cy: fx(st.y),
+            r: String(st.haloR),
+            fill: st.haloFill,
+            ...(st.haloStroke !== undefined
+              ? { stroke: st.haloStroke, 'stroke-width': '1.4' }
+              : {}),
+          }),
+        );
+      }
+      g.append(ringDot(ix, st.y, st.dotR, { fill: 'var(--th-glass-right)', sw: st.dotSw }));
+    }
+  };
+
+  const drawSegmentIntCoverage = (
+    ctx: SvgCtx,
+    g: SVGGElement,
+    mo: NlMotionState,
+    seg: {
+      readonly a: number;
+      readonly b: number;
+      readonly xa: number;
+      readonly xb: number;
+      readonly segY: number;
+      readonly compact: boolean;
+    },
+  ): void => {
+    if (mo.countIntegers !== true) return;
+    const ints = coveredIntegers(seg.a, seg.b);
+    drawIntDotMarkers(
+      ctx,
+      g,
+      ints,
+      seg.compact
+        ? { y: seg.segY, dotR: 3.2, dotSw: '1.2' }
+        : {
+            y: ctx.m.axisY,
+            dotR: 5,
+            dotSw: '1.8',
+            haloR: 11,
+            haloFill: 'color-mix(in srgb, var(--th-glass-right) 24%, transparent)',
+            haloStroke: 'color-mix(in srgb, var(--th-glass-right) 54%, transparent)',
+          },
+    );
+    if (mo.hideCount === true) return;
+    const cTone = segmentEndpointsOnInt(seg.a, seg.b) ? TONES.good : TONES.amber;
+    const pad = seg.compact ? 24 : 28;
+    const dy = seg.compact ? 13 : 40;
+    const opts: PillOpts = seg.compact
+      ? { stroke: cTone.stroke, ink: cTone.ink, fontSize: 9.5, height: 16, padX: 5 }
+      : {
+          stroke: cTone.stroke,
+          ink: 'var(--th-light)',
+          fill: cTone.stroke,
+          fontSize: 11,
+          height: 21,
+          padX: 9,
+        };
+    g.append(
+      svgPill(clampAxisX((seg.xa + seg.xb) / 2, pad), seg.segY - dy, `${ints.length} 个`, opts),
+    );
+  };
+
   const drawFreezeOneSegment = (
     ctx: SvgCtx,
     g: SVGGElement,
@@ -1786,8 +2269,11 @@
       readonly multi: boolean;
     },
   ): void => {
-    const xa = ctx.clampX(sg.startA + sg.speed * lane.t);
-    const xb = ctx.clampX(sg.startB + sg.speed * lane.t);
+    const mo = ctx.state.motion;
+    if (mo === null) return;
+    const kin = evalSegmentKinematics(sg, lane.t, mo);
+    const xa = ctx.clampX(kin.a);
+    const xb = ctx.clampX(kin.b);
     const segY = lane.multi ? lane.lineY - lane.sIdx * 12 : lane.lineY;
     const st = toneStyle(sg.tone);
     const midColor = lane.sIdx === 0 ? TONES.amber : TONES.purple;
@@ -1796,6 +2282,7 @@
       ringDot(xa, segY, 3.8, { fill: st.stroke, sw: '1.4' }),
       ringDot(xb, segY, 3.8, { fill: st.stroke, sw: '1.4' }),
     );
+    drawSegmentIntCoverage(ctx, g, mo, { a: kin.a, b: kin.b, xa, xb, segY, compact: true });
     if (sg.midpointLabel === '') return;
     const xm = (xa + xb) / 2;
     g.append(
@@ -1863,6 +2350,22 @@
     );
   };
 
+  const drawFreezeWallTicks = (
+    ctx: SvgCtx,
+    g: SVGGElement,
+    mo: NlMotionState,
+    lineY: number,
+  ): void => {
+    const stroke = 'color-mix(in srgb, var(--th-alert) 72%, var(--th-ink-strong))';
+    for (const b of collectMotionBounds(mo)) {
+      for (const edge of b) {
+        const wx = ctx.mapX(edge);
+        if (wx < PAD_L - 8 || wx > VB_W - PAD_R + 8) continue;
+        g.append(strokeSeg({ x1: wx, y1: lineY - 9, x2: wx, y2: lineY + 7 }, stroke, '2.4'));
+      }
+    }
+  };
+
   const drawFreezeCaptured = (
     ctx: SvgCtx,
     g: SVGGElement,
@@ -1871,7 +2374,7 @@
   ): void => {
     const { f, laneTop, lineY } = lane;
     const t = toneStyle(f.tone);
-    const badgeText = `${f.tag} · ${f.label}`;
+    const badgeText = f.label && f.label !== f.tag ? `${f.tag} · ${f.label}` : f.tag;
     const bw = estTextWidth(badgeText, 6.8, 11.2) + 16;
     g.append(
       svgPill(PAD_L - 8 + bw / 2, laneTop + 13, badgeText, {
@@ -1887,8 +2390,9 @@
         '1.4',
       ),
     );
+    drawFreezeWallTicks(ctx, g, mo, lineY);
     for (const mv of mo.movers) {
-      const x = ctx.clampX(mv.start + mv.speed * f.t);
+      const x = ctx.clampX(evalMoverKinematics(mv, f.t, mo).pos);
       const mt = toneStyle(mv.tone);
       g.append(
         strokeSeg({ x1: x, y1: lineY + 6, x2: x, y2: ctx.m.axisY - 8 }, mt.strong, '1.1', {
@@ -1941,6 +2445,128 @@
     ctx.svg.append(g);
   };
 
+  const renderMotionSpeedZones = (ctx: SvgCtx, mo: NlMotionState): void => {
+    const g = shape('g', { class: 'lg-nl-speed-zones-layer' });
+    const bandTop = (ctx.m.fSpace ?? 0) + 8;
+    const bandH = Math.max(24, ctx.m.axisY + 34 - bandTop);
+    for (const z of mo.speedZones ?? []) {
+      const x1 = ctx.clampX(z.from);
+      const x2 = ctx.clampX(z.to);
+      const w = x2 - x1;
+      if (w < 2) continue;
+      const t = toneStyle(z.tone);
+      g.append(
+        shape('rect', {
+          x: fx(x1),
+          y: fx(bandTop),
+          width: fx(w),
+          height: fx(bandH),
+          rx: '9',
+          fill: t.fill,
+          stroke: t.strong,
+          'stroke-width': '1.3',
+          'stroke-dasharray': '4 3',
+        }),
+      );
+      const lbl = z.label || (Math.abs(z.factor - 1) < 1e-4 ? '1×' : `${fmtNum(z.factor)}×`);
+      g.append(
+        svgPill(clampAxisX((x1 + x2) / 2, 28), bandTop + 12, lbl, {
+          stroke: t.stroke,
+          ink: t.ink,
+          fill: 'var(--th-sheet-a)',
+          fontSize: w < 96 ? 9.5 : 10.5,
+          height: 18,
+          padX: 6,
+        }),
+      );
+    }
+    ctx.svg.append(g);
+  };
+
+  const isWallHit = (mo: NlMotionState, edge: number, side: 0 | 1): boolean => {
+    const tol = 0.12;
+    const hitMover = mo.movers.some((mv) => {
+      const b = mv.bounds ?? mo.bounds ?? null;
+      return (
+        b !== null &&
+        Math.abs(b[side] - edge) <= 1e-6 &&
+        Math.abs(evalMoverKinematics(mv, mo.t, mo).pos - edge) <= tol
+      );
+    });
+    if (hitMover) return true;
+    return mo.segments.some((sg) => {
+      const b = sg.bounds ?? mo.bounds ?? null;
+      if (b === null || Math.abs(b[side] - edge) > 1e-6) return false;
+      const kin = evalSegmentKinematics(sg, mo.t, mo);
+      const endPos = side === 0 ? Math.min(kin.a, kin.b) : Math.max(kin.a, kin.b);
+      return Math.abs(endPos - edge) <= tol;
+    });
+  };
+
+  const drawWallBar = (
+    g: SVGGElement,
+    wall: { readonly wx: number; readonly y: number; readonly side: 0 | 1; readonly hit: boolean },
+  ): void => {
+    const yTop = wall.y - 34;
+    const yBot = wall.y + 16;
+    const dirOut = wall.side === 0 ? -1 : 1;
+    const wallStroke = wall.hit
+      ? 'var(--th-alert)'
+      : 'color-mix(in srgb, var(--th-alert) 78%, var(--th-ink-strong))';
+    const hatchStroke = 'color-mix(in srgb, var(--th-alert) 58%, var(--th-staff))';
+    g.append(
+      shape('rect', {
+        x: fx(wall.side === 0 ? wall.wx : wall.wx - 4),
+        y: fx(yTop + 2),
+        width: '4',
+        height: fx(yBot - yTop - 4),
+        rx: '2',
+        fill: wall.hit
+          ? 'color-mix(in srgb, var(--th-alert) 38%, transparent)'
+          : 'color-mix(in srgb, var(--th-alert) 18%, transparent)',
+      }),
+    );
+    for (let hy = yTop + 4; hy <= yBot - 4; hy += 9) {
+      g.append(
+        strokeSeg(
+          { x1: wall.wx, y1: hy, x2: wall.wx + dirOut * 6, y2: hy + 4.5 },
+          hatchStroke,
+          '1.4',
+        ),
+      );
+    }
+    g.append(strokeSeg({ x1: wall.wx, y1: yTop, x2: wall.wx, y2: yBot }, wallStroke, '3.6'));
+    if (wall.hit) {
+      g.append(
+        shape('circle', {
+          cx: fx(wall.wx),
+          cy: fx(wall.y),
+          r: '12',
+          fill: 'color-mix(in srgb, var(--th-alert) 26%, transparent)',
+          stroke: 'var(--th-alert)',
+          'stroke-width': '2',
+        }),
+      );
+    }
+  };
+
+  const drawMotionWalls = (ctx: SvgCtx, g: SVGGElement, mo: NlMotionState): void => {
+    const boundsList = collectMotionBounds(mo);
+    if (boundsList.length === 0) return;
+    const y = ctx.m.axisY;
+    for (const b of boundsList) {
+      const edges: ReadonlyArray<readonly [0 | 1, number]> = [
+        [0, b[0]],
+        [1, b[1]],
+      ];
+      for (const [side, edge] of edges) {
+        const wx = ctx.mapX(edge);
+        if (wx < PAD_L - 12 || wx > VB_W - PAD_R + 12) continue;
+        drawWallBar(g, { wx, y, side, hit: isWallHit(mo, edge, side) });
+      }
+    }
+  };
+
   interface MidpointPill {
     x: number;
     readonly label: string;
@@ -1983,8 +2609,8 @@
     const mo = ctx.state.motion;
     if (mo === null) return null;
     const y = ctx.m.axisY;
-    const a = sg.startA + sg.speed * mo.t;
-    const b = sg.startB + sg.speed * mo.t;
+    const kin = evalSegmentKinematics(sg, mo.t, mo);
+    const { a, b } = kin;
     const xa = ctx.clampX(a);
     const xb = ctx.clampX(b);
     const segY = mo.segments.length >= 2 ? y - 10 - sIdx * 28 : y;
@@ -2002,6 +2628,7 @@
       ringDot(xa, segY, 5.5, { fill: st.stroke }),
       ringDot(xb, segY, 5.5, { fill: st.stroke }),
     );
+    drawSegmentIntCoverage(ctx, g, mo, { a, b, xa, xb, segY, compact: false });
     const spread = Math.abs(xb - xa) < 58 ? (58 - Math.abs(xb - xa)) / 2 : 0;
     const sign = xa <= xb ? -spread : spread;
     const endOpts: PillOpts = { stroke: st.stroke, ink: st.ink, fontSize: 10, height: 18, padX: 5 };
@@ -2012,20 +2639,22 @@
     if (sg.midpointLabel === '') return null;
     const xm = (xa + xb) / 2;
     drawSegmentMidpoint(g, { xm, segY, axisY: y }, midColor);
-    return { x: xm, label: `${sg.midpointLabel}(${fmtNum((a + b) / 2, 1)})`, color: midColor };
+    return { x: xm, label: `${sg.midpointLabel}(${fmtNum(kin.mid, 1)})`, color: midColor };
   };
 
   const drawLiveMovers = (ctx: SvgCtx, g: SVGGElement, mo: NlMotionState): void => {
     const y = ctx.m.axisY;
     mo.movers.forEach((mv, idx) => {
-      const pos = mv.start + mv.speed * mo.t;
-      const x = ctx.clampX(pos);
+      const kin = evalMoverKinematics(mv, mo.t, mo);
+      const x = ctx.clampX(kin.pos);
       const mt = toneStyle(mv.tone);
-      const tag = `${mv.label}${mv.speed >= 0 ? '→' : '←'} ${fmtNum(pos, 1)}`;
+      const arrow = (Math.abs(kin.vel) > 1e-9 ? kin.vel : mv.speed) >= 0 ? '→' : '←';
+      const factorTag = Math.abs(kin.factor - 1) > 1e-4 ? ` ×${fmtNum(kin.factor)}` : '';
+      const tag = `${mv.label}${arrow} ${fmtNum(kin.pos, 1)}${factorTag}`;
       g.append(
         shape('circle', { cx: fx(x), cy: fx(y), r: '11', fill: mt.fill }),
         ringDot(x, y, 6.5, { fill: mt.stroke }),
-        svgPill(x, y - 22 - (idx % 2) * 20, tag, {
+        svgPill(clampAxisX(x, 30), y - 22 - (idx % 2) * 20, tag, {
           stroke: mt.stroke,
           ink: 'var(--th-light)',
           fill: mt.stroke,
@@ -2037,7 +2666,8 @@
     });
     const span = liveDistSpan(mo, mo.t);
     if (span === null) return;
-    const braceY = mo.segments.length >= 2 ? y - 78 : y - 62;
+    const hasCount = mo.countIntegers === true && mo.hideCount !== true && mo.segments.length > 0;
+    const braceY = mo.segments.length >= 2 ? y - 82 : hasCount ? y - 70 : y - 62;
     g.append(
       svgBrace(
         ctx.clampX(Math.min(span.p1, span.p2)),
@@ -2058,6 +2688,7 @@
 
   const renderMotionLiveLayer = (ctx: SvgCtx, mo: NlMotionState): void => {
     const g = shape('g', { class: 'lg-nl-motion-layer' });
+    drawMotionWalls(ctx, g, mo);
     const midpointPills: MidpointPill[] = [];
     mo.segments.forEach((sg, idx) => {
       const mp = drawLiveSegment(ctx, g, sg, idx);
@@ -3183,13 +3814,20 @@
       return (VB_W - PAD_L - PAD_R) / Math.max(1e-6, this.state.max - this.state.min);
     }
 
+    private motionBaseAbove(mo: NlMotionState, hasMultiSeg: boolean): number {
+      if (hasMultiSeg) return 118;
+      const hasZones = (mo.speedZones?.length ?? 0) > 0;
+      const hasCount = mo.countIntegers === true && mo.hideCount !== true && mo.segments.length > 0;
+      return hasZones || hasCount ? 106 : 94;
+    }
+
     private motionLayout(mo: NlMotionState): NlLayoutMetrics {
       const hasMultiSeg = mo.segments.length >= 2;
       const freezeRowH = hasMultiSeg ? 74 : 56;
       const fSpace = mo.freezes.length > 0 ? 12 + mo.freezes.length * (freezeRowH + 8) : 0;
-      const axisY = fSpace + (hasMultiSeg ? 116 : 94);
+      const axisY = fSpace + this.motionBaseAbove(mo, hasMultiSeg);
       const bottom = mo.segments.some((sg) => sg.midpointLabel !== '') ? 68 : 60;
-      return { vbH: axisY + bottom, axisY, freezeStartY: 10, freezeRowH };
+      return { vbH: axisY + bottom, axisY, freezeStartY: 10, freezeRowH, fSpace };
     }
 
     private idleLayout(): NlLayoutMetrics {
@@ -3505,6 +4143,48 @@
       );
     }
 
+    private sampleMotionSignals(st: NlMotionState): {
+      readonly intCount: number;
+      readonly bounces: number;
+    } {
+      let intCount = -1;
+      if (st.countIntegers === true && st.segments.length > 0) {
+        const k0 = evalSegmentKinematics(st.segments[0], st.t, st);
+        intCount = coveredIntegers(k0.a, k0.b).length;
+      }
+      let bounces = 0;
+      for (const m of st.movers) bounces += evalMoverKinematics(m, st.t, st).bounces;
+      for (const sg of st.segments) bounces += evalSegmentKinematics(sg, st.t, st).bounces;
+      return { intCount, bounces };
+    }
+
+    private stepMotionFrame(
+      st: NlMotionState,
+      nextT: number,
+      prevSig: { readonly intCount: number; readonly bounces: number },
+    ): { readonly intCount: number; readonly bounces: number } {
+      st.t = nextT;
+      let popped = false;
+      for (const f of st.freezes) {
+        if (!f.captured && st.t >= f.t - 1e-4) {
+          f.captured = true;
+          popped = true;
+        }
+      }
+      const sig = this.sampleMotionSignals(st);
+      if (sig.bounces > prevSig.bounces) popped = true;
+      else if (
+        sig.intCount !== -1 &&
+        prevSig.intCount !== -1 &&
+        sig.intCount !== prevSig.intCount
+      ) {
+        this.cue('tick');
+      }
+      if (popped) this.cue('pop');
+      this.renderFrame();
+      return sig;
+    }
+
     private cmdMotion(v: Readonly<Record<string, unknown>>, hurry: boolean): Promise<void> {
       this.cancelAnim();
       const prev = v['keepFreezes'] === true ? this.state.motion : null;
@@ -3518,20 +4198,15 @@
       const activeFreezes = motion.freezes
         .filter((f) => !f.captured && f.t >= motion.tStart - 1e-6 && f.t <= motion.tEnd + 1e-6)
         .sort((a, b) => a.t - b.t);
+      let prevSig = this.sampleMotionSignals(motion);
       this.cue('move');
       return this.runRaf(
         numOr(v['duration'], 2200),
         (raw) => {
           const st = this.state.motion;
           if (st === null) return;
-          st.t = evalMotionTime(raw, st.tStart, st.tEnd, activeFreezes);
-          for (const f of st.freezes) {
-            if (!f.captured && st.t >= f.t - 1e-4) {
-              f.captured = true;
-              this.cue('pop');
-            }
-          }
-          this.renderFrame();
+          const nextT = evalMotionTime(raw, st.tStart, st.tEnd, activeFreezes);
+          prevSig = this.stepMotionFrame(st, nextT, prevSig);
         },
         () => {
           const st = this.state.motion;
@@ -4056,6 +4731,36 @@
       this.telemetryEl.hidden = !renderers[s.mode]();
     }
 
+    private appendMotionSpeedChip(row: HTMLElement, mo: NlMotionState): void {
+      const zones = mo.speedZones ?? [];
+      if (zones.length === 0) return;
+      const kin =
+        mo.movers.length > 0
+          ? evalMoverKinematics(mo.movers[0], mo.t, mo)
+          : mo.segments.length > 0
+            ? evalSegmentKinematics(mo.segments[0], mo.t, mo)
+            : null;
+      if (kin === null) return;
+      const posVal = 'pos' in kin ? kin.pos : kin.mid;
+      const activeZone = zones.find((z) => posVal > z.from + 1e-6 && posVal < z.to - 1e-6);
+      const tone = activeZone !== undefined ? activeZone.tone : 'blue';
+      const txt =
+        activeZone !== undefined
+          ? `${activeZone.label || `${fmtNum(kin.factor)}×`} · v = ${fmtNum(Math.abs(kin.vel), 2)}`
+          : `v = ${fmtNum(Math.abs(kin.vel), 2)}`;
+      row.append(element('span', `lg-nl-chip tone-${tone}`, txt));
+    }
+
+    private appendMotionBounceChip(row: HTMLElement, mo: NlMotionState): void {
+      if (collectMotionBounds(mo).length === 0) return;
+      let totalBounces = 0;
+      for (const mv of mo.movers) totalBounces += evalMoverKinematics(mv, mo.t, mo).bounces;
+      for (const sg of mo.segments) totalBounces += evalSegmentKinematics(sg, mo.t, mo).bounces;
+      if (totalBounces > 0) {
+        row.append(element('span', 'lg-nl-chip tone-amber', `折返 ${totalBounces}`));
+      }
+    }
+
     private renderMotionTelemetry(mo: NlMotionState): void {
       const row = element('div', 'lg-nl-meter-row');
       row.append(element('span', 'lg-nl-chip tone-blue', `t = ${fmtNum(mo.t, 2)} s`));
@@ -4064,6 +4769,16 @@
         const lbl = span.ld.label || `${span.ld.from}${span.ld.to}`;
         row.append(element('span', 'lg-nl-chip tone-teal', `${lbl} = ${fmtNum(span.dist, 2)}`));
       }
+      if (mo.countIntegers === true && mo.hideCount !== true && mo.segments.length > 0) {
+        const kin = evalSegmentKinematics(mo.segments[0], mo.t, mo);
+        const ints = coveredIntegers(kin.a, kin.b);
+        const cls = segmentEndpointsOnInt(kin.a, kin.b)
+          ? 'lg-nl-chip tone-good'
+          : 'lg-nl-chip tone-amber';
+        row.append(element('span', cls, `整点：${ints.length}`));
+      }
+      this.appendMotionSpeedChip(row, mo);
+      this.appendMotionBounceChip(row, mo);
       if (mo.freezes.length > 0) {
         const capCount = mo.freezes.filter((f) => f.captured).length;
         const cls =
@@ -4114,13 +4829,20 @@
         onEndpointToggle: (which) => this.toggleEndpointOpen(which),
       };
 
-      if (s.mode === 'zones' && s.zones !== null) renderZonesLayer(ctx, s.zones);
-      if (s.mode === 'motion' && s.motion !== null) renderMotionFreezeLanes(ctx, s.motion);
+      this.renderSvgBackdrop(ctx);
       renderBaseAxis(ctx);
       if (s.distances.length > 0) renderDistancesLayer(ctx);
       this.renderActiveModeLayer(ctx);
       renderPointFxLayer(ctx);
       if (s.answer.mode !== 'none' || s.answer.reveal !== null) renderAnswerLayer(ctx);
+    }
+
+    private renderSvgBackdrop(ctx: SvgCtx): void {
+      const s = this.state;
+      if (s.mode === 'zones' && s.zones !== null) renderZonesLayer(ctx, s.zones);
+      if (s.mode !== 'motion' || s.motion === null) return;
+      renderMotionFreezeLanes(ctx, s.motion);
+      if ((s.motion.speedZones?.length ?? 0) > 0) renderMotionSpeedZones(ctx, s.motion);
     }
 
     private renderActiveModeLayer(ctx: SvgCtx): void {

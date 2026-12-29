@@ -235,6 +235,112 @@ describe('number-line', () => {
     await expectNoAxeViolations(host);
   });
 
+  it('supports motion countIntegers/hideCount, analytical speedZones and periodic bounds bounce', async () => {
+    const cue = vi.spyOn(Sound, 'cue');
+    const { host, instance } = drawLectureControl(
+      'number-line',
+      { min: -5, max: 9, step: 1 },
+      'top',
+    );
+
+    // 1. countIntegers: non-integer endpoints (3 ints) vs integer endpoints (4 ints) + hideCount.
+    const countCmd = {
+      min: -2,
+      max: 8,
+      step: 1,
+      segments: [
+        { id: 'CD', label: 'C', labelB: 'D', startA: -1, startB: 2, speed: 1, tone: 'blue' },
+      ],
+      tStart: 0,
+      tEnd: 3,
+      countIntegers: true,
+    };
+    await instance.call(
+      'axis.motion',
+      {
+        ...countCmd,
+        hideCount: false,
+        freezes: [{ id: 'f-half', t: 1.5, label: '非整点', tag: 't = 1.5 s', tone: 'amber' }],
+      },
+      { hurry: true },
+    );
+    expect(part(host, '.lg-nl-telemetry').textContent).toContain('整点：4');
+    expect(part(host, '.lg-nl-motion-layer').textContent).toContain('4 个');
+    expect(part(host, '.lg-nl-freeze-layer').textContent).toContain('3 个');
+    await expectNoAxeViolations(host);
+
+    await instance.call('axis.motion', { ...countCmd, hideCount: true }, { hurry: true });
+    expect(part(host, '.lg-nl-telemetry').textContent).not.toContain('整点：');
+    expect(part(host, '.lg-nl-motion-layer').textContent).not.toContain('4 个');
+    expect(
+      part(host, '.lg-nl-motion-layer').querySelectorAll('circle').length,
+    ).toBeGreaterThanOrEqual(8);
+
+    // 2. Analytical piecewise speedZones across 2x and 0.5x intervals.
+    const speedBase = {
+      min: -5,
+      max: 9,
+      step: 1,
+      movers: [{ id: 'R', label: 'R', start: -5, speed: 2, tone: 'blue' }],
+      speedZones: [
+        { id: 'z-fast', from: -1, to: 3, factor: 2, label: '2× 区', tone: 'amber' },
+        { id: 'z-slow', from: 3, to: 6, factor: 0.5, label: '0.5× 区', tone: 'purple' },
+      ],
+      tStart: 0,
+    };
+    await instance.call('axis.motion', { ...speedBase, tEnd: 2.5 }, { hurry: true });
+    expect(host.querySelectorAll('.lg-nl-speed-zones-layer > rect')).toHaveLength(2);
+    expect(part(host, '.lg-nl-motion-layer').textContent).toContain('R→ 1 ×2');
+    expect(part(host, '.lg-nl-telemetry').textContent).toContain('2× 区 · v = 4');
+
+    await instance.call('axis.motion', { ...speedBase, tEnd: 7 }, { hurry: true });
+    expect(part(host, '.lg-nl-motion-layer').textContent).toContain('R→ 8');
+    await expectNoAxeViolations(host);
+
+    // 3. Periodic wall bounds bounce for movers and moving segments (accounting for length L = 2).
+    await instance.call('axis.motion', {
+      min: -4,
+      max: 8,
+      step: 1,
+      duration: 30,
+      bounds: [-3, 7],
+      movers: [{ id: 'K', label: 'K', start: -3, speed: 3, tone: 'blue' }],
+      segments: [
+        {
+          id: 'EF',
+          label: 'E',
+          labelB: 'F',
+          startA: 0,
+          startB: 2,
+          speed: 2,
+          midpointLabel: 'N',
+          tone: 'teal',
+        },
+      ],
+      liveDist: { from: 'K', to: 'EF:mid', label: 'KN' },
+      tStart: 0,
+      tEnd: 4,
+    });
+    expect(cue).toHaveBeenCalledWith('pop');
+    const motionText = part(host, '.lg-nl-motion-layer').textContent;
+    expect(motionText).toContain('K← 5');
+    expect(motionText).toContain('E(2)');
+    expect(motionText).toContain('F(4)');
+    expect(motionText).toContain('N(3)');
+    expect(part(host, '.lg-nl-telemetry').textContent).toContain('KN = 2');
+    expect(part(host, '.lg-nl-telemetry').textContent).toContain('折返 2');
+
+    // 4. Combined speedZones + bounds bounce: R hits wall at x = 8 (t = 7) and returns to x = 3 (t = 11).
+    await instance.call(
+      'axis.motion',
+      { ...speedBase, bounds: [-5, 8], tEnd: 11 },
+      { hurry: true },
+    );
+    expect(part(host, '.lg-nl-motion-layer').textContent).toContain('R← 3');
+    expect(part(host, '.lg-nl-telemetry').textContent).toContain('折返 1');
+    await expectNoAxeViolations(host);
+  });
+
   it('supports interactive points & interval answering, check/reveal/lock/clear and practice mute', async () => {
     const cue = vi.spyOn(Sound, 'cue');
     const chime = vi.spyOn(Sound, 'chime');

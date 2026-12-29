@@ -97,9 +97,31 @@ params:
             from: -1
             to: 3
             pauseAt: 3
-            duration: 500
+            duration: 300
           say: '推导完成后，回到数轴拖动 x 验证中间段距离和不变。'
           after: '无论 x 滑到哪一处，两段水平标尺加起来稳稳等于四。'
+        - target: axis
+          op: motion
+          mark: [dsum]
+          arg:
+            min: -4
+            max: 6
+            step: 1
+            title: ''
+            badge: ''
+            caption: ''
+            bounds: [-3, 5]
+            countIntegers: true
+            hideCount: false
+            segments:
+              - { id: ab, label: 'A', labelB: 'B', startA: -2, startB: 0, speed: 2, tone: teal }
+            tStart: 0
+            tEnd: 3
+            duration: 300
+            freezes:
+              - { id: f-hit, t: 2.5, label: '右壁折返', tag: 't = 2.5 s', tone: amber }
+          say: '再看一条动线段在界壁之间折返并统计覆盖的整点个数。'
+          after: '碰壁折返后整点覆盖数清晰呈现。'
       options:
         shape: chips
         tag: '小试身手'

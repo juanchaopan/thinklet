@@ -97,6 +97,130 @@
     return defs;
   };
 
+  const f1 = (value: number): string => value.toFixed(1);
+
+  const curlyBracePath = (
+    p1: LessonAnimPoint,
+    p2: LessonAnimPoint,
+    normal: LessonAnimPoint,
+    depth = 11,
+  ): string => {
+    if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 8) return '';
+    const mx = (p1.x + p2.x) / 2;
+    const my = (p1.y + p2.y) / 2;
+    const half = depth * 0.52;
+    const nx = normal.x;
+    const ny = normal.y;
+    const shoulderX = mx + nx * half * 0.9;
+    const shoulderY = my + ny * half * 0.9;
+    return [
+      `M ${f1(p1.x)} ${f1(p1.y)}`,
+      `Q ${f1(lerp(p1.x, mx, 0.25) + nx * half)} ${f1(lerp(p1.y, my, 0.25) + ny * half)} ${f1(lerp(p1.x, mx, 0.72) + nx * half)} ${f1(lerp(p1.y, my, 0.72) + ny * half)}`,
+      `Q ${f1(shoulderX)} ${f1(shoulderY)} ${f1(mx + nx * depth)} ${f1(my + ny * depth)}`,
+      `Q ${f1(shoulderX)} ${f1(shoulderY)} ${f1(lerp(mx, p2.x, 0.28) + nx * half)} ${f1(lerp(my, p2.y, 0.28) + ny * half)}`,
+      `Q ${f1(lerp(mx, p2.x, 0.75) + nx * half)} ${f1(lerp(my, p2.y, 0.75) + ny * half)} ${f1(p2.x)} ${f1(p2.y)}`,
+    ].join(' ');
+  };
+
+  interface RunnerState {
+    readonly root: HTMLElement;
+    raf: number | null;
+    seq: number;
+    resolve: (() => void) | null;
+  }
+
+  const cancelRunner = (state: RunnerState): void => {
+    state.seq += 1;
+    if (state.raf !== null) {
+      cancelAnimationFrame(state.raf);
+      state.raf = null;
+    }
+    state.root.removeAttribute('data-animating');
+    const done = state.resolve;
+    state.resolve = null;
+    done?.();
+  };
+
+  const completeRunnerEnd = (onFrame: (rawT: number) => void, onDone?: () => void): void => {
+    if (onDone !== undefined) onDone();
+    else onFrame(1);
+  };
+
+  const driveRunnerLoop = (
+    state: RunnerState,
+    durationMs: number,
+    onFrame: (rawT: number) => void,
+    onDone?: () => void,
+  ): Promise<void> => {
+    const mySeq = state.seq;
+    state.root.dataset['animating'] = 'true';
+    return new Promise<void>((resolve) => {
+      state.resolve = resolve;
+      const origin = performance.now();
+      const finish = (completed: boolean): void => {
+        state.raf = null;
+        state.root.removeAttribute('data-animating');
+        if (state.resolve === resolve) state.resolve = null;
+        if (completed) completeRunnerEnd(onFrame, onDone);
+        resolve();
+      };
+      const tick = (now: number): void => {
+        if (mySeq !== state.seq || !state.root.isConnected) {
+          finish(false);
+          return;
+        }
+        const frac = clamp01((now - origin) / durationMs);
+        if (frac < 1) {
+          onFrame(frac);
+          state.raf = requestAnimationFrame(tick);
+          return;
+        }
+        finish(true);
+      };
+      state.raf = requestAnimationFrame(tick);
+    });
+  };
+
+  const createRunner = (root: HTMLElement, onStop?: () => void): LessonAnimRunner => {
+    const state: RunnerState = { root, raf: null, seq: 0, resolve: null };
+    // Domain animations never skip for prefers-reduced-motion; only hurry or durationMs <= 0 snaps.
+    return {
+      stop: () => {
+        cancelRunner(state);
+        onStop?.();
+      },
+      run: (durationMs, hurry, onFrame, onDone) => {
+        cancelRunner(state);
+        if (hurry || durationMs <= 0) {
+          completeRunnerEnd(onFrame, onDone);
+          return Promise.resolve();
+        }
+        return driveRunnerLoop(state, durationMs, onFrame, onDone);
+      },
+    };
+  };
+
+  const setBoolAttr = (el: Element, attr: string, on: boolean): void => {
+    if (on) el.setAttribute(attr, 'true');
+    else el.removeAttribute(attr);
+  };
+
+  const syncHighlights = (
+    maps: ReadonlyArray<ReadonlyMap<string, Element>>,
+    highlighted: readonly string[],
+    spotlighted: readonly string[],
+  ): void => {
+    const hi = new Set(highlighted);
+    const sp = new Set(spotlighted);
+    for (const map of maps) {
+      for (const [id, el] of map) {
+        setBoolAttr(el, 'data-highlighted', hi.has(id));
+        setBoolAttr(el, 'data-spotlight', sp.has(id));
+        setBoolAttr(el, 'data-dimmed', sp.size > 0 && !sp.has(id));
+      }
+    }
+  };
+
   if (!('AnimKit' in globalThis)) {
     globalThis.AnimKit = {
       clamp01,
@@ -109,6 +233,9 @@
       measureIn,
       arrowMarker,
       arrowDefs,
+      curlyBracePath,
+      createRunner,
+      syncHighlights,
     };
   }
   if (LessonComponents.get('anim-kit') === null) {
