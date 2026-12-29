@@ -18,7 +18,7 @@ import { ToastOutlet } from './shared/ui/toast';
   template: `
     @if (session.status() === 'failed') {
       <app-public-layout>
-        <div class="px-5 sm:px-8">
+        <div class="flex flex-1 flex-col px-5 sm:px-8">
           <app-page-problem
             kind="server"
             [requestId]="session.failure()?.requestId"

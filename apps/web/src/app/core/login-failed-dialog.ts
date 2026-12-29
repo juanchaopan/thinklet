@@ -16,7 +16,9 @@ import { queryFlag } from './query-flag';
   imports: [Button, Dialog],
   template: `
     <app-dialog [open]="failed.on()" title="登录没有成功" icon="wrench" (dismissed)="close()">
-      <p class="mt-3 text-base text-ink-soft">请再试一次。</p>
+      <p class="mt-3 text-sm leading-relaxed text-ink-soft">
+        可能是取消了登录，或者连接出了问题。可以再试一次。
+      </p>
       <button type="button" appButton="secondary" appDialogAction (click)="close()">关闭</button>
       <a appButton appDialogAction [href]="loginHref()">再试一次</a>
     </app-dialog>

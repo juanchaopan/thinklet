@@ -29,9 +29,10 @@ describe('LegalPage', () => {
 
     expect(document.title).toBe('用户协议 - 好奇星球');
     expect(screen.getByRole('heading', { level: 1, name: '好奇星球用户协议' })).toBeTruthy();
-    expect(screen.getByText('版本：2026-12-26')).toBeTruthy();
-    expect(screen.getByText('生效日期：2026 年 12 月 26 日')).toBeTruthy();
+    expect(screen.getByText('版本 2026-12-26')).toBeTruthy();
+    expect(screen.getByText('生效日期 2026 年 12 月 26 日')).toBeTruthy();
     expect(screen.getByText(LEGAL_OPERATOR)).toBeTruthy();
+    expect(document.body.textContent).not.toContain('个体工商户');
     expect(screen.getByText('support@thinklet.cn')).toBeTruthy();
 
     const tabs = screen.getByRole('navigation', { name: '协议文档切换' });

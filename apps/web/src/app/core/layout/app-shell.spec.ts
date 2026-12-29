@@ -30,6 +30,7 @@ import { AppShell } from './app-shell';
 /** A family page that could not be shown, as the family pages show it. */
 @Component({
   imports: [PageProblem],
+  host: { class: 'flex flex-1 flex-col' },
   template: `<app-page-problem [kind]="kind" [requestId]="requestId" />`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
