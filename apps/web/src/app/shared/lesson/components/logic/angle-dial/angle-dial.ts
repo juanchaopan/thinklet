@@ -22,9 +22,6 @@
   interface AdPalette {
     readonly stroke: string;
     readonly fill: string;
-    readonly solidFill: string;
-    readonly glow: string;
-    readonly ink: string;
   }
 
   interface AdVertex {
@@ -187,7 +184,6 @@
     vectors: AdVector[];
     timeMin: number;
     clockStartMin: number;
-    clockEndMin: number;
     showHandGap: boolean;
     showTrails: boolean;
     squares: AdSetSquare[];
@@ -257,25 +253,23 @@
 
   const util = LessonComponents.util;
   const { element, shape, text, record, writeMath } = TeachPaper;
-  const { clamp01, easeOut, easeInOut, lerp, quad, arrowDefs } = AnimKit;
+  const { clamp01, easeOut, easeInOut, lerp, quad, arrowDefs, createRunner, syncHighlights } =
+    AnimKit;
 
   let instanceCounter = 0;
 
-  const paletteOf = (stroke: string, base: string, pct: number, ink: string): AdPalette => ({
-    ink,
-    glow: `color-mix(in srgb, ${base} 28%, transparent)`,
-    solidFill: `color-mix(in srgb, ${base} ${pct}%, var(--th-sheet-a))`,
+  const paletteOf = (stroke: string, base: string, pct: number): AdPalette => ({
     fill: `color-mix(in srgb, ${base} ${pct}%, transparent)`,
     stroke,
   });
 
   const TONE: Readonly<Record<AdTone, AdPalette>> = {
-    blue: paletteOf('var(--th-accent)', 'var(--th-accent)', 20, 'var(--th-accent-ink)'),
-    amber: paletteOf('var(--th-alert)', 'var(--th-alert)', 24, 'var(--th-ink-strong)'),
-    teal: paletteOf('var(--th-wood-a)', 'var(--th-wood-a)', 20, 'var(--th-wood-b)'),
-    good: paletteOf('var(--th-glass-right)', 'var(--th-glass-right)', 20, 'var(--th-glass-right)'),
-    wrong: paletteOf('var(--th-wrong)', 'var(--th-wrong)', 17, 'var(--th-wrong)'),
-    ink: paletteOf('var(--th-ink-strong)', 'var(--th-staff)', 14, 'var(--th-ink-strong)'),
+    blue: paletteOf('var(--th-accent)', 'var(--th-accent)', 20),
+    amber: paletteOf('var(--th-alert)', 'var(--th-alert)', 24),
+    teal: paletteOf('var(--th-wood-a)', 'var(--th-wood-a)', 20),
+    good: paletteOf('var(--th-glass-right)', 'var(--th-glass-right)', 20),
+    wrong: paletteOf('var(--th-wrong)', 'var(--th-wrong)', 17),
+    ink: paletteOf('var(--th-ink-strong)', 'var(--th-staff)', 14),
   };
 
   const toneOf = (raw: unknown, fallback: AdTone = 'blue'): AdTone => {
@@ -414,13 +408,8 @@
     return entry.base + (toward === entry.ccw ? d : -d);
   };
 
-  const meridianMathDeg = (from: string): number => {
-    const f = from.toUpperCase() || 'N';
-    if (f === 'S') return 270;
-    if (f === 'E') return 0;
-    if (f === 'W') return 180;
-    return 90;
-  };
+  const meridianMathDeg = (from: string): number =>
+    (BEARING_BASE[from.toUpperCase() || 'N'] ?? { base: 90 }).base;
 
   const formatBearingText = (from: string, toward: string, deg: number): string => {
     const map: Readonly<Record<string, string | undefined>> = {
@@ -434,13 +423,12 @@
 
   const formatClockTime = (totalMin: number): string => {
     const norm = ((totalMin % 720) + 720) % 720;
-    const h = Math.floor(norm / 60) || 12;
-    const m = norm - Math.floor(norm / 60) * 60;
-    const mWhole = Math.floor(m + 1e-6);
-    const frac = m - mWhole;
-    return Math.abs(frac) < 0.05
-      ? `${h}:${pad2(mWhole)}`
-      : `${h}:${pad2(mWhole)}.${Math.round(frac * 10)}`;
+    const tenths = Math.round(norm * 10) % 7200;
+    const totalWholeMin = Math.floor(tenths / 10);
+    const fracTenth = tenths % 10;
+    const h = Math.floor(totalWholeMin / 60) || 12;
+    const m = totalWholeMin % 60;
+    return fracTenth === 0 ? `${h}:${pad2(m)}` : `${h}:${pad2(m)}.${fracTenth}`;
   };
 
   const clockHandDegs = (
@@ -524,7 +512,6 @@
     vectors: [],
     timeMin: 240,
     clockStartMin: 240,
-    clockEndMin: 240,
     showHandGap: true,
     showTrails: false,
     squares: [],
@@ -731,7 +718,6 @@
       const startMin = explicit ?? numOf(inp['hour'], 4) * 60 + numOf(inp['min'], 0);
       next.timeMin = startMin;
       next.clockStartMin = startMin;
-      next.clockEndMin = startMin;
       next.showHandGap = inp['showHandGap'] !== false;
       next.showTrails = inp['showTrails'] === true;
     } else {
@@ -1470,7 +1456,8 @@
       const bDeg = rayMap.get(b.id);
       if (bDeg === undefined) return;
       const a1 = resolveEndpointDeg(b.fromRay, rayMap);
-      const a2 = resolveEndpointDeg(b.toRay, rayMap);
+      const rawA2 = resolveEndpointDeg(b.toRay, rayMap);
+      const a2 = b.mode === 'short' ? a1 + shortestDelta(a1, rawA2) : rawA2;
       const stroke = TONE[b.tone].stroke;
       const g = shape('g');
       const tip = polar(geom.cx, geom.cy, geom.r - 12, bDeg);
@@ -2369,15 +2356,11 @@
     private readonly root: HTMLElement;
     private readonly dom: AdChromeNodes;
     private readonly svg: AdLayerNodes;
+    private readonly runner: LessonAnimRunner;
     private readonly targets = new Map<string, Element>();
     private readonly chips = new Map<string, HTMLElement>();
     private state: AdState;
     private viewLimits: LessonSize | null = null;
-    private anim: { id: number | null; done: (() => void) | null; seq: number } = {
-      id: null,
-      done: null,
-      seq: 0,
-    };
     private chromeKey = '';
 
     constructor(holder: HTMLElement, input: unknown, env: LessonComponentEnvironment) {
@@ -2390,8 +2373,15 @@
       this.root = shell.root;
       this.dom = shell.dom;
       this.svg = shell.svg;
+      this.runner = createRunner(this.root, () => {
+        if (this.state.dmsActiveAnim !== null) {
+          this.state.dmsActiveAnim = null;
+          if (this.root.isConnected) this.render();
+        }
+      });
       this.paintGrid();
       TeachPaper.mount(holder, this.root);
+      TeachPaper.onDetach(this.root, () => this.stop());
       this.call = TeachPaper.commands('angle-dial', {
         'dial.load': (v) => this.cmdLoad(v),
         'dial.set': (v) => this.cmdSet(v),
@@ -2427,62 +2417,7 @@
     }
 
     override stop(): void {
-      this.anim.seq += 1;
-      delete this.root.dataset['animating'];
-      if (this.anim.id !== null) cancelAnimationFrame(this.anim.id);
-      this.anim.id = null;
-      const done = this.anim.done;
-      this.anim.done = null;
-      done?.();
-    }
-
-    /** Runs a 60fps rAF animation; only `hurry` or `durationMs <= 0` jumps directly to end. */
-    private runFrames(
-      durationMs: number,
-      hurry: boolean,
-      onFrame: (rawT: number) => void,
-      onDone?: () => void,
-    ): Promise<void> {
-      this.stop();
-      const instant = hurry || durationMs <= 0;
-      if (instant) {
-        onFrame(1);
-        onDone?.();
-        return Promise.resolve();
-      }
-      return this.stepAnimationLoop(durationMs, onFrame, onDone);
-    }
-
-    private stepAnimationLoop(
-      durationMs: number,
-      onFrame: (rawT: number) => void,
-      onDone?: () => void,
-    ): Promise<void> {
-      const seq = this.anim.seq;
-      const rootEl = this.root;
-      rootEl.dataset['animating'] = 'true';
-      return new Promise((resolve) => {
-        this.anim.done = resolve;
-        const originMs = performance.now();
-        const finishLoop = (completed: boolean): void => {
-          this.anim.id = null;
-          delete rootEl.dataset['animating'];
-          if (this.anim.done === resolve) this.anim.done = null;
-          if (completed) onDone?.();
-          resolve();
-        };
-        const tick = (ts: number): void => {
-          if (seq !== this.anim.seq || !rootEl.isConnected) {
-            finishLoop(false);
-            return;
-          }
-          const frac = clamp01((ts - originMs) / durationMs);
-          onFrame(frac);
-          if (frac < 1) this.anim.id = requestAnimationFrame(tick);
-          else finishLoop(true);
-        };
-        this.anim.id = requestAnimationFrame(tick);
-      });
+      this.runner.stop();
     }
 
     override fit(view: LessonSize | null): LessonSize | null {
@@ -2587,19 +2522,7 @@
     }
 
     private applyPointAnnotations(): void {
-      const hi = new Set(this.state.highlighted);
-      const sp = new Set(this.state.spotlighted);
-      const setFlag = (el: Element, attr: string, on: boolean): void => {
-        if (on) el.setAttribute(attr, 'true');
-        else el.removeAttribute(attr);
-      };
-      for (const map of [this.targets, this.chips]) {
-        for (const [id, el] of map) {
-          setFlag(el, 'data-highlighted', hi.has(id));
-          setFlag(el, 'data-spotlight', sp.has(id));
-          setFlag(el, 'data-dimmed', sp.size > 0 && !sp.has(id));
-        }
-      }
+      syncHighlights([this.targets, this.chips], this.state.highlighted, this.state.spotlighted);
     }
 
     private render(animating = false): void {
@@ -2701,8 +2624,8 @@
       hurry: boolean,
       opts: Readonly<Record<string, unknown>>,
     ): Promise<void> {
-      this.cue('move');
-      return this.runFrames(
+      if (!hurry) this.cue('move');
+      return this.runner.run(
         duration,
         hurry,
         (rawT) => {
@@ -2777,8 +2700,8 @@
         pillLabel: cfg.pillLabel,
       };
       let swapped = false;
-      this.cue(isBorrow ? 'split' : 'merge');
-      return this.runFrames(
+      if (!hurry) this.cue(isBorrow ? 'split' : 'merge');
+      return this.runner.run(
         duration,
         hurry,
         (rawT) => {
@@ -2800,6 +2723,44 @@
       );
     }
 
+    private buildDmsConvertMeta(
+      opts: Readonly<Record<string, unknown>>,
+      isToDms: boolean,
+    ): {
+      readonly decStart: number;
+      readonly degPart: number;
+      readonly minPart: number;
+      readonly secPart: number;
+      readonly pillLabel: string;
+      readonly arcCoords: {
+        readonly from: DmsColKey;
+        readonly to: DmsColKey;
+        readonly fromX: number;
+        readonly fromY: number;
+        readonly toX: number;
+        readonly toY: number;
+      };
+    } {
+      const firstRow = this.state.dmsRows.at(0);
+      const rowDec =
+        firstRow !== undefined ? firstRow.deg + firstRow.min / 60 + firstRow.sec / 3600 : null;
+      const decStart = optNum(opts['decimal']) ?? this.state.dmsDecimal ?? rowDec ?? 38.45;
+      const totalSec = Math.round(decStart * 3600);
+      const degPart = Math.floor(totalSec / 3600);
+      const minPart = Math.floor((totalSec % 3600) / 60);
+      const secPart = totalSec % 60;
+      const fracDeg = Number((decStart - degPart).toFixed(4));
+      const pillLabel = isToDms
+        ? `$${fmt(fracDeg, 4)} \\times 60' = ${fmt(fracDeg * 60, 2)}'$`
+        : secPart > 0
+          ? `$${minPart}'${secPart}'' = ${fmt((minPart * 60 + secPart) / 3600, 4)}^\\circ$`
+          : `$${minPart}' \\div 60 = ${fmt(minPart / 60, 4)}^\\circ$`;
+      const arcCoords = isToDms
+        ? { from: 'deg' as const, to: 'min' as const, fromX: 380, fromY: 104, toX: 440, toY: 168 }
+        : { from: 'min' as const, to: 'deg' as const, fromX: 440, fromY: 168, toX: 380, toY: 104 };
+      return { decStart, degPart, minPart, secPart, pillLabel, arcCoords };
+    }
+
     private runDmsConvert(
       opts: Readonly<Record<string, unknown>>,
       action: 'toDms' | 'toDec',
@@ -2808,40 +2769,35 @@
     ): Promise<void> {
       this.state.dmsMode = 'convert';
       const isToDms = action === 'toDms';
-      const decStart = numOf(opts['decimal'], this.state.dmsDecimal ?? 38.45);
-      this.state.dmsDecimal = decStart;
-      const totalSec = Math.round(decStart * 3600);
-      const degPart = Math.floor(totalSec / 3600);
-      const minPart = Math.floor((totalSec % 3600) / 60);
-      const secPart = totalSec % 60;
-      const fracDeg = Number((decStart - degPart).toFixed(4));
+      const meta = this.buildDmsConvertMeta(opts, isToDms);
+      this.state.dmsDecimal = meta.decStart;
       const resRow =
-        this.state.dmsResult ?? parseDmsRow({ id: 'conv', deg: degPart, min: 0, sec: 0 }, 0);
+        this.state.dmsResult ?? parseDmsRow({ id: 'conv', deg: meta.degPart, min: 0, sec: 0 }, 0);
       this.state.dmsResult = resRow;
-      const startMini = isToDms ? degPart : decStart;
-      const pillLabel = isToDms
-        ? `$${fmt(fracDeg, 2)} \\times 60' = ${fmt(fracDeg * 60, 1)}'$`
-        : `$${minPart}' \\div 60 = ${fmt(minPart / 60, 3)}^\\circ$`;
-      const arcCoords = isToDms
-        ? { from: 'deg' as const, to: 'min' as const, fromX: 380, fromY: 104, toX: 440, toY: 168 }
-        : { from: 'min' as const, to: 'deg' as const, fromX: 440, fromY: 168, toX: 380, toY: 104 };
-      this.cue(isToDms ? 'split' : 'merge');
-      return this.runFrames(
+      const startMini = isToDms ? meta.degPart : meta.decStart;
+      if (!hurry) this.cue(isToDms ? 'split' : 'merge');
+      return this.runner.run(
         duration,
         hurry,
         (rawT) => {
-          this.state.dmsMiniDeg = lerp(startMini, decStart, easeInOut(rawT));
-          resRow.deg = degPart;
-          resRow.min = isToDms ? Math.round(minPart * clamp01(rawT / 0.68)) : minPart;
-          resRow.sec = isToDms && rawT < 0.85 ? 0 : secPart;
-          this.state.dmsActiveAnim = { action, rowIndex: 0, ...arcCoords, pillLabel, t: rawT };
+          this.state.dmsMiniDeg = lerp(startMini, meta.decStart, easeInOut(rawT));
+          resRow.deg = meta.degPart;
+          resRow.min = isToDms ? Math.round(meta.minPart * clamp01(rawT / 0.68)) : meta.minPart;
+          resRow.sec = isToDms && rawT < 0.85 ? 0 : meta.secPart;
+          this.state.dmsActiveAnim = {
+            action,
+            rowIndex: 0,
+            ...meta.arcCoords,
+            pillLabel: meta.pillLabel,
+            t: rawT,
+          };
           this.render(true);
         },
         () => {
-          resRow.deg = degPart;
-          resRow.min = minPart;
-          resRow.sec = secPart;
-          this.state.dmsMiniDeg = decStart;
+          resRow.deg = meta.degPart;
+          resRow.min = meta.minPart;
+          resRow.sec = meta.secPart;
+          this.state.dmsMiniDeg = meta.decStart;
           this.state.dmsActiveAnim = null;
           this.finishAnim(opts, hurry);
         },
@@ -2872,8 +2828,8 @@
             : parseDmsRow({ id: 'res', deg: 0, min: 0, sec: 0 }, 2);
       const startMini = this.state.dmsMiniDeg;
       const targetMini = Math.max(0, computed.deg + computed.min / 60 + computed.sec / 3600);
-      this.cue('merge');
-      return this.runFrames(
+      if (!hurry) this.cue('merge');
+      return this.runner.run(
         duration,
         hurry,
         (rawT) => {
@@ -2898,6 +2854,7 @@
     }
 
     private cmdDmsStep(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
       if (
         this.state.kind !== 'dms' ||
@@ -2919,6 +2876,7 @@
     }
 
     private cmdRotate(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
       const kindStr = text(opts['kind']);
       if (kindStr !== '' && isKind(kindStr)) this.state = parseIntoState(this.state, opts);
@@ -3000,8 +2958,8 @@
         ]),
       );
       const freezeBounds = { start: tStart, end: tEnd, eps: 1e-6, useAtMin: false };
-      this.cue('move');
-      return this.runFrames(
+      if (!hurry) this.cue('move');
+      return this.runner.run(
         duration,
         hurry,
         (rawT) => {
@@ -3017,6 +2975,7 @@
             if (r.omega !== 0) r.deg = evalBoundedAngle(r.startDeg, r.omega, tEnd, r.bounds).deg;
           }
           this.stampFreezesAt(tEnd, freezeBounds, hurry, true);
+          this.updateRayTimerReadout(opts, tEnd);
           this.finishAnim(opts, hurry);
         },
       );
@@ -3042,8 +3001,8 @@
           const fromDeg = opts['fromMeridian'] !== false ? meridianMathDeg(v.from) : v.currentDeg;
           return { v, fromDeg, toDeg: fromDeg + shortestDelta(fromDeg, v.targetDeg) };
         });
-      this.cue('move');
-      return this.runFrames(
+      if (!hurry) this.cue('move');
+      return this.runner.run(
         duration,
         hurry,
         (rawT) => {
@@ -3083,11 +3042,10 @@
       this.state.clockStartMin = keepFreezes
         ? Math.min(this.state.clockStartMin, fromMin)
         : fromMin;
-      this.state.clockEndMin = toMin;
       this.state.showTrails = opts['showTrails'] !== false;
       const freezeBounds = { start: fromMin, end: toMin, eps: 1e-5, useAtMin: true };
-      this.cue('move');
-      return this.runFrames(
+      if (!hurry) this.cue('move');
+      return this.runner.run(
         duration,
         hurry,
         (rawT) => {
@@ -3100,6 +3058,7 @@
         () => {
           this.state.timeMin = toMin;
           this.stampFreezesAt(toMin, freezeBounds, hurry, true);
+          this.updateClockReadout(opts, toMin);
           this.finishAnim(opts, hurry);
         },
       );
@@ -3117,6 +3076,7 @@
     }
 
     private cmdGhost(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
       this.applyMetaPatch(opts);
       const keep = opts['keepGhosts'] === true;
@@ -3130,8 +3090,8 @@
       const added = fresh.filter((g) => !ids.has(g.id));
       this.state.ghosts = keep ? [...settled, ...added] : added;
       const count = Math.max(1, added.length);
-      this.cue('branch');
-      return this.runFrames(
+      if (!hurry) this.cue('branch');
+      return this.runner.run(
         numOf(opts['duration'], 900),
         hurry,
         (rawT) => {
@@ -3161,6 +3121,7 @@
     }
 
     private cmdAngle(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
       this.applyMetaPatch(opts);
       const keep = opts['keepAngles'] === true;
@@ -3169,8 +3130,8 @@
       const ids = new Set(prev.map((a) => a.id));
       const added = fresh.filter((a) => !ids.has(a.id));
       this.state.angles = keep ? [...prev, ...added] : added;
-      this.cue('branch');
-      return this.runFrames(
+      if (!hurry) this.cue('branch');
+      return this.runner.run(
         numOf(opts['duration'], 720),
         hurry,
         (rawT) => {

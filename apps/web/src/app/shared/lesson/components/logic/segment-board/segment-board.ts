@@ -31,9 +31,7 @@
 
   interface SbPalette {
     readonly stroke: string;
-    readonly fill: string;
     readonly glow: string;
-    readonly ink: string;
   }
 
   interface SbPoint {
@@ -83,7 +81,6 @@
     readonly fromPos: number;
     readonly toPos: number;
     readonly groupIdx: number;
-    readonly groupLabel?: string;
     readonly tone: SbTone;
     readonly label: unknown;
   }
@@ -91,7 +88,6 @@
   interface SbCountState {
     readonly pairs: SbCountPair[];
     progress: number;
-    activeIndex: number;
   }
 
   interface SbDividePart {
@@ -180,7 +176,6 @@
 
   interface SbTicksState {
     readonly length: number;
-    readonly barLabel: string;
     groups: SbTickGroup[];
     readonly showEndpoints: boolean;
     showSegments: boolean;
@@ -312,30 +307,25 @@
 
   const util = LessonComponents.util;
   const { element, shape, text, record, writeMath } = TeachPaper;
-  const { clamp01, easeOut, easeInOut, lerp, arrowDefs } = AnimKit;
+  const { clamp01, easeOut, easeInOut, lerp, curlyBracePath, createRunner, syncHighlights } =
+    AnimKit;
 
-  let instanceCounter = 0;
-
-  const mkPalette = (stroke: string, base: string, pct: number, ink: string): SbPalette => ({
+  const mkPalette = (stroke: string, base: string): SbPalette => ({
     stroke,
-    fill: `color-mix(in srgb, ${base} ${pct}%, var(--th-sheet-a))`,
     glow: `color-mix(in srgb, ${base} 28%, transparent)`,
-    ink,
   });
 
   const TONE: Readonly<Record<SbTone, SbPalette>> = {
-    blue: mkPalette('var(--th-accent)', 'var(--th-accent)', 18, 'var(--th-accent-ink)'),
-    amber: mkPalette('var(--th-alert)', 'var(--th-alert)', 22, 'var(--th-ink-strong)'),
-    teal: mkPalette('var(--th-wood-a)', 'var(--th-wood-a)', 18, 'var(--th-wood-b)'),
-    good: mkPalette('var(--th-glass-right)', 'var(--th-glass-right)', 18, 'var(--th-glass-right)'),
-    wrong: mkPalette('var(--th-wrong)', 'var(--th-wrong)', 15, 'var(--th-wrong)'),
+    blue: mkPalette('var(--th-accent)', 'var(--th-accent)'),
+    amber: mkPalette('var(--th-alert)', 'var(--th-alert)'),
+    teal: mkPalette('var(--th-wood-a)', 'var(--th-wood-a)'),
+    good: mkPalette('var(--th-glass-right)', 'var(--th-glass-right)'),
+    wrong: mkPalette('var(--th-wrong)', 'var(--th-wrong)'),
     purple: mkPalette(
       'color-mix(in srgb, var(--th-frame-glow-b) 84%, var(--th-accent-ink))',
       'var(--th-frame-glow-b)',
-      18,
-      'color-mix(in srgb, var(--th-frame-glow-b) 70%, var(--th-ink-strong))',
     ),
-    ink: mkPalette('var(--th-ink-strong)', 'var(--th-staff)', 14, 'var(--th-ink-strong)'),
+    ink: mkPalette('var(--th-ink-strong)', 'var(--th-staff)'),
   };
   const TONE_CYCLE: readonly SbTone[] = ['blue', 'teal', 'amber', 'purple', 'good'];
 
@@ -393,17 +383,11 @@
     const bx = Math.max(x1, x2);
     const dx = bx - ax;
     if (dx < 8) return '';
-    const mx = (ax + bx) / 2;
-    const d = Math.min(12, dx * 0.24);
-    const ny = dirY < 0 ? -1 : 1;
-    const yMid = f1(y + ny * d * 0.52);
-    const yTip = f1(y + ny * d);
-    const y0 = f1(y);
-    return (
-      `M ${f1(ax)} ${y0} Q ${f1(ax)} ${yMid} ${f1(ax + dx * 0.14)} ${yMid}` +
-      ` L ${f1(mx - dx * 0.08)} ${yMid} Q ${f1(mx)} ${yMid} ${f1(mx)} ${yTip}` +
-      ` Q ${f1(mx)} ${yMid} ${f1(mx + dx * 0.08)} ${yMid}` +
-      ` L ${f1(bx - dx * 0.14)} ${yMid} Q ${f1(bx)} ${yMid} ${f1(bx)} ${y0}`
+    return curlyBracePath(
+      { x: ax, y },
+      { x: bx, y },
+      { x: 0, y: dirY < 0 ? -1 : 1 },
+      Math.min(12, dx * 0.24),
     );
   };
 
@@ -454,7 +438,6 @@
     },
     ticks: {
       length: 1,
-      barLabel: '',
       groups: [],
       showEndpoints: true,
       showSegments: true,
@@ -618,6 +601,14 @@
     const foldEnd: SbFoldEnd = feStr === 'left' || feStr === 'right' ? feStr : prev.foldEnd;
     const cutAt = resolveRopeCut(r, prev, { lowerLen, upperLen, foldEnd });
     const rawProg = optNum(r['unfoldProgress']);
+    const unfoldProgress =
+      rawProg !== null
+        ? clamp01(rawProg)
+        : r['unfolded'] !== undefined
+          ? r['unfolded'] === true
+            ? 1
+            : 0
+          : prev.unfoldProgress;
     return {
       totalLength: upperLen + lowerLen,
       upperLen,
@@ -627,7 +618,7 @@
       showScissors:
         r['showScissors'] !== undefined ? r['showScissors'] !== false : prev.showScissors,
       pieceLabels: r['pieceLabels'] !== undefined ? util.list(r['pieceLabels']) : prev.pieceLabels,
-      unfoldProgress: rawProg !== null ? clamp01(rawProg) : r['unfolded'] === true ? 1 : 0,
+      unfoldProgress,
     };
   };
 
@@ -692,7 +683,6 @@
           fromPos: a.pos,
           toPos: b.pos,
           groupIdx: i,
-          groupLabel: la || a.id,
           tone,
           label: `$${la}${lb}$`,
         });
@@ -715,7 +705,6 @@
     return {
       pairs,
       progress: clamp01(progress),
-      activeIndex: progress >= 1 ? -1 : 0,
     };
   };
 
@@ -787,59 +776,123 @@
     }
   };
 
-  const parsePolylineFields = (next: SbState, i: Readonly<Record<string, unknown>>): void => {
-    next.segments = parsePolylineSegments(i['segments']);
-    next.vertices = parsePolylineVertices(i['vertices'], next.segments.length);
-    next.markers = parsePolylineMarkers(i['markers']);
-    next.straightBraces = parseStraightBraces(i['straightBraces']);
-    next.showCornerRing = i['showCornerRing'] !== false;
-    next.staggerUnfold = i['stagger'] !== false;
-    next.unfoldProgress =
-      i['unfoldProgress'] !== undefined
-        ? clamp01(numOf(i['unfoldProgress'], 0))
-        : i['unfolded'] === true
-          ? 1
-          : 0;
+  const resolveUnfoldProg = (i: Readonly<Record<string, unknown>>, fallback: number): number => {
+    if (i['unfoldProgress'] !== undefined) return clamp01(numOf(i['unfoldProgress'], 0));
+    if (i['unfolded'] !== undefined) return i['unfolded'] === true ? 1 : 0;
+    return fallback;
   };
 
-  const parseTicksFields = (next: SbState, i: Readonly<Record<string, unknown>>): void => {
-    const tk = i['ticks'] !== undefined ? record(i['ticks']) : i;
+  const parsePolylineFlags = (
+    next: SbState,
+    i: Readonly<Record<string, unknown>>,
+    merge: boolean,
+  ): void => {
+    if (!merge || i['showCornerRing'] !== undefined) {
+      next.showCornerRing = i['showCornerRing'] !== false;
+    }
+    const rawStagger = i['stagger'] ?? i['staggerUnfold'];
+    if (!merge || rawStagger !== undefined) next.staggerUnfold = rawStagger !== false;
+    next.unfoldProgress = resolveUnfoldProg(i, merge ? next.unfoldProgress : 0);
+  };
+
+  const parsePolylineGeometry = (
+    next: SbState,
+    i: Readonly<Record<string, unknown>>,
+    merge: boolean,
+  ): void => {
+    if (!merge || i['segments'] !== undefined) next.segments = parsePolylineSegments(i['segments']);
+    const needVerts =
+      i['vertices'] !== undefined || next.vertices.length < next.segments.length + 1;
+    if (!merge || needVerts) {
+      next.vertices = parsePolylineVertices(i['vertices'], next.segments.length);
+    }
+  };
+
+  const parsePolylineFields = (
+    next: SbState,
+    i: Readonly<Record<string, unknown>>,
+    merge = false,
+  ): void => {
+    parsePolylineGeometry(next, i, merge);
+    if (!merge || i['markers'] !== undefined) next.markers = parsePolylineMarkers(i['markers']);
+    if (!merge || i['straightBraces'] !== undefined) {
+      next.straightBraces = parseStraightBraces(i['straightBraces']);
+    }
+    parsePolylineFlags(next, i, merge);
+  };
+
+  const resolveOverlayProg = (tk: Readonly<Record<string, unknown>>, fallback: number): number => {
+    if (tk['overlayProgress'] !== undefined) return clamp01(numOf(tk['overlayProgress'], 1));
+    if (tk['initialEmpty'] !== undefined) return tk['initialEmpty'] === true ? 0 : 1;
+    return fallback;
+  };
+
+  const optBool = (raw: unknown, fallback: boolean): boolean =>
+    raw !== undefined ? raw !== false : fallback;
+
+  const parseTicksFields = (
+    next: SbState,
+    i: Readonly<Record<string, unknown>>,
+    merge = false,
+  ): void => {
+    const tk = i['ticks'] !== undefined ? { ...i, ...record(i['ticks']) } : i;
+    const prev = merge ? next.ticks : defaultState().ticks;
     next.ticks = {
-      length: Math.max(1, numOf(tk['length'], 1)),
-      barLabel: text(tk['barLabel']),
-      groups: parseTickGroups(tk['groups']),
-      showEndpoints: tk['showEndpoints'] !== false,
-      showSegments: tk['showSegments'] !== false,
-      dedupe: tk['dedupe'] !== false,
-      overlayProgress:
-        tk['overlayProgress'] !== undefined
-          ? clamp01(numOf(tk['overlayProgress'], 1))
-          : tk['initialEmpty'] === true
-            ? 0
-            : 1,
+      length: tk['length'] !== undefined ? Math.max(1, numOf(tk['length'], 1)) : prev.length,
+      groups: tk['groups'] !== undefined ? parseTickGroups(tk['groups']) : prev.groups,
+      showEndpoints: optBool(tk['showEndpoints'], prev.showEndpoints),
+      showSegments: optBool(tk['showSegments'], prev.showSegments),
+      dedupe: optBool(tk['dedupe'], prev.dedupe),
+      overlayProgress: resolveOverlayProg(tk, prev.overlayProgress),
     };
   };
 
-  const parseSceneInto = (base: SbState, rawInput: unknown): SbState => {
+  const pickText = (raw: unknown, prev: string, merge: boolean): string =>
+    raw !== undefined ? text(raw) : merge ? prev : '';
+
+  const applySceneChrome = (
+    next: SbState,
+    i: Readonly<Record<string, unknown>>,
+    merge: boolean,
+  ): void => {
+    next.title = pickText(i['title'], next.title, merge);
+    next.badge = pickText(i['badge'], next.badge, merge);
+    next.unit = pickText(i['unit'], next.unit, merge);
+    if (!merge || i['readout'] !== undefined) next.readout = i['readout'] ?? '';
+    if (!merge || i['readoutTone'] !== undefined) {
+      next.readoutTone = toneOf(i['readoutTone'], 'blue');
+    }
+    if (!merge || i['caption'] !== undefined) next.caption = i['caption'] ?? '';
+  };
+
+  const applySceneHighlights = (
+    next: SbState,
+    i: Readonly<Record<string, unknown>>,
+    merge: boolean,
+  ): void => {
+    if (!merge || i['highlighted'] !== undefined) {
+      next.highlighted = util.list(i['highlighted']).map(text).filter(Boolean);
+    }
+    if (!merge || i['spotlighted'] !== undefined) {
+      next.spotlighted = util.list(i['spotlighted']).map(text).filter(Boolean);
+    }
+  };
+
+  const parseSceneInto = (base: SbState, rawInput: unknown, merge = false): SbState => {
     const i = record(rawInput);
-    const next = defaultState();
     const kindStr = text(i['kind']);
-    next.kind = isKind(kindStr) ? kindStr : base.kind;
-    next.title = text(i['title']);
-    next.badge = text(i['badge']);
-    next.readout = i['readout'] ?? '';
-    next.readoutTone = toneOf(i['readoutTone'], 'blue');
-    next.caption = i['caption'] ?? '';
-    next.unit = text(i['unit']);
-
+    const targetKind = isKind(kindStr) ? kindStr : base.kind;
+    const shouldMerge = merge && targetKind === base.kind;
+    const next = shouldMerge ? util.clone(base) : defaultState();
+    next.kind = targetKind;
+    applySceneChrome(next, i, shouldMerge);
     if (next.kind === 'line') parseLineFields(next, i);
-    else if (next.kind === 'polyline') parsePolylineFields(next, i);
+    else if (next.kind === 'polyline') parsePolylineFields(next, i, shouldMerge);
     else if (next.kind === 'ropeFold') {
-      next.rope = parseRopeSpec(i['rope'] ?? i, next.rope);
-    } else parseTicksFields(next, i);
-
-    next.highlighted = util.list(i['highlighted']).map(text).filter(Boolean);
-    next.spotlighted = util.list(i['spotlighted']).map(text).filter(Boolean);
+      const ropeRaw = i['rope'] !== undefined ? { ...i, ...record(i['rope']) } : i;
+      next.rope = parseRopeSpec(ropeRaw, next.rope);
+    } else parseTicksFields(next, i, shouldMerge);
+    applySceneHighlights(next, i, shouldMerge);
     return next;
   };
 
@@ -2330,7 +2383,6 @@
   }
 
   const createBoardDom = (
-    uid: number,
     practice: boolean,
   ): { readonly root: HTMLElement; readonly chrome: SbChromeDom; readonly layers: SbSvgLayers } => {
     const root = element('section', 'lg-sb');
@@ -2354,19 +2406,13 @@
       role: 'img',
       'aria-label': '一维线段与折线图形',
     });
-    const defsEl = arrowDefs(
-      (Object.entries(TONE) as Array<[SbTone, SbPalette]>).map(
-        ([k, v]) => [`lg-sb-${uid}-arr-${k}`, v.stroke] as const,
-      ),
-      { width: 6, height: 6, refX: 7.5, refY: 5 },
-    );
     const layers: SbSvgLayers = {
       bg: shape('g', { class: 'lg-sb-layer-bg' }),
       under: shape('g', { class: 'lg-sb-layer-under' }),
       main: shape('g', { class: 'lg-sb-layer-main' }),
       fg: shape('g', { class: 'lg-sb-layer-fg' }),
     };
-    svgEl.append(defsEl, layers.bg, layers.under, layers.main, layers.fg);
+    svgEl.append(layers.bg, layers.under, layers.main, layers.fg);
     const stageEl = element('div', 'lg-sb-stage');
     const canvasEl = element('div', 'lg-sb-canvas');
     canvasEl.append(svgEl, chrome.chips);
@@ -2381,29 +2427,26 @@
     private readonly root: HTMLElement;
     private readonly chrome: SbChromeDom;
     private readonly layers: SbSvgLayers;
+    private readonly runner: LessonAnimRunner;
     private readonly idElements = new Map<string, Element>();
     private readonly chipElements = new Map<string, HTMLElement>();
     private state: SbState;
     private viewLimits: LessonSize | null = null;
-    private animState: { raf: number | null; resolve: (() => void) | null; token: number } = {
-      raf: null,
-      resolve: null,
-      token: 0,
-    };
     private chromeSig = { title: '', badge: '', readout: '', caption: '', init: false };
 
     constructor(holder: HTMLElement, input: unknown, env: LessonComponentEnvironment) {
       super();
-      const uid = ++instanceCounter;
       this.practiceMode =
         record(env)['mode'] === 'practice' || record(input)['mode'] === 'practice';
       this.state = parseSceneInto(defaultState(), input);
-      const built = createBoardDom(uid, this.practiceMode);
+      const built = createBoardDom(this.practiceMode);
       this.root = built.root;
       this.chrome = built.chrome;
       this.layers = built.layers;
+      this.runner = createRunner(this.root, () => this.clearProbe());
       this.paintGrid();
       TeachPaper.mount(holder, this.root);
+      TeachPaper.onDetach(this.root, () => this.stop());
       this.call = TeachPaper.commands('segment-board', {
         'segment.load': (v) => this.cmdLoad(v),
         'segment.set': (v) => this.cmdLoad(v),
@@ -2434,69 +2477,20 @@
       }
     }
 
-    override stop(): void {
-      this.animState.token += 1;
-      delete this.root.dataset['animating'];
-      if (this.animState.raf !== null) {
-        cancelAnimationFrame(this.animState.raf);
-        this.animState.raf = null;
-      }
-      const pending = this.animState.resolve;
-      this.animState.resolve = null;
-      pending?.();
-    }
-
-    /** Runs a 60fps domain animation; never skipped for reduced motion, only hurry=true. */
-    private animate(
-      durationMs: number,
-      hurry: boolean,
-      onFrame: (rawT: number) => void,
-      onDone?: () => void,
-    ): Promise<void> {
-      this.stop();
-      if (!hurry && durationMs > 0) {
-        return this.startFrameLoop(durationMs, onFrame, onDone);
-      }
-      onFrame(1);
-      onDone?.();
-      return Promise.resolve();
-    }
-
-    private startFrameLoop(
-      durationMs: number,
-      onFrame: (rawT: number) => void,
-      onDone?: () => void,
-    ): Promise<void> {
-      const myToken = this.animState.token;
-      this.root.dataset['animating'] = 'true';
-      return new Promise((resolve) => {
-        this.animState.resolve = resolve;
-        const t0 = performance.now();
-        const end = (ok: boolean): void => {
-          this.animState.raf = null;
-          delete this.root.dataset['animating'];
-          if (this.animState.resolve === resolve) this.animState.resolve = null;
-          if (ok) onDone?.();
-          resolve();
-        };
-        const step = (now: number): void => {
-          if (myToken !== this.animState.token || !this.root.isConnected) {
-            end(false);
-            return;
-          }
-          const raw = clamp01((now - t0) / durationMs);
-          onFrame(raw);
-          if (raw < 1) this.animState.raf = requestAnimationFrame(step);
-          else end(true);
-        };
-        this.animState.raf = requestAnimationFrame(step);
-      });
+    private clearProbe(): void {
+      if (this.state.probe === null) return;
+      this.state.probe = null;
+      if (this.root.isConnected) this.render();
     }
 
     override fit(view: LessonSize | null): LessonSize | null {
       this.viewLimits = TeachPaper.view(view);
       TeachPaper.fitScale(this.root, '--lg-sb-k', this.viewLimits, MIN_K);
       return null;
+    }
+
+    override stop(): void {
+      this.runner.stop();
     }
 
     override getState(): SbState {
@@ -2618,18 +2612,11 @@
     }
 
     private applyPointAnnotations(): void {
-      const hiSet = new Set(this.state.highlighted);
-      const spSet = new Set(this.state.spotlighted);
-      const mark = (el: Element, id: string): void => {
-        el.toggleAttribute('data-highlighted', hiSet.has(id));
-        el.toggleAttribute('data-spotlight', spSet.has(id));
-        el.toggleAttribute('data-dimmed', spSet.size > 0 && !spSet.has(id));
-        if (hiSet.has(id)) el.setAttribute('data-highlighted', 'true');
-        if (spSet.has(id)) el.setAttribute('data-spotlight', 'true');
-        if (spSet.size > 0 && !spSet.has(id)) el.setAttribute('data-dimmed', 'true');
-      };
-      for (const [id, el] of this.idElements) mark(el, id);
-      for (const [id, el] of this.chipElements) mark(el, id);
+      syncHighlights(
+        [this.idElements, this.chipElements],
+        this.state.highlighted,
+        this.state.spotlighted,
+      );
     }
 
     private render(animating = false): void {
@@ -2703,6 +2690,7 @@
     }
 
     private cmdCount(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
       this.ensureLineMode(opts);
       this.state.divideState = null;
@@ -2714,8 +2702,8 @@
         return Promise.resolve();
       }
       let lastPairIdx = -1;
-      this.cue('move');
-      return this.animate(
+      if (!hurry) this.cue('move');
+      return this.runner.run(
         numOf(opts['duration'], Math.min(3200, Math.max(1100, total * 340))),
         hurry,
         (rawT) => {
@@ -2735,6 +2723,7 @@
     }
 
     private cmdDivide(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
       this.ensureLineMode(opts);
       this.state.countState = null;
@@ -2742,8 +2731,8 @@
       this.state.divideState = dv;
       const nParts = Math.max(1, dv.parts.length);
       let lastTicked = -1;
-      this.cue('branch');
-      return this.animate(
+      if (!hurry) this.cue('branch');
+      return this.runner.run(
         numOf(opts['duration'], 1250),
         hurry,
         (rawT) => {
@@ -2798,14 +2787,15 @@
     }
 
     private cmdGhost(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
       const animateList = this.prepareGhostList(opts);
       const hasMove = opts['fromPos'] !== undefined && opts['toPos'] !== undefined;
       const fromPos = numOf(opts['fromPos'], this.state.points.at(0)?.pos ?? 0);
       const toPos = numOf(opts['toPos'], animateList.at(-1)?.pos ?? fromPos);
       const probeTone = toneOf(opts['tone'], animateList.at(0)?.tone ?? 'amber');
-      this.cue('move');
-      return this.animate(
+      if (!hurry) this.cue('move');
+      return this.runner.run(
         numOf(opts['duration'], 1100),
         hurry,
         (rawT) => {
@@ -2830,25 +2820,34 @@
       );
     }
 
-    private prepareUnfoldKind(opts: Readonly<Record<string, unknown>>): void {
+    private detectUnfoldKind(
+      opts: Readonly<Record<string, unknown>>,
+    ): 'polyline' | 'ropeFold' | null {
       const reqKind = text(opts['kind']);
-      const isPoly =
-        reqKind === 'polyline' || (opts['segments'] !== undefined && reqKind !== 'ropeFold');
-      const isRope =
-        reqKind === 'ropeFold' ||
-        opts['rope'] !== undefined ||
-        opts['cutAt'] !== undefined ||
-        opts['foldEnd'] !== undefined;
-      if (isPoly) {
-        this.state = parseSceneInto(this.state, { ...opts, kind: 'polyline', unfoldProgress: 0 });
-      } else if (isRope) {
-        this.state = parseSceneInto(this.state, { ...opts, kind: 'ropeFold', unfoldProgress: 0 });
+      if (reqKind === 'polyline' || (opts['segments'] !== undefined && reqKind !== 'ropeFold')) {
+        return 'polyline';
+      }
+      const hasRope =
+        opts['rope'] !== undefined || opts['cutAt'] !== undefined || opts['foldEnd'] !== undefined;
+      return reqKind === 'ropeFold' || hasRope ? 'ropeFold' : null;
+    }
+
+    private prepareUnfoldKind(opts: Readonly<Record<string, unknown>>): void {
+      const target = this.detectUnfoldKind(opts);
+      if (target !== null) {
+        const switching = this.state.kind !== target;
+        const resetProg = switching || (target === 'polyline' && opts['segments'] !== undefined);
+        const payload = resetProg
+          ? { ...opts, kind: target, unfoldProgress: 0 }
+          : { ...opts, kind: target };
+        this.state = parseSceneInto(this.state, payload, !switching);
       }
       if (opts['readout'] === undefined) this.state.readout = '';
       this.applyMetaPatch(opts);
     }
 
     private cmdUnfold(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
       this.prepareUnfoldKind(opts);
       const isRope = this.state.kind === 'ropeFold';
@@ -2856,8 +2855,8 @@
       const startP = opts['from'] !== undefined ? clamp01(numOf(opts['from'], 0)) : curProg;
       const endP = opts['to'] !== undefined ? clamp01(numOf(opts['to'], 1)) : 1;
       let cutCued = startP >= 0.16;
-      this.cue('move');
-      return this.animate(
+      if (!hurry) this.cue('move');
+      return this.runner.run(
         numOf(opts['duration'], isRope ? 1750 : 1500),
         hurry,
         (rawT) => {
@@ -2881,14 +2880,14 @@
       );
     }
 
-    private cmdOverlay(value: unknown, hurry: boolean): Promise<void> {
-      const opts = record(value);
-      if (
-        this.state.kind !== 'ticks' ||
-        opts['groups'] !== undefined ||
-        opts['length'] !== undefined
-      ) {
-        this.state = parseSceneInto(this.state, { ...opts, kind: 'ticks', initialEmpty: true });
+    private applyOverlayOptions(opts: Readonly<Record<string, unknown>>): void {
+      const switching = this.state.kind !== 'ticks';
+      if (switching || opts['groups'] !== undefined || opts['length'] !== undefined) {
+        this.state = parseSceneInto(
+          this.state,
+          { ...opts, kind: 'ticks', initialEmpty: true },
+          !switching,
+        );
       }
       if (opts['addGroup'] !== undefined) {
         this.state.ticks.groups = [
@@ -2902,14 +2901,19 @@
       }
       if (opts['readout'] === undefined) this.state.readout = '';
       this.applyMetaPatch(opts);
+    }
 
+    private cmdOverlay(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
+      const opts = record(value);
+      this.applyOverlayOptions(opts);
       const tk = this.state.ticks;
       const analysis = analyzeTickGroups(tk.groups);
       const stampEnd = tk.dedupe && analysis.overlaps.length > 0 ? 0.74 : 1;
       let lastStamped = -1;
       let dedupeCued = false;
-      this.cue('move');
-      return this.animate(
+      if (!hurry) this.cue('move');
+      return this.runner.run(
         numOf(opts['duration'], 1800),
         hurry,
         (rawT) => {

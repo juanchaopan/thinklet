@@ -210,6 +210,61 @@ describe('segment-board', () => {
     expect(Number(root.style.getPropertyValue('--lg-sb-k'))).toBe(1);
   });
 
+  it('preserves loaded polyline segments on partial unfold, preserves stagger: false across state roundtrip, and merges nested ticks/rope over top-level fields', async () => {
+    const cueSpy = vi.spyOn(Sound, 'cue');
+    const { host, instance } = drawLectureControl(
+      'segment-board',
+      {
+        kind: 'polyline',
+        stagger: false,
+        segments: [
+          { id: 'arm1', length: 6, angleDeg: -30, label: '$6$', tone: 'blue' },
+          { id: 'arm2', length: 4, angleDeg: 25, label: '$4$', tone: 'amber' },
+        ],
+        vertices: [
+          { id: 'vA', label: '$A$' },
+          { id: 'vB', label: '$B$' },
+          { id: 'vC', label: '$C$' },
+        ],
+      },
+      'top',
+    );
+    const snap = instance.getState() as { staggerUnfold: boolean };
+    expect(snap.staggerUnfold).toBe(false);
+    instance.setState(snap);
+    expect((instance.getState() as { staggerUnfold: boolean }).staggerUnfold).toBe(false);
+
+    // Partial unfold override preserves loaded segments and stays silent under hurry: true.
+    await instance.call('segment.unfold', { kind: 'polyline', to: 1 }, { hurry: true });
+    expect(host.querySelectorAll('.lg-sb-poly-seg')).toHaveLength(2);
+    expect(cueSpy).not.toHaveBeenCalled();
+
+    // Mixed top-level and nested ticks fields merge instead of discarding top-level groups.
+    instance.call('segment.load', {
+      kind: 'ticks',
+      groups: [
+        { id: 'g4', divisions: 4, label: '$4$等分', tone: 'blue' },
+        { id: 'g6', divisions: 6, label: '$6$等分', tone: 'teal' },
+      ],
+      ticks: { length: 12 },
+    });
+    expect(host.querySelector('.lg-sb-chip[data-id="g4"]')).not.toBeNull();
+    expect(host.querySelector('.lg-sb-chip[data-id="end-1"]')?.textContent).toContain('12');
+
+    // Mixed top-level and nested rope fields merge cleanly.
+    instance.call('segment.load', {
+      kind: 'ropeFold',
+      upperLen: 14,
+      lowerLen: 14,
+      rope: { cutAt: 6, unfolded: true },
+    });
+    const ropeState = instance.getState() as {
+      rope: { upperLen: number; lowerLen: number; cutAt: number };
+    };
+    expect(ropeState.rope.upperLen).toBe(14);
+    expect(ropeState.rope.cutAt).toBe(6);
+  });
+
   it('matches screenshot baselines across viewport sizes', async () => {
     await expectToolAtEverySize('segment-board-ticks', () => {
       const shown = drawLectureControl('segment-board', TICKS_SCENE, 'top');

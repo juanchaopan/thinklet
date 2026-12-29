@@ -186,6 +186,59 @@ describe('ratio-model', () => {
     expect(Number(root.style.getPropertyValue('--lg-rm-k'))).toBe(1);
   });
 
+  it('renders beaker labels with g and % units without KaTeX fallback, preserves mass on interrupted mix replay, and clears pour overlays on stop()', async () => {
+    const { host, instance } = drawLectureControl('ratio-model', BEAKER_SINGLE_INPUT, 'top');
+    expect(host.querySelectorAll('.tl-tex-fallback')).toHaveLength(0);
+
+    instance.call('ratio.load', { ...BEAKER_SINGLE_INPUT, unit: '%' });
+    expect(host.querySelectorAll('.tl-tex-fallback')).toHaveLength(0);
+
+    // Rich unitLabel object and explicit progress fields parse cleanly.
+    instance.call('ratio.load', {
+      kind: 'bars',
+      barMode: 'percent',
+      unitLabel: { tex: '100\\%' },
+      bars: [
+        { id: 'base', label: '原价', parts: 100, percent: 100, role: 'base' },
+        { id: 'target', label: '现价', parts: 120, percent: 120, role: 'target' },
+      ],
+      scaleFromPercent: 100,
+      scaleToPercent: 120,
+      scaleProgress: 0.5,
+      kTagged: true,
+      kProgress: 0.5,
+    });
+    expect(host.querySelectorAll('.tl-tex-fallback')).toHaveLength(0);
+    expect(part(host, '.lg-rm-chip[data-id="unit-ref"] .katex')).toBeDefined();
+
+    // Interrupting a mix pour mid-flight clears pourAnim visuals on stop() and conserves total mass on replay.
+    instance.call('ratio.load', BEAKER_MIX_INPUT);
+    const inFlight = instance.call('ratio.pour', {
+      action: 'mix',
+      fromIds: ['A', 'B'],
+      toId: 'mix',
+      duration: 500,
+    }) as Promise<void>;
+    await new Promise<void>((resolve) => setTimeout(resolve, 60));
+    instance.stop();
+    await inFlight;
+    expect(host.querySelector('.lg-rm-pour-stream')).toBeNull();
+    expect(host.querySelector('[transform*="rotate("]')).toBeNull();
+
+    await instance.call(
+      'ratio.pour',
+      { action: 'mix', fromIds: ['A', 'B'], toId: 'mix', revealPercent: true },
+      { hurry: true },
+    );
+    const state = instance.getState() as {
+      beakers: Array<{ id: string; solute: number; total: number }>;
+    };
+    const mixBeaker = state.beakers.find((b) => b.id === 'mix');
+    expect(mixBeaker?.solute).toBe(50);
+    expect(mixBeaker?.total).toBe(200);
+    expect(part(host, '.lg-rm-chip[data-id="mix-pct"]').textContent).toContain('25%');
+  });
+
   it('matches screenshot baselines across viewport sizes', async () => {
     await expectToolAtEverySize('ratio-model-beaker-mix', () => {
       const shown = drawLectureControl('ratio-model', BEAKER_MIX_INPUT, 'top');

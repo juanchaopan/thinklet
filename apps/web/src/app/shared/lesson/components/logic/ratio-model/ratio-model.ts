@@ -20,12 +20,11 @@
   type RmKind = 'bars' | 'beaker';
   type RmBarMode = 'plain' | 'pairs' | 'percent' | 'inverse';
   type RmBridgeStage = 'pairs' | 'bridging' | 'merged';
-  type RmChipVariant = 'tag' | 'plain' | 'kstamp' | 'mystery' | 'meta';
+  type RmChipVariant = 'tag' | 'plain' | 'mystery' | 'meta';
 
   interface RmPalette {
     readonly stroke: string;
     readonly fill: string;
-    readonly soft: string;
     readonly ink: string;
   }
 
@@ -37,7 +36,6 @@
     percent: number;
     readonly tone: RmTone;
     readonly role: string;
-    readonly unitText: string;
     readonly valueLabel: unknown;
   }
 
@@ -97,7 +95,7 @@
     bridgeStage: RmBridgeStage;
     bridgeProgress: number;
     bridgeJustMerged: boolean;
-    unitLabel: string;
+    unitLabel: unknown;
     deltaPercent: number;
     scaleFromPercent: number;
     scaleToPercent: number;
@@ -220,14 +218,23 @@
 
   const util = LessonComponents.util;
   const { element, shape, text, record, writeMath } = TeachPaper;
-  const { clamp01, easeOut, easeInOut, lerp, quad, arrowDefs } = AnimKit;
+  const {
+    clamp01,
+    easeOut,
+    easeInOut,
+    lerp,
+    quad,
+    arrowDefs,
+    curlyBracePath,
+    createRunner,
+    syncHighlights,
+  } = AnimKit;
 
   let ratioSerial = 0;
 
   const buildTone = (stroke: string, base: string, fillPct: number, ink: string): RmPalette => ({
     stroke,
     fill: `color-mix(in srgb, ${base} ${fillPct}%, var(--th-sheet-a))`,
-    soft: `color-mix(in srgb, ${base} ${Math.max(8, fillPct - 8)}%, var(--th-sheet-a))`,
     ink,
   });
 
@@ -288,20 +295,12 @@
   const hBracePath = (x1: number, x2: number, y: number, dir = -1): string => {
     const len = Math.abs(x2 - x1);
     if (len < 10) return '';
-    const left = Math.min(x1, x2);
-    const right = Math.max(x1, x2);
-    const mid = (left + right) / 2;
-    const d = Math.min(10, len * 0.28) * dir;
-    const h = d * 0.52;
-    return [
-      `M ${f1(left)} ${f1(y)}`,
-      `Q ${f1(left)} ${f1(y + h)} ${f1(left + Math.min(10, len * 0.16))} ${f1(y + h)}`,
-      `L ${f1(mid - Math.min(8, len * 0.12))} ${f1(y + h)}`,
-      `Q ${f1(mid)} ${f1(y + h)} ${f1(mid)} ${f1(y + d)}`,
-      `Q ${f1(mid)} ${f1(y + h)} ${f1(mid + Math.min(8, len * 0.12))} ${f1(y + h)}`,
-      `L ${f1(right - Math.min(10, len * 0.16))} ${f1(y + h)}`,
-      `Q ${f1(right)} ${f1(y + h)} ${f1(right)} ${f1(y)}`,
-    ].join(' ');
+    return curlyBracePath(
+      { x: Math.min(x1, x2), y },
+      { x: Math.max(x1, x2), y },
+      { x: 0, y: dir },
+      Math.min(10, len * 0.28),
+    );
   };
 
   const makeBarRect = (
@@ -376,7 +375,6 @@
       percent: readNum(rec['percent'], parts),
       tone: resolveTone(rec['tone'], BAR_TONES[idx % BAR_TONES.length]),
       role: text(rec['role']),
-      unitText: text(rec['unitText']),
       valueLabel: rec['valueLabel'] ?? '',
     };
   };
@@ -465,7 +463,7 @@
 
   const applyBarFields = (next: RmState, raw: Readonly<Record<string, unknown>>): void => {
     if (raw['barMode'] !== undefined) next.barMode = parseBarMode(raw['barMode']);
-    if (raw['unitLabel'] !== undefined) next.unitLabel = text(raw['unitLabel']);
+    if (raw['unitLabel'] !== undefined) next.unitLabel = raw['unitLabel'];
     if (raw['inverseProductLabel'] !== undefined) {
       next.inverseProductLabel = raw['inverseProductLabel'];
     }
@@ -481,34 +479,61 @@
     }
   };
 
+  const parseBridgeStage = (raw: unknown): RmBridgeStage | null =>
+    raw === 'pairs' || raw === 'bridging' || raw === 'merged' ? raw : null;
+
   const applyPairsField = (next: RmState, raw: Readonly<Record<string, unknown>>): void => {
-    if (raw['pairs'] === undefined) return;
-    next.pairs = parsePairs(raw['pairs']);
-    if (next.pairs === null) return;
-    next.barMode = 'pairs';
-    const merged = raw['merged'] === true || raw['bridgeStage'] === 'merged';
-    next.bridgeStage = merged ? 'merged' : 'pairs';
-    next.bridgeProgress = merged ? 1 : 0;
-    next.bars = unifiedBarsFromPairs(next.pairs);
+    const explicitStage = parseBridgeStage(raw['bridgeStage']);
+    if (raw['pairs'] !== undefined) {
+      next.pairs = parsePairs(raw['pairs']);
+      if (next.pairs !== null) {
+        next.barMode = 'pairs';
+        const merged = raw['merged'] === true || explicitStage === 'merged';
+        next.bridgeStage = explicitStage ?? (merged ? 'merged' : 'pairs');
+        next.bridgeProgress = merged ? 1 : 0;
+        next.bars = unifiedBarsFromPairs(next.pairs);
+      }
+    }
+    if (explicitStage !== null) next.bridgeStage = explicitStage;
+    if (raw['bridgeProgress'] !== undefined) {
+      next.bridgeProgress = clamp01(readNum(raw['bridgeProgress'], next.bridgeProgress));
+    }
   };
 
   const applyBarsField = (next: RmState, raw: Readonly<Record<string, unknown>>): void => {
-    if (raw['bars'] === undefined) return;
-    next.bars = util.list(raw['bars']).map(parseBarItem);
-    if (raw['barMode'] === undefined && next.pairs === null) next.barMode = inferBarMode(next.bars);
-    if (next.barMode !== 'percent') return;
-    const target = next.bars.find((b) => b.role === 'target') ?? next.bars.at(1);
-    if (target === undefined) return;
-    next.deltaPercent = target.percent - 100;
-    next.scaleFromPercent = target.percent;
-    next.scaleToPercent = target.percent;
-    next.scaleProgress = 1;
+    if (raw['bars'] !== undefined) {
+      next.bars = util.list(raw['bars']).map(parseBarItem);
+      if (raw['barMode'] === undefined && next.pairs === null) {
+        next.barMode = inferBarMode(next.bars);
+      }
+      if (next.barMode === 'percent') {
+        const target = next.bars.find((b) => b.role === 'target') ?? next.bars.at(1);
+        if (target !== undefined) {
+          next.deltaPercent = target.percent - 100;
+          next.scaleFromPercent = target.percent;
+          next.scaleToPercent = target.percent;
+          next.scaleProgress = 1;
+        }
+      }
+    }
+    if (raw['scaleFromPercent'] !== undefined) {
+      next.scaleFromPercent = Math.max(0, readNum(raw['scaleFromPercent'], next.scaleFromPercent));
+    }
+    if (raw['scaleToPercent'] !== undefined) {
+      next.scaleToPercent = Math.max(0, readNum(raw['scaleToPercent'], next.scaleToPercent));
+    }
+    if (raw['scaleProgress'] !== undefined) {
+      next.scaleProgress = clamp01(readNum(raw['scaleProgress'], next.scaleProgress));
+    }
   };
 
   const applyKFields = (next: RmState, raw: Readonly<Record<string, unknown>>): void => {
     if (raw['kTagged'] !== undefined) {
       next.kTagged = raw['kTagged'] === true;
       next.kProgress = next.kTagged ? 1 : 0;
+    }
+    if (raw['kProgress'] !== undefined) {
+      next.kProgress = clamp01(readNum(raw['kProgress'], next.kProgress));
     }
     if (raw['kSymbol'] !== undefined) next.kSymbol = text(raw['kSymbol']) || 'k';
     if (raw['kLabels'] !== undefined && typeof raw['kLabels'] === 'object') {
@@ -1139,7 +1164,10 @@
       id: 'unit-ref',
       x: limitRange(geom.refX, 180, 520),
       y: 28,
-      content: state.unitLabel !== '' ? state.unitLabel : '$100\\%$',
+      content:
+        state.unitLabel !== undefined && state.unitLabel !== null && state.unitLabel !== ''
+          ? state.unitLabel
+          : '$100\\%$',
       tone: 'blue',
       variant: 'tag',
     });
@@ -1504,7 +1532,7 @@
     ctx.addChip({
       x: cx,
       y: bottomY + 40,
-      content: `${sName} $${fmt(beaker.solute, 0)}${u} / $${fmt(beaker.total, 0)}${u}`,
+      content: `${sName} $${fmt(beaker.solute, 0)}$${u} / $${fmt(beaker.total, 0)}$${u}`,
       variant: 'meta',
     });
   };
@@ -1658,7 +1686,7 @@
       id: 'gauge-solute',
       x: infoX,
       y: panelY + 34,
-      content: `${sName}：$${fmt(beaker.solute, 0)}\\text{ ${u}}$`,
+      content: `${sName}：$${fmt(beaker.solute, 0)}$ ${u}`,
       tone: 'amber',
       variant: 'tag',
     });
@@ -1666,7 +1694,7 @@
       id: 'gauge-solvent',
       x: infoX,
       y: panelY + 78,
-      content: `${wName}：$${fmt(Math.max(0, beaker.total - beaker.solute), 0)}\\text{ ${u}}$`,
+      content: `${wName}：$${fmt(Math.max(0, beaker.total - beaker.solute), 0)}$ ${u}`,
       tone: 'blue',
       variant: 'tag',
     });
@@ -1674,7 +1702,7 @@
       id: 'gauge-total',
       x: infoX,
       y: panelY + 122,
-      content: `${solName}：$${fmt(beaker.total, 0)}\\text{ ${u}}$`,
+      content: `${solName}：$${fmt(beaker.total, 0)}$ ${u}`,
       tone: 'ink',
       variant: 'tag',
     });
@@ -1747,7 +1775,7 @@
     ctx.addChip({
       x: g.cx + 58,
       y: Math.max(24, g.topY - 12),
-      content: `$+${fmt(amount, 0)}${ctx.state.unit}$ ${ctx.state.soluteName}`,
+      content: `$+${fmt(amount, 0)}$${ctx.state.unit} ${ctx.state.soluteName}`,
       tone: 'amber',
       variant: 'tag',
     });
@@ -1772,7 +1800,7 @@
     ctx.addChip({
       x: g.cx + 66,
       y: Math.max(24, g.topY - 12),
-      content: `$+${fmt(amount, 0)}${ctx.state.unit}$ ${ctx.state.solventName}`,
+      content: `$+${fmt(amount, 0)}$${ctx.state.unit} ${ctx.state.solventName}`,
       tone: 'blue',
       variant: 'tag',
     });
@@ -1937,11 +1965,9 @@
     private readonly fgLayer: SVGGElement;
     private readonly chipsEl: HTMLElement;
     private readonly captionEl: HTMLElement;
+    private readonly runner: LessonAnimRunner;
     readonly call: TeachCall;
     private bounds: LessonSize | null = null;
-    private rafHandle: number | null = null;
-    private runId = 0;
-    private resolveRun: (() => void) | null = null;
     private readonly svgMap = new Map<string, Element>();
     private readonly chipMap = new Map<string, HTMLElement>();
     private chromeKey = '';
@@ -1955,6 +1981,12 @@
       this.root = element('section', 'lg-rm');
       this.root.setAttribute('aria-label', '比例条与烧杯浓度板');
       this.root.dataset['mode'] = this.quiet ? 'practice' : 'lecture';
+      this.runner = createRunner(this.root, () => {
+        if (this.state.pourAnim !== null) {
+          this.state.pourAnim = null;
+          if (this.root.isConnected) this.paintScene(false);
+        }
+      });
 
       this.titleEl = element('span', 'lg-rm-title');
       this.badgeEl = element('span', 'lg-rm-badge');
@@ -2031,58 +2063,7 @@
     }
 
     override stop(): void {
-      this.runId += 1;
-      if (this.rafHandle !== null) {
-        cancelAnimationFrame(this.rafHandle);
-        this.rafHandle = null;
-      }
-      this.root.removeAttribute('data-animating');
-      const finish = this.resolveRun;
-      this.resolveRun = null;
-      finish?.();
-    }
-
-    // Domain animations never skip for prefers-reduced-motion; only { hurry: true } snaps.
-    private driveTimeline(
-      ms: number,
-      hurry: boolean,
-      onTick: (rawT: number) => void,
-      onComplete: () => void,
-    ): Promise<void> {
-      this.stop();
-      if (hurry || ms <= 0) {
-        onTick(1);
-        onComplete();
-        return Promise.resolve();
-      }
-      const id = this.runId;
-      this.root.dataset['animating'] = 'true';
-      return new Promise<void>((done) => {
-        this.resolveRun = done;
-        const origin = performance.now();
-        const loop = (ts: number): void => {
-          if (id !== this.runId || !this.root.isConnected) {
-            this.finishTimeline(done, false, onComplete);
-            return;
-          }
-          const frac = clamp01((ts - origin) / ms);
-          onTick(frac);
-          if (frac < 1) {
-            this.rafHandle = requestAnimationFrame(loop);
-            return;
-          }
-          this.finishTimeline(done, true, onComplete);
-        };
-        this.rafHandle = requestAnimationFrame(loop);
-      });
-    }
-
-    private finishTimeline(done: () => void, completed: boolean, onComplete: () => void): void {
-      this.rafHandle = null;
-      this.root.removeAttribute('data-animating');
-      if (this.resolveRun === done) this.resolveRun = null;
-      if (completed) onComplete();
-      done();
+      this.runner.stop();
     }
 
     override fit(view: LessonSize | null): LessonSize | null {
@@ -2178,21 +2159,8 @@
       return (this.headEl.style.display !== 'none') !== prevHead || hasCap !== prevCap;
     }
 
-    private setFlagAttr(el: Element, attr: string, active: boolean): void {
-      if (active) el.setAttribute(attr, 'true');
-      else el.removeAttribute(attr);
-    }
-
     private refreshPointAttrs(): void {
-      const hi = new Set(this.state.highlighted);
-      const sp = new Set(this.state.spotlighted);
-      const update = (el: Element, id: string): void => {
-        this.setFlagAttr(el, 'data-highlighted', hi.has(id));
-        this.setFlagAttr(el, 'data-spotlight', sp.has(id));
-        this.setFlagAttr(el, 'data-dimmed', sp.size > 0 && !sp.has(id));
-      };
-      this.svgMap.forEach(update);
-      this.chipMap.forEach(update);
+      syncHighlights([this.svgMap, this.chipMap], this.state.highlighted, this.state.spotlighted);
     }
 
     private paintScene(inMotion: boolean): void {
@@ -2267,6 +2235,7 @@
     }
 
     private cmdBridge(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
       if (opts['pairs'] !== undefined) {
         this.state = parseStateInto(this.state, { ...opts, kind: 'bars', merged: false }, false);
@@ -2283,8 +2252,8 @@
 
       let splitCued = false;
       let mergeCued = false;
-      this.sound('move');
-      return this.driveTimeline(
+      if (!hurry) this.sound('move');
+      return this.runner.run(
         readNum(opts['duration'], 1750),
         hurry,
         (rawT) => {
@@ -2324,8 +2293,8 @@
       this.state.inverseFromFactor = fromF;
       this.state.inverseFactor = toF;
       this.state.scaleProgress = 0;
-      this.sound('move');
-      return this.driveTimeline(
+      if (!hurry) this.sound('move');
+      return this.runner.run(
         readNum(opts['duration'], 1150),
         hurry,
         (rawT) => {
@@ -2363,8 +2332,8 @@
       this.state.scaleToPercent = toPct;
       this.state.deltaPercent = toPct - 100;
       this.state.scaleProgress = 0;
-      this.sound('move');
-      return this.driveTimeline(
+      if (!hurry) this.sound('move');
+      return this.runner.run(
         readNum(opts['duration'], 1100),
         hurry,
         (rawT) => {
@@ -2384,6 +2353,7 @@
     }
 
     private cmdScaleBar(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
       const reqMode = text(opts['mode']);
       const isInv =
@@ -2414,6 +2384,7 @@
     }
 
     private cmdTagK(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
       if (this.state.kind !== 'bars') return Promise.resolve();
       this.finalizeBridgeIfPending();
@@ -2430,7 +2401,7 @@
       this.state.kTagged = true;
       this.state.kProgress = 0;
       let popped = 0;
-      return this.driveTimeline(
+      return this.runner.run(
         readNum(opts['duration'], 860),
         hurry,
         (rawT) => {
@@ -2466,8 +2437,8 @@
       if (t1 > beaker.capacity * 0.96) beaker.capacity = Math.ceil((t1 * 1.18) / 20) * 20;
 
       this.state.pourAnim = { action, beakerId: beaker.id, amount, progress: 0 };
-      this.sound('move');
-      return this.driveTimeline(
+      if (!hurry) this.sound('move');
+      return this.runner.run(
         readNum(opts['duration'], 1250),
         hurry,
         (rawT) => {
@@ -2480,6 +2451,8 @@
         () => {
           beaker.solute = s1;
           beaker.total = t1;
+          beaker.initialSolute = s1;
+          beaker.initialTotal = t1;
           this.state.pourAnim = null;
           this.applyFinalReadout(opts, false);
           this.paintScene(false);
@@ -2545,21 +2518,31 @@
       const trio = this.resolveMixTrio(opts);
       if (trio === null) return Promise.resolve();
       const { bA, bB, bTo } = trio;
+      // Preserve each source beaker's initial full mass across interrupted mix replays.
+      if (bA.initialTotal <= 0 && bA.total > 0) {
+        bA.initialSolute = bA.solute;
+        bA.initialTotal = bA.total;
+      }
+      if (bB.initialTotal <= 0 && bB.total > 0) {
+        bB.initialSolute = bB.solute;
+        bB.initialTotal = bB.total;
+      }
       const src = {
-        sA: bA.total > 0 ? bA.solute : bA.initialSolute,
-        tA: bA.total > 0 ? bA.total : bA.initialTotal,
-        sB: bB.total > 0 ? bB.solute : bB.initialSolute,
-        tB: bB.total > 0 ? bB.total : bB.initialTotal,
+        sA: bA.initialSolute,
+        tA: bA.initialTotal,
+        sB: bB.initialSolute,
+        tB: bB.initialTotal,
       };
-      Object.assign(bA, { initialSolute: src.sA, initialTotal: src.tA, drained: false });
-      Object.assign(bB, { initialSolute: src.sB, initialTotal: src.tB, drained: false });
+      Object.assign(bA, { solute: src.sA, total: src.tA, drained: false });
+      Object.assign(bB, { solute: src.sB, total: src.tB, drained: false });
+      Object.assign(bTo, { solute: 0, total: 0, drained: false });
       if (src.tA + src.tB > bTo.capacity * 0.96)
         bTo.capacity = Math.ceil(((src.tA + src.tB) * 1.18) / 20) * 20;
 
       this.state.pourAnim = { action: 'mix', fromIds: [bA.id, bB.id], toId: bTo.id, progress: 0 };
       let secondCued = false;
-      this.sound('move');
-      return this.driveTimeline(
+      if (!hurry) this.sound('move');
+      return this.runner.run(
         readNum(opts['duration'], 1900),
         hurry,
         (rawT) => {
@@ -2582,6 +2565,7 @@
     }
 
     private cmdPour(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
       if (opts['beakers'] !== undefined || this.state.kind !== 'beaker') {
         this.state = parseStateInto(this.state, { ...opts, kind: 'beaker' }, false);

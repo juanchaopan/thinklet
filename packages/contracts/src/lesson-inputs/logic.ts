@@ -1355,7 +1355,6 @@ export const segmentBoardTickGroupSchema = z.strictObject({
 /** Shared fields for a multi-scale ticks scene (flat or nested under `ticks`). */
 const segmentBoardTicksFields = {
   length: z.number().positive().optional(),
-  barLabel: richOrTexSchema.optional(),
   groups: z.array(segmentBoardTickGroupSchema).min(1).optional(),
   showEndpoints: z.boolean().optional(),
   showSegments: z.boolean().optional(),
@@ -1394,7 +1393,7 @@ export const segmentBoardInputsSchema = z.discriminatedUnion('kind', [
 export type SegmentBoardInputs = z.infer<typeof segmentBoardInputsSchema>;
 
 /** Accent tones supported on the angle, compass, clock and set-square dial. */
-const angleDialToneSchema = z.enum(['blue', 'amber', 'teal', 'good', 'wrong', 'ink']);
+const angleDialToneSchema = logicBoardToneSchema;
 
 /** Allowed vertex corner angles on drafting set squares. */
 const angleDialCornerSchema = z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90)]);
@@ -1681,7 +1680,6 @@ export const ratioModelBarSchema = z
     percent: z.number().nonnegative().optional(),
     tone: ratioModelToneSchema.optional(),
     role: z.enum(['', 'base', 'target', 'direct', 'inverse']).optional(),
-    unitText: z.string().optional(),
     valueLabel: richOrTexSchema.optional(),
   })
   .refine((bar) => bar.parts !== undefined || bar.value !== undefined, {
@@ -1896,7 +1894,6 @@ export const scaleAreaRegionSchema = z.strictObject({
   id: z.string().min(1),
   points: z.array(scaleAreaRegionPointSchema).min(3),
   label: richOrTexSchema.optional(),
-  subLabel: richOrTexSchema.optional(),
   tone: scaleAreaToneSchema.optional(),
   revealed: z.boolean().optional(),
 });

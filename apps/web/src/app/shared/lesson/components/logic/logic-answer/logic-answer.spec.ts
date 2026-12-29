@@ -342,6 +342,47 @@ describe('logic-answer', () => {
     await userEvent.click(confirmBtn());
     expect(lecture.events).toEqual([{ name: 'answer.given', item: 'x', value: '7/3' }]);
 
+    // Pressing Enter while a keypad digit button or external button is focused does not hijack or prematurely submit.
+    lecture.events.length = 0;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await userEvent.click(part(lecture.host, '[data-key="7"]'));
+    const digitFive = part(lecture.host, '[data-key="5"]');
+    digitFive.focus();
+    const keyBtnEnter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    digitFive.dispatchEvent(keyBtnEnter);
+    expect(keyBtnEnter.defaultPrevented).toBe(false);
+    expect(lecture.events).toEqual([]);
+
+    const externalBtn = document.createElement('button');
+    externalBtn.type = 'button';
+    externalBtn.textContent = '其他按钮';
+    document.body.append(externalBtn);
+    try {
+      externalBtn.focus();
+      const extEnter = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      });
+      externalBtn.dispatchEvent(extEnter);
+      expect(extEnter.defaultPrevented).toBe(false);
+      expect(lecture.events).toEqual([]);
+    } finally {
+      externalBtn.remove();
+    }
+
+    // Pressing Enter while the [data-field] slot is focused submits cleanly.
+    const fieldSlot = part(lecture.host, '[data-field="x"]');
+    fieldSlot.focus();
+    fieldSlot.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    expect(lecture.events).toEqual([{ name: 'answer.given', item: 'x', value: '7' }]);
+
     // Physical keyboard entry + Enter submits cleanly without duplicating the focused keypad button.
     lecture.events.length = 0;
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

@@ -233,6 +233,41 @@ describe('scale-area', () => {
     expect(Number(box.style.getPropertyValue('--lg-sa-k'))).toBe(1);
   });
 
+  it('preserves previously loaded scene fields on partial stretch/overlap/cut overrides and decodes rich fromLabel/toLabel', async () => {
+    const { host, instance } = drawLectureControl(
+      'scale-area',
+      {
+        ...FACTOR_SCENE,
+        fromLabel: { text: '平面图' },
+        toLabel: { tex: 'S_{\\text{实}}' },
+      },
+      'top',
+    );
+    await instance.call('area.stretch', { factor: 4 }, { hurry: true });
+    expect(host.textContent).toContain('平面图');
+    expect(
+      host.querySelectorAll('.lg-sa-chip[data-variant="plain"] .katex').length,
+    ).toBeGreaterThan(0);
+    expect(host.querySelectorAll('.tl-tex-fallback')).toHaveLength(0);
+
+    // Partial area.overlap preserves loaded shapeA/shapeB.
+    instance.call('area.load', OVERLAP_SCENE);
+    await instance.call('area.overlap', { overlapRatio: 0.42 }, { hurry: true });
+    expect(part(host, '.lg-sa-chip[data-id="shapeA-title"]').textContent).toContain('甲');
+    expect(part(host, '.lg-sa-chip[data-id="shapeB-title"]').textContent).toContain('乙');
+
+    // Partial area.cut preserves loaded cutLines, vertices, and braces.
+    instance.call('area.load', {
+      ...SPLIT_REGIONS,
+      vertices: [{ id: 'vA', x: 0, y: 0, label: 'A' }],
+    });
+    await instance.call('area.cut', { layout: 'regions', revealIds: ['r4'] }, { hurry: true });
+    expect(host.querySelectorAll('.lg-sa-cut-line')).toHaveLength(2);
+    expect(host.querySelector('.lg-sa-chip[data-id="bTop"]')).not.toBeNull();
+    expect(host.textContent).toContain('A');
+    expect(host.querySelector('.lg-sa-chip[data-id="r4"]')).not.toBeNull();
+  });
+
   it('matches screenshot baselines across viewport sizes', async () => {
     await expectToolAtEverySize('scale-area-factor', () => {
       const shown = drawLectureControl('scale-area', FACTOR_SCENE, 'top');

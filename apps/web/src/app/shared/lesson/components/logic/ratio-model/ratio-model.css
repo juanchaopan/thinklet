@@ -66,7 +66,9 @@
   color: var(--th-ink-soft);
   padding: 2px calc(9px * var(--lg-rm-k));
   border-radius: 999px;
-  font: 700 calc(11px * var(--lg-rm-k)) / 1.25 inherit;
+  font-weight: 700;
+  font-size: calc(11px * var(--lg-rm-k));
+  line-height: 1.25;
   white-space: nowrap;
 }
 
@@ -220,14 +222,6 @@
   box-shadow: none;
   padding-block: 1px;
   padding-inline: calc(5px * var(--lg-rm-k));
-}
-
-.lg-rm-chip[data-variant='kstamp'] {
-  border-radius: calc(6px * var(--lg-rm-k));
-  padding-block: calc(1px * var(--lg-rm-k));
-  padding-inline: calc(5px * var(--lg-rm-k));
-  font-size: calc(10.5px * var(--lg-rm-k));
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--th-shade) 10%, transparent);
 }
 
 .lg-rm-chip[data-variant='mystery'] {

@@ -203,6 +203,121 @@ describe('anim-kit', () => {
     expect(empty.children).toHaveLength(0);
   });
 
+  it('builds smooth curly brace SVG paths and returns empty string for short spans', () => {
+    expect(AnimKit.curlyBracePath({ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 0, y: -1 }, 10)).toBe('');
+
+    const horiz = AnimKit.curlyBracePath({ x: 10, y: 50 }, { x: 110, y: 50 }, { x: 0, y: -1 }, 10);
+    expect(horiz.startsWith('M 10.0 50.0')).toBe(true);
+    expect(horiz).toContain('60.0 40.0');
+    expect(horiz.endsWith('110.0 50.0')).toBe(true);
+
+    const vert = AnimKit.curlyBracePath({ x: 20, y: 10 }, { x: 20, y: 90 }, { x: 1, y: 0 }, 12);
+    expect(vert.startsWith('M 20.0 10.0')).toBe(true);
+    expect(vert).toContain('32.0 50.0');
+    expect(vert.endsWith('20.0 90.0')).toBe(true);
+  });
+
+  it('runs rAF timelines with single-redraw end/hurry semantics, cancellation, and disconnect safety', async () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    try {
+      let stopped = 0;
+      const runner = AnimKit.createRunner(root, () => {
+        stopped += 1;
+      });
+
+      // Hurry with onDone invokes ONLY onDone (never onFrame(1) + onDone).
+      const hurryFrames: number[] = [];
+      let hurryDone = 0;
+      await runner.run(
+        500,
+        true,
+        (t) => hurryFrames.push(t),
+        () => {
+          hurryDone += 1;
+        },
+      );
+      expect(hurryFrames).toEqual([]);
+      expect(hurryDone).toBe(1);
+      expect(root.dataset['animating']).toBeUndefined();
+
+      // Zero duration without onDone invokes onFrame(1).
+      const zeroFrames: number[] = [];
+      await runner.run(0, false, (t) => zeroFrames.push(t));
+      expect(zeroFrames).toEqual([1]);
+
+      // Normal completion invokes onFrame only for frac < 1 and onDone exactly once.
+      const normalFrames: number[] = [];
+      let normalDone = 0;
+      await runner.run(
+        25,
+        false,
+        (t) => normalFrames.push(t),
+        () => {
+          normalDone += 1;
+        },
+      );
+      expect(normalFrames.every((t) => t < 1)).toBe(true);
+      expect(normalDone).toBe(1);
+      expect(root.dataset['animating']).toBeUndefined();
+
+      // Explicit stop() cancels in-flight rAF, clears data-animating, and calls onStop.
+      let cancelDone = 0;
+      const inflight = runner.run(
+        5000,
+        false,
+        () => {},
+        () => {
+          cancelDone += 1;
+        },
+      );
+      expect(root.dataset['animating']).toBe('true');
+      runner.stop();
+      await inflight;
+      expect(root.dataset['animating']).toBeUndefined();
+      expect(cancelDone).toBe(0);
+      expect(stopped).toBe(1);
+
+      // Disconnected root stops cleanly on the next tick without running onDone.
+      let detachedDone = 0;
+      const detachedRun = runner.run(
+        5000,
+        false,
+        () => {},
+        () => {
+          detachedDone += 1;
+        },
+      );
+      root.remove();
+      await detachedRun;
+      expect(root.dataset['animating']).toBeUndefined();
+      expect(detachedDone).toBe(0);
+    } finally {
+      root.remove();
+    }
+  });
+
+  it('syncs highlight, spotlight, and dimmed data attributes across target maps', () => {
+    const a = document.createElement('div');
+    const b = document.createElement('div');
+    const map = new Map<string, Element>([
+      ['a', a],
+      ['b', b],
+    ]);
+    AnimKit.syncHighlights([map], ['a'], ['b']);
+    expect(a.getAttribute('data-highlighted')).toBe('true');
+    expect(a.getAttribute('data-spotlight')).toBeNull();
+    expect(a.getAttribute('data-dimmed')).toBe('true');
+    expect(b.getAttribute('data-highlighted')).toBeNull();
+    expect(b.getAttribute('data-spotlight')).toBe('true');
+    expect(b.getAttribute('data-dimmed')).toBeNull();
+
+    AnimKit.syncHighlights([map], [], []);
+    expect(a.hasAttribute('data-highlighted')).toBe(false);
+    expect(a.hasAttribute('data-dimmed')).toBe(false);
+    expect(b.hasAttribute('data-spotlight')).toBe(false);
+  });
+
   it('keeps an existing AnimKit global intact and initializes cleanly on cold script load', async () => {
     const original = globalThis.AnimKit;
     await loadPublishedAnimKit();

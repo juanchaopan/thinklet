@@ -27,7 +27,6 @@
     readonly stroke: string;
     readonly fill: string;
     readonly fillStrong: string;
-    readonly ink: string;
   }
 
   interface Pt2 {
@@ -59,7 +58,6 @@
     readonly id: string;
     readonly points: Pt2[];
     readonly label: unknown;
-    readonly subLabel: unknown;
     readonly tone: SaTone;
     revealed: boolean;
   }
@@ -106,8 +104,8 @@
     factor: number;
     gridK: number;
     ratioLabel: unknown;
-    fromLabel: string;
-    toLabel: string;
+    fromLabel: unknown;
+    toLabel: unknown;
     unitEdgeLabel: unknown;
     scaledEdgeLabel: unknown;
     unitAreaLabel: unknown;
@@ -174,29 +172,32 @@
 
   const { util } = LessonComponents;
   const { element, shape, text, record, writeMath } = TeachPaper;
-  const { clamp01, easeOut, easeInOut, lerp, arrowDefs } = AnimKit;
+  const {
+    clamp01,
+    easeOut,
+    easeInOut,
+    lerp,
+    arrowDefs,
+    curlyBracePath,
+    createRunner,
+    syncHighlights,
+  } = AnimKit;
 
   let nextBoardId = 0;
 
-  const makePalette = (stroke: string, base: string, fillPct: number, ink: string): SaPalette => ({
+  const makePalette = (stroke: string, base: string, fillPct: number): SaPalette => ({
     stroke,
     fill: `color-mix(in srgb, ${base} ${fillPct}%, var(--th-sheet-a))`,
     fillStrong: `color-mix(in srgb, ${base} ${Math.min(fillPct + 12, 42)}%, var(--th-sheet-a))`,
-    ink,
   });
 
   const PALETTE: Readonly<Record<SaTone, SaPalette>> = {
-    blue: makePalette('var(--th-accent)', 'var(--th-accent)', 18, 'var(--th-accent-ink)'),
-    amber: makePalette('var(--th-alert)', 'var(--th-alert)', 22, 'var(--th-ink-strong)'),
-    teal: makePalette('var(--th-wood-a)', 'var(--th-wood-a)', 18, 'var(--th-wood-b)'),
-    good: makePalette(
-      'var(--th-glass-right)',
-      'var(--th-glass-right)',
-      18,
-      'var(--th-glass-right)',
-    ),
-    wrong: makePalette('var(--th-wrong)', 'var(--th-wrong)', 15, 'var(--th-wrong)'),
-    ink: makePalette('var(--th-ink-strong)', 'var(--th-staff)', 13, 'var(--th-ink-strong)'),
+    blue: makePalette('var(--th-accent)', 'var(--th-accent)', 18),
+    amber: makePalette('var(--th-alert)', 'var(--th-alert)', 22),
+    teal: makePalette('var(--th-wood-a)', 'var(--th-wood-a)', 18),
+    good: makePalette('var(--th-glass-right)', 'var(--th-glass-right)', 18),
+    wrong: makePalette('var(--th-wrong)', 'var(--th-wrong)', 15),
+    ink: makePalette('var(--th-ink-strong)', 'var(--th-staff)', 13),
   };
   const CYCLE_TONES: readonly SaTone[] = ['blue', 'teal', 'amber', 'good'];
 
@@ -225,25 +226,6 @@
     const obj = record(val);
     const tex = text(obj['tex']);
     return tex !== '' ? `t:${tex}` : `p:${text(obj['text'])}`;
-  };
-
-  /** Smooth curly dimension brace between p1 and p2 offset along a unit normal. */
-  const curlyBracePath = (p1: Pt2, p2: Pt2, normal: Pt2, depth = 11): string => {
-    if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 8) return '';
-    const mx = (p1.x + p2.x) / 2;
-    const my = (p1.y + p2.y) / 2;
-    const half = depth * 0.52;
-    const nx = normal.x;
-    const ny = normal.y;
-    const shoulderX = mx + nx * half * 0.9;
-    const shoulderY = my + ny * half * 0.9;
-    return [
-      `M ${dec1(p1.x)} ${dec1(p1.y)}`,
-      `Q ${dec1(lerp(p1.x, mx, 0.25) + nx * half)} ${dec1(lerp(p1.y, my, 0.25) + ny * half)} ${dec1(lerp(p1.x, mx, 0.72) + nx * half)} ${dec1(lerp(p1.y, my, 0.72) + ny * half)}`,
-      `Q ${dec1(shoulderX)} ${dec1(shoulderY)} ${dec1(mx + nx * depth)} ${dec1(my + ny * depth)}`,
-      `Q ${dec1(shoulderX)} ${dec1(shoulderY)} ${dec1(lerp(mx, p2.x, 0.28) + nx * half)} ${dec1(lerp(my, p2.y, 0.28) + ny * half)}`,
-      `Q ${dec1(lerp(mx, p2.x, 0.75) + nx * half)} ${dec1(lerp(my, p2.y, 0.75) + ny * half)} ${dec1(p2.x)} ${dec1(p2.y)}`,
-    ].join(' ');
   };
 
   /** Area-weighted geometric centroid of a simple polygon. */
@@ -404,7 +386,6 @@
         id: text(r['id']) || `reg-${idx + 1}`,
         points: parsePolygonPoints(r['points']),
         label: r['label'] ?? '',
-        subLabel: r['subLabel'] ?? '',
         tone: asTone(r['tone'], CYCLE_TONES[idx % CYCLE_TONES.length]),
         revealed: r['revealed'] !== false,
       };
@@ -460,9 +441,8 @@
     const fStr = cleanNum(next.factor, 0);
     next.ratioLabel = inp['ratioLabel'] ?? (isEnlarge ? `$${fStr} : 1$` : `$1 : ${fStr}$`);
     next.fromLabel =
-      inp['fromLabel'] !== undefined ? text(inp['fromLabel']) : isEnlarge ? '实物' : '图上';
-    next.toLabel =
-      inp['toLabel'] !== undefined ? text(inp['toLabel']) : isEnlarge ? '图纸' : '实际';
+      inp['fromLabel'] !== undefined ? inp['fromLabel'] : isEnlarge ? '实物' : '图上';
+    next.toLabel = inp['toLabel'] !== undefined ? inp['toLabel'] : isEnlarge ? '图纸' : '实际';
   };
 
   const populateFactorLabels = (next: SaState, inp: Readonly<Record<string, unknown>>): void => {
@@ -504,6 +484,87 @@
     populateGridFields(next, inp);
   };
 
+  const copyDefined = <T extends object>(
+    target: T,
+    src: Readonly<Record<string, unknown>>,
+    keys: ReadonlyArray<keyof T & string>,
+  ): void => {
+    for (const k of keys) {
+      if (src[k] !== undefined) (target as Record<string, unknown>)[k] = src[k];
+    }
+  };
+
+  const resolveProgressField = (
+    inp: Readonly<Record<string, unknown>>,
+    progKey: string,
+    flagKey: string,
+    fallback: number,
+  ): number => {
+    if (inp[progKey] !== undefined) return clamp01(asNum(inp[progKey], fallback));
+    if (inp[flagKey] !== undefined) return inp[flagKey] === true ? 1 : 0;
+    return fallback;
+  };
+
+  const mergeScaleLayout = (next: SaState, inp: Readonly<Record<string, unknown>>): void => {
+    const prevLayout = next.scaleLayout;
+    if (inp['layout'] !== undefined || inp['rows'] !== undefined || inp['cols'] !== undefined) {
+      const hasDims =
+        inp['rows'] !== undefined || inp['cols'] !== undefined || text(inp['layout']) === 'grid';
+      next.scaleLayout = hasDims && text(inp['layout']) !== 'factor' ? 'grid' : 'factor';
+    }
+    if (prevLayout === next.scaleLayout) return;
+    if (next.scaleLayout === 'grid') populateGridFields(next, inp);
+    else populateFactorLabels(next, inp);
+  };
+
+  const mergeScaleNums = (next: SaState, inp: Readonly<Record<string, unknown>>): void => {
+    if (inp['direction'] !== undefined) {
+      next.direction = text(inp['direction']) === 'enlarge' ? 'enlarge' : 'shrink';
+    }
+    if (inp['factor'] !== undefined) {
+      next.factor = Math.max(1.5, asNum(inp['factor'], next.factor));
+      if (inp['gridK'] === undefined) next.gridK = bound(Math.round(next.factor), 2, 6);
+    }
+    if (inp['gridK'] !== undefined) {
+      next.gridK = bound(Math.round(asNum(inp['gridK'], next.gridK)), 2, 6);
+    }
+    if (inp['rows'] !== undefined) {
+      next.rows = bound(Math.round(asNum(inp['rows'], next.rows)), 1, 8);
+    }
+    if (inp['cols'] !== undefined) {
+      next.cols = bound(Math.round(asNum(inp['cols'], next.cols)), 1, 10);
+    }
+  };
+
+  const mergeScaleFields = (next: SaState, inp: Readonly<Record<string, unknown>>): void => {
+    mergeScaleLayout(next, inp);
+    mergeScaleNums(next, inp);
+    copyDefined(next, inp, [
+      'ratioLabel',
+      'fromLabel',
+      'toLabel',
+      'unitEdgeLabel',
+      'scaledEdgeLabel',
+      'unitAreaLabel',
+      'scaledAreaLabel',
+      'widthLabel',
+      'heightLabel',
+      'tileLabel',
+      'gridTotalLabel',
+    ]);
+    if (inp['unitTone'] !== undefined) next.unitTone = asTone(inp['unitTone'], next.unitTone);
+    if (inp['scaledTone'] !== undefined) {
+      next.scaledTone = asTone(inp['scaledTone'], next.scaledTone);
+    }
+    if (inp['highlightTile'] !== undefined) next.highlightTile = inp['highlightTile'] !== false;
+    next.stretchProgress = resolveProgressField(
+      inp,
+      'stretchProgress',
+      'stretched',
+      next.stretchProgress,
+    );
+  };
+
   const populateOverlapFields = (
     next: SaState,
     base: SaState,
@@ -518,6 +579,26 @@
     next.labelMode = asLabelMode(inp['labelMode']);
     next.overlapProgress = clamp01(
       asNum(inp['overlapProgress'], inp['overlapped'] === true ? 1 : 0),
+    );
+  };
+
+  const mergeOverlapFields = (next: SaState, inp: Readonly<Record<string, unknown>>): void => {
+    if (inp['shapeA'] !== undefined) next.shapeA = parseShapeSpec(inp['shapeA'], next.shapeA);
+    if (inp['shapeB'] !== undefined) next.shapeB = parseShapeSpec(inp['shapeB'], next.shapeB);
+    if (inp['overlapId'] !== undefined) next.overlapId = text(inp['overlapId']) || next.overlapId;
+    if (inp['overlapRatio'] !== undefined) {
+      next.overlapRatio = bound(asNum(inp['overlapRatio'], next.overlapRatio), 0.14, 0.72);
+    }
+    copyDefined(next, inp, ['overlapLabel']);
+    if (inp['overlapTone'] !== undefined) {
+      next.overlapTone = asTone(inp['overlapTone'], next.overlapTone);
+    }
+    if (inp['labelMode'] !== undefined) next.labelMode = asLabelMode(inp['labelMode']);
+    next.overlapProgress = resolveProgressField(
+      inp,
+      'overlapProgress',
+      'overlapped',
+      next.overlapProgress,
     );
   };
 
@@ -538,13 +619,60 @@
     next.cutProgress = clamp01(asNum(inp['cutProgress'], inp['cut'] === true ? 1 : 0));
   };
 
-  const parseSceneInto = (prev: SaState, rawInput: unknown): SaState => {
-    const inp = record(rawInput);
+  const mergeSplitTriangleFields = (
+    next: SaState,
+    inp: Readonly<Record<string, unknown>>,
+  ): void => {
+    if (inp['apexRatio'] !== undefined) {
+      next.apexRatio = bound(asNum(inp['apexRatio'], next.apexRatio), -0.18, 1.18);
+    }
+    if (inp['apexLabel'] !== undefined) next.apexLabel = text(inp['apexLabel']);
+    if (inp['baseLeftLabel'] !== undefined) next.baseLeftLabel = text(inp['baseLeftLabel']);
+    if (inp['baseRightLabel'] !== undefined) next.baseRightLabel = text(inp['baseRightLabel']);
+    copyDefined(next, inp, ['altitudeLabel']);
+    if (inp['baseSplits'] !== undefined) next.baseSplits = parseBaseSplits(inp['baseSplits']);
+  };
+
+  const mergeSplitRegionFields = (next: SaState, inp: Readonly<Record<string, unknown>>): void => {
+    if (inp['aspect'] !== undefined) {
+      next.aspect = bound(asNum(inp['aspect'], next.aspect), 0.7, 2.5);
+    }
+    if (inp['regions'] !== undefined) next.regions = parseRegions(inp['regions']);
+    if (inp['cutLines'] !== undefined) next.cutLines = parseCutLines(inp['cutLines']);
+    if (inp['vertices'] !== undefined) next.vertices = parseVertices(inp['vertices']);
+    if (inp['braces'] !== undefined) next.splitBraces = parseSplitBraces(inp['braces']);
+  };
+
+  const mergeSplitFields = (next: SaState, inp: Readonly<Record<string, unknown>>): void => {
+    if (inp['layout'] !== undefined || inp['regions'] !== undefined) {
+      const hasRegions = util.list(inp['regions']).length > 0 || text(inp['layout']) === 'regions';
+      next.splitLayout = hasRegions && text(inp['layout']) !== 'triangle' ? 'regions' : 'triangle';
+    }
+    mergeSplitTriangleFields(next, inp);
+    mergeSplitRegionFields(next, inp);
+    next.cutProgress = resolveProgressField(inp, 'cutProgress', 'cut', next.cutProgress);
+  };
+
+  const mergeChromeFields = (next: SaState, inp: Readonly<Record<string, unknown>>): void => {
+    if (inp['title'] !== undefined) next.title = text(inp['title']);
+    if (inp['badge'] !== undefined) next.badge = text(inp['badge']);
+    copyDefined(next, inp, ['readout', 'caption']);
+    if (inp['readoutTone'] !== undefined) {
+      next.readoutTone = asTone(inp['readoutTone'], next.readoutTone);
+    }
+    if (inp['highlighted'] !== undefined) {
+      next.highlighted = util.list(inp['highlighted']).map(text).filter(Boolean);
+    }
+    if (inp['spotlighted'] !== undefined) {
+      next.spotlighted = util.list(inp['spotlighted']).map(text).filter(Boolean);
+    }
+  };
+
+  const buildFreshScene = (targetKind: SaKind, inp: Readonly<Record<string, unknown>>): SaState => {
     const base = initialBoardState();
-    const kindRaw = text(inp['kind']);
     const next: SaState = {
       ...base,
-      kind: isSaKind(kindRaw) ? kindRaw : prev.kind,
+      kind: targetKind,
       title: text(inp['title']),
       badge: text(inp['badge']),
       readout: inp['readout'] ?? '',
@@ -556,6 +684,19 @@
     if (next.kind === 'scale') populateScaleFields(next, inp);
     else if (next.kind === 'overlap') populateOverlapFields(next, base, inp);
     else populateSplitFields(next, inp);
+    return next;
+  };
+
+  const parseSceneInto = (prev: SaState, rawInput: unknown, merge = false): SaState => {
+    const inp = record(rawInput);
+    const kindRaw = text(inp['kind']);
+    const targetKind = isSaKind(kindRaw) ? kindRaw : prev.kind;
+    if (!merge || targetKind !== prev.kind) return buildFreshScene(targetKind, inp);
+    const next = util.clone(prev);
+    mergeChromeFields(next, inp);
+    if (next.kind === 'scale') mergeScaleFields(next, inp);
+    else if (next.kind === 'overlap') mergeOverlapFields(next, inp);
+    else mergeSplitFields(next, inp);
     return next;
   };
 
@@ -576,6 +717,27 @@
     });
     el.textContent = label;
     layer.append(el);
+  };
+
+  /** Renders a richOrTex sublabel as SVG text when plain, or a plain KaTeX chip when math is present. */
+  const renderSublabel = (ctx: SaRenderCtx, pos: Pt2, label: unknown): void => {
+    if (label === undefined || label === null || label === '') return;
+    if (typeof label === 'string') {
+      if (label.includes('$'))
+        ctx.addChip({ x: pos.x, y: pos.y - 4, content: label, variant: 'plain' });
+      else addSvgText(ctx.fgLayer, 'lg-sa-svg-sublabel', pos, label);
+      return;
+    }
+    const rec = record(label);
+    if (text(rec['tex']) !== '') {
+      ctx.addChip({ x: pos.x, y: pos.y - 4, content: label, variant: 'plain' });
+      return;
+    }
+    const plain = text(rec['text']);
+    if (plain === '') return;
+    if (plain.includes('$'))
+      ctx.addChip({ x: pos.x, y: pos.y - 4, content: plain, variant: 'plain' });
+    else addSvgText(ctx.fgLayer, 'lg-sa-svg-sublabel', pos, plain);
   };
 
   const appendBrace = (
@@ -618,9 +780,8 @@
       tone: state.unitTone,
       variant: 'pill',
     });
-    addSvgText(
-      ctx.fgLayer,
-      'lg-sa-svg-sublabel',
+    renderSublabel(
+      ctx,
       { x: geom.lx, y: Math.min(282, geom.uTop + geom.cell + 50) },
       state.fromLabel,
     );
@@ -714,15 +875,11 @@
         pop: prog.p3 > 0.4,
       });
     }
-    if (state.toLabel === '') return;
-    const lbl = shape('text', {
-      class: 'lg-sa-svg-sublabel',
-      x: dec1(geom.rx + geom.maxSide / 2),
-      y: dec1(geom.ry + geom.maxSide + (prog.p2 > 0.6 ? 51 : 22)),
-      'text-anchor': 'middle',
-    });
-    lbl.textContent = state.toLabel;
-    ctx.fgLayer.append(lbl);
+    renderSublabel(
+      ctx,
+      { x: geom.rx + geom.maxSide / 2, y: geom.ry + geom.maxSide + (prog.p2 > 0.6 ? 51 : 22) },
+      state.toLabel,
+    );
   };
 
   const renderFactorLabels = (
@@ -808,7 +965,7 @@
     if (prog.p1 <= 0.15) return;
     const badge =
       prog.p2 > 0.08
-        ? `$\\times ${cleanNum(lerp(1, state.factor * state.factor, prog.p2), 0)}$`
+        ? `$\\times ${cleanNum(lerp(state.factor, state.factor * state.factor, prog.p2), 0)}$`
         : `$\\times ${cleanNum(lerp(1, state.factor, prog.p1), 1)}$`;
     ctx.addChip({
       id: 'ratio-area',
@@ -1413,14 +1570,12 @@
       ctx.fgLayer.append(
         shape('circle', { class: 'lg-sa-vertex-dot', cx: dec1(divX), cy: dec1(apex.by), r: 4 }),
       );
-      const lbl = shape('text', {
-        class: 'lg-sa-svg-sublabel',
-        x: dec1(divX),
-        y: dec1(apex.by - 8),
-        'text-anchor': 'middle',
-      });
-      lbl.textContent = segs[i].divLabel || (segs.length === 2 ? 'D' : `D${i + 1}`);
-      ctx.fgLayer.append(lbl);
+      addSvgText(
+        ctx.fgLayer,
+        'lg-sa-svg-sublabel',
+        { x: divX, y: apex.by - 8 },
+        segs[i].divLabel || (segs.length === 2 ? 'D' : `D${i + 1}`),
+      );
     }
   };
 
@@ -1692,13 +1847,11 @@
     private readonly fgLayer: SVGGElement;
     private readonly chipsEl: HTMLElement;
     private readonly captionEl: HTMLElement;
+    private readonly runner: LessonAnimRunner;
     private state: SaState;
     private limits: LessonSize | null = null;
     private readonly targets = new Map<string, Element>();
     private readonly chips = new Map<string, HTMLElement>();
-    private frameHandle: number | null = null;
-    private runSeq = 0;
-    private pendingDone: (() => void) | null = null;
     private prevChrome = '';
     readonly call: TeachCall;
 
@@ -1711,6 +1864,7 @@
 
       this.root = element('div', 'lg-sa');
       this.root.dataset['mode'] = this.isQuiet() ? 'practice' : 'lecture';
+      this.runner = createRunner(this.root);
       this.headEl = element('div', 'lg-sa-head');
       this.headLeftEl = element('div', 'lg-sa-head-left');
       this.titleEl = element('span', 'lg-sa-title');
@@ -1799,57 +1953,7 @@
     }
 
     override stop(): void {
-      this.runSeq += 1;
-      if (this.frameHandle !== null) {
-        cancelAnimationFrame(this.frameHandle);
-        this.frameHandle = null;
-      }
-      delete this.root.dataset['animating'];
-      const resolve = this.pendingDone;
-      this.pendingDone = null;
-      resolve?.();
-    }
-
-    /** Runs a 60fps domain animation; never skips for prefers-reduced-motion. */
-    private runMotion(
-      durationMs: number,
-      hurry: boolean,
-      onStep: (t: number) => void,
-      onFinish: () => void,
-    ): Promise<void> {
-      this.stop();
-      if (hurry || durationMs <= 0) {
-        onStep(1);
-        onFinish();
-        return Promise.resolve();
-      }
-      const seq = this.runSeq;
-      this.root.dataset['animating'] = 'true';
-      return new Promise<void>((resolve) => {
-        this.pendingDone = resolve;
-        const t0 = performance.now();
-        const tick = (now: number): void => {
-          if (seq !== this.runSeq || !this.root.isConnected) {
-            this.frameHandle = null;
-            delete this.root.dataset['animating'];
-            if (this.pendingDone === resolve) this.pendingDone = null;
-            resolve();
-            return;
-          }
-          const frac = clamp01((now - t0) / durationMs);
-          onStep(frac);
-          if (frac < 1) {
-            this.frameHandle = requestAnimationFrame(tick);
-            return;
-          }
-          this.frameHandle = null;
-          delete this.root.dataset['animating'];
-          if (this.pendingDone === resolve) this.pendingDone = null;
-          onFinish();
-          resolve();
-        };
-        this.frameHandle = requestAnimationFrame(tick);
-      });
+      this.runner.stop();
     }
 
     override fit(view: LessonSize | null): LessonSize | null {
@@ -1951,19 +2055,7 @@
     }
 
     private syncHighlights(): void {
-      const hi = new Set(this.state.highlighted);
-      const sp = new Set(this.state.spotlighted);
-      const paint = (el: Element, id: string): void => {
-        el.toggleAttribute('data-highlighted', hi.has(id));
-        if (hi.has(id)) el.setAttribute('data-highlighted', 'true');
-        el.toggleAttribute('data-spotlight', sp.has(id));
-        if (sp.has(id)) el.setAttribute('data-spotlight', 'true');
-        const dim = sp.size > 0 && !sp.has(id);
-        el.toggleAttribute('data-dimmed', dim);
-        if (dim) el.setAttribute('data-dimmed', 'true');
-      };
-      for (const [id, el] of this.targets) paint(el, id);
-      for (const [id, el] of this.chips) paint(el, id);
+      syncHighlights([this.targets, this.chips], this.state.highlighted, this.state.spotlighted);
     }
 
     private redraw(animating = false): void {
@@ -2060,22 +2152,19 @@
     }
 
     private cmdStretch(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
-      const reload =
-        this.state.kind !== 'scale' ||
-        opts['layout'] !== undefined ||
-        opts['factor'] !== undefined ||
-        opts['rows'] !== undefined ||
-        opts['cols'] !== undefined ||
-        opts['direction'] !== undefined;
-      if (reload)
-        this.state = parseSceneInto(this.state, { ...opts, kind: 'scale', stretchProgress: 0 });
-      else this.patchChrome(opts);
+      const switching = this.state.kind !== 'scale';
+      this.state = parseSceneInto(
+        this.state,
+        switching ? { ...opts, kind: 'scale', stretchProgress: 0 } : { ...opts, kind: 'scale' },
+        !switching,
+      );
 
       const fromP = asNum(opts['from'], 0);
       const toP = clamp01(asNum(opts['to'], 1));
       this.playCue('move', hurry);
-      return this.runMotion(
+      return this.runner.run(
         asNum(opts['duration'], 1350),
         hurry,
         (t) => {
@@ -2092,23 +2181,19 @@
     }
 
     private cmdOverlap(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
-      const reload =
-        this.state.kind !== 'overlap' ||
-        opts['shapeA'] !== undefined ||
-        opts['shapeB'] !== undefined ||
-        opts['overlapRatio'] !== undefined;
-      if (reload) {
-        this.state = parseSceneInto(this.state, { ...opts, kind: 'overlap', overlapProgress: 0 });
-      } else {
-        this.patchChrome(opts);
-        if (opts['labelMode'] !== undefined) this.state.labelMode = asLabelMode(opts['labelMode']);
-      }
+      const switching = this.state.kind !== 'overlap';
+      this.state = parseSceneInto(
+        this.state,
+        switching ? { ...opts, kind: 'overlap', overlapProgress: 0 } : { ...opts, kind: 'overlap' },
+        !switching,
+      );
       const startDefault = this.state.overlapProgress >= 0.98 ? 0 : this.state.overlapProgress;
       const fromP = asNum(opts['from'], startDefault);
       const toP = clamp01(asNum(opts['to'], 1));
       this.playCue('move', hurry);
-      return this.runMotion(
+      return this.runner.run(
         asNum(opts['duration'], 1100),
         hurry,
         (t) => {
@@ -2125,23 +2210,19 @@
     }
 
     private cmdCut(value: unknown, hurry: boolean): Promise<void> {
+      this.stop();
       const opts = record(value);
-      const reload =
-        this.state.kind !== 'split' ||
-        opts['layout'] !== undefined ||
-        opts['baseSplits'] !== undefined ||
-        opts['regions'] !== undefined ||
-        opts['cutLines'] !== undefined;
-      if (reload) {
-        this.state = parseSceneInto(this.state, { ...opts, kind: 'split', cutProgress: 0 });
-      } else {
-        this.patchChrome(opts);
-        if (opts['revealIds'] !== undefined) this.revealMatchingRegions(opts['revealIds']);
-      }
+      const switching = this.state.kind !== 'split';
+      this.state = parseSceneInto(
+        this.state,
+        switching ? { ...opts, kind: 'split', cutProgress: 0 } : { ...opts, kind: 'split' },
+        !switching,
+      );
+      if (opts['revealIds'] !== undefined) this.revealMatchingRegions(opts['revealIds']);
       const fromP = asNum(opts['from'], 0);
       const toP = clamp01(asNum(opts['to'], 1));
       this.playCue('split', hurry);
-      return this.runMotion(
+      return this.runner.run(
         asNum(opts['duration'], 1250),
         hurry,
         (t) => {

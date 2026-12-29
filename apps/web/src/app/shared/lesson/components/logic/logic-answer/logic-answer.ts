@@ -591,6 +591,26 @@
       return KEY_RE.test(k) && this.isAllowedChar(k) ? k : null;
     }
 
+    private isInteractiveEnterTarget(target: EventTarget | null): boolean {
+      return (
+        target instanceof HTMLElement &&
+        target.closest('button:not([data-field]), a, [role="button"]:not([data-field])') !== null
+      );
+    }
+
+    private handleEnterKey(ev: KeyboardEvent): void {
+      if (this.isInteractiveEnterTarget(ev.target)) return;
+      if (this.input.shape === 'set-entry') {
+        ev.preventDefault();
+        this.commitDraftEntry();
+        return;
+      }
+      if (this.lecture && (this.input.shape === 'keypad' || this.input.shape === 'multi-entry')) {
+        ev.preventDefault();
+        this.submitKeypadAnswer();
+      }
+    }
+
     private processPhysicalKey(ev: KeyboardEvent): void {
       const k = ev.key;
       if (k === 'ArrowLeft' || k === 'ArrowRight') {
@@ -598,16 +618,8 @@
         return;
       }
       if (k === 'Enter') {
-        if (this.input.shape === 'set-entry') {
-          ev.preventDefault();
-          this.commitDraftEntry();
-          return;
-        }
-        if (this.lecture && (this.input.shape === 'keypad' || this.input.shape === 'multi-entry')) {
-          ev.preventDefault();
-          this.submitKeypadAnswer();
-          return;
-        }
+        this.handleEnterKey(ev);
+        return;
       }
       const mapped = this.mappedKeyFor(k);
       if (mapped !== null) {

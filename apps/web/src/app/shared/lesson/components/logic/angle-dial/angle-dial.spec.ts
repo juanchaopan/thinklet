@@ -248,6 +248,77 @@ describe('angle-dial', () => {
     expect(dialRoot.style.getPropertyValue('--lg-ad-k')).toBe('1');
   });
 
+  it('handles toDec from loaded rows, consistent toDms badges, 350deg-10deg short bisectors, clock rounding edge cases, and clearing dmsActiveAnim on stop()', async () => {
+    const { host, instance } = drawLectureControl(
+      'angle-dial',
+      {
+        kind: 'dms',
+        dmsMode: 'convert',
+        rows: [{ id: 'r0', deg: 38, min: 7, sec: 30, tone: 'blue' }],
+      },
+      'top',
+    );
+    await instance.call('dial.dmsStep', { action: 'toDec' }, { hurry: true });
+    expect(part(host, '.lg-ad-chip[data-id="dms-decimal-chip"]').textContent).toContain('38.125');
+
+    // Mid-flight toDms from 38.125 displays arithmetically consistent fly pill (0.125 x 60' = 7.5') and clears on stop().
+    const running = instance.call('dial.dmsStep', {
+      action: 'toDms',
+      decimal: 38.125,
+      duration: 500,
+    }) as Promise<void>;
+    await new Promise<void>((resolve) => setTimeout(resolve, 60));
+    const fly = host.querySelector('.lg-ad-chip[data-id="dms-fly-pill"]');
+    if (fly !== null) {
+      expect(fly.textContent).toContain('0.125');
+      expect(fly.textContent).toContain('7.5');
+      expect(fly.textContent).not.toContain('0.13');
+    }
+    instance.stop();
+    await running;
+    expect(host.querySelector('.lg-ad-chip[data-id="dms-fly-pill"]')).toBeNull();
+
+    // Short-mode bisector crossing 0deg/360deg (350deg to 10deg) draws minor arcs and places ticks on the +x side (around 5deg), not 185deg.
+    instance.call('dial.load', {
+      kind: 'rays',
+      protractor: 'full',
+      rays: [
+        { id: 'rA', deg: 350, label: '$OA$', tone: 'blue', fixed: true },
+        { id: 'rB', deg: 10, label: '$OB$', tone: 'teal', fixed: true },
+      ],
+      bisectors: [
+        { id: 'bis', fromRay: 'rA', toRay: 'rB', ratio: 0.5, mode: 'short', label: '$OM$' },
+      ],
+    });
+    const bisGroup = part(host, '.lg-ad-item[data-id="bis"]');
+    const arcs = [...bisGroup.querySelectorAll('.lg-ad-arc-dashed')];
+    expect(arcs).toHaveLength(2);
+    for (const arc of arcs) {
+      expect(arc.getAttribute('d')).toContain(' 0 0 ');
+    }
+    const ticks = [...bisGroup.querySelectorAll('.lg-ad-equal-tick')];
+    expect(ticks).toHaveLength(2);
+    for (const tick of ticks) {
+      const m = /M\s+([\d.]+)/.exec(tick.getAttribute('d') ?? '');
+      expect(Number(m?.[1])).toBeGreaterThan(320);
+    }
+
+    // Clock time rounding edge cases: 245.96 -> 4:06 and 299.9999999 -> 5:00.
+    instance.call('dial.load', CLOCK_SCENE);
+    await instance.call(
+      'dial.rotate',
+      { fromMin: 240, toMin: 245.96, showClockReadout: true },
+      { hurry: true },
+    );
+    expect(part(host, '.lg-ad-readout').textContent).toBe('4:06');
+    await instance.call(
+      'dial.rotate',
+      { fromMin: 240, toMin: 299.9999999, showClockReadout: true },
+      { hurry: true },
+    );
+    expect(part(host, '.lg-ad-readout').textContent).toBe('5:00');
+  });
+
   it('matches screenshot baselines across viewport sizes', async () => {
     await expectToolAtEverySize('angle-dial-clock', () => {
       const shown = drawLectureControl('angle-dial', CLOCK_SCENE, 'top');
