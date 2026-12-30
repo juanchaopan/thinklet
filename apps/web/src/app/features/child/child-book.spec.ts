@@ -331,6 +331,17 @@ describe('ChildBook', () => {
       shade.click();
       expect(navigateSpy).toHaveBeenCalledTimes(1);
       expect(document.activeElement).toBe(trigger);
+
+      await userEvent.click(trigger);
+      await vi.waitFor(() => {
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: '(a)，做对了' }));
+      });
+      await userEvent.click(screen.getByRole('button', { name: '关闭' }));
+      await expect
+        .element(page.getByRole('dialog', { name: '练习 2 · 基础节拍' }))
+        .not.toBeVisible();
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(trigger);
     });
 
     it('degrades silently when requestFullscreen is unavailable or rejects on entry clicks', async () => {

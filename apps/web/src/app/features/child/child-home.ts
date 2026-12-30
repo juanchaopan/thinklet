@@ -31,7 +31,7 @@ import { MyBooks } from './my-books';
     @if (child(); as child) {
       <div class="flex min-h-screen flex-col">
         <app-child-top-bar [child]="child" />
-        <main class="flex-1 px-4 py-6 sm:px-8 sm:py-10">
+        <main class="flex-1 px-4 py-5 sm:px-8 sm:py-10">
           @if (books.failure(); as failure) {
             <app-page-problem
               kind="server"
@@ -39,7 +39,7 @@ import { MyBooks } from './my-books';
               (action)="books.load()"
             />
           } @else {
-            <div class="mx-auto flex max-w-5xl flex-col gap-6">
+            <div class="mx-auto flex max-w-5xl flex-col gap-6 md:gap-10">
               <app-welcome-banner [greeting]="greeting()" [large]="true" />
               @if (books.shelf(); as shelf) {
                 <app-my-books class="animate-rise [animation-delay:40ms]" [shelf]="shelf" />

@@ -28,6 +28,31 @@ const CARD_ENVIRONMENT: LessonComponentEnvironment = {
   lift: () => undefined,
 };
 
+/** SVG namespace used to create the page-host close icon without innerHTML. */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** Creates the 44×44 circular close button appended to `.st-pc-head` on standard pages. */
+function createCloseButton(onClose: () => void): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'tl-pc-close';
+  button.setAttribute('aria-label', '关闭');
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 20 20');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.6');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', 'm5.5 5.5 9 9m0-9-9 9');
+  svg.append(path);
+  button.append(svg);
+  button.addEventListener('click', onClose);
+  return button;
+}
+
 /** Cycles Tab focus within visible controls of the open card panel so focus stays inside the modal layer. */
 function trapTabFocus(panel: HTMLElement | null, event: KeyboardEvent): void {
   if (event.key !== 'Tab' || panel === null) {
@@ -169,6 +194,18 @@ export class PartCardHost {
     const instance = create(mount, { title }, CARD_ENVIRONMENT);
     this.instance = instance;
     this.shown = true;
+    const head = mount.querySelector<HTMLElement>('.st-pc-head');
+    head?.append(
+      createCloseButton(() => {
+        if (instance !== this.instance || !this.shown) {
+          return;
+        }
+        this.shown = false;
+        instance.call('card.hide');
+        this.restoreFocus();
+        this.dismissed.emit();
+      }),
+    );
     instance.on((event) => {
       if (instance === this.instance) {
         this.handleCardEvent(event, parts);
