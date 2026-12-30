@@ -39,7 +39,7 @@ import {
   type UnitItemLink,
 } from '../../shared/ui/unit-progress';
 import { ChildBooks } from './child-books';
-import { ChildTopBar } from './child-top-bar';
+import { CHILD_BACK_LINK, ChildTopBar } from './child-top-bar';
 
 /** A submitted practice whose part-card overlay is open on the contents page. */
 interface ActivePracticeCard {
@@ -82,7 +82,7 @@ interface ActivePracticeCard {
     @if (child(); as child) {
       <div class="flex min-h-screen flex-col">
         <app-child-top-bar [child]="child" />
-        <main class="flex-1 px-4 py-6 sm:px-8 sm:py-10">
+        <main class="flex-1 px-4 pt-5 pb-12 sm:px-8 lg:px-10 lg:pt-8 lg:pb-14">
           @if (failure(); as failure) {
             <app-page-problem
               kind="server"
@@ -92,29 +92,35 @@ interface ActivePracticeCard {
           } @else if (book(); as book) {
             <div class="flex stagger flex-col">
               <section
-                class="relative -mx-4 -mt-6 px-4 pt-3 pb-14 sm:-mx-8 sm:-mt-10 sm:px-8 sm:pb-16 lg:pt-6 lg:pb-20"
+                class="relative -mx-4 -mt-5 overflow-hidden px-4 pt-5 pb-10 sm:-mx-8 sm:px-8 lg:-mx-10 lg:-mt-8 lg:px-10 lg:pt-6 lg:pb-10"
               >
                 <app-cover-glow [coverUrl]="book.coverUrl" />
                 <div class="relative mx-auto max-w-5xl">
-                  <a appButton="text" class="-ml-3 pl-2 text-base!" [routerLink]="homePath">
-                    <app-line-icon name="back" />返回
-                  </a>
-                  <div
-                    class="mt-4 flex flex-col items-center gap-8 sm:flex-row sm:items-end sm:gap-10 lg:mt-8 lg:gap-14"
-                  >
+                  <div class="mb-6">
+                    <a [class]="backLink" [routerLink]="homePath">
+                      <app-line-icon name="back" size="sm" />返回
+                    </a>
+                  </div>
+                  <div class="flex flex-col items-center gap-6 sm:flex-row sm:items-end md:gap-10">
                     <app-book-object
-                      class="w-44 shrink-0 sm:w-52 lg:w-64"
+                      class="w-40 shrink-0 sm:w-48 md:w-52"
                       [coverUrl]="book.coverUrl"
                       [retired]="book.status === 'inactive'"
                     />
                     <div
-                      class="flex min-w-0 flex-1 flex-col items-center text-center sm:items-start sm:pb-2 sm:text-left"
+                      class="flex min-w-0 flex-1 flex-col items-center text-center sm:items-start sm:pb-1 sm:text-left"
                     >
-                      <div class="flex flex-wrap justify-center gap-2 sm:justify-start">
-                        <span class="{{ pill }}"><app-grade-range [grades]="book" /></span>
-                        <span class="{{ pill }}">{{ book.subject.name }}</span>
+                      <div class="mb-2.5 flex flex-wrap justify-center gap-2 sm:justify-start">
+                        <span [class]="pill"><app-grade-range [grades]="book" /></span>
+                        <span
+                          class="inline-flex items-center rounded-full bg-sun px-3 py-1 text-xs font-medium text-sun-ink"
+                        >
+                          {{ book.subject.name }}
+                        </span>
                       </div>
-                      <h1 class="mt-4 text-4xl leading-tight font-black tracking-tight sm:text-5xl">
+                      <h1
+                        class="text-3xl leading-display font-bold tracking-tight text-ink md:text-5xl md:leading-display"
+                      >
                         {{ book.title }}
                       </h1>
                     </div>
@@ -178,6 +184,7 @@ export class ChildBook {
 
   protected readonly homePath = CHILD_HOME_PATH;
   protected readonly pill = BOOK_HERO_PILL;
+  protected readonly backLink = CHILD_BACK_LINK;
   protected readonly child = this.childSession.child;
 
   protected readonly book = signal<ChildBookModel | null>(null);

@@ -4,7 +4,6 @@ import type { RememberedChild } from '@thinklet/contracts';
 import { asApiError, showSomethingWentWrong } from '../../core/failures';
 import { Avatar } from '../../shared/ui/avatar';
 import { Button, PRESS } from '../../shared/ui/button';
-import { Card } from '../../shared/ui/card';
 import { Toaster } from '../../shared/ui/toast';
 import { ChildColumn } from './child-column';
 import { ChildEntry } from './child-entry';
@@ -29,39 +28,46 @@ type Shown = 'reading' | 'avatars' | 'form';
  */
 @Component({
   selector: 'app-child-login',
-  imports: [Avatar, Button, Card, ChildColumn, ChildLoginForm, RouterLink],
+  imports: [Avatar, Button, ChildColumn, ChildLoginForm, RouterLink],
   template: `
     <app-child-column [rabbit]="shown() !== 'reading'">
       @switch (shown()) {
         @case ('avatars') {
-          <section appCard class="relative w-full animate-rise [animation-delay:150ms]">
-            <h1 class="text-center text-2xl font-black">点你的头像登录</h1>
-            <ul class="mt-6 flex flex-wrap justify-center gap-3 sm:gap-6">
+          <section
+            class="relative w-full animate-rise rounded-card border border-line bg-surface p-6 shadow-card [animation-delay:150ms] sm:p-8"
+          >
+            <h1 class="text-center text-xl font-semibold tracking-heading text-ink">
+              点你的头像登录
+            </h1>
+            <ul
+              [class]="
+                remembered().length === 1
+                  ? 'mt-6 flex justify-center'
+                  : 'mt-6 grid grid-cols-2 gap-4'
+              "
+            >
               @for (child of remembered(); track child.childId) {
-                <li>
+                <li [class]="remembered().length === 1 ? 'w-full max-w-44' : ''">
                   <button
                     type="button"
-                    class="flex w-36 flex-col items-center gap-3 rounded-3xl p-3 hover:bg-canvas"
+                    class="flex w-full flex-col items-center justify-center gap-2.5 rounded-xl border border-line bg-surface p-6 shadow-card hover:-translate-y-0.5 hover:border-line-strong"
                     [class]="press"
                     [disabled]="entering()"
                     (click)="enter(child)"
                   >
                     <app-avatar [name]="child.nickname" [personId]="child.childId" size="pick" />
-                    <span class="text-xl font-black">{{ child.nickname }}</span>
+                    <span class="text-base font-semibold text-ink">{{ child.nickname }}</span>
                   </button>
                 </li>
               }
             </ul>
-            <button
-              type="button"
-              appButton="secondary"
-              class="mt-6 min-h-14! w-full text-lg!"
-              (click)="useAccount()"
-            >
+            <button type="button" appButton="secondary" class="mt-6 w-full" (click)="useAccount()">
               用账号登录
             </button>
           </section>
-          <div class="mt-3"><a appButton="text" routerLink="/" class="text-base!">回到首页</a></div>
+          <div class="-mt-1">
+            <a appButton="text" routerLink="/" class="hover:text-ink">回到首页</a>
+          </div>
         }
         @case ('form') {
           <app-child-login-form
@@ -69,9 +75,9 @@ type Shown = 'reading' | 'avatars' | 'form';
             [canGoBack]="remembered().length > 0"
             (back)="showAvatars()"
           />
-          <div class="mt-3 flex flex-col items-center gap-1 text-center">
-            <p class="text-base text-ink-soft">还没有账号？请家长在「孩子」里添加。</p>
-            <a appButton="text" routerLink="/" class="text-base!">回到首页</a>
+          <div class="-mt-1 flex flex-col items-center gap-1 text-center">
+            <p class="text-sm text-ink-muted">还没有账号？请家长在「孩子」里添加。</p>
+            <a appButton="text" routerLink="/">回到首页</a>
           </div>
         }
       }

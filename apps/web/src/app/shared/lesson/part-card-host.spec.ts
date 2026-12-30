@@ -95,29 +95,40 @@ describe('PartCardHost', () => {
     expect(fixture.componentInstance.open()).toBe(false);
   });
 
-  it('dismisses on Escape or backdrop click and restores focus to the trigger', async () => {
+  it('dismisses on Escape, backdrop click, or close button and restores focus to the trigger', async () => {
     const { fixture, trigger } = await openSampleCard();
 
-    await userEvent.keyboard('{Escape}');
-    expect(fixture.componentInstance.dismissCount).toBe(1);
-    expect(fixture.componentInstance.open()).toBe(false);
-    expect(document.activeElement).toBe(trigger);
+    const dismissWays = [
+      () => userEvent.keyboard('{Escape}'),
+      () => {
+        const shade = document.querySelector<HTMLElement>('.st-layer-shade');
+        if (!shade) {
+          throw new Error('No backdrop shade rendered');
+        }
+        shade.click();
+        return Promise.resolve();
+      },
+      () => userEvent.click(screen.getByRole('button', { name: '关闭' })),
+    ];
 
-    await userEvent.click(trigger);
-    await screen.findByRole('dialog', { name: '练习 2 · 基础节拍' });
-
-    const shade = document.querySelector<HTMLElement>('.st-layer-shade');
-    if (!shade) {
-      throw new Error('No backdrop shade rendered');
+    for (const [index, dismiss] of dismissWays.entries()) {
+      if (index > 0) {
+        await userEvent.click(trigger);
+        await screen.findByRole('dialog', { name: '练习 2 · 基础节拍' });
+      }
+      await dismiss();
+      expect(fixture.componentInstance.dismissCount).toBe(index + 1);
+      expect(fixture.componentInstance.open()).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+      await vi.waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: '练习 2 · 基础节拍' })).toBeNull();
+      });
     }
-    shade.click();
-    expect(fixture.componentInstance.dismissCount).toBe(2);
-    expect(fixture.componentInstance.open()).toBe(false);
-    expect(document.activeElement).toBe(trigger);
   });
 
   it('traps Tab focus inside the open part card panel', async () => {
     await openSampleCard();
+    const closeButton = screen.getByRole('button', { name: '关闭' });
     const [chipA, chipB, chipC] = sampleChips();
     expect(document.activeElement).toBe(chipA);
 
@@ -126,7 +137,11 @@ describe('PartCardHost', () => {
     await userEvent.tab();
     expect(document.activeElement).toBe(chipC);
     await userEvent.tab();
+    expect(document.activeElement).toBe(closeButton);
+    await userEvent.tab();
     expect(document.activeElement).toBe(chipA);
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).toBe(closeButton);
     await userEvent.tab({ shift: true });
     expect(document.activeElement).toBe(chipC);
   });

@@ -61,7 +61,7 @@ export function filledCode(slots: readonly string[]): string | null {
       role="group"
       aria-label="家庭码，6 位"
       [attr.aria-describedby]="error() ? errorId : null"
-      class="grid grid-cols-6 gap-2 sm:gap-3"
+      class="grid grid-cols-6 gap-2"
     >
       @for (character of characters(); track $index; let index = $index) {
         <span class="relative block">
@@ -75,8 +75,8 @@ export function filledCode(slots: readonly string[]): string | null {
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
-            class="peer block aspect-4/5 w-full rounded-2xl border-2 text-center font-mono text-2xl font-black text-ink caret-transparent transition-colors duration-100 outline-none sm:text-3xl"
-            [class]="boxClasses(character)"
+            class="peer block h-12 w-full rounded-xl border text-center font-mono text-base font-semibold text-ink caret-transparent transition-colors duration-100 outline-none"
+            [class]="boxClasses()"
             (focus)="box.select()"
             (input)="typed(index, box)"
             (keydown)="onKeydown(index, $event)"
@@ -85,14 +85,18 @@ export function filledCode(slots: readonly string[]): string | null {
           @if (!character) {
             <span
               aria-hidden="true"
-              class="pointer-events-none absolute inset-0 m-auto hidden h-7 w-0.5 animate-pulse bg-violet peer-focus:block"
+              class="pointer-events-none absolute inset-0 m-auto hidden h-5 w-0.5 animate-pulse bg-accent peer-focus:block"
             ></span>
           }
         </span>
       }
     </div>
     @if (error(); as message) {
-      <p [id]="errorId" class="mt-3 animate-fade text-sm font-bold text-rose-ink">{{ message }}</p>
+      <p
+        [id]="errorId"
+        class="mt-2 animate-fade text-xs font-semibold text-rose-ink"
+        [textContent]="message"
+      ></p>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -114,6 +118,12 @@ export class CodeBoxes {
     return index === -1 ? FAMILY_CODE_LENGTH - 1 : index;
   });
 
+  protected readonly boxClasses = computed(() =>
+    this.error()
+      ? 'border-rose-ink bg-rose/40'
+      : 'border-line-strong bg-surface focus:border-accent focus:ring-1 focus:ring-accent',
+  );
+
   private readonly group = viewChild.required<ElementRef<HTMLElement>>('group');
   private readonly boxes = viewChildren<ElementRef<HTMLInputElement>>('box');
 
@@ -130,14 +140,6 @@ export class CodeBoxes {
         });
       }
     });
-  }
-
-  protected boxClasses(character: string): string {
-    if (this.error()) {
-      return 'border-rose-ink bg-rose/40';
-    }
-    const focus = 'focus:border-violet focus:bg-surface focus:ring-2 focus:ring-violet/20';
-    return character ? `border-line-strong bg-surface ${focus}` : `border-line bg-canvas ${focus}`;
   }
 
   /**

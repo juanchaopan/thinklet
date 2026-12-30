@@ -189,7 +189,8 @@ export function iconArtToLineIcon(art: ArtName): ArtIconMapping {
           <path d="M10 4.5v11M4.5 10h11" />
         }
         @case ('back') {
-          <path d="M12.5 5 7.5 10l5 5" />
+          <path d="M15.5 10h-11" />
+          <path d="M9.5 5 4.5 10l5 5" />
         }
         @case ('forward') {
           <path d="m8 5 5 5-5 5" />

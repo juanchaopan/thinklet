@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { userEvent } from 'vitest/browser';
 import { expectNoAxeViolations } from '../../../testing/accessibility';
 import { renderApp } from '../../../testing/app';
+import { pageAtTop } from '../../../testing/books';
 import { NO_BOOKS, stubChildBooks } from '../../../testing/child-books';
 import {
   REMEMBERED_XIAOMI,
@@ -55,13 +56,27 @@ async function changeNicknameTo(nickname: string): Promise<void> {
   await userEvent.click(saveButton());
 }
 
-/** The card of the settings, holding the nickname, the account and the family. */
+/** The card of the settings, holding the identity nameplate and detail rows. */
 function card(): HTMLElement {
   const section = screen.getByText('账号').closest('section');
   if (!section) {
     throw new Error('The settings card is not on the page');
   }
   return section;
+}
+
+/** The top identity nameplate inside the settings card. */
+function identityHeader(): HTMLElement {
+  return within(card()).getByTestId('profile-identity');
+}
+
+/** The detail `<dl>` rows inside the settings card. */
+function detailsList(): HTMLElement {
+  const list = card().querySelector<HTMLElement>('dl');
+  if (!list) {
+    throw new Error('The settings details list is not on the page');
+  }
+  return list;
 }
 
 /** The top bar of the child's pages. */
@@ -86,10 +101,12 @@ async function startOver(): Promise<void> {
     await userEvent.keyboard('{Escape}');
     await noNicknameBox();
   }
+  await pageAtTop();
   await userEvent.click(pencil());
   await vi.waitFor(() => {
     expect(screen.getAllByRole('textbox', { name: '昵称' })).toHaveLength(1);
   });
+  await pageAtTop();
 }
 
 /** Opens the 改昵称 sheet with the pencil; its box once it has the focus. */
@@ -115,26 +132,33 @@ async function expectChildLogin(): Promise<void> {
   expect(await screen.findByRole('heading', { level: 1, name: '孩子登录' })).toBeTruthy();
 }
 
-/** Lets `/api/child/me` answer again, presses 重试 and answers the settings card once it is back. */
+/** Lets `/api/child/me` answer again, presses 重试 and answers the settings details once it is back. */
 async function retryWithTheChildBack(): Promise<HTMLElement> {
   stubChildSignedIn();
   await userEvent.click(screen.getByRole('button', { name: '重试' }));
   await screen.findByRole('heading', { level: 1, name: '个人设置' });
-  return card();
+  return detailsList();
 }
 
 describe('ChildProfile', () => {
-  it('shows the nickname, the account and the family, under the top bar marking the page', async () => {
+  it('shows the identity nameplate, nickname, account and family, under the top bar marking the page', async () => {
     await renderChildProfile();
 
     expect(document.title).toBe('个人设置 - 好奇星球');
-    expect(within(card()).getByText('昵称')).toBeTruthy();
-    expect(within(card()).getByText('小米')).toBeTruthy();
-    expect(within(card()).getByText('xiaomi')).toBeTruthy();
-    expect(within(card()).getByText('家庭')).toBeTruthy();
-    expect(within(card()).getByText('林悦的家')).toBeTruthy();
+    const identityAvatar = identityHeader().querySelector('app-avatar');
+    expect(identityAvatar?.classList).toContain('bg-av-plum-bg');
+    expect(identityAvatar?.textContent).toBe('小');
+    expect(within(identityHeader()).getByText('小米')).toBeTruthy();
+    expect(within(identityHeader()).getByText('林悦的家')).toBeTruthy();
+    expect(within(detailsList()).getByText('昵称')).toBeTruthy();
+    expect(within(detailsList()).getByText('小米')).toBeTruthy();
+    expect(within(detailsList()).getByText('xiaomi')).toBeTruthy();
+    expect(within(detailsList()).getByText('家庭')).toBeTruthy();
+    expect(within(detailsList()).getByText('林悦的家')).toBeTruthy();
     expect(within(card()).getAllByRole('button')).toEqual([pencil()]);
     expect(logoutButton()).toBeTruthy();
+    expect(logoutButton().querySelector('app-line-icon svg')).toBeTruthy();
+    expect(document.querySelector('img[src*="icon-door"]')).toBeNull();
     expect(screen.getByRole('link', { name: '返回' }).getAttribute('href')).toBe('/child/home');
     const settings = await findSettingsLink();
     expect(topBar().contains(settings)).toBe(true);
@@ -192,7 +216,9 @@ describe('ChildProfile', () => {
 
     expect(bodies).toEqual([{ nickname: '米米' }]);
     await noNicknameBox();
-    expect(within(card()).getByText('米米')).toBeTruthy();
+    expect(within(identityHeader()).getByText('米米')).toBeTruthy();
+    expect(identityHeader().querySelector('app-avatar')?.textContent).toBe('米');
+    expect(within(detailsList()).getByText('米米')).toBeTruthy();
     expect(topBar().textContent).toContain('米米的个人设置');
     expect(topBar().querySelector('app-avatar')?.textContent).toBe('米');
     expect(await screen.findByText('已保存')).toBeTruthy();
@@ -223,7 +249,8 @@ describe('ChildProfile', () => {
 
     await noNicknameBox();
     expect(bodies).toEqual([]);
-    expect(within(card()).getByText('小米')).toBeTruthy();
+    expect(within(identityHeader()).getByText('小米')).toBeTruthy();
+    expect(within(detailsList()).getByText('小米')).toBeTruthy();
   });
 
   it('will not save an empty nickname: the box shakes and says so', async () => {
@@ -247,6 +274,7 @@ describe('ChildProfile', () => {
         await userEvent.click(save);
         await userEvent.unhover(save);
         await screen.findByText('请填昵称');
+        await pageAtTop();
       },
     });
   });
@@ -332,7 +360,8 @@ describe('ChildProfile', () => {
 
       expect(bodies).toEqual([{ nickname: '小米米' }]);
       await sheetGone();
-      expect(within(card()).getByText('小米米')).toBeTruthy();
+      expect(within(identityHeader()).getByText('小米米')).toBeTruthy();
+      expect(within(detailsList()).getByText('小米米')).toBeTruthy();
       expect(await screen.findByText('已保存')).toBeTruthy();
     });
 

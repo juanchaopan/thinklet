@@ -12,10 +12,8 @@ import { RouterLink } from '@angular/router';
 import type { ChildLoginLinkInfo } from '@thinklet/contracts';
 import { asApiError } from '../../core/failures';
 import { FreshReads } from '../../core/fresh-reads';
-import { Button } from '../../shared/ui/button';
-import { Card } from '../../shared/ui/card';
 import { PageProblem } from '../../shared/ui/page-problem';
-import { ChildColumn } from './child-column';
+import { CHILD_PRIMARY_BUTTON, ChildColumn } from './child-column';
 import { ChildEntry } from './child-entry';
 import { PasswordForm, SetPasswordForm } from './qr-forms';
 
@@ -46,9 +44,9 @@ type Shown =
  */
 @Component({
   selector: 'app-child-qr-login',
-  imports: [Button, Card, ChildColumn, PageProblem, PasswordForm, RouterLink, SetPasswordForm],
+  imports: [ChildColumn, PageProblem, PasswordForm, RouterLink, SetPasswordForm],
   template: `
-    <app-child-column [rabbit]="shown().kind === 'invalid'">
+    <app-child-column [rabbit]="shown().kind === 'invalid'" [wide]="shown().kind === 'form'">
       @switch (shown().kind) {
         @case ('form') {
           @if (link(); as link) {
@@ -70,11 +68,17 @@ type Shown =
           }
         }
         @case ('invalid') {
-          <section appCard class="relative w-full animate-rise [animation-delay:150ms]">
+          <section
+            class="relative w-full animate-rise rounded-card border border-line bg-surface p-7 shadow-card [animation-delay:150ms] sm:p-10"
+          >
             <div class="flex flex-col items-center text-center">
-              <h1 class="text-2xl font-black">这个二维码已经失效了</h1>
-              <p class="mt-2 text-lg text-ink-soft">请家长重新给你一个二维码。</p>
-              <a appButton routerLink="/child" class="mt-6 min-h-14! w-full text-lg!">去登录页</a>
+              <h1 class="text-xl font-semibold tracking-heading text-ink sm:text-2xl">
+                这个二维码已经失效了
+              </h1>
+              <p class="mt-2.5 text-sm leading-editorial text-ink-soft sm:text-base">
+                请家长重新给你一个二维码。
+              </p>
+              <a routerLink="/child" class="mt-6" [class]="primaryButton">去登录页</a>
             </div>
           </section>
         }
@@ -91,6 +95,8 @@ export class ChildQrLogin {
 
   private readonly entry = inject(ChildEntry);
   private readonly reads = new FreshReads();
+
+  protected readonly primaryButton = CHILD_PRIMARY_BUTTON;
 
   protected readonly shown = signal<Shown>({ kind: 'reading' });
 

@@ -22,6 +22,15 @@ describe('TextField', () => {
     expect(box.getAttribute('aria-describedby')).toBe(screen.getByText('请填账号').id);
   });
 
+  it('binds a placeholder when given', async () => {
+    await render(TextField, {
+      inputs: { value: '', label: '账号', placeholder: '例如：xiaomi', autofocus: false },
+    });
+
+    const box = screen.getByRole('textbox', { name: '账号' });
+    expect(box.getAttribute('placeholder')).toBe('例如：xiaomi');
+  });
+
   it('takes only what its filter lets through, with the caret after what was typed', async () => {
     const view = await render(TextField, {
       inputs: { value: '', label: '账号', filter: childAccountText },
@@ -90,6 +99,20 @@ describe('EditRow', () => {
     expect(button.disabled).toBe(true);
     await userEvent.keyboard('{Enter}');
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it('caps the text box width on wider screens only when compactInput is enabled', async () => {
+    const view = await render(EditRow, {
+      inputs: { value: '小米', label: '昵称', validate: required, compactInput: false },
+    });
+    const field = view.container.querySelector('app-text-field');
+
+    expect(field?.classList).not.toContain('sm:max-w-nickname-input');
+
+    view.fixture.componentRef.setInput('compactInput', true);
+    await view.fixture.whenStable();
+
+    expect(field?.classList).toContain('sm:max-w-nickname-input');
   });
 });
 

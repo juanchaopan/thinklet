@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
 import { Avatar } from '../../shared/ui/avatar';
 import { Button } from '../../shared/ui/button';
-import { Card } from '../../shared/ui/card';
 import { Checkbox } from '../../shared/ui/checkbox';
 import { LineIcon } from '../../shared/ui/line-icon';
+import { CHILD_PRIMARY_BUTTON } from './child-column';
 
 /**
  * The card that greets one child before the child signs in: the big avatar,
@@ -15,38 +15,35 @@ import { LineIcon } from '../../shared/ui/line-icon';
  */
 @Component({
   selector: 'app-greeting-card',
-  imports: [Avatar, Button, Card, Checkbox, LineIcon],
+  imports: [Avatar, Button, Checkbox, LineIcon],
   host: { class: 'block w-full' },
   template: `
-    <section appCard class="relative w-full animate-rise [animation-delay:150ms]">
+    <section
+      class="relative w-full animate-rise rounded-3xl border border-line bg-surface p-6 shadow-card [animation-delay:150ms] sm:p-10"
+    >
       @if (canGoBack()) {
-        <span class="absolute top-3 left-3">
-          <button type="button" appButton="text" class="pl-2! text-base!" (click)="back.emit()">
-            <app-line-icon name="back" />返回
+        <span class="absolute top-4 left-4">
+          <button type="button" appButton="text" (click)="back.emit()">
+            <app-line-icon name="back" size="sm" />返回
           </button>
         </span>
       }
       <div class="flex flex-col items-center text-center">
         <app-avatar [name]="nickname()" [personId]="childId()" size="greeting" />
-        <h1 class="mt-4 text-2xl font-black">你好，{{ nickname() }}！</h1>
-        <p class="mt-1 text-lg text-ink-soft">{{ line() }}</p>
+        <h1 class="mt-4 text-2xl font-semibold tracking-heading text-ink sm:text-3xl">
+          你好，{{ nickname() }}！
+        </h1>
+        <p class="mt-1.5 text-sm text-ink-soft sm:text-base">{{ line() }}</p>
       </div>
       <form novalidate (submit)="send.emit($event)">
         <ng-content />
-        <app-checkbox class="mt-3" [large]="true" [(checked)]="remember"
-          >在这台设备上记住我</app-checkbox
-        >
+        <app-checkbox class="mt-4" [(checked)]="remember">在这台设备上记住我</app-checkbox>
         @if (refusal(); as message) {
-          <p role="alert" class="mt-2 animate-fade text-base font-bold text-rose-ink">
+          <p role="alert" class="mt-2 animate-fade text-sm font-semibold text-rose-ink">
             {{ message }}
           </p>
         }
-        <button
-          type="submit"
-          appButton
-          class="mt-5 min-h-14! w-full text-lg!"
-          [disabled]="sending()"
-        >
+        <button type="submit" class="mt-5" [class]="primaryButton" [disabled]="sending()">
           {{ sending() ? pendingAction() : action() }}
         </button>
       </form>
@@ -68,4 +65,6 @@ export class GreetingCard {
 
   readonly send = output<Event>();
   readonly back = output();
+
+  protected readonly primaryButton = CHILD_PRIMARY_BUTTON;
 }

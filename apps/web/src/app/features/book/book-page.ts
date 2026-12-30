@@ -25,7 +25,7 @@ import { Avatar } from '../../shared/ui/avatar';
 import { BOOK_HERO_PILL, BookObject, CoverGlow } from '../../shared/ui/book-hero';
 import { Button, PRESS } from '../../shared/ui/button';
 import { GradeRange } from '../../shared/ui/grade-range';
-import { IconBadge, LineIcon } from '../../shared/ui/line-icon';
+import { LineIcon } from '../../shared/ui/line-icon';
 import { PageProblem } from '../../shared/ui/page-problem';
 import { ReadersDialog } from '../../shared/ui/readers-dialog';
 import { RemoveBookDialog } from '../../shared/ui/remove-book-dialog';
@@ -74,7 +74,6 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
     CoverGlow,
     FamilyTroubleView,
     GradeRange,
-    IconBadge,
     LineIcon,
     PageProblem,
     ReadersDialog,
@@ -244,17 +243,14 @@ const TEXT_BUTTON = `inline-flex min-h-11 items-center justify-center rounded-fu
           <p class="max-w-3xl text-base leading-prose font-normal text-ink-soft">
             {{ book.intro }}
           </p>
-          @if (trialBanner(); as banner) {
+          @if (trialBanner(); as bannerText) {
             <section
               aria-label="试学与解锁说明"
               class="flex flex-col justify-between gap-4 rounded-card border border-line bg-tint p-4 sm:flex-row sm:items-center md:px-6 md:py-4"
             >
               <div class="flex items-start gap-3 sm:items-center">
-                <app-icon-badge name="key" tone="surface" size="md" />
-                <div class="min-w-0">
-                  <p class="text-sm font-semibold text-ink">{{ banner.heading }}</p>
-                  <p class="mt-0.5 text-sm leading-relaxed text-ink-soft">{{ banner.detail }}</p>
-                </div>
+                <app-line-icon name="key" class="mt-0.5 shrink-0 text-accent sm:mt-0" />
+                <p class="text-sm font-medium text-ink">{{ bannerText }}</p>
               </div>
               <a
                 appButton
@@ -394,7 +390,7 @@ export class BookPage {
   });
 
   /** Trial and unlock banner shown above units for acquired books with locked units. */
-  protected readonly trialBanner = computed<{ heading: string; detail: string } | null>(() => {
+  protected readonly trialBanner = computed<string | null>(() => {
     const book = this.store.book();
     const contents = this.store.contents();
     if (!book?.acquired || !contents || contents.unlocked || !this.hasLockedUnits()) {
@@ -405,17 +401,12 @@ export class BookPage {
     const lockedCount = units.filter((unit) => unit.locked).length;
     const leadingFree = freeCount > 0 && units.slice(0, freeCount).every((unit) => unit.free);
     if (freeCount > 0) {
-      return {
-        heading: leadingFree
-          ? `前 ${String(freeCount)} 个单元免费试学`
-          : `${String(freeCount)} 个单元免费试学`,
-        detail: `其余 ${String(lockedCount)} 个单元需永久解锁，解锁后当前家庭的全部孩子永久可用。`,
-      };
+      const freeText = leadingFree
+        ? `前 ${String(freeCount)} 个单元免费试学`
+        : `${String(freeCount)} 个单元免费试学`;
+      return `${freeText}，其余 ${String(lockedCount)} 个单元需永久解锁，解锁后当前家庭的全部孩子永久可用。`;
     }
-    return {
-      heading: '本套课程需解锁学习',
-      detail: `解锁后当前家庭的全部孩子可永久学习全部 ${String(units.length)} 个单元。`,
-    };
+    return `本套课程需解锁学习，解锁后当前家庭的全部孩子可永久学习全部 ${String(units.length)} 个单元。`;
   });
 
   /** Guidance line shown above units before the family acquires the book. */

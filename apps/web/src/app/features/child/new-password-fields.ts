@@ -32,31 +32,31 @@ const MISMATCH = '两次输的密码不一样';
   template: `
     <div class="flex flex-col gap-5">
       <div>
-        <span aria-hidden="true" class="block text-base font-bold">密码</span>
+        <span aria-hidden="true" class="mb-2 block text-sm font-medium text-ink">密码</span>
         <app-text-field
-          class="mt-2 block"
+          class="block"
           label="密码"
+          placeholder="请输入密码"
           [value]="password()"
           (valueChange)="editPassword($event)"
           [error]="passwordError()"
           hint="6–32 个字符"
           [attempt]="attempt()"
-          [large]="true"
           [password]="true"
           autocomplete="new-password"
         />
       </div>
       <div>
-        <span aria-hidden="true" class="block text-base font-bold">再输一遍</span>
+        <span aria-hidden="true" class="mb-2 block text-sm font-medium text-ink">再输一遍</span>
         <app-text-field
-          class="mt-2 block"
+          class="block"
           label="再输一遍"
+          placeholder="请再次输入密码"
           [value]="repeat()"
           (valueChange)="editRepeat($event)"
           [error]="repeatError()"
           [attempt]="attempt()"
           [autofocus]="false"
-          [large]="true"
           [password]="true"
           autocomplete="new-password"
         />

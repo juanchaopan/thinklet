@@ -23,14 +23,26 @@ import { LineIcon } from './line-icon';
         [validate]="validate()"
         [error]="error()"
         [saving]="saving()"
+        [compactInput]="spread()"
         (save)="save.emit($event)"
         (cancelled)="cancelled.emit()"
       />
     } @else {
-      <div class="flex items-center gap-1">
-        <p class="text-base font-bold">{{ value() }}</p>
-        <button type="button" appIconButton [attr.aria-label]="action()" (click)="started.emit()">
-          <app-line-icon name="pencil" />
+      <div
+        class="flex items-center"
+        [class]="spread() ? 'justify-between gap-2 md:w-full' : 'gap-1'"
+      >
+        <p class="text-base" [class]="spread() ? 'font-medium text-ink' : 'font-bold'">
+          {{ value() }}
+        </p>
+        <button
+          type="button"
+          appIconButton
+          [class]="spread() ? '-mr-2 md:mr-0' : ''"
+          [attr.aria-label]="action()"
+          (click)="started.emit()"
+        >
+          <app-line-icon name="pencil" [size]="spread() ? 'sm' : 'md'" />
         </button>
       </div>
     }
@@ -55,6 +67,8 @@ export class EditableField {
   /** The pencil's name and the sheet's title: 改名字, 改昵称. */
   readonly action = input.required<string>();
   readonly validate = input.required<Validator>();
+  /** Spreads the value and trailing pencil across a horizontal detail row and caps the inline box width. */
+  readonly spread = input(false);
   readonly editing = input(false);
   readonly saving = input(false);
   readonly error = input<string | null>(null);

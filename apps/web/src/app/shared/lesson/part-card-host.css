@@ -4,18 +4,18 @@
 
 .tl-page-part-card {
   display: block;
-  --th-light: #ffffff;
+  --th-light: var(--color-surface);
   --th-dark: var(--color-ink);
   --th-glass: var(--color-surface);
   --th-glass-hi: var(--color-canvas);
   --th-glass-ink: var(--color-ink);
-  --th-glass-accent: var(--color-violet);
+  --th-glass-accent: var(--color-accent);
   --th-button: var(--color-primary);
   --th-button-hi: var(--color-primary-hover);
-  --th-glass-right: var(--color-mint-ink);
-  --th-glass-right-ink: #ffffff;
-  --th-glass-wrong: var(--color-rose-ink);
-  --th-glass-wrong-ink: #ffffff;
+  --th-glass-right: var(--color-mint);
+  --th-glass-right-ink: var(--color-mint-ink);
+  --th-glass-wrong: var(--color-rose);
+  --th-glass-wrong-ink: var(--color-rose-ink);
 }
 
 .tl-page-part-card .st-ui {
@@ -23,7 +23,8 @@
 }
 
 .tl-page-part-card .st-pc .st-layer-shade {
-  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  background: color-mix(in srgb, var(--color-ink) 35%, transparent);
+  backdrop-filter: blur(var(--blur-part-card));
 }
 
 .tl-page-part-card .st-pc.st-layer {
@@ -34,9 +35,10 @@
 .tl-page-part-card .st-pc .st-layer-panel {
   width: 100%;
   max-width: 100%;
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   padding: 1.5rem;
-  gap: 1.25rem;
+  gap: 1rem;
   background: var(--color-surface);
   box-shadow: var(--shadow-pop);
 }
@@ -74,16 +76,56 @@
 }
 
 .tl-page-part-card .st-pc-head {
-  justify-content: flex-start;
+  justify-content: space-between;
   font-size: 1.25rem;
-  font-weight: 900;
-  letter-spacing: 0;
+  font-weight: 600;
+  letter-spacing: var(--tracking-heading);
   line-height: 1.4;
   color: var(--color-ink);
 }
 
 .tl-page-part-card .st-pc-title {
   text-align: left;
+}
+
+.tl-page-part-card .tl-pc-close {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  border: 0;
+  padding: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 100ms var(--ease-move),
+    transform 100ms var(--ease-move);
+}
+
+.tl-page-part-card .tl-pc-close:hover {
+  background: var(--color-surface-container);
+}
+
+.tl-page-part-card .tl-pc-close:active {
+  transform: scale(0.97);
+}
+
+.tl-page-part-card .tl-pc-close:focus {
+  outline: none;
+}
+
+.tl-page-part-card .tl-pc-close:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.tl-page-part-card .tl-pc-close svg {
+  width: 1rem;
+  height: 1rem;
 }
 
 .tl-page-part-card .st-pc-grid {
@@ -98,10 +140,17 @@
 }
 
 .tl-page-part-card .st-pc-chip {
+  flex-direction: column-reverse;
+  aspect-ratio: 1;
   min-height: 5rem;
   padding: 0.5rem;
-  gap: 0.25rem;
-  border-radius: 1rem;
+  gap: 0.375rem;
+  border-radius: 0.75rem;
+}
+
+.tl-page-part-card .st-pc-right,
+.tl-page-part-card .st-pc-wrong {
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 
 .tl-page-part-card .st-pc-none {
@@ -115,13 +164,22 @@
   filter: none;
 }
 
+.tl-page-part-card .st-pc-none .st-pc-sign {
+  display: none;
+}
+
 .tl-page-part-card .st-pc-label,
 .tl-page-part-card .st-pc-label .st-tag {
   font-family: inherit;
   font-style: normal;
-  font-size: 1.25rem;
-  font-weight: 900;
-  line-height: 1.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.tl-page-part-card .st-pc-none .st-pc-label,
+.tl-page-part-card .st-pc-none .st-pc-label .st-tag {
+  font-weight: 600;
 }
 
 .tl-page-part-card .st-pc-sign {

@@ -34,7 +34,15 @@ test.describe("the child's own settings", () => {
     await expect(page).toHaveURL('/child/profile');
     await expect(page.getByRole('heading', { level: 1, name: '个人设置' })).toBeVisible();
     await expect(page.getByText('xiaomi', { exact: true })).toBeVisible();
-    await expect(page.getByText('林悦的家', { exact: true })).toBeVisible();
+    await expect(
+      page.getByTestId('profile-identity').getByText('林悦的家', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page
+        .locator('dl > div')
+        .filter({ has: page.locator('dt', { hasText: /^家庭$/ }) })
+        .getByText('林悦的家', { exact: true }),
+    ).toBeVisible();
     await expect(childSettingsLink(page, '小米')).toHaveAttribute('aria-current', 'page');
     await expectAccessiblePage(page);
 
