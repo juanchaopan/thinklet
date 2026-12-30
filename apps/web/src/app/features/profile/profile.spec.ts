@@ -6,7 +6,7 @@ import { expectNoAxeViolations } from '../../../testing/accessibility';
 import { renderApp } from '../../../testing/app';
 import { dialogGone, expectToast, openDialog, recordCalls } from '../../../testing/family-page';
 import { worker } from '../../../testing/network';
-import { emulateTouch } from '../../../testing/pointer';
+import { emulateTouch, moveMouseOffPage } from '../../../testing/pointer';
 import {
   LINYUE,
   LINYUE_FAMILY,
@@ -79,6 +79,7 @@ async function startOver(): Promise<void> {
     await noNameBox();
   }
   await userEvent.click(screen.getByRole('button', { name: '改名字' }));
+  await moveMouseOffPage();
   await vi.waitFor(() => {
     expect(screen.getAllByRole('textbox', { name: '名字' })).toHaveLength(1);
   });

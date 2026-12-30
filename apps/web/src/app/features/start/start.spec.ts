@@ -19,6 +19,7 @@ import {
   typeCode,
 } from '../../../testing/families';
 import { worker } from '../../../testing/network';
+import { moveMouseOffPage } from '../../../testing/pointer';
 import {
   ERROR_NUMBER,
   EXPIRED_REQUEST,
@@ -81,6 +82,7 @@ const codeGroup = () => screen.getByRole('group', { name: '家庭码，6 位' })
 
 async function openJoinDialog(): Promise<HTMLElement> {
   await userEvent.click(choice(/^申请加入家庭/));
+  await moveMouseOffPage();
   return screen.findByRole('dialog', { name: '申请加入家庭' });
 }
 
@@ -439,6 +441,7 @@ describe('Start', () => {
       expect(within(dialog).getByRole('button', { name: '发送申请' })).toBeTruthy();
       await vi.waitFor(() => {
         expect(dialog.contains(document.activeElement)).toBe(true);
+        expect(document.activeElement?.textContent).toContain('外婆家');
       });
       await expectNoAxeViolations();
       await expectScreenshotsAtEverySize('family-join-confirm');
@@ -552,6 +555,7 @@ describe('Start', () => {
       const dialog = await screen.findByRole('dialog', { name: '申请加入这个家庭？' });
       await vi.waitFor(() => {
         expect(dialog.contains(document.activeElement)).toBe(true);
+        expect(document.activeElement?.textContent).toContain('外婆家');
       });
 
       await userEvent.keyboard('{Escape}');
