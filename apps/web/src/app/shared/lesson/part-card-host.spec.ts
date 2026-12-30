@@ -120,6 +120,9 @@ describe('PartCardHost', () => {
       expect(fixture.componentInstance.dismissCount).toBe(index + 1);
       expect(fixture.componentInstance.open()).toBe(false);
       expect(document.activeElement).toBe(trigger);
+      await vi.waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: '练习 2 · 基础节拍' })).toBeNull();
+      });
     }
   });
 
