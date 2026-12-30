@@ -9,14 +9,14 @@ import {
 import { childAccountSchema, type RememberedChild } from '@thinklet/contracts';
 import { asApiError, tooManyTries } from '../../core/failures';
 import { Avatar } from '../../shared/ui/avatar';
-import { Button } from '../../shared/ui/button';
-import { Card } from '../../shared/ui/card';
+import { Button, PRESS } from '../../shared/ui/button';
 import { Checkbox } from '../../shared/ui/checkbox';
 import { CHILD_ACCOUNT_HINTS, childAccountText } from '../../shared/ui/child-account';
 import { CodeBoxes, codeSlots, filledCode } from '../../shared/ui/code-boxes';
 import { TextField } from '../../shared/ui/edit-field';
 import { fieldHint } from '../../shared/ui/field-hint';
 import { LineIcon } from '../../shared/ui/line-icon';
+import { CHILD_PRIMARY_BUTTON } from './child-column';
 import { ChildForm } from './child-form';
 import { ChildSetPassword, type FirstPasswordLogin } from './child-set-password';
 import { ForgotPasswordDialog } from './forgot-password-dialog';
@@ -58,7 +58,6 @@ const LOGIN_FAILED = '家庭码、账号或密码不对';
   imports: [
     Avatar,
     Button,
-    Card,
     Checkbox,
     ChildSetPassword,
     CodeBoxes,
@@ -71,27 +70,31 @@ const LOGIN_FAILED = '家庭码、账号或密码不对';
     @if (settingUp(); as login) {
       <app-child-set-password [login]="login" (back)="closeSetUp()" (refused)="refuseSetUp()" />
     } @else {
-      <section appCard class="relative w-full animate-rise [animation-delay:150ms]">
+      <section
+        class="relative w-full animate-rise rounded-card border border-line bg-surface p-6 shadow-card [animation-delay:150ms] sm:p-10"
+      >
         @if (canGoBack()) {
-          <span class="absolute top-3 left-3">
-            <button type="button" appButton="text" class="pl-2! text-base!" (click)="back.emit()">
-              <app-line-icon name="back" />返回
+          <span class="absolute top-4 left-4">
+            <button type="button" appButton="text" (click)="back.emit()">
+              <app-line-icon name="back" size="sm" />返回
             </button>
           </span>
         }
-        <h1 class="text-center text-2xl font-black">孩子登录</h1>
+        <h1 class="text-center text-xl font-semibold tracking-heading text-ink">孩子登录</h1>
         @if (relogin(); as child) {
-          <div role="status" class="mt-5 flex items-center gap-3 rounded-2xl bg-tint px-4 py-3">
+          <div
+            role="status"
+            class="mt-5 flex items-center gap-3 rounded-xl border border-line bg-tint px-4 py-3"
+          >
             <app-avatar [name]="child.nickname" [personId]="child.childId" size="large" />
-            <p class="text-base font-bold">这台设备需要重新输入密码</p>
+            <p class="text-sm font-medium text-ink">这台设备需要重新输入密码</p>
           </div>
         }
         <form novalidate (submit)="submit($event)">
           <div class="mt-6 flex flex-col gap-5">
             <div>
-              <p aria-hidden="true" class="text-base font-bold">家庭码</p>
+              <p aria-hidden="true" class="mb-2 text-sm font-medium text-ink-soft">家庭码</p>
               <app-code-boxes
-                class="mt-2"
                 [characters]="code()"
                 (charactersChange)="editCode($event)"
                 [error]="codeError()"
@@ -100,10 +103,13 @@ const LOGIN_FAILED = '家庭码、账号或密码不对';
               />
             </div>
             <div>
-              <span aria-hidden="true" class="block text-base font-bold">账号</span>
+              <span aria-hidden="true" class="mb-2 block text-sm font-medium text-ink-soft"
+                >账号</span
+              >
               <app-text-field
-                class="mt-2 block"
+                class="block"
                 label="账号"
+                placeholder="请输入孩子账号"
                 [value]="account()"
                 (valueChange)="editAccount($event)"
                 [error]="accountError()"
@@ -114,10 +120,13 @@ const LOGIN_FAILED = '家庭码、账号或密码不对';
               />
             </div>
             <div>
-              <span aria-hidden="true" class="block text-base font-bold">密码</span>
+              <span aria-hidden="true" class="mb-2 block text-sm font-medium text-ink-soft"
+                >密码</span
+              >
               <app-text-field
-                class="mt-2 block"
+                class="block"
                 label="密码"
+                placeholder="请输入密码"
                 [value]="password()"
                 (valueChange)="editPassword($event)"
                 [attempt]="attempt()"
@@ -126,11 +135,11 @@ const LOGIN_FAILED = '家庭码、账号或密码不对';
                 [password]="true"
                 autocomplete="current-password"
               />
-              <div class="mt-2 flex justify-end">
+              <div class="mt-1.5 flex justify-end">
                 <button
                   type="button"
-                  appButton="text"
-                  class="pr-1! text-base!"
+                  class="inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-medium text-accent hover:bg-surface-container md:text-xs md:text-ink-muted"
+                  [class]="press"
                   (click)="forgotOpen.set(true)"
                 >
                   忘记密码
@@ -138,20 +147,13 @@ const LOGIN_FAILED = '家庭码、账号或密码不对';
               </div>
             </div>
           </div>
-          <app-checkbox class="mt-1" [large]="true" [(checked)]="remember"
-            >在这台设备上记住我</app-checkbox
-          >
+          <app-checkbox class="mt-1" [(checked)]="remember">在这台设备上记住我</app-checkbox>
           @if (refusal(); as message) {
-            <p role="alert" class="mt-2 animate-fade text-base font-bold text-rose-ink">
+            <p role="alert" class="mt-2 animate-fade text-sm font-semibold text-rose-ink">
               {{ message }}
             </p>
           }
-          <button
-            type="submit"
-            appButton
-            class="mt-5 min-h-14! w-full text-lg!"
-            [disabled]="sending()"
-          >
+          <button type="submit" class="mt-5" [class]="primaryButton" [disabled]="sending()">
             {{ sending() ? '登录中…' : '登录' }}
           </button>
         </form>
@@ -168,6 +170,8 @@ export class ChildLoginForm extends ChildForm {
   readonly back = output();
 
   protected readonly accountFilter = childAccountText;
+  protected readonly press = PRESS;
+  protected readonly primaryButton = CHILD_PRIMARY_BUTTON;
 
   protected readonly code = linkedSignal<readonly string[]>(() =>
     codeSlots(this.relogin()?.familyCode),

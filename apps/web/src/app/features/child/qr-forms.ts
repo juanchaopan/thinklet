@@ -31,7 +31,7 @@ const WRONG_PASSWORD = '密码不对';
       [(remember)]="remember"
       (send)="submit($event)"
     >
-      <app-new-password-fields class="mt-6" />
+      <app-new-password-fields class="mt-7" />
     </app-greeting-card>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,11 +80,12 @@ export class SetPasswordForm extends QrForm {
       [(remember)]="remember"
       (send)="submit($event)"
     >
-      <div class="mt-6">
-        <span aria-hidden="true" class="block text-base font-bold">密码</span>
+      <div class="mt-7">
+        <span aria-hidden="true" class="mb-2 block text-sm font-medium text-ink">密码</span>
         <app-text-field
-          class="mt-2 block"
+          class="block"
           label="密码"
+          placeholder="请输入密码"
           [value]="password()"
           (valueChange)="editPassword($event)"
           [error]="passwordError()"

@@ -52,7 +52,7 @@ export interface FirstPasswordLogin {
       (send)="submit($event)"
       (back)="back.emit()"
     >
-      <app-new-password-fields class="mt-6" />
+      <app-new-password-fields class="mt-7" />
     </app-greeting-card>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
