@@ -290,7 +290,7 @@ abstract class EditBase {
       (keydown.escape)="cancelled.emit()"
     >
       <app-text-field
-        class="block flex-1"
+        [class]="compactInput() ? 'block flex-1 sm:max-w-nickname-input' : 'block flex-1'"
         [value]="draft()"
         (valueChange)="edited($event)"
         [label]="label()"
@@ -306,7 +306,10 @@ abstract class EditBase {
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EditRow extends EditBase {}
+export class EditRow extends EditBase {
+  /** Caps the text box width on wider screens so inline actions sit right beside it. */
+  readonly compactInput = input(false);
+}
 
 /**
  * Editing on a touch screen: a sheet titled `title` with the text box,

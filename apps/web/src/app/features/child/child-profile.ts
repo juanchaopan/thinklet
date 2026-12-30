@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   childMeResponseSchema,
@@ -11,9 +11,8 @@ import { whenBackInFront } from '../../core/connectivity';
 import { asApiError, isSignedOut, showSomethingWentWrong } from '../../core/failures';
 import { FieldEditing } from '../../core/field-editing';
 import { PublicLayout } from '../../core/layout/public-layout';
-import { Art } from '../../shared/ui/art';
-import { Button } from '../../shared/ui/button';
-import { Card } from '../../shared/ui/card';
+import { Avatar } from '../../shared/ui/avatar';
+import { Button, PRESS } from '../../shared/ui/button';
 import { EditableField } from '../../shared/ui/editable-field';
 import { fieldHint, type FieldHints } from '../../shared/ui/field-hint';
 import { LineIcon } from '../../shared/ui/line-icon';
@@ -39,14 +38,16 @@ export function nicknameHint(value: string): string | null {
 }
 
 /**
- * The child's own settings at `/child/profile` (rules.md, 孩子的个人设置),
- * under the child's top bar, where the avatar shows this page as current.
- * 返回 goes back to the child's home page. One card holds the nickname,
+ * The child's own settings at `/child/profile` (rules.md, 孩子的个人设置;
+ * look.md, 布局), under the child's top bar, where the avatar shows this page
+ * as current. 返回 goes back to the child's home page. One white card holds
+ * the child's identity nameplate (pastel avatar, nickname and family pill)
+ * above a hairline divider and three horizontal detail rows: the nickname
  * changed with the pencil (in place with a mouse, in the 改昵称 sheet on a
  * touch screen) by the parents' rule and saved with the 已保存 toast, the
  * account and the family's name, which the child cannot change. Under it
- * 退出登录 signs the child out, leaving the children this browser
- * remembers, and opens the child login.
+ * 退出登录 signs the child out, leaving the children this browser remembers,
+ * and opens the child login.
  *
  * The account and the family's name are read when the page opens. When
  * they cannot be, the content under the top bar says the page did not
@@ -57,9 +58,8 @@ export function nicknameHint(value: string): string | null {
 @Component({
   selector: 'app-child-profile',
   imports: [
-    Art,
+    Avatar,
     Button,
-    Card,
     ChildTopBar,
     EditableField,
     LineIcon,
@@ -71,26 +71,55 @@ export function nicknameHint(value: string): string | null {
     @if (child(); as child) {
       <div class="flex min-h-screen flex-col">
         <app-child-top-bar [child]="child" [current]="true" />
-        <main class="flex-1 px-4 py-6 sm:px-8 sm:py-10">
+        <main class="flex-1 px-6 py-8 md:py-14">
           @if (failure(); as failure) {
             <app-page-problem kind="server" [requestId]="failure.requestId" (action)="load()" />
           } @else if (profile(); as profile) {
-            <div class="mx-auto flex w-full max-w-3xl stagger flex-col gap-5">
-              <div>
-                <a appButton="text" [routerLink]="homePath" class="-ml-3 pl-2">
-                  <app-line-icon name="back" />返回
+            <div class="mx-auto flex w-full max-w-3xl stagger flex-col">
+              <div class="mb-5">
+                <a [class]="backLink" [routerLink]="homePath">
+                  <app-line-icon name="back" size="sm" />返回
                 </a>
               </div>
-              <h1 class="text-3xl font-black">个人设置</h1>
-              <section appCard>
+              <h1 class="mb-7 text-3xl font-bold tracking-heading text-ink md:mb-10 md:text-4xl">
+                个人设置
+              </h1>
+              <section
+                class="overflow-hidden rounded-card border border-line bg-surface shadow-card"
+              >
+                <div
+                  class="flex items-center gap-4 p-6 md:gap-5 md:p-8"
+                  data-testid="profile-identity"
+                >
+                  <app-avatar [name]="profile.nickname" [personId]="profile.id" size="profile" />
+                  <div class="min-w-0 flex-1">
+                    <div
+                      class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 md:flex-col md:items-start"
+                    >
+                      <p class="truncate text-xl font-semibold tracking-heading text-ink">
+                        {{ profile.nickname }}
+                      </p>
+                      <span
+                        class="inline-flex items-center rounded-full border border-line bg-tint px-3 py-0.5 text-xs font-medium text-accent"
+                      >
+                        {{ profile.familyName }}
+                      </span>
+                    </div>
+                    <p class="mt-0.5 text-sm text-ink-muted md:hidden">孩子端账号</p>
+                  </div>
+                </div>
+                <div class="h-px w-full bg-line"></div>
                 <dl class="divide-y divide-line">
-                  <div class="py-5 first:pt-0 last:pb-0">
-                    <dt class="text-sm font-bold text-ink-muted">昵称</dt>
-                    <dd class="mt-1">
+                  <div
+                    class="flex min-h-profile-row-min items-center justify-between gap-4 px-6 py-3.5 md:px-8 md:py-5"
+                  >
+                    <dt class="shrink-0 text-sm text-ink-muted md:w-24">昵称</dt>
+                    <dd class="min-w-0 md:flex-1">
                       <app-editable-field
                         [value]="profile.nickname"
                         label="昵称"
                         action="改昵称"
+                        [spread]="true"
                         [validate]="nicknameHint"
                         [editing]="nickname.editing()"
                         [saving]="nickname.saving()"
@@ -101,27 +130,37 @@ export function nicknameHint(value: string): string | null {
                       />
                     </dd>
                   </div>
-                  @for (fact of facts(); track fact.label) {
-                    <div class="py-5 first:pt-0 last:pb-0">
-                      <dt class="text-sm font-bold text-ink-muted">{{ fact.label }}</dt>
-                      <dd class="mt-1">
-                        <p class="flex min-h-11 items-center text-base font-bold">
-                          {{ fact.value }}
-                        </p>
-                      </dd>
-                    </div>
-                  }
+                  <div
+                    class="flex min-h-profile-row-min items-center justify-between gap-4 px-6 py-3.5 md:px-8 md:py-5"
+                  >
+                    <dt class="shrink-0 text-sm text-ink-muted md:w-24">账号</dt>
+                    <dd class="md:flex-1">
+                      <span
+                        class="inline-flex items-center rounded-lg border border-line bg-canvas px-2.5 py-1 font-mono text-sm text-ink-soft md:border-0 md:bg-transparent md:p-0"
+                      >
+                        {{ profile.account }}
+                      </span>
+                    </dd>
+                  </div>
+                  <div
+                    class="flex min-h-profile-row-min items-center justify-between gap-4 px-6 py-3.5 md:px-8 md:py-5"
+                  >
+                    <dt class="shrink-0 text-sm text-ink-muted md:w-24">家庭</dt>
+                    <dd class="md:flex-1">
+                      <p class="text-base font-medium text-ink">{{ profile.familyName }}</p>
+                    </dd>
+                  </div>
                 </dl>
               </section>
-              <div class="flex justify-end">
+              <div class="mt-6 flex justify-end">
                 <button
                   type="button"
                   appButton="secondary"
-                  class="w-full sm:w-auto"
+                  class="w-full shadow-card sm:w-auto"
                   [disabled]="signingOut()"
                   (click)="logout()"
                 >
-                  <img alt="" appArt="door" class="size-6" />退出登录
+                  <app-line-icon name="door" size="sm" class="text-ink-soft" />退出登录
                 </button>
               </div>
             </div>
@@ -148,6 +187,7 @@ export class ChildProfile {
   private readonly toaster = inject(Toaster);
 
   protected readonly homePath = CHILD_HOME_PATH;
+  protected readonly backLink = `-ml-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-soft hover:bg-surface-container ${PRESS}`;
   protected readonly nicknameHint = nicknameHint;
   protected readonly child = this.childSession.child;
   /** The child as `/api/child/me` answered, once it has. */
@@ -156,17 +196,6 @@ export class ChildProfile {
   protected readonly failure = signal<ApiError | null>(null);
   protected readonly nickname = new FieldEditing('nickname', NICKNAME_HINTS);
   protected readonly signingOut = signal(false);
-
-  /** What the child sees and cannot change: the account and the family's name. */
-  protected readonly facts = computed(() => {
-    const profile = this.profile();
-    return profile === null
-      ? []
-      : [
-          { label: '账号', value: profile.account },
-          { label: '家庭', value: profile.familyName },
-        ];
-  });
 
   constructor() {
     if (this.childSession.status() === 'signed-in') {

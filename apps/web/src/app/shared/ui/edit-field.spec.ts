@@ -100,6 +100,20 @@ describe('EditRow', () => {
     await userEvent.keyboard('{Enter}');
     expect(save).not.toHaveBeenCalled();
   });
+
+  it('caps the text box width on wider screens only when compactInput is enabled', async () => {
+    const view = await render(EditRow, {
+      inputs: { value: '小米', label: '昵称', validate: required, compactInput: false },
+    });
+    const field = view.container.querySelector('app-text-field');
+
+    expect(field?.classList).not.toContain('sm:max-w-nickname-input');
+
+    view.fixture.componentRef.setInput('compactInput', true);
+    await view.fixture.whenStable();
+
+    expect(field?.classList).toContain('sm:max-w-nickname-input');
+  });
 });
 
 describe('EditSheet', () => {
