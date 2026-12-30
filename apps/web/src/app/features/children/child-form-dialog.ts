@@ -16,7 +16,6 @@ import {
   type Child,
 } from '@thinklet/contracts';
 import { Button } from '../../shared/ui/button';
-import { Checkbox } from '../../shared/ui/checkbox';
 import {
   CHILD_ACCOUNT_HINT,
   CHILD_ACCOUNT_HINTS,
@@ -25,7 +24,10 @@ import {
 import { Dialog } from '../../shared/ui/dialog';
 import { TextField } from '../../shared/ui/edit-field';
 import { fieldHint, type FieldHints } from '../../shared/ui/field-hint';
+import { LineIcon } from '../../shared/ui/line-icon';
 import { ChildrenStore, type RejectedField } from './children-store';
+
+let nextConsentId = 0;
 
 /**
  * The hints for a nickname that cannot be saved (rules.md, 孩子). A nickname
@@ -61,33 +63,38 @@ export const CONSENT_TEXT = '我是这个孩子的监护人，同意好奇星球
  */
 @Component({
   selector: 'app-child-form-dialog',
-  imports: [Button, Checkbox, Dialog, TextField],
+  imports: [Button, Dialog, LineIcon, TextField],
   template: `
     <app-dialog
       [open]="open()"
       [title]="title()"
-      [icon]="child() ? 'consent' : 'child'"
+      [icon]="child() ? 'pencil' : 'children'"
+      [closable]="true"
       size="large"
       (dismissed)="closed.emit()"
     >
-      <form class="mt-6 flex flex-col gap-5" (submit)="save($event)">
+      <form class="mt-5 flex flex-col gap-4" (submit)="save($event)">
         <div>
-          <span aria-hidden="true" class="block text-sm font-bold">昵称</span>
+          <span aria-hidden="true" class="block text-sm font-semibold text-ink">昵称</span>
           <app-text-field
-            class="mt-2 block"
+            class="mt-1.5 block"
             label="昵称"
+            placeholder="孩子的昵称"
             [value]="nickname()"
             (valueChange)="editNickname($event)"
             [error]="nicknameError()"
             [attempt]="attempt()"
             [autofocus]="false"
+            [focusInitial]="true"
           />
         </div>
         <div>
-          <span aria-hidden="true" class="block text-sm font-bold">账号</span>
+          <span aria-hidden="true" class="block text-sm font-semibold text-ink">账号</span>
           <app-text-field
-            class="mt-2 block"
+            class="mt-1.5 block"
             label="账号"
+            placeholder="小写字母和数字"
+            [mono]="true"
             [value]="account()"
             (valueChange)="editAccount($event)"
             [error]="accountError()"
@@ -98,12 +105,41 @@ export const CONSENT_TEXT = '我是这个孩子的监护人，同意好奇星球
           />
         </div>
         @if (!child()) {
-          <app-checkbox
-            [checked]="consent()"
-            (checkedChange)="editConsent($event)"
-            [error]="consentError()"
-            >{{ consentText }}</app-checkbox
-          >
+          <div>
+            <label
+              class="flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border p-3.5"
+              [class]="
+                consentError() ? 'border-rose-ink/40 bg-rose/15' : 'border-line bg-surface-bright'
+              "
+            >
+              <input
+                #consentBox
+                type="checkbox"
+                class="peer sr-only"
+                [checked]="consent()"
+                [attr.aria-invalid]="consentError() ? 'true' : null"
+                [attr.aria-describedby]="consentError() ? consentErrorId : null"
+                (change)="editConsent(consentBox.checked)"
+              />
+              <span
+                aria-hidden="true"
+                class="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors duration-100 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"
+                [class]="consentBoxClasses()"
+              >
+                @if (consent()) {
+                  <app-line-icon name="tick" size="xs" />
+                }
+              </span>
+              <span class="text-xs leading-relaxed text-ink sm:text-sm">{{ consentText }}</span>
+            </label>
+            @if (consentError(); as message) {
+              <p
+                [id]="consentErrorId"
+                class="mt-1.5 animate-fade text-xs font-semibold text-rose-ink"
+                [textContent]="message"
+              ></p>
+            }
+          </div>
         }
       </form>
       <button type="button" appButton="secondary" appDialogAction (click)="closed.emit()">
@@ -126,6 +162,7 @@ export class ChildFormDialog {
   private readonly store = inject(ChildrenStore);
 
   protected readonly consentText = CONSENT_TEXT;
+  protected readonly consentErrorId = `app-child-consent-error-${String(nextConsentId++)}`;
   protected readonly accountHint = CHILD_ACCOUNT_HINT;
   protected readonly accountFilter = childAccountText;
 
@@ -139,6 +176,13 @@ export class ChildFormDialog {
   protected readonly saving = signal(false);
   /** The account the server said another child has, until the account is changed. */
   private readonly takenAccount = signal<string | null>(null);
+
+  protected readonly consentBoxClasses = computed(() => {
+    if (this.consent()) {
+      return 'border-accent bg-accent text-white';
+    }
+    return this.consentError() ? 'border-rose-ink bg-surface' : 'border-line-strong bg-surface';
+  });
 
   protected readonly title = computed(() => {
     const child = this.child();

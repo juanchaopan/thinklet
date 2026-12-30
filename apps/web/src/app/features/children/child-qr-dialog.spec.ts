@@ -99,7 +99,7 @@ describe('ChildQrDialog', () => {
     expect(code.querySelectorAll('g rect')).toHaveLength(darkRuns(XIAOMI_LINK.url).runs.length);
     expect(textOf(dialog)).toContain('10分钟内有效，还剩9:41');
     expect(dialog.textContent).toContain('用手机或平板的相机扫一扫');
-    expect(within(dialog).getByRole('button', { name: '关闭' })).toBeTruthy();
+    expect(within(dialog).getAllByRole('button', { name: '关闭' })).toHaveLength(2);
     realClock();
     await expectNoAxeViolations();
     await expectScreenshotsAtEverySize('child-qr');

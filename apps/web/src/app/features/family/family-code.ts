@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { showSomethingWentWrong } from '../../core/failures';
 import { Session } from '../../core/session';
-import { Button } from '../../shared/ui/button';
+import { PRESS } from '../../shared/ui/button';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { LineIcon } from '../../shared/ui/line-icon';
 import { Toaster } from '../../shared/ui/toast';
@@ -22,46 +22,51 @@ import { QrDialog } from './qr-dialog';
  * The family code and the ways to pass it on (rules.md, 分享家庭码): copying
  * the code, sharing the invitation through the system's share sheet (or
  * copying the invitation where there is none), and showing the invitation
- * link as a QR code. The admin also replaces the code with 更换家庭码, after
+ * link as a QR code. The admin also replaces the code with 更换, after
  * confirming. The QR code's library is loaded when the QR code is first
  * shown (decision 0032).
  */
 @Component({
   selector: 'app-family-code',
-  imports: [Button, ConfirmDialog, LineIcon, QrDialog, ToolButton],
+  imports: [ConfirmDialog, LineIcon, QrDialog, ToolButton],
   template: `
     @if (store.family(); as family) {
-      <div class="flex flex-wrap items-center gap-2">
-        <p class="font-mono text-3xl font-black tracking-[0.25em]">{{ family.code }}</p>
-        <div class="flex gap-2">
+      <div class="mt-1 flex flex-wrap items-center justify-between gap-3">
+        <p
+          class="inline-flex items-center rounded-xl border border-line bg-surface-container/80 px-4 py-2 font-mono text-base font-bold tracking-widest text-ink"
+        >
+          {{ family.code }}
+        </p>
+        <div class="flex items-center gap-2">
           <app-tool-button label="复制家庭码" (click)="copy(family.code)">
-            <app-line-icon name="copy" />
+            <app-line-icon name="copy" size="sm" />
           </app-tool-button>
           <app-tool-button label="分享邀请" (click)="share()">
-            <app-line-icon name="share" />
+            <app-line-icon name="share" size="sm" />
           </app-tool-button>
           <app-tool-button label="显示二维码" (click)="showingCode.set(true)">
-            <app-line-icon name="qr" />
+            <app-line-icon name="qr" size="sm" />
           </app-tool-button>
+          @if (store.admin()) {
+            <button
+              type="button"
+              aria-label="更换家庭码"
+              class="ml-1 inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold text-accent hover:bg-tint {{
+                press
+              }}"
+              (click)="confirming.set(true)"
+            >
+              更换
+            </button>
+          }
         </div>
-        @if (store.admin()) {
-          <button
-            type="button"
-            appButton="text"
-            class="border border-line"
-            (click)="confirming.set(true)"
-          >
-            更换家庭码
-          </button>
-        }
       </div>
       <app-confirm-dialog
         [open]="confirming()"
         icon="key"
         title="更换家庭码？"
-        text="旧码会失效，用旧码发的申请也会作废。"
+        text="旧的家庭码、邀请链接和二维码会马上失效，用旧码发出、还在等待的加入申请也会一起失效。"
         action="更换"
-        [danger]="true"
         [busy]="store.busy() === 'code'"
         (confirmed)="changeCode()"
         (dismissed)="confirming.set(false)"
@@ -81,6 +86,7 @@ import { QrDialog } from './qr-dialog';
 })
 export class FamilyCode {
   protected readonly store = inject(FamilyStore);
+  protected readonly press = PRESS;
   protected readonly showingCode = signal(false);
   protected readonly confirming = signal(false);
 

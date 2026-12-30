@@ -85,7 +85,6 @@ describe('ChildrenPage', () => {
 
     expect(document.title).toBe('孩子 - 好奇星球');
     expect(screen.getByRole('heading', { level: 1, name: '孩子' })).toBeTruthy();
-    expect(screen.getByText('林悦的家', { selector: 'header p' })).toBeTruthy();
     expect(listed()).toEqual(['小米 账号 xiaomi', '豆豆 账号 doudou', '阿乐 账号 ale2019']);
     expect(childRow('小米').querySelector('app-avatar')?.textContent).toBe('小');
     expect(childRow('小米').querySelector('app-avatar')?.classList).toContain('bg-av-plum-bg');
@@ -356,7 +355,7 @@ describe('ChildrenPage', () => {
 
     const dialog = await chooseAction('删除', '删除小米？');
     expect(dialog.textContent).toContain(
-      '小米的账号、记住的设备和分派给他的书都会删掉，不能恢复。',
+      '小米的账号、记住的设备、分派给他的书和学习记录都会删掉，不能恢复。',
     );
     const remove = within(dialog).getByRole('button', { name: '删除' });
     expect(remove.classList).toContain('bg-rose-ink');

@@ -1,15 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import type { Child } from '@thinklet/contracts';
 import { FamilyTroubleView, followFamily } from '../../core/family-pages';
-import { Art } from '../../shared/ui/art';
 import { Avatar } from '../../shared/ui/avatar';
 import { Button, IconButton } from '../../shared/ui/button';
-import { Card, Chip } from '../../shared/ui/card';
+import { Chip } from '../../shared/ui/card';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { formatDate } from '../../shared/ui/dates';
 import { InputMode } from '../../shared/ui/input-mode';
-import { LineIcon } from '../../shared/ui/line-icon';
-import { Menu, MenuItem } from '../../shared/ui/menu';
+import { IconBadge, LineIcon } from '../../shared/ui/line-icon';
+import { Menu, MenuDivider, MenuItem } from '../../shared/ui/menu';
 import { ToolButton } from '../../shared/ui/tool-button';
 import { ChildDevicesDialog } from './child-devices-dialog';
 import { ChildFormDialog } from './child-form-dialog';
@@ -23,18 +22,15 @@ type ChildDialog = 'add' | 'edit' | 'qr' | 'devices' | 'reset' | 'delete';
 const SETUP_OVER = '请让孩子扫登录二维码设密码，或者重设密码';
 
 /**
- * The children page at `/families/:familyId/children` (rules.md, 孩子页):
- * 孩子 under the family's name, 添加孩子, and the children in the order they
- * were added, each with the avatar, the nickname and 账号 <account>, the QR
- * button (显示登录二维码) and the button of the child's actions (更多操作):
- * 改昵称和账号, 记住的设备, 重设密码 and 删除, each opening its dialog, the last
- * two asking first. A child without a password yet has 还没设密码 after the
- * account (on its own line on a phone) and, under it, until when the child
- * may set one by logging in with the account, in the family's time zone, or
- * once that time has run out, how the child sets one now. With a mouse the
- * actions drop down from the button; on a touch screen they rise in a sheet
- * headed by the child. Without children it says 还没有孩子 with 添加孩子 in
- * the card. Every parent of the family sees the same page.
+ * The children page at `/families/:familyId/children` (rules.md, 孩子页;
+ * look.md, 孩子管理): 孩子 heading with 添加孩子 button, and a white card
+ * listing the children in the order they were added, each with a pastel
+ * avatar, nickname, monospace account, optional 还没设密码 chip and setup
+ * guidance, QR button (显示登录二维码) and action menu (更多操作): 改昵称和账号,
+ * 记住的设备, 重设密码 and 删除. With a mouse the actions drop down from the
+ * button; on a touch screen they rise in a sheet headed by the child.
+ * Without children it shows a centred empty-state card with a seedling badge
+ * and 添加孩子. Every parent of the family sees the same page.
  *
  * The children are read again whenever the window comes back to the front,
  * and after a password reset, which gives the child a new time to set one.
@@ -45,19 +41,19 @@ const SETUP_OVER = '请让孩子扫登录二维码设密码，或者重设密码
   selector: 'app-children-page',
   providers: [ChildrenStore],
   imports: [
-    Art,
     Avatar,
     Button,
-    Card,
     ChildDevicesDialog,
     ChildFormDialog,
     ChildQrDialog,
     Chip,
     ConfirmDialog,
     FamilyTroubleView,
+    IconBadge,
     IconButton,
     LineIcon,
     Menu,
+    MenuDivider,
     MenuItem,
     ToolButton,
   ],
@@ -65,58 +61,70 @@ const SETUP_OVER = '请让孩子扫登录二维码设密码，或者重设密码
     @if (store.problem(); as trouble) {
       <app-family-trouble [trouble]="trouble" (retry)="store.load()" />
     } @else if (store.children(); as children) {
-      <div class="mx-auto flex w-full max-w-3xl stagger flex-col gap-5">
-        <header class="flex flex-col gap-1">
-          <p class="text-sm font-bold text-ink-muted">{{ store.family()?.name }}</p>
-          <h1 class="text-3xl font-black">孩子</h1>
+      <div class="mx-auto flex w-full max-w-3xl stagger flex-col gap-6">
+        <header class="flex flex-wrap items-center justify-between gap-4">
+          <h1 class="text-3xl font-bold tracking-heading text-ink">孩子</h1>
+          @if (children.length > 0) {
+            <button type="button" appButton [compact]="true" (click)="add()">
+              <app-line-icon name="plus" size="sm" />添加孩子
+            </button>
+          }
         </header>
         @if (children.length > 0) {
-          <div>
-            <button type="button" appButton class="w-full sm:w-auto" (click)="add()">
-              <img alt="" appArt="child" class="size-6" />添加孩子
-            </button>
-          </div>
-          <section appCard>
+          <section class="rounded-card border border-line bg-surface shadow-card">
             <ul class="divide-y divide-line">
               @for (child of children; track child.id) {
-                <li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                  <app-avatar [name]="child.nickname" [personId]="child.id" size="list" />
-                  <div class="min-w-0 flex-1">
-                    <p [id]="nameId(child)" class="font-bold">{{ child.nickname }}</p>
-                    <div
-                      class="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2"
-                    >
-                      <p class="max-w-full truncate text-sm text-ink-soft">
-                        账号 {{ child.account }}
+                <li
+                  class="flex items-start justify-between gap-3 px-5 py-4 sm:items-center sm:px-6"
+                >
+                  <div class="flex min-w-0 items-start gap-3.5">
+                    <app-avatar [name]="child.nickname" [personId]="child.id" size="list" />
+                    <div class="min-w-0">
+                      <p [id]="nameId(child)" class="text-base font-semibold text-ink">
+                        {{ child.nickname }}
                       </p>
+                      <div class="mt-0.5 flex flex-wrap items-center gap-2">
+                        <p class="max-w-full truncate text-xs text-ink-muted">
+                          账号
+                          <span class="font-mono tracking-wide text-ink-soft">{{
+                            child.account
+                          }}</span>
+                        </p>
+                        @if (!child.passwordSet) {
+                          <span appChip="sun" class="shrink-0">还没设密码</span>
+                        }
+                      </div>
                       @if (!child.passwordSet) {
-                        <span appChip="sun" class="shrink-0">还没设密码</span>
+                        <p class="mt-1 text-xs text-ink-soft">{{ passwordSetup(child) }}</p>
                       }
                     </div>
-                    @if (!child.passwordSet) {
-                      <p class="mt-1 text-sm text-ink-soft">{{ passwordSetup(child) }}</p>
-                    }
                   </div>
-                  <app-tool-button
-                    label="显示登录二维码"
-                    [describedBy]="nameId(child)"
-                    (click)="openFor('qr', child)"
-                  >
-                    <app-line-icon name="qr" />
-                  </app-tool-button>
-                  <button
-                    #actions
-                    type="button"
-                    appIconButton
-                    aria-haspopup="menu"
-                    aria-label="更多操作"
-                    [attr.aria-describedby]="nameId(child)"
-                    [attr.aria-expanded]="menuFor() === child.id"
-                    [class.bg-canvas]="menuFor() === child.id"
-                    (click)="menuFor.set(child.id)"
-                  >
-                    <app-line-icon name="more" />
-                  </button>
+                  <div class="flex shrink-0 items-center gap-1">
+                    <app-tool-button
+                      label="显示登录二维码"
+                      [describedBy]="nameId(child)"
+                      (click)="openFor('qr', child)"
+                    >
+                      <app-line-icon name="qr" size="md" />
+                    </app-tool-button>
+                    <button
+                      #actions
+                      type="button"
+                      appIconButton
+                      aria-haspopup="menu"
+                      aria-label="更多操作"
+                      [attr.aria-describedby]="nameId(child)"
+                      [attr.aria-expanded]="menuFor() === child.id"
+                      [class.bg-tint]="menuFor() === child.id"
+                      (click)="menuFor.set(child.id)"
+                    >
+                      <app-line-icon
+                        name="more"
+                        size="sm"
+                        [class]="menuFor() === child.id ? 'text-accent' : ''"
+                      />
+                    </button>
+                  </div>
                   <app-menu
                     class="contents"
                     [open]="menuFor() === child.id"
@@ -129,31 +137,37 @@ const SETUP_OVER = '请让孩子扫登录二维码设密码，或者重设密码
                   >
                     @if (inputMode.touch()) {
                       <div aria-hidden="true" class="flex items-center gap-3 px-3 py-3">
-                        <app-avatar [name]="child.nickname" [personId]="child.id" size="large" />
-                        <p class="font-bold">{{ child.nickname }}</p>
+                        <app-avatar [name]="child.nickname" [personId]="child.id" size="list" />
+                        <div class="min-w-0">
+                          <p class="text-base font-semibold text-ink">{{ child.nickname }}</p>
+                          <p class="truncate text-xs text-ink-muted">
+                            账号 <span class="font-mono">{{ child.account }}</span>
+                          </p>
+                        </div>
                       </div>
                       <div role="separator" class="my-1 border-t border-line"></div>
                     }
                     <button type="button" appMenuItem (click)="openFor('edit', child)">
-                      <img alt="" appArt="consent" class="size-7" />
-                      <span class="font-bold">改昵称和账号</span>
+                      <app-line-icon name="pencil" size="sm" class="text-ink-soft" />
+                      <span class="font-medium text-ink">改昵称和账号</span>
                     </button>
                     <button type="button" appMenuItem (click)="openFor('devices', child)">
-                      <img alt="" appArt="hourglass" class="size-7" />
-                      <span class="font-bold">记住的设备</span>
+                      <app-line-icon name="device" size="sm" class="text-ink-soft" />
+                      <span class="font-medium text-ink">记住的设备</span>
                     </button>
                     <button type="button" appMenuItem (click)="openFor('reset', child)">
-                      <img alt="" appArt="key" class="size-7" />
-                      <span class="font-bold">重设密码</span>
+                      <app-line-icon name="key" size="sm" class="text-ink-soft" />
+                      <span class="font-medium text-ink">重设密码</span>
                     </button>
+                    <div appMenuDivider></div>
                     <button
                       type="button"
                       appMenuItem
                       [danger]="true"
                       (click)="openFor('delete', child)"
                     >
-                      <img alt="" appArt="door" class="size-7" />
-                      <span class="font-bold">删除</span>
+                      <app-line-icon name="trash" size="sm" />
+                      <span>删除</span>
                     </button>
                   </app-menu>
                 </li>
@@ -161,13 +175,17 @@ const SETUP_OVER = '请让孩子扫登录二维码设密码，或者重设密码
             </ul>
           </section>
         } @else {
-          <section appCard>
-            <div class="flex flex-col items-center gap-2 py-8 text-center">
-              <img alt="" appArt="seedling" class="size-16" />
-              <h2 class="mt-2 text-lg font-black">还没有孩子</h2>
-              <p class="text-sm text-ink-soft">添加孩子后，孩子就能用自己的账号登录。</p>
-              <button type="button" appButton class="mt-4" (click)="add()">
-                <img alt="" appArt="child" class="size-6" />添加孩子
+          <section
+            class="mx-auto mt-2 w-full max-w-empty rounded-card border border-line bg-surface px-6 py-14 text-center shadow-card"
+          >
+            <div class="flex justify-center">
+              <app-icon-badge name="seedling" tone="tint" size="empty" />
+            </div>
+            <h2 class="mt-5 text-xl font-semibold text-ink">还没有孩子</h2>
+            <p class="mt-2 text-sm text-ink-soft">添加孩子后，孩子就能用自己的账号登录。</p>
+            <div class="mt-6">
+              <button type="button" appButton (click)="add()">
+                <app-line-icon name="plus" size="sm" />添加孩子
               </button>
             </div>
           </section>
@@ -204,9 +222,9 @@ const SETUP_OVER = '请让孩子扫登录二维码设密码，或者重设密码
       />
       <app-confirm-dialog
         [open]="dialog() === 'delete'"
-        icon="door"
+        icon="trash"
         [title]="'删除' + child.nickname + '？'"
-        [text]="child.nickname + '的账号、记住的设备和分派给他的书都会删掉，不能恢复。'"
+        [text]="child.nickname + '的账号、记住的设备、分派给他的书和学习记录都会删掉，不能恢复。'"
         action="删除"
         [danger]="true"
         [busy]="store.busy() === 'delete'"

@@ -86,12 +86,13 @@ describe('FamilyPage', () => {
     await renderFamilyPage();
 
     expect(document.title).toBe('家庭管理 - 好奇星球');
-    expect(screen.getByRole('heading', { level: 1, name: '林悦的家' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: '家庭管理' })).toBeTruthy();
+    expect(within(screen.getByRole('main')).getByText('林悦的家')).toBeTruthy();
     expect(screen.getByText('7KQ4MZ')).toBeTruthy();
     expect(screen.getByText('Asia/Shanghai（UTC+08:00）')).toBeTruthy();
-    expect(screen.getByText('家长 · 3')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: '成员' })).toBeTruthy();
     expect(screen.getByText('jianguo.lin@example.com')).toBeTruthy();
-    expect(screen.getByText('（你）')).toBeTruthy();
+    expect(screen.getByText('管理员')).toBeTruthy();
     for (const name of ['改家庭名称', '改时区', '更换家庭码', '周子航的操作', '林建国的操作']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
@@ -107,7 +108,9 @@ describe('FamilyPage', () => {
   it('shows a member the same family without the pencils or the actions', async () => {
     await renderFamilyPage(undefined, { me: ZIHANG, families: [LINYUE_FAMILY_FOR_ZIHANG] });
 
-    expect(screen.getByRole('heading', { level: 1, name: '林悦的家' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: '家庭管理' })).toBeTruthy();
+    expect(within(screen.getByRole('main')).getByText('林悦的家')).toBeTruthy();
+    expect(within(screen.getByRole('main')).getByText('我')).toBeTruthy();
     expect(screen.getByRole('button', { name: '复制家庭码' })).toBeTruthy();
     for (const name of ['改家庭名称', '改时区', '更换家庭码', '林悦的操作', '林建国的操作']) {
       expect(screen.queryByRole('button', { name })).toBeNull();
@@ -156,7 +159,7 @@ describe('FamilyPage', () => {
 
       expect(bodies).toEqual([{ name: '林家小院' }]);
       await expectToast('已保存');
-      expect(screen.getByRole('heading', { level: 1, name: '林家小院' })).toBeTruthy();
+      expect(within(screen.getByRole('main')).getByText('林家小院')).toBeTruthy();
       expect(await screen.findByRole('button', { name: '林家小院 切换家庭' })).toBeTruthy();
     });
 
@@ -357,7 +360,8 @@ describe('FamilyPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '重试' }));
     await fixture.whenStable();
 
-    expect(await screen.findByRole('heading', { level: 1, name: '林悦的家' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: '家庭管理' })).toBeTruthy();
+    expect(within(screen.getByRole('main')).getByText('林悦的家')).toBeTruthy();
   });
 
   it('reads the family again when the window comes back to the front', async () => {

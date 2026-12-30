@@ -35,7 +35,7 @@ import { FamilyStore } from './family-store';
         (keydown.escape)="stop()"
       >
         <app-time-zone-field
-          class="flex-1"
+          class="flex-1 sm:max-w-xs"
           [showLabel]="false"
           [autofocus]="true"
           [value]="draft()"
@@ -49,22 +49,26 @@ import { FamilyStore } from './family-store';
         />
       </form>
     } @else {
-      <div class="flex items-center gap-1">
-        <p class="text-base font-bold">{{ shown() }}</p>
+      <div class="flex items-center justify-between gap-3">
+        <p class="min-w-0 truncate text-sm font-medium text-ink sm:text-base">{{ shown() }}</p>
         @if (store.admin()) {
           <button type="button" appIconButton aria-label="改时区" (click)="start()">
-            <app-line-icon name="pencil" />
+            <app-line-icon name="pencil" size="sm" />
           </button>
         }
       </div>
       @if (here(); as zone) {
         <div
-          class="mt-2 flex animate-rise flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-sun px-4 py-2.5 text-sm text-sun-ink"
+          class="mt-3 flex animate-rise flex-wrap items-center justify-between gap-2 rounded-xl bg-sun px-4 py-2.5 text-xs sm:text-sm"
         >
-          <span class="flex-1 basis-40">当前位置：{{ zone.label }}</span>
+          <span class="flex items-center gap-2 font-medium text-sun-ink">
+            <app-line-icon name="pin" size="sm" />当前位置：{{ zone.label }}
+          </span>
           <button
             type="button"
-            class="min-h-11 rounded-full bg-surface px-4 font-bold text-ink shadow-card {{ press }}"
+            class="-my-2 inline-flex min-h-11 items-center rounded-full px-2 font-semibold text-accent hover:bg-surface/60 {{
+              press
+            }}"
             [disabled]="store.busy() !== null"
             (click)="useHere(zone.id)"
           >

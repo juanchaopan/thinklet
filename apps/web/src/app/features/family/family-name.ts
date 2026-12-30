@@ -7,11 +7,11 @@ import { LineIcon } from '../../shared/ui/line-icon';
 import { FamilyStore } from './family-store';
 
 /**
- * The head of the family page: 家庭管理 over the family's name. The admin
- * renames the family with the pencil, in place with a mouse (the name gives
- * way to 家庭名称 and the text box with 取消 and 保存) and in a sheet titled
- * 改家庭名称 on a touch screen, as the parent's own name is changed. The
- * name is checked before it is sent; a saved name says 已保存.
+ * The family's name row inside the family info card. The admin renames the
+ * family with the trailing pencil, in place with a mouse (compact box with
+ * 取消 and 保存) and in a sheet titled 改家庭名称 on a touch screen, as the
+ * parent's own name is changed. The name is checked before it is sent; a
+ * saved name says 已保存.
  */
 @Component({
   selector: 'app-family-name',
@@ -19,32 +19,27 @@ import { FamilyStore } from './family-store';
   host: { class: 'block' },
   template: `
     @if (store.family(); as family) {
-      <header class="flex flex-col gap-1">
-        <p class="text-sm font-bold text-ink-muted">家庭管理</p>
-        @if (editingInPlace()) {
-          <div class="flex flex-col gap-2">
-            <p aria-hidden="true" class="text-sm font-bold text-ink-muted">家庭名称</p>
-            <app-edit-row
-              [value]="family.name"
-              label="家庭名称"
-              [validate]="nameHint"
-              [error]="serverError()"
-              [saving]="store.busy() === 'name'"
-              (save)="save($event)"
-              (cancelled)="stop()"
-            />
-          </div>
-        } @else {
-          <div class="flex items-center gap-1">
-            <h1 class="text-3xl font-black">{{ family.name }}</h1>
-            @if (store.admin()) {
-              <button type="button" appIconButton aria-label="改家庭名称" (click)="start()">
-                <app-line-icon name="pencil" />
-              </button>
-            }
-          </div>
-        }
-      </header>
+      @if (editingInPlace()) {
+        <app-edit-row
+          [value]="family.name"
+          label="家庭名称"
+          [validate]="nameHint"
+          [error]="serverError()"
+          [saving]="store.busy() === 'name'"
+          [compactInput]="true"
+          (save)="save($event)"
+          (cancelled)="stop()"
+        />
+      } @else {
+        <div class="flex items-center justify-between gap-3">
+          <p class="min-w-0 truncate text-base font-semibold text-ink">{{ family.name }}</p>
+          @if (store.admin()) {
+            <button type="button" appIconButton aria-label="改家庭名称" (click)="start()">
+              <app-line-icon name="pencil" size="sm" />
+            </button>
+          }
+        </div>
+      }
       <app-edit-sheet
         [open]="editingInSheet()"
         title="改家庭名称"

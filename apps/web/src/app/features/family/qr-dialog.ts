@@ -14,17 +14,22 @@ import { QrCode } from '../../shared/ui/qr-code';
   template: `
     <app-dialog
       [open]="open()"
+      icon="qr"
       [title]="'扫码加入「' + familyName() + '」'"
       [closable]="true"
+      size="small"
       (dismissed)="dismissed.emit()"
     >
-      <div class="mt-5 flex flex-col items-center gap-4">
-        <div class="rounded-card border border-line p-2">
-          <app-qr-code [text]="link()" label="邀请链接的二维码" />
+      <div class="mt-5 flex flex-col items-center gap-4 text-center">
+        <div class="rounded-2xl border border-line bg-surface-bright p-5">
+          <app-qr-code [text]="link()" label="邀请链接的二维码" [modulePixels]="5" />
         </div>
-        <p class="text-center text-base text-ink-soft">
+        <p class="text-sm text-ink-soft">
           也可以输入家庭码
-          <span class="font-mono text-lg font-black tracking-[0.25em] text-ink">{{ code() }}</span>
+          <span
+            class="ml-1 inline-flex rounded-lg bg-surface-container px-2.5 py-1 font-mono text-base font-bold tracking-widest text-ink"
+            >{{ code() }}</span
+          >
         </p>
       </div>
     </app-dialog>

@@ -31,7 +31,7 @@ export function deletionConsequences(children: number, otherParents: number): st
     @if (store.family(); as family) {
       <button
         type="button"
-        class="inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold text-rose-ink hover:bg-canvas {{
+        class="inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold text-rose-ink hover:bg-rose/60 {{
           press
         }}"
         [disabled]="store.busy() === 'count'"
@@ -41,7 +41,7 @@ export function deletionConsequences(children: number, otherParents: number): st
       </button>
       <app-confirm-dialog
         [open]="children() !== null"
-        icon="door"
+        icon="trash"
         [title]="'删除「' + family.name + '」？'"
         [text]="consequences()"
         action="删除家庭"

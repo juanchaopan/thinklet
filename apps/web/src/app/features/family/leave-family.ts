@@ -7,13 +7,10 @@ import { FamilyStore } from './family-store';
 let nextNoteId = 0;
 
 /**
- * The row of the ways out of the family at the foot of the family page
- * (rules.md, 权限 and 删除家庭; look.md, 布局), on the right: 离开家庭 and,
- * for the admin, 删除家庭 last. A member leaves after confirming. The admin
- * cannot leave: the button is there but faded (`ink-soft` at 40% opacity)
- * and cannot be pressed, with the reason before it in `ink-muted`,
- * 先把管理员设给别人才能离开. Where the reason and the buttons do not fit on
- * one line, the reason takes a line of its own above them.
+ * The danger footer integrated at the bottom of the members card (rules.md,
+ * 权限 and 删除家庭; look.md, 家庭管理): 离开家庭 and, for the admin, 删除家庭
+ * last. A member leaves after confirming. The admin cannot leave: the button
+ * is faded and disabled with the reason before it in `ink-muted`.
  */
 @Component({
   selector: 'app-leave-family',
@@ -21,39 +18,43 @@ let nextNoteId = 0;
   host: { class: 'block' },
   template: `
     @if (store.family(); as family) {
-      <div class="flex flex-wrap items-center justify-end gap-2 text-right text-sm text-ink-muted">
-        @if (store.admin()) {
-          <span [id]="noteId">先把管理员设给别人才能离开</span>
-        }
-        <div class="flex items-center">
-          @if (store.admin()) {
+      @if (store.admin()) {
+        <div
+          class="flex flex-col items-end gap-2.5 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:gap-3 sm:px-6"
+        >
+          <p [id]="noteId" class="text-right text-xs text-ink-muted">
+            你还是这个家庭的管理员，先把管理员设给别人才能离开
+          </p>
+          <div class="flex items-center gap-3">
             <button
               type="button"
-              class="inline-flex min-h-11 cursor-default items-center justify-center rounded-full px-4 text-sm font-bold text-ink-soft opacity-40"
+              class="inline-flex min-h-11 cursor-default items-center justify-center rounded-full bg-surface-container px-4 text-xs font-semibold text-ink-soft opacity-45"
               disabled
               [attr.aria-describedby]="noteId"
             >
               离开家庭
             </button>
             <app-delete-family />
-          } @else {
-            <button
-              type="button"
-              class="inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold text-rose-ink hover:bg-canvas {{
-                press
-              }}"
-              (click)="asking.set(true)"
-            >
-              离开家庭
-            </button>
-          }
+          </div>
         </div>
-      </div>
+      } @else {
+        <div class="flex justify-end border-t border-line px-5 py-3.5 sm:px-6">
+          <button
+            type="button"
+            class="inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold text-rose-ink hover:bg-rose/60 {{
+              press
+            }}"
+            (click)="asking.set(true)"
+          >
+            离开家庭
+          </button>
+        </div>
+      }
       <app-confirm-dialog
         [open]="asking()"
         icon="door"
         [title]="'离开「' + family.name + '」？'"
-        text="离开后要重新申请才能回来。"
+        text="离开后你将不再能查看这个家庭的孩子和书本，重新加入需要再次申请。"
         action="离开"
         [danger]="true"
         [busy]="store.busy() === 'leave'"

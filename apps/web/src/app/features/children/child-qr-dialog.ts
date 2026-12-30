@@ -15,6 +15,7 @@ import type { Child, ChildLoginLink } from '@thinklet/contracts';
 import { FreshReads } from '../../core/fresh-reads';
 import { Button } from '../../shared/ui/button';
 import { Dialog } from '../../shared/ui/dialog';
+import { IconBadge } from '../../shared/ui/line-icon';
 import { QrCode } from '../../shared/ui/qr-code';
 import { ChildrenStore } from './children-store';
 
@@ -59,71 +60,67 @@ export function timeLeft(expiresAt: string, now: number): string {
  */
 @Component({
   selector: 'app-child-qr-dialog',
-  imports: [Button, Dialog, QrCode],
+  imports: [Button, Dialog, IconBadge, QrCode],
   template: `
     <app-dialog
       [open]="open()"
+      icon="qr"
       [title]="'让' + child().nickname + '扫码登录'"
       [closable]="state() !== 'used'"
+      size="small"
       (dismissed)="closed.emit()"
     >
       @switch (state()) {
         @case ('used') {
           <div class="mt-6 flex flex-col items-center gap-4 text-center">
-            <span
-              aria-hidden="true"
-              class="flex size-28 items-center justify-center rounded-full bg-mint text-mint-ink"
-            >
-              <svg class="size-14" viewBox="0 0 20 20">
-                <path
-                  d="m5 10.5 3.2 3L15 7"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  fill="none"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </span>
-            <p class="text-xl font-black">{{ child().nickname }}已登录</p>
+            <app-icon-badge name="check-circle" tone="mint" size="hero" />
+            <p class="text-lg font-semibold text-ink">{{ child().nickname }}已登录</p>
             <button type="button" appButton class="mt-2 w-full" (click)="closed.emit()">
               完成
             </button>
           </div>
         }
         @case ('invalid') {
-          <div class="mt-5 flex flex-col items-center text-center">
-            <div class="relative rounded-card border border-line p-2">
+          <div class="mt-5 flex flex-col items-center gap-4 text-center">
+            <div class="relative rounded-2xl border border-line bg-surface-bright p-5">
               @if (link(); as link) {
-                <div aria-hidden="true" class="opacity-15 grayscale">
-                  <app-qr-code [text]="link.url" label="" />
+                <div aria-hidden="true" class="opacity-25 grayscale">
+                  <app-qr-code [text]="link.url" label="" [modulePixels]="5" />
                 </div>
               }
               <span class="absolute inset-0 flex items-center justify-center">
                 <span
-                  class="rounded-full bg-surface px-5 py-2 text-lg font-black text-ink shadow-pop ring-1 ring-line-strong"
+                  class="rounded-full border border-line bg-surface px-4 py-1.5 text-sm font-semibold text-ink shadow-card"
                   >已失效</span
                 >
               </span>
             </div>
-            <button type="button" appButton class="mt-5 w-full" (click)="makeLink()">
-              重新生成
-            </button>
+            <button type="button" appButton class="w-full" (click)="makeLink()">重新生成</button>
           </div>
         }
         @default {
-          <div class="mt-5 flex flex-col items-center gap-1 text-center">
-            <div class="rounded-card border border-line p-2">
+          <div class="mt-5 flex flex-col items-center gap-4 text-center">
+            <div class="rounded-2xl border border-line bg-surface-bright p-5">
               @if (link(); as link) {
-                <app-qr-code [text]="link.url" [label]="child().nickname + '的登录二维码'" />
+                <app-qr-code
+                  [text]="link.url"
+                  [label]="child().nickname + '的登录二维码'"
+                  [modulePixels]="5"
+                />
               } @else {
-                <div class="size-67.5"></div>
+                <div class="size-52"></div>
               }
             </div>
-            <p class="mt-3 text-base font-bold" [class.invisible]="!link()">
-              10 分钟内有效，还剩 <span class="tabular-nums">{{ left() }}</span>
-            </p>
-            <p class="text-sm text-ink-soft">用手机或平板的相机扫一扫</p>
+            <span
+              class="inline-flex items-center rounded-full bg-sun px-3.5 py-1 font-mono text-xs font-semibold text-sun-ink"
+              [class.invisible]="!link()"
+            >
+              10 分钟内有效，还剩 <span class="ml-1 tabular-nums">{{ left() }}</span>
+            </span>
+            <p class="text-xs text-ink-soft">用手机或平板的相机扫一扫</p>
+            <button type="button" appButton="secondary" [compact]="true" (click)="closed.emit()">
+              关闭
+            </button>
           </div>
         }
       }

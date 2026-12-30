@@ -51,6 +51,11 @@ const WITHOUT_ZIHANG: FamilyDetail = {
   members: LINYUE_FAMILY.members.filter((member) => member.parentId !== ZIHANG_ID),
 };
 
+/** The card listing the family's members. */
+function membersCard(): HTMLElement {
+  return screen.getByRole('heading', { name: '成员' }).closest('section') ?? document.body;
+}
+
 /** Opens 周子航's actions afresh, as the current input device does it, held fully open. */
 async function openZihangsActions(): Promise<void> {
   await closeMenu();
@@ -103,16 +108,16 @@ describe('FamilyMembers', () => {
     });
     const { fixture } = await renderFamilyPage();
 
-    const dialog = await chooseForZihang('设为管理员', '让周子航当管理员？');
-    expect(dialog.textContent).toContain('你将变成普通家长。');
+    const dialog = await chooseForZihang('设为管理员', '把管理员设给周子航？');
+    expect(dialog.textContent).toContain('周子航将成为「林悦的家」的管理员，你会变成普通家长。');
     await expectNoAxeViolations();
     await expectScreenshotsAtEverySize('dialog-make-admin');
-    await userEvent.click(within(dialog).getByRole('button', { name: '确定' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: '设为管理员' }));
     await fixture.whenStable();
 
     expect(calls).toEqual([{ parentId: ZIHANG_ID }]);
     await expectToast('「周子航」现在是管理员');
-    await dialogGone('让周子航当管理员？');
+    await dialogGone('把管理员设给周子航？');
     expect(screen.queryByRole('button', { name: '改家庭名称' })).toBeNull();
     expect(screen.queryByRole('button', { name: '林建国的操作' })).toBeNull();
     await vi.waitFor(() => {
@@ -130,8 +135,10 @@ describe('FamilyMembers', () => {
     });
     const { fixture } = await renderFamilyPage();
 
-    const dialog = await chooseForZihang('移出家庭', '把周子航移出家庭？');
-    expect(dialog.textContent).toContain('移出后，周子航就看不到这个家庭了。');
+    const dialog = await chooseForZihang('移出家庭', '移出周子航？');
+    expect(dialog.textContent).toContain(
+      '周子航将离开「林悦的家」，不再能查看这个家庭的孩子和书本。',
+    );
     await expectNoAxeViolations();
     await expectScreenshotsAtEverySize('dialog-remove-parent');
     await userEvent.click(within(dialog).getByRole('button', { name: '移出' }));
@@ -142,13 +149,13 @@ describe('FamilyMembers', () => {
     await vi.waitFor(() => {
       expect(screen.queryByText('周子航')).toBeNull();
     });
-    expect(screen.getByText('家长 · 2')).toBeTruthy();
+    expect(within(membersCard()).getAllByRole('listitem')).toHaveLength(2);
   });
 
   it('says the member is gone already when they left meanwhile, and lists the members again', async () => {
     stubError(`delete ${FAMILY_PATH}/members/${ZIHANG_ID}`, 409, 'not_a_member');
     const { fixture } = await renderFamilyPage();
-    const dialog = await chooseForZihang('移出家庭', '把周子航移出家庭？');
+    const dialog = await chooseForZihang('移出家庭', '移出周子航？');
     stubChangedWorld(LINYUE, WITHOUT_ZIHANG);
 
     await userEvent.click(within(dialog).getByRole('button', { name: '移出' }));
@@ -156,20 +163,20 @@ describe('FamilyMembers', () => {
 
     await expectToast('这位家长已经不在家庭里了');
     await vi.waitFor(() => {
-      expect(screen.getByText('家长 · 2')).toBeTruthy();
+      expect(within(membersCard()).getAllByRole('listitem')).toHaveLength(2);
     });
   });
 
   it('says 你已不是管理员 when the role went elsewhere meanwhile, and the actions go', async () => {
     stubError(`put ${FAMILY_PATH}/admin`, 403, 'not_admin');
     const { fixture } = await renderFamilyPage();
-    const dialog = await chooseForZihang('设为管理员', '让周子航当管理员？');
+    const dialog = await chooseForZihang('设为管理员', '把管理员设给周子航？');
     stubChangedWorld(
       { ...LINYUE, families: [{ id: LINYUE_FAMILY_ID, name: '林悦的家', role: 'member' }] },
       ZIHANG_RUNS_IT,
     );
 
-    await userEvent.click(within(dialog).getByRole('button', { name: '确定' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: '设为管理员' }));
     await fixture.whenStable();
 
     await expectToast('你已不是管理员');
@@ -184,9 +191,9 @@ describe('FamilyMembers', () => {
     const leave = screen.getByRole<HTMLButtonElement>('button', { name: '离开家庭' });
 
     expect(leave.disabled).toBe(true);
-    expect(screen.getByText('先把管理员设给别人才能离开')).toBeTruthy();
+    expect(screen.getByText('你还是这个家庭的管理员，先把管理员设给别人才能离开')).toBeTruthy();
     expect(leave.getAttribute('aria-describedby')).toBe(
-      screen.getByText('先把管理员设给别人才能离开').id,
+      screen.getByText('你还是这个家庭的管理员，先把管理员设给别人才能离开').id,
     );
   });
 
@@ -201,7 +208,9 @@ describe('FamilyMembers', () => {
     });
 
     const dialog = await openDialog('离开家庭', '离开「林悦的家」？');
-    expect(dialog.textContent).toContain('离开后要重新申请才能回来。');
+    expect(dialog.textContent).toContain(
+      '离开后你将不再能查看这个家庭的孩子和书本，重新加入需要再次申请。',
+    );
     await expectNoAxeViolations();
     await expectScreenshotsAtEverySize('dialog-leave');
     await userEvent.click(within(dialog).getByRole('button', { name: '离开' }));

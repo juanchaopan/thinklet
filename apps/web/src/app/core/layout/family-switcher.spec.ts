@@ -182,6 +182,7 @@ describe('FamilySwitcher', () => {
     await fixture.whenStable();
 
     expect(router.url).toBe(`/families/${LINYUE_FAMILY_ID}`);
-    expect(await screen.findByRole('heading', { level: 1, name: '林悦的家' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: '家庭管理' })).toBeTruthy();
+    expect(within(screen.getByRole('main')).getByText('林悦的家')).toBeTruthy();
   });
 });

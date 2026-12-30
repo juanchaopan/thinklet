@@ -19,7 +19,11 @@ test.describe('deleting a family', () => {
     await createFamily(admin, '外婆家');
 
     await admin.goto(`/families/${family.id}`);
-    await expect(admin.getByText('家长 · 2')).toBeVisible();
+    await expect(
+      admin
+        .locator('section', { has: admin.getByRole('heading', { name: '成员' }) })
+        .getByRole('listitem'),
+    ).toHaveCount(2);
     await admin.getByRole('button', { name: '删除家庭' }).click();
     const question = admin.getByRole('dialog', { name: '删除「林悦的家」？' });
     await expect(question).toContainText(
