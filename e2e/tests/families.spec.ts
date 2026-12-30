@@ -46,7 +46,8 @@ async function familyOnPage(page: Page): Promise<FamilySummary> {
 
 /** Checks that the family page shows this family's own name, code and time zone. */
 async function expectFamilyPage(page: Page, family: FamilySummary, timeZone: string) {
-  await expect(page.getByRole('heading', { level: 1, name: family.name })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '家庭管理' })).toBeVisible();
+  await expect(page.getByRole('main').getByText(family.name, { exact: true })).toBeVisible();
   await expect(page.getByText(family.code, { exact: true })).toBeVisible();
   await expect(page.getByText(timeZone, { exact: true })).toBeVisible();
 }
