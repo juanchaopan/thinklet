@@ -32,7 +32,7 @@ import { LineIcon } from './line-icon';
         class="flex items-center"
         [class]="spread() ? 'justify-between gap-2 md:w-full' : 'gap-1'"
       >
-        <p class="text-base" [class]="spread() ? 'font-medium text-ink' : 'font-bold'">
+        <p class="text-base text-ink" [class]="spread() ? 'font-medium' : 'font-semibold'">
           {{ value() }}
         </p>
         <button

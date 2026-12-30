@@ -33,33 +33,42 @@ let nextPickerId = 0;
   selector: 'app-time-zone-picker',
   imports: [Dialog, LineIcon],
   template: `
-    <app-dialog [open]="open()" title="选择时区" size="medium" (dismissed)="dismissed.emit()">
+    <app-dialog
+      [open]="open()"
+      title="选择时区"
+      icon="globe"
+      [closable]="true"
+      size="medium"
+      (dismissed)="dismissed.emit()"
+    >
       <label
-        class="mt-4 flex min-h-12 items-center gap-2 rounded-2xl border border-line-strong bg-surface px-4 focus-within:border-violet focus-within:ring-2 focus-within:ring-violet/20"
+        class="mt-4 flex min-h-11 items-center gap-2.5 rounded-xl border border-line-strong bg-surface px-3.5 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent"
       >
-        <app-line-icon name="search" class="text-ink-muted" />
+        <app-line-icon name="search" size="sm" class="text-ink-muted" />
         <input
           #box
           type="text"
+          cdkFocusInitial
           role="combobox"
           aria-label="搜索时区"
           aria-autocomplete="list"
           aria-expanded="true"
           autocomplete="off"
           spellcheck="false"
+          placeholder="搜索城市或偏移，如 Shanghai、+08"
           [attr.aria-controls]="listId"
           [attr.aria-activedescendant]="activeId()"
           [value]="query()"
           (input)="search(box.value)"
           (keydown)="onKeydown($event)"
-          class="min-w-0 flex-1 bg-transparent text-base outline-none"
+          class="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
         />
       </label>
       <ul
         [id]="listId"
         role="listbox"
         aria-label="时区"
-        class="-mx-2 mt-3 max-h-[min(24rem,50vh)] overflow-y-auto"
+        class="mt-3 max-h-64 divide-y divide-line overflow-y-auto rounded-2xl border border-line bg-surface"
       >
         @for (option of results(); track option.id; let index = $index) {
           <li
@@ -67,12 +76,19 @@ let nextPickerId = 0;
             role="option"
             tabindex="-1"
             [attr.aria-selected]="index === active()"
-            class="flex min-h-12 cursor-pointer items-center rounded-xl px-3 text-base outline-none"
-            [class]="index === active() ? 'bg-tint font-bold' : 'hover:bg-canvas'"
+            class="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 text-sm outline-none"
+            [class]="
+              index === active()
+                ? 'bg-tint font-semibold text-ink'
+                : 'bg-surface text-ink-soft hover:bg-surface-container/60'
+            "
             (click)="chosen.emit(option.id)"
             (keydown.enter)="chosen.emit(option.id)"
           >
-            {{ option.label }}
+            <span>{{ option.label }}</span>
+            @if (index === active()) {
+              <app-line-icon name="check" size="sm" class="text-accent" />
+            }
           </li>
         }
       </ul>
@@ -167,27 +183,33 @@ export class TimeZonePicker {
   imports: [LineIcon, TimeZonePicker],
   host: { class: 'block' },
   template: `
-    <span [id]="labelId" class="block text-sm font-bold" [class.sr-only]="!showLabel()">时区</span>
+    <span [id]="labelId" class="block text-sm font-semibold text-ink" [class.sr-only]="!showLabel()"
+      >时区</span
+    >
     <button
       #button
       type="button"
       aria-haspopup="dialog"
       [attr.aria-labelledby]="labelId + ' ' + valueId"
       [attr.aria-describedby]="error() ? errorId : null"
-      class="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border bg-surface px-4 text-left text-base outline-none"
+      class="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border bg-surface px-4 text-left text-sm text-ink outline-none"
       [class.mt-2]="showLabel()"
       [class]="
         error()
-          ? 'border-rose-ink ring-2 ring-rose'
-          : 'border-line-strong focus-visible:border-violet focus-visible:ring-2 focus-visible:ring-violet/20'
+          ? 'border-rose-ink bg-rose/20 ring-1 ring-rose-ink'
+          : 'border-line-strong focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent'
       "
       (click)="picking.set(true)"
     >
       <span [id]="valueId">{{ shown() }}</span>
-      <app-line-icon name="chevron" class="text-ink-soft" />
+      <app-line-icon name="chevron" size="sm" class="text-ink-muted" />
     </button>
     @if (error(); as message) {
-      <p [id]="errorId" class="mt-2 animate-fade text-sm font-bold text-rose-ink">{{ message }}</p>
+      <p
+        [id]="errorId"
+        class="mt-1.5 animate-fade text-sm font-medium text-rose-ink"
+        [textContent]="message"
+      ></p>
     }
     <app-time-zone-picker
       [open]="picking()"

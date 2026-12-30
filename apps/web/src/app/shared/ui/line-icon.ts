@@ -40,15 +40,22 @@ export type LineIconName =
   | 'scope'
   | 'crown'
   | 'hourglass'
-  | 'party';
+  | 'party'
+  | 'trash'
+  | 'pin'
+  | 'users'
+  | 'arrow-right'
+  | 'check-filled';
 
-export type LineIconSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'full';
+export type LineIconSize = '2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'hero' | 'xl' | 'full';
 
 const SIZE_CLASSES: Record<LineIconSize, string> = {
+  '2xs': 'size-3',
   xs: 'size-3.5',
   sm: 'size-4',
   md: 'size-5',
   lg: 'size-6',
+  hero: 'size-7',
   xl: 'size-8',
   full: 'size-full',
 };
@@ -65,10 +72,18 @@ const DEFAULT_SIZES: Partial<Record<LineIconName, LineIconSize>> = {
   grade: 'sm',
   subject: 'sm',
   scope: 'sm',
+  pin: 'sm',
+  'arrow-right': 'sm',
+  'check-filled': 'lg',
   book: 'full',
 };
 
-const SOLID_ICONS: ReadonlySet<LineIconName> = new Set(['more', 'apple', 'android']);
+const SOLID_ICONS: ReadonlySet<LineIconName> = new Set([
+  'more',
+  'apple',
+  'android',
+  'check-filled',
+]);
 
 const STROKE_WIDTHS: Partial<Record<LineIconName, string>> = {
   close: '1.6',
@@ -76,12 +91,17 @@ const STROKE_WIDTHS: Partial<Record<LineIconName, string>> = {
   'check-circle': '1.6',
   back: '1.6',
   forward: '1.6',
+  'arrow-right': '1.6',
   plus: '1.75',
   check: '2',
   tick: '2.1',
 };
 
-export type IconBadgeTone = 'tint' | 'rose' | 'sun' | 'mint' | 'surface';
+export type IconBadgeTone = 'tint' | 'rose' | 'sun' | 'mint' | 'surface' | 'muted';
+
+export type IconBadgeSize = 'md' | 'lg' | 'sq' | 'empty' | 'hero';
+
+export type DialogIcon = ArtName | LineIconName;
 
 export interface ArtIconMapping {
   readonly name: LineIconName;
@@ -112,6 +132,17 @@ export function iconArtToLineIcon(art: ArtName): ArtIconMapping {
     return { name: 'library', tone: 'tint' };
   }
   return ART_ICON_MAP[art];
+}
+
+/** Resolves either a legacy `ArtName` or a direct `LineIconName` to its line icon and default badge tone. */
+export function resolveIconBadge(icon: DialogIcon): ArtIconMapping {
+  if (icon in ART_ICON_MAP) {
+    return ART_ICON_MAP[icon as IconArt];
+  }
+  if (icon === 'rabbit' || icon === 'rabbit-wave') {
+    return { name: 'library', tone: 'tint' };
+  }
+  return { name: icon as LineIconName, tone: icon === 'trash' ? 'rose' : 'tint' };
 }
 
 /**
@@ -320,6 +351,36 @@ export function iconArtToLineIcon(art: ArtName): ArtIconMapping {
           <path d="M10 2.5 4 5v4.5c0 4 2.6 6.8 6 8 3.4-1.2 6-4 6-8V5l-6-2.5Z" />
           <path d="M7.5 10.2 9.2 12l3.3-3.5" />
         }
+        @case ('trash') {
+          <path d="M4 6h12" />
+          <path d="M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6" />
+          <path d="M5.5 6l.8 9.5a1.5 1.5 0 0 0 1.5 1.4h4.4a1.5 1.5 0 0 0 1.5-1.4L14.5 6" />
+          <path d="M8.5 9.5v4.5M11.5 9.5v4.5" />
+        }
+        @case ('pin') {
+          <path d="M10 17s5.25-4.3 5.25-8.25a5.25 5.25 0 1 0-10.5 0C4.75 12.7 10 17 10 17Z" />
+          <circle cx="10" cy="8.75" r="1.85" />
+        }
+        @case ('users') {
+          <circle cx="7.5" cy="7" r="2.75" />
+          <path d="M2.5 16.25a5 5 0 0 1 10 0" />
+          <circle cx="13.75" cy="7.75" r="2.1" />
+          <path d="M13.25 11.75a4 4 0 0 1 4.25 4.5" />
+        }
+        @case ('arrow-right') {
+          <path d="M4.5 10h11M11 5.5 15.5 10 11 14.5" />
+        }
+        @case ('check-filled') {
+          <circle cx="10" cy="10" r="9" />
+          <path
+            d="m6.5 10.2 2.3 2.3 4.8-5"
+            fill="none"
+            stroke="var(--color-surface)"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        }
       }
     </svg>
   `,
@@ -346,12 +407,15 @@ const BADGE_TONES: Record<IconBadgeTone, string> = {
   sun: 'bg-sun text-sun-ink border border-sun-ink/15',
   mint: 'bg-mint text-mint-ink border border-mint-ink/15',
   surface: 'bg-surface text-accent border border-line',
+  muted: 'bg-surface-container text-ink-muted border border-line',
 };
 
-const BADGE_SIZES: Record<'md' | 'lg' | 'empty', { box: string; icon: LineIconSize }> = {
+const BADGE_SIZES: Record<IconBadgeSize, { box: string; icon: LineIconSize }> = {
   md: { box: 'size-10 rounded-full', icon: 'md' },
   lg: { box: 'size-12 rounded-full', icon: 'lg' },
+  sq: { box: 'size-11 rounded-2xl', icon: 'md' },
   empty: { box: 'size-16 rounded-2xl', icon: 'xl' },
+  hero: { box: 'size-14 rounded-full', icon: 'hero' },
 };
 
 /**
@@ -375,7 +439,7 @@ export class IconBadge {
   readonly art = input<ArtName>();
   /** Optional tone override; defaults to the mapped tone or `tint`. */
   readonly tone = input<IconBadgeTone>();
-  readonly size = input<'md' | 'lg' | 'empty'>('md');
+  readonly size = input<IconBadgeSize>('md');
 
   private readonly mapped = computed<ArtIconMapping>(() => {
     const art = this.art();

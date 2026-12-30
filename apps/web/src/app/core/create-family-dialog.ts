@@ -31,20 +31,23 @@ export {
       [open]="creation.requested()"
       title="创建家庭"
       icon="seedling"
+      [closable]="true"
       size="large"
       (dismissed)="cancel()"
     >
-      <form class="mt-6 flex flex-col gap-5" (submit)="create($event)">
+      <form class="mt-5 flex flex-col gap-5" (submit)="create($event)">
         <div>
-          <span aria-hidden="true" class="block text-sm font-bold">家庭名称</span>
+          <span aria-hidden="true" class="block text-sm font-semibold text-ink">家庭名称</span>
           <app-text-field
             class="mt-2 block"
             label="家庭名称"
+            placeholder="例如：林悦的家"
             [value]="form.name()"
             (valueChange)="form.editName($event)"
             [error]="form.nameError()"
             [attempt]="form.attempt()"
             [autofocus]="false"
+            [focusInitial]="true"
           />
         </div>
         <app-time-zone-field

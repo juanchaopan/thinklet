@@ -15,10 +15,15 @@ import {
   viewChild,
   type TemplateRef,
 } from '@angular/core';
-import type { ArtName } from './art';
 import { IconButton } from './button';
 import { Layer, fullScreenLayer } from './layer';
-import { IconBadge, LineIcon, type IconBadgeTone } from './line-icon';
+import {
+  IconBadge,
+  LineIcon,
+  resolveIconBadge,
+  type DialogIcon,
+  type IconBadgeTone,
+} from './line-icon';
 
 let nextDialogId = 0;
 
@@ -92,8 +97,8 @@ const WIDTHS: Record<DialogSize, string> = {
           (keydown.escape)="dismissed.emit()"
         >
           <div class="flex items-center gap-3" [class.pr-10]="closable()">
-            @if (icon(); as icon) {
-              <app-icon-badge [art]="icon" [tone]="iconTone()" size="md" />
+            @if (resolvedIcon(); as badge) {
+              <app-icon-badge [name]="badge.name" [tone]="iconTone() ?? badge.tone" size="md" />
             }
             <h2 [id]="titleId" class="text-lg font-semibold tracking-subhead text-ink">
               {{ title() }}
@@ -123,7 +128,7 @@ export class Dialog {
   readonly open = input.required<boolean>();
   readonly title = input.required<string>();
   /** The circular line-icon badge shown before the title. */
-  readonly icon = input<ArtName>();
+  readonly icon = input<DialogIcon>();
   /** Optional tone override for the header icon badge. */
   readonly iconTone = input<IconBadgeTone>();
   readonly size = input<DialogSize>('small');
@@ -135,6 +140,11 @@ export class Dialog {
   protected readonly titleId = `app-dialog-title-${String(nextDialogId++)}`;
   protected readonly sheetFrame = SHEET_FRAME;
   protected readonly layer: Layer;
+
+  protected readonly resolvedIcon = computed(() => {
+    const icon = this.icon();
+    return icon ? resolveIconBadge(icon) : null;
+  });
 
   protected readonly panelClasses = computed(
     () => `${WIDTHS[this.size()]} ${this.layer.leaving() ? PANEL_LEAVE : PANEL_ENTER}`,

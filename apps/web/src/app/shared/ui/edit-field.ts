@@ -57,6 +57,7 @@ export type InputFilter = (text: string) => string;
         [attr.placeholder]="placeholder()"
         [attr.aria-invalid]="error() ? 'true' : null"
         [attr.aria-describedby]="describedBy()"
+        [attr.cdkFocusInitial]="focusInitial() ? '' : null"
         [attr.autocomplete]="filter() ? 'off' : autocomplete()"
         [attr.autocapitalize]="filter() || password() ? 'off' : null"
         [attr.spellcheck]="filter() || password() ? 'false' : null"
@@ -104,6 +105,8 @@ export class TextField {
   /** Counts the failed attempts to save; each new one shakes the box. */
   readonly attempt = input(0);
   readonly autofocus = input(true);
+  /** Marks the input with `cdkFocusInitial` so a closable dialog focuses it ahead of the close button. */
+  readonly focusInitial = input(false);
   readonly password = input(false);
   /** Uses a monospace font with wider tracking, as for an unlock code. */
   readonly mono = input(false);

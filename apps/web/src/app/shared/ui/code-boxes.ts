@@ -61,10 +61,10 @@ export function filledCode(slots: readonly string[]): string | null {
       role="group"
       aria-label="家庭码，6 位"
       [attr.aria-describedby]="error() ? errorId : null"
-      class="grid grid-cols-6 gap-2"
+      class="grid grid-cols-6 gap-2 sm:gap-3"
     >
       @for (character of characters(); track $index; let index = $index) {
-        <span class="relative block">
+        <span class="relative block w-full max-w-12">
           <input
             #box
             type="text"
@@ -75,7 +75,7 @@ export function filledCode(slots: readonly string[]): string | null {
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
-            class="peer block h-12 w-full rounded-xl border text-center font-mono text-base font-semibold text-ink caret-transparent transition-colors duration-100 outline-none"
+            class="peer block aspect-square min-h-11 w-full rounded-xl border text-center font-mono text-lg font-bold text-ink caret-transparent transition-colors duration-100 outline-none"
             [class]="boxClasses()"
             (focus)="box.select()"
             (input)="typed(index, box)"
@@ -94,7 +94,7 @@ export function filledCode(slots: readonly string[]): string | null {
     @if (error(); as message) {
       <p
         [id]="errorId"
-        class="mt-2 animate-fade text-xs font-semibold text-rose-ink"
+        class="mt-2.5 animate-fade text-sm font-medium text-rose-ink"
         [textContent]="message"
       ></p>
     }
@@ -120,8 +120,8 @@ export class CodeBoxes {
 
   protected readonly boxClasses = computed(() =>
     this.error()
-      ? 'border-rose-ink bg-rose/40'
-      : 'border-line-strong bg-surface focus:border-accent focus:ring-1 focus:ring-accent',
+      ? 'border-rose-ink bg-rose/20'
+      : 'border-line-strong bg-surface focus:border-2 focus:border-accent',
   );
 
   private readonly group = viewChild.required<ElementRef<HTMLElement>>('group');
@@ -212,6 +212,11 @@ export class CodeBoxes {
     this.boxes().forEach((box, position) => {
       box.nativeElement.value = next[position] ?? '';
     });
+  }
+
+  /** Moves keyboard focus to the first box, e.g. after clearing the code. */
+  focusFirst(): void {
+    this.focusBox(0);
   }
 
   private focusBox(index: number): void {
