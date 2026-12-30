@@ -3,7 +3,6 @@ import { whenBackInFront } from '../../core/connectivity';
 import { JoinFamilyDialog } from '../../core/join-family-dialog';
 import { JoinRequests } from '../../core/join-requests';
 import { MyRequests } from '../../core/my-requests';
-import { Art } from '../../shared/ui/art';
 import { Button } from '../../shared/ui/button';
 import { PageProblem } from '../../shared/ui/page-problem';
 
@@ -17,20 +16,18 @@ import { PageProblem } from '../../shared/ui/page-problem';
  */
 @Component({
   selector: 'app-join',
-  imports: [Art, Button, JoinFamilyDialog, MyRequests, PageProblem],
+  imports: [Button, JoinFamilyDialog, MyRequests, PageProblem],
   template: `
     @if (store.failure(); as failure) {
       <app-page-problem kind="server" [requestId]="failure.requestId" (action)="reload()" />
     } @else {
-      <div class="mx-auto flex w-full max-w-3xl stagger flex-col gap-5">
-        <header class="flex flex-col gap-1">
-          <h1 class="text-3xl font-black">加入家庭</h1>
-        </header>
-        <div>
-          <button type="button" appButton class="w-full sm:w-auto" (click)="joining.set(true)">
-            <img alt="" appArt="letter" class="size-6" />申请加入家庭
+      <div class="mx-auto flex w-full max-w-3xl stagger flex-col gap-6">
+        <header class="flex flex-wrap items-center justify-between gap-4">
+          <h1 class="text-3xl font-bold tracking-heading text-ink">加入家庭</h1>
+          <button type="button" appButton [compact]="true" (click)="joining.set(true)">
+            申请加入家庭
           </button>
-        </div>
+        </header>
         @if (store.requests() !== null) {
           <app-my-requests [showEmpty]="true" />
         }

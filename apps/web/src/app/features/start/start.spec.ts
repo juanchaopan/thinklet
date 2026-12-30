@@ -111,20 +111,21 @@ describe('Start', () => {
     await renderStart();
 
     expect(document.title).toBe('开始 - 好奇星球');
-    expect(screen.getByRole('heading', { level: 1, name: '欢迎，林悦' })).toBeTruthy();
-    expect(screen.getByText('先创建或加入一个家庭。')).toBeTruthy();
-    expect(choice(/^创建家庭\s*你来当管理员$/)).toBeTruthy();
-    expect(choice(/^申请加入家庭\s*用家人给的家庭码$/)).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { level: 1, name: '你好，林悦！先建立或加入一个家庭吧' }),
+    ).toBeTruthy();
+    expect(screen.getByText('在家庭里为孩子建立账号、分派书本并查看学习进度。')).toBeTruthy();
+    expect(choice(/^创建家庭$/)).toBeTruthy();
+    expect(choice(/^申请加入家庭$/)).toBeTruthy();
     expect(screen.queryByRole('heading', { name: '我的申请' })).toBeNull();
     await expectNoAxeViolations();
     await expectScreenshotsAtEverySize('start');
   });
 
-  it('lists the requests above the two ways to a family, newest first', async () => {
+  it('lists the requests below the two ways to a family, newest first', async () => {
     await renderStart([PENDING_REQUEST, REJECTED_REQUEST], '/start', WITH_RESULTS);
 
     expect(screen.getByRole('heading', { level: 2, name: '我的申请' })).toBeTruthy();
-    expect(screen.queryByText('先创建或加入一个家庭。')).toBeNull();
     expect(cardText('舅舅家')).toBe('舅舅家等待中管理员王建华·11月21日申请撤回');
     expect(cardText('周家')).toBe('周家被拒绝管理员周子航·11月15日申请知道了');
     expect(screen.getByRole('button', { name: /的菜单\s*，有新的申请结果$/ })).toBeTruthy();
@@ -137,7 +138,7 @@ describe('Start', () => {
   it('says a request expired because the family code was changed', async () => {
     await renderStart([EXPIRED_REQUEST], '/start', WITH_RESULTS);
 
-    expect(cardText('姑姑家')).toBe('姑姑家已失效管理员林美华·11月6日申请家庭码已更换知道了');
+    expect(cardText('姑姑家')).toBe('姑姑家已失效管理员林美华·11月6日申请·家庭码已更换知道了');
     await expectNoAxeViolations();
     await expectScreenshotsAtEverySize('start-expired');
   });
@@ -540,7 +541,9 @@ describe('Start', () => {
       expect(asked).toEqual([GRANDMA_CODE]);
       expect(router.url).toBe('/join/7kq4mz');
       expect(document.title).toBe('开始 - 好奇星球');
-      expect(screen.getByRole('heading', { level: 1, name: '欢迎，林悦' })).toBeTruthy();
+      expect(
+        screen.getByRole('heading', { level: 1, name: '你好，林悦！先建立或加入一个家庭吧' }),
+      ).toBeTruthy();
     });
 
     it('goes back to /start when the dialog closes', async () => {

@@ -112,7 +112,7 @@ test.describe('families', () => {
 
     await requestCard(page, '林悦的家').getByRole('button', { name: '撤回' }).click();
     await expect(requestCard(page, '林悦的家')).toHaveCount(0);
-    await expect(page.getByText('先创建或加入一个家庭。')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '我的申请' })).toHaveCount(0);
 
     await admin.reload();
     await expect(familySwitcher(admin, '林悦的家')).toBeVisible();

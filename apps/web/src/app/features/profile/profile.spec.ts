@@ -133,7 +133,10 @@ describe('Profile', () => {
     );
     await renderApp('/profile');
 
-    expect(screen.getByText('zihang@example.com')).toBeTruthy();
+    expect(
+      within(screen.getByTestId('profile-identity')).getByText('zihang@example.com'),
+    ).toBeTruthy();
+    expect(screen.getAllByText('zihang@example.com')).toHaveLength(2);
   });
 
   it('edits the name in place with a mouse, starting from the current name', async () => {
@@ -321,7 +324,7 @@ describe('Profile', () => {
       expect(screen.queryByRole('navigation', { name: '主菜单' })).toBeNull();
       expect(screen.getByRole('navigation', { name: '法律协议' })).toBeTruthy();
       expect(screen.getByRole('heading', { level: 1, name: '个人设置' })).toBeTruthy();
-      expect(screen.getByText('linyue@example.com')).toBeTruthy();
+      expect(screen.getAllByText('linyue@example.com')).toHaveLength(2);
       expect(screen.getByRole('link', { name: '返回' }).getAttribute('href')).toBe('/start');
       expect(deleteButton().disabled).toBe(false);
       await expectNoAxeViolations();
@@ -361,7 +364,7 @@ describe('Profile', () => {
         '你还是「林悦的家」「爷爷奶奶家」的管理员，先把管理员设给别人或者删除家庭，才能删除账号';
       expect(deleteButton().disabled).toBe(true);
       expect(screen.getByText(reason).id).toBe(deleteButton().getAttribute('aria-describedby'));
-      expect(screen.getByText('linyue@example.com')).toBeTruthy();
+      expect(screen.getAllByText('linyue@example.com')).toHaveLength(2);
       await expectNoAxeViolations();
       await expectScreenshotsAtEverySize('profile-admin');
     });

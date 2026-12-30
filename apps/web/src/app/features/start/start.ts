@@ -17,16 +17,16 @@ import { JoinFamilyDialog } from '../../core/join-family-dialog';
 import { JoinRequests } from '../../core/join-requests';
 import { MyRequests } from '../../core/my-requests';
 import { Session } from '../../core/session';
-import { Art } from '../../shared/ui/art';
-import { LineIcon } from '../../shared/ui/line-icon';
+import { Button } from '../../shared/ui/button';
+import { IconBadge } from '../../shared/ui/line-icon';
 import { PageProblem } from '../../shared/ui/page-problem';
 import { Toaster } from '../../shared/ui/toast';
 
 /**
- * The start page at `/start` for a signed-in parent without a family: a
- * welcome, the parent's own requests to join families when there are any,
- * and the two ways to a family, creating one or asking to join one. An
- * invitation link `/join/<code>` shows this page under the join dialog,
+ * The start page at `/start` for a signed-in parent without a family: an
+ * editorial welcome above two equal action cards (creating a family or asking
+ * to join one), followed by the parent's own join requests when there are any.
+ * An invitation link `/join/<code>` shows this page under the join dialog,
  * filled with the link's code; closing the dialog goes back to `/start`.
  *
  * The requests are read again whenever the window comes back to the front.
@@ -37,40 +37,59 @@ import { Toaster } from '../../shared/ui/toast';
  */
 @Component({
   selector: 'app-start',
-  imports: [Art, JoinFamilyDialog, LineIcon, MyRequests, PageProblem],
+  imports: [Button, IconBadge, JoinFamilyDialog, MyRequests, PageProblem],
   host: { class: 'flex flex-1 flex-col' },
   template: `
     @if (store.failure(); as failure) {
       <app-page-problem kind="server" [requestId]="failure.requestId" (action)="reload()" />
     } @else {
-      <div class="mx-auto flex w-full max-w-xl flex-1 stagger flex-col justify-center gap-5 py-6">
+      <div class="mx-auto flex w-full max-w-3xl flex-1 stagger flex-col justify-center gap-6">
         <header>
-          <h1 class="text-3xl font-black">欢迎，{{ session.me()?.name }}</h1>
-          @if (!hasRequests()) {
-            <p class="mt-2 text-base text-ink-soft">先创建或加入一个家庭。</p>
-          }
+          <h1 class="text-3xl font-bold tracking-heading text-ink">
+            你好，{{ session.me()?.name }}！先建立或加入一个家庭吧
+          </h1>
+          <p class="mt-2 text-sm leading-relaxed text-ink-soft sm:text-base">
+            在家庭里为孩子建立账号、分派书本并查看学习进度。
+          </p>
         </header>
-        @if (hasRequests()) {
-          <app-my-requests />
-        }
-        <div class="flex flex-col gap-3">
-          <button type="button" [class]="choice" (click)="creation.request()">
-            <img alt="" appArt="seedling" class="size-12" />
-            <span class="min-w-0 flex-1">
-              <span class="block text-lg font-black">创建家庭</span>
-              <span class="mt-0.5 block text-sm text-ink-soft">你来当管理员</span>
-            </span>
-            <app-line-icon name="forward" class="text-ink-muted" />
-          </button>
-          <button type="button" [class]="choice" (click)="joining.set(true)">
-            <img alt="" appArt="letter" class="size-12" />
-            <span class="min-w-0 flex-1">
-              <span class="block text-lg font-black">申请加入家庭</span>
-              <span class="mt-0.5 block text-sm text-ink-soft">用家人给的家庭码</span>
-            </span>
-            <app-line-icon name="forward" class="text-ink-muted" />
-          </button>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+          <section class="flex flex-col rounded-card border border-line bg-surface p-6 shadow-card">
+            <app-icon-badge name="seedling" tone="tint" size="lg" />
+            <h2 class="mt-4 text-lg font-semibold text-ink">创建家庭</h2>
+            <p class="mt-1.5 flex-1 text-sm leading-relaxed text-ink-soft">
+              如果你是家里第一位使用好奇星球的家长，创建自己的家庭并成为管理员。
+            </p>
+            <button
+              type="button"
+              appButton
+              class="mt-6 min-h-12 w-full"
+              (click)="creation.request()"
+            >
+              创建家庭
+            </button>
+          </section>
+
+          <section class="flex flex-col rounded-card border border-line bg-surface p-6 shadow-card">
+            <app-icon-badge name="user-plus" tone="tint" size="lg" />
+            <h2 class="mt-4 text-lg font-semibold text-ink">申请加入家庭</h2>
+            <p class="mt-1.5 flex-1 text-sm leading-relaxed text-ink-soft">
+              家里已经有其他人创建了家庭？输入 6 位家庭码申请加入。
+            </p>
+            <button
+              type="button"
+              appButton="secondary"
+              class="mt-6 min-h-12 w-full"
+              (click)="joining.set(true)"
+            >
+              申请加入家庭
+            </button>
+          </section>
         </div>
+
+        @if (hasRequests()) {
+          <app-my-requests class="mt-2" />
+        }
       </div>
     }
     <app-join-family-dialog
@@ -95,10 +114,6 @@ export class Start {
 
   protected readonly joining = linkedSignal(() => this.code() !== undefined);
   protected readonly hasRequests = computed(() => (this.store.requests()?.length ?? 0) > 0);
-
-  /** A card that leads on: lifts slightly under the mouse and shrinks a little while pressed. */
-  protected readonly choice =
-    'flex w-full items-center gap-4 rounded-card border border-line bg-surface p-5 text-left shadow-card transition duration-150 ease-move hover:-translate-y-0.5 hover:border-violet/40 hover:shadow-pop active:scale-99';
 
   private entered = false;
 
