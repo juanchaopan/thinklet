@@ -118,6 +118,12 @@ export class CodeBoxes {
     return index === -1 ? FAMILY_CODE_LENGTH - 1 : index;
   });
 
+  protected readonly boxClasses = computed(() =>
+    this.error()
+      ? 'border-rose-ink bg-rose/40'
+      : 'border-line-strong bg-surface focus:border-accent focus:ring-1 focus:ring-accent',
+  );
+
   private readonly group = viewChild.required<ElementRef<HTMLElement>>('group');
   private readonly boxes = viewChildren<ElementRef<HTMLInputElement>>('box');
 
@@ -134,13 +140,6 @@ export class CodeBoxes {
         });
       }
     });
-  }
-
-  protected boxClasses(): string {
-    if (this.error()) {
-      return 'border-rose-ink bg-rose/40';
-    }
-    return 'border-line-strong bg-surface focus:border-accent focus:bg-surface focus:ring-1 focus:ring-accent';
   }
 
   /**

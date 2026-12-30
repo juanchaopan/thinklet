@@ -32,7 +32,7 @@ export type InputFilter = (text: string) => string;
  * and shows the message under it, fading in over 200 ms; it shakes again for
  * every new `attempt`. Without an error a `hint` under it says what the box
  * takes. With `autofocus` it takes the focus when it appears. All fields use
- * the crisp 48 px height (`large` is kept for caller compatibility).
+ * the crisp 48 px height.
  *
  * A `filter` decides what the box takes as it is typed in or pasted into:
  * the box shows the filtered text at once and the caret stays after what was
@@ -104,7 +104,6 @@ export class TextField {
   /** Counts the failed attempts to save; each new one shakes the box. */
   readonly attempt = input(0);
   readonly autofocus = input(true);
-  readonly large = input(false);
   readonly password = input(false);
   /** Uses a monospace font with wider tracking, as for an unlock code. */
   readonly mono = input(false);

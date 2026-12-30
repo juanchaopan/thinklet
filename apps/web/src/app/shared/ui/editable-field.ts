@@ -27,24 +27,22 @@ import { LineIcon } from './line-icon';
         (save)="save.emit($event)"
         (cancelled)="cancelled.emit()"
       />
-    } @else if (spread()) {
-      <div class="flex items-center justify-between gap-2 md:w-full">
-        <p class="text-base font-medium text-ink">{{ value() }}</p>
+    } @else {
+      <div
+        class="flex items-center"
+        [class]="spread() ? 'justify-between gap-2 md:w-full' : 'gap-1'"
+      >
+        <p class="text-base" [class]="spread() ? 'font-medium text-ink' : 'font-bold'">
+          {{ value() }}
+        </p>
         <button
           type="button"
           appIconButton
-          class="-mr-2 md:mr-0"
+          [class]="spread() ? '-mr-2 md:mr-0' : ''"
           [attr.aria-label]="action()"
           (click)="started.emit()"
         >
-          <app-line-icon name="pencil" size="sm" />
-        </button>
-      </div>
-    } @else {
-      <div class="flex items-center gap-1">
-        <p class="text-base font-bold">{{ value() }}</p>
-        <button type="button" appIconButton [attr.aria-label]="action()" (click)="started.emit()">
-          <app-line-icon name="pencil" />
+          <app-line-icon name="pencil" [size]="spread() ? 'sm' : 'md'" />
         </button>
       </div>
     }

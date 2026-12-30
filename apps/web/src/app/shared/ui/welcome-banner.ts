@@ -33,7 +33,7 @@ import { Art } from './art';
       </div>
       <div
         aria-hidden="true"
-        class="size-child-rabbit-sm shrink-0 overflow-hidden rounded-xl border border-line bg-tint sm:size-36 md:size-44 md:rounded-card"
+        class="size-22 shrink-0 overflow-hidden rounded-xl border border-line bg-tint sm:size-36 md:size-44 md:rounded-card"
       >
         <img alt="" appArt="rabbit-wave" class="size-full object-cover" />
       </div>

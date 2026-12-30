@@ -21,17 +21,55 @@ export type UnitItemLink = (
 ) => string | readonly string[] | null;
 
 interface SizeTokens {
+  readonly cardPad: string;
+  readonly lockedCardSurface: string;
+  readonly headingWrapper: string;
+  readonly heading: string;
+  readonly lockedHeadingTone: string;
+  readonly lockLabel: string;
+  readonly lockPill: string;
   readonly tile: string;
   readonly label: string;
-  readonly heading: string;
+  readonly track: string;
+  readonly trackEmpty: string;
+  readonly trackFilled: string;
+  readonly interactiveSurface: string;
+  readonly interactiveFullSurface: string;
 }
 
 const SIZE_TOKENS: Record<UnitProgressSize, SizeTokens> = {
-  parent: { tile: 'min-h-15 p-3', label: 'text-xs font-medium', heading: 'text-base' },
+  parent: {
+    cardPad: 'p-5 md:p-6',
+    lockedCardSurface: 'bg-surface/90',
+    headingWrapper: 'shrink-0 lg:w-unit-label',
+    heading: 'text-base tracking-subtle',
+    lockedHeadingTone: 'text-ink-soft',
+    lockLabel: '需解锁',
+    lockPill: 'bg-canvas',
+    tile: 'min-h-15 p-3',
+    label: 'text-xs font-medium',
+    track: 'h-1.5',
+    trackEmpty: 'bg-line/85',
+    trackFilled: 'bg-mint',
+    interactiveSurface: 'border-line bg-canvas/70 hover:border-line-strong hover:bg-tint/45',
+    interactiveFullSurface:
+      'border-mint-ink/35 bg-canvas/70 hover:border-mint-ink/55 hover:bg-mint/30',
+  },
   child: {
-    tile: 'min-h-child-tile-min p-3.5',
+    cardPad: 'p-5 md:p-8',
+    lockedCardSurface: 'bg-surface',
+    headingWrapper: 'shrink-0 lg:w-64',
+    heading: 'text-xl tracking-heading',
+    lockedHeadingTone: 'text-ink',
+    lockLabel: '需家长解锁',
+    lockPill: 'border border-line bg-surface-container',
+    tile: 'min-h-19 p-3.5',
     label: 'text-base font-semibold',
-    heading: 'text-xl',
+    track: 'h-1',
+    trackEmpty: 'bg-line',
+    trackFilled: 'bg-line',
+    interactiveSurface: 'border-line bg-canvas hover:border-line-strong hover:bg-tint/45',
+    interactiveFullSurface: 'border-line bg-canvas hover:border-line-strong hover:bg-tint/45',
   },
 };
 
@@ -138,7 +176,7 @@ function tilesOf(
   host: { class: 'block' },
   template: `
     <ng-template #tileFace let-tile="tile">
-      <span [class]="tileLabelClasses()">
+      <span class="min-w-0 truncate text-ink" [class]="tokens().label">
         {{ tile.label }}
         @if (tile.progress.count) {
           <span class="tabular-nums"> · {{ tile.progress.count }}</span>
@@ -164,15 +202,18 @@ function tilesOf(
       <ol class="flex flex-col gap-4">
         @for (entry of drawnUnits(); track entry.unit.number) {
           <li [class]="cardClasses(entry.unitLocked)">
-            <div [class]="headingWrapperClasses()">
+            <div [class]="tokens().headingWrapper">
               <h3 [class]="headingClasses(entry.unitLocked)">
                 第 {{ entry.unit.number }} 单元 · {{ entry.unit.title }}
               </h3>
               @if (entry.unitLocked) {
                 <div class="mt-1.5">
-                  <span [class]="lockPillClasses()">
+                  <span
+                    class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium text-ink-muted"
+                    [class]="tokens().lockPill"
+                  >
                     <app-line-icon name="lock" size="xs" />
-                    {{ lockLabel() }}
+                    {{ tokens().lockLabel }}
                   </span>
                 </div>
               } @else if (size() === 'parent' && hasPaidUnits()) {
@@ -188,18 +229,27 @@ function tilesOf(
                 <li>
                   @if (size() === 'child' && entry.unitLocked) {
                     <span
-                      class="flex min-h-child-tile-min w-full items-center justify-between gap-2 rounded-xl border border-line/80 bg-canvas/70 p-3.5 text-ink-muted"
+                      class="flex w-full items-center justify-between gap-2 rounded-xl border border-line/80 bg-canvas/70 text-ink-muted"
+                      [class]="tokens().tile"
                     >
-                      <span class="min-w-0 truncate text-base font-semibold">{{ tile.label }}</span>
+                      <span class="min-w-0 truncate" [class]="tokens().label">{{
+                        tile.label
+                      }}</span>
                       <app-line-icon name="lock" size="sm" class="shrink-0 text-ink-muted/80" />
-                      <span class="sr-only">，{{ lockLabel() }}</span>
+                      <span class="sr-only">，{{ tokens().lockLabel }}</span>
                     </span>
                   } @else if (entry.unitLocked || locked()) {
                     <span [class]="inactiveTileClasses(entry.unitLocked)">
-                      <span [class]="inactiveLabelClasses()">{{ tile.label }}</span>
-                      <span aria-hidden="true" [class]="inactiveTrackClasses()"></span>
+                      <span class="min-w-0 truncate" [class]="tokens().label">{{
+                        tile.label
+                      }}</span>
+                      <span
+                        aria-hidden="true"
+                        class="block w-full rounded-full bg-line/65"
+                        [class]="tokens().track"
+                      ></span>
                       @if (entry.unitLocked) {
-                        <span class="sr-only">，{{ lockLabel() }}</span>
+                        <span class="sr-only">，{{ tokens().lockLabel }}</span>
                       }
                     </span>
                   } @else if (tile.link !== null) {
@@ -256,34 +306,7 @@ export class UnitProgress {
 
   protected readonly headingId = `app-unit-progress-${String(nextSectionId++)}`;
   protected readonly tokens = computed(() => SIZE_TOKENS[this.size()]);
-  protected readonly lockLabel = computed(() =>
-    this.size() === 'child' ? '需家长解锁' : '需解锁',
-  );
   protected readonly hasPaidUnits = computed(() => this.units().some((unit) => !unit.free));
-
-  protected readonly headingWrapperClasses = computed(() =>
-    this.size() === 'child' ? 'shrink-0 lg:w-child-unit-label' : 'shrink-0 lg:w-unit-label',
-  );
-
-  protected readonly lockPillClasses = computed(() =>
-    this.size() === 'child'
-      ? 'inline-flex items-center gap-1 rounded-full border border-line bg-surface-container px-2.5 py-0.5 text-xs font-medium text-ink-muted'
-      : 'inline-flex items-center gap-1 rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink-muted',
-  );
-
-  protected readonly tileLabelClasses = computed(
-    () => `min-w-0 truncate text-ink ${this.tokens().label}`,
-  );
-
-  protected readonly inactiveLabelClasses = computed(
-    () => `min-w-0 truncate ${this.tokens().label}`,
-  );
-
-  protected readonly inactiveTrackClasses = computed(() =>
-    this.size() === 'child'
-      ? 'block h-1 w-full rounded-full bg-line/65'
-      : 'block h-1.5 w-full rounded-full bg-line/65',
-  );
 
   protected readonly drawnUnits = computed<readonly DrawnUnit[]>(() => {
     const showProgress = this.showProgress();
@@ -304,29 +327,21 @@ export class UnitProgress {
   }
 
   protected cardClasses(unitLocked: boolean): string {
-    const layout =
-      'flex flex-col justify-between gap-5 rounded-card border border-line shadow-card lg:flex-row lg:items-center';
-    if (this.size() === 'child') {
-      return `${layout} bg-surface p-5 md:p-8`;
-    }
-    const surface = unitLocked ? 'bg-surface/90' : 'bg-surface';
-    return `${layout} p-5 md:p-6 ${surface}`;
+    const tokens = this.tokens();
+    const surface = unitLocked ? tokens.lockedCardSurface : 'bg-surface';
+    return `flex flex-col justify-between gap-5 rounded-card border border-line shadow-card lg:flex-row lg:items-center ${tokens.cardPad} ${surface}`;
   }
 
   protected headingClasses(unitLocked: boolean): string {
-    if (this.size() === 'child') {
-      return 'text-xl leading-snug font-semibold tracking-heading text-ink';
-    }
-    const tone = unitLocked ? 'text-ink-soft' : 'text-ink';
-    return `leading-snug font-semibold tracking-subtle ${this.tokens().heading} ${tone}`;
+    const tokens = this.tokens();
+    const tone = unitLocked ? tokens.lockedHeadingTone : 'text-ink';
+    return `leading-snug font-semibold ${tokens.heading} ${tone}`;
   }
 
   protected tileTrackClasses(percent: number): string {
-    if (this.size() === 'child') {
-      return 'block h-1 w-full overflow-hidden rounded-full bg-line';
-    }
-    const track = percent > 0 ? 'bg-mint' : 'bg-line/85';
-    return `block h-1.5 w-full overflow-hidden rounded-full ${track}`;
+    const tokens = this.tokens();
+    const track = percent > 0 ? tokens.trackFilled : tokens.trackEmpty;
+    return `block w-full overflow-hidden rounded-full ${tokens.track} ${track}`;
   }
 
   protected inactiveTileClasses(unitLocked: boolean): string {
@@ -335,14 +350,10 @@ export class UnitProgress {
   }
 
   protected interactiveClasses(full: boolean): string {
+    const tokens = this.tokens();
     const focus =
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
-    const surface =
-      this.size() === 'child'
-        ? 'border-line bg-canvas hover:border-line-strong hover:bg-tint/45'
-        : full
-          ? 'border-mint-ink/35 bg-canvas/70 hover:border-mint-ink/55 hover:bg-mint/30'
-          : 'border-line bg-canvas/70 hover:border-line-strong hover:bg-tint/45';
-    return `flex w-full flex-col justify-between gap-2.5 rounded-xl border text-left ${focus} ${surface} ${this.tokens().tile} ${PRESS}`;
+    const surface = full ? tokens.interactiveFullSurface : tokens.interactiveSurface;
+    return `flex w-full flex-col justify-between gap-2.5 rounded-xl border text-left ${focus} ${surface} ${tokens.tile} ${PRESS}`;
   }
 }

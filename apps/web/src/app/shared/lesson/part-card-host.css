@@ -69,7 +69,7 @@
   .tl-page-part-card .st-pc .st-layer-panel {
     width: min(
       100%,
-      calc(var(--container-part-card-desktop) + (var(--st-pc-cols, 3) - 3) * 7.25rem)
+      calc(var(--st-pc-cols, 3) * 6.5rem + (var(--st-pc-cols, 3) - 1) * 0.75rem + 3rem)
     );
     border-radius: var(--radius-sheet);
   }
@@ -77,7 +77,6 @@
 
 .tl-page-part-card .st-pc-head {
   justify-content: space-between;
-  align-items: center;
   font-size: 1.25rem;
   font-weight: 600;
   letter-spacing: var(--tracking-heading);
@@ -149,16 +148,9 @@
   border-radius: 0.75rem;
 }
 
-.tl-page-part-card .st-pc-right {
-  background: var(--color-mint);
-  color: var(--color-mint-ink);
-  box-shadow: inset 0 0 0 1px var(--color-mint-ink);
-}
-
+.tl-page-part-card .st-pc-right,
 .tl-page-part-card .st-pc-wrong {
-  background: var(--color-rose);
-  color: var(--color-rose-ink);
-  box-shadow: inset 0 0 0 1px var(--color-rose-ink);
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 
 .tl-page-part-card .st-pc-none {

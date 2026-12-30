@@ -12,13 +12,13 @@ import { asApiError, isSignedOut, showSomethingWentWrong } from '../../core/fail
 import { FieldEditing } from '../../core/field-editing';
 import { PublicLayout } from '../../core/layout/public-layout';
 import { Avatar } from '../../shared/ui/avatar';
-import { Button, PRESS } from '../../shared/ui/button';
+import { Button } from '../../shared/ui/button';
 import { EditableField } from '../../shared/ui/editable-field';
 import { fieldHint, type FieldHints } from '../../shared/ui/field-hint';
 import { LineIcon } from '../../shared/ui/line-icon';
 import { PageProblem } from '../../shared/ui/page-problem';
 import { Toaster } from '../../shared/ui/toast';
-import { ChildTopBar } from './child-top-bar';
+import { CHILD_BACK_LINK, ChildTopBar } from './child-top-bar';
 
 /**
  * The hints for a nickname that cannot be saved, the same as when a parent
@@ -111,7 +111,7 @@ export function nicknameHint(value: string): string | null {
                 <div class="h-px w-full bg-line"></div>
                 <dl class="divide-y divide-line">
                   <div
-                    class="flex min-h-profile-row-min items-center justify-between gap-4 px-6 py-3.5 md:px-8 md:py-5"
+                    class="flex min-h-15 items-center justify-between gap-4 px-6 py-3.5 md:px-8 md:py-5"
                   >
                     <dt class="shrink-0 text-sm text-ink-muted md:w-24">昵称</dt>
                     <dd class="min-w-0 md:flex-1">
@@ -131,7 +131,7 @@ export function nicknameHint(value: string): string | null {
                     </dd>
                   </div>
                   <div
-                    class="flex min-h-profile-row-min items-center justify-between gap-4 px-6 py-3.5 md:px-8 md:py-5"
+                    class="flex min-h-15 items-center justify-between gap-4 px-6 py-3.5 md:px-8 md:py-5"
                   >
                     <dt class="shrink-0 text-sm text-ink-muted md:w-24">账号</dt>
                     <dd class="md:flex-1">
@@ -143,7 +143,7 @@ export function nicknameHint(value: string): string | null {
                     </dd>
                   </div>
                   <div
-                    class="flex min-h-profile-row-min items-center justify-between gap-4 px-6 py-3.5 md:px-8 md:py-5"
+                    class="flex min-h-15 items-center justify-between gap-4 px-6 py-3.5 md:px-8 md:py-5"
                   >
                     <dt class="shrink-0 text-sm text-ink-muted md:w-24">家庭</dt>
                     <dd class="md:flex-1">
@@ -187,7 +187,7 @@ export class ChildProfile {
   private readonly toaster = inject(Toaster);
 
   protected readonly homePath = CHILD_HOME_PATH;
-  protected readonly backLink = `-ml-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-soft hover:bg-surface-container ${PRESS}`;
+  protected readonly backLink = CHILD_BACK_LINK;
   protected readonly nicknameHint = nicknameHint;
   protected readonly child = this.childSession.child;
   /** The child as `/api/child/me` answered, once it has. */

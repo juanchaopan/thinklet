@@ -206,7 +206,7 @@ describe('UnitProgress', () => {
       'rounded-xl',
       'border',
       'text-ink-muted',
-      'min-h-child-tile-min',
+      'min-h-19',
       'border-line/75',
       'bg-canvas/55',
     ]);
@@ -232,7 +232,7 @@ describe('UnitProgress', () => {
 
     const buttons = screen.getAllByRole('button');
     expect(buttons).toHaveLength(2);
-    expect(buttons[0].className).toContain('min-h-child-tile-min');
+    expect(buttons[0].className).toContain('min-h-19');
     expect(buttons[0].querySelector('.h-1')).not.toBeNull();
 
     buttons[0].focus();
@@ -321,7 +321,7 @@ describe('UnitProgress', () => {
         'rounded-xl',
         'border',
         'text-ink-muted',
-        'min-h-child-tile-min',
+        'min-h-19',
         'items-center',
         'border-line/80',
         'bg-canvas/70',

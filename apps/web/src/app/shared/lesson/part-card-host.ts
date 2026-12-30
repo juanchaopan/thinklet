@@ -200,10 +200,8 @@ export class PartCardHost {
         if (instance !== this.instance || !this.shown) {
           return;
         }
-        this.shown = false;
         instance.call('card.hide');
-        this.restoreFocus();
-        this.dismissed.emit();
+        this.finishDismiss();
       }),
     );
     instance.on((event) => {
@@ -230,10 +228,14 @@ export class PartCardHost {
       return;
     }
     if (event.name === 'card.close') {
-      this.shown = false;
-      this.restoreFocus();
-      this.dismissed.emit();
+      this.finishDismiss();
     }
+  }
+
+  private finishDismiss(): void {
+    this.shown = false;
+    this.restoreFocus();
+    this.dismissed.emit();
   }
 
   private closeCard(): void {

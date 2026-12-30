@@ -69,18 +69,13 @@
   --container-child-empty: 35rem;
   --container-child-login: 27.5rem;
   --container-child-qr: 28.75rem;
-  --container-part-card-desktop: 24rem;
   --container-nickname-input: 16.25rem;
   --container-hero-art: 30rem;
   --container-prose: 65ch;
 
-  /* Named layout dimensions for sidebars, unit headers, child tiles and book covers. */
+  /* Named layout dimensions for sidebars, unit headers and book covers. */
   --spacing-sidebar: 15.5rem;
   --spacing-unit-label: 15.75rem;
-  --spacing-child-unit-label: 16rem;
-  --spacing-child-tile-min: 4.75rem;
-  --spacing-child-rabbit-sm: 5.5rem;
-  --spacing-profile-row-min: 3.75rem;
   --spacing-hero-cover-sm: 11.25rem;
   --spacing-hero-cover-md: 13.125rem;
   --spacing-hero-cover-lg: 14.75rem;

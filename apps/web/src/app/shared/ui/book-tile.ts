@@ -163,11 +163,13 @@ export class BookTile {
   readonly compactPhone = input(false);
 
   protected readonly articleClasses = computed(() => {
-    const surface = this.compactPhone()
-      ? 'md:overflow-hidden md:rounded-card md:border md:border-line md:bg-surface md:p-4 md:shadow-card'
+    const compact = this.compactPhone();
+    const surface = compact
+      ? 'md:rounded-card md:border md:border-line md:bg-surface md:p-4 md:shadow-card'
       : 'rounded-card border border-line bg-surface p-3 shadow-card sm:p-4';
+    const hoverShadow = compact ? 'md:mouse:hover:shadow-pop' : 'mouse:hover:shadow-pop';
     const hover = this.link()
-      ? 'transition-[transform,box-shadow] duration-150 mouse:hover:-translate-y-0.5 mouse:hover:shadow-pop'
+      ? `transition-[transform,box-shadow] duration-150 mouse:hover:-translate-y-0.5 ${hoverShadow}`
       : '';
     return `relative flex h-full flex-col justify-between gap-3.5 ${surface} ${hover}`;
   });

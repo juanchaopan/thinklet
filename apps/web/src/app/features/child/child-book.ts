@@ -28,7 +28,7 @@ import { pageTitle } from '../../core/page-title';
 import { PartCardHost } from '../../shared/lesson/part-card-host';
 import { preparePlaybackFromGesture } from '../../shared/lesson/player/playback-boot';
 import { BOOK_HERO_PILL, BookObject, CoverGlow } from '../../shared/ui/book-hero';
-import { Button, PRESS } from '../../shared/ui/button';
+import { Button } from '../../shared/ui/button';
 import { Dialog } from '../../shared/ui/dialog';
 import { GradeRange } from '../../shared/ui/grade-range';
 import { LineIcon } from '../../shared/ui/line-icon';
@@ -39,7 +39,7 @@ import {
   type UnitItemLink,
 } from '../../shared/ui/unit-progress';
 import { ChildBooks } from './child-books';
-import { ChildTopBar } from './child-top-bar';
+import { CHILD_BACK_LINK, ChildTopBar } from './child-top-bar';
 
 /** A submitted practice whose part-card overlay is open on the contents page. */
 interface ActivePracticeCard {
@@ -184,7 +184,7 @@ export class ChildBook {
 
   protected readonly homePath = CHILD_HOME_PATH;
   protected readonly pill = BOOK_HERO_PILL;
-  protected readonly backLink = `-ml-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-soft hover:bg-surface-container ${PRESS}`;
+  protected readonly backLink = CHILD_BACK_LINK;
   protected readonly child = this.childSession.child;
 
   protected readonly book = signal<ChildBookModel | null>(null);

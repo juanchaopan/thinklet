@@ -42,7 +42,6 @@ const MISMATCH = '两次输的密码不一样';
           [error]="passwordError()"
           hint="6–32 个字符"
           [attempt]="attempt()"
-          [large]="true"
           [password]="true"
           autocomplete="new-password"
         />
@@ -58,7 +57,6 @@ const MISMATCH = '两次输的密码不一样';
           [error]="repeatError()"
           [attempt]="attempt()"
           [autofocus]="false"
-          [large]="true"
           [password]="true"
           autocomplete="new-password"
         />

@@ -6,6 +6,9 @@ import { Logo } from '../../shared/ui/art';
 import { Avatar } from '../../shared/ui/avatar';
 import { PRESS } from '../../shared/ui/button';
 
+/** Pill back link leading to `/child/home` on signed-in child sub-pages. */
+export const CHILD_BACK_LINK = `-ml-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-ink-soft hover:bg-surface-container ${PRESS}`;
+
 /**
  * The sticky translucent parchment top bar of the signed-in child's pages
  * (look.md, 布局): the planet medallion and 好奇星球 wordmark on the left,

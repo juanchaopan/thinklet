@@ -116,7 +116,6 @@ const LOGIN_FAILED = '家庭码、账号或密码不对';
                 [filter]="accountFilter"
                 [attempt]="attempt()"
                 [autofocus]="false"
-                [large]="true"
               />
             </div>
             <div>
@@ -131,7 +130,6 @@ const LOGIN_FAILED = '家庭码、账号或密码不对';
                 (valueChange)="editPassword($event)"
                 [attempt]="attempt()"
                 [autofocus]="relogin() !== null"
-                [large]="true"
                 [password]="true"
                 autocomplete="current-password"
               />

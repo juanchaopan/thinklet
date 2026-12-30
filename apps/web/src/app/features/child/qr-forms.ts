@@ -90,7 +90,6 @@ export class SetPasswordForm extends QrForm {
           (valueChange)="editPassword($event)"
           [error]="passwordError()"
           [attempt]="attempt()"
-          [large]="true"
           [password]="true"
           autocomplete="current-password"
         />

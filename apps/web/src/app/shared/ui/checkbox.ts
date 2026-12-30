@@ -6,8 +6,7 @@ let nextCheckboxId = 0;
  * A checkbox with its text, the content; the whole line is the 44 px target.
  * A ticked box uses the brand accent like every selection mark. With an
  * `error` the empty box turns red and the message shows under the text,
- * fading in over 200 ms; screen readers hear it with the box. `large` is kept
- * for caller compatibility while all checkboxes share the refined scale.
+ * fading in over 200 ms; screen readers hear it with the box.
  *
  *   <app-checkbox [(checked)]="agreed" [error]="error()">我同意…</app-checkbox>
  */
@@ -58,7 +57,6 @@ let nextCheckboxId = 0;
 export class Checkbox {
   readonly checked = model(false);
   readonly error = input<string | null>(null);
-  readonly large = input(false);
 
   protected readonly errorId = `app-checkbox-error-${String(nextCheckboxId++)}`;
 
