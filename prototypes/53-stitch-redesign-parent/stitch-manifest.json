@@ -1,0 +1,233 @@
+[
+  {
+    "slug": "unlock-enter",
+    "step": 1480,
+    "screenId": "fd5f9a4503bf423fb8d60af15a2f7a33",
+    "title": "好奇星球 - 家长端输入解锁码页",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/75021fb73f8a4f1685760e92b4dccac2",
+    "htmlName": "projects/129583947366198838/files/c43b732bc7c54d8d9424e551b1d6a3c3"
+  },
+  {
+    "slug": "unlock-visitor",
+    "step": 1481,
+    "screenId": "3f012bac17d14022a3a0a734df22bfb5",
+    "title": "好奇星球 - 未登录直达解锁书本落地页（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/e8fce076b77c47378778df20cb5c57eb",
+    "htmlName": "projects/129583947366198838/files/c749d92f784846d99ee9df9516bbd219"
+  },
+  {
+    "slug": "unlock-confirm-multi",
+    "step": 1482,
+    "screenId": "7f1e692499e845d48195f14de643a95d",
+    "title": "好奇星球 - 多家庭选择与二次确认解锁页（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/d6f515df29704503a5f9e0a555108909",
+    "htmlName": "projects/129583947366198838/files/5071cda839f54983b263286909bc6f2d"
+  },
+  {
+    "slug": "unlock-success",
+    "step": 1483,
+    "screenId": "c9f40749c59d4e97a98fe4d1650e5f3c",
+    "title": "好奇星球 - 书本永久解锁成功页（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/615249650cc543cda96138044952b01c",
+    "htmlName": "projects/129583947366198838/files/d92789a0d55747a0b79a2ef82c69f68a"
+  },
+  {
+    "slug": "unlock-confirm-mobile",
+    "step": 1484,
+    "screenId": "78a4c2343035488e9abd29649f53265a",
+    "title": "好奇星球 - 移动端多家庭选择与二次确认解锁页",
+    "deviceType": "MOBILE",
+    "width": "780",
+    "height": "1984",
+    "pngName": "projects/129583947366198838/files/9ac97fe092554b5791df5812a97d8b47",
+    "htmlName": "projects/129583947366198838/files/5d20204c3f9f4af996af45c2508f549b"
+  },
+  {
+    "slug": "messages",
+    "step": 1488,
+    "screenId": "ce6dc33e96b4472d964f5e6d0562219a",
+    "title": "好奇星球 - 家长端站内消息页（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/bfdb12b76aa54e92a2ba950ebb6e0bf8",
+    "htmlName": "projects/129583947366198838/files/326c5dc512a74ffead0471cd4045f173"
+  },
+  {
+    "slug": "messages-empty",
+    "step": 1489,
+    "screenId": "ac7233f2b36f44a6a3b4d4acebc30076",
+    "title": "好奇星球 - 家长端站内消息空态页（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/19c6924c2b0a4ff69a5cbfe3c8bbb5d6",
+    "htmlName": "projects/129583947366198838/files/c4916083fc5f4b11bb2fd76c48993e1e"
+  },
+  {
+    "slug": "messages-mobile",
+    "step": 1490,
+    "screenId": "355a2d7d5f284956b693ffef6947fbf1",
+    "title": "好奇星球 - 移动端家长端站内消息页",
+    "deviceType": "MOBILE",
+    "width": "780",
+    "height": "1768",
+    "pngName": "projects/129583947366198838/files/d268a3b3b7c04ba9a8057b3c6214734a",
+    "htmlName": "projects/129583947366198838/files/7f34556df28c49519f36de7da3776fb8"
+  },
+  {
+    "slug": "start",
+    "step": 1491,
+    "screenId": "53b37648f4a24ad2badd98c32724aefa",
+    "title": "好奇星球 - 家长无家庭开始页（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/2e8fdc3e092c43b48b83b361336e24b3",
+    "htmlName": "projects/129583947366198838/files/65fa7a04e13e4a3fad83e9151b52a2f3"
+  },
+  {
+    "slug": "start-mobile",
+    "step": 1492,
+    "screenId": "fb1210c11a644bb183a2a5d0f316b350",
+    "title": "好奇星球 - 移动端无家庭开始页",
+    "deviceType": "MOBILE",
+    "width": "780",
+    "height": "1768",
+    "pngName": "projects/129583947366198838/files/b8a15762693e480f8bc1a74518c5ae96",
+    "htmlName": "projects/129583947366198838/files/6bcf804f2a8e4f479a938eec2939eecd"
+  },
+  {
+    "slug": "join-requests",
+    "step": 1494,
+    "screenId": "561b5765fdb54bc3ae13b910ac3cac06",
+    "title": "好奇星球 - 家长加入家庭页（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/012f4de222e240118b800aaf66bf6d6c",
+    "htmlName": "projects/129583947366198838/files/35c80c90bcda41f0ba055f1295d02007"
+  },
+  {
+    "slug": "family-join-confirm-modal",
+    "step": 1495,
+    "screenId": "c1391458d0574af49fe7645a63814862",
+    "title": "好奇星球 - 申请加入家庭确认弹框（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/d28b3f8ae8c04429a15a33672d2c69da",
+    "htmlName": "projects/129583947366198838/files/8c85ab931f394b948be08304d87c9273"
+  },
+  {
+    "slug": "family-admin",
+    "step": 1496,
+    "screenId": "d3f90bf7977048fdadd17a0032ff9a02",
+    "title": "好奇星球 - 管理员家庭管理页（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/ecc63190df73449b89d54ae595d273c5",
+    "htmlName": "projects/129583947366198838/files/7f99ccd8a6f541fe9bd0b71a5ed66c22"
+  },
+  {
+    "slug": "family-member",
+    "step": 1497,
+    "screenId": "d0756455a4d541f8a008265f319a2629",
+    "title": "好奇星球 - 普通家长家庭管理页（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/7479f641307246ebab215af7b00c9a25",
+    "htmlName": "projects/129583947366198838/files/2634a69861f74efea710c1c71d14cc0a"
+  },
+  {
+    "slug": "family-admin-mobile",
+    "step": 1498,
+    "screenId": "3e961bb9e68e4b4b8027dd9c4f370721",
+    "title": "好奇星球 - 移动端管理员家庭管理页",
+    "deviceType": "MOBILE",
+    "width": "780",
+    "height": "2326",
+    "pngName": "projects/129583947366198838/files/200ac1e0277b4bf885ede5f21d21be66",
+    "htmlName": "projects/129583947366198838/files/9c392a9bcc2f4a339f4c94512bc67ad5"
+  },
+  {
+    "slug": "children",
+    "step": 1500,
+    "screenId": "0a054159612c46dd9beeeeadece3ebaf",
+    "title": "好奇星球 - 家长端孩子管理页（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/352235cb88f04b1b999e4713c92751ed",
+    "htmlName": "projects/129583947366198838/files/26f68b8c38c5444487715c862fde8199"
+  },
+  {
+    "slug": "child-qr-modal",
+    "step": 1501,
+    "screenId": "a115dbdc1d8444efb62a0c02c5d1dbd6",
+    "title": "好奇星球 - 孩子登录二维码弹框（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/7eb4324f36cf41e0b9cb339efcbfd544",
+    "htmlName": "projects/129583947366198838/files/0bb0708643ea43c595673320cfea37ab"
+  },
+  {
+    "slug": "child-devices-modal",
+    "step": 1502,
+    "screenId": "c1b3b26e92fc4ed3b599dafee128fbd9",
+    "title": "好奇星球 - 孩子记住的设备管理弹框（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/0cdc7ced96194ae2999aa7fee8dd65ec",
+    "htmlName": "projects/129583947366198838/files/87f46d594fe64f2a819be025b0255da2"
+  },
+  {
+    "slug": "children-mobile",
+    "step": 1503,
+    "screenId": "f866cddf9d6e4ad78cc5a58d8e849319",
+    "title": "好奇星球 - 移动端孩子管理页（带底部操作浮层）",
+    "deviceType": "MOBILE",
+    "width": "780",
+    "height": "1768",
+    "pngName": "projects/129583947366198838/files/193bd8b7dcd64c4e9154a70d29e35524",
+    "htmlName": "projects/129583947366198838/files/e282bf3a95864d358fd3e9a33736114d"
+  },
+  {
+    "slug": "profile",
+    "step": 1504,
+    "screenId": "5ef4c69bdc2b4f2eb562267b4e0733c8",
+    "title": "好奇星球 - 家长个人设置页（桌面端）",
+    "deviceType": "DESKTOP",
+    "width": "2560",
+    "height": "2048",
+    "pngName": "projects/129583947366198838/files/2b0686eb3c3c4eda98f5830994bb98e0",
+    "htmlName": "projects/129583947366198838/files/b42e2d138e024f15bad4089e55090bac"
+  },
+  {
+    "slug": "profile-mobile",
+    "step": 1505,
+    "screenId": "3e832680c87e45e98970a60b8e8a5d93",
+    "title": "好奇星球 - 移动端家长个人设置页（管理员不可删号态）",
+    "deviceType": "MOBILE",
+    "width": "780",
+    "height": "1768",
+    "pngName": "projects/129583947366198838/files/5a6bc0abcac84212b02252c814cb8fb4",
+    "htmlName": "projects/129583947366198838/files/3f931364c89d4595bf0d0f9e96762aa8"
+  }
+]
