@@ -203,9 +203,7 @@ describe('Profile', () => {
       prepare: async () => {
         await startOver();
         await userEvent.clear(nameBox());
-        const save = screen.getByRole('button', { name: '保存' });
-        await userEvent.click(save);
-        await userEvent.unhover(save);
+        await userEvent.click(screen.getByRole('button', { name: '保存' }));
         await screen.findByText('请填名字');
       },
     });

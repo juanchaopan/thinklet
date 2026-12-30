@@ -1,6 +1,6 @@
 import { page, type Locator } from 'vitest/browser';
 import { freezeAnimations, holdAnimationsAt, settleAnimations } from './animations';
-import { emulateTouch, nextFrames } from './pointer';
+import { emulateTouch, moveMouseOffPage, nextFrames } from './pointer';
 import { VIEWPORTS, type ViewportName } from './viewports';
 
 export interface ScreenshotOptions {
@@ -83,15 +83,19 @@ async function screenAsTallAsPage(
 
 /**
  * Brings the page to the size with its input device and into the state,
- * then makes it still: pictures decoded, fonts loaded, two frames for the
- * new size to take effect, and every animation settled or held and turned
- * into its still look. Returns what brings the animations back.
+ * clears any pointer left over from clicking on mouse viewports, then makes
+ * it still: pictures decoded, fonts loaded, two frames for the new size to
+ * take effect, and every animation settled or held and turned into its still
+ * look. Returns what brings the animations back.
  */
 async function stillAt(size: ViewportName, options: ScreenshotOptions): Promise<() => void> {
   const { width, height } = VIEWPORTS[size];
   await page.viewport(width, height);
   await emulateTouch(TOUCH[size]);
   await options.prepare?.(size);
+  if (!TOUCH[size]) {
+    await moveMouseOffPage();
+  }
   await picturesReady();
   await document.fonts.ready;
   await nextFrames();

@@ -301,9 +301,7 @@ describe('Start', () => {
       const name = within(dialog).getByRole('textbox', { name: '家庭名称' });
 
       await userEvent.clear(name);
-      const create = within(dialog).getByRole('button', { name: '创建' });
-      await userEvent.click(create);
-      await userEvent.unhover(create);
+      await userEvent.click(within(dialog).getByRole('button', { name: '创建' }));
 
       expect(within(dialog).getByText('请填家庭名称')).toBeTruthy();
       expect(name.getAttribute('aria-invalid')).toBe('true');
@@ -439,6 +437,7 @@ describe('Start', () => {
       expect(within(dialog).getByRole('button', { name: '发送申请' })).toBeTruthy();
       await vi.waitFor(() => {
         expect(dialog.contains(document.activeElement)).toBe(true);
+        expect(document.activeElement?.textContent).toContain('外婆家');
       });
       await expectNoAxeViolations();
       await expectScreenshotsAtEverySize('family-join-confirm');
@@ -552,6 +551,7 @@ describe('Start', () => {
       const dialog = await screen.findByRole('dialog', { name: '申请加入这个家庭？' });
       await vi.waitFor(() => {
         expect(dialog.contains(document.activeElement)).toBe(true);
+        expect(document.activeElement?.textContent).toContain('外婆家');
       });
 
       await userEvent.keyboard('{Escape}');
