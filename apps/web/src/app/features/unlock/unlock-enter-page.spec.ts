@@ -51,7 +51,7 @@ const AVAILABLE_PREVIEW: UnlockKeyPreviewResponse = {
 };
 
 function codeBox(): HTMLInputElement {
-  return screen.getByRole<HTMLInputElement>('textbox', { name: '16 位解锁码' });
+  return screen.getByRole<HTMLInputElement>('textbox', { name: '解锁码' });
 }
 
 describe('filterUnlockCodeInput', () => {
@@ -79,7 +79,7 @@ describe('UnlockEnterPage', () => {
 
     expect(document.title).toBe('解锁书本 - 好奇星球');
     expect(screen.getByRole('heading', { level: 1, name: '输入解锁码' })).toBeTruthy();
-    expect(screen.getByText('例如：7KQ4-M2NP-9X8R-V5TZ')).toBeTruthy();
+    expect(screen.getByText('不区分大小写，输入时自动按 4 位分隔')).toBeTruthy();
     expect(screen.getByRole('link', { name: '输入解锁码' }).getAttribute('aria-current')).toBe(
       'page',
     );

@@ -15,10 +15,9 @@ import {
   viewChild,
   type TemplateRef,
 } from '@angular/core';
-import type { ArtName } from './art';
 import { IconButton } from './button';
 import { Layer, fullScreenLayer } from './layer';
-import { IconBadge, LineIcon, type IconBadgeTone } from './line-icon';
+import { IconBadge, LineIcon, type DialogIcon, type IconBadgeTone } from './line-icon';
 
 let nextDialogId = 0;
 
@@ -123,7 +122,7 @@ export class Dialog {
   readonly open = input.required<boolean>();
   readonly title = input.required<string>();
   /** The circular line-icon badge shown before the title. */
-  readonly icon = input<ArtName>();
+  readonly icon = input<DialogIcon>();
   /** Optional tone override for the header icon badge. */
   readonly iconTone = input<IconBadgeTone>();
   readonly size = input<DialogSize>('small');

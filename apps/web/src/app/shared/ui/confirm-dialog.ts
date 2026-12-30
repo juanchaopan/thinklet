@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import type { ArtName } from './art';
 import { Button } from './button';
 import { Dialog, type DialogSize } from './dialog';
+import type { DialogIcon, IconBadgeTone } from './line-icon';
 
 /**
  * The dialog that asks before an action that cannot simply be taken back:
@@ -20,6 +20,7 @@ import { Dialog, type DialogSize } from './dialog';
       [open]="open()"
       [title]="title()"
       [icon]="icon()"
+      [iconTone]="iconTone()"
       [size]="size()"
       (dismissed)="dismissed.emit()"
     >
@@ -42,7 +43,8 @@ import { Dialog, type DialogSize } from './dialog';
 })
 export class ConfirmDialog {
   readonly open = input.required<boolean>();
-  readonly icon = input.required<ArtName>();
+  readonly icon = input.required<DialogIcon>();
+  readonly iconTone = input<IconBadgeTone>();
   readonly title = input.required<string>();
   readonly text = input.required<string>();
   readonly action = input.required<string>();

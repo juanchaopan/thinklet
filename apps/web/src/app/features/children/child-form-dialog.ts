@@ -66,28 +66,33 @@ export const CONSENT_TEXT = '我是这个孩子的监护人，同意好奇星球
     <app-dialog
       [open]="open()"
       [title]="title()"
-      [icon]="child() ? 'consent' : 'child'"
+      [icon]="child() ? 'pencil' : 'children'"
+      [closable]="true"
       size="large"
       (dismissed)="closed.emit()"
     >
-      <form class="mt-6 flex flex-col gap-5" (submit)="save($event)">
+      <form class="mt-5 flex flex-col gap-4" (submit)="save($event)">
         <div>
-          <span aria-hidden="true" class="block text-sm font-bold">昵称</span>
+          <span aria-hidden="true" class="block text-sm font-semibold text-ink">昵称</span>
           <app-text-field
-            class="mt-2 block"
+            class="mt-1.5 block"
             label="昵称"
+            placeholder="孩子的昵称"
             [value]="nickname()"
             (valueChange)="editNickname($event)"
             [error]="nicknameError()"
             [attempt]="attempt()"
             [autofocus]="false"
+            [focusInitial]="true"
           />
         </div>
         <div>
-          <span aria-hidden="true" class="block text-sm font-bold">账号</span>
+          <span aria-hidden="true" class="block text-sm font-semibold text-ink">账号</span>
           <app-text-field
-            class="mt-2 block"
+            class="mt-1.5 block"
             label="账号"
+            placeholder="小写字母和数字"
+            [mono]="true"
             [value]="account()"
             (valueChange)="editAccount($event)"
             [error]="accountError()"
@@ -99,11 +104,13 @@ export const CONSENT_TEXT = '我是这个孩子的监护人，同意好奇星球
         </div>
         @if (!child()) {
           <app-checkbox
+            [boxed]="true"
             [checked]="consent()"
             (checkedChange)="editConsent($event)"
             [error]="consentError()"
-            >{{ consentText }}</app-checkbox
           >
+            {{ consentText }}
+          </app-checkbox>
         }
       </form>
       <button type="button" appButton="secondary" appDialogAction (click)="closed.emit()">

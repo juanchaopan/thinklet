@@ -11,6 +11,8 @@ import { LineIcon } from './line-icon';
     <button type="button" appButton="secondary">取消</button>
     <button type="button" appButton="danger">移出</button>
     <button type="button" appButton="text">离开家庭</button>
+    <button type="button" appButton="danger-text">删除账号</button>
+    <button type="button" appButton="danger-text" [compact]="true">删除家庭</button>
     <button type="button" appButton [compact]="true">保存一下</button>
     <a appButton="secondary" href="/child">孩子登录</a>
     <button type="button" appIconButton aria-label="改名字"><app-line-icon name="pencil" /></button>
@@ -28,7 +30,16 @@ describe('Button', () => {
   });
 
   it('is at least 44 px high in every kind, and a pill', () => {
-    for (const name of ['保存', '取消', '移出', '离开家庭', '保存一下', '处理中']) {
+    for (const name of [
+      '保存',
+      '取消',
+      '移出',
+      '离开家庭',
+      '删除账号',
+      '删除家庭',
+      '保存一下',
+      '处理中',
+    ]) {
       expect(box(name).height).toBeGreaterThanOrEqual(44);
     }
     expect(box('保存').height).toBe(44);
@@ -41,15 +52,21 @@ describe('Button', () => {
     const regular = screen.getByRole('button', { name: '保存' });
     const compact = screen.getByRole('button', { name: '保存一下' });
     const text = screen.getByRole('button', { name: '离开家庭' });
+    const dangerText = screen.getByRole('button', { name: '删除账号' });
+    const dangerTextCompact = screen.getByRole('button', { name: '删除家庭' });
 
     expect(regular.classList).toContain('px-6');
     expect(regular.classList).not.toContain('px-5');
     expect(compact.classList).toContain('px-5');
     expect(compact.classList).not.toContain('px-6');
     expect(text.classList).toContain('px-4');
+    expect(dangerText.classList).toContain('px-4');
+    expect(dangerTextCompact.classList).toContain('px-3');
     expect(getComputedStyle(regular).paddingLeft).toBe('24px');
     expect(getComputedStyle(compact).paddingLeft).toBe('20px');
     expect(getComputedStyle(text).paddingLeft).toBe('16px');
+    expect(getComputedStyle(dangerText).paddingLeft).toBe('16px');
+    expect(getComputedStyle(dangerTextCompact).paddingLeft).toBe('12px');
   });
 
   it('colours each kind from the theme', () => {

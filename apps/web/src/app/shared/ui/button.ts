@@ -1,6 +1,6 @@
 import { Directive, computed, input } from '@angular/core';
 
-export type ButtonKind = 'primary' | 'secondary' | 'danger' | 'text';
+export type ButtonKind = 'primary' | 'secondary' | 'danger' | 'text' | 'danger-text';
 
 /** Darkens on hover (mouse only) and shrinks slightly while pressed, both in 100 ms. */
 export const PRESS =
@@ -11,12 +11,13 @@ const KINDS: Record<ButtonKind, string> = {
   secondary: 'border border-line-strong bg-surface font-medium text-ink hover:bg-surface-container',
   danger: 'bg-rose-ink font-semibold text-white',
   text: 'font-medium text-ink-soft hover:bg-surface-container',
+  'danger-text': 'font-semibold text-rose-ink hover:bg-rose/60',
 };
 
 /**
  * A pill-shaped button or link meeting the 44 px minimum tap target with
- * Stitch editorial typography (14 px, semibold for primary/danger, medium for
- * secondary/text).
+ * Stitch editorial typography (14 px, semibold for primary/danger/danger-text,
+ * medium for secondary/text).
  *
  *   <button type="button" appButton="secondary">取消</button>
  */
@@ -30,7 +31,16 @@ export class Button {
 
   protected readonly classes = computed(() => {
     const kind = this.appButton() || 'primary';
-    const padding = kind === 'text' ? 'px-4' : this.compact() ? 'px-5' : 'px-6';
+    const padding =
+      kind === 'danger-text'
+        ? this.compact()
+          ? 'px-3'
+          : 'px-4'
+        : kind === 'text'
+          ? 'px-4'
+          : this.compact()
+            ? 'px-5'
+            : 'px-6';
     return `inline-flex min-h-11 items-center justify-center gap-2 rounded-full text-sm ${padding} ${KINDS[kind]} ${PRESS}`;
   });
 }

@@ -128,7 +128,9 @@ describe('FamilyCode', () => {
 
     const dialog = await openDialog('更换家庭码', '更换家庭码？');
 
-    expect(dialog.textContent).toContain('旧码会失效，用旧码发的申请也会作废。');
+    expect(dialog.textContent).toContain(
+      '旧的家庭码、邀请链接和二维码会马上失效，用旧码发出、还在等待的加入申请也会一起失效。',
+    );
     await expectNoAxeViolations();
     await expectScreenshotsAtEverySize('dialog-new-code');
     stubChangedWorld(LINYUE, WITH_NEW_CODE);

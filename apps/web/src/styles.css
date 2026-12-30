@@ -64,6 +64,7 @@
 
   /* Named container widths for public pages, child auth, sheets, empty states and prose. */
   --container-public: 70rem;
+  --container-unlock-visitor: 52.5rem;
   --container-sheet: 35rem;
   --container-empty: 33.75rem;
   --container-child-empty: 35rem;

@@ -46,7 +46,8 @@ async function familyOnPage(page: Page): Promise<FamilySummary> {
 
 /** Checks that the family page shows this family's own name, code and time zone. */
 async function expectFamilyPage(page: Page, family: FamilySummary, timeZone: string) {
-  await expect(page.getByRole('heading', { level: 1, name: family.name })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '家庭管理' })).toBeVisible();
+  await expect(page.getByRole('main').getByText(family.name, { exact: true })).toBeVisible();
   await expect(page.getByText(family.code, { exact: true })).toBeVisible();
   await expect(page.getByText(timeZone, { exact: true })).toBeVisible();
 }
@@ -112,7 +113,7 @@ test.describe('families', () => {
 
     await requestCard(page, '林悦的家').getByRole('button', { name: '撤回' }).click();
     await expect(requestCard(page, '林悦的家')).toHaveCount(0);
-    await expect(page.getByText('先创建或加入一个家庭。')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '我的申请' })).toHaveCount(0);
 
     await admin.reload();
     await expect(familySwitcher(admin, '林悦的家')).toBeVisible();

@@ -8,7 +8,7 @@ import { LINYUE_FAMILY, LINYUE_FAMILY_ID, stubError } from '../../../testing/sam
 
 const FAMILY_PATH = `/api/families/${LINYUE_FAMILY_ID}`;
 
-const title = (name: string) => screen.queryByRole('heading', { level: 1, name });
+const shownName = (name: string) => within(screen.getByRole('main')).queryByText(name);
 
 describe('FamilyStore', () => {
   it('keeps a new name when a read of the family that started before answers later', async () => {
@@ -26,8 +26,8 @@ describe('FamilyStore', () => {
     await expectToast('已保存');
     await older.release();
 
-    expect(title('林家小院')).toBeTruthy();
-    expect(title('林悦的家')).toBeNull();
+    expect(shownName('林家小院')).toBeTruthy();
+    expect(shownName('林悦的家')).toBeNull();
   });
 
   it('keeps the family of a newer read when an older read answers later', async () => {
@@ -60,14 +60,14 @@ describe('FamilyStore', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '周子航的操作' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: '设为管理员' }));
-    const dialog = await screen.findByRole('dialog', { name: '让周子航当管理员？' });
-    await userEvent.click(within(dialog).getByRole('button', { name: '确定' }));
+    const dialog = await screen.findByRole('dialog', { name: '把管理员设给周子航？' });
+    await userEvent.click(within(dialog).getByRole('button', { name: '设为管理员' }));
     await fixture.whenStable();
 
     await expectToast('你已经是管理员了');
     await vi.waitFor(() => {
       expect(reads).toBeGreaterThan(0);
     });
-    expect(title('林悦的家')).toBeTruthy();
+    expect(shownName('林悦的家')).toBeTruthy();
   });
 });

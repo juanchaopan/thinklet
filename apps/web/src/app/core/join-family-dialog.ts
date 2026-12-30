@@ -16,7 +16,6 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import type { ErrorCode, FamilyCodeLookupResponse } from '@thinklet/contracts';
-import { Art } from '../shared/ui/art';
 import { Avatar } from '../shared/ui/avatar';
 import { Button } from '../shared/ui/button';
 import { CodeBoxes, codeSlots, filledCode } from '../shared/ui/code-boxes';
@@ -55,9 +54,9 @@ interface FoundFamily extends FamilyCodeLookupResponse {
  * with no button to press. A code that is not there, a family the parent is
  * already in or has already asked to join, and a device that has tried too
  * many codes, with the minutes to wait, are said under the boxes. A family
- * found shows its name and its admin, and the parent sends the request from
- * there or goes back with 换一个家庭码. A sent request closes the dialog with
- * 申请已发出.
+ * found shows a warm confirmation card under the six boxes with its name and
+ * its admin, and the parent sends the request from there or clears the code
+ * with 换一个家庭码. A sent request closes the dialog with 申请已发出.
  *
  * The admin's avatar takes its colour from the admin's parent id, which the
  * lookup answers with, as every avatar does.
@@ -71,40 +70,47 @@ interface FoundFamily extends FamilyCodeLookupResponse {
  */
 @Component({
   selector: 'app-join-family-dialog',
-  imports: [Art, Avatar, Button, CodeBoxes, Dialog],
+  imports: [Avatar, Button, CodeBoxes, Dialog],
   template: `
     <app-dialog
       [open]="open()"
       [title]="found() ? '申请加入这个家庭？' : '申请加入家庭'"
-      [icon]="found() ? undefined : 'letter'"
+      icon="user-plus"
+      [closable]="true"
       size="large"
       (dismissed)="close()"
     >
-      @if (found(); as family) {
-        <div
-          #familyBox
-          tabindex="-1"
-          class="mt-5 flex items-center gap-4 rounded-2xl bg-tint p-4 outline-none"
-        >
-          <img alt="" appArt="family" class="size-12" />
-          <div class="min-w-0">
-            <p class="text-lg font-black">{{ family.familyName }}</p>
-            <p class="mt-1 flex items-center gap-2 text-sm text-ink-soft">
-              <app-avatar [name]="family.adminName" [personId]="family.adminId" size="tiny" />
-              管理员 {{ family.adminName }}
-            </p>
-          </div>
-        </div>
-      } @else {
+      <div class="mt-5">
+        <p aria-hidden="true" class="text-sm font-semibold text-ink">家庭码</p>
         <app-code-boxes
-          class="mt-6"
+          class="mt-2.5"
           [characters]="characters()"
           (charactersChange)="edited($event)"
           [error]="error()"
           [attempt]="attempt()"
           (completed)="lookUp($event)"
         />
-      }
+        @if (found(); as family) {
+          <div
+            #familyBox
+            tabindex="-1"
+            class="mt-4 rounded-2xl border border-line bg-surface-bright p-4 outline-none"
+          >
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full bg-mint px-2.5 py-0.5 text-xs font-medium text-mint-ink"
+            >
+              <span aria-hidden="true" class="size-1.5 rounded-full bg-mint-ink"></span>找到家庭
+            </span>
+            <p class="mt-2 text-base font-semibold text-ink">{{ family.familyName }}</p>
+            <p class="mt-1 flex items-center gap-2 text-sm text-ink-soft">
+              <app-avatar [name]="family.adminName" [personId]="family.adminId" size="tiny" />
+              管理员 {{ family.adminName }}
+            </p>
+          </div>
+        } @else if (!error()) {
+          <p class="mt-2.5 text-xs text-ink-muted">输入 6 位家庭码后将自动核对家庭信息</p>
+        }
+      </div>
       @if (found()) {
         <button type="button" appButton="secondary" appDialogAction (click)="changeCode()">
           换一个家庭码
@@ -143,6 +149,7 @@ export class JoinFamilyDialog {
   protected readonly sending = signal(false);
 
   private readonly typedCode = computed(() => filledCode(this.characters()));
+  private readonly codeBoxes = viewChild(CodeBoxes);
   private readonly familyBox = viewChild<ElementRef<HTMLElement>>('familyBox');
 
   /**
@@ -168,14 +175,15 @@ export class JoinFamilyDialog {
 
   protected edited(characters: readonly string[]): void {
     this.characters.set(characters);
+    this.found.set(null);
     this.error.set(null);
   }
 
   /**
    * Looks the code up; the answer, found or failed, counts only while the
-   * dialog is open and the boxes still hold that code. The family found
-   * takes the focus from the boxes, which are gone, so screen readers read
-   * it and Escape still closes the dialog.
+   * dialog is open and the boxes still hold that code. Focus moves to the
+   * confirmation card so screen readers announce the found family and Escape
+   * still closes the dialog.
    */
   protected async lookUp(code: string): Promise<void> {
     this.error.set(null);
@@ -198,6 +206,7 @@ export class JoinFamilyDialog {
     this.found.set(null);
     this.characters.set(codeSlots());
     this.error.set(null);
+    this.codeBoxes()?.focusFirst();
   }
 
   protected async send(): Promise<void> {
@@ -259,8 +268,12 @@ export class JoinFamilyDialog {
       showSomethingWentWrong(this.toaster);
       return;
     }
+    const hadFound = this.found() !== null;
     this.found.set(null);
     this.error.set(hint);
     this.attempt.update((count) => count + 1);
+    if (hadFound) {
+      this.codeBoxes()?.focusFirst();
+    }
   }
 }

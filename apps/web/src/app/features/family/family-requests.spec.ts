@@ -13,6 +13,7 @@ import { renderApp } from '../../../testing/app';
 import { browserIn } from '../../../testing/families';
 import {
   backToFront,
+  expectFamilyPageHeading,
   expectToast,
   recordCalls,
   stubChangedWorld,
@@ -163,7 +164,7 @@ function rowButton(name: string, button: '同意' | '拒绝'): HTMLButtonElement
 
 /** The card of the family's members. */
 function membersCard(): HTMLElement {
-  return screen.getByRole('heading', { name: '家庭成员' }).closest('section') ?? document.body;
+  return screen.getByRole('heading', { name: '成员' }).closest('section') ?? document.body;
 }
 
 /** The red count in the element, or null when it shows none. */
@@ -190,13 +191,35 @@ describe('FamilyRequests', () => {
     expect(document.title).toBe('家庭管理 - 好奇星球');
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent?.trim()),
-    ).toEqual(['等你处理', '家庭成员']);
+    ).toEqual(['等你处理', '成员']);
     expect(rowText('陈晓')).toBe('陈陈晓chenxiao@example.com·11月22日申请拒绝同意');
     expect(rowText('王一凡')).toBe('王王一凡yifan.wang@example.com·11月21日申请拒绝同意');
     expect(countOf(familyCount())).toBe('2');
     expect(countOf(switcherCount())).toBe('2');
+    const card = requestsCard();
+    expect(card).not.toBeNull();
+    expect(countOf(badgeIn(card ?? undefined))).toBe('2');
+    expect(card?.textContent).toContain('，2 个申请等你处理');
     await expectNoAxeViolations();
     await expectScreenshotsAtEverySize('family-admin-requests');
+  });
+
+  it('caps the requests badge at 99+ and announces the waiting count to screen readers', async () => {
+    const many = Array.from({ length: 100 }, (_, index) => {
+      const tail = String(index).padStart(12, '0');
+      return {
+        ...CHENXIAO,
+        id: `00000000-0000-4000-8000-${tail}`,
+        parentId: `10000000-0000-4000-8000-${tail}`,
+        name: `家长${String(index)}`,
+      };
+    });
+    await renderRequests({}, { pending: many });
+
+    const card = requestsCard();
+    expect(card).not.toBeNull();
+    expect(countOf(badgeIn(card ?? undefined))).toBe('99+');
+    expect(card?.textContent).toContain('，99+ 个申请等你处理');
   });
 
   it("gives each applicant their avatar's colour, and names them for the row's buttons", async () => {
@@ -219,14 +242,14 @@ describe('FamilyRequests', () => {
   it('shows no card while no request waits', async () => {
     await renderRequests({ me: LINYUE }, NONE);
 
-    expect(screen.getByRole('heading', { level: 1, name: '林悦的家' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: '家庭管理' })).toBeTruthy();
     expect(requestsCard()).toBeNull();
   });
 
   it('shows a member no card, and does not ask for the requests', async () => {
     const { counter } = await renderRequests({ me: ZIHANG, families: [LINYUE_FAMILY_FOR_ZIHANG] });
 
-    expect(screen.getByRole('heading', { level: 1, name: '林悦的家' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: '家庭管理' })).toBeTruthy();
     expect(requestsCard()).toBeNull();
     expect(counter.reads).toBe(0);
   });
@@ -449,8 +472,7 @@ describe('FamilyRequests', () => {
       });
 
       expect(router.url).toBe(PAGE);
-      expect(document.title).toBe('家庭管理 - 好奇星球');
-      expect(screen.getByRole('heading', { level: 1, name: '林悦的家' })).toBeTruthy();
+      expectFamilyPageHeading();
       expect(anyToast()).toBe(false);
     });
   });

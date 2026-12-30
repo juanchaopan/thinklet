@@ -43,7 +43,8 @@ test.describe('deleting the account', () => {
     await expect(page.getByRole('link', { name: '家长登录 / 注册' })).toBeVisible();
 
     await admin.goto(`/families/${family.id}`);
-    await expect(admin.getByRole('heading', { level: 1, name: '林悦的家' })).toBeVisible();
+    await expect(admin.getByRole('heading', { level: 1, name: '家庭管理' })).toBeVisible();
+    await expect(admin.getByRole('main').getByText('林悦的家', { exact: true })).toBeVisible();
     await expect(admin.getByText('周子航')).toHaveCount(0);
   });
 

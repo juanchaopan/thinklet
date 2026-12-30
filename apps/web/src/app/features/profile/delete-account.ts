@@ -4,7 +4,7 @@ import { Api } from '../../core/api';
 import { explainChange } from '../../core/failures';
 import { PageNavigation } from '../../core/login';
 import { Session } from '../../core/session';
-import { PRESS } from '../../shared/ui/button';
+import { Button } from '../../shared/ui/button';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { Toaster } from '../../shared/ui/toast';
 
@@ -21,7 +21,7 @@ const STILL_ADMIN = '你还是家庭的管理员，先把管理员设给别人';
 /**
  * 删除账号 at the foot of the profile page, under a thin line, on the right
  * (rules.md, 删除账号; look.md, 布局). While the parent is the admin of any
- * family it is faded (`ink-soft` at 40% opacity) and cannot be pressed,
+ * family it is faded (`rose-ink` at 40% opacity) and cannot be pressed,
  * with the reason before it in `ink-muted`: the families they run and what
  * to do first. Otherwise it is a `rose-ink` text button that asks first,
  * naming the families the parent will leave. Once Logto and the site
@@ -32,15 +32,17 @@ const STILL_ADMIN = '你还是家庭的管理员，先把管理员设给别人';
  */
 @Component({
   selector: 'app-delete-account',
-  imports: [ConfirmDialog],
-  host: { class: 'block border-t border-line pt-4' },
+  imports: [Button, ConfirmDialog],
+  host: { class: 'block border-t border-line pt-5' },
   template: `
     @if (adminReason(); as reason) {
-      <div class="flex flex-wrap items-center justify-end gap-2 text-right text-sm text-ink-muted">
-        <span [id]="noteId">{{ reason }}</span>
+      <div class="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
+        <p [id]="noteId" class="text-xs leading-relaxed text-ink-muted sm:text-right">
+          {{ reason }}
+        </p>
         <button
           type="button"
-          class="inline-flex min-h-11 cursor-default items-center justify-center rounded-full px-4 text-sm font-bold text-ink-soft opacity-40"
+          class="inline-flex min-h-11 shrink-0 cursor-default items-center justify-center rounded-full border border-line bg-surface-container/60 px-5 text-sm font-semibold text-rose-ink opacity-40 sm:border-0 sm:bg-transparent sm:px-4"
           disabled
           [attr.aria-describedby]="noteId"
         >
@@ -49,15 +51,7 @@ const STILL_ADMIN = '你还是家庭的管理员，先把管理员设给别人';
       </div>
     } @else {
       <div class="flex justify-end">
-        <button
-          type="button"
-          class="inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold text-rose-ink hover:bg-canvas {{
-            press
-          }}"
-          (click)="asking.set(true)"
-        >
-          删除账号
-        </button>
+        <button type="button" appButton="danger-text" (click)="asking.set(true)">删除账号</button>
       </div>
     }
     <app-confirm-dialog
@@ -80,7 +74,6 @@ export class DeleteAccount {
   private readonly page = inject(PageNavigation);
   private readonly toaster = inject(Toaster);
 
-  protected readonly press = PRESS;
   protected readonly noteId = `app-delete-account-note-${String(nextNoteId++)}`;
   protected readonly asking = signal(false);
   protected readonly deleting = signal(false);

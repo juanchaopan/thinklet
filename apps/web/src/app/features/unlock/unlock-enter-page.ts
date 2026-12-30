@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   UNLOCK_CODE_LENGTH,
   formatUnlockCode,
@@ -8,10 +8,10 @@ import {
 } from '@thinklet/contracts';
 import { ApiError } from '../../core/api';
 import { isSignedOut, showSomethingWentWrong, tooManyTries } from '../../core/failures';
-import { Art } from '../../shared/ui/art';
 import { Button } from '../../shared/ui/button';
 import { Card } from '../../shared/ui/card';
 import { TextField } from '../../shared/ui/edit-field';
+import { LineIcon } from '../../shared/ui/line-icon';
 import { Toaster } from '../../shared/ui/toast';
 import { UnlockApi, filterUnlockCodeInput } from './unlock-api';
 
@@ -27,30 +27,31 @@ const CODE_INVALID = '这个解锁码不存在或已失效';
  */
 @Component({
   selector: 'app-unlock-enter-page',
-  imports: [Art, Button, Card, TextField],
+  imports: [Button, Card, LineIcon, RouterLink, TextField],
   template: `
-    <div class="mx-auto flex w-full max-w-xl stagger flex-col gap-6">
-      <header class="flex flex-col gap-1.5">
-        <h1 class="text-3xl font-black">输入解锁码</h1>
-        <p class="text-base leading-relaxed text-ink-soft">
-          输入 16 位一次性书本解锁码，核对书本和目标家庭后再确认永久解锁。
+    <div class="mx-auto flex w-full max-w-3xl stagger flex-col gap-6">
+      <div>
+        <a
+          routerLink="/"
+          class="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-soft transition-colors hover:text-ink"
+        >
+          <app-line-icon name="back" size="sm" />返回
+        </a>
+        <h1 class="mt-1 text-3xl font-bold tracking-heading text-ink">输入解锁码</h1>
+        <p class="mt-1.5 text-sm leading-relaxed text-ink-soft sm:text-base">
+          输入 16 位一次性解锁码，为家庭永久解锁整本书的全部单元。
         </p>
-      </header>
-      <section appCard>
-        <div class="flex items-center gap-3.5">
-          <img alt="" appArt="key" class="size-10 shrink-0" />
-          <div class="min-w-0">
-            <h2 class="text-lg font-black">书本解锁码</h2>
-            <p class="mt-0.5 text-sm text-ink-soft">不区分大小写，可自动识别带横杠或空格的格式</p>
-          </div>
-        </div>
-        <form class="mt-5 flex flex-col gap-5" (submit)="submit($event)">
-          <div>
-            <span aria-hidden="true" class="block text-sm font-bold">16 位解锁码</span>
+      </div>
+
+      <section appCard="flush" class="p-6 sm:p-7">
+        <form (submit)="submit($event)">
+          <span aria-hidden="true" class="block text-sm font-semibold text-ink">解锁码</span>
+          <div class="mt-2.5 flex flex-col gap-3 sm:flex-row sm:items-start">
             <app-text-field
-              class="mt-2 block"
-              label="16 位解锁码"
-              hint="例如：7KQ4-M2NP-9X8R-V5TZ"
+              class="block min-w-0 flex-1"
+              label="解锁码"
+              placeholder="XXXX-XXXX-XXXX-XXXX"
+              hint="不区分大小写，输入时自动按 4 位分隔"
               [mono]="true"
               [value]="code()"
               (valueChange)="edited($event)"
@@ -58,11 +59,33 @@ const CODE_INVALID = '这个解锁码不存在或已失效';
               [error]="error()"
               [attempt]="attempt()"
             />
+            <button
+              type="submit"
+              appButton
+              class="min-h-12 w-full shrink-0 sm:w-auto"
+              [disabled]="checking()"
+            >
+              {{ checking() ? '查询中…' : '查询解锁码' }}
+            </button>
           </div>
-          <button type="submit" appButton class="w-full" [disabled]="checking()">
-            {{ checking() ? '查询中…' : '查询解锁码' }}
-          </button>
         </form>
+      </section>
+
+      <section class="rounded-card border border-line bg-tint/75 p-5 sm:p-6">
+        <ul class="flex flex-col gap-3.5 text-sm text-ink-soft">
+          <li class="flex items-center gap-3">
+            <app-line-icon name="check-circle" size="md" class="text-accent" />
+            <span>永久解锁目标家庭全部单元</span>
+          </li>
+          <li class="flex items-center gap-3">
+            <app-line-icon name="users" size="md" class="text-accent" />
+            <span>不限家庭家长与孩子人数</span>
+          </li>
+          <li class="flex items-center gap-3">
+            <app-line-icon name="lock" size="md" class="text-accent" />
+            <span>确认绑定后不可收回或转移</span>
+          </li>
+        </ul>
       </section>
     </div>
   `,

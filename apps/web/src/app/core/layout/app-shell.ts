@@ -224,15 +224,13 @@ function currentOf(path: string, link: string, section?: string): Current {
       </div>
     } @else {
       <div class="flex min-h-screen flex-col">
-        <header class="w-full">
-          <div
-            class="mx-auto flex max-w-public items-center justify-between px-6 pt-7 pb-4 md:px-10"
-          >
-            <app-logo [height]="40" />
+        <header class="sticky top-0 z-10 border-b border-line bg-canvas/90 backdrop-blur-md">
+          <div class="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-8">
+            <app-logo [height]="36" />
             <app-user-menu [markCurrent]="false" />
           </div>
         </header>
-        <main class="flex flex-1 flex-col px-4 pb-12 sm:px-8"><router-outlet /></main>
+        <main class="flex flex-1 flex-col px-4 py-8 sm:px-8 lg:py-12"><router-outlet /></main>
       </div>
     }
     @defer (when creation.requested()) {

@@ -64,10 +64,11 @@ test.describe('family management', () => {
     await page.getByRole('button', { name: '改家庭名称' }).click();
     await page.getByRole('textbox', { name: '家庭名称' }).fill('林家小院');
     await page.getByRole('button', { name: '保存' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: '林家小院' })).toBeVisible();
+    await expect(page.getByRole('main').getByText('林家小院', { exact: true })).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1, name: '林家小院' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: '家庭管理' })).toBeVisible();
+    await expect(page.getByRole('main').getByText('林家小院', { exact: true })).toBeVisible();
     await expect(page.getByText('Asia/Shanghai（UTC+08:00）', { exact: true })).toBeVisible();
     await expect(page.getByText(/^当前位置/)).toHaveCount(0);
     await expect(familySwitcher(page, '林家小院')).toBeVisible();
@@ -91,7 +92,7 @@ test.describe('family management', () => {
 
     await expect(waiting).toHaveCount(0);
     await expect(admin.getByRole('button', { name: '周子航的操作' })).toBeVisible();
-    await expect(admin.getByText('家长 · 2')).toBeVisible();
+    await expect(card(admin, '成员').getByRole('listitem')).toHaveCount(2);
     await expect(familyManagementLink(admin)).toBeVisible();
     await expect(familySwitcher(admin, '林悦的家')).toBeVisible();
 
@@ -99,8 +100,11 @@ test.describe('family management', () => {
     await expect(page).toHaveURL('/');
     await expect(page.getByText('你已加入「林悦的家」')).toBeVisible();
     await page.goto(`/families/${family.id}`);
-    await expect(page.getByRole('heading', { level: 1, name: '林悦的家' })).toBeVisible();
-    await expect(page.getByText(/周子航\s*（你）/)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: '家庭管理' })).toBeVisible();
+    await expect(page.getByRole('main').getByText('林悦的家', { exact: true })).toBeVisible();
+    await expect(
+      card(page, '成员').getByRole('listitem').filter({ hasText: '周子航' }),
+    ).toContainText('我');
   });
 
   test('the new-members address opens the family page, where the admin rejects the request', async ({
@@ -111,11 +115,12 @@ test.describe('family management', () => {
 
     await admin.goto(`/families/${family.id}/new-members`);
     await expect(admin).toHaveURL(`/families/${family.id}`);
-    await expect(admin.getByRole('heading', { level: 1, name: '林悦的家' })).toBeVisible();
+    await expect(admin.getByRole('heading', { level: 1, name: '家庭管理' })).toBeVisible();
+    await expect(admin.getByRole('main').getByText('林悦的家', { exact: true })).toBeVisible();
     const waiting = card(admin, '等你处理');
     await waiting.getByRole('button', { name: '拒绝' }).click();
     await expect(waiting).toHaveCount(0);
-    await expect(admin.getByText('家长 · 1')).toBeVisible();
+    await expect(card(admin, '成员').getByRole('listitem')).toHaveCount(1);
     await expect(admin.getByRole('button', { name: '周子航的操作' })).toHaveCount(0);
 
     await page.reload();
@@ -160,7 +165,7 @@ test.describe('family management', () => {
     const { admin, family } = await familyWithZihang(page, openParentPage);
 
     await admin.goto(`/families/${family.id}`);
-    await actOnZihang(admin, '设为管理员', '让周子航当管理员？', '确定');
+    await actOnZihang(admin, '设为管理员', '把管理员设给周子航？', '设为管理员');
 
     await expect(admin.getByText('「周子航」现在是管理员')).toBeVisible();
     await expect(admin.getByRole('button', { name: '更换家庭码' })).toHaveCount(0);
@@ -180,11 +185,11 @@ test.describe('family management', () => {
     const { admin, family } = await familyWithZihang(page, openParentPage);
 
     await admin.goto(`/families/${family.id}`);
-    await expect(admin.getByText('家长 · 2')).toBeVisible();
-    await actOnZihang(admin, '移出家庭', '把周子航移出家庭？', '移出');
+    await expect(card(admin, '成员').getByRole('listitem')).toHaveCount(2);
+    await actOnZihang(admin, '移出家庭', '移出周子航？', '移出');
 
     await expect(admin.getByText('已移出「周子航」')).toBeVisible();
-    await expect(admin.getByText('家长 · 1')).toBeVisible();
+    await expect(card(admin, '成员').getByRole('listitem')).toHaveCount(1);
 
     await page.goto(`/families/${family.id}`);
     await expect(page.getByRole('heading', { level: 1, name: '找不到这个家庭' })).toBeVisible();
@@ -197,7 +202,7 @@ test.describe('family management', () => {
     const { admin, family } = await familyWithZihang(page, openParentPage);
 
     await page.goto(`/families/${family.id}`);
-    await expect(page.getByText('家长 · 2')).toBeVisible();
+    await expect(card(page, '成员').getByRole('listitem')).toHaveCount(2);
     await expectAccessiblePage(page);
     await page.getByRole('button', { name: '离开家庭' }).click();
     await page
@@ -210,7 +215,7 @@ test.describe('family management', () => {
     await page.goto(`/families/${family.id}`);
     await expect(page.getByRole('heading', { level: 1, name: '找不到这个家庭' })).toBeVisible();
     await admin.goto(`/families/${family.id}`);
-    await expect(admin.getByText('家长 · 1')).toBeVisible();
+    await expect(card(admin, '成员').getByRole('listitem')).toHaveCount(1);
   });
 
   test('a parent of another family who puts its id in the address sees nothing of it', async ({

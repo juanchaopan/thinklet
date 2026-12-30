@@ -72,7 +72,7 @@ describe('Join', () => {
       '舅舅家等待中管理员王建华·11月21日申请撤回',
       '外婆家已同意管理员周秀英·11月18日申请知道了',
       '周家被拒绝管理员周子航·11月15日申请知道了',
-      '姑姑家已失效管理员林美华·11月6日申请家庭码已更换知道了',
+      '姑姑家已失效管理员林美华·11月6日申请·家庭码已更换知道了',
     ]);
     expect(joinLink().getAttribute('aria-current')).toBe('page');
     expect(joinLink().querySelector('[appDot]')).not.toBeNull();
@@ -83,8 +83,8 @@ describe('Join', () => {
   it('says 还没有发出过申请 without requests', async () => {
     await renderJoin([]);
 
-    expect(screen.getByRole('heading', { level: 2, name: '我的申请' })).toBeTruthy();
-    expect(screen.getByText('还没有发出过申请')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: '我的申请' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: '还没有发出过申请' })).toBeTruthy();
     await expectNoAxeViolations();
     await expectScreenshotsAtEverySize('join-requests-empty');
   });
