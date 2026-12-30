@@ -6,7 +6,7 @@ import { expectNoAxeViolations } from '../../../testing/accessibility';
 import { renderApp } from '../../../testing/app';
 import { dialogGone, expectToast, openDialog, recordCalls } from '../../../testing/family-page';
 import { worker } from '../../../testing/network';
-import { emulateTouch, moveMouseOffPage } from '../../../testing/pointer';
+import { emulateTouch } from '../../../testing/pointer';
 import {
   LINYUE,
   LINYUE_FAMILY,
@@ -79,7 +79,6 @@ async function startOver(): Promise<void> {
     await noNameBox();
   }
   await userEvent.click(screen.getByRole('button', { name: '改名字' }));
-  await moveMouseOffPage();
   await vi.waitFor(() => {
     expect(screen.getAllByRole('textbox', { name: '名字' })).toHaveLength(1);
   });
@@ -204,9 +203,7 @@ describe('Profile', () => {
       prepare: async () => {
         await startOver();
         await userEvent.clear(nameBox());
-        const save = screen.getByRole('button', { name: '保存' });
-        await userEvent.click(save);
-        await userEvent.unhover(save);
+        await userEvent.click(screen.getByRole('button', { name: '保存' }));
         await screen.findByText('请填名字');
       },
     });
