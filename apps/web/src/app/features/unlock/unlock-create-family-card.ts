@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
 import type { FamilyDetail } from '@thinklet/contracts';
 import { CreateFamilyForm } from '../../core/create-family-form';
-import { Art } from '../../shared/ui/art';
 import { Button } from '../../shared/ui/button';
 import { Card } from '../../shared/ui/card';
 import { TextField } from '../../shared/ui/edit-field';
+import { IconBadge } from '../../shared/ui/line-icon';
 import { TimeZoneField } from '../../shared/ui/time-zone-picker';
 
 /**
@@ -16,21 +16,21 @@ import { TimeZoneField } from '../../shared/ui/time-zone-picker';
 @Component({
   selector: 'app-unlock-create-family-card',
   providers: [CreateFamilyForm],
-  imports: [Art, Button, Card, TextField, TimeZoneField],
+  imports: [Button, Card, IconBadge, TextField, TimeZoneField],
   template: `
-    <section appCard>
-      <div class="flex items-center gap-3.5">
-        <img alt="" appArt="seedling" class="size-10 shrink-0" />
+    <section appCard class="p-6! sm:p-7!">
+      <div class="flex items-start gap-3.5">
+        <app-icon-badge name="seedling" tone="tint" size="md" />
         <div class="min-w-0">
-          <h2 class="text-xl font-black">先创建你的家庭</h2>
-          <p class="mt-0.5 text-sm leading-relaxed text-ink-soft">
+          <h2 class="text-lg font-semibold text-ink">先创建你的家庭</h2>
+          <p class="mt-1 text-sm leading-relaxed text-ink-soft">
             书本解锁授权永久绑定到家庭，建好家庭后立即完成领取。
           </p>
         </div>
       </div>
-      <form class="mt-5 flex flex-col gap-4" (submit)="submit($event)">
+      <form class="mt-6 flex flex-col gap-5" (submit)="submit($event)">
         <div>
-          <span aria-hidden="true" class="block text-sm font-bold">家庭名称</span>
+          <span aria-hidden="true" class="block text-sm font-semibold text-ink">家庭名称</span>
           <app-text-field
             class="mt-2 block"
             label="家庭名称"
@@ -45,7 +45,7 @@ import { TimeZoneField } from '../../shared/ui/time-zone-picker';
           (valueChange)="form.chooseTimeZone($event)"
           [error]="form.timeZoneError()"
         />
-        <button type="submit" appButton class="mt-2 w-full" [disabled]="form.saving()">
+        <button type="submit" appButton class="mt-1 min-h-12 w-full" [disabled]="form.saving()">
           {{ form.saving() ? '创建中…' : '创建家庭并继续领取' }}
         </button>
       </form>

@@ -123,7 +123,7 @@ describe('UnlockRedeemPage', () => {
       expect(screen.queryByRole('navigation', { name: '主菜单' })).toBeNull();
       expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('英皇乐理五级精讲');
       expect(screen.getByText('共 24 个单元，前 2 个单元免费试学')).toBeTruthy();
-      expect(screen.getByText('一经绑定单个家庭永久有效')).toBeTruthy();
+      expect(screen.getByText('永久有效 · 不限孩子数')).toBeTruthy();
       expect(screen.getByRole('link', { name: '登录 / 注册并领取' }).getAttribute('href')).toBe(
         `/api/auth/login?returnTo=${encodeURIComponent(`/unlock/${FORMATTED_CODE}`)}`,
       );
@@ -301,7 +301,7 @@ describe('UnlockRedeemPage', () => {
       await settled();
 
       expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(
-        '已永久解锁 《英皇乐理五级精讲》',
+        '《英皇乐理五级精讲》已永久解锁！',
       );
       expect(screen.getByText(/已绑定到「林悦的家」并自动加入家庭书架/)).toBeTruthy();
       await moveMouseOffPage();
@@ -318,7 +318,7 @@ describe('UnlockRedeemPage', () => {
 
       await renderApp(`/unlock/${FORMATTED_CODE}`);
 
-      expectUsedScreen('输入其他解锁码', '/unlock');
+      expectUsedScreen('换一个解锁码', '/unlock');
       expect(screen.getByRole('link', { name: '回到书库' }).getAttribute('href')).toBe('/');
       await moveMouseOffPage();
       await expectNoAxeViolations();
