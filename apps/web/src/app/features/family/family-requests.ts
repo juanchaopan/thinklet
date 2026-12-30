@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { countText, waitingText } from '../../core/layout/waiting-count';
 import { Avatar } from '../../shared/ui/avatar';
 import { Button } from '../../shared/ui/button';
 import { Badge, Card } from '../../shared/ui/card';
@@ -26,7 +27,8 @@ import { FamilyStore } from './family-store';
     <section appCard>
       <div class="flex items-center gap-2">
         <h2 class="text-base font-semibold text-ink">等你处理</h2>
-        <span appBadge aria-hidden="true">{{ store.requests().length }}</span>
+        <span appBadge aria-hidden="true">{{ countText(store.requests().length) }}</span>
+        <span class="sr-only">{{ waitingText(store.requests().length) }}</span>
       </div>
       <ul class="mt-4 flex flex-col gap-3 sm:block sm:gap-0 sm:divide-y sm:divide-line">
         @for (request of store.requests(); track request.id) {
@@ -77,6 +79,8 @@ import { FamilyStore } from './family-store';
 })
 export class FamilyRequests {
   protected readonly store = inject(FamilyStore);
+  protected readonly countText = countText;
+  protected readonly waitingText = waitingText;
 
   /** The id of the applicant's name in a row, which the row's buttons are described by. */
   protected nameId(requestId: string): string {

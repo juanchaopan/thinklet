@@ -18,6 +18,7 @@ import { JoinRequests } from '../../core/join-requests';
 import { MyRequests } from '../../core/my-requests';
 import { Session } from '../../core/session';
 import { Button } from '../../shared/ui/button';
+import { Card } from '../../shared/ui/card';
 import { IconBadge } from '../../shared/ui/line-icon';
 import { PageProblem } from '../../shared/ui/page-problem';
 import { Toaster } from '../../shared/ui/toast';
@@ -37,7 +38,7 @@ import { Toaster } from '../../shared/ui/toast';
  */
 @Component({
   selector: 'app-start',
-  imports: [Button, IconBadge, JoinFamilyDialog, MyRequests, PageProblem],
+  imports: [Button, Card, IconBadge, JoinFamilyDialog, MyRequests, PageProblem],
   host: { class: 'flex flex-1 flex-col' },
   template: `
     @if (store.failure(); as failure) {
@@ -54,7 +55,7 @@ import { Toaster } from '../../shared/ui/toast';
         </header>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
-          <section class="flex flex-col rounded-card border border-line bg-surface p-6 shadow-card">
+          <section appCard="flush" class="flex flex-col p-6">
             <app-icon-badge name="seedling" tone="tint" size="lg" />
             <h2 class="mt-4 text-lg font-semibold text-ink">创建家庭</h2>
             <p class="mt-1.5 flex-1 text-sm leading-relaxed text-ink-soft">
@@ -70,7 +71,7 @@ import { Toaster } from '../../shared/ui/toast';
             </button>
           </section>
 
-          <section class="flex flex-col rounded-card border border-line bg-surface p-6 shadow-card">
+          <section appCard="flush" class="flex flex-col p-6">
             <app-icon-badge name="user-plus" tone="tint" size="lg" />
             <h2 class="mt-4 text-lg font-semibold text-ink">申请加入家庭</h2>
             <p class="mt-1.5 flex-1 text-sm leading-relaxed text-ink-soft">

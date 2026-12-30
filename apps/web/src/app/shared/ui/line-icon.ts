@@ -126,14 +126,6 @@ const ART_ICON_MAP: Record<IconArt, ArtIconMapping> = {
   party: { name: 'party', tone: 'mint' },
 };
 
-/** Maps a legacy `ArtName` icon key to its architectural line icon and soft badge tone. */
-export function iconArtToLineIcon(art: ArtName): ArtIconMapping {
-  if (art === 'rabbit' || art === 'rabbit-wave') {
-    return { name: 'library', tone: 'tint' };
-  }
-  return ART_ICON_MAP[art];
-}
-
 /** Resolves either a legacy `ArtName` or a direct `LineIconName` to its line icon and default badge tone. */
 export function resolveIconBadge(icon: DialogIcon): ArtIconMapping {
   if (icon in ART_ICON_MAP) {
@@ -143,6 +135,11 @@ export function resolveIconBadge(icon: DialogIcon): ArtIconMapping {
     return { name: 'library', tone: 'tint' };
   }
   return { name: icon as LineIconName, tone: icon === 'trash' ? 'rose' : 'tint' };
+}
+
+/** Maps a legacy `ArtName` icon key to its architectural line icon and soft badge tone. */
+export function iconArtToLineIcon(art: ArtName): ArtIconMapping {
+  return resolveIconBadge(art);
 }
 
 /**
@@ -435,15 +432,15 @@ const BADGE_SIZES: Record<IconBadgeSize, { box: string; icon: LineIconSize }> = 
 export class IconBadge {
   /** Direct line icon name; takes precedence over `art`. */
   readonly name = input<LineIconName>();
-  /** Legacy art key mapped to its line icon and default tone. */
-  readonly art = input<ArtName>();
+  /** Legacy art key or direct line icon name mapped to its line icon and default tone. */
+  readonly art = input<DialogIcon>();
   /** Optional tone override; defaults to the mapped tone or `tint`. */
   readonly tone = input<IconBadgeTone>();
   readonly size = input<IconBadgeSize>('md');
 
   private readonly mapped = computed<ArtIconMapping>(() => {
     const art = this.art();
-    return art ? iconArtToLineIcon(art) : { name: 'library', tone: 'tint' };
+    return art ? resolveIconBadge(art) : { name: 'library', tone: 'tint' };
   });
 
   protected readonly resolvedName = computed(() => this.name() ?? this.mapped().name);

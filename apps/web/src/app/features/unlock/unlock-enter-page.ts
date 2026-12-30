@@ -43,7 +43,7 @@ const CODE_INVALID = '这个解锁码不存在或已失效';
         </p>
       </div>
 
-      <section appCard class="p-6! sm:p-7!">
+      <section appCard="flush" class="p-6 sm:p-7">
         <form (submit)="submit($event)">
           <span aria-hidden="true" class="block text-sm font-semibold text-ink">解锁码</span>
           <div class="mt-2.5 flex flex-col gap-3 sm:flex-row sm:items-start">

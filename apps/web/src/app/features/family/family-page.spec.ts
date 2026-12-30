@@ -6,6 +6,7 @@ import { renderApp } from '../../../testing/app';
 import { browserIn } from '../../../testing/families';
 import {
   backToFront,
+  expectFamilyPageHeading,
   expectToast,
   recordCalls,
   renderFamilyPage,
@@ -85,9 +86,7 @@ describe('FamilyPage', () => {
   it('shows the family to its admin with the pencils and the actions', async () => {
     await renderFamilyPage();
 
-    expect(document.title).toBe('家庭管理 - 好奇星球');
-    expect(screen.getByRole('heading', { level: 1, name: '家庭管理' })).toBeTruthy();
-    expect(within(screen.getByRole('main')).getByText('林悦的家')).toBeTruthy();
+    expectFamilyPageHeading();
     expect(screen.getByText('7KQ4MZ')).toBeTruthy();
     expect(screen.getByText('Asia/Shanghai（UTC+08:00）')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: '成员' })).toBeTruthy();

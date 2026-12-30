@@ -192,12 +192,12 @@ export class TimeZonePicker {
       aria-haspopup="dialog"
       [attr.aria-labelledby]="labelId + ' ' + valueId"
       [attr.aria-describedby]="error() ? errorId : null"
-      class="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border bg-surface px-4 text-left text-sm text-ink outline-none"
+      class="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-4 text-left text-sm text-ink outline-none"
       [class.mt-2]="showLabel()"
       [class]="
         error()
           ? 'border-rose-ink bg-rose/20 ring-1 ring-rose-ink'
-          : 'border-line-strong focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent'
+          : 'border-line-strong bg-surface focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent'
       "
       (click)="picking.set(true)"
     >

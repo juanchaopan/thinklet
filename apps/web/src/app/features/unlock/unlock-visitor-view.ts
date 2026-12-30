@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import type { UnlockKeyPreviewResponse } from '@thinklet/contracts';
 import { BookCover } from '../../shared/ui/book-tile';
 import { Button } from '../../shared/ui/button';
+import { Card } from '../../shared/ui/card';
 import { LineIcon } from '../../shared/ui/line-icon';
 import { PlatformStrip } from '../../shared/ui/platform-strip';
 
@@ -26,7 +27,7 @@ const GUIDE_STEPS: readonly GuideStep[] = [
  */
 @Component({
   selector: 'app-unlock-visitor-view',
-  imports: [BookCover, Button, LineIcon, PlatformStrip, RouterLink],
+  imports: [BookCover, Button, Card, LineIcon, PlatformStrip, RouterLink],
   template: `
     <div
       class="mx-auto flex w-full max-w-unlock-visitor flex-1 stagger flex-col items-center px-4 pt-2 pb-12 sm:px-8"
@@ -37,9 +38,7 @@ const GUIDE_STEPS: readonly GuideStep[] = [
         <app-line-icon name="key" size="sm" />{{ keyLabel() }}
       </span>
 
-      <section
-        class="mt-6 w-full rounded-card border border-line bg-surface p-6 shadow-card sm:p-8"
-      >
+      <section appCard="flush" class="mt-6 w-full p-6 sm:p-8">
         <div class="flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-8">
           <app-book-cover
             class="w-36 shrink-0 rounded-l-sm rounded-r-xl border border-ink/10 shadow-book sm:w-44"
@@ -75,7 +74,7 @@ const GUIDE_STEPS: readonly GuideStep[] = [
         </div>
       </section>
 
-      <section class="mt-5 w-full rounded-card border border-line bg-surface px-6 py-4 shadow-card">
+      <section appCard="flush" class="mt-5 w-full px-6 py-4">
         <ol
           class="flex flex-col items-start justify-between gap-3 text-sm font-medium text-ink sm:flex-row sm:items-center"
         >

@@ -3,7 +3,7 @@ import type { Child } from '@thinklet/contracts';
 import { FamilyTroubleView, followFamily } from '../../core/family-pages';
 import { Avatar } from '../../shared/ui/avatar';
 import { Button, IconButton } from '../../shared/ui/button';
-import { Chip } from '../../shared/ui/card';
+import { Card, Chip } from '../../shared/ui/card';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { formatDate } from '../../shared/ui/dates';
 import { InputMode } from '../../shared/ui/input-mode';
@@ -43,6 +43,7 @@ const SETUP_OVER = '请让孩子扫登录二维码设密码，或者重设密码
   imports: [
     Avatar,
     Button,
+    Card,
     ChildDevicesDialog,
     ChildFormDialog,
     ChildQrDialog,
@@ -71,7 +72,7 @@ const SETUP_OVER = '请让孩子扫登录二维码设密码，或者重设密码
           }
         </header>
         @if (children.length > 0) {
-          <section class="rounded-card border border-line bg-surface shadow-card">
+          <section appCard="flush">
             <ul class="divide-y divide-line">
               @for (child of children; track child.id) {
                 <li
@@ -175,9 +176,7 @@ const SETUP_OVER = '请让孩子扫登录二维码设密码，或者重设密码
             </ul>
           </section>
         } @else {
-          <section
-            class="mx-auto mt-2 w-full max-w-empty rounded-card border border-line bg-surface px-6 py-14 text-center shadow-card"
-          >
+          <section appCard="flush" class="mx-auto mt-2 w-full max-w-empty px-6 py-14 text-center">
             <div class="flex justify-center">
               <app-icon-badge name="seedling" tone="tint" size="empty" />
             </div>

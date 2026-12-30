@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { PRESS } from '../../shared/ui/button';
+import { Button } from '../../shared/ui/button';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { DeleteFamily } from './delete-family';
 import { FamilyStore } from './family-store';
@@ -14,7 +14,7 @@ let nextNoteId = 0;
  */
 @Component({
   selector: 'app-leave-family',
-  imports: [ConfirmDialog, DeleteFamily],
+  imports: [Button, ConfirmDialog, DeleteFamily],
   host: { class: 'block' },
   template: `
     @if (store.family(); as family) {
@@ -39,13 +39,7 @@ let nextNoteId = 0;
         </div>
       } @else {
         <div class="flex justify-end border-t border-line px-5 py-3.5 sm:px-6">
-          <button
-            type="button"
-            class="inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold text-rose-ink hover:bg-rose/60 {{
-              press
-            }}"
-            (click)="asking.set(true)"
-          >
+          <button type="button" appButton="danger-text" [compact]="true" (click)="asking.set(true)">
             离开家庭
           </button>
         </div>
@@ -67,7 +61,6 @@ let nextNoteId = 0;
 })
 export class LeaveFamily {
   protected readonly store = inject(FamilyStore);
-  protected readonly press = PRESS;
   protected readonly asking = signal(false);
   protected readonly noteId = `app-leave-family-note-${String(nextNoteId++)}`;
 

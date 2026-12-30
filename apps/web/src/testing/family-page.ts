@@ -1,6 +1,6 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import type { Provider } from '@angular/core';
-import { screen } from '@testing-library/angular';
+import { screen, within } from '@testing-library/angular';
 import type { FamilyDetail, MeResponse } from '@thinklet/contracts';
 import { http, HttpResponse } from 'msw';
 import { userEvent } from 'vitest/browser';
@@ -136,4 +136,11 @@ export async function dialogGone(name: string | RegExp): Promise<void> {
 export async function openDialog(button: string | RegExp, dialog: string): Promise<HTMLElement> {
   await userEvent.click(screen.getByRole('button', { name: button }));
   return screen.findByRole('dialog', { name: dialog });
+}
+
+/** Checks that the family management page is shown for the given family. */
+export function expectFamilyPageHeading(familyName = '林悦的家'): void {
+  expect(document.title).toBe('家庭管理 - 好奇星球');
+  expect(screen.getByRole('heading', { level: 1, name: '家庭管理' })).toBeTruthy();
+  expect(within(screen.getByRole('main')).getByText(familyName)).toBeTruthy();
 }

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { FamilyTroubleView, followFamily } from '../../core/family-pages';
+import { Card } from '../../shared/ui/card';
 import { FamilyCode } from './family-code';
 import { FamilyMembers } from './family-members';
 import { FamilyName } from './family-name';
@@ -25,6 +26,7 @@ import { InfoRow } from './info-row';
   selector: 'app-family-page',
   providers: [FamilyStore],
   imports: [
+    Card,
     FamilyCode,
     FamilyMembers,
     FamilyName,
@@ -39,9 +41,7 @@ import { InfoRow } from './info-row';
     } @else if (store.family()) {
       <div class="mx-auto flex w-full max-w-3xl stagger flex-col gap-5">
         <h1 class="text-3xl font-bold tracking-heading text-ink">家庭管理</h1>
-        <section
-          class="divide-y divide-line rounded-card border border-line bg-surface shadow-card"
-        >
+        <section appCard="flush" class="divide-y divide-line">
           <app-info-row label="家庭名称"><app-family-name /></app-info-row>
           <app-info-row label="时区"><app-family-time-zone /></app-info-row>
           <app-info-row label="家庭码"><app-family-code /></app-info-row>

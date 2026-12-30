@@ -1,15 +1,27 @@
 import { Directive, computed, input } from '@angular/core';
 
+export type CardVariant = 'default' | 'flush';
+
 /**
- * A white card with 20 px corners on the page background.
+ * A white card with 20 px corners on the page background. Pass `appCard="flush"`
+ * when the caller controls its own padding (for example edge-to-edge dividers or
+ * custom inner spacing).
  *
  *   <section appCard>…</section>
+ *   <section appCard="flush" class="p-6 sm:p-7">…</section>
  */
 @Directive({
   selector: '[appCard]',
-  host: { class: 'block rounded-card border border-line bg-surface p-5 shadow-card sm:p-6' },
+  host: { '[class]': 'classes()' },
 })
-export class Card {}
+export class Card {
+  readonly appCard = input<CardVariant | ''>('default');
+
+  protected readonly classes = computed(() => {
+    const padding = this.appCard() === 'flush' ? '' : ' p-5 sm:p-6';
+    return `rounded-card border border-line bg-surface shadow-card${padding}`;
+  });
+}
 
 export type ChipTone = 'mint' | 'sun' | 'rose' | 'gray' | 'accent' | 'violet';
 

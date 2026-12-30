@@ -18,7 +18,7 @@ import { TimeZoneField } from '../../shared/ui/time-zone-picker';
   providers: [CreateFamilyForm],
   imports: [Button, Card, IconBadge, TextField, TimeZoneField],
   template: `
-    <section appCard class="p-6! sm:p-7!">
+    <section appCard="flush" class="p-6 sm:p-7">
       <div class="flex items-start gap-3.5">
         <app-icon-badge name="seedling" tone="tint" size="md" />
         <div class="min-w-0">

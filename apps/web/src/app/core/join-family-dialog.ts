@@ -268,8 +268,12 @@ export class JoinFamilyDialog {
       showSomethingWentWrong(this.toaster);
       return;
     }
+    const hadFound = this.found() !== null;
     this.found.set(null);
     this.error.set(hint);
     this.attempt.update((count) => count + 1);
+    if (hadFound) {
+      this.codeBoxes()?.focusFirst();
+    }
   }
 }

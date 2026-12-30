@@ -4,7 +4,7 @@ import { Api } from '../../core/api';
 import { explainChange } from '../../core/failures';
 import { PageNavigation } from '../../core/login';
 import { Session } from '../../core/session';
-import { PRESS } from '../../shared/ui/button';
+import { Button } from '../../shared/ui/button';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { Toaster } from '../../shared/ui/toast';
 
@@ -32,7 +32,7 @@ const STILL_ADMIN = '你还是家庭的管理员，先把管理员设给别人';
  */
 @Component({
   selector: 'app-delete-account',
-  imports: [ConfirmDialog],
+  imports: [Button, ConfirmDialog],
   host: { class: 'block border-t border-line pt-5' },
   template: `
     @if (adminReason(); as reason) {
@@ -51,7 +51,7 @@ const STILL_ADMIN = '你还是家庭的管理员，先把管理员设给别人';
       </div>
     } @else {
       <div class="flex justify-end">
-        <button type="button" [class]="dangerButton" (click)="asking.set(true)">删除账号</button>
+        <button type="button" appButton="danger-text" (click)="asking.set(true)">删除账号</button>
       </div>
     }
     <app-confirm-dialog
@@ -74,7 +74,6 @@ export class DeleteAccount {
   private readonly page = inject(PageNavigation);
   private readonly toaster = inject(Toaster);
 
-  protected readonly dangerButton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold text-rose-ink hover:bg-rose/60 ${PRESS}`;
   protected readonly noteId = `app-delete-account-note-${String(nextNoteId++)}`;
   protected readonly asking = signal(false);
   protected readonly deleting = signal(false);

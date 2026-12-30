@@ -51,10 +51,15 @@ describe('TimeZoneField', () => {
   it('is empty when no zone is chosen, and says what is wrong under it', async () => {
     const { host, fixture } = await renderField(null);
 
+    expect(field().classList).toContain('bg-surface');
+    expect(field().classList).not.toContain('bg-rose/20');
+
     host.error.set('请选择时区');
     await fixture.whenStable();
 
     expect(field().textContent?.trim()).toBe('');
+    expect(field().classList).toContain('bg-rose/20');
+    expect(field().classList).not.toContain('bg-surface');
     expect(screen.getByText('请选择时区').id).toBe(field().getAttribute('aria-describedby'));
     await expectNoAxeViolations();
   });

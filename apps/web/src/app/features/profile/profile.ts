@@ -7,6 +7,7 @@ import { FieldEditing } from '../../core/field-editing';
 import { Session } from '../../core/session';
 import { Avatar } from '../../shared/ui/avatar';
 import { PRESS } from '../../shared/ui/button';
+import { Card } from '../../shared/ui/card';
 import { EditableField } from '../../shared/ui/editable-field';
 import { fieldHint, type FieldHints } from '../../shared/ui/field-hint';
 import { LineIcon } from '../../shared/ui/line-icon';
@@ -44,7 +45,7 @@ export function nameHint(value: string): string | null {
  */
 @Component({
   selector: 'app-profile',
-  imports: [Avatar, DeleteAccount, EditableField, LineIcon, RouterLink],
+  imports: [Avatar, Card, DeleteAccount, EditableField, LineIcon, RouterLink],
   host: { class: 'flex flex-1 flex-col' },
   template: `
     @if (session.me(); as me) {
@@ -63,7 +64,7 @@ export function nameHint(value: string): string | null {
           </h1>
         </div>
 
-        <section class="rounded-card border border-line bg-surface shadow-card">
+        <section appCard="flush">
           <div class="flex items-center gap-4 px-6 py-6" data-testid="profile-identity">
             <app-avatar [name]="me.name" [personId]="me.id" size="profile" />
             <div class="min-w-0">

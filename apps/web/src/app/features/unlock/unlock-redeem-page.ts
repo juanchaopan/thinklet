@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -93,6 +94,7 @@ const INVALID_INFO: UnavailableInfo = {
     Chip,
     IconBadge,
     LineIcon,
+    NgTemplateOutlet,
     PageProblem,
     PublicLayout,
     RouterLink,
@@ -112,22 +114,10 @@ const INVALID_INFO: UnavailableInfo = {
             (action)="load()"
           />
         } @else if (unavailable(); as info) {
-          <div class="mx-auto my-auto flex w-full max-w-empty stagger flex-col px-4 py-8">
-            <section
-              class="rounded-card border border-line bg-surface px-6 py-12 text-center shadow-card sm:px-10"
-            >
-              <div class="flex justify-center">
-                <app-icon-badge [name]="info.icon" tone="muted" size="empty" />
-              </div>
-              <h1 class="mt-5 text-2xl font-bold tracking-heading text-ink">{{ info.title }}</h1>
-              <p class="mt-2.5 text-sm leading-relaxed text-ink-soft sm:text-base">
-                {{ info.detail }}
-              </p>
-              <div class="mt-7 flex justify-center">
-                <a appButton="secondary" routerLink="/" class="min-h-12 px-7">回到首页</a>
-              </div>
-            </section>
-          </div>
+          <ng-container
+            [ngTemplateOutlet]="unavailableCard"
+            [ngTemplateOutletContext]="{ $implicit: info }"
+          />
         } @else if (preview(); as preview) {
           <app-unlock-visitor-view [preview]="preview" [loginHref]="loginHref()" />
         }
@@ -136,9 +126,7 @@ const INVALID_INFO: UnavailableInfo = {
       <app-page-problem kind="server" [requestId]="failure.requestId" (action)="load()" />
     } @else if (redeemed(); as result) {
       <div class="mx-auto my-auto flex w-full max-w-2xl stagger flex-col py-6">
-        <section
-          class="rounded-card border border-line bg-surface p-7 text-center shadow-card sm:p-10"
-        >
+        <section appCard="flush" class="p-7 text-center sm:p-10">
           <div class="flex flex-col items-center">
             <app-icon-badge name="check-circle" tone="mint" size="hero" />
             <span
@@ -182,21 +170,10 @@ const INVALID_INFO: UnavailableInfo = {
         </section>
       </div>
     } @else if (unavailable(); as info) {
-      <div class="mx-auto my-auto flex w-full max-w-empty stagger flex-col py-6">
-        <section
-          class="rounded-card border border-line bg-surface px-6 py-12 text-center shadow-card sm:px-10"
-        >
-          <div class="flex justify-center">
-            <app-icon-badge [name]="info.icon" tone="muted" size="empty" />
-          </div>
-          <h1 class="mt-5 text-2xl font-bold tracking-heading text-ink">{{ info.title }}</h1>
-          <p class="mt-2.5 text-sm leading-relaxed text-ink-soft sm:text-base">{{ info.detail }}</p>
-          <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <a appButton routerLink="/unlock" class="min-h-12 px-7">换一个解锁码</a>
-            <a appButton="secondary" routerLink="/" class="min-h-12">回到书库</a>
-          </div>
-        </section>
-      </div>
+      <ng-container
+        [ngTemplateOutlet]="unavailableCard"
+        [ngTemplateOutletContext]="{ $implicit: info }"
+      />
     } @else if (preview(); as preview) {
       <div class="mx-auto flex w-full max-w-3xl stagger flex-col gap-6">
         <div>
@@ -214,7 +191,7 @@ const INVALID_INFO: UnavailableInfo = {
         @if (families().length === 0) {
           <app-unlock-create-family-card (created)="onFamilyCreated()" />
         } @else {
-          <section appCard class="p-5! sm:p-7!">
+          <section appCard="flush" class="p-5 sm:p-7">
             <h2 class="text-lg font-semibold text-ink">
               {{ families().length > 1 ? '选择要永久解锁的家庭' : '核对要永久解锁的家庭' }}
             </h2>
@@ -248,7 +225,7 @@ const INVALID_INFO: UnavailableInfo = {
                     </span>
                     @if (family.children.length > 0) {
                       <span class="mt-2.5 flex flex-wrap gap-2">
-                        @for (child of family.children; track child) {
+                        @for (child of family.children; track $index) {
                           <span
                             class="inline-flex items-center gap-1.5 rounded-full border border-line py-1 pr-2.5 pl-1 text-xs font-medium text-ink"
                             [class]="
@@ -292,7 +269,7 @@ const INVALID_INFO: UnavailableInfo = {
               ></p>
             }
             <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <a appButton="secondary" [routerLink]="cancelLink()" class="min-h-12 w-full sm:w-auto"
+              <a appButton="secondary" [routerLink]="backLink()" class="min-h-12 w-full sm:w-auto"
                 >取消</a
               >
               <button
@@ -309,6 +286,32 @@ const INVALID_INFO: UnavailableInfo = {
         }
       </div>
     }
+    <ng-template #unavailableCard let-info>
+      <div
+        class="mx-auto my-auto flex w-full max-w-empty stagger flex-col"
+        [class]="isVisitor() ? 'px-4 py-8' : 'py-6'"
+      >
+        <section appCard="flush" class="px-6 py-12 text-center sm:px-10">
+          <div class="flex justify-center">
+            <app-icon-badge [name]="info.icon" tone="muted" size="empty" />
+          </div>
+          <h1 class="mt-5 text-2xl font-bold tracking-heading text-ink">{{ info.title }}</h1>
+          <p class="mt-2.5 text-sm leading-relaxed text-ink-soft sm:text-base">
+            {{ info.detail }}
+          </p>
+          @if (isVisitor()) {
+            <div class="mt-7 flex justify-center">
+              <a appButton="secondary" routerLink="/" class="min-h-12 px-7">回到首页</a>
+            </div>
+          } @else {
+            <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
+              <a appButton routerLink="/unlock" class="min-h-12 px-7">换一个解锁码</a>
+              <a appButton="secondary" routerLink="/" class="min-h-12">回到书库</a>
+            </div>
+          }
+        </section>
+      </div>
+    </ng-template>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -349,8 +352,6 @@ export class UnlockRedeemPage {
     const family = this.selectedFamily();
     return family !== null && !family.alreadyUnlocked && this.confirmed() && !this.submitting();
   });
-
-  protected readonly cancelLink = computed(() => (this.messageId() ? '/messages' : '/unlock'));
 
   protected readonly backLink = computed(() => {
     if (this.messageId()) {

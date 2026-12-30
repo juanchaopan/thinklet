@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import type { FamilyMember } from '@thinklet/contracts';
 import { Avatar } from '../../shared/ui/avatar';
 import { IconButton } from '../../shared/ui/button';
-import { Chip } from '../../shared/ui/card';
+import { Card, Chip } from '../../shared/ui/card';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { InputMode } from '../../shared/ui/input-mode';
 import { LineIcon } from '../../shared/ui/line-icon';
@@ -24,11 +24,11 @@ type MemberAction = 'admin' | 'remove';
  */
 @Component({
   selector: 'app-family-members',
-  imports: [Avatar, Chip, ConfirmDialog, IconButton, LeaveFamily, LineIcon, Menu, MenuItem],
+  imports: [Avatar, Card, Chip, ConfirmDialog, IconButton, LeaveFamily, LineIcon, Menu, MenuItem],
   host: { class: 'block' },
   template: `
     @if (store.family(); as family) {
-      <section class="rounded-card border border-line bg-surface shadow-card">
+      <section appCard="flush">
         <div class="px-5 pt-5 pb-2 sm:px-6">
           <h2 class="text-base font-semibold text-ink">成员</h2>
         </div>

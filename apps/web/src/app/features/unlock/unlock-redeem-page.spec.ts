@@ -474,5 +474,17 @@ describe('UnlockRedeemPage', () => {
       expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('思维探险六级');
       expect(localStorage.getItem('thinklet.currentFamilyId')).toBe(GRANDMA_FAMILY_ID);
     });
+
+    it('renders families with duplicate child nicknames without duplicate tracking errors', async () => {
+      stubLookup({
+        ...MULTI_FAMILY_PREVIEW,
+        families: [{ ...LINYUE_OPTION, children: ['小米', '小米'] }],
+      });
+
+      await renderApp(`/unlock/${FORMATTED_CODE}`);
+
+      const radio = familyRadio('林悦的家');
+      expect(within(radio).getAllByText('小米')).toHaveLength(2);
+    });
   });
 });

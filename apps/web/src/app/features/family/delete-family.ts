@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { PRESS } from '../../shared/ui/button';
+import { Button } from '../../shared/ui/button';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { FamilyStore } from './family-store';
 
@@ -26,14 +26,13 @@ export function deletionConsequences(children: number, otherParents: number): st
  */
 @Component({
   selector: 'app-delete-family',
-  imports: [ConfirmDialog],
+  imports: [Button, ConfirmDialog],
   template: `
     @if (store.family(); as family) {
       <button
         type="button"
-        class="inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-semibold text-rose-ink hover:bg-rose/60 {{
-          press
-        }}"
+        appButton="danger-text"
+        [compact]="true"
         [disabled]="store.busy() === 'count'"
         (click)="ask()"
       >
@@ -56,7 +55,6 @@ export function deletionConsequences(children: number, otherParents: number): st
 })
 export class DeleteFamily {
   protected readonly store = inject(FamilyStore);
-  protected readonly press = PRESS;
   /** How many children the family has, while the question is open; null while it is not. */
   protected readonly children = signal<number | null>(null);
 

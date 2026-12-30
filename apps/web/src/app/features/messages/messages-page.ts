@@ -7,6 +7,7 @@ import { asApiError, isSignedOut, showSomethingWentWrong } from '../../core/fail
 import { FreshReads } from '../../core/fresh-reads';
 import { Session } from '../../core/session';
 import { Button, PRESS } from '../../shared/ui/button';
+import { Card } from '../../shared/ui/card';
 import { formatDate } from '../../shared/ui/dates';
 import { IconBadge, type IconBadgeTone, type LineIconName } from '../../shared/ui/line-icon';
 import { PageProblem } from '../../shared/ui/page-problem';
@@ -19,6 +20,22 @@ interface MessageBadgeConfig {
   readonly tone: IconBadgeTone;
 }
 
+interface StatusChip {
+  readonly label: string;
+  readonly classes: string;
+}
+
+const KEY_STATUS_CHIPS: Record<NonNullable<InboxMessage['keyStatus']>, StatusChip> = {
+  available: { label: '待领取', classes: 'bg-tint text-accent' },
+  claimed: { label: '已领取', classes: 'bg-mint text-mint-ink' },
+  voided: { label: '已失效', classes: 'bg-surface-container text-ink-muted' },
+};
+
+const WARNING_CHIP: StatusChip = {
+  label: '使用警告',
+  classes: 'bg-surface/80 text-sun-ink',
+};
+
 /**
  * Signed-in parent inbox page at `/messages` (`.docs/design/screens/messages`
  * and `messages-empty`). Displays unlock key delivery cards, unlock receipts
@@ -27,7 +44,7 @@ interface MessageBadgeConfig {
  */
 @Component({
   selector: 'app-messages-page',
-  imports: [Button, IconBadge, PageProblem, RouterLink],
+  imports: [Button, Card, IconBadge, PageProblem, RouterLink],
   host: { class: 'flex flex-1 flex-col' },
   template: `
     @if (failure(); as error) {
@@ -52,9 +69,7 @@ interface MessageBadgeConfig {
         @if (loaded()) {
           @if (messages().length === 0) {
             <div class="mx-auto my-auto flex w-full max-w-empty flex-col py-8">
-              <section
-                class="rounded-card border border-line bg-surface px-6 py-14 text-center shadow-card sm:px-10"
-              >
+              <section appCard="flush" class="px-6 py-14 text-center sm:px-10">
                 <div class="flex justify-center">
                   <app-icon-badge name="mail" tone="tint" size="empty" />
                 </div>
@@ -69,7 +84,7 @@ interface MessageBadgeConfig {
               @for (message of messages(); track message.id) {
                 @let badge = badgeConfig(message);
                 @let pendingKey = isPendingKey(message);
-                @let hasChip = hasStatusChip(message);
+                @let chip = statusChip(message);
                 <li>
                   <article [class]="cardClasses(message)">
                     @if (message.readAt === null) {
@@ -93,37 +108,21 @@ interface MessageBadgeConfig {
                           class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 sm:flex-col sm:flex-nowrap sm:items-start"
                           [class.pr-4]="message.readAt === null"
                         >
-                          @if (message.kind === 'unlock_key') {
-                            @if (message.keyStatus === 'available') {
-                              <span
-                                class="order-1 inline-flex items-center rounded-full bg-tint px-2.5 py-0.5 text-xs font-semibold text-accent"
-                                >待领取</span
-                              >
-                            } @else if (message.keyStatus === 'claimed') {
-                              <span
-                                class="order-1 inline-flex items-center rounded-full bg-mint px-2.5 py-0.5 text-xs font-semibold text-mint-ink"
-                                >已领取</span
-                              >
-                            } @else if (message.keyStatus === 'voided') {
-                              <span
-                                class="order-1 inline-flex items-center rounded-full bg-surface-container px-2.5 py-0.5 text-xs font-semibold text-ink-muted"
-                                >已失效</span
-                              >
-                            }
-                          } @else if (message.kind === 'warning') {
+                          @if (chip) {
                             <span
-                              class="order-1 inline-flex items-center rounded-full bg-surface/80 px-2.5 py-0.5 text-xs font-semibold text-sun-ink"
-                              >使用警告</span
+                              class="order-1 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                              [class]="chip.classes"
+                              >{{ chip.label }}</span
                             >
                           }
                           <time
-                            [class]="timeClasses(message, hasChip)"
+                            [class]="timeClasses(message, chip !== null)"
                             [attr.datetime]="message.createdAt"
                             >{{ formatTime(message.createdAt) }}</time
                           >
                           <h2
                             class="order-3 w-full text-base leading-snug font-semibold text-ink sm:order-2"
-                            [class]="hasChip ? 'mt-1.5' : 'mt-0.5 sm:mt-0'"
+                            [class]="chip ? 'mt-1.5' : 'mt-0.5 sm:mt-0'"
                           >
                             @if (message.readAt === null) {
                               <button
@@ -314,10 +313,14 @@ export class MessagesPage {
     return message.kind === 'unlock_key' && message.keyStatus === 'available';
   }
 
-  protected hasStatusChip(message: InboxMessage): boolean {
-    return (
-      message.kind === 'warning' || (message.kind === 'unlock_key' && message.keyStatus !== null)
-    );
+  protected statusChip(message: InboxMessage): StatusChip | null {
+    if (message.kind === 'warning') {
+      return WARNING_CHIP;
+    }
+    if (message.kind === 'unlock_key' && message.keyStatus !== null) {
+      return KEY_STATUS_CHIPS[message.keyStatus];
+    }
+    return null;
   }
 
   protected badgeConfig(message: InboxMessage): MessageBadgeConfig {

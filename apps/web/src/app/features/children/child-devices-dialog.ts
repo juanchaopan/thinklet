@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import type { Child, ChildDevice } from '@thinklet/contracts';
-import { Button, PRESS } from '../../shared/ui/button';
+import { Button } from '../../shared/ui/button';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { formatDate } from '../../shared/ui/dates';
 import { Dialog } from '../../shared/ui/dialog';
@@ -78,9 +78,8 @@ const SLIDE_AWAY_DURATION = 250;
           <div class="mt-5 flex items-center justify-between gap-3">
             <button
               type="button"
-              class="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-rose-ink hover:bg-rose/60 {{
-                press
-              }}"
+              appButton="danger-text"
+              [compact]="true"
               (click)="confirming.set(true)"
             >
               全部撤销
@@ -119,7 +118,6 @@ export class ChildDevicesDialog {
   readonly closed = output();
 
   protected readonly store = inject(ChildrenStore);
-  protected readonly press = PRESS;
 
   /** The child's devices; null while they are being read. */
   protected readonly devices = signal<readonly ChildDevice[] | null>(null);
