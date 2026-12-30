@@ -20,8 +20,12 @@ import { Art } from './art';
   template: `
     @if (large()) {
       <div class="min-w-0">
-        <p class="text-lg font-semibold text-ink-soft sm:text-xl">{{ greeting() }}</p>
-        <h1 class="mt-2 text-2xl leading-snug font-bold tracking-heading text-ink sm:text-4xl">
+        <p class="text-sm font-medium text-ink-muted md:text-base md:text-ink-soft">
+          {{ greeting() }}
+        </p>
+        <h1
+          class="mt-1.5 text-xl leading-snug font-bold tracking-heading text-ink sm:text-3xl md:mt-2 md:text-4xl md:leading-tight"
+        >
           <span class="whitespace-nowrap">我是小兔老师，</span><br /><span class="whitespace-nowrap"
             >今天也一起学习吧！</span
           >
@@ -29,7 +33,7 @@ import { Art } from './art';
       </div>
       <div
         aria-hidden="true"
-        class="size-24 shrink-0 overflow-hidden rounded-2xl border border-line bg-surface-bright shadow-card sm:size-36 lg:size-44"
+        class="size-child-rabbit-sm shrink-0 overflow-hidden rounded-xl border border-line bg-tint sm:size-36 md:size-44 md:rounded-card"
       >
         <img alt="" appArt="rabbit-wave" class="size-full object-cover" />
       </div>
@@ -58,7 +62,7 @@ export class WelcomeBanner {
 
   protected readonly hostClasses = computed(() =>
     this.large()
-      ? 'flex items-center justify-between gap-5 rounded-card border border-line bg-linear-to-r from-surface via-surface-bright to-tint/70 p-5 shadow-card sm:gap-8 sm:px-8 sm:py-7'
+      ? 'flex items-center justify-between gap-4 rounded-card border border-line bg-surface p-4 shadow-card sm:gap-8 sm:p-7 md:p-10'
       : 'flex items-center gap-5 rounded-card border border-line bg-surface px-5 py-4 shadow-card sm:px-6',
   );
 }

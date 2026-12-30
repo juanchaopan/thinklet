@@ -55,21 +55,32 @@
   --color-av-amber-bg: #fbf1d9;
   --color-av-amber-ink: #7d4e00;
 
-  /* Cards have 20 px corners; dialogs and floating sheets 28 px; framed art 18 px. */
+  /* Cards have 20 px corners; dialogs and floating sheets 28 px; framed art 18 px;
+     child login rabbit frame inner art 14 px. */
   --radius-card: 1.25rem;
   --radius-sheet: 1.75rem;
   --radius-frame: 1.125rem;
+  --radius-rabbit-inner: 0.875rem;
 
-  /* Named container widths for public pages, sheets, empty states and prose. */
+  /* Named container widths for public pages, child auth, sheets, empty states and prose. */
   --container-public: 70rem;
   --container-sheet: 35rem;
   --container-empty: 33.75rem;
+  --container-child-empty: 35rem;
+  --container-child-login: 27.5rem;
+  --container-child-qr: 28.75rem;
+  --container-part-card-desktop: 24rem;
+  --container-nickname-input: 16.25rem;
   --container-hero-art: 30rem;
   --container-prose: 65ch;
 
-  /* Named layout dimensions for the desktop sidebar, unit headers and book covers. */
+  /* Named layout dimensions for sidebars, unit headers, child tiles and book covers. */
   --spacing-sidebar: 15.5rem;
   --spacing-unit-label: 15.75rem;
+  --spacing-child-unit-label: 16rem;
+  --spacing-child-tile-min: 4.75rem;
+  --spacing-child-rabbit-sm: 5.5rem;
+  --spacing-profile-row-min: 3.75rem;
   --spacing-hero-cover-sm: 11.25rem;
   --spacing-hero-cover-md: 13.125rem;
   --spacing-hero-cover-lg: 14.75rem;
@@ -88,8 +99,9 @@
   --tracking-subhead: -0.015em;
   --tracking-subtle: -0.01em;
 
-  /* Subtle backdrop blur for modal and sheet scrims. */
+  /* Subtle backdrop blur for modal, sheet and part-card scrims. */
   --blur-scrim: 3px;
+  --blur-part-card: 6px;
 
   --shadow-pill: 0 1px 2px rgb(23 33 54 / 0.04);
   --shadow-bar-up: 0 -4px 20px rgb(23 33 54 / 0.04);

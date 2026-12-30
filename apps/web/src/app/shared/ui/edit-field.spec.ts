@@ -22,6 +22,15 @@ describe('TextField', () => {
     expect(box.getAttribute('aria-describedby')).toBe(screen.getByText('请填账号').id);
   });
 
+  it('binds a placeholder when given', async () => {
+    await render(TextField, {
+      inputs: { value: '', label: '账号', placeholder: '例如：xiaomi', autofocus: false },
+    });
+
+    const box = screen.getByRole('textbox', { name: '账号' });
+    expect(box.getAttribute('placeholder')).toBe('例如：xiaomi');
+  });
+
   it('takes only what its filter lets through, with the caret after what was typed', async () => {
     const view = await render(TextField, {
       inputs: { value: '', label: '账号', filter: childAccountText },

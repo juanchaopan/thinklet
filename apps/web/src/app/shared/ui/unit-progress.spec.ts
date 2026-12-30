@@ -199,14 +199,14 @@ describe('UnitProgress', () => {
 
     expectClasses(screen.getByRole('heading', { level: 3, name: '第 1 单元 · 基础节拍' }), [
       'font-semibold',
-      'text-lg',
+      'text-xl',
       'text-ink',
     ]);
     expectClasses(inactiveTileSpan(screen.getAllByText('讲题')[0]), [
       'rounded-xl',
       'border',
       'text-ink-muted',
-      'min-h-16',
+      'min-h-child-tile-min',
       'border-line/75',
       'bg-canvas/55',
     ]);
@@ -232,7 +232,8 @@ describe('UnitProgress', () => {
 
     const buttons = screen.getAllByRole('button');
     expect(buttons).toHaveLength(2);
-    expect(buttons[0].className).toContain('min-h-16');
+    expect(buttons[0].className).toContain('min-h-child-tile-min');
+    expect(buttons[0].querySelector('.h-1')).not.toBeNull();
 
     buttons[0].focus();
     await userEvent.keyboard('{Enter}');
@@ -241,7 +242,7 @@ describe('UnitProgress', () => {
     await expectNoAxeViolations();
   });
 
-  it('renders per-unit locked state with 需解锁 (parent) and 需家长解锁 (child) chips and non-clickable tiles', async () => {
+  it('renders per-unit locked state with 需解锁 (parent, no tile lock icon) and 需家长解锁 (child, single-line lock tile)', async () => {
     const mixedUnits: readonly BookContentUnit[] = [
       SAMPLE_UNITS[0],
       { ...SAMPLE_UNITS[1], free: false, locked: true },
@@ -258,36 +259,35 @@ describe('UnitProgress', () => {
       },
     });
 
-    const expectLockedView = (sizeClass: string, tileHeight: string, chipText: string): void => {
-      expectClasses(screen.getByRole('heading', { level: 3, name: '第 1 单元 · 基础节拍' }), [
-        'font-semibold',
-        sizeClass,
-        'text-ink',
-      ]);
-      const lockedHeading = screen.getByRole('heading', {
-        level: 3,
-        name: '第 2 单元 · 音高与谱号',
-      });
-      expectClasses(lockedHeading, ['font-semibold', sizeClass, 'text-ink-soft']);
-      const lockedCard = lockedHeading.closest('li');
-      expect(lockedCard).not.toBeNull();
-      if (!lockedCard) {
-        return;
-      }
-      expect(within(lockedCard).getByText(chipText)).toBeTruthy();
-      expect(within(lockedCard).queryAllByRole('link')).toEqual([]);
-      expect(within(lockedCard).queryAllByRole('button')).toEqual([]);
-      expectClasses(inactiveTileSpan(within(lockedCard).getByText('讲题')), [
+    expectClasses(screen.getByRole('heading', { level: 3, name: '第 1 单元 · 基础节拍' }), [
+      'font-semibold',
+      'text-base',
+      'text-ink',
+    ]);
+    const parentLockedHeading = screen.getByRole('heading', {
+      level: 3,
+      name: '第 2 单元 · 音高与谱号',
+    });
+    expectClasses(parentLockedHeading, ['font-semibold', 'text-base', 'text-ink-soft']);
+    const parentLockedCard = parentLockedHeading.closest('li');
+    expect(parentLockedCard).not.toBeNull();
+    if (parentLockedCard) {
+      expect(within(parentLockedCard).getByText('需解锁')).toBeTruthy();
+      expect(within(parentLockedCard).queryAllByRole('link')).toEqual([]);
+      expect(within(parentLockedCard).queryAllByRole('button')).toEqual([]);
+      const parentTile = inactiveTileSpan(within(parentLockedCard).getByText('讲题'));
+      expectClasses(parentTile, [
         'rounded-xl',
         'border',
         'text-ink-muted',
-        tileHeight,
+        'min-h-15',
         'border-line/70',
         'bg-canvas/50',
       ]);
-    };
-
-    expectLockedView('text-base', 'min-h-15', '需解锁');
+      expect(parentTile?.querySelector('app-line-icon')).toBeNull();
+      expect(parentTile?.querySelector('.h-1\\.5')).not.toBeNull();
+      expect(parentTile ? heardText(parentTile) : '').toContain('需解锁');
+    }
     expect(screen.getAllByRole('link')).toHaveLength(4);
     await expectNoAxeViolations();
 
@@ -300,7 +300,37 @@ describe('UnitProgress', () => {
       },
     });
 
-    expectLockedView('text-lg', 'min-h-16', '需家长解锁');
+    expectClasses(screen.getByRole('heading', { level: 3, name: '第 1 单元 · 基础节拍' }), [
+      'font-semibold',
+      'text-xl',
+      'text-ink',
+    ]);
+    const childLockedHeading = screen.getByRole('heading', {
+      level: 3,
+      name: '第 2 单元 · 音高与谱号',
+    });
+    expectClasses(childLockedHeading, ['font-semibold', 'text-xl', 'text-ink']);
+    const childLockedCard = childLockedHeading.closest('li');
+    expect(childLockedCard).not.toBeNull();
+    if (childLockedCard) {
+      expect(within(childLockedCard).getByText('需家长解锁')).toBeTruthy();
+      expect(within(childLockedCard).queryAllByRole('link')).toEqual([]);
+      expect(within(childLockedCard).queryAllByRole('button')).toEqual([]);
+      const childTile = inactiveTileSpan(within(childLockedCard).getByText('讲题'));
+      expectClasses(childTile, [
+        'rounded-xl',
+        'border',
+        'text-ink-muted',
+        'min-h-child-tile-min',
+        'items-center',
+        'border-line/80',
+        'bg-canvas/70',
+      ]);
+      expect(childTile?.querySelector('app-line-icon')).not.toBeNull();
+      expect(childTile?.querySelector('.h-1')).toBeNull();
+      expect(childTile?.querySelector('.h-1\\.5')).toBeNull();
+      expect(childTile ? heardText(childTile) : '').toContain('需家长解锁');
+    }
     await expectNoAxeViolations();
   });
 });

@@ -62,6 +62,10 @@ describe('Avatar', () => {
   it.each([
     ['small', 32],
     ['large', 40],
+    ['bar', 32],
+    ['profile', 64],
+    ['greeting', 80],
+    ['pick', 80],
   ] as const)('is %s at %i px', async (size, width) => {
     const { container } = await render(Avatar, {
       inputs: { name: '周子航', personId: ZIHANG_ID, size },

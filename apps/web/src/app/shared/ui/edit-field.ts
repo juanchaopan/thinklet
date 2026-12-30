@@ -31,8 +31,8 @@ export type InputFilter = (text: string) => string;
  * A text box. With an error it turns red, shakes 6 px to each side in 300 ms
  * and shows the message under it, fading in over 200 ms; it shakes again for
  * every new `attempt`. Without an error a `hint` under it says what the box
- * takes. With `autofocus` it takes the focus when it appears. A `large` box
- * is taller with 18 px text, for the child's pages.
+ * takes. With `autofocus` it takes the focus when it appears. All fields use
+ * the crisp 48 px height (`large` is kept for caller compatibility).
  *
  * A `filter` decides what the box takes as it is typed in or pasted into:
  * the box shows the filtered text at once and the caret stays after what was
@@ -54,6 +54,7 @@ export type InputFilter = (text: string) => string;
         #box
         [type]="password() && !revealed() ? 'password' : 'text'"
         [attr.aria-label]="label()"
+        [attr.placeholder]="placeholder()"
         [attr.aria-invalid]="error() ? 'true' : null"
         [attr.aria-describedby]="describedBy()"
         [attr.autocomplete]="filter() ? 'off' : autocomplete()"
@@ -62,7 +63,7 @@ export type InputFilter = (text: string) => string;
         [value]="value()"
         (input)="typed(box, $event)"
         (compositionend)="typed(box)"
-        class="block w-full rounded-2xl border bg-surface px-4 outline-none"
+        class="block w-full rounded-xl border bg-surface text-ink outline-none placeholder:text-ink-muted/60"
         [class]="boxClasses()"
       />
       @if (password()) {
@@ -80,9 +81,13 @@ export type InputFilter = (text: string) => string;
       }
     </div>
     @if (error(); as message) {
-      <p [id]="errorId" class="mt-2 animate-fade text-sm font-bold text-rose-ink">{{ message }}</p>
+      <p
+        [id]="errorId"
+        class="mt-2 animate-fade text-xs font-semibold text-rose-ink"
+        [textContent]="message"
+      ></p>
     } @else if (hint(); as text) {
-      <p [id]="hintId" class="mt-2 text-sm text-ink-muted">{{ text }}</p>
+      <p [id]="hintId" class="mt-1.5 text-xs text-ink-muted" [textContent]="text"></p>
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,6 +95,8 @@ export type InputFilter = (text: string) => string;
 export class TextField {
   readonly value = model.required<string>();
   readonly label = input.required<string>();
+  /** Subtle placeholder hint shown inside an empty box. */
+  readonly placeholder = input<string | null>(null);
   readonly error = input<string | null>(null);
   /** What the box takes, said under it while there is no error. */
   readonly hint = input<string | null>(null);
@@ -118,15 +125,15 @@ export class TextField {
     return this.hint() ? this.hintId : null;
   });
 
-  /** The box's size, typography, the room its eye button takes, and its border for an error or the focus. */
+  /** The box's size, typography, horizontal padding, and border for error or focus. */
   protected readonly boxClasses = computed(() => {
-    const size = this.large() ? 'min-h-14 text-lg' : 'min-h-12 text-base';
+    const size = 'min-h-12 text-base';
     const font = this.mono() ? 'font-mono tracking-wider' : '';
-    const room = this.password() ? 'pr-14' : '';
+    const padding = this.password() ? 'pl-4 pr-12' : 'px-4';
     const border = this.error()
-      ? 'border-rose-ink ring-2 ring-rose'
-      : 'border-line-strong focus:border-violet focus:ring-2 focus:ring-violet/20';
-    return `${size} ${font} ${room} ${border}`;
+      ? 'border-rose-ink ring-1 ring-rose-ink'
+      : 'border-line-strong focus:border-accent focus:ring-1 focus:ring-accent';
+    return `${size} ${font} ${padding} ${border}`;
   });
 
   private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box');
