@@ -1,0 +1,63 @@
+{
+  "model": "openbmb/VoxCPM2",
+  "sample_rate": 48000,
+  "mode": "VoiceDesign anchor + Controllable Voice Cloning",
+  "license": "Apache-2.0",
+  "load_sec": 67.3,
+  "peak_vram_mib": 9432.1,
+  "avg_rtf": 2.626,
+  "avg_sec_per_line": 28.36,
+  "avg_sec_per_char": 0.5157,
+  "est_total_min_by_chars": 848.6,
+  "est_total_min_by_lines": 1270.6,
+  "cases": [
+    {
+      "id": "01_g6_divisibility_raw",
+      "chars": 40,
+      "gen_sec": 29.928,
+      "audio_sec": 7.68,
+      "rtf": 3.897,
+      "mp3": "C:\\Users\\juanc\\AI Projects\\thinklet\\scratch-tts\\samples\\02_voxcpm2_2b\\01_g6_divisibility_raw.mp3"
+    },
+    {
+      "id": "02_g6_divisibility_opt",
+      "chars": 49,
+      "gen_sec": 22.937,
+      "audio_sec": 8.8,
+      "rtf": 2.607,
+      "mp3": "C:\\Users\\juanc\\AI Projects\\thinklet\\scratch-tts\\samples\\02_voxcpm2_2b\\02_g6_divisibility_opt.mp3"
+    },
+    {
+      "id": "03_g6_3528_raw",
+      "chars": 48,
+      "gen_sec": 25.517,
+      "audio_sec": 10.4,
+      "rtf": 2.454,
+      "mp3": "C:\\Users\\juanc\\AI Projects\\thinklet\\scratch-tts\\samples\\02_voxcpm2_2b\\03_g6_3528_raw.mp3"
+    },
+    {
+      "id": "04_g6_3528_opt",
+      "chars": 57,
+      "gen_sec": 30.571,
+      "audio_sec": 12.64,
+      "rtf": 2.419,
+      "mp3": "C:\\Users\\juanc\\AI Projects\\thinklet\\scratch-tts\\samples\\02_voxcpm2_2b\\04_g6_3528_opt.mp3"
+    },
+    {
+      "id": "05_abrsm_cadence_raw",
+      "chars": 66,
+      "gen_sec": 27.552,
+      "audio_sec": 11.2,
+      "rtf": 2.46,
+      "mp3": "C:\\Users\\juanc\\AI Projects\\thinklet\\scratch-tts\\samples\\02_voxcpm2_2b\\05_abrsm_cadence_raw.mp3"
+    },
+    {
+      "id": "06_abrsm_inversion_raw",
+      "chars": 70,
+      "gen_sec": 33.67,
+      "audio_sec": 14.08,
+      "rtf": 2.391,
+      "mp3": "C:\\Users\\juanc\\AI Projects\\thinklet\\scratch-tts\\samples\\02_voxcpm2_2b\\06_abrsm_inversion_raw.mp3"
+    }
+  ]
+}

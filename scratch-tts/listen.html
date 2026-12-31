@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>Issue #58 本地 GPU 开源中文 TTS 对比试听</title>
+    <style>
+      body {
+        font-family: 'Microsoft YaHei', system-ui, sans-serif;
+        margin: 24px;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      h1 {
+        font-size: 22px;
+        margin-bottom: 6px;
+      }
+      p.sub {
+        color: #475569;
+        margin-top: 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      }
+      th,
+      td {
+        border: 1px solid #e2e8f0;
+        padding: 10px 12px;
+        vertical-align: top;
+        text-align: left;
+      }
+      th {
+        background: #f1f5f9;
+        font-weight: 600;
+      }
+      .case-title {
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .case-text {
+        font-size: 13px;
+        color: #334155;
+        line-height: 1.5;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 11px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: #e0f2fe;
+        color: #0369a1;
+        margin-right: 6px;
+      }
+      audio {
+        width: 220px;
+        height: 34px;
+      }
+      .extra {
+        margin-top: 8px;
+        font-size: 12px;
+        color: #475569;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Issue #58 本地 GPU 开源中文 TTS 对比试听（RTX 4080 Laptop 12GB）</h1>
+    <p class="sub">
+      横向对比：当前基线 Edge-TTS（晓晓） vs Qwen3-TTS 1.7B（Apache-2.0） vs VoxCPM2 2B
+      48kHz（Apache-2.0） vs Fun-CosyVoice3-0.5B（Apache-2.0）
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 26%">测试句（原文 vs 口语改写）</th>
+          <th>00 Edge-TTS 晓晓<br /><small>当前线上基线</small></th>
+          <th>01 Qwen3-TTS 1.7B<br /><small>Serena（+ Vivian）</small></th>
+          <th>02 VoxCPM2 2B<br /><small>48kHz 可控克隆</small></th>
+          <th>03 Fun-CosyVoice3 0.5B<br /><small>instruct2 + strong/breath</small></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div class="case-title"><span class="tag">六级</span>01 整除拆百（原始 say）</div>
+            <div class="case-text">
+              一百拆成了四乘二十五，前面的三十七乘一百天生就是四和二十五的倍数，可以直接放行！
+            </div>
+          </td>
+          <td>
+            <audio controls src="samples/00_edge_tts_xiaoxiao/01_g6_divisibility_raw.mp3"></audio>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/01_g6_divisibility_raw.mp3"
+            ></audio>
+          </td>
+          <td><audio controls src="samples/02_voxcpm2_2b/01_g6_divisibility_raw.mp3"></audio></td>
+          <td>
+            <audio controls src="samples/03_cosyvoice3_0.5b/01_g6_divisibility_raw.mp3"></audio>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="case-title">
+              <span class="tag">六级</span>02 整除拆百（口语断句 + 强调「天生」）
+            </div>
+            <div class="case-text">
+              你看，一百拆成了四乘二十五——所以前面的三十七乘一百，天生就是四和二十五的倍数，完全可以直接放行！
+            </div>
+          </td>
+          <td>
+            <audio controls src="samples/00_edge_tts_xiaoxiao/02_g6_divisibility_opt.mp3"></audio>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/02_g6_divisibility_opt.mp3"
+            ></audio>
+            <div class="extra">
+              Vivian 音色对比：<br /><audio
+                controls
+                src="samples/01b_qwen3_tts_1.7b_vivian/02_g6_divisibility_opt.mp3"
+              ></audio>
+            </div>
+          </td>
+          <td><audio controls src="samples/02_voxcpm2_2b/02_g6_divisibility_opt.mp3"></audio></td>
+          <td>
+            <audio controls src="samples/03_cosyvoice3_0.5b/02_g6_divisibility_opt.mp3"></audio>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="case-title"><span class="tag">六级</span>03 3528 整除表扬（原始 say）</div>
+            <div class="case-text">
+              选得很准！三千五百二十八末两位二十八能被四整除，各位数字和三加五加二加八等于十八，也能被九整除。
+            </div>
+          </td>
+          <td><audio controls src="samples/00_edge_tts_xiaoxiao/03_g6_3528_raw.mp3"></audio></td>
+          <td>
+            <audio controls src="samples/01_qwen3_tts_1.7b_serena/03_g6_3528_raw.mp3"></audio>
+          </td>
+          <td><audio controls src="samples/02_voxcpm2_2b/03_g6_3528_raw.mp3"></audio></td>
+          <td><audio controls src="samples/03_cosyvoice3_0.5b/03_g6_3528_raw.mp3"></audio></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="case-title">
+              <span class="tag">六级</span>04 3528 整除表扬（口语断句 + 气口改写）
+            </div>
+            <div class="case-text">
+              选得很准！三千五百二十八，末两位是二十八，能被四整除；再算各位数字和，三加五、加二、加八，等于十八，也能被九整除！
+            </div>
+          </td>
+          <td><audio controls src="samples/00_edge_tts_xiaoxiao/04_g6_3528_opt.mp3"></audio></td>
+          <td>
+            <audio controls src="samples/01_qwen3_tts_1.7b_serena/04_g6_3528_opt.mp3"></audio>
+            <div class="extra">
+              Vivian 音色对比：<br /><audio
+                controls
+                src="samples/01b_qwen3_tts_1.7b_vivian/04_g6_3528_opt.mp3"
+              ></audio>
+            </div>
+          </td>
+          <td><audio controls src="samples/02_voxcpm2_2b/04_g6_3528_opt.mp3"></audio></td>
+          <td><audio controls src="samples/03_cosyvoice3_0.5b/04_g6_3528_opt.mp3"></audio></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="case-title"><span class="tag">英皇五级</span>05 乐理经过音（原始 say）</div>
+            <div class="case-text">
+              D 和降 B 都在一级和弦里。C 夹在它们中间，从 D 一步走到降 B，是经过音，不用管它。同时有
+              D 和降 B 的，只有一级和弦。
+            </div>
+          </td>
+          <td>
+            <audio controls src="samples/00_edge_tts_xiaoxiao/05_abrsm_cadence_raw.mp3"></audio>
+          </td>
+          <td>
+            <audio controls src="samples/01_qwen3_tts_1.7b_serena/05_abrsm_cadence_raw.mp3"></audio>
+          </td>
+          <td><audio controls src="samples/02_voxcpm2_2b/05_abrsm_cadence_raw.mp3"></audio></td>
+          <td>
+            <audio controls src="samples/03_cosyvoice3_0.5b/05_abrsm_cadence_raw.mp3"></audio>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="case-title">
+              <span class="tag">盲测加测</span>05b 仅找重音+加气口（保留原词）
+            </div>
+            <div class="case-text">
+              D 和降 B，<b>都</b>在一级和弦里。C 夹在它们中间，从 D 一步走到降
+              B，是<b>经过音</b>，<b>不用管它</b>。同时有 D 和降 B 的，<b>只有</b>一级和弦！
+            </div>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/00_edge_tts_xiaoxiao/05b_abrsm_cadence_stress_keep.mp3"
+            ></audio>
+          </td>
+          <td style="color: #94a3b8; font-size: 12px">（聚焦 0 vs 3）</td>
+          <td style="color: #94a3b8; font-size: 12px">（聚焦 0 vs 3）</td>
+          <td>
+            <audio
+              controls
+              src="samples/03_cosyvoice3_0.5b/05b_abrsm_cadence_stress_keep.mp3"
+            ></audio>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="case-title">
+              <span class="tag">重音验证</span>05d/05e 上下文感知 + 四个模型横向重音实测
+            </div>
+            <div class="case-text">
+              前文：<i>先看第 1 个框，第 3 小节：D、C、降 B。</i><br />
+              05d（上下文口语转折）：D 和降 B，都在一级和弦里。可中间夹着的这个 C 呢——从 D
+              一步走到降 B，只是个经过音，不用管它！那么同时有 D 和降 B 的，就只有一级和弦！<br />
+              05e（保留原词 + 指令/标签强调）：D 和降 B 都在一级和弦里。C 夹在它们中间，从 D
+              一步走到降 B，是经过音，不用管它。同时有 D 和降 B 的，只有一级和弦！
+            </div>
+          </td>
+          <td>
+            <div>
+              05d（口语转折）：<br /><audio
+                controls
+                src="samples/00_edge_tts_xiaoxiao/05d_edge_context_opt.mp3"
+              ></audio>
+            </div>
+            <div class="extra">
+              05e（原词见 05b）：<br /><audio
+                controls
+                src="samples/00_edge_tts_xiaoxiao/05b_abrsm_cadence_stress_keep.mp3"
+              ></audio>
+            </div>
+          </td>
+          <td>
+            <div>
+              05d（口语 + instruct）：<br /><audio
+                controls
+                src="samples/01_qwen3_tts_1.7b_serena/05d_qwen3_context_opt.mp3"
+              ></audio>
+            </div>
+            <div class="extra">
+              05e（原词 + instruct）：<br /><audio
+                controls
+                src="samples/01_qwen3_tts_1.7b_serena/05e_qwen3_keep_stress.mp3"
+              ></audio>
+            </div>
+          </td>
+          <td>
+            <div>
+              05d（口语 + 风格提示）：<br /><audio
+                controls
+                src="samples/02_voxcpm2_2b/05d_voxcpm2_context_opt.mp3"
+              ></audio>
+            </div>
+            <div class="extra">
+              05e（原词 + 风格提示）：<br /><audio
+                controls
+                src="samples/02_voxcpm2_2b/05e_voxcpm2_keep_stress.mp3"
+              ></audio>
+            </div>
+          </td>
+          <td>
+            <div>
+              05d（口语 + cross_lingual）：<br /><audio
+                controls
+                src="samples/03_cosyvoice3_0.5b/05d_cosy_crosslingual_strong.mp3"
+              ></audio>
+            </div>
+            <div class="extra">
+              05e（原词 + cross_lingual）：<br /><audio
+                controls
+                src="samples/03_cosyvoice3_0.5b/05e_cosy_crosslingual_keep_strong.mp3"
+              ></audio>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="case-title">
+              <span class="tag">英皇五级</span>06 乐理和弦转位（含四级 a、五级 c）
+            </div>
+            <div class="case-text">
+              题目要我们给每个和弦选出它的写法，比如四级 a、五级
+              c：罗马数字是第几级，后面的字母是哪种转位。办法是先认出是哪个和弦，再看最低的那个音。
+            </div>
+          </td>
+          <td>
+            <audio controls src="samples/00_edge_tts_xiaoxiao/06_abrsm_inversion_raw.mp3"></audio>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/06_abrsm_inversion_raw.mp3"
+            ></audio>
+          </td>
+          <td><audio controls src="samples/02_voxcpm2_2b/06_abrsm_inversion_raw.mp3"></audio></td>
+          <td>
+            <audio controls src="samples/03_cosyvoice3_0.5b/06_abrsm_inversion_raw.mp3"></audio>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 style="font-size: 18px; margin-top: 24px">
+      定型验证：01 Qwen3-TTS 1.7B（Serena）原词 + 上下文精准重音 + 从容语速
+    </h2>
+    <p class="sub">
+      沿用 05e 有效的“轻重分明 +
+      明确指定关键词重音”写法，把“干练”调为“从容、语速适中不赶”，验证在《英皇五级》与《思维探险六级》原词上的稳定性。
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 45%">原词 + instruct（均不改写原始 say）</th>
+          <th>01 Qwen3-TTS 1.7B（Serena 调速定型版）</th>
+          <th>对照：00 Edge-TTS 晓晓（原始）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div class="case-title"><span class="tag">英皇五级</span>05f 经过音（05e 降速版）</div>
+            <div class="case-text">
+              D 和降 B 都在一级和弦里。C 夹在它们中间，从 D 一步走到降 B，是经过音，不用管它。同时有
+              D 和降 B 的，只有一级和弦！
+            </div>
+            <div class="extra">
+              instruct：清晰从容、语速适中不赶、轻重分明，重点强调“经过音”“不用管它”“只有”
+            </div>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/05f_qwen3_calm_stress.mp3"
+            ></audio>
+          </td>
+          <td>
+            <audio controls src="samples/00_edge_tts_xiaoxiao/05_abrsm_cadence_raw.mp3"></audio>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="case-title">
+              <span class="tag">六级</span>01f 整除拆百（原词 + 上下文重音）
+            </div>
+            <div class="case-text">
+              一百拆成了四乘二十五，前面的三十七乘一百天生就是四和二十五的倍数，可以直接放行！
+            </div>
+            <div class="extra">
+              instruct：清晰从容、语速适中不赶、轻重分明，重点强调“四乘二十五”“天生”“直接放行”
+            </div>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/01f_qwen3_calm_stress.mp3"
+            ></audio>
+          </td>
+          <td>
+            <audio controls src="samples/00_edge_tts_xiaoxiao/01_g6_divisibility_raw.mp3"></audio>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="case-title">
+              <span class="tag">六级</span>03f 3528 表扬（原词 + 上下文重音）
+            </div>
+            <div class="case-text">
+              选得很准！三千五百二十八末两位二十八能被四整除，各位数字和三加五加二加八等于十八，也能被九整除。
+            </div>
+            <div class="extra">
+              instruct：温暖鼓励、语速适中不赶、轻重分明，开头“选得很准”轻快肯定，突出“二十八”“十八”
+            </div>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/03f_qwen3_calm_stress.mp3"
+            ></audio>
+          </td>
+          <td><audio controls src="samples/00_edge_tts_xiaoxiao/03_g6_3528_raw.mp3"></audio></td>
+        </tr>
+      </tbody>
+    </table>
+    <h2 style="font-size: 18px; margin-top: 24px">
+      终版试听：4 个固定教学档位（Qwen3-TTS 1.7B Serena，全站统一基础人设）
+    </h2>
+    <p class="sub">
+      完全复用固定的 4 个档位模板（explain / ask / praise /
+      hint），按上下文需要动态追加关键词重音（过渡/提问句不硬加）。
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 14%">固定档位</th>
+          <th style="width: 52%">台词与最终 instruct</th>
+          <th>Qwen3-TTS 1.7B（Serena）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>explain</b><br /><small>讲题（数学）</small></td>
+          <td>
+            <div class="case-text">
+              一百拆成了四乘二十五，前面的三十七乘一百天生就是四和二十五的倍数，可以直接放行！
+            </div>
+            <div class="extra">
+              用亲切清晰、语速适中不赶、轻重分明的女老师讲课语气说，句间停顿自然。重点把“四乘二十五”“天生”“直接放行”读重音、语气突出。
+            </div>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/preset_01_explain_math.mp3"
+            ></audio>
+          </td>
+        </tr>
+        <tr>
+          <td><b>explain</b><br /><small>讲题（乐理）</small></td>
+          <td>
+            <div class="case-text">
+              D 和降 B 都在一级和弦里。C 夹在它们中间，从 D 一步走到降 B，是经过音，不用管它。同时有
+              D 和降 B 的，只有一级和弦！
+            </div>
+            <div class="extra">
+              用亲切清晰、语速适中不赶、轻重分明的女老师讲课语气说，句间停顿自然。重点把“经过音”“不用管它”“只有”读重音、语气突出。
+            </div>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/preset_02_explain_music.mp3"
+            ></audio>
+          </td>
+        </tr>
+        <tr>
+          <td><b>ask</b><br /><small>提问引导</small></td>
+          <td>
+            <div class="case-text">
+              轮到你来试一试：下面四个四位数里，哪一个能同时被四和九整除？
+            </div>
+            <div class="extra">
+              用亲切启发、语速适中不赶的女老师提问语气说，引导孩子动脑思考。（无额外重音词）
+            </div>
+          </td>
+          <td><audio controls src="samples/01_qwen3_tts_1.7b_serena/preset_03_ask.mp3"></audio></td>
+        </tr>
+        <tr>
+          <td><b>praise</b><br /><small>答对表扬</small></td>
+          <td>
+            <div class="case-text">
+              选得很准！三千五百二十八末两位二十八能被四整除，各位数字和，三加五加二加八等于十八，也能被九整除。
+            </div>
+            <div class="extra">
+              用温暖开心、语速适中不赶的女老师表扬语气说，真诚肯定孩子答对了，后面讲解保持从容清晰。重点把“二十八”“十八”读重音、语气突出。
+            </div>
+          </td>
+          <td>
+            <audio controls src="samples/01_qwen3_tts_1.7b_serena/preset_04_praise.mp3"></audio>
+          </td>
+        </tr>
+        <tr>
+          <td><b>hint</b><br /><small>错题提示</small></td>
+          <td>
+            <div class="case-text">
+              两关都要过哦：先看末两位能不能被四整除，再把四个数字加起来看是不是九的倍数，再试一次！
+            </div>
+            <div class="extra">
+              用温和耐心、语速适中不赶的女老师鼓励语气说，安抚并轻声点拨孩子再试一次。重点把“两关都要过”“末两位”“四个数字加起来”读重音、语气突出。
+            </div>
+          </td>
+          <td>
+            <audio controls src="samples/01_qwen3_tts_1.7b_serena/preset_05_hint.mp3"></audio>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <h2 style="font-size: 18px; margin-top: 24px">
+      最终定稿试听：通用无过拟合 4 档对称模板（Qwen3-TTS 1.7B Serena）
+    </h2>
+    <p class="sub">
+      统一骨架：<code
+        >用「态度」、语速适中不赶、轻重分明的女老师「场景」语气说，句间停顿自然。</code
+      >
+      + 按上下文按需追加焦点重音词（不含任何样例过拟合措辞）。
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 15%">档位</th>
+          <th style="width: 52%">台词与最终 instruct</th>
+          <th>Qwen3-TTS 1.7B（Serena）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>explain</b><br /><small>数学讲题</small></td>
+          <td>
+            <div class="case-text">
+              一百拆成了四乘二十五，前面的三十七乘一百，天生就是四和二十五的倍数，可以直接放行！
+            </div>
+            <div class="extra">
+              用亲切清晰、语速适中不赶、轻重分明的女老师讲课语气说，句间停顿自然。重点把“四乘二十五”“天生”“直接放行”读重音、语气突出。
+            </div>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/final_01_explain_math.mp3"
+            ></audio>
+          </td>
+        </tr>
+        <tr>
+          <td><b>explain</b><br /><small>乐理讲题</small></td>
+          <td>
+            <div class="case-text">
+              D 和降 B 都在一级和弦里。C 夹在它们中间，从 D 一步走到降 B，是经过音，不用管它。同时有
+              D 和降 B 的，只有一级和弦！
+            </div>
+            <div class="extra">
+              用亲切清晰、语速适中不赶、轻重分明的女老师讲课语气说，句间停顿自然。重点把“经过音”“不用管它”“只有”读重音、语气突出。
+            </div>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/final_02_explain_music.mp3"
+            ></audio>
+          </td>
+        </tr>
+        <tr>
+          <td><b>ask</b><br /><small>提问</small></td>
+          <td>
+            <div class="case-text">
+              轮到你来试一试：下面四个四位数里，哪一个能同时被四和九整除？
+            </div>
+            <div class="extra">
+              用亲切启发、语速适中不赶、轻重分明的女老师提问语气说，句间停顿自然。
+            </div>
+          </td>
+          <td><audio controls src="samples/01_qwen3_tts_1.7b_serena/final_03_ask.mp3"></audio></td>
+        </tr>
+        <tr>
+          <td><b>praise</b><br /><small>表扬（长句）</small></td>
+          <td>
+            <div class="case-text">
+              选得很准！三千五百二十八，末两位二十八能被四整除，各位数字和，三加五加二加八等于十八，也能被九整除。
+            </div>
+            <div class="extra">
+              用温暖开心、语速适中不赶、轻重分明的女老师表扬语气说，句间停顿自然。重点把“二十八”“十八”读重音、语气突出。
+            </div>
+          </td>
+          <td>
+            <audio controls src="samples/01_qwen3_tts_1.7b_serena/final_04_praise_long.mp3"></audio>
+          </td>
+        </tr>
+        <tr>
+          <td><b>praise</b><br /><small>表扬（短句）</small></td>
+          <td>
+            <div class="case-text">对了，第 1 个框是一级和弦。</div>
+            <div class="extra">
+              用温暖开心、语速适中不赶、轻重分明的女老师表扬语气说，句间停顿自然。
+            </div>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/final_05_praise_short.mp3"
+            ></audio>
+          </td>
+        </tr>
+        <tr>
+          <td><b>hint</b><br /><small>提示</small></td>
+          <td>
+            <div class="case-text">
+              两关都要过哦：先看末两位能不能被四整除，再把四个数字加起来看是不是九的倍数，再试一次！
+            </div>
+            <div class="extra">
+              用温和耐心、语速适中不赶、轻重分明的女老师引导语气说，句间停顿自然。重点把“两关都要过”“末两位”“四个数字加起来”读重音、语气突出。
+            </div>
+          </td>
+          <td><audio controls src="samples/01_qwen3_tts_1.7b_serena/final_06_hint.mp3"></audio></td>
+        </tr>
+      </tbody>
+    </table>
+    <h2 style="font-size: 18px; margin-top: 24px">
+      收敛克制版试听：夸张度降低约 40%（Qwen3-TTS 1.7B Serena）
+    </h2>
+    <p class="sub">
+      统一骨架：<code
+        >用「态度」、吐字清晰、语速适中的女老师「场景」语气说，停顿自然，不要夸张。</code
+      >
+      + 可选 <code>“……”略作强调即可。</code>（去掉了“轻重分明/温暖开心/重音语气突出”等叠加放大词）。
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 15%">档位</th>
+          <th style="width: 45%">台词与收敛版 instruct</th>
+          <th>收敛克制版（新）</th>
+          <th>对照：上一版（偏活泼）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>explain</b><br /><small>数学讲题</small></td>
+          <td>
+            <div class="case-text">
+              一百拆成了四乘二十五，前面的三十七乘一百，天生就是四和二十五的倍数，可以直接放行！
+            </div>
+            <div class="extra">
+              用自然平和、吐字清晰、语速适中的女老师讲课语气说，停顿自然，不要夸张。“四乘二十五”“天生”“直接放行”略作强调即可。
+            </div>
+          </td>
+          <td>
+            <audio controls src="samples/01_qwen3_tts_1.7b_serena/calm_01_explain_math.mp3"></audio>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/final_01_explain_math.mp3"
+            ></audio>
+          </td>
+        </tr>
+        <tr>
+          <td><b>explain</b><br /><small>乐理讲题</small></td>
+          <td>
+            <div class="case-text">
+              D 和降 B 都在一级和弦里。C 夹在它们中间，从 D 一步走到降 B，是经过音，不用管它。同时有
+              D 和降 B 的，只有一级和弦！
+            </div>
+            <div class="extra">
+              用自然平和、吐字清晰、语速适中的女老师讲课语气说，停顿自然，不要夸张。“经过音”“不用管它”“只有”略作强调即可。
+            </div>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/calm_02_explain_music.mp3"
+            ></audio>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/final_02_explain_music.mp3"
+            ></audio>
+          </td>
+        </tr>
+        <tr>
+          <td><b>ask</b><br /><small>提问</small></td>
+          <td>
+            <div class="case-text">
+              轮到你来试一试：下面四个四位数里，哪一个能同时被四和九整除？
+            </div>
+            <div class="extra">
+              用自然亲切、吐字清晰、语速适中的女老师提问语气说，停顿自然，不要夸张。
+            </div>
+          </td>
+          <td><audio controls src="samples/01_qwen3_tts_1.7b_serena/calm_03_ask.mp3"></audio></td>
+          <td><audio controls src="samples/01_qwen3_tts_1.7b_serena/final_03_ask.mp3"></audio></td>
+        </tr>
+        <tr>
+          <td><b>praise</b><br /><small>表扬（长句）</small></td>
+          <td>
+            <div class="case-text">
+              选得很准！三千五百二十八，末两位二十八能被四整除，各位数字和，三加五加二加八等于十八，也能被九整除。
+            </div>
+            <div class="extra">
+              用温和微笑、吐字清晰、语速适中的女老师肯定语气说，停顿自然，不要夸张。“二十八”“十八”略作强调即可。
+            </div>
+          </td>
+          <td>
+            <audio controls src="samples/01_qwen3_tts_1.7b_serena/calm_04_praise_long.mp3"></audio>
+          </td>
+          <td>
+            <audio controls src="samples/01_qwen3_tts_1.7b_serena/final_04_praise_long.mp3"></audio>
+          </td>
+        </tr>
+        <tr>
+          <td><b>praise</b><br /><small>表扬（短句）</small></td>
+          <td>
+            <div class="case-text">对了，第 1 个框是一级和弦。</div>
+            <div class="extra">
+              用温和微笑、吐字清晰、语速适中的女老师肯定语气说，停顿自然，不要夸张。
+            </div>
+          </td>
+          <td>
+            <audio controls src="samples/01_qwen3_tts_1.7b_serena/calm_05_praise_short.mp3"></audio>
+          </td>
+          <td>
+            <audio
+              controls
+              src="samples/01_qwen3_tts_1.7b_serena/final_05_praise_short.mp3"
+            ></audio>
+          </td>
+        </tr>
+        <tr>
+          <td><b>hint</b><br /><small>提示</small></td>
+          <td>
+            <div class="case-text">
+              两关都要过哦：先看末两位能不能被四整除，再把四个数字加起来看是不是九的倍数，再试一次！
+            </div>
+            <div class="extra">
+              用温和耐心、吐字清晰、语速适中的女老师提示语气说，停顿自然，不要夸张。“两关都要过”“末两位”“四个数字加起来”略作强调即可。
+            </div>
+          </td>
+          <td><audio controls src="samples/01_qwen3_tts_1.7b_serena/calm_06_hint.mp3"></audio></td>
+          <td><audio controls src="samples/01_qwen3_tts_1.7b_serena/final_06_hint.mp3"></audio></td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>

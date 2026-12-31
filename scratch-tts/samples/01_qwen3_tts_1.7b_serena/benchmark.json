@@ -1,0 +1,62 @@
+{
+  "model": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+  "speaker": "Serena",
+  "license": "Apache-2.0",
+  "load_sec": 5.3,
+  "peak_vram_mib": 4424.6,
+  "avg_rtf": 5.055,
+  "avg_sec_per_line": 56.27,
+  "avg_sec_per_char": 1.0232,
+  "est_total_min_by_chars": 1683.7,
+  "est_total_min_by_lines": 2521.1,
+  "cases": [
+    {
+      "id": "01_g6_divisibility_raw",
+      "chars": 40,
+      "gen_sec": 40.232,
+      "audio_sec": 8.24,
+      "rtf": 4.883,
+      "mp3": "C:\\Users\\juanc\\AI Projects\\thinklet\\scratch-tts\\samples\\01_qwen3_tts_1.7b_serena\\01_g6_divisibility_raw.mp3"
+    },
+    {
+      "id": "02_g6_divisibility_opt",
+      "chars": 49,
+      "gen_sec": 50.032,
+      "audio_sec": 9.76,
+      "rtf": 5.126,
+      "mp3": "C:\\Users\\juanc\\AI Projects\\thinklet\\scratch-tts\\samples\\01_qwen3_tts_1.7b_serena\\02_g6_divisibility_opt.mp3"
+    },
+    {
+      "id": "03_g6_3528_raw",
+      "chars": 48,
+      "gen_sec": 54.604,
+      "audio_sec": 10.8,
+      "rtf": 5.056,
+      "mp3": "C:\\Users\\juanc\\AI Projects\\thinklet\\scratch-tts\\samples\\01_qwen3_tts_1.7b_serena\\03_g6_3528_raw.mp3"
+    },
+    {
+      "id": "04_g6_3528_opt",
+      "chars": 57,
+      "gen_sec": 63.09,
+      "audio_sec": 12.64,
+      "rtf": 4.991,
+      "mp3": "C:\\Users\\juanc\\AI Projects\\thinklet\\scratch-tts\\samples\\01_qwen3_tts_1.7b_serena\\04_g6_3528_opt.mp3"
+    },
+    {
+      "id": "05_abrsm_cadence_raw",
+      "chars": 66,
+      "gen_sec": 66.771,
+      "audio_sec": 13.04,
+      "rtf": 5.12,
+      "mp3": "C:\\Users\\juanc\\AI Projects\\thinklet\\scratch-tts\\samples\\01_qwen3_tts_1.7b_serena\\05_abrsm_cadence_raw.mp3"
+    },
+    {
+      "id": "06_abrsm_inversion_raw",
+      "chars": 70,
+      "gen_sec": 62.918,
+      "audio_sec": 12.32,
+      "rtf": 5.107,
+      "mp3": "C:\\Users\\juanc\\AI Projects\\thinklet\\scratch-tts\\samples\\01_qwen3_tts_1.7b_serena\\06_abrsm_inversion_raw.mp3"
+    }
+  ]
+}
