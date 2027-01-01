@@ -83,7 +83,7 @@ export function edgeTtsCommand(
     args: [
       '--python',
       NARRATION_PYTHON_VERSION,
-      voice.tool,
+      `${voice.model}@${voice.revision}`,
       '--voice',
       voice.voice,
       '--text',

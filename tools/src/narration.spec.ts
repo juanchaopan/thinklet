@@ -13,6 +13,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  buildNarrationInstruct,
+  DEFAULT_SPEECH_TONE,
   NARRATION_MANIFEST,
   NARRATION_VOICE,
   narrationHash,
@@ -33,16 +35,16 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const fixtureContentDir = join(repoRoot, 'apps', 'api', 'test', 'fixtures', 'lesson-content');
 
 describe('edgeTtsCommand and CLI argument parsing', () => {
-  it('invokes uvx edge-tts==7.3.1 with fixed Xiaoxiao voice and default rate/pitch', () => {
+  it('invokes uvx with pinned voice settings and default rate/pitch', () => {
     const cmd = edgeTtsCommand('先看拍号', '/tmp/lines-intro.mp3');
 
     expect(cmd.command).toBe('uvx');
     expect(cmd.args).toEqual([
       '--python',
       NARRATION_PYTHON_VERSION,
-      'edge-tts==7.3.1',
+      `${NARRATION_VOICE.model}@${NARRATION_VOICE.revision}`,
       '--voice',
-      'zh-CN-XiaoxiaoNeural',
+      NARRATION_VOICE.voice,
       '--text',
       '先看拍号',
       '--write-media',
@@ -77,15 +79,20 @@ describe('edgeTtsCommand and CLI argument parsing', () => {
 
 describe('planNarrationFolder', () => {
   it('keeps unchanged lines, reuses moved hashes, records changed/missing lines and removes stale MP3s', () => {
+    const defaultInstruct = buildNarrationInstruct();
     const lineKept: SpokenLine = {
       path: 'lines.intro',
       text: '欢迎来到第一节课。',
+      tone: DEFAULT_SPEECH_TONE,
+      instruct: defaultInstruct,
       file: 'lines-intro.mp3',
       hash: narrationHash('欢迎来到第一节课。'),
     };
     const lineMoved: SpokenLine = {
       path: 'lines.summary',
       text: '总结一下今天的重点。',
+      tone: DEFAULT_SPEECH_TONE,
+      instruct: defaultInstruct,
       file: 'lines-summary.mp3',
       hash: narrationHash('总结一下今天的重点。'),
     };
@@ -93,6 +100,8 @@ describe('planNarrationFolder', () => {
       path: 'lines.ask',
       text: '4/4 拍每小节有几拍？',
       say: '四四拍每小节有几拍？',
+      tone: DEFAULT_SPEECH_TONE,
+      instruct: defaultInstruct,
       file: 'lines-ask.mp3',
       hash: narrationHash('四四拍每小节有几拍？'),
     };
@@ -167,12 +176,11 @@ describe('listTargetItems and narrateItem', () => {
     const recordedCalls: Array<{
       spoken: string;
       outputPath: string;
-      voice: string;
-      tool: string;
+      voice: VoiceSettings;
     }> = [];
     const recordLine = vi.fn(
       (spoken: string, outputPath: string, voice: VoiceSettings = NARRATION_VOICE) => {
-        recordedCalls.push({ spoken, outputPath, voice: voice.voice, tool: voice.tool });
+        recordedCalls.push({ spoken, outputPath, voice });
         writeFileSync(outputPath, `mp3:${spoken}`);
       },
     );
@@ -209,8 +217,7 @@ describe('listTargetItems and narrateItem', () => {
     expect(existsSync(join(narrationDir, 'lines-stale.mp3'))).toBe(false);
     expect(recordedCalls.map((call) => call.spoken)).toEqual(['数对了，这就是四拍子。']);
     expect(recordedCalls[0]).toMatchObject({
-      voice: 'zh-CN-XiaoxiaoNeural',
-      tool: 'edge-tts==7.3.1',
+      voice: NARRATION_VOICE,
     });
 
     const manifest = JSON.parse(

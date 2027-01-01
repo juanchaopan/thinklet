@@ -63,8 +63,11 @@ export { holds } from './conditions.js';
 // Written at build time from the web app's component catalog and manifests.
 export { COMPONENT_INDEX } from './generated/component-index.js';
 export {
+  buildNarrationInstruct,
+  DEFAULT_SPEECH_TONE,
   NARRATE_INTERFACE,
   NARRATION_MANIFEST,
+  NARRATION_TONE_PROMPTS,
   NARRATION_VOICE,
   narrationFolders,
   narrationHash,

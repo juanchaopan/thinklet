@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { contentOf } from '../fixtures/content.js';
-import { narrationHash, type SpokenLine } from '../narration.js';
+import {
+  buildNarrationInstruct,
+  DEFAULT_SPEECH_TONE,
+  narrationHash,
+  type SpokenLine,
+} from '../narration.js';
 import { folderOf } from './files.js';
 import { checkNarration } from './narration.js';
 
@@ -11,6 +16,8 @@ const line = (
 ): SpokenLine => ({
   path,
   text,
+  tone: DEFAULT_SPEECH_TONE,
+  instruct: buildNarrationInstruct(),
   file,
   hash: narrationHash(text),
 });
