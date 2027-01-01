@@ -224,7 +224,7 @@ flowchart LR
 | `testcontainers`、`@testcontainers/postgresql`                | 测试里临时起 PostgreSQL、SeaweedFS、Valkey 和模拟的 OIDC 服务器 | MIT          |
 | `supertest`                                                   | 集成测试里从 HTTP 入口调用后端                                  | MIT          |
 
-不通过 npm 安装的工具：gitleaks（MIT）、actionlint（MIT）、zizmor（MIT）、OSV-Scanner（Apache-2.0）、CodeQL（GitHub 提供）、ZAP（Apache-2.0）；uv（Apache-2.0 或 MIT）和由它临时运行的 edge-tts（LGPL-3.0），只在开发机录旁白时用，不进产品，CI 和 CD 都不用。容器镜像：`postgres`（PostgreSQL License）、`chrislusf/seaweedfs`（Apache-2.0）、`valkey/valkey`（BSD-3-Clause，开发和测试里代替 Redis）、`ghcr.io/navikt/mock-oauth2-server`（MIT）、Playwright 官方镜像（Apache-2.0）。
+不通过 npm 安装的工具：gitleaks（MIT）、actionlint（MIT）、zizmor（MIT）、OSV-Scanner（Apache-2.0）、CodeQL（GitHub 提供）、ZAP（Apache-2.0）；以及仅在开发机录旁白时使用的 uv（Apache-2.0 或 MIT）、ffmpeg/ffprobe（LGPL/GPL，开发机 CLI 转码与时长质检）和独立 Python 项目 `tools/narration-tts/` 里的本地 GPU 推理依赖（`Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice` 与 `qwen-tts` 均为 Apache-2.0，`torch` 为 BSD-3-Clause，`soundfile` 为 BSD-3-Clause，`huggingface-hub` 与 `safetensors` 为 Apache-2.0，详见决策 0043），均不进产品，CI 和 CD 都不用。容器镜像：`postgres`（PostgreSQL License）、`chrislusf/seaweedfs`（Apache-2.0）、`valkey/valkey`（BSD-3-Clause，开发和测试里代替 Redis）、`ghcr.io/navikt/mock-oauth2-server`（MIT）、Playwright 官方镜像（Apache-2.0）。
 
 组件测试用的镜像由仓库里的 `apps/web/component-tests.Dockerfile` 在 Playwright 官方镜像上构建，装了开源的 Noto Sans CJK 简体中文字体（SIL Open Font License 1.1），让截图里的中文有粗体字重：Dockerfile 从 Noto CJK 在 GitHub 上的发布（`notofonts/noto-cjk`）下载固定版本的字体文件，核对 SHA-256 后装进字体目录，版本和散列都写在 Dockerfile 里。字体只在测试截图时用，不进产品。Dockerfile 里的基础镜像按标签和摘要固定版本，标签里的 Playwright 版本和 `playwright`、`@playwright/test` 两个包的版本一致。
 
@@ -261,7 +261,7 @@ apps/
 packages/
   contracts/           Zod schema 和类型，包括书、题目、流程、主题文件的结构，主题常量的名字和接口输入的格式
   engine/              引擎的规则：展开流程、$ 引用和路径、条件、内容检查的规则、判分；构建时生成的组件索引
-tools/                 仓库自己的检查脚本（步骤检查、PR 标题检查、风险分级）、录旁白、内容发布、平台运维和 Logto 自动配置的脚本
+tools/                 仓库自己的检查脚本（步骤检查、PR 标题检查、风险分级）、录旁白（含独立 Python 配音项目 narration-tts/）、内容发布、平台运维和 Logto 自动配置的脚本
 ```
 
 内容写在仓库根目录的工作文件夹 `content/` 里（在 `.gitignore` 里，不提交到 `main`），发布到对象存储，两处结构一样（见「讲题和练习的内容」）：
@@ -395,9 +395,9 @@ Logto Cloud 只需要用户在网站上建好租户并创建一个带内置 `Log
 | 对象存储   | SeaweedFS 容器模拟 S3：开发时用 Docker Compose 起；测试时用 Testcontainers 临时起                                                                                                                                                                                                                                                                                                                                                                    | Testcontainers                            |
 | Redis      | Valkey 容器（`valkey/valkey` 镜像，协议和 Redis 一致）：开发时用 Docker Compose 起；测试时用 Testcontainers 临时起                                                                                                                                                                                                                                                                                                                                   | Testcontainers                            |
 | Logto      | mock-oauth2-server 容器模拟 OIDC 服务器，打开它的登录页，填什么用户都能登录：开发时用 Docker Compose 起；测试时用 Testcontainers 临时起。管理 API 和 webhook 由仓库里的替身服务代替（`apps/api/test/support/`）：它实现换 M2M 令牌（`POST /oidc/token`）和删除用户（`DELETE /api/users/:id`）两个接口，删除后用 `logto-signature-sha-256` HMAC-SHA256 签名回调后端 `POST /api/webhooks/logto`；集成和端到端测试自己起它、测完关掉，`task dev` 也起它 | Testcontainers；替身服务由测试自己起      |
-| 旁白录音   | `task narrate` 用 uv 的 `uvx` 临时运行 edge-tts，要联网连微软的朗读服务                                                                                                                                                                                                                                                                                                                                                                              | 不运行；内容检查只核对录音和台词一致      |
+| 旁白录音   | `task narrate` 通过 `uv run --project tools/narration-tts --frozen` 启动本机 GPU 批处理子进程运行固定修订的 `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`（音色 `Serena`，Apache-2.0），调用本机 `ffmpeg`/`ffprobe` 转 MP3 并做时长异常自动重抽（决策 0043）                                                                                                                                                                                                | 不运行；内容检查只核对录音和台词一致      |
 
-开发机要先装 Node.js 26.13.1、pnpm 和 Docker，并启动 Docker；录旁白另要装 uv，发布内容另要装 GitHub 命令行 `gh` 并登录。后端在开发机和 CI 里以常驻进程运行，在测试环境里以 Vercel 函数运行；两种方式共用同一个 NestJS 应用模块，只是入口文件不同。
+开发机要先装 Node.js 26.13.1、pnpm 和 Docker，并启动 Docker；录旁白另要装 uv、ffmpeg（含 ffprobe）并具备 NVIDIA CUDA 显卡，发布内容另要装 GitHub 命令行 `gh` 并登录。后端在开发机和 CI 里以常驻进程运行，在测试环境里以 Vercel 函数运行；两种方式共用同一个 NestJS 应用模块，只是入口文件不同。
 
 ## 静态检查
 
@@ -583,7 +583,7 @@ LICENSE
 - **PR 标题**：产品运行时用到的（各包的 `dependencies` 和 Node.js 版本）用 `fix(deps)`；其余（`devDependencies`、GitHub Actions、开发用的镜像、pnpm）用 `chore(deps)`。
 - **合并**：不自动合并，由 `/issue` 按风险规则来合并。CI 失败的更新 PR 转成一个 `maintenance` issue。
 - **Dependabot**：只开漏洞和恶意包告警，Renovate 读这些告警来开安全更新 PR；Dependabot 自己的版本更新和安全更新都关掉。
-- 录旁白用的 `edge-tts` 版本写在录音脚本里，Renovate 不管，升级时在 issue 里手动改。
+- 录旁白用的独立 Python 项目 `tools/narration-tts/`（`pyproject.toml` 与 `uv.lock`）在 `renovate.json` 中忽略，由人工在专门的旁白升级 issue 里手动升级，避免自动升级破坏 CUDA 兼容或导致全站录音散列失效。
 
 ## 平台设置、App、环境变量和密钥
 
@@ -649,7 +649,7 @@ LICENSE
 - Vercel 项目 `thinklet-web` 不放环境变量。
 - 由建资源产生的值，直接从命令输出写进 GitHub，从不显示在对话里。
 - 换 `JWT_SIGNING_KEY` 后，用旧密钥签发的 JWT 全部失效，所有家长要重新登录。
-- 不需要额外密钥的：去掉 `human-reviewed` 标签的任务用 GitHub 自带的令牌；Renovate 用 Mend 的 App；AI 评审只在本机跑；录旁白用的 edge-tts 不要账号。
+- 不需要额外密钥的：去掉 `human-reviewed` 标签的任务用 GitHub 自带的令牌；Renovate 用 Mend 的 App；AI 评审只在本机跑；本机 GPU 录旁白用的公开 Apache-2.0 模型 `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice` 不要账号和密钥。
 - 社交登录的 client secret 只填在 Logto 里，本站不用。
 - 内容发布在开发机上执行，用每个环境一份、只能写这个环境存储桶的凭据：由建存储桶的人生成，用户存成不提交的文件，命令从文件读入，不显示，也不放进 GitHub。发布前的查记录和 `task delete-records` 的删记录要连数据库，在 GitHub Actions 里这个环境的任务里运行，开发机上的命令只用 `gh` 启动它们、等它们结束，数据库的密钥不离开 GitHub。
 - 测试用的外部账号：现在没有。
@@ -658,4 +658,4 @@ LICENSE
 - 删除家长账号走 Logto Management API 与 HMAC-SHA256 签名的 Logto webhook；以后若再换身份服务，只改 `apps/api/src/infrastructure/identity-provider/`、webhook 控制器和 `LOGTO_*` 这几项。
 - 开发机和测试用的值写在不提交的 `.env` 文件里，示例写在提交的 `.env.example` 里；`OIDC_*` 指向本机的 mock-oauth2-server，`LOGTO_*` 指向替身服务，`REDIS_URL` 指向本机的 Valkey，`JWT_SIGNING_KEY`、`CHILD_DATA_KEY` 用测试专用的密钥。
 
-Last changed: #49 (2026-12-29)
+Last changed: #59 (2026-12-31)
