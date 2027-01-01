@@ -5,6 +5,7 @@
   "reporters": ["console"],
   "ignore": [
     "**/node_modules/**",
+    "**/.venv/**",
     "**/dist/**",
     "**/coverage/**",
     "**/.angular/**",
@@ -16,6 +17,7 @@
     "apps/web/src/app/shared/lesson/components/**/demo.html",
     "packages/engine/src/generated/**",
     "pnpm-lock.yaml",
+    "tools/narration-tts/uv.lock",
     ".docs/**",
     ".github/**",
     "content/**",

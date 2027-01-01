@@ -1,0 +1,25 @@
+[project]
+name = "thinklet-narration-tts"
+version = "0.0.0"
+description = "Local GPU Qwen3-TTS batch narration generator for thinklet content"
+requires-python = "==3.12.*"
+dependencies = [
+  "torch==2.6.0",
+  "torchaudio==2.6.0",
+  "qwen-tts==0.1.1",
+  "soundfile==0.13.1",
+  "huggingface-hub==0.36.2",
+  "safetensors==0.7.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu124" }
+torchaudio = { index = "pytorch-cu124" }
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true

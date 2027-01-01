@@ -4,6 +4,9 @@
 # Written by pnpm
 pnpm-lock.yaml
 
+# Written by uv
+tools/narration-tts/uv.lock
+
 # Screenshot baselines
 **/__screenshots__/
 
