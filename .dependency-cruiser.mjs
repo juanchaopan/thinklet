@@ -126,7 +126,7 @@ export default {
     // (@thinklet/contracts, @thinklet/engine) resolve to their builds, so
     // they must be built first.
     doNotFollow: { path: ['(^|/)node_modules/', '(^|/)dist/'] },
-    exclude: { path: ['(^|/)coverage/', '(^|/)\\.angular/', '(^|/)out-tsc/'] },
+    exclude: { path: ['(^|/)coverage/', '(^|/)\\.angular/', '(^|/)out-tsc/', '(^|/)\\.venv/'] },
     // Workspace packages resolve through the pnpm symlinks to their real
     // path, so a cross-package import is seen under packages/ or apps/.
     preserveSymlinks: false,

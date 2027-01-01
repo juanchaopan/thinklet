@@ -23,38 +23,69 @@ import {
 } from '@thinklet/engine';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  edgeTtsCommand,
+  createQwenTtsWorker,
+  DEFAULT_BATCH_SIZE,
+  formatFlaggedReport,
   listTargetItems,
-  NARRATION_PYTHON_VERSION,
   narrateItem,
   parseNarrationArgs,
   planNarrationFolder,
+  qwenTtsWorkerCommand,
+  type SynthesisRequest,
+  type SynthesisResult,
 } from './narration.ts';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const fixtureContentDir = join(repoRoot, 'apps', 'api', 'test', 'fixtures', 'lesson-content');
 
-describe('edgeTtsCommand and CLI argument parsing', () => {
-  it('invokes uvx with pinned voice settings and default rate/pitch', () => {
-    const cmd = edgeTtsCommand('先看拍号', '/tmp/lines-intro.mp3');
+function mockSynthesizeResult(
+  req: SynthesisRequest,
+  overrides: Partial<SynthesisResult> = {},
+): SynthesisResult {
+  const effectiveChars = Math.max(1, req.text.length);
+  const durationSec = Number((effectiveChars * 0.24).toFixed(3));
+  return {
+    id: req.id,
+    outputPath: req.outputPath,
+    durationSec,
+    effectiveChars,
+    secPerChar: 0.24,
+    attempts: 1,
+    flagged: false,
+    ...overrides,
+  };
+}
 
-    expect(cmd.command).toBe('uvx');
+describe('qwenTtsWorkerCommand and CLI argument parsing', () => {
+  it('builds the uv run command with pinned Qwen3-TTS voice settings and batch size', () => {
+    const cmd = qwenTtsWorkerCommand({ repoRoot });
+    const projectDir = join(repoRoot, 'tools', 'narration-tts');
+
+    expect(cmd.command).toBe('uv');
     expect(cmd.args).toEqual([
-      '--python',
-      NARRATION_PYTHON_VERSION,
-      `${NARRATION_VOICE.model}@${NARRATION_VOICE.revision}`,
-      '--voice',
+      'run',
+      '--project',
+      projectDir,
+      '--frozen',
+      'python',
+      join(projectDir, 'synthesize.py'),
+      '--model',
+      NARRATION_VOICE.model,
+      '--revision',
+      NARRATION_VOICE.revision,
+      '--speaker',
       NARRATION_VOICE.voice,
-      '--text',
-      '先看拍号',
-      '--write-media',
-      '/tmp/lines-intro.mp3',
+      '--language',
+      NARRATION_VOICE.language,
+      '--batch-size',
+      String(DEFAULT_BATCH_SIZE),
     ]);
-    expect(cmd.args).not.toContain('--rate');
-    expect(cmd.args).not.toContain('--pitch');
+
+    const customCmd = qwenTtsWorkerCommand({ repoRoot, batchSize: 10 });
+    expect(customCmd.args.slice(-2)).toEqual(['--batch-size', '10']);
   });
 
-  it('parses book, item, book/item and --content arguments', () => {
+  it('parses book, item, book/item, --content and --batch-size arguments', () => {
     expect(parseNarrationArgs([])).toEqual({});
     expect(parseNarrationArgs(['--', 'abrsm-theory-grade-5'])).toEqual({
       book: 'abrsm-theory-grade-5',
@@ -67,26 +98,125 @@ describe('edgeTtsCommand and CLI argument parsing', () => {
       book: 'abrsm-theory-grade-5',
       item: 'rhythm-intro',
     });
-    expect(parseNarrationArgs(['--content', '/custom/content', 'b1'])).toEqual({
-      contentDir: '/custom/content',
-      book: 'b1',
-    });
+    expect(parseNarrationArgs(['--content', '/custom/content', '--batch-size', '8', 'b1'])).toEqual(
+      {
+        contentDir: '/custom/content',
+        batchSize: 8,
+        book: 'b1',
+      },
+    );
     expect(() => parseNarrationArgs(['--content'])).toThrow(/--content/);
+    expect(() => parseNarrationArgs(['--batch-size'])).toThrow(/positive integer/);
+    expect(() => parseNarrationArgs(['--batch-size', '0'])).toThrow(/positive integer/);
+    expect(() => parseNarrationArgs(['--batch-size', '-2'])).toThrow(/positive integer/);
+    expect(() => parseNarrationArgs(['--batch-size', '1.5'])).toThrow(/positive integer/);
+    expect(() => parseNarrationArgs(['--batch-size', 'abc'])).toThrow(/positive integer/);
+    expect(() => parseNarrationArgs(['--unknown'])).toThrow(/Unknown option/);
     expect(() => parseNarrationArgs(['a', 'b', 'c'])).toThrow(/at most/i);
     expect(() => parseNarrationArgs(['a/b/c'])).toThrow(/Invalid item filter/);
   });
 });
 
+describe('createQwenTtsWorker JSONL protocol', () => {
+  const fakeWorkerScript = [
+    'const readline = require("node:readline");',
+    'const fs = require("node:fs");',
+    'process.stdout.write(JSON.stringify({ event: "ready" }) + "\\n");',
+    'const rl = readline.createInterface({ input: process.stdin });',
+    'rl.on("line", (line) => {',
+    '  const req = JSON.parse(line);',
+    '  if (req.type === "shutdown") { rl.close(); process.exit(0); }',
+    '  if (req.items.some((i) => i.text === "BOOM")) {',
+    '    process.stdout.write(JSON.stringify({ event: "error", message: "synthetic error" }) + "\\n");',
+    '    return;',
+    '  }',
+    '  const results = req.items.map((i) => {',
+    '    fs.writeFileSync(i.outputPath, "mp3:" + i.text);',
+    '    return { id: i.id, outputPath: i.outputPath, durationSec: 1.2, effectiveChars: 5, secPerChar: 0.24, attempts: 1, flagged: false };',
+    '  });',
+    '  process.stdout.write(JSON.stringify({ event: "result", results }) + "\\n");',
+    '});',
+  ].join('\n');
+
+  let tempDir: string;
+
+  beforeEach(() => {
+    tempDir = mkdtempSync(join(tmpdir(), 'thinklet-worker-'));
+  });
+
+  afterEach(() => {
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it('stays lazy on empty batches, synthesizes over JSONL, reports errors and shuts down cleanly', async () => {
+    const worker = createQwenTtsWorker({
+      repoRoot,
+      commandOverride: { command: process.execPath, args: ['-e', fakeWorkerScript] },
+    });
+
+    // Empty batch does not spawn the child process; close is a safe no-op.
+    expect(await worker.synthesizeBatch([])).toEqual([]);
+    await worker.close();
+
+    const outPath = join(tempDir, 'line.mp3');
+    const results = await worker.synthesizeBatch([
+      {
+        id: 'lines.intro',
+        text: '先看拍号。',
+        instruct: buildNarrationInstruct(),
+        outputPath: outPath,
+      },
+    ]);
+    expect(results).toHaveLength(1);
+    expect(readFileSync(outPath, 'utf8')).toBe('mp3:先看拍号。');
+
+    await expect(
+      worker.synthesizeBatch([
+        {
+          id: 'lines.boom',
+          text: 'BOOM',
+          instruct: buildNarrationInstruct(),
+          outputPath: join(tempDir, 'boom.mp3'),
+        },
+      ]),
+    ).rejects.toThrow(/synthetic error/);
+
+    await worker.close();
+  });
+
+  it('rejects clearly when the worker emits an error during startup', async () => {
+    const failingStartup =
+      'process.stdout.write(JSON.stringify({ event: "error", message: "no cuda" }) + "\\n"); process.exit(1);';
+    const worker = createQwenTtsWorker({
+      repoRoot,
+      commandOverride: { command: process.execPath, args: ['-e', failingStartup] },
+    });
+
+    await expect(
+      worker.synthesizeBatch([
+        {
+          id: 'lines.a',
+          text: '测试',
+          instruct: buildNarrationInstruct(),
+          outputPath: join(tempDir, 'a.mp3'),
+        },
+      ]),
+    ).rejects.toThrow(/no cuda/);
+    await worker.close();
+  });
+});
+
 describe('planNarrationFolder', () => {
-  it('keeps unchanged lines, reuses moved hashes, records changed/missing lines and removes stale MP3s', () => {
+  it('keeps unchanged lines, reuses moved hashes, detects tone/focus instruct changes and removes stale MP3s', () => {
     const defaultInstruct = buildNarrationInstruct();
+    const askInstruct = buildNarrationInstruct('ask', ['几拍']);
     const lineKept: SpokenLine = {
       path: 'lines.intro',
       text: '欢迎来到第一节课。',
       tone: DEFAULT_SPEECH_TONE,
       instruct: defaultInstruct,
       file: 'lines-intro.mp3',
-      hash: narrationHash('欢迎来到第一节课。'),
+      hash: narrationHash('欢迎来到第一节课。', defaultInstruct),
     };
     const lineMoved: SpokenLine = {
       path: 'lines.summary',
@@ -94,16 +224,17 @@ describe('planNarrationFolder', () => {
       tone: DEFAULT_SPEECH_TONE,
       instruct: defaultInstruct,
       file: 'lines-summary.mp3',
-      hash: narrationHash('总结一下今天的重点。'),
+      hash: narrationHash('总结一下今天的重点。', defaultInstruct),
     };
     const lineChanged: SpokenLine = {
       path: 'lines.ask',
       text: '4/4 拍每小节有几拍？',
       say: '四四拍每小节有几拍？',
-      tone: DEFAULT_SPEECH_TONE,
-      instruct: defaultInstruct,
+      tone: 'ask',
+      focus: ['几拍'],
+      instruct: askInstruct,
       file: 'lines-ask.mp3',
-      hash: narrationHash('四四拍每小节有几拍？'),
+      hash: narrationHash('四四拍每小节有几拍？', askInstruct),
     };
 
     const oldManifest = {
@@ -113,11 +244,16 @@ describe('planNarrationFolder', () => {
         text: lineMoved.text,
         hash: lineMoved.hash,
       },
-      'lines-ask.mp3': { path: 'lines.ask', text: '旧台词', hash: narrationHash('旧台词') },
+      // Same spoken text as lineChanged, but old default instruct -> must re-record!
+      'lines-ask.mp3': {
+        path: 'lines.ask',
+        text: lineChanged.text,
+        hash: narrationHash('四四拍每小节有几拍？', defaultInstruct),
+      },
       'lines-obsolete.mp3': {
         path: 'lines.obsolete',
         text: '已删除',
-        hash: narrationHash('已删除'),
+        hash: narrationHash('已删除', defaultInstruct),
       },
     };
     const existingMp3s = new Set([
@@ -141,7 +277,7 @@ describe('planNarrationFolder', () => {
   });
 });
 
-describe('listTargetItems and narrateItem', () => {
+describe('listTargetItems, narrateItem and flagged report formatting', () => {
   let tempDir: string;
 
   beforeEach(() => {
@@ -170,55 +306,103 @@ describe('listTargetItems and narrateItem', () => {
     expect(() => listTargetItems(tempDir, { book: 'missing-book' })).toThrow(/No matching item/);
   });
 
-  it('skips unchanged lines, records only changed/missing lines using say text, removes stale MP3s and updates manifest', () => {
+  it('skips unchanged lines, batch-records changed/missing lines with instruct, propagates flagged items and removes stale MP3s', async () => {
     const itemDir = join(tempDir, 'books', 'abrsm-theory-grade-5', 'items', 'rhythm-intro');
     const narrationDir = join(itemDir, 'narration');
-    const recordedCalls: Array<{
-      spoken: string;
-      outputPath: string;
+    const recordedBatches: Array<{
+      requests: readonly SynthesisRequest[];
       voice: VoiceSettings;
     }> = [];
-    const recordLine = vi.fn(
-      (spoken: string, outputPath: string, voice: VoiceSettings = NARRATION_VOICE) => {
-        recordedCalls.push({ spoken, outputPath, voice });
-        writeFileSync(outputPath, `mp3:${spoken}`);
+    const synthesizeBatch = vi.fn(
+      (requests: readonly SynthesisRequest[], voice: VoiceSettings = NARRATION_VOICE) => {
+        recordedBatches.push({ requests, voice });
+        const results = requests.map((req) => {
+          writeFileSync(req.outputPath, `mp3:${req.text}`);
+          const isFinish = req.id === 'lines.finish';
+          return mockSynthesizeResult(req, {
+            ...(isFinish
+              ? {
+                  durationSec: 5.5,
+                  effectiveChars: 10,
+                  secPerChar: 0.55,
+                  attempts: 4,
+                  flagged: true,
+                }
+              : {}),
+          });
+        });
+        return Promise.resolve(results);
       },
     );
 
     // All 2 lines in fixture (`lines.intro` and `lines.finish`) are already up-to-date.
-    const unchanged = narrateItem({
+    const unchanged = await narrateItem({
       contentDir: tempDir,
       bookId: 'abrsm-theory-grade-5',
       itemName: 'rhythm-intro',
-      recordLine,
+      synthesizeBatch,
       log: () => {},
     });
-    expect(unchanged).toMatchObject({ folders: 1, kept: 2, recorded: 0, reused: 0, removed: 0 });
-    expect(recordLine).not.toHaveBeenCalled();
+    expect(unchanged).toMatchObject({
+      folders: 1,
+      kept: 2,
+      recorded: 0,
+      reused: 0,
+      removed: 0,
+      flagged: [],
+    });
+    expect(synthesizeBatch).not.toHaveBeenCalled();
 
-    // Alter `lines.finish` (with `say`), leave `lines.intro` intact, and add a stale MP3.
+    // Alter `lines.finish` (with `say`, `tone`, `focus`), leave `lines.intro` intact, and add a stale MP3.
     writeFileSync(join(narrationDir, 'lines-stale.mp3'), 'stale');
     const itemYamlPath = join(itemDir, 'item.yaml');
     const updatedYaml = readFileSync(itemYamlPath, 'utf8').replace(
       'finish: 数对了，这就是四四拍。',
-      'finish:\n      text: 数对了，这就是 4/4 拍。\n      say: 数对了，这就是四拍子。',
+      [
+        'finish:',
+        '      text: 数对了，这就是 4/4 拍。',
+        '      say: 数对了，这就是四拍子。',
+        '      tone: praise',
+        '      focus: [四拍子]',
+      ].join('\n'),
     );
     writeFileSync(itemYamlPath, updatedYaml, 'utf8');
 
-    const updated = narrateItem({
+    const updated = await narrateItem({
       contentDir: tempDir,
       bookId: 'abrsm-theory-grade-5',
       itemName: 'rhythm-intro',
-      recordLine,
+      synthesizeBatch,
       log: () => {},
     });
 
+    const expectedInstruct = buildNarrationInstruct('praise', ['四拍子']);
     expect(updated).toMatchObject({ folders: 1, kept: 1, recorded: 1, reused: 0, removed: 1 });
+    expect(updated.flagged).toEqual([
+      {
+        bookId: 'abrsm-theory-grade-5',
+        itemName: 'rhythm-intro',
+        path: 'lines.finish',
+        file: 'lines-finish.mp3',
+        effectiveChars: 10,
+        durationSec: 5.5,
+        secPerChar: 0.55,
+        attempts: 4,
+      },
+    ]);
+    expect(formatFlaggedReport([])).toBe('');
+    const report = formatFlaggedReport(updated.flagged);
+    expect(report).toContain('异常时长待复听清单（共 1 条）');
+    expect(report).toContain('abrsm-theory-grade-5/rhythm-intro');
+    expect(report).toContain('lines.finish');
+    expect(report).toContain('5.50s');
+    expect(report).toContain('尝试 4 次');
+
     expect(existsSync(join(narrationDir, 'lines-stale.mp3'))).toBe(false);
-    expect(recordedCalls.map((call) => call.spoken)).toEqual(['数对了，这就是四拍子。']);
-    expect(recordedCalls[0]).toMatchObject({
-      voice: NARRATION_VOICE,
-    });
+    expect(
+      recordedBatches[0]?.requests.map((req) => ({ text: req.text, instruct: req.instruct })),
+    ).toEqual([{ text: '数对了，这就是四拍子。', instruct: expectedInstruct }]);
+    expect(recordedBatches[0]?.voice).toEqual(NARRATION_VOICE);
 
     const manifest = JSON.parse(
       readFileSync(join(narrationDir, NARRATION_MANIFEST), 'utf8'),
@@ -226,22 +410,22 @@ describe('listTargetItems and narrateItem', () => {
     expect(manifest['lines-finish.mp3']).toEqual({
       path: 'lines.finish',
       text: '数对了，这就是 4/4 拍。',
-      hash: narrationHash('数对了，这就是四拍子。'),
+      hash: narrationHash('数对了，这就是四拍子。', expectedInstruct),
     });
 
     // Deleting an existing MP3 re-records only that missing file.
     unlinkSync(join(narrationDir, 'lines-intro.mp3'));
-    const reRecorded = narrateItem({
+    const reRecorded = await narrateItem({
       contentDir: tempDir,
       bookId: 'abrsm-theory-grade-5',
       itemName: 'rhythm-intro',
-      recordLine,
+      synthesizeBatch,
       log: () => {},
     });
     expect(reRecorded).toMatchObject({ folders: 1, kept: 1, recorded: 1, reused: 0, removed: 0 });
   });
 
-  it('reuses shifted (0->1, 1->2) and swapped (0<->1) lines without clobbering, and preserves disk on synthesis failure', () => {
+  it('reuses shifted (0->1, 1->2) and swapped (0<->1) lines without clobbering, and preserves disk on synthesis failure', async () => {
     const workflowYaml = [
       'summary: 测试列表旁白的流程',
       'grades:',
@@ -305,46 +489,66 @@ describe('listTargetItems and narrateItem', () => {
       Array.from({ length: count }, (_, index) =>
         readFileSync(join(narrationDir, `lines-${index}-line.mp3`), 'utf8'),
       );
-    const runItem = (recorder: (spoken: string, outputPath: string) => void) =>
+    const runItem = (
+      recorder: (requests: readonly SynthesisRequest[]) => Promise<readonly SynthesisResult[]>,
+    ) =>
       narrateItem({
         contentDir: tempDir,
         bookId: 'abrsm-theory-grade-5',
         itemName: 'shift-test',
-        recordLine: recorder,
+        synthesizeBatch: recorder,
         log: () => {},
       });
 
-    const recordLine = vi.fn((spoken: string, outputPath: string) => {
-      writeFileSync(outputPath, `audio:${spoken}`, 'utf8');
+    const synthesizeBatch = vi.fn((requests: readonly SynthesisRequest[]) => {
+      const results = requests.map((req) => {
+        writeFileSync(req.outputPath, `audio:${req.text}`, 'utf8');
+        return mockSynthesizeResult(req);
+      });
+      return Promise.resolve(results);
     });
 
-    // Initial recording: 0=A, 1=B.
+    // Initial recording: 0=A, 1=B in a single batch call.
     writeLines(['第一句', '第二句']);
-    expect(runItem(recordLine)).toMatchObject({ kept: 0, reused: 0, recorded: 2, removed: 0 });
+    expect(await runItem(synthesizeBatch)).toMatchObject({
+      kept: 0,
+      reused: 0,
+      recorded: 2,
+      removed: 0,
+    });
+    expect(synthesizeBatch).toHaveBeenCalledTimes(1);
     expect(readLines(2)).toEqual(['audio:第一句', 'audio:第二句']);
 
     // Shift forward: insert new line at 0 so 0->1 and 1->2.
-    recordLine.mockClear();
+    synthesizeBatch.mockClear();
     writeLines(['新开头', '第一句', '第二句']);
-    expect(runItem(recordLine)).toMatchObject({ kept: 0, reused: 2, recorded: 1, removed: 0 });
-    expect(recordLine).toHaveBeenCalledTimes(1);
+    expect(await runItem(synthesizeBatch)).toMatchObject({
+      kept: 0,
+      reused: 2,
+      recorded: 1,
+      removed: 0,
+    });
+    expect(synthesizeBatch).toHaveBeenCalledTimes(1);
     expect(readLines(3)).toEqual(['audio:新开头', 'audio:第一句', 'audio:第二句']);
 
     // Swap 0<->1 while keeping index 2.
-    recordLine.mockClear();
+    synthesizeBatch.mockClear();
     writeLines(['第一句', '新开头', '第二句']);
-    expect(runItem(recordLine)).toMatchObject({ kept: 1, reused: 2, recorded: 0, removed: 0 });
-    expect(recordLine).not.toHaveBeenCalled();
+    expect(await runItem(synthesizeBatch)).toMatchObject({
+      kept: 1,
+      reused: 2,
+      recorded: 0,
+      removed: 0,
+    });
+    expect(synthesizeBatch).not.toHaveBeenCalled();
     expect(readLines(3)).toEqual(['audio:第一句', 'audio:新开头', 'audio:第二句']);
 
     // Failing synthesis leaves existing MP3s and manifest intact and cleans up temp staging dir.
     const manifestBefore = readFileSync(join(narrationDir, NARRATION_MANIFEST), 'utf8');
     writeLines(['新开头', '第一句', '会失败的新句子']);
-    expect(() =>
-      runItem(() => {
-        throw new Error('edge-tts failed');
-      }),
-    ).toThrow(/edge-tts failed/);
+    await expect(
+      runItem(() => Promise.reject(new Error('qwen-tts synthesis failed'))),
+    ).rejects.toThrow(/qwen-tts synthesis failed/);
     expect(readLines(3)).toEqual(['audio:第一句', 'audio:新开头', 'audio:第二句']);
     expect(readFileSync(join(narrationDir, NARRATION_MANIFEST), 'utf8')).toBe(manifestBefore);
     expect(
@@ -352,13 +556,13 @@ describe('listTargetItems and narrateItem', () => {
     ).toEqual([]);
   });
 
-  it('skips practice items that have no narration folder cleanly', () => {
-    const recordLine = vi.fn();
-    const summary = narrateItem({
+  it('skips practice items that have no narration folder cleanly', async () => {
+    const synthesizeBatch = vi.fn();
+    const summary = await narrateItem({
       contentDir: tempDir,
       bookId: 'abrsm-theory-grade-5',
       itemName: 'rhythm-practice-1',
-      recordLine,
+      synthesizeBatch,
       log: () => {},
     });
 
@@ -370,7 +574,8 @@ describe('listTargetItems and narrateItem', () => {
       reused: 0,
       recorded: 0,
       removed: 0,
+      flagged: [],
     });
-    expect(recordLine).not.toHaveBeenCalled();
+    expect(synthesizeBatch).not.toHaveBeenCalled();
   });
 });
