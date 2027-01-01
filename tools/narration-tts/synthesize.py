@@ -317,12 +317,19 @@ def _synthesize_chunk(
                     f"(retry {attempt_idx}/{max_retries}, seed={seed}): {retry_ids}"
                 )
 
+            # Cap autoregressive decode length at 12.5 codec tokens/sec (~3.5x
+            # normal speaking rate) so valid speech is never clipped while
+            # runaway decode loops stop early instead of hitting Windows TDR.
+            max_chars = max(st.chars for st in pending)
+            max_new_tokens = max(128, min(1024, int(max_chars * 0.85 * 12.5) + 64))
+
             with contextlib.redirect_stdout(sys.stderr):
                 wavs, sample_rate = model.generate_custom_voice(
                     text=[st.text for st in pending],
                     language=[language] * len(pending),
                     speaker=[speaker] * len(pending),
                     instruct=[st.instruct for st in pending],
+                    max_new_tokens=max_new_tokens,
                 )
             torch_mod.cuda.synchronize()
 
@@ -506,21 +513,29 @@ def main(argv: list[str] | None = None) -> int:
                 if not isinstance(items, list):
                     raise ValueError("'items' must be a list")
 
-                all_results: list[dict[str, Any]] = []
-                for start in range(0, len(items), args.batch_size):
-                    chunk = items[start : start + args.batch_size]
-                    all_results.extend(
-                        _synthesize_chunk(
-                            model=model,
-                            torch_mod=torch_mod,
-                            sf_mod=sf_mod,
-                            chunk=chunk,
-                            speaker=args.speaker,
-                            language=args.language,
-                            bitrate=args.bitrate,
-                            max_retries=args.max_retries,
-                        )
+                # Bucket items by effective length so short and long lines do
+                # not share decode steps, then restore original order.
+                ordered_indices = sorted(
+                    range(len(items)),
+                    key=lambda idx: (effective_chars(str(items[idx]["text"])), idx),
+                )
+                all_results: list[dict[str, Any] | None] = [None] * len(items)
+                for start in range(0, len(ordered_indices), args.batch_size):
+                    chunk_indices = ordered_indices[start : start + args.batch_size]
+                    chunk = [items[idx] for idx in chunk_indices]
+                    chunk_results = _synthesize_chunk(
+                        model=model,
+                        torch_mod=torch_mod,
+                        sf_mod=sf_mod,
+                        chunk=chunk,
+                        speaker=args.speaker,
+                        language=args.language,
+                        bitrate=args.bitrate,
+                        max_retries=args.max_retries,
                     )
+                    for orig_idx, result in zip(chunk_indices, chunk_results):
+                        all_results[orig_idx] = result
+                    torch_mod.cuda.empty_cache()
                 emit({"event": "result", "results": all_results})
             except Exception as exc:
                 log(f"request failed: {exc}\n{traceback.format_exc()}")
@@ -531,7 +546,10 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         del model
         gc.collect()
-        torch_mod.cuda.empty_cache()
+        try:
+            torch_mod.cuda.empty_cache()
+        except Exception:
+            pass
 
     return exit_code
 
