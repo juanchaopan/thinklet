@@ -20,7 +20,9 @@ params:
     "^(a)"A2 ^c2 e2 | ^f2 ^g2 a2 | e2 ^c2 B2 | A6 || [M:4/4][K:C clef=bass]"^(b)"G,,2 _B,,2 D,2 G,2 | _E,2 D,2 C,2 _B,,2 | A,,2 ^F,,2 G,,4 |]
   lines:
     read.question: 这道题有两段旋律，前面都没有调号，升降号写在音的前面。
-    read.ask: 我们要给每段旋律选出它的调。办法是：先找出临时记号，看它们是哪个调的调号；再看有没有小调的导音，分清是大调还是它的关系小调。先看 (a)。
+    read.ask:
+      text: 我们要给每段旋律选出它的调。办法是：先找出临时记号，看它们是哪个调的调号；再看有没有小调的导音，分清是大调还是它的关系小调。先看 (a)。
+      focus: [临时记号, 小调的导音]
   parts:
     - kind: melody
       tag: (a)
@@ -57,34 +59,55 @@ params:
               fits: false
               lines:
                 item.look: 第二个，升 F 小调。
-                item.verdict: 调号一样，可是升 F 小调要有升高的导音升 E，旋律里没有，也没有落在升 F 上。不对。
+                item.verdict:
+                  text: 调号一样，可是升 F 小调要有升高的导音升 E，旋律里没有，也没有落在升 F 上。不对。
+                  say: 调号一样，可是升 F 小调要有升高的导音、升 E，旋律里没有，也没有落在升 F 上。不对。
+                  focus: [旋律里没有]
             - id: Emaj
               fits: false
               lines:
                 item.look: 第三个，E 大调。
-                item.verdict: E 大调有四个升号，比这里多一个升 D；旋律也没有落在 E 上。不对。
+                item.verdict:
+                  text: E 大调有四个升号，比这里多一个升 D；旋律也没有落在 E 上。不对。
+                  focus: [四个升号]
             - id: Dmaj
               fits: false
               lines:
                 item.look: 第四个，D 大调。
-                item.verdict: D 大调只有两个升号，没有升 G，可旋律里有升 G。不对。
+                item.verdict:
+                  text: D 大调只有两个升号，没有升 G，可旋律里有升 G。不对。
+                  focus: [只有两个升号, 旋律里有升 G]
           answer: [Amaj]
           lines:
-            choose.ask: 请你选：(a) 是什么调？
-            choose.right: 对了，是 A 大调。
-            choose.hint: 三个升号是哪个调的调号？旋律里有没有小调的导音？
+            choose.ask:
+              text: 请你选：(a) 是什么调？
+              tone: ask
+            choose.right:
+              text: 对了，是 A 大调。
+              tone: praise
+            choose.hint:
+              text: 三个升号是哪个调的调号？旋律里有没有小调的导音？
+              tone: hint
             choose.demo: 我们一起来看，是 A 大调。
           conclusions:
             answer: { parts: [{ text: (a) }, { op: '→' }, { text: A 大调 }, { term: A major }], from: [key, leading], final: true }
       lines:
-        marks.look: (a) 高音谱号，没有调号。先把旋律里的临时记号找出来。
+        marks.look:
+          text: (a) 高音谱号，没有调号。先把旋律里的临时记号找出来。
+          say: (a)，高音谱号，没有调号。先把旋律里的临时记号找出来。
         marks.verdict: 一共有三种升号：升 F、升 C、升 G。
         key.open: 三个升号按顺序正好是 F、C、G，是一个调号。哪个调有三个升号？
         key.walk: 从 C 大调顺时针走：G、D、A，三格，三个升号是 A 大调。
         key.pair: 它的关系小调是升 F 小调，也用三个升号。
-        key.verdict: 所以是 A 大调，或者升 F 小调。
-        leading.look: 要分清大调还是小调，看小调的导音。升 F 和声小调的第 7 级要升高，是升 E。
-        leading.verdict: 旋律里没有升 E，最后又落在 A 上，所以是 A 大调。
+        key.verdict:
+          text: 所以是 A 大调，或者升 F 小调。
+          focus: [A 大调, 升 F 小调]
+        leading.look:
+          text: 要分清大调还是小调，看小调的导音。升 F 和声小调的第 7 级要升高，是升 E。
+          focus: [导音, 升 E]
+        leading.verdict:
+          text: 旋律里没有升 E，最后又落在 A 上，所以是 A 大调。
+          focus: [没有升 E, 落在 A 上, A 大调]
       conclusions:
         marks: { parts: [{ text: 临时记号 }, { op: '→' }, { text: F♯ C♯ G♯ }] }
         key: { parts: [{ text: 3 个升号 }, { op: '→' }, { text: A 大调或 F♯ 小调 }], from: [marks] }
@@ -120,39 +143,65 @@ params:
               fits: true
               lines:
                 item.look: 第一个，G 小调。
-                item.verdict: 两个降号，有升高的导音升 F，最后落在 G 上，对上了。
+                item.verdict:
+                  text: 两个降号，有升高的导音升 F，最后落在 G 上，对上了。
+                  say: 两个降号，有升高的导音、升 F，最后落在 G 上，对上了。
             - id: Bbmaj
               fits: false
               lines:
                 item.look: 第二个，降 B 大调。
-                item.verdict: 调号一样，可是降 B 大调里没有升 F；升 F 是 G 小调的导音。不对。
+                item.verdict:
+                  text: 调号一样，可是降 B 大调里没有升 F；升 F 是 G 小调的导音。不对。
+                  focus: [没有升 F, G 小调的导音]
             - id: Dmin
               fits: false
               lines:
                 item.look: 第三个，D 小调。
-                item.verdict: D 小调只有一个降号，没有降 E，可旋律里有降 E。不对。
+                item.verdict:
+                  text: D 小调只有一个降号，没有降 E，可旋律里有降 E。不对。
+                  focus: [只有一个降号, 旋律里有降 E]
             - id: Ebmaj
               fits: false
               lines:
                 item.look: 第四个，降 E 大调。
-                item.verdict: 降 E 大调有三个降号，要有降 A，也不会有升 F。不对。
+                item.verdict:
+                  text: 降 E 大调有三个降号，要有降 A，也不会有升 F。不对。
+                  focus: [三个降号]
           answer: [Gmin]
           lines:
-            choose.ask: 请你选：(b) 是什么调？
-            choose.right: 对了，是 G 小调。
-            choose.hint: 两个降号是哪两个调的调号？升 F 是谁的导音？
+            choose.ask:
+              text: 请你选：(b) 是什么调？
+              tone: ask
+            choose.right:
+              text: 对了，是 G 小调。
+              tone: praise
+            choose.hint:
+              text: 两个降号是哪两个调的调号？升 F 是谁的导音？
+              tone: hint
             choose.demo: 我们一起来看，是 G 小调。
           conclusions:
             answer: { parts: [{ text: (b) }, { op: '→' }, { text: G 小调 }, { term: G minor }], from: [key, leading], final: true }
       lines:
-        marks.look: (b) 低音谱号，也没有调号。找临时记号。
-        marks.verdict: 有降 B、降 E，还有一个升 F。
-        key.open: 降 B 和降 E 按顺序是两个降号，是一个调号。升 F 先放一放。
+        marks.look:
+          text: (b) 低音谱号，也没有调号。找临时记号。
+          say: (b)，低音谱号，也没有调号。找临时记号。
+        marks.verdict:
+          text: 有降 B、降 E，还有一个升 F。
+          focus: [还有一个升 F]
+        key.open:
+          text: 降 B 和降 E 按顺序是两个降号，是一个调号。升 F 先放一放。
+          focus: [先放一放]
         key.walk: 从 C 大调逆时针走：F、降 B，两格，两个降号是降 B 大调。
         key.pair: 它的关系小调是 G 小调。
-        key.verdict: 所以是降 B 大调，或者 G 小调。
-        leading.look: G 和声小调的第 7 级要升高，是升 F。
-        leading.verdict: 旋律里正好有升 F，最后又落在 G 上，所以是 G 小调。
+        key.verdict:
+          text: 所以是降 B 大调，或者 G 小调。
+          focus: [降 B 大调, G 小调]
+        leading.look:
+          text: G 和声小调的第 7 级要升高，是升 F。
+          focus: [升 F]
+        leading.verdict:
+          text: 旋律里正好有升 F，最后又落在 G 上，所以是 G 小调。
+          focus: [正好有升 F, 落在 G 上, G 小调]
       conclusions:
         marks: { parts: [{ text: 临时记号 }, { op: '→' }, { text: B♭ E♭ F♯ }] }
         key: { parts: [{ text: 2 个降号 }, { op: '→' }, { text: B♭ 大调或 G 小调 }], from: [marks] }

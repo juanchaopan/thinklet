@@ -2,281 +2,281 @@
   "lines-read-question.mp3": {
     "path": "lines.read.question",
     "text": "这道题有三个术语：(a) morendo、(b) lebhaft、(c) retenu。谱上的术语，有意大利语的，也有德语和法语的。",
-    "hash": "223d0ea76f40f0b2"
+    "hash": "fd123e3965d8bb46"
   },
   "lines-read-ask.mp3": {
     "path": "lines.read.ask",
     "text": "题目要我们给每个术语，从四个意思里选出一个。办法是先认出它是哪种语言，再把它拆开，或者找它认识的亲戚。",
-    "hash": "7277b68175e44bfa"
+    "hash": "948933c95fce38eb"
   },
   "parts-0-items-0-lines-item-look.mp3": {
     "path": "parts.0.items.0.lines.item.look",
     "text": "第一个，渐快。",
-    "hash": "db69c184cf0f5a05"
+    "hash": "d5219ae1e61126ec"
   },
   "parts-0-items-0-lines-item-verdict.mp3": {
     "path": "parts.0.items.0.lines.item.verdict",
     "text": "渐快是 stringendo，也是 -endo 结尾，可它的词根是“拉紧”，不是“消逝”。不对。",
-    "hash": "24dd3d21b27b8a41"
+    "hash": "1fdc0074c8cb7653"
   },
   "parts-0-items-1-lines-item-look.mp3": {
     "path": "parts.0.items.1.lines.item.look",
     "text": "第二个，渐渐消失。",
-    "hash": "eefe1d1a56500bf0"
+    "hash": "bea6676c06b485b6"
   },
   "parts-0-items-1-lines-item-verdict.mp3": {
     "path": "parts.0.items.1.lines.item.verdict",
     "text": "消逝，加上渐渐，正好对上。",
-    "hash": "ec1237c5af79eb2c"
+    "hash": "c26aeb4eb0c5fd74"
   },
   "parts-0-items-2-lines-item-look.mp3": {
     "path": "parts.0.items.2.lines.item.look",
     "text": "第三个，柔和。",
-    "hash": "813f214cb3357285"
+    "hash": "f443a5bc04f46a90"
   },
   "parts-0-items-2-lines-item-verdict.mp3": {
     "path": "parts.0.items.2.lines.item.verdict",
     "text": "柔和是 dolce，和消逝没有关系。不对。",
-    "hash": "44c1b1e339306672"
+    "hash": "c15bc2efc2aec4f0"
   },
   "parts-0-items-3-lines-item-look.mp3": {
     "path": "parts.0.items.3.lines.item.look",
     "text": "第四个，如歌。",
-    "hash": "ccffb18f1cf220dd"
+    "hash": "5d6ae2236ef2b4ce"
   },
   "parts-0-items-3-lines-item-verdict.mp3": {
     "path": "parts.0.items.3.lines.item.verdict",
     "text": "如歌是 cantando，词根是“唱”。不对。",
-    "hash": "d4e1a9da9b8b1ade"
+    "hash": "ea2472147688b3e6"
   },
   "parts-0-lines-lang-look.mp3": {
     "path": "parts.0.lines.lang.look",
     "text": "先看 (a) morendo。认语言要看它的拼写，特别是词尾。",
-    "hash": "858cd1010e972e9b"
+    "hash": "e9f4f990f7640a09"
   },
   "parts-0-lines-lang-card.mp3": {
     "path": "parts.0.lines.lang.card",
     "text": "意大利语的词多以元音结尾，比如 -endo、-oso；德语有 ä、ö、ü，词尾比如 -ig、-haft；法语有 é、è，词尾比如 -é、-u。",
-    "hash": "318026254bef5e3b"
+    "hash": "343ed74a1a20e201"
   },
   "parts-0-lines-lang-verdict.mp3": {
     "path": "parts.0.lines.lang.verdict",
     "text": "morendo 以 -endo 结尾，是意大利语。",
-    "hash": "0075c54cbe59ff7d"
+    "hash": "081a86593c7bd012"
   },
   "parts-0-lines-roots-look.mp3": {
     "path": "parts.0.lines.roots.look",
     "text": "意大利语的术语，常常能拆成词根和词尾，一段一段地看。",
-    "hash": "4c163f850b0b2e35"
+    "hash": "aef534e1d65f9294"
   },
   "parts-0-lines-roots-split.mp3": {
     "path": "parts.0.lines.roots.split",
     "text": "mor 来自 morire，意思是死去、消逝；-endo 的意思是“渐渐地、正在”。",
-    "hash": "627a3780cb286b12"
+    "hash": "00a2e84e5a68341f"
   },
   "parts-0-lines-roots-verdict.mp3": {
     "path": "parts.0.lines.roots.verdict",
     "text": "合起来是“渐渐地消逝”：声音越来越弱、越来越慢，直到听不见。学过的 diminuendo，也是这个词尾。",
-    "hash": "3237444e9a50bdcc"
+    "hash": "5cb6d340635a72ec"
   },
   "parts-0-lines-choose-ask.mp3": {
     "path": "parts.0.lines.choose.ask",
     "text": "请你选：(a) morendo 是什么意思？",
-    "hash": "91ebb4111a601981"
+    "hash": "f505bc086968b164"
   },
   "parts-0-lines-choose-right.mp3": {
     "path": "parts.0.lines.choose.right",
     "text": "对了，(a) 是渐渐消失。",
-    "hash": "8a2b3f2baaf2ff1d"
+    "hash": "a7d458cc7ae29e05"
   },
   "parts-0-lines-choose-hint.mp3": {
     "path": "parts.0.lines.choose.hint",
     "text": "再想一想：mor 是消逝，-endo 是渐渐，合起来是什么？",
-    "hash": "670dc4b248d42326"
+    "hash": "c21d1ba483ef3283"
   },
   "parts-0-lines-choose-demo.mp3": {
     "path": "parts.0.lines.choose.demo",
     "text": "我们一起来看，(a) 是渐渐消失。",
-    "hash": "5fa65f3fe5681a5a"
+    "hash": "66262d8c04718009"
   },
   "parts-1-items-0-lines-item-look.mp3": {
     "path": "parts.1.items.0.lines.item.look",
     "text": "第一个，慢。",
-    "hash": "d864e451b5376f30"
+    "hash": "c9db41efa9222992"
   },
   "parts-1-items-0-lines-item-verdict.mp3": {
     "path": "parts.1.items.0.lines.item.verdict",
     "text": "慢是 langsam。不对。",
-    "hash": "5cfed8e2d70a58da"
+    "hash": "dd7a0769774ffe35"
   },
   "parts-1-items-1-lines-item-look.mp3": {
     "path": "parts.1.items.1.lines.item.look",
     "text": "第二个，悲伤。",
-    "hash": "ddbdda272b0e7bbd"
+    "hash": "9d045b7ac645e6da"
   },
   "parts-1-items-1-lines-item-verdict.mp3": {
     "path": "parts.1.items.1.lines.item.verdict",
     "text": "悲伤是 traurig。不对。",
-    "hash": "4e942b2a5369ded7"
+    "hash": "54a08639c7aab764"
   },
   "parts-1-items-2-lines-item-look.mp3": {
     "path": "parts.1.items.2.lines.item.look",
     "text": "第三个，活泼。",
-    "hash": "bad3e65148138f00"
+    "hash": "47be202098f24311"
   },
   "parts-1-items-2-lines-item-verdict.mp3": {
     "path": "parts.1.items.2.lines.item.verdict",
     "text": "活着的样子，就是活泼。对上了。",
-    "hash": "a8576124b4db615f"
+    "hash": "f3358c2580fe1b2b"
   },
   "parts-1-items-3-lines-item-look.mp3": {
     "path": "parts.1.items.3.lines.item.look",
     "text": "第四个，简单。",
-    "hash": "c48c285ca50fcad1"
+    "hash": "367ce00efdb2abd5"
   },
   "parts-1-items-3-lines-item-verdict.mp3": {
     "path": "parts.1.items.3.lines.item.verdict",
     "text": "简单和活着没有关系。不对。",
-    "hash": "781aca9cde797e37"
+    "hash": "17fdb6d8cbd3f608"
   },
   "parts-1-lines-lang-look.mp3": {
     "path": "parts.1.lines.lang.look",
     "text": "再看 (b) lebhaft，还是先看词尾。",
-    "hash": "f291c69a281f341f"
+    "hash": "ba2cbc1b7466be16"
   },
   "parts-1-lines-lang-card.mp3": {
     "path": "parts.1.lines.lang.card",
     "text": "词尾 -haft 在德语那一行。",
-    "hash": "3d3c9fb116456d93"
+    "hash": "58a6ce01e4af35f7"
   },
   "parts-1-lines-lang-verdict.mp3": {
     "path": "parts.1.lines.lang.verdict",
     "text": "lebhaft 是德语。",
-    "hash": "39af5fe2aa962f95"
+    "hash": "835b2c5a8c24e5a6"
   },
   "parts-1-lines-roots-look.mp3": {
     "path": "parts.1.lines.roots.look",
     "text": "德语的术语也能拆开。",
-    "hash": "b9d944d72c4d7285"
+    "hash": "9bba502dc390e0e0"
   },
   "parts-1-lines-roots-split.mp3": {
     "path": "parts.1.lines.roots.split",
     "text": "leb 来自 leben，意思是活着，和英语的 live 很像；-haft 的意思是“带着……的样子”。",
-    "hash": "1b03db660f66ef94"
+    "hash": "a035042cfe9ff0bd"
   },
   "parts-1-lines-roots-verdict.mp3": {
     "path": "parts.1.lines.roots.verdict",
     "text": "合起来是“活生生的样子”，就是活泼、有生气。",
-    "hash": "b968eb91be11ed65"
+    "hash": "98cd09c1881739c0"
   },
   "parts-1-lines-choose-ask.mp3": {
     "path": "parts.1.lines.choose.ask",
     "text": "请你选：(b) lebhaft 是什么意思？",
-    "hash": "6f374df185a03c35"
+    "hash": "a47822618235992e"
   },
   "parts-1-lines-choose-right.mp3": {
     "path": "parts.1.lines.choose.right",
     "text": "对了，(b) 是活泼。",
-    "hash": "d5e92b48a96d48d8"
+    "hash": "e4d3ad1cf495419c"
   },
   "parts-1-lines-choose-hint.mp3": {
     "path": "parts.1.lines.choose.hint",
     "text": "再想一想：leb 是活着，-haft 是……的样子，合起来是什么？",
-    "hash": "326c670fae8f12c8"
+    "hash": "5114334d8014b740"
   },
   "parts-1-lines-choose-demo.mp3": {
     "path": "parts.1.lines.choose.demo",
     "text": "我们一起来看，(b) 是活泼。",
-    "hash": "5ccb37dabfe8cd3c"
+    "hash": "06c8610191f68e88"
   },
   "parts-2-items-0-lines-item-look.mp3": {
     "path": "parts.2.items.0.lines.item.look",
     "text": "第一个，生气勃勃。",
-    "hash": "4f54c2eaef7385d4"
+    "hash": "4f79cb232beb059a"
   },
   "parts-2-items-0-lines-item-verdict.mp3": {
     "path": "parts.2.items.0.lines.item.verdict",
     "text": "生气勃勃是 animé，像意大利语的 animato。不对。",
-    "hash": "1c1a37d278a1933e"
+    "hash": "36fc81dfa596c9bf"
   },
   "parts-2-items-1-lines-item-look.mp3": {
     "path": "parts.2.items.1.lines.item.look",
     "text": "第二个，柔和。",
-    "hash": "9e99af3ed99313ee"
+    "hash": "b523f4b22c0851b3"
   },
   "parts-2-items-1-lines-item-verdict.mp3": {
     "path": "parts.2.items.1.lines.item.verdict",
     "text": "柔和是 douce，像意大利语的 dolce。不对。",
-    "hash": "28afce7570fe05a8"
+    "hash": "db7620ae3cb8d548"
   },
   "parts-2-items-2-lines-item-look.mp3": {
     "path": "parts.2.items.2.lines.item.look",
     "text": "第三个，中速。",
-    "hash": "eed05cd0e7ab6fa6"
+    "hash": "f7cf743170996740"
   },
   "parts-2-items-2-lines-item-verdict.mp3": {
     "path": "parts.2.items.2.lines.item.verdict",
     "text": "中速是 modéré，像意大利语的 moderato。不对。",
-    "hash": "17b3185078e7f20e"
+    "hash": "e96075a6c04a2c90"
   },
   "parts-2-items-3-lines-item-look.mp3": {
     "path": "parts.2.items.3.lines.item.look",
     "text": "第四个，收住。",
-    "hash": "8052c93f07cf3993"
+    "hash": "483f4107deb37ae5"
   },
   "parts-2-items-3-lines-item-verdict.mp3": {
     "path": "parts.2.items.3.lines.item.verdict",
     "text": "和 ritenuto 一样，对上了。",
-    "hash": "abd049fcc9d47f89"
+    "hash": "0e26abb0c5709db6"
   },
   "parts-2-lines-lang-look.mp3": {
     "path": "parts.2.lines.lang.look",
     "text": "最后看 (c) retenu。",
-    "hash": "78b960eedf879e34"
+    "hash": "4f5d5fe6adc41c99"
   },
   "parts-2-lines-lang-card.mp3": {
     "path": "parts.2.lines.lang.card",
     "text": "它不像意大利语那样以 o、a 结尾，也没有德语的 -ig、-haft；词尾 -u 在法语那一行。",
-    "hash": "93fb2f667a21422d"
+    "hash": "9146fbf2bd2ee54e"
   },
   "parts-2-lines-lang-verdict.mp3": {
     "path": "parts.2.lines.lang.verdict",
     "text": "所以 retenu 是法语。",
-    "hash": "0b95eaa98ff20305"
+    "hash": "01467457e39e09e8"
   },
   "parts-2-lines-roots-look.mp3": {
     "path": "parts.2.lines.roots.look",
     "text": "法语和意大利语是亲戚，很多法语术语，换几个字母就是学过的意大利语术语。",
-    "hash": "92e171ef6700c588"
+    "hash": "5025e59b1c3c7476"
   },
   "parts-2-lines-roots-split.mp3": {
     "path": "parts.2.lines.roots.split",
     "text": "把 retenu 拆成 re、ten、u 三段，下面对上意大利语的 ritenuto：re 对 ri，ten 一样，u 对 uto。",
-    "hash": "5c6e500950fb6aa6"
+    "hash": "e9b1fd89f0d2744d"
   },
   "parts-2-lines-roots-verdict.mp3": {
     "path": "parts.2.lines.roots.verdict",
     "text": "ritenuto 是“收住、放慢”，所以 retenu 也是收住、放慢。",
-    "hash": "8a05974bde75c746"
+    "hash": "2c86077022ca646f"
   },
   "parts-2-lines-choose-ask.mp3": {
     "path": "parts.2.lines.choose.ask",
     "text": "请你选：(c) retenu 是什么意思？",
-    "hash": "56d0eb1644d3912d"
+    "hash": "7b4e8000ae97c704"
   },
   "parts-2-lines-choose-right.mp3": {
     "path": "parts.2.lines.choose.right",
     "text": "对了，(c) 是收住。",
-    "hash": "80db8bb8551405bf"
+    "hash": "bb1f03e8629c9d3e"
   },
   "parts-2-lines-choose-hint.mp3": {
     "path": "parts.2.lines.choose.hint",
     "text": "再想一想：retenu 和哪个意大利语术语像？那个术语是什么意思？",
-    "hash": "1575c9606990e9e1"
+    "hash": "8cfa31692ee4745c"
   },
   "parts-2-lines-choose-demo.mp3": {
     "path": "parts.2.lines.choose.demo",
     "text": "我们一起来看，(c) 是收住。",
-    "hash": "da07d444e5bbf769"
+    "hash": "29887e3805e6f39f"
   }
 }

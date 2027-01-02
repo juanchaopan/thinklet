@@ -2,406 +2,406 @@
   "lines-read-question.mp3": {
     "path": "lines.read.question",
     "text": "这道题有四小问：(a) 双绝对值的平底谷，(b) 三绝对值的 V 型谷与奇点偶段，(c) 带系数的绝对值拆成重复零点，(d) 绝对值之差的最大值和最小值。",
-    "hash": "3616fd6458eed290"
+    "hash": "96fac695b24c05d8"
   },
   "lines-read-ask.mp3": {
     "path": "lines.read.ask",
     "text": "我们先看 (a)，把冷冰冰的绝对值变成数轴上看得见的距离线段！",
-    "hash": "a6fac6436ad86221"
+    "hash": "8806b9b1b8f6a532"
   },
   "parts-0-actions-0-say.mp3": {
     "path": "parts.0.actions.0.say",
     "text": "先用代数推导！当 x 夹在 -2 和 4 之间时，x + 2 非负、x - 4 非正，把两层绝对值脱掉看看！",
-    "hash": "c14be02ffa7f371a"
+    "hash": "fcf4243d7b0aa566"
   },
   "parts-0-actions-0-after.mp3": {
     "path": "parts.0.actions.0.after",
     "text": "第一块保留成 x + 2，第二块变号成 4 - x，拼成 x + 2 + 4 - x，正 x 和负 x 正好相反！",
-    "hash": "4b3dbe978ed99e6c"
+    "hash": "e20a1dc970e99d5a"
   },
   "parts-0-actions-1-say.mp3": {
     "path": "parts.0.actions.1.say",
     "text": "让正 x 和负 x 碰在一起抵消，看看中间段剩下多少！",
-    "hash": "8ec229a71ad788f6"
+    "hash": "6c576e053da9c4a7"
   },
   "parts-0-actions-1-after.mp3": {
     "path": "parts.0.actions.1.after",
     "text": "x 全消光了，只剩 2 + 4 = 4 - (-2) = 6！整个 -2 ≤ x ≤ 4 上，距离和恒等于两定点间距 6！",
-    "hash": "18482f78fb519dea"
+    "hash": "a649e35c1de046b7"
   },
   "parts-0-actions-2-say.mp3": {
     "path": "parts.0.actions.2.say",
     "text": "那要是 x 走出区间呢？设它越过 4 向右多走 d 格：到远端点 -2 是 6 + d，到近端点 4 是 d，拼成 (6 + d) + d。",
-    "hash": "71c6f690da03b86d"
+    "hash": "859c9aecd216c962"
   },
   "parts-0-actions-3-say.mp3": {
     "path": "parts.0.actions.3.say",
     "text": "把两段里多出来的两个 d 合并，比一比它和 6 谁大谁小！",
-    "hash": "b5c09df1cd558963"
+    "hash": "a720c95a8054a516"
   },
   "parts-0-actions-3-after.mp3": {
     "path": "parts.0.actions.3.after",
     "text": "合并成 6 + 2d > 6，往 -2 左边走也同理！所以最小值是 6，在 -2 ≤ x ≤ 4 处处取到！",
-    "hash": "26056f5b16ec2e23"
+    "hash": "f3a2907be6cae44a"
   },
   "parts-0-actions-4-say.mp3": {
     "path": "parts.0.actions.4.say",
     "text": "推导完成，切回数轴动画验算！第一拍让 x 从 -4.4 滑向 -2，验证左坡是不是一路降到 6！",
-    "hash": "2b694b36a521212e"
+    "hash": "3dfb23c021dc7599"
   },
   "parts-0-actions-4-after.mp3": {
     "path": "parts.0.actions.4.after",
     "text": "x 靠近 -2 时两条水平线段一起缩短，到达 -2 那一刻，距离和稳稳降到 6！",
-    "hash": "de2fc2ff87b47648"
+    "hash": "d1b37bc44648918b"
   },
   "parts-0-actions-5-say.mp3": {
     "path": "parts.0.actions.5.say",
     "text": "第二拍让 x 穿过 -2 到 4 的中间段，验证刚才算出的平底谷是不是纹丝不动！",
-    "hash": "0f13f33326fdac0d"
+    "hash": "aceb81bcaa61192b"
   },
   "parts-0-actions-5-after.mp3": {
     "path": "parts.0.actions.5.after",
     "text": "两条水平线段一长一短刚好互补，整个 -2 到 4 区间总和锁死在 6，和代数推导完全吻合！",
-    "hash": "dd6f97b3f33ca563"
+    "hash": "ebad773a3d3fe296"
   },
   "parts-0-actions-6-say.mp3": {
     "path": "parts.0.actions.6.say",
     "text": "第三拍让 x 跨过 4 走到 6.2，验证走出区间后距离和是不是按 6 + 2d 立刻爬升！",
-    "hash": "2567d2d10aa0559d"
+    "hash": "8370112c04bff0f8"
   },
   "parts-0-actions-6-after.mp3": {
     "path": "parts.0.actions.6.after",
     "text": "一跨出 4，两条水平线段同时拉长，距离和立刻爬升超过 6，彻底印证最小值是 6！",
-    "hash": "40f135f50e489bfc"
+    "hash": "d00419b58aeacb3a"
   },
   "parts-0-lines-present.mp3": {
     "path": "parts.0.lines.present",
     "text": "来看 (a) 题：|x + 2| 可以写成 |x - (-2)|，表示 x 到 -2 的距离；|x - 4| 表示 x 到 4 的距离。它们相加，就是动点 x 到 -2 和 4 这两个定点的距离之和！",
-    "hash": "6c1efdd7526eeea4"
+    "hash": "577c876437116f68"
   },
   "parts-0-lines-choose-ask.mp3": {
     "path": "parts.0.lines.choose.ask",
     "text": "轮到你算一题！用刚才发现的平底谷规律，求 |x + 3| + |x - 5| 的最小值。",
-    "hash": "569e829636d42bda"
+    "hash": "18552893a1b5cb8f"
   },
   "parts-0-lines-choose-right.mp3": {
     "path": "parts.0.lines.choose.right",
     "text": "又快又准！两个定点是 -3 和 5，它们之间的距离 5 - (-3) = 8，就是最小的距离和！",
-    "hash": "46f64ec8fcd43afa"
+    "hash": "074f2b2406a33d08"
   },
   "parts-0-lines-choose-hint.mp3": {
     "path": "parts.0.lines.choose.hint",
     "text": "先找两个定点：x + 3 = 0 对应 -3，x - 5 = 0 对应 5，量一量 -3 到 5 这段有多长？",
-    "hash": "1a82ed8177bc2ade"
+    "hash": "27534da17bf74475"
   },
   "parts-0-lines-choose-demo.mp3": {
     "path": "parts.0.lines.choose.demo",
     "text": "看这里：两个定点在 -3 和 5，当 x 落在 -3 和 5 之间时，两段距离拼起来正好是 5 - (-3) = 8，所以最小值是 8。",
-    "hash": "d5dd5c9fc695287c"
+    "hash": "e4d01b85ebdb74e7"
   },
   "parts-1-actions-0-say.mp3": {
     "path": "parts.1.actions.0.say",
     "text": "先切到式子台配对推导！把最外侧两个定点 -1 和 5 对应的绝对值移到一起配成一对。",
-    "hash": "5f7143c2b98eaece"
+    "hash": "0993f924a9e130f3"
   },
   "parts-1-actions-0-after.mp3": {
     "path": "parts.1.actions.0.after",
     "text": "由 (a) 题知道，外侧一对 |x + 1| + |x - 5| 在 -1 ≤ x ≤ 5 上取最小值 5 - (-1) = 6！",
-    "hash": "a249a0743b954c72"
+    "hash": "1ec02b50d2425dd6"
   },
   "parts-1-actions-1-say.mp3": {
     "path": "parts.1.actions.1.say",
     "text": "再盯住多出来的中间项 |x - 2|！绝对值永远大于等于 0，它在哪里才能取到最小？",
-    "hash": "225e7ab109c0e609"
+    "hash": "908eebfaff17320c"
   },
   "parts-1-actions-1-after.mp3": {
     "path": "parts.1.actions.1.after",
     "text": "只有在 x = 2 时 |x - 2| 才等于 0，而且 2 正好落在 -1 到 5 之间，两块能同时取到最小！",
-    "hash": "63a47088d54d4396"
+    "hash": "366d4ace87798e59"
   },
   "parts-1-actions-2-say.mp3": {
     "path": "parts.1.actions.2.say",
     "text": "把 x = 2 代回原式，写成 |2 + 1| + |2 - 2| + |2 - 5|，逐项算出总和！",
-    "hash": "131a69ad7f179415"
+    "hash": "2265a866d99a35ff"
   },
   "parts-1-actions-3-say.mp3": {
     "path": "parts.1.actions.3.say",
     "text": "把三项绝对值分别算出来加到一起！",
-    "hash": "59d94107417004d7"
+    "hash": "16661a5d9819ed1c"
   },
   "parts-1-actions-3-after.mp3": {
     "path": "parts.1.actions.3.after",
     "text": "算得 3 + 0 + 3 = 6！这就自然推出了奇点偶段：奇数个零点取最中间那一点，偶数个取中间段！",
-    "hash": "31d30a5e42af7ebf"
+    "hash": "1f645154eb0d8841"
   },
   "parts-1-actions-4-say.mp3": {
     "path": "parts.1.actions.4.say",
     "text": "推导完切回数轴动画验算！先看左半程，让 x 从 -2.4 滑向中间点 2，验证总和是不是降到 6！",
-    "hash": "f619b2b49b17f149"
+    "hash": "97525bb406123141"
   },
   "parts-1-actions-4-after.mp3": {
     "path": "parts.1.actions.4.after",
     "text": "到达 x = 2 时，中间线段缩成 0，外侧两段拼成 6，总和稳稳降到 6！",
-    "hash": "a4809c78aa3e4577"
+    "hash": "ff2e5a610773f706"
   },
   "parts-1-actions-5-say.mp3": {
     "path": "parts.1.actions.5.say",
     "text": "再看右半程，让 x 离开 2 向右滑到 6.4，验证离开中间点后是不是立刻往上翘！",
-    "hash": "38fe70a59b2064c7"
+    "hash": "e9cb6667c41c7d95"
   },
   "parts-1-actions-5-after.mp3": {
     "path": "parts.1.actions.5.after",
     "text": "一离开 2 总和立刻爬升，走出尖尖的 V 型谷，彻底印证 x = 2 是唯一最低点！",
-    "hash": "7190176325df3a62"
+    "hash": "d5227e78250bbd44"
   },
   "parts-1-lines-present.mp3": {
     "path": "parts.1.lines.present",
     "text": "来看 (b) 题：现在加到三个绝对值，对应数轴上 -1、2、5 三个定点。三个点时，最低的地方还是平底谷吗？",
-    "hash": "164cf4619d1b1981"
+    "hash": "7bc1e2041e9ef8f0"
   },
   "parts-1-lines-choose-ask.mp3": {
     "path": "parts.1.lines.choose.ask",
     "text": "轮到你用奇点偶段秒杀一题！求 |x + 2| + |x - 1| + |x - 6| 的最小值。",
-    "hash": "1269b7e1ef75c01d"
+    "hash": "7755c1ed3c01244d"
   },
   "parts-1-lines-choose-right.mp3": {
     "path": "parts.1.lines.choose.right",
     "text": "漂亮！三个零点排成 -2、1、6，取最中间的 x = 1 代进去，3 + 0 + 5 = 8！",
-    "hash": "d2c4b9142b36cf8a"
+    "hash": "18119cfbdee6f8ea"
   },
   "parts-1-lines-choose-hint.mp3": {
     "path": "parts.1.lines.choose.hint",
     "text": "先把三个零点按从小到大排好：-2、1、6，奇数个零点取最中间那一个点代入算算看。",
-    "hash": "dd629aebf95a0f3d"
+    "hash": "51f61751e2132fd6"
   },
   "parts-1-lines-choose-demo.mp3": {
     "path": "parts.1.lines.choose.demo",
     "text": "看这里：三个零点 -2、1、6 的正中间是 x = 1，代入得 |1 + 2| + |1 - 1| + |1 - 6| = 3 + 0 + 5 = 8。",
-    "hash": "38f15e8c91aa48ed"
+    "hash": "33ea64be36b925db"
   },
   "parts-2-actions-0-say.mp3": {
     "path": "parts.2.actions.0.say",
     "text": "我们把 2|x - 3| 拆成两个一模一样的 |x - 3|，让每一项的系数都回到 1！",
-    "hash": "5dc329c49f614a8b"
+    "hash": "1138c1b8b77e58af"
   },
   "parts-2-actions-0-after.mp3": {
     "path": "parts.2.actions.0.after",
     "text": "拆完立刻变成四个绝对值，零点排成 1、3、3、6，一共四个！",
-    "hash": "55be28943d20c103"
+    "hash": "08d67c51c8994883"
   },
   "parts-2-actions-1-say.mp3": {
     "path": "parts.2.actions.1.say",
     "text": "四个零点是偶数个，按「偶段」规律找最中间那两个零点，看看它们落在哪儿？",
-    "hash": "b6e743cd339da511"
+    "hash": "80adcea28ca738f3"
   },
   "parts-2-actions-1-after.mp3": {
     "path": "parts.2.actions.1.after",
     "text": "最中间两个零点重合在同一个数 3 上！中间段缩成一点，所以当 x = 3 时总和最小！",
-    "hash": "1ba19417876e449a"
+    "hash": "ad18cdfe44ead29b"
   },
   "parts-2-actions-2-say.mp3": {
     "path": "parts.2.actions.2.say",
     "text": "把 x = 3 代回原式，写成 |3 - 1| + 2|3 - 3| + |3 - 6|，先逐项算出每段长度！",
-    "hash": "def4eb8997335398"
+    "hash": "42eead4bbea4e6c9"
   },
   "parts-2-actions-3-say.mp3": {
     "path": "parts.2.actions.3.say",
     "text": "分别去掉三项的绝对值，算出每一项的值！",
-    "hash": "ffdd3f06f080fc05"
+    "hash": "4d717b9da3ee9dd6"
   },
   "parts-2-actions-3-after.mp3": {
     "path": "parts.2.actions.3.after",
     "text": "依次算得 2、0 和 3，式子变成 2 + 0 + 3。",
-    "hash": "fbd97ea45b7d033f"
+    "hash": "cb5019ef3a5b2a40"
   },
   "parts-2-actions-4-say.mp3": {
     "path": "parts.2.actions.4.say",
     "text": "把三项合起来，算出最终最小值！",
-    "hash": "d23f37e9cc82a0fc"
+    "hash": "8aaae81429a0bcfb"
   },
   "parts-2-actions-4-after.mp3": {
     "path": "parts.2.actions.4.after",
     "text": "2 + 0 + 3 = 5！我们先算出了答案：x = 3 时取唯一最小值 5，下面切到数轴动画验算！",
-    "hash": "d6d59fea6ac14d5c"
+    "hash": "96bdb649bac1091c"
   },
   "parts-2-actions-5-say.mp3": {
     "path": "parts.2.actions.5.say",
     "text": "第一拍数轴验算：让动点 x 从 0.4 滑向 3，验证总和是不是正好降到 5！",
-    "hash": "5d0db3269a17802b"
+    "hash": "66043f728c9d789b"
   },
   "parts-2-actions-5-after.mp3": {
     "path": "parts.2.actions.5.after",
     "text": "到达 x = 3 时，两个 3 的距离同时归零，总和稳稳落在 5，和计算分毫不差！",
-    "hash": "0947eaa22e9c262c"
+    "hash": "377e513469ee2de8"
   },
   "parts-2-actions-6-say.mp3": {
     "path": "parts.2.actions.6.say",
     "text": "第二拍让 x 离开 3 滑到 6.6，验证中间段缩成一点后是不是立刻往上爬！",
-    "hash": "6124d4dfba490453"
+    "hash": "e4ed82f491dfe05c"
   },
   "parts-2-actions-6-after.mp3": {
     "path": "parts.2.actions.6.after",
     "text": "一离开 3 总和立刻上升，没有平底谷，彻底验明唯一最小值是 5！",
-    "hash": "eac040fb3ad50973"
+    "hash": "8f4179d593a3405a"
   },
   "parts-2-lines-present.mp3": {
     "path": "parts.2.lines.present",
     "text": "来看 (c) 题：|x - 1| + 2|x - 3| + |x - 6|。中间那一项前面多了个系数 2，别慌，系数 2 其实就是把同一段距离算了两遍！",
-    "hash": "97d617ae35df5cd4"
+    "hash": "05020e02a6a44e40"
   },
   "parts-2-lines-choose-ask.mp3": {
     "path": "parts.2.lines.choose.ask",
     "text": "轮到你试试拆零点！求 |x - 1| + 2|x - 4| + |x - 8| 的最小值。",
-    "hash": "328f521ace638ffc"
+    "hash": "a80afa775d44d2f6"
   },
   "parts-2-lines-choose-right.mp3": {
     "path": "parts.2.lines.choose.right",
     "text": "非常棒！拆成 1、4、4、8 四个零点，最中间两个都是 4，代入算得 3 + 0 + 4 = 7！",
-    "hash": "6aab3eb781e57be0"
+    "hash": "3190b7425c11d4c9"
   },
   "parts-2-lines-choose-hint.mp3": {
     "path": "parts.2.lines.choose.hint",
     "text": "把 2|x - 4| 拆成两个 |x - 4|，四个零点排成 1、4、4、8，看看最中间的两个零点是谁？",
-    "hash": "7c395926cba93eeb"
+    "hash": "8965f0b0b517e328"
   },
   "parts-2-lines-choose-demo.mp3": {
     "path": "parts.2.lines.choose.demo",
     "text": "看这里：四个零点是 1、4、4、8，中间两点重合在 x = 4，代入得 |4 - 1| + 2|4 - 4| + |4 - 8| = 3 + 0 + 4 = 7。",
-    "hash": "0c02144d6b889c1b"
+    "hash": "d1b34bc376e6c2e1"
   },
   "parts-3-actions-0-say.mp3": {
     "path": "parts.3.actions.0.say",
     "text": "还是用零点 -2 和 3 把数轴切开，先判清最左段、中间段和最右段里两式的正负号！",
-    "hash": "18987a3491d050d8"
+    "hash": "ddfc720f21fdc3fe"
   },
   "parts-3-actions-0-after.mp3": {
     "path": "parts.3.actions.0.after",
     "text": "三段正负全看清了：左段全负、中段一正一负、右段全正！下面切到式子台，逐段去绝对值算结果。",
-    "hash": "368089988d3a48c8"
+    "hash": "fbcfbb913f9ca0af"
   },
   "parts-3-actions-1-say.mp3": {
     "path": "parts.3.actions.1.say",
     "text": "先算最右段 x ≥ 3：两块都是正的，直接脱掉绝对值壳，记得给减号后面留括号！",
-    "hash": "f0e07b3820818668"
+    "hash": "27028def314d19e8"
   },
   "parts-3-actions-1-after.mp3": {
     "path": "parts.3.actions.1.after",
     "text": "写成 x + 2 - (x - 3)，下面把减号送进括号。",
-    "hash": "bcc740cd2faf2ade"
+    "hash": "b6e3cf45102e4a5b"
   },
   "parts-3-actions-2-say.mp3": {
     "path": "parts.3.actions.2.say",
     "text": "把减号送进括号里，让里面的 x 和 -3 同时变号！",
-    "hash": "35bc8f6e956ab491"
+    "hash": "6c50fdef050ff275"
   },
   "parts-3-actions-2-after.mp3": {
     "path": "parts.3.actions.2.after",
     "text": "展开成 x + 2 - x + 3，里面的两个 x 又是一对相反项！",
-    "hash": "d4502f4764290228"
+    "hash": "97ee489563e537b8"
   },
   "parts-3-actions-3-say.mp3": {
     "path": "parts.3.actions.3.say",
     "text": "让正 x 和负 x 抵消掉，看看剩下什么！",
-    "hash": "64f31dbef0919439"
+    "hash": "45e35c9c513a4207"
   },
   "parts-3-actions-3-after.mp3": {
     "path": "parts.3.actions.3.after",
     "text": "x 消光了，只剩下 2 + 3！",
-    "hash": "290151641f853592"
+    "hash": "9c944b501fc4764d"
   },
   "parts-3-actions-4-say.mp3": {
     "path": "parts.3.actions.4.say",
     "text": "把 2 和 3 合并起来，算出最右段的结果！",
-    "hash": "53e29a8c9876c32b"
+    "hash": "03a170e22512a126"
   },
   "parts-3-actions-4-after.mp3": {
     "path": "parts.3.actions.4.after",
     "text": "当 x ≥ 3 时，式子恒等于定值 5！",
-    "hash": "b3e20088e8a17a3e"
+    "hash": "ca07d9523795aec2"
   },
   "parts-3-actions-5-say.mp3": {
     "path": "parts.3.actions.5.say",
     "text": "再算最左段 x ≤ -2：两块都是负的，脱壳都要取相反数，写成 -(x + 2) - (-(x - 3))。",
-    "hash": "45909ce599d90b42"
+    "hash": "7768fd47586c55fb"
   },
   "parts-3-actions-6-say.mp3": {
     "path": "parts.3.actions.6.say",
     "text": "把两块取相反数后拆开括号，注意后面负负得正！",
-    "hash": "e001d88c54162692"
+    "hash": "08e4b7f1f384db25"
   },
   "parts-3-actions-6-after.mp3": {
     "path": "parts.3.actions.6.after",
     "text": "展开成 -x - 2 + x - 3，负 x 和正 x 又凑成一对相反项！",
-    "hash": "06a9fe974d45671d"
+    "hash": "d988535ca0576737"
   },
   "parts-3-actions-7-say.mp3": {
     "path": "parts.3.actions.7.say",
     "text": "让负 x 和正 x 抵消掉，看看最左段剩下多少！",
-    "hash": "2d809032e5bb3aa8"
+    "hash": "8d8ab22eee9cd9dc"
   },
   "parts-3-actions-7-after.mp3": {
     "path": "parts.3.actions.7.after",
     "text": "只剩 -2 - 3 = -5！只要 x ≤ -2，式子就恒等于定值 -5！",
-    "hash": "631c4198d9a13f3b"
+    "hash": "a53b303c996b2364"
   },
   "parts-3-actions-8-say.mp3": {
     "path": "parts.3.actions.8.say",
     "text": "最后看中间段 -2 < x < 3：第一块正、第二块负，去掉绝对值会得到什么？",
-    "hash": "811d3d7f5ae1cf89"
+    "hash": "48a2caba5f017262"
   },
   "parts-3-actions-9-say.mp3": {
     "path": "parts.3.actions.9.say",
     "text": "第一块保留原样，减去负的第二块相当于加上它，拆开括号看看！",
-    "hash": "f55f2ad6b58de67a"
+    "hash": "ec4d4d50017580ff"
   },
   "parts-3-actions-9-after.mp3": {
     "path": "parts.3.actions.9.after",
     "text": "展开成 x + 2 + x - 3，这次两个 x 同号，不会抵消！",
-    "hash": "26734ebe4e72a197"
+    "hash": "704c16adee2c6a56"
   },
   "parts-3-actions-10-say.mp3": {
     "path": "parts.3.actions.10.say",
     "text": "合并同类项，算出中间段的化简结果！",
-    "hash": "ed75bc21f62f8645"
+    "hash": "5623dbaadfd2e6ba"
   },
   "parts-3-actions-10-after.mp3": {
     "path": "parts.3.actions.10.after",
     "text": "化简成 2x - 1！当 x 在 -2 和 3 之间时，2x - 1 严格夹在 -5 和 5 之间！",
-    "hash": "0f32ea552db5187a"
+    "hash": "f008b335a6625bf9"
   },
   "parts-3-actions-11-say.mp3": {
     "path": "parts.3.actions.11.say",
     "text": "三段全部算清，现在把所有取值画到数轴上，锁定上下边界！",
-    "hash": "91ac442d1d5c431f"
+    "hash": "b0155f2bd3a5bee5"
   },
   "parts-3-actions-11-after.mp3": {
     "path": "parts.3.actions.11.after",
     "text": "全部取值稳稳落在 -5 到 5 之间：最大值是 5，最小值是 -5，正好就是两定点间距的正负两端！",
-    "hash": "b6ae1f96a64bf417"
+    "hash": "9330952ca28fba00"
   },
   "parts-3-lines-present.mp3": {
     "path": "parts.3.lines.present",
     "text": "最后看 (d) 题：中间换成了减号，求 |x + 2| - |x - 3| 的最大值和最小值！两个定点 -2 和 3 相距 5，这次我们看两段距离的差。",
-    "hash": "94cdc448be845a8c"
+    "hash": "3c6240e290de3077"
   },
   "parts-3-lines-choose-ask.mp3": {
     "path": "parts.3.lines.choose.ask",
     "text": "轮到你啦！求 |x + 1| - |x - 6| 的最大值是多少？",
-    "hash": "202101c0764fcb3b"
+    "hash": "54226e4118885d41"
   },
   "parts-3-lines-choose-right.mp3": {
     "path": "parts.3.lines.choose.right",
     "text": "一击命中！两个定点 -1 和 6 相距 7，只要 x 在 6 的右边，距离差就恒等于最大值 7！",
-    "hash": "4124619e84db54e0"
+    "hash": "04f7aa97f3a1e193"
   },
   "parts-3-lines-choose-hint.mp3": {
     "path": "parts.3.lines.choose.hint",
     "text": "算一算两个定点 -1 和 6 之间的距离有多长？当 x 走到 6 右边时，两段距离正好差出这段长度！",
-    "hash": "de00fde92909cd81"
+    "hash": "b4a0f34ebeeafacd"
   },
   "parts-3-lines-choose-demo.mp3": {
     "path": "parts.3.lines.choose.demo",
     "text": "看这里：当 x ≥ 6 时，|x + 1| - |x - 6| = (x + 1) - (x - 6) = 7，这就是最大值 7（最小值在 x ≤ -1 时是 -7）。",
-    "hash": "37da0721f951e0e8"
+    "hash": "7c57a491970b3bb5"
   }
 }

@@ -2,476 +2,476 @@
   "lines-read-question.mp3": {
     "path": "lines.read.question",
     "text": "这道题有四小问，专门练多位数里的字母推理：(a) 把多位数按数位拆开或整体打包，(b) 算两位数和三位数的倒序和差，(c) 估大估小卡范围找字母，(d) 避开减号借位的坑。",
-    "hash": "a965ce036132c4ec"
+    "hash": "80eb565f62bd7f09"
   },
   "lines-read-ask.mp3": {
     "path": "lines.read.ask",
     "text": "多位数就像按数位拼起来的积木块，该拆就拆，该打包就打包。我们从 (a) 开始。",
-    "hash": "030a42b805cd7a6b"
+    "hash": "552a640b554a2219"
   },
   "parts-0-actions-0-say.mp3": {
     "path": "parts.0.actions.0.say",
     "text": "头上带一横的 abc 表示三位数，绝不是 a × b × c！我们按百位、十位、个位把它切开。",
-    "hash": "143d80ddbf704d1f"
+    "hash": "9e916a969793a1ef"
   },
   "parts-0-actions-0-after.mp3": {
     "path": "parts.0.actions.0.after",
     "text": "百位上的 a 是 100a，十位上的 b 是 10b，个位是 c，合起来写成 100a + 10b + c，这就叫按数位完全展开。",
-    "hash": "50aef54d4a2c9deb"
+    "hash": "0e49f78b509e0cb3"
   },
   "parts-0-actions-1-say.mp3": {
     "path": "parts.0.actions.1.say",
     "text": "记住隐含条件：每个字母都是 0 到 9 的一位数字，而且最高位 a 不能是 0。",
-    "hash": "ae44257090895413"
+    "hash": "e0e702b1db382ef9"
   },
   "parts-0-actions-2-say.mp3": {
     "path": "parts.0.actions.2.say",
     "text": "不过，碰到重复出现的数字块时，千万别全拆碎！看四位数 abab，就像两个 ab 拼在一起。",
-    "hash": "7caa5bc5267efecf"
+    "hash": "c7e8fc4c2eb40503"
   },
   "parts-0-actions-3-say.mp3": {
     "path": "parts.0.actions.3.say",
     "text": "我们从中间切一刀，把重复出现的两段 ab 拆成前两位和后两位。",
-    "hash": "5179ff724efbe23b"
+    "hash": "faa52267086a88e7"
   },
   "parts-0-actions-3-after.mp3": {
     "path": "parts.0.actions.3.after",
     "text": "前面的 ab 占在千位和百位，等于 100 个 ab；后面的 ab 就是 1 个 ab。",
-    "hash": "7dfeda18d85bd131"
+    "hash": "170d9a12b0fd2c24"
   },
   "parts-0-actions-4-say.mp3": {
     "path": "parts.0.actions.4.say",
     "text": "把这两块相同结构的 ab 打包合在一起，看看一共是多少个 ab。",
-    "hash": "7d1afd28a4b4dd7c"
+    "hash": "72140c302ad1cd72"
   },
   "parts-0-actions-4-after.mp3": {
     "path": "parts.0.actions.4.after",
     "text": "100 加 1 等于 101，所以四位数 abab 永远等于 101 乘两位数 ab！",
-    "hash": "0199f32d66b4871b"
+    "hash": "9d27d521b7ad3b10"
   },
   "parts-0-actions-5-say.mp3": {
     "path": "parts.0.actions.5.say",
     "text": "顺着同样的整体打包思路，再记住两个常用变形：2ab 可以直接打包成 200 + ab，六位数 abcabc 可以打包成 1001 乘 abc。",
-    "hash": "09688f984aaddaf5"
+    "hash": "e71a809c4e78c60b"
   },
   "parts-0-actions-5-after.mp3": {
     "path": "parts.0.actions.5.after",
     "text": "看到重复出现的数字块或想保住整体时，优先打包，算起来能省掉一大半力气！",
-    "hash": "db9521df77ce8942"
+    "hash": "1aeebcde8c2b78e2"
   },
   "parts-0-lines-inspect.mp3": {
     "path": "parts.0.lines.inspect",
     "text": "先看 (a)：题目给出带横线的多位数 abc、2ab 和 abab，要我们学会按数位完全展开与整体打包。什么时候该拆开，什么时候该打包呢？",
-    "hash": "4336b203362caea1"
+    "hash": "4d291351e9210b69"
   },
   "parts-0-lines-choose-ask.mp3": {
     "path": "parts.0.lines.choose.ask",
     "text": "来试一下整体打包：六位数 abcabc 一定等于多少乘三位数 abc？",
-    "hash": "4f6852fd46ce486e"
+    "hash": "0769140e06f11bc0"
   },
   "parts-0-lines-choose-right.mp3": {
     "path": "parts.0.lines.choose.right",
     "text": "答得飞快！前面一个 abc 放大了 1000 倍，加后面 1 个 abc，正好是 1001 乘 abc！",
-    "hash": "8b87e66893165128"
+    "hash": "00b33f4803a680fd"
   },
   "parts-0-lines-choose-hint.mp3": {
     "path": "parts.0.lines.choose.hint",
     "text": "数一数前面的 abc 往左挪了三位，放大了多少倍？再加上后面的 1 份 abc，再选一次！",
-    "hash": "14ff05d3ab91f893"
+    "hash": "f112686ba43f4490"
   },
   "parts-0-lines-choose-demo.mp3": {
     "path": "parts.0.lines.choose.demo",
     "text": "一起看：abcabc = 1000 × abc + 1 × abc = 1001 × abc，所以选 1001。",
-    "hash": "e6f4b7ee1c13240f"
+    "hash": "267095e519be94ed"
   },
   "parts-1-actions-0-say.mp3": {
     "path": "parts.1.actions.0.say",
     "text": "把两位数 ab 和倒序数 ba 展开相加，排成一行：10a + b + 10b + a。",
-    "hash": "11902c06070edc4c"
+    "hash": "9e001ebff8492c5e"
   },
   "parts-1-actions-1-say.mp3": {
     "path": "parts.1.actions.1.say",
     "text": "让相同的字母飞到一块儿，准备合并同类项！",
-    "hash": "93cf2a8760a31275"
+    "hash": "48746bb98e3883d4"
   },
   "parts-1-actions-2-say.mp3": {
     "path": "parts.1.actions.2.say",
     "text": "把排在一起的同类项分别合并。",
-    "hash": "beaee75432806fda"
+    "hash": "27a92e2dbc66e8ab"
   },
   "parts-1-actions-2-after.mp3": {
     "path": "parts.1.actions.2.after",
     "text": "10a 加 a 得 11a，10b 加 b 得 11b。",
-    "hash": "0be8841489ab61d9"
+    "hash": "0c0912b614be689c"
   },
   "parts-1-actions-3-say.mp3": {
     "path": "parts.1.actions.3.say",
     "text": "两项前面都有 11，把公因数 11 提出来。",
-    "hash": "c340101f32a8349c"
+    "hash": "8718f0dc754ca6b9"
   },
   "parts-1-actions-3-after.mp3": {
     "path": "parts.1.actions.3.after",
     "text": "得到 11(a + b)！任何两位数加上它的倒序数，结果一定是 11 的倍数，正好是数字和的 11 倍。",
-    "hash": "0fd2d6a407e3e240"
+    "hash": "a3b5144c19a2ac4d"
   },
   "parts-1-actions-4-say.mp3": {
     "path": "parts.1.actions.4.say",
     "text": "再推一下两位数的倒序差：ab 减 ba 展开去括号，得到 10a + b - 10b - a。",
-    "hash": "ab7a64c41b7dce0b"
+    "hash": "f9dff33084d83545"
   },
   "parts-1-actions-5-say.mp3": {
     "path": "parts.1.actions.5.say",
     "text": "把带 a 的两项和带 b 的两项分别合并起来。",
-    "hash": "4ac544bddb1588ee"
+    "hash": "007118e868ef87b9"
   },
   "parts-1-actions-5-after.mp3": {
     "path": "parts.1.actions.5.after",
     "text": "10a 减 a 剩 9a，加 b 减 10b 变成减 9b。",
-    "hash": "c8d70b6d93441b27"
+    "hash": "ba301cb05d40b25d"
   },
   "parts-1-actions-6-say.mp3": {
     "path": "parts.1.actions.6.say",
     "text": "再把两项共同的因数 9 提出来。",
-    "hash": "97b99d15fd9805ac"
+    "hash": "b7ff8435801ba6f4"
   },
   "parts-1-actions-6-after.mp3": {
     "path": "parts.1.actions.6.after",
     "text": "得到 9(a - b)！任何两位数减去它的倒序数，结果一定是 9 的倍数，正好是十位与个位之差的 9 倍。",
-    "hash": "b5214adb70150f86"
+    "hash": "423b19488bd144e0"
   },
   "parts-1-actions-7-say.mp3": {
     "path": "parts.1.actions.7.say",
     "text": "再看三位数 abc 减倒序数 cba！展开去掉括号，盯紧里面的 +10b 和 -10b——",
-    "hash": "6a610b4fda14d99f"
+    "hash": "d97e28b6eb5dd804"
   },
   "parts-1-actions-8-say.mp3": {
     "path": "parts.1.actions.8.say",
     "text": "把这一加一减的 +10b 和 -10b 对撞抵消。",
-    "hash": "e48d573b49429018"
+    "hash": "1c40f46f0d0c8221"
   },
   "parts-1-actions-8-after.mp3": {
     "path": "parts.1.actions.8.after",
     "text": "抵消成 0 了，十位 b 彻底从算式里消失了！",
-    "hash": "8cd87ddabd8839ac"
+    "hash": "27f847f60fc21768"
   },
   "parts-1-actions-9-say.mp3": {
     "path": "parts.1.actions.9.say",
     "text": "把减 a 挪到 100a 旁边。",
-    "hash": "adb28f238104405c"
+    "hash": "388910748b571cc5"
   },
   "parts-1-actions-10-say.mp3": {
     "path": "parts.1.actions.10.say",
     "text": "把相邻的同类项合并起来。",
-    "hash": "2c75b8633a53246e"
+    "hash": "203c97ab62a150d5"
   },
   "parts-1-actions-10-after.mp3": {
     "path": "parts.1.actions.10.after",
     "text": "剩下 99a 减 99c。",
-    "hash": "45d1a243a7d333e9"
+    "hash": "2c7e4d0e01b4bfcd"
   },
   "parts-1-actions-11-say.mp3": {
     "path": "parts.1.actions.11.say",
     "text": "提出两项的公因数 99。",
-    "hash": "0c469b4f2141bcf1"
+    "hash": "61ed8fa839c4ddc5"
   },
   "parts-1-actions-11-after.mp3": {
     "path": "parts.1.actions.11.after",
     "text": "结果是 99(a - c)！特别留心，算式里没出现的十位 b 从 0 到 9 全都能填，数个数时千万别漏！",
-    "hash": "989a6d8045e565ef"
+    "hash": "9b999f6acd5338c3"
   },
   "parts-1-lines-inspect.mp3": {
     "path": "parts.1.lines.inspect",
     "text": "来看 (b)：题目要我们算清两位数 ab 与倒序数 ba 的和差，以及三位数 abc 减倒序数 cba 的结果，看看展开后会出现什么特别好算的规律。",
-    "hash": "3be045444ac10837"
+    "hash": "c9b28165f7cce685"
   },
   "parts-1-lines-choose-ask.mp3": {
     "path": "parts.1.lines.choose.ask",
     "text": "考考你！三位数 abc 减倒序数 cba 等于 396，已知 a = 7，这样的三位数共有几个？",
-    "hash": "17c5ae775d79bb80"
+    "hash": "4fbd816975ad631a"
   },
   "parts-1-lines-choose-right.mp3": {
     "path": "parts.1.lines.choose.right",
     "text": "真机灵！a = 7 定出 c = 3，而算式里没出现的十位 b 从 0 到 9 都能填，一共 10 个三位数！",
-    "hash": "cfd24e94d73a8773"
+    "hash": "4bca2ee1ac50ee8b"
   },
   "parts-1-lines-choose-hint.mp3": {
     "path": "parts.1.lines.choose.hint",
     "text": "想想十位 b 能不能填 0 哦！比如 703 减 307 也等于 396。从 0 数到 9 一共有几个？",
-    "hash": "f4cbd816081504bd"
+    "hash": "022954b79115fac8"
   },
   "parts-1-lines-choose-demo.mp3": {
     "path": "parts.1.lines.choose.demo",
     "text": "一起核对：99(7 - c) = 396 得 c = 3；被抵消掉的十位 b 可以填 0 到 9，共 10 个不同的三位数。",
-    "hash": "0e291f9fa6889c53"
+    "hash": "c6f6b4cb8b4478e2"
   },
   "parts-2-actions-0-say.mp3": {
     "path": "parts.2.actions.0.say",
     "text": "先把整条方程摆到算式台上：三位数 abc 加两位数 ab 加 a 等于 327。我们先按数位一项一项展开。",
-    "hash": "68bde059250c2e4f"
+    "hash": "44f096da0ba18be3"
   },
   "parts-2-actions-1-say.mp3": {
     "path": "parts.2.actions.1.say",
     "text": "先拆第一项，把三位数 abc 按数位完全展开。",
-    "hash": "b3e63c8082dfb9c3"
+    "hash": "b697b92ec37ba1a1"
   },
   "parts-2-actions-1-after.mp3": {
     "path": "parts.2.actions.1.after",
     "text": "展开成了 100a + 10b + c。",
-    "hash": "6b395744f15cbe52"
+    "hash": "7ebc18325d00dec6"
   },
   "parts-2-actions-2-say.mp3": {
     "path": "parts.2.actions.2.say",
     "text": "再把后面的两位数 ab 也按数位拆开。",
-    "hash": "fce9f74488bf2e92"
+    "hash": "ffc790e1befd9cd6"
   },
   "parts-2-actions-2-after.mp3": {
     "path": "parts.2.actions.2.after",
     "text": "拆成 + 10a + b 后，整条式子全变成单个字母的项了，接下来把同类项依次合并！",
-    "hash": "bd0a28e03da7655d"
+    "hash": "af933cb3af394840"
   },
   "parts-2-actions-3-say.mp3": {
     "path": "parts.2.actions.3.say",
     "text": "先把式子里带 a 的三项合在一起。",
-    "hash": "6b689c571e443e9b"
+    "hash": "1bd771f0ab15886d"
   },
   "parts-2-actions-3-after.mp3": {
     "path": "parts.2.actions.3.after",
     "text": "100a 加 10a 加 a，正好合并成 111a！",
-    "hash": "b3c87474a8bbb706"
+    "hash": "4f2829d2cdea8864"
   },
   "parts-2-actions-4-say.mp3": {
     "path": "parts.2.actions.4.say",
     "text": "再把带 b 的两项也合并起来。",
-    "hash": "54ca9e2307f98f35"
+    "hash": "b7e5d45aaff90316"
   },
   "parts-2-actions-4-after.mp3": {
     "path": "parts.2.actions.4.after",
     "text": "方程化简成 111a + 11b + c = 327！三个未知数只有一个方程，靠每个字母都在 0 到 9 之间就能卡出范围！",
-    "hash": "e0bb31f59615dab1"
+    "hash": "d4f4d3136c88c733"
   },
   "parts-2-actions-5-say.mp3": {
     "path": "parts.2.actions.5.say",
     "text": "把低位 11b + c 看成一整块，用估大估小把它的上下范围先夹出来。",
-    "hash": "6061f422dae5a0bf"
+    "hash": "658a7b0d63da00bb"
   },
   "parts-2-actions-6-say.mp3": {
     "path": "parts.2.actions.6.say",
     "text": "先估小：让 b 和 c 都取最小的数字 0，看看 11b + c 的下界是多少。",
-    "hash": "7956d21ebd173952"
+    "hash": "9f120bad18cae60c"
   },
   "parts-2-actions-6-after.mp3": {
     "path": "parts.2.actions.6.after",
     "text": "11b + c 最小等于 0。",
-    "hash": "2b911d6a3e88cabc"
+    "hash": "c3c8306774c4ea41"
   },
   "parts-2-actions-7-say.mp3": {
     "path": "parts.2.actions.7.say",
     "text": "再估大：让 b 和 c 最大都填 9，标出 11b + c 的上界。",
-    "hash": "cdcdf2f6b300e866"
+    "hash": "06759687ccb51fb7"
   },
   "parts-2-actions-7-after.mp3": {
     "path": "parts.2.actions.7.after",
     "text": "11 × 9 + 9 = 108！也就是说，低位这块再怎么变，也逃不出 0 到 108 这个范围。",
-    "hash": "abc475c81d8b9cec"
+    "hash": "9737c5b846c19db1"
   },
   "parts-2-actions-8-say.mp3": {
     "path": "parts.2.actions.8.say",
     "text": "用总和 327 减去低位的范围 0 到 108，就能卡出最高位 111a 的范围。",
-    "hash": "d8b91b5284a98afa"
+    "hash": "50cdff428576012c"
   },
   "parts-2-actions-8-after.mp3": {
     "path": "parts.2.actions.8.after",
     "text": "111a 被死死卡在 219 到 327 之间，这里面 111 的倍数只有 222，所以百位 a 只能等于 2！",
-    "hash": "24172a491cbbb2e4"
+    "hash": "278fcac967a066dc"
   },
   "parts-2-actions-9-say.mp3": {
     "path": "parts.2.actions.9.say",
     "text": "我们用分情况树把候选的 a 逐个验一验，先展开第一种情况：a = 1。",
-    "hash": "3414cbef83382c4f"
+    "hash": "08cfdac1065c4bbb"
   },
   "parts-2-actions-9-after.mp3": {
     "path": "parts.2.actions.9.after",
     "text": "a = 1 时，327 减 111 剩下 11b + c = 216，远远超过上限 108，太小了！",
-    "hash": "07036b2773cdfd9a"
+    "hash": "886662ecac6e65e1"
   },
   "parts-2-actions-10-say.mp3": {
     "path": "parts.2.actions.10.say",
     "text": "再展开第二种情况：试一试 a = 2。",
-    "hash": "db456df4ffebba67"
+    "hash": "b4558ca25afc02f8"
   },
   "parts-2-actions-10-after.mp3": {
     "path": "parts.2.actions.10.after",
     "text": "a = 2 时，327 减 222 剩下 11b + c = 105，稳稳落在 0 到 108 之间！",
-    "hash": "a3a04b822607abfc"
+    "hash": "ac39baaa54fec584"
   },
   "parts-2-actions-11-say.mp3": {
     "path": "parts.2.actions.11.say",
     "text": "最后看看第三种情况：a = 3 行不行。",
-    "hash": "5352433d5999b16a"
+    "hash": "39afddbf6d3cf717"
   },
   "parts-2-actions-11-after.mp3": {
     "path": "parts.2.actions.11.after",
     "text": "光 111 × 3 就已经等于 333，直接超过总和 327，太大了！",
-    "hash": "5add43e56d771355"
+    "hash": "ca7aa46b3c14787d"
   },
   "parts-2-actions-12-say.mp3": {
     "path": "parts.2.actions.12.say",
     "text": "太小和太大统统排除！",
-    "hash": "0f806db496c28446"
+    "hash": "2ce47f69555050d9"
   },
   "parts-2-actions-13-say.mp3": {
     "path": "parts.2.actions.13.say",
     "text": "只留下唯一合法的 a = 2！",
-    "hash": "256b454ee728fadd"
+    "hash": "976b3d4a8bd5e3ec"
   },
   "parts-2-actions-14-say.mp3": {
     "path": "parts.2.actions.14.say",
     "text": "把 a = 2 代进去，327 减 222 等于 105，剩下 11b + c = 105。",
-    "hash": "198d8de6a60b7b39"
+    "hash": "fdf3f2877d52ed1c"
   },
   "parts-2-actions-14-after.mp3": {
     "path": "parts.2.actions.14.after",
     "text": "现在只剩两个数字 b 和 c，我们继续用估大估小卡出 b 的范围！",
-    "hash": "4878b5dc2c8a8be0"
+    "hash": "4e67028e56314593"
   },
   "parts-2-actions-15-say.mp3": {
     "path": "parts.2.actions.15.say",
     "text": "c 最小是 0、最大是 9，所以 11b 被夹在 105 - 9 = 96 和 105 之间。",
-    "hash": "4149c57b6456ba55"
+    "hash": "3379372e4ead233a"
   },
   "parts-2-actions-15-after.mp3": {
     "path": "parts.2.actions.15.after",
     "text": "96 到 105 之间 11 的倍数只有 99，所以十位只能取 b = 9！",
-    "hash": "f918ebad8d0ebdd4"
+    "hash": "1cedb6b3f071fbe1"
   },
   "parts-2-actions-16-say.mp3": {
     "path": "parts.2.actions.16.say",
     "text": "把 b = 9 代回 11b + c = 105，变成 99 + c = 105。",
-    "hash": "a2ec983ba5e2053f"
+    "hash": "d84aeb30be4614cc"
   },
   "parts-2-actions-16-after.mp3": {
     "path": "parts.2.actions.16.after",
     "text": "105 减 99 等于 6，个位 c 立刻算出等于 6！",
-    "hash": "30b7dabc00a279b2"
+    "hash": "bc7181761a43ef1f"
   },
   "parts-2-actions-17-say.mp3": {
     "path": "parts.2.actions.17.say",
     "text": "把算出的 a = 2、b = 9、c = 6 拼成三位数，并代回原方程检验。",
-    "hash": "aa322c76757e7a2f"
+    "hash": "1a3473bb4e627d5e"
   },
   "parts-2-actions-17-after.mp3": {
     "path": "parts.2.actions.17.after",
     "text": "拼出三位数 296！验算 296 + 29 + 2 = 327，完全吻合！",
-    "hash": "1fba7efa2b53da40"
+    "hash": "41e9609915167152"
   },
   "parts-2-lines-inspect.mp3": {
     "path": "parts.2.lines.inspect",
     "text": "来看 (c)：已知方程 abc + ab + a = 327，其中首位 a 不为 0，要我们求出三位数 abc。三个未知数却只有一个方程，怎么靠每个数字都在 0 到 9 之间把它们一位一位锁出来？",
-    "hash": "89cf8915f84e279a"
+    "hash": "0aa4877171c2e3e7"
   },
   "parts-2-lines-choose-ask.mp3": {
     "path": "parts.2.lines.choose.ask",
     "text": "请你用高位卡范围解一道相似的题：abc + ab + a = 247，三位数 abc 是多少？",
-    "hash": "f01efffedb1e6aa0"
+    "hash": "c997cc83d90182c6"
   },
   "parts-2-lines-choose-right.mp3": {
     "path": "parts.2.lines.choose.right",
     "text": "推得又快又准！a = 2 剩下 11b + c = 25，顺推 b = 2、c = 3，检验 223 + 22 + 2 = 247！",
-    "hash": "84413464fcc169d8"
+    "hash": "c22d52c7da471e7c"
   },
   "parts-2-lines-choose-hint.mp3": {
     "path": "parts.2.lines.choose.hint",
     "text": "先化简成 111a + 11b + c = 247，因为 11b + c 最多 108，先定出百位 a = 2，再算 247 - 222 = 25，试试看！",
-    "hash": "8466a3393bba8210"
+    "hash": "30ae7a988aaa2363"
   },
   "parts-2-lines-choose-demo.mp3": {
     "path": "parts.2.lines.choose.demo",
     "text": "一起核对：111a + 11b + c = 247，a = 2 时 11b + c = 25，得 b = 2、c = 3，所以三位数是 223。",
-    "hash": "42fe90eaa5d5c1f4"
+    "hash": "3392ab6ad392342c"
   },
   "parts-3-actions-0-say.mp3": {
     "path": "parts.3.actions.0.say",
     "text": "看到 10b - d = 46，如果顺手看着十位 4 直接猜 b = 4，我们展开看看会发生什么。",
-    "hash": "b099b2d589f550b9"
+    "hash": "d34f643d605f2399"
   },
   "parts-3-actions-0-after.mp3": {
     "path": "parts.3.actions.0.after",
     "text": "代进去变成 40 - d = 46，40 越减越小，怎么可能等于 46 呢？",
-    "hash": "37aee95fef92e9d0"
+    "hash": "87f5d21d43d654ac"
   },
   "parts-3-actions-1-say.mp3": {
     "path": "parts.3.actions.1.say",
     "text": "40 本来就比 46 小，减号一定会向前借位！直接划掉这个错想法。",
-    "hash": "e43ef8281c5c88b3"
+    "hash": "a80eac98aafd2922"
   },
   "parts-3-actions-1-after.mp3": {
     "path": "parts.3.actions.1.after",
     "text": "带减号时很容易被借位迷惑，有没有办法让它一眼看清呢？",
-    "hash": "35bf4cfc85128308"
+    "hash": "05ee2f2b774b9f59"
   },
   "parts-3-actions-2-say.mp3": {
     "path": "parts.3.actions.2.say",
     "text": "把 10b - d = 46 搬到算式台上，盯紧左边这个会让人借位算错的减 d——",
-    "hash": "6bbd0529e98d21a8"
+    "hash": "be6b51d7483b0ad3"
   },
   "parts-3-actions-3-say.mp3": {
     "path": "parts.3.actions.3.say",
     "text": "防借位的办法特别简单：把左边的减 d 移到等号右边去变号。",
-    "hash": "b14a71e945e5a368"
+    "hash": "a8a8a3efeb0e121f"
   },
   "parts-3-actions-3-after.mp3": {
     "path": "parts.3.actions.3.after",
     "text": "变成了 10b = 46 + d！换成加号就没有借位干扰，马上就能估大估小夹出 10b 的范围。",
-    "hash": "bd331570a4396d2c"
+    "hash": "185fac5995facd8d"
   },
   "parts-3-actions-4-say.mp3": {
     "path": "parts.3.actions.4.say",
     "text": "变成加号就清楚多了：d 最小是 0，所以整十数 10b 最小不小于 46。",
-    "hash": "6592eec033436b5b"
+    "hash": "a9dc634cade3a080"
   },
   "parts-3-actions-5-say.mp3": {
     "path": "parts.3.actions.5.say",
     "text": "再估大：让 d 取最大的数字 9，标出 10b 的上界。",
-    "hash": "3ec0efb9d9e36440"
+    "hash": "906873016218e059"
   },
   "parts-3-actions-5-after.mp3": {
     "path": "parts.3.actions.5.after",
     "text": "46 + 9 = 55，所以 10b 最大不超过 55。",
-    "hash": "d3f6831c0622573e"
+    "hash": "90f887168c2f98cf"
   },
   "parts-3-actions-6-say.mp3": {
     "path": "parts.3.actions.6.say",
     "text": "看看 46 和 55 之间夹着哪一个整十数，锁定 b 和 d。",
-    "hash": "909e0ffc4ced66e8"
+    "hash": "a6294157c50962d1"
   },
   "parts-3-actions-6-after.mp3": {
     "path": "parts.3.actions.6.after",
     "text": "唯一的整十数就是 50，所以 b = 5、d = 4！代回 50 - 4 = 46 稳稳成立，以后带减号的位值式子先移项变加号就不踩坑了。",
-    "hash": "21da794cd5afe7a5"
+    "hash": "3a88ccbc943818ea"
   },
   "parts-3-lines-inspect.mp3": {
     "path": "parts.3.lines.inspect",
     "text": "最后看 (d)：已知方程 10b - d = 46，其中 b 和 d 都是 0 到 9 的一位数字，要我们求出 b 和 d。遇到这种带减号的位值式子，为什么一眼猜 b = 4 会踩坑？",
-    "hash": "45acd09d82138d08"
+    "hash": "69c5a2a1d9c90e9f"
   },
   "parts-3-lines-choose-ask.mp3": {
     "path": "parts.3.lines.choose.ask",
     "text": "趁热打铁练一道！已知 10a - c = 62，a 和 c 都是 0 到 9 的数字，它们分别是多少？",
-    "hash": "1cb3696b7b8486fb"
+    "hash": "0f9b863eb29c809a"
   },
   "parts-3-lines-choose-right.mp3": {
     "path": "parts.3.lines.choose.right",
     "text": "完美避坑！移项得 10a = 62 + c，唯一的整十数是 70，所以 a = 7、c = 8！",
-    "hash": "84a764c2493f9446"
+    "hash": "d4ab0ce266b32f44"
   },
   "parts-3-lines-choose-hint.mp3": {
     "path": "parts.3.lines.choose.hint",
     "text": "别看 62 的十位直接选 6 哦！把减 c 移到右边，找出落在 62 到 71 之间的整十数，再试一次！",
-    "hash": "83b23e8bafd989f5"
+    "hash": "8001deef7580e1b4"
   },
   "parts-3-lines-choose-demo.mp3": {
     "path": "parts.3.lines.choose.demo",
     "text": "一起核对：移项得 10a = 62 + c，夹在 62 到 71 之间的整十数只有 70，所以 a = 7，c = 8。",
-    "hash": "ff558160e1b44baa"
+    "hash": "ca607510020d32d8"
   }
 }

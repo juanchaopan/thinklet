@@ -19,7 +19,9 @@ params:
     "^A"D2 FE A2 | [K:C clef=treble]"^B"d2 fe a2 | [K:C clef=bass]"^C"D,2 F,E, A,2 |]
   lines:
     read.question: A、B、C 三小节用了三种谱号：A 是中音谱号，B 是高音谱号，C 是低音谱号。三小节的音，字母都一样。
-    read.ask: 字母一样，音高不一定一样。我们要判断三句话的对错。办法是：每个谱号先找到中央 C，看第一个音是哪一个 D，再把它们放到键盘上比一比。先看 (a)。
+    read.ask:
+      text: 字母一样，音高不一定一样。我们要判断三句话的对错。办法是：每个谱号先找到中央 C，看第一个音是哪一个 D，再把它们放到键盘上比一比。先看 (a)。
+      focus: [音高不一定一样, 先找到中央 C]
   parts:
     - kind: compare
       tag: (a)
@@ -36,12 +38,25 @@ params:
           - { id: F, parts: [{ text: 错 }, { term: 'FALSE' }], name: 错 }
       answer: [T]
       lines:
-        pitch.look: (a) 说：A 比 B 低一个八度。先看两小节的第一个音。A 是中音谱号，中间那条线是中央 C，第一个音在它上面一格，是中央 C 上面的 D。
-        pitch.find: B 是高音谱号，第一个音在第四线上，也是 D，不过是高音区的 D。我们在键盘上找到这两个 D。
-        pitch.verdict: B 的 D 比 A 的 D 高了七个白键，正好一个八度。A 比 B 低一个八度，这句话是对的。
-        choose.ask: 请你判断：(a) 这句话对还是错？
-        choose.right: 对，这句话是对的。
-        choose.hint: A 的 D 和 B 的 D，在键盘上隔了多远？
+        pitch.look:
+          text: (a) 说：A 比 B 低一个八度。先看两小节的第一个音。A 是中音谱号，中间那条线是中央 C，第一个音在它上面一格，是中央 C 上面的 D。
+          focus: [中间那条线是中央 C, 中央 C 上面的 D]
+        pitch.find:
+          text: B 是高音谱号，第一个音在第四线上，也是 D，不过是高音区的 D。我们在键盘上找到这两个 D。
+          focus: [高音区的 D]
+        pitch.verdict:
+          text: B 的 D 比 A 的 D 高了七个白键，正好一个八度。A 比 B 低一个八度，这句话是对的。
+          focus: [正好一个八度, 对的]
+        choose.ask:
+          text: 请你判断：(a) 这句话对还是错？
+          say: 请你判断：(a)，这句话对还是错？
+          tone: ask
+        choose.right:
+          text: 对，这句话是对的。
+          tone: praise
+        choose.hint:
+          text: A 的 D 和 B 的 D，在键盘上隔了多远？
+          tone: hint
         choose.demo: 我们一起来看：这句话是对的。
       conclusions:
         pitch: { parts: [{ text: A 的 D }, { text: '↑' }, { text: 一个八度到 B 的 D }] }
@@ -63,11 +78,22 @@ params:
       answer: [F]
       lines:
         pitch.look: (b) 说：A 和 C 音高相同。A 的第一个音我们刚找过，是中央 C 上面的 D。
-        pitch.find: C 是低音谱号，第一个音在中间那条线上，也是 D。低音谱号的中央 C 在谱表上面的加线上，所以这个 D 在中央 C 下面。
-        pitch.verdict: C 的 D 比 A 的 D 低了一个八度，不是同一个音高。这句话是错的。
-        choose.ask: 请你判断：(b) 这句话对还是错？
-        choose.right: 对，这句话是错的。
-        choose.hint: C 的 D 在中央 C 的上面还是下面？
+        pitch.find:
+          text: C 是低音谱号，第一个音在中间那条线上，也是 D。低音谱号的中央 C 在谱表上面的加线上，所以这个 D 在中央 C 下面。
+          focus: [谱表上面的加线上, 中央 C 下面]
+        pitch.verdict:
+          text: C 的 D 比 A 的 D 低了一个八度，不是同一个音高。这句话是错的。
+          focus: [低了一个八度, 不是同一个音高]
+        choose.ask:
+          text: 请你判断：(b) 这句话对还是错？
+          say: 请你判断：(b)，这句话对还是错？
+          tone: ask
+        choose.right:
+          text: 对，这句话是错的。
+          tone: praise
+        choose.hint:
+          text: C 的 D 在中央 C 的上面还是下面？
+          tone: hint
         choose.demo: 我们一起来看：这句话是错的。
       conclusions:
         pitch: { parts: [{ text: C 的 D }, { text: '↑' }, { text: 一个八度到 A 的 D }] }
@@ -90,10 +116,19 @@ params:
       lines:
         pitch.look: (c) 说：B 比 C 高一个八度。B 的 D 在高音区，C 的 D 在中央 C 下面。
         pitch.find: 把这两个 D 都放到键盘上。
-        pitch.verdict: 从 C 的 D 到 B 的 D，先过了 A 的 D，又过了一个八度，一共是两个八度，不是一个。这句话是错的。
-        choose.ask: 请你判断：(c) 这句话对还是错？
-        choose.right: 对，这句话是错的。
-        choose.hint: 从 C 的 D 到 B 的 D，中间隔了几个八度？
+        pitch.verdict:
+          text: 从 C 的 D 到 B 的 D，先过了 A 的 D，又过了一个八度，一共是两个八度，不是一个。这句话是错的。
+          focus: [两个八度, 不是一个]
+        choose.ask:
+          text: 请你判断：(c) 这句话对还是错？
+          say: 请你判断：(c)，这句话对还是错？
+          tone: ask
+        choose.right:
+          text: 对，这句话是错的。
+          tone: praise
+        choose.hint:
+          text: 从 C 的 D 到 B 的 D，中间隔了几个八度？
+          tone: hint
         choose.demo: 我们一起来看：这句话是错的。
       conclusions:
         pitch: { parts: [{ text: C 的 D }, { text: '↑' }, { text: 两个八度到 B 的 D }] }

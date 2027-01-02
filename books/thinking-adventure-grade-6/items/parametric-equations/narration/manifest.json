@@ -2,246 +2,246 @@
   "lines-read-question.mp3": {
     "path": "lines.read.question",
     "text": "这道题有两小问，都是带未知字母的方程：(a) 按字母 a 和 b 的不同情况，讨论方程 ax - 3 = 2x + b 是唯一解、无数解还是无解；(b) 已知 a > 4 且 (a - 2)x = 6 有正整数解，找出全部符合条件的整数 a。",
-    "hash": "a1b06c0c2b5fab0a"
+    "hash": "1cdb15b40f3907d0"
   },
   "lines-read-ask.mp3": {
     "path": "lines.read.ask",
     "text": "遇到带字母的方程，先整理成标准形，再找准分叉点一枝一枝检查。我们从 (a) 开始。",
-    "hash": "05667061884acdb5"
+    "hash": "713380b0ec71fae4"
   },
   "parts-0-prepare-0-say.mp3": {
     "path": "parts.0.prepare.0.say",
     "text": "先把 x 当成未知数主角，把右边的 2x 移到等号左边，跨过等号记得变号。",
-    "hash": "7d7a6d85f5afa964"
+    "hash": "012088448a6e5c24"
   },
   "parts-0-prepare-0-after.mp3": {
     "path": "parts.0.prepare.0.after",
     "text": "2x 移到左边变成了减 2x。",
-    "hash": "092c1cfab0919bb9"
+    "hash": "e1944045c741a2e0"
   },
   "parts-0-prepare-1-say.mp3": {
     "path": "parts.0.prepare.1.say",
     "text": "再把不含 x 的减 3 移到等号右边，跨过等号同样要变号。",
-    "hash": "9fe98b317c001932"
+    "hash": "3e3666c9a1f474f9"
   },
   "parts-0-prepare-1-after.mp3": {
     "path": "parts.0.prepare.1.after",
     "text": "减 3 移过去变成了加 3。",
-    "hash": "08a1a440ea9bbf33"
+    "hash": "70a7a57cbffd20e0"
   },
   "parts-0-prepare-2-say.mp3": {
     "path": "parts.0.prepare.2.say",
     "text": "左边两项都带着 x，我们把公因数 x 提出来，整理成标准形！",
-    "hash": "7324cf483d82d120"
+    "hash": "da2b18eb6e9e173f"
   },
   "parts-0-prepare-2-after.mp3": {
     "path": "parts.0.prepare.2.after",
     "text": "整理成了 (a - 2)x = b + 3！想一想，平时我们会把 x 前面的数直接除到右边，可万一 a - 2 等于 0 呢？",
-    "hash": "f5700fbc9febd561"
+    "hash": "6a629217a155f7a6"
   },
   "parts-0-branches-0-say.mp3": {
     "path": "parts.0.branches.0.say",
     "text": "先看第一枝：如果 a 不等于 2，那 x 前面的 a - 2 就不是 0，可以放心移到右边当除数！",
-    "hash": "1c26fb0ca5c8009b"
+    "hash": "f105941344921b54"
   },
   "parts-0-branches-0-after.mp3": {
     "path": "parts.0.branches.0.after",
     "text": "两边同除得到 x 等于 a - 2 分之 b + 3。只有先确认除数不是 0，做除法才是安全的。",
-    "hash": "fec9e31f6b8b28a8"
+    "hash": "76cb95758f426fde"
   },
   "parts-0-branches-1-say.mp3": {
     "path": "parts.0.branches.1.say",
     "text": "不管 a 和 b 取什么具体值，只要 a 不等于 2，就能稳稳算出一个确定的 x，我们给这一枝盖章！",
-    "hash": "17f4a89154be342f"
+    "hash": "e1c89693ac717121"
   },
   "parts-0-branches-1-after.mp3": {
     "path": "parts.0.branches.1.after",
     "text": "盖上了“唯一解”！",
-    "hash": "5da85786e4fe3403"
+    "hash": "16400765f4725808"
   },
   "parts-0-branches-2-say.mp3": {
     "path": "parts.0.branches.2.say",
     "text": "如果 a 等于 2，a - 2 就是 0，绝对不能除以 0！我们把 a = 2 代回原方程，先展开右边 b + 3 也等于 0 这一枝。",
-    "hash": "edbc6bd0380747f1"
+    "hash": "b4112851b8b5e33d"
   },
   "parts-0-branches-2-after.mp3": {
     "path": "parts.0.branches.2.after",
     "text": "方程变成了 0 乘 x 等于 0！左边永远是 0，右边也是 0，随便代几个 x 试试看吧。",
-    "hash": "d6341beeac2a612d"
+    "hash": "489be754095f84a4"
   },
   "parts-0-branches-3-say.mp3": {
     "path": "parts.0.branches.3.say",
     "text": "x 取 1 时 0 = 0 成立，x 取 100 时还是 0 = 0，不管 x 取几都成立，给这一枝定个结论！",
-    "hash": "0997aa45d5a6686b"
+    "hash": "d1df187be2b15758"
   },
   "parts-0-branches-3-after.mp3": {
     "path": "parts.0.branches.3.after",
     "text": "盖上了“无数解”！0 乘 x 等于 0 时，任何数都能让等式成立。",
-    "hash": "469c0c9b71ff78b6"
+    "hash": "e72792e7e2ff7646"
   },
   "parts-0-branches-4-say.mp3": {
     "path": "parts.0.branches.4.say",
     "text": "再展开第三枝：同样是 a 等于 2，但如果右边 b + 3 不等于 0，也就是 b 不等于负 3 呢？",
-    "hash": "68de43bde405798f"
+    "hash": "406b254b141e31c0"
   },
   "parts-0-branches-4-after.mp3": {
     "path": "parts.0.branches.4.after",
     "text": "方程变成了 0 乘 x 等于 b + 3：左边永远是 0，右边却不是 0！",
-    "hash": "e89b44f9582b7c95"
+    "hash": "481a85a722e069b0"
   },
   "parts-0-branches-5-say.mp3": {
     "path": "parts.0.branches.5.say",
     "text": "0 不可能等于一个不是 0 的数，不管 x 换成几都救不回来，矛盾了，把这一枝划掉！",
-    "hash": "8bd73f6c794d927b"
+    "hash": "765c9ab91b0e8fff"
   },
   "parts-0-branches-5-after.mp3": {
     "path": "parts.0.branches.5.after",
     "text": "划上了红叉“无解”！0 乘 x 等于 0 是无数解，等于非零数是无解，差别全在右边是不是 0！",
-    "hash": "25e1061fece95faa"
+    "hash": "964bf4b8f8a723dc"
   },
   "parts-0-branches-6-say.mp3": {
     "path": "parts.0.branches.6.say",
     "text": "三枝都检查完了，我们把三种情况汇总在一起！",
-    "hash": "cfad7a27505edf66"
+    "hash": "cf379e10ecd9a639"
   },
   "parts-0-branches-6-after.mp3": {
     "path": "parts.0.branches.6.after",
     "text": "先看 x 前面的数是不是 0，再看右边是不是 0，唯一解、无数解、无解清清楚楚！",
-    "hash": "d61318e10dcee30a"
+    "hash": "5ab050e56e05256e"
   },
   "parts-0-lines-prepare-open.mp3": {
     "path": "parts.0.lines.prepare-open",
     "text": "来看 (a) 题：关于 x 的方程 ax - 3 = 2x + b，要按字母 a 和 b 的不同情况讨论它的解。先把 a 和 b 当成普通数字，把含 x 的项集中到左边、不含 x 的项移到右边！",
-    "hash": "40c52cf4686ffdc3"
+    "hash": "e72df1297d55cbf4"
   },
   "parts-0-lines-root.mp3": {
     "path": "parts.0.lines.root",
     "text": "以前解 5x = 15 可以直接除以 5，但现在 x 前面是 a - 2。因为 0 不能当除数，我们不能直接把 a - 2 除过去，必须按 a - 2 等不等于 0 分叉讨论！",
-    "hash": "c142f3b7cbc75826"
+    "hash": "a1ca9a59a860492c"
   },
   "parts-0-lines-choose-ask.mp3": {
     "path": "parts.0.lines.choose.ask",
     "text": "来试一题！方程 (m + 4)x = n - 5 要有无数个解，m 和 n 要满足哪一组条件？",
-    "hash": "54d5b5346c54ff20"
+    "hash": "25466cc88ef0d737"
   },
   "parts-0-lines-choose-right.mp3": {
     "path": "parts.0.lines.choose.right",
     "text": "答对了！m + 4 = 0 得 m = -4，n - 5 = 0 得 n = 5，正好变成 0 乘 x 等于 0！",
-    "hash": "f162d9295db75343"
+    "hash": "01d9efe6fdc24891"
   },
   "parts-0-lines-choose-hint.mp3": {
     "path": "parts.0.lines.choose.hint",
     "text": "再想想：两边都要等于 0，让 m + 4 = 0 且 n - 5 = 0，注意正负号哦。",
-    "hash": "2be4c95585b0f689"
+    "hash": "e32e7f68f29506be"
   },
   "parts-0-lines-choose-demo.mp3": {
     "path": "parts.0.lines.choose.demo",
     "text": "要对任意 x 都成立，左右两边都要等于 0，这样就算出 m = -4 且 n = 5。",
-    "hash": "b68591f2ee63ecd7"
+    "hash": "28e39f52f4fbb66e"
   },
   "parts-1-branches-0-say.mp3": {
     "path": "parts.1.branches.0.say",
     "text": "先看第一枝：如果 a 等于 2，把 a = 2 代进方程看看。",
-    "hash": "530580c4890230dd"
+    "hash": "8abab76b27af46bb"
   },
   "parts-1-branches-0-after.mp3": {
     "path": "parts.1.branches.0.after",
     "text": "方程变成了 0 乘 x 等于 6。",
-    "hash": "5f1d5b33883e2de4"
+    "hash": "0b7be71fa9442ba7"
   },
   "parts-1-branches-1-say.mp3": {
     "path": "parts.1.branches.1.say",
     "text": "左边永远是 0，右边却是 6，矛盾了，我们把这一枝划掉排除！",
-    "hash": "a7358df2a1f8a610"
+    "hash": "36782578f052a64f"
   },
   "parts-1-branches-1-after.mp3": {
     "path": "parts.1.branches.1.after",
     "text": "a = 2 划叉排除了！排除了除数为 0 的情况，下一步做除法才安全。",
-    "hash": "8971484514eca66f"
+    "hash": "beb2843bdbd88688"
   },
   "parts-1-branches-2-say.mp3": {
     "path": "parts.1.branches.2.say",
     "text": "再展开第二枝：当 a 不等于 2 时，我们可以放心两边同时除以 a - 2。",
-    "hash": "8d76c2bba12a0851"
+    "hash": "1b0f10713f93e6c6"
   },
   "parts-1-branches-2-after.mp3": {
     "path": "parts.1.branches.2.after",
     "text": "得到 x 等于 a - 2 分之 6。",
-    "hash": "9ff8895299074037"
+    "hash": "0b64efaa3932d045"
   },
   "parts-1-branches-3-say.mp3": {
     "path": "parts.1.branches.3.say",
     "text": "要让 x 是正整数，分母 a - 2 必须是 6 的正因数 1、2、3、6，我们分别加 2 列出所有候选的 a！",
-    "hash": "ed8fbf56c65015cf"
+    "hash": "cbc5f7083f0df2f6"
   },
   "parts-1-branches-3-after.mp3": {
     "path": "parts.1.branches.3.after",
     "text": "算出了四个候选：a = 3、4、5、8！先别急着全写进答案，回头看看题目还有没有别的条件。",
-    "hash": "590e5008715d9d10"
+    "hash": "1c135d4eb2075245"
   },
   "parts-1-branches-4-say.mp3": {
     "path": "parts.1.branches.4.say",
     "text": "代回去检查题目条件 a > 4：看看 3 和 4 够不够大，不符合的划掉！",
-    "hash": "df388b4dc9efa808"
+    "hash": "793e5189d0460e9a"
   },
   "parts-1-branches-4-after.mp3": {
     "path": "parts.1.branches.4.after",
     "text": "3 和 4 都被划掉舍去了！虽然它们能让 x 是正整数，但不满足 a > 4。",
-    "hash": "779e88aeceb1553b"
+    "hash": "f619b3178c72972f"
   },
   "parts-1-branches-5-say.mp3": {
     "path": "parts.1.branches.5.say",
     "text": "再检查剩下的 5 和 8：a = 5 时 x = 2，a = 8 时 x = 1，看看它们能不能通过检验！",
-    "hash": "dcd80d01ec6d34e9"
+    "hash": "7265bd5330672495"
   },
   "parts-1-branches-5-after.mp3": {
     "path": "parts.1.branches.5.after",
     "text": "都打上绿勾保留啦！每一条条件都代回去验过，5 和 8 稳稳通过！",
-    "hash": "13e3361ecdab3404"
+    "hash": "47224f3e2967de46"
   },
   "parts-1-branches-6-say.mp3": {
     "path": "parts.1.branches.6.say",
     "text": "这一枝筛选完成，我们给它盖上标记！",
-    "hash": "8958bcb15c2f1c5b"
+    "hash": "2a37cf6c137828b9"
   },
   "parts-1-branches-6-after.mp3": {
     "path": "parts.1.branches.6.after",
     "text": "盖上了“成立”！",
-    "hash": "b6dcd08d4010fb31"
+    "hash": "048574bb69a16e7d"
   },
   "parts-1-branches-7-say.mp3": {
     "path": "parts.1.branches.7.say",
     "text": "两枝都查清了，我们把最后留下的答案汇总出来！",
-    "hash": "b1bcb90cf76ffd86"
+    "hash": "9cdb823defa2075f"
   },
   "parts-1-branches-7-after.mp3": {
     "path": "parts.1.branches.7.after",
     "text": "符合条件的整数 a 只有 5 和 8。算出候选解后，千万记得把每个数代回去检查条件哦！",
-    "hash": "56ab4bd861e832b4"
+    "hash": "3db4a25be05124bf"
   },
   "parts-1-lines-root.mp3": {
     "path": "parts.1.lines.root",
     "text": "来看 (b) 题：已知整数 a > 4，且方程 (a - 2)x = 6 有正整数解，要求找出全部符合条件的 a。还是先看 x 前面的 a - 2 等不等于 0，再找正因数逐个检验！",
-    "hash": "16f27dbbae84b85a"
+    "hash": "d5e63e6b06126907"
   },
   "parts-1-lines-choose-ask.mp3": {
     "path": "parts.1.lines.choose.ask",
     "text": "最后练一道多选题！方程 (k - 1)x = 4 有正整数解，而且 k > 2，选出全部符合条件的 k 吧。",
-    "hash": "8d6815659c3a9b7a"
+    "hash": "5c0baf58f69c0bce"
   },
   "parts-1-lines-choose-right.mp3": {
     "path": "parts.1.lines.choose.right",
     "text": "真棒！4 的正因数是 1、2、4，算出 k 为 2、3、5，再筛掉 k = 2，正好剩 3 和 5！",
-    "hash": "925aa011543d5f8e"
+    "hash": "ab8ec0cd8952b835"
   },
   "parts-1-lines-choose-hint.mp3": {
     "path": "parts.1.lines.choose.hint",
     "text": "检查两条：k - 1 要是 4 的正因数，而且 k 必须比 2 大，所以 k = 2 要舍去哦！",
-    "hash": "aba5d01aab0296e7"
+    "hash": "02758a6066b8e415"
   },
   "parts-1-lines-choose-demo.mp3": {
     "path": "parts.1.lines.choose.demo",
     "text": "一起理一遍：k - 1 是 1、2、4，得 k 为 2、3、5；因为 k > 2，舍去 2，保留 3 和 5。",
-    "hash": "9197c54a911fd6c0"
+    "hash": "1658c3f82e5282f2"
   }
 }

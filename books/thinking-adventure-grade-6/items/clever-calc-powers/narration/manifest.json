@@ -2,441 +2,441 @@
   "lines-read-question.mp3": {
     "path": "lines.read.question",
     "text": "这道题有五小问，专门练复杂算式的巧算：看乘方括号定正负、挪小数点提公因数、借一还一算连加、拆分数成对抵消，还有估大估小夹范围。",
-    "hash": "5c2823ca38e78483"
+    "hash": "a76e9ea21c1f82cf"
   },
   "lines-read-ask.mp3": {
     "path": "lines.read.ask",
     "text": "先看看每一道算式的特点，我们从 (a) 开始，一道一道来看。",
-    "hash": "71be7750f63dcbe2"
+    "hash": "dbd6bbfac1087d86"
   },
   "parts-0-actions-0-say.mp3": {
     "path": "parts.0.actions.0.say",
     "text": "先算 (-2)⁴：负号包在括号里面，是 4 个 -2 连乘，双数个负号得正，我们来算算看！",
-    "hash": "757d7be8ef8fd2c8"
+    "hash": "934ea71ba26be8a6"
   },
   "parts-0-actions-0-after.mp3": {
     "path": "parts.0.actions.0.after",
     "text": "算出来是正 16！括号把负号一起包进了底数里。",
-    "hash": "a1b9635e4e70f000"
+    "hash": "1bbdd13f20460072"
   },
   "parts-0-actions-1-say.mp3": {
     "path": "parts.0.actions.1.say",
     "text": "再看 -2⁴：这次负号在括号外面，不在底数里，得先算 2 的四次方，再添上负号。",
-    "hash": "cda1e4daeecc6d1b"
+    "hash": "c5f618615fd10bd4"
   },
   "parts-0-actions-1-after.mp3": {
     "path": "parts.0.actions.1.after",
     "text": "结果是 -16！同样是 2 的四次方，有没有括号，正负结果完全相反！",
-    "hash": "d0eca53592977add"
+    "hash": "be693dd759116027"
   },
   "parts-0-actions-2-say.mp3": {
     "path": "parts.0.actions.2.say",
     "text": "现在前面是正 16 和负 16，一正一负正好是一对相反数，让它们碰在一起！",
-    "hash": "e9050e14e8fb3ce1"
+    "hash": "52253de602bb544d"
   },
   "parts-0-actions-2-after.mp3": {
     "path": "parts.0.actions.2.after",
     "text": "直接抵消成 0 啦！括号决定乘方的底数，有没有括号，正负可能正好相反。",
-    "hash": "ea79de10d9cdc6c3"
+    "hash": "2d97ebeaf0a19547"
   },
   "parts-0-actions-3-say.mp3": {
     "path": "parts.0.actions.3.say",
     "text": "12 刚好是 3 和 4 的公倍数，我们用乘法分配律把 12 分别乘进括号里。",
-    "hash": "b0d8fb9d4a32d3b7"
+    "hash": "e4d86a02af7583a7"
   },
   "parts-0-actions-3-after.mp3": {
     "path": "parts.0.actions.3.after",
     "text": "12 乘三分之一得 4，乘负四分之一得负 3，分数一下子全变成整数了！",
-    "hash": "dc51b8ec8fe98c3a"
+    "hash": "ef2ca53cd4b76bef"
   },
   "parts-0-actions-4-say.mp3": {
     "path": "parts.0.actions.4.say",
     "text": "最后把 4 和负 3 合在一起算一下。",
-    "hash": "33453bc4b3500b19"
+    "hash": "449a67d22b195c5e"
   },
   "parts-0-actions-4-after.mp3": {
     "path": "parts.0.actions.4.after",
     "text": "4 减 3 等于 1，全程不用通分就轻松搞定啦！",
-    "hash": "4daecf620b939e07"
+    "hash": "4d9d188b5f36d6b3"
   },
   "parts-0-lines-present.mp3": {
     "path": "parts.0.lines.present",
     "text": "来看 (a) 题，要求巧算 (-2)⁴ + (-2⁴) + 12 × (1/3 - 1/4)。先看最前面两个乘方，只差一对括号，正负却大不一样。",
-    "hash": "72909ffda3d7af94"
+    "hash": "4220d38015907d68"
   },
   "parts-0-lines-choose-ask.mp3": {
     "path": "parts.0.lines.choose.ask",
     "text": "轮到你来试一题！先看前两项正负，再用分配律拆括号，算算等于多少？",
-    "hash": "715a97e120a0a6c7"
+    "hash": "e481ebe106604bb7"
   },
   "parts-0-lines-choose-right.mp3": {
     "path": "parts.0.lines.choose.right",
     "text": "算得真准！前两项一正一负抵消成 0，后面 6 乘括号算得 3 减 2，正好等于 1！",
-    "hash": "21a2da24f9e5c428"
+    "hash": "6ec33d74c894fb4e"
   },
   "parts-0-lines-choose-hint.mp3": {
     "path": "parts.0.lines.choose.hint",
     "text": "别着急，(-3)² 是正 9，减 3² 是减 9，先抵消成 0；再把 6 分别乘进二分之一和负三分之一试试看！",
-    "hash": "e41cc4409ee75f6b"
+    "hash": "1b101586b856e3bf"
   },
   "parts-0-lines-choose-demo.mp3": {
     "path": "parts.0.lines.choose.demo",
     "text": "一起看：(-3)² 减 3² 等于 0，剩下 6 乘二分之一得 3，减 6 乘三分之一得 2，3 减 2 等于 1。",
-    "hash": "545f8052aeab4d55"
+    "hash": "2e98722887893492"
   },
   "parts-1-actions-0-say.mp3": {
     "path": "parts.1.actions.0.say",
     "text": "36 和 3.6 正好差 10 倍！我们把 36 缩小 10 倍，同时把 0.7 扩大 10 倍，一个缩、一个扩，乘积不变！",
-    "hash": "31150acddbce2e26"
+    "hash": "b76d15d9da484cc3"
   },
   "parts-1-actions-0-after.mp3": {
     "path": "parts.1.actions.0.after",
     "text": "变成了 3.6 乘 7！这样一挪小数点，三项里全都有 3.6 了。",
-    "hash": "c7da6024054dcb2d"
+    "hash": "eb73d54af8ab2a25"
   },
   "parts-1-actions-1-say.mp3": {
     "path": "parts.1.actions.1.say",
     "text": "现在三项都有 3.6，我们把公因数 3.6 提到括号外面，把剩下的数装进括号里。",
-    "hash": "ee0e756d930df5fd"
+    "hash": "8009ee79658cd0b3"
   },
   "parts-1-actions-1-after.mp3": {
     "path": "parts.1.actions.1.after",
     "text": "括号里变成了 14 减 11 加 7，全是整数，算起来就轻松多了。",
-    "hash": "343488310363c7f0"
+    "hash": "1e52b5af20e9511c"
   },
   "parts-1-actions-2-say.mp3": {
     "path": "parts.1.actions.2.say",
     "text": "先把括号里的 14、减 11 和加 7 合在一起算一算。",
-    "hash": "0f6d1abf972b9d4d"
+    "hash": "43b3990c075919a5"
   },
   "parts-1-actions-2-after.mp3": {
     "path": "parts.1.actions.2.after",
     "text": "14 减 11 得 3，再加 7 刚好凑成整十！",
-    "hash": "41189cd4f8d21e22"
+    "hash": "aa70156f4ee638db"
   },
   "parts-1-actions-3-say.mp3": {
     "path": "parts.1.actions.3.say",
     "text": "最后把 3.6 和 10 乘起来。",
-    "hash": "73b040a065311bc1"
+    "hash": "7b93e8a5be630e5a"
   },
   "parts-1-actions-3-after.mp3": {
     "path": "parts.1.actions.3.after",
     "text": "3.6 乘 10 等于 36，不用列竖式就稳稳算出来啦！",
-    "hash": "aaa6c0e198832285"
+    "hash": "253c8b91f84f8091"
   },
   "parts-1-lines-present.mp3": {
     "path": "parts.1.lines.present",
     "text": "来看 (b) 题，要求巧算 3.6 × 14 - 3.6 × 11 + 36 × 0.7。前两项里都有 3.6，最后一项却写着 36 乘 0.7，它们之间藏着什么联系呢？",
-    "hash": "c712ea568dc3c2a1"
+    "hash": "55ae396428357b61"
   },
   "parts-1-lines-choose-ask.mp3": {
     "path": "parts.1.lines.choose.ask",
     "text": "换你来试一题！先看前两项正负，再挪挪小数点提公因数，算一算等于多少？",
-    "hash": "5a9e767e126edddc"
+    "hash": "5df5a277a82b08e9"
   },
   "parts-1-lines-choose-right.mp3": {
     "path": "parts.1.lines.choose.right",
     "text": "算得真准！前两项抵消成 0，后面提公因数 2.5 乘 10，正好等于 25！",
-    "hash": "8f6d2c84d80ea550"
+    "hash": "48525a381bc591e9"
   },
   "parts-1-lines-choose-hint.mp3": {
     "path": "parts.1.lines.choose.hint",
     "text": "别着急，(-3)² 减 3² 正好抵消成 0；再把 25 乘 0.6 改写成 2.5 乘 6 试试看！",
-    "hash": "0191d1a4f5079dba"
+    "hash": "199fe762b72b0972"
   },
   "parts-1-lines-choose-demo.mp3": {
     "path": "parts.1.lines.choose.demo",
     "text": "答案是 25。前两项抵消成 0，后面提出 2.5，括号里 13 减 9 加 6 等于 10，2.5 乘 10 得 25。",
-    "hash": "9c60995a56222985"
+    "hash": "19a20d58913c09f9"
   },
   "parts-2-actions-0-say.mp3": {
     "path": "parts.2.actions.0.say",
     "text": "两个 2 才能合成 2²，现在最前面只有一个 2，孤单单的合不起来。",
-    "hash": "6f44aa21de5a8cbc"
+    "hash": "806841fb61ff2ab6"
   },
   "parts-2-actions-0-after.mp3": {
     "path": "parts.2.actions.0.after",
     "text": "要是借来一个 2，就能启动滚雪球；为了总和不变，末尾必须还一个减 2！",
-    "hash": "99ccb551e24f2da1"
+    "hash": "9220b06be8dbcf47"
   },
   "parts-2-actions-1-say.mp3": {
     "path": "parts.2.actions.1.say",
     "text": "好，我们在最前面借一个 2，末尾同时还一个减 2，总和一点不变，却刚好凑出一对 2！",
-    "hash": "ceaa3e43c61f3411"
+    "hash": "842ceb7eeae1eefd"
   },
   "parts-2-actions-1-after.mp3": {
     "path": "parts.2.actions.1.after",
     "text": "先看清借完后的样子：最前面凑出了一对 2，末尾挂着还回去的减 2。下面开始滚雪球！",
-    "hash": "79da2bcf12f77f44"
+    "hash": "88f4cd3257b73721"
   },
   "parts-2-actions-2-say.mp3": {
     "path": "parts.2.actions.2.say",
     "text": "第一步，先把最前面这一对 2 合在一起！",
-    "hash": "6f7458780ee363e7"
+    "hash": "2b35b081b79bbf41"
   },
   "parts-2-actions-2-after.mp3": {
     "path": "parts.2.actions.2.after",
     "text": "两个 2 合成了 2²，正好碰上后面的 2²！两个相同的 2 的乘方相加，次数就会加 1。",
-    "hash": "de8de1929ad8d29e"
+    "hash": "da672f484c755b59"
   },
   "parts-2-actions-3-say.mp3": {
     "path": "parts.2.actions.3.say",
     "text": "接着把这一对 2² 合起来！",
-    "hash": "51b2ef27b9c7d7cb"
+    "hash": "dfe7c32bc8973c9c"
   },
   "parts-2-actions-3-after.mp3": {
     "path": "parts.2.actions.3.after",
     "text": "合成了 2³，雪球滚起来啦！",
-    "hash": "1b90a160c0d2d9f8"
+    "hash": "debe133e200d5e9d"
   },
   "parts-2-actions-4-say.mp3": {
     "path": "parts.2.actions.4.say",
     "text": "再把这一对 2³ 合起来！",
-    "hash": "0ca5ef1cb90505ed"
+    "hash": "a86c91187a42892a"
   },
   "parts-2-actions-4-after.mp3": {
     "path": "parts.2.actions.4.after",
     "text": "又合成了 2⁴！",
-    "hash": "7be78688726f2eea"
+    "hash": "1045d43dd68505d1"
   },
   "parts-2-actions-5-say.mp3": {
     "path": "parts.2.actions.5.say",
     "text": "把这一对 2⁴ 也合起来！",
-    "hash": "41da9c52073b5a08"
+    "hash": "4cf8ee850a3b812b"
   },
   "parts-2-actions-5-after.mp3": {
     "path": "parts.2.actions.5.after",
     "text": "合成了 2⁵，只差最后一滚！",
-    "hash": "91d68ec71dc5fd8c"
+    "hash": "05312d1443ae9a8e"
   },
   "parts-2-actions-6-say.mp3": {
     "path": "parts.2.actions.6.say",
     "text": "最后一滚，把这两个 2⁵ 合在一起！",
-    "hash": "da57572bb62a0757"
+    "hash": "22e8d07a8c376c55"
   },
   "parts-2-actions-6-after.mp3": {
     "path": "parts.2.actions.6.after",
     "text": "合成了 2⁶，整串缩成 2⁶ 减 2！借来一个 2 启动连锁合并，最后可别忘了把借的 2 还回去。",
-    "hash": "7bc524cb46387171"
+    "hash": "1e47375eeba638ab"
   },
   "parts-2-actions-7-say.mp3": {
     "path": "parts.2.actions.7.say",
     "text": "把 2⁶ 展开算出来。",
-    "hash": "0058bb0d55b87926"
+    "hash": "916782743bc6bd1b"
   },
   "parts-2-actions-7-after.mp3": {
     "path": "parts.2.actions.7.after",
     "text": "2 的六次方等于 64。",
-    "hash": "e82021f2075bd80a"
+    "hash": "1f84a5f1c3b9b9cb"
   },
   "parts-2-actions-8-say.mp3": {
     "path": "parts.2.actions.8.say",
     "text": "最后再把末尾借来的 2 减掉。",
-    "hash": "0a9233d84bddd672"
+    "hash": "388801fd75f0da7a"
   },
   "parts-2-actions-8-after.mp3": {
     "path": "parts.2.actions.8.after",
     "text": "64 减 2 等于 62，是不是比硬算轻松多啦？",
-    "hash": "c1dafbb29c731342"
+    "hash": "b5980d80051cd8f5"
   },
   "parts-2-lines-present.mp3": {
     "path": "parts.2.lines.present",
     "text": "来看 (c) 题，要求巧算 2 + 2² + 2³ + 2⁴ + 2⁵。每一项都是前一项的 2 倍，我们看看它们能不能像滚雪球一样合起来！",
-    "hash": "784abe0a6ad2a73b"
+    "hash": "770d8b9b96b4ce99"
   },
   "parts-2-lines-choose-ask.mp3": {
     "path": "parts.2.lines.choose.ask",
     "text": "趁热打铁试一题！这次从 1 开始加，一直加到 2 的五次方，想想开头应该借几呢？",
-    "hash": "01fabde746832bcb"
+    "hash": "a4c5cdf1ca9cb8ed"
   },
   "parts-2-lines-choose-right.mp3": {
     "path": "parts.2.lines.choose.right",
     "text": "答对啦！从 1 开始就借 1 还 1，一路滚成 2 的六次方减 1，就是 63！",
-    "hash": "127594bf8df43aef"
+    "hash": "954b240391387c32"
   },
   "parts-2-lines-choose-hint.mp3": {
     "path": "parts.2.lines.choose.hint",
     "text": "第一项是 1，试试在前面借一个加 1、末尾还一个减 1，看看最后变成 2 的几次方再减几！",
-    "hash": "3b5ba0479d8e2e4f"
+    "hash": "bcfce27ba219d6cb"
   },
   "parts-2-lines-choose-demo.mp3": {
     "path": "parts.2.lines.choose.demo",
     "text": "答案是 63。借 1 还 1 后一路合并成 2 的六次方减 1，也就是 64 减 1 等于 63。",
-    "hash": "a2734030b8f35450"
+    "hash": "7b537ceefe21f5f5"
   },
   "parts-3-actions-0-say.mp3": {
     "path": "parts.3.actions.0.say",
     "text": "怎么把乘积变成相减呢？看分母是 2 和 3，它们正好差 1，我们把分子 1 写成这两个数的差！",
-    "hash": "c7d8fa219c267ff3"
+    "hash": "dead1578a6f1e246"
   },
   "parts-3-actions-0-after.mp3": {
     "path": "parts.3.actions.0.after",
     "text": "分子变成了 3 减 2，大小还是 1，一点没变，只是换了个写法。",
-    "hash": "038c62bf04efc30b"
+    "hash": "65b3ca0100188062"
   },
   "parts-3-actions-1-say.mp3": {
     "path": "parts.3.actions.1.say",
     "text": "把它们拆成两个分数相减。",
-    "hash": "fc0bbdc973f49bc4"
+    "hash": "c66bc2fc7187a725"
   },
   "parts-3-actions-2-say.mp3": {
     "path": "parts.3.actions.2.say",
     "text": "前面分子分母都有 3，后面都有 2，我们把它们分别约分！",
-    "hash": "b3d0d5c5d3e724e8"
+    "hash": "2701cb3560a364c7"
   },
   "parts-3-actions-2-after.mp3": {
     "path": "parts.3.actions.2.after",
     "text": "约完正好剩二分之一减三分之一！相邻两数乘积的倒数，天生就能拆成两个分数相减。",
-    "hash": "1a0bb2be1207d899"
+    "hash": "8b7f43090cae4d30"
   },
   "parts-3-actions-3-say.mp3": {
     "path": "parts.3.actions.3.say",
     "text": "现在把原题的四个分数全部摆上来。",
-    "hash": "c9889b3cdeddb696"
+    "hash": "e84aca6c815533c3"
   },
   "parts-3-actions-3-after.mp3": {
     "path": "parts.3.actions.3.after",
     "text": "先看清这四项：分母分别是 2×3、3×4、4×5、5×6，首尾相连。下面用刚才推出的拆法一项一项拆开！",
-    "hash": "8526096af11fd1c3"
+    "hash": "a91d3a16d4a62b43"
   },
   "parts-3-actions-4-say.mp3": {
     "path": "parts.3.actions.4.say",
     "text": "先按刚才的规律，把第一项拆开。",
-    "hash": "1cc05924e4f6165e"
+    "hash": "55eeee71fdef695c"
   },
   "parts-3-actions-4-after.mp3": {
     "path": "parts.3.actions.4.after",
     "text": "拆成了二分之一减三分之一。",
-    "hash": "3300b3f9ecd775a9"
+    "hash": "7012f291d61f4638"
   },
   "parts-3-actions-5-say.mp3": {
     "path": "parts.3.actions.5.say",
     "text": "接着把第二项也拆成两个分数相减。",
-    "hash": "194321431b9e8eed"
+    "hash": "451f5de686342cd5"
   },
   "parts-3-actions-5-after.mp3": {
     "path": "parts.3.actions.5.after",
     "text": "拆成了加三分之一减四分之一！你看，减三分之一正好碰上了加三分之一，一减一加能互相抵消！",
-    "hash": "5ec2afc3cbcaa6cd"
+    "hash": "e9ec0d3ccd61d640"
   },
   "parts-3-actions-6-say.mp3": {
     "path": "parts.3.actions.6.say",
     "text": "第三项也照样子拆开。",
-    "hash": "2d83c5602885f8b7"
+    "hash": "8f865f48b1390594"
   },
   "parts-3-actions-6-after.mp3": {
     "path": "parts.3.actions.6.after",
     "text": "拆成了加四分之一减五分之一。",
-    "hash": "bdce6cda1f354955"
+    "hash": "d8a7bd8ca649112a"
   },
   "parts-3-actions-7-say.mp3": {
     "path": "parts.3.actions.7.say",
     "text": "再把最后一项也拆开。",
-    "hash": "f8343d5a43d7fa85"
+    "hash": "8b908c9747e3b312"
   },
   "parts-3-actions-7-after.mp3": {
     "path": "parts.3.actions.7.after",
     "text": "拆成了加五分之一减六分之一，四项全拆开啦！",
-    "hash": "d24e02b0866c2fef"
+    "hash": "3816fe322865ab73"
   },
   "parts-3-actions-8-say.mp3": {
     "path": "parts.3.actions.8.say",
     "text": "看中间的三分之一、四分之一、五分之一，全都是一减一加，让它们成对抵消吧！",
-    "hash": "1c4e1c047305c8fe"
+    "hash": "7b296b708c97b6d3"
   },
   "parts-3-actions-8-after.mp3": {
     "path": "parts.3.actions.8.after",
     "text": "全抵消成 0 啦！长长一串只剩最前面和最后面两个分数，清爽极了！",
-    "hash": "adc284166a6115e6"
+    "hash": "3604c23abc060c85"
   },
   "parts-3-actions-9-say.mp3": {
     "path": "parts.3.actions.9.say",
     "text": "最后把剩下的一头一尾相减：二分之一减六分之一。",
-    "hash": "881327311fff8276"
+    "hash": "61d44a18aca040c6"
   },
   "parts-3-actions-9-after.mp3": {
     "path": "parts.3.actions.9.after",
     "text": "等于六分之二，约分得三分之一！",
-    "hash": "0a62a53376c0eb84"
+    "hash": "29615fd48b1c179c"
   },
   "parts-3-lines-present.mp3": {
     "path": "parts.3.lines.present",
     "text": "来看 (d) 题，要求巧算二乘三分之一，加三乘四分之一，加四乘五分之一，再加五乘六分之一。分母都是相邻自然数相乘，我们先拿出第一个分数二乘三分之一，看看它能怎么拆！",
-    "hash": "ffc5c32b4204a561"
+    "hash": "c468d1d512d43fcc"
   },
   "parts-3-lines-choose-ask.mp3": {
     "path": "parts.3.lines.choose.ask",
     "text": "用同样的方法试一题！把三个分数拆成相减，抵消中间项，算一算结果是多少？",
-    "hash": "7364bb9cb17dfeb6"
+    "hash": "098f9344714af33d"
   },
   "parts-3-lines-choose-right.mp3": {
     "path": "parts.3.lines.choose.right",
     "text": "太棒了！中间的四分之一和五分之一全抵消掉，只剩三分之一减六分之一，等于六分之一！",
-    "hash": "88be86b9e3895852"
+    "hash": "d459f5c9ce3612e7"
   },
   "parts-3-lines-choose-hint.mp3": {
     "path": "parts.3.lines.choose.hint",
     "text": "拆开后中间一减一加全抵消成 0，只留最前面的三分之一和最后面的减六分之一，再相减看看！",
-    "hash": "30ab86b7e4f45b83"
+    "hash": "70f214aa0a7696dd"
   },
   "parts-3-lines-choose-demo.mp3": {
     "path": "parts.3.lines.choose.demo",
     "text": "答案是六分之一：拆开抵消后只剩三分之一减六分之一，也就是六分之二减六分之一，等于六分之一。",
-    "hash": "61efd4689684581c"
+    "hash": "958d2ae4027a5318"
   },
   "parts-4-actions-0-say.mp3": {
     "path": "parts.4.actions.0.say",
     "text": "第一步，全往小里估：分子都是 20，分母越大分数越小，我们把 4 个分数全换成最小的二十四分之二十，算算下界！",
-    "hash": "a8c75c6418fde515"
+    "hash": "0d960f91577c934d"
   },
   "parts-4-actions-0-after.mp3": {
     "path": "parts.4.actions.0.after",
     "text": "4 乘二十四分之二十等于三又三分之一。把大的都换小了，所以真正的 Q 一定大于三又三分之一。",
-    "hash": "2eb3f952675b02fc"
+    "hash": "9f6dbc098155154a"
   },
   "parts-4-actions-1-say.mp3": {
     "path": "parts.4.actions.1.say",
     "text": "第二步，全往大里估：把 4 个分数全换成最大的二十一分之二十，算算上界！",
-    "hash": "6013ae07cc402733"
+    "hash": "3b17188f8f63b5b5"
   },
   "parts-4-actions-1-after.mp3": {
     "path": "parts.4.actions.1.after",
     "text": "4 乘二十一分之二十等于三又二十一分之十七。把小的都换大了，所以真正的 Q 一定小于三又二十一分之十七。",
-    "hash": "9f1cf3062d2ed06c"
+    "hash": "bffaae13741a49e0"
   },
   "parts-4-actions-2-say.mp3": {
     "path": "parts.4.actions.2.say",
     "text": "看看上下界：三又三分之一和三又二十一分之十七都在 3 和 4 之间，把 Q 牢牢夹住了，结论马上出来！",
-    "hash": "1d672692a77e107a"
+    "hash": "ff10dba69fc7ca69"
   },
   "parts-4-actions-2-after.mp3": {
     "path": "parts.4.actions.2.after",
     "text": "Q 的整数部分一定是 3，一次通分都不用做！用最小项估小、最大项估大，就能稳稳夹出范围。",
-    "hash": "420f6545bef32b70"
+    "hash": "5da44fbad5369671"
   },
   "parts-4-lines-present.mp3": {
     "path": "parts.4.lines.present",
     "text": "来看 (e) 题，已知 Q = 20/21 + 20/22 + 20/23 + 20/24，求 Q 的整数部分。不用硬通分，先看看这四个分数里谁最小、谁最大！",
-    "hash": "8f3da19abf127f40"
+    "hash": "2baa4d3bfa2605ea"
   },
   "parts-4-lines-choose-ask.mp3": {
     "path": "parts.4.lines.choose.ask",
     "text": "用估大估小试一题！三个分数相加，全换成最小的、再全换成最大的，看看 S 的整数部分是几？",
-    "hash": "67ec947acdf38333"
+    "hash": "d07b94bfb25241e4"
   },
   "parts-4-lines-choose-right.mp3": {
     "path": "parts.4.lines.choose.right",
     "text": "真厉害！估小是二又十三分之四，估大是二又十一分之八，两头都在 2 和 3 之间，整数部分一定是 2！",
-    "hash": "c5aa2873736c063f"
+    "hash": "4120e4954f639cb8"
   },
   "parts-4-lines-choose-hint.mp3": {
     "path": "parts.4.lines.choose.hint",
     "text": "共有 3 个分数：全换成最小的十三分之十，乘 3 是二又十三分之四；全换成最大的十一分之十，乘 3 是二又十一分之八，夹在哪两个整数之间呢？",
-    "hash": "f35a245b18af2d98"
+    "hash": "bb4abcbc31847ae0"
   },
   "parts-4-lines-choose-demo.mp3": {
     "path": "parts.4.lines.choose.demo",
     "text": "答案是 2。因为二又十三分之四小于 S 小于二又十一分之八，所以 S 的整数部分稳稳是 2。",
-    "hash": "78aa7a82cbd5dcbb"
+    "hash": "a5af8b0e78c4cb36"
   }
 }

@@ -51,18 +51,26 @@ params:
               - { id: F, parts: [{ text: 错 }, { term: 'FALSE' }], name: 错 }
           answer: [T]
           lines:
-            choose.ask: (a) 这句话对不对？
-            choose.right: 对了，这条半音阶写对了。
-            choose.hint: 三条规矩一条一条地对：每一步是不是半音？有没有字母用了三种写法？开头和结尾一样吗？
+            choose.ask: { text: (a) 这句话对不对？, tone: ask }
+            choose.right: { text: 对了，这条半音阶写对了。, tone: praise }
+            choose.hint: { text: 三条规矩一条一条地对：每一步是不是半音？有没有字母用了三种写法？开头和结尾一样吗？, tone: hint }
             choose.demo: 我们一起来看：三条都对上了，选“对”。
           conclusions:
             answer: { parts: [{ text: (a) }, { op: '→' }, { text: 对 }], from: [check], final: true }
       lines:
-        card.open: 写半音阶有三条规矩：每一步都是半音；同一个字母最多用两种写法；第一个音和最后一个音写法一样。
-        card.verdict: 还有一条：同一小节里，前面写过升降号的音，再出现时要用还原号取消。
+        card.open:
+          text: 写半音阶有三条规矩：每一步都是半音；同一个字母最多用两种写法；第一个音和最后一个音写法一样。
+          focus: [每一步都是半音, 最多用两种, 写法一样]
+        card.verdict:
+          text: 还有一条：同一小节里，前面写过升降号的音，再出现时要用还原号取消。
+          focus: [还原号取消]
         check.steps: 先看每一步：降 E、E、F、升 F、G、降 A、A……每一步都是一个半音，一共十二步。
-        check.letters: 再看字母：E 用了降 E 和 E 两种，F、A、B、C 也各用两种，没有一个字母用了三种。
-        check.ends: 第一个音是降 E，最后一个音也是降 E，写法一样。三条都对上了。
+        check.letters:
+          text: 再看字母：E 用了降 E 和 E 两种，F、A、B、C 也各用两种，没有一个字母用了三种。
+          focus: [没有, 三种]
+        check.ends:
+          text: 第一个音是降 E，最后一个音也是降 E，写法一样。三条都对上了。
+          focus: [三条都对上了]
       conclusions:
         card: { parts: [{ text: 半音 }, { op: '+' }, { text: 字母最多两种 }, { op: '+' }, { text: 两头一样 }] }
         check: { parts: [{ text: 三条都对上 }, { op: '→' }, { text: 写对了 }], from: [card] }
@@ -84,15 +92,20 @@ params:
             options: *truth
           answer: [F]
           lines:
-            choose.ask: (b) 这句话对不对？
-            choose.right: 对了，G 用了三种写法，所以写错了。
-            choose.hint: 看看哪个字母用了三种写法。
+            choose.ask: { text: (b) 这句话对不对？, tone: ask }
+            choose.right: { text: 对了，G 用了三种写法，所以写错了。, tone: praise }
+            choose.hint: { text: 看看哪个字母用了三种写法。, tone: hint }
             choose.demo: 我们一起来看：G 用了三种写法，选“错”。
           conclusions:
             answer: { parts: [{ text: (b) }, { op: '→' }, { text: 错 }], from: [check], final: true }
       lines:
         check.steps: (b) 从降 B 往下走：降 B、A、升 G、G、降 G……每一步都是半音，这一条没问题。
-        check.letters: 再看字母：G 用了升 G、G、降 G 三种写法，超过了两种。
-        check.ends: 开头和结尾都是降 B，这一条没问题。可是字母那一条没对上。
+        check.letters:
+          text: 再看字母：G 用了升 G、G、降 G 三种写法，超过了两种。
+          say: 再看字母：G 用了升 G、G、降 G，三种写法，超过了两种。
+          focus: [三种写法, 超过了两种]
+        check.ends:
+          text: 开头和结尾都是降 B，这一条没问题。可是字母那一条没对上。
+          focus: [可是, 没对上]
       conclusions:
         check: { parts: [{ text: G 写了三种 }, { op: '→' }, { text: 写错了 }] }

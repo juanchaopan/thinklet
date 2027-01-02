@@ -32,7 +32,9 @@ params:
     read.question:
       text: 这道题有三个术语：(a) morendo、(b) lebhaft、(c) retenu。谱上的术语，有意大利语的，也有德语和法语的。
       say: 这道题有三个术语，(a)、(b)、(c) 各一个。谱上的术语，有意大利语的，也有德语和法语的。
-    read.ask: 题目要我们给每个术语，从四个意思里选出一个。办法是先认出它是哪种语言，再把它拆开，或者找它认识的亲戚。
+    read.ask:
+      text: 题目要我们给每个术语，从四个意思里选出一个。办法是先认出它是哪种语言，再把它拆开，或者找它认识的亲戚。
+      focus: [哪种语言, 拆开, 认识的亲戚]
   parts:
     - kind: term
       tag: (a)
@@ -67,7 +69,8 @@ params:
             item.look: 第一个，渐快。
             item.verdict:
               text: 渐快是 stringendo，也是 -endo 结尾，可它的词根是“拉紧”，不是“消逝”。不对。
-              say: 渐快是另一个词，也是 endo 结尾，可它的词根是“拉紧”，不是“消逝”。不对。
+              say: '渐快是另一个词，也是 [it:endo] 结尾，可它的词根是“拉紧”，不是“消逝”。不对。'
+              focus: [拉紧, 消逝]
         - id: dying
           fits: true
           lines:
@@ -92,26 +95,37 @@ params:
         lang.look:
           text: 先看 (a) morendo。认语言要看它的拼写，特别是词尾。
           say: 先看 (a)。认语言要看它的拼写，特别是词尾。
+          focus: [拼写, 词尾]
         lang.card:
           text: 意大利语的词多以元音结尾，比如 -endo、-oso；德语有 ä、ö、ü，词尾比如 -ig、-haft；法语有 é、è，词尾比如 -é、-u。
-          say: 意大利语的词，多以元音结尾，比如 endo、oso；德语有带两点的字母，词尾比如 ig、haft；法语有带撇的 e，词尾比如 e、u。
+          say: '意大利语的词，多以元音结尾，比如 [it:endo]、[it:oso]；德语有带两点的字母，词尾比如 [de:ig]、[de:haft]；法语有带撇的 e，词尾比如 e、u。'
+          focus: [元音结尾, 带两点的字母, 带撇的 e]
         lang.verdict:
           text: morendo 以 -endo 结尾，是意大利语。
-          say: 它以 endo 结尾，是意大利语。
-        roots.look: 意大利语的术语，常常能拆成词根和词尾，一段一段地看。
+          say: '它以 [it:endo] 结尾，是意大利语。'
+        roots.look:
+          text: 意大利语的术语，常常能拆成词根和词尾，一段一段地看。
+          focus: [词根, 词尾]
         roots.split:
           text: mor 来自 morire，意思是死去、消逝；-endo 的意思是“渐渐地、正在”。
-          say: 前面的 mor，来自意大利语的“死去、消逝”；后面的 endo，意思是“渐渐地、正在”。
+          say: '前面的 [it:mor]，来自意大利语的“死去、消逝”；后面的 [it:endo]，意思是“渐渐地、正在”。'
+          focus: [消逝, 渐渐地]
         roots.verdict:
           text: 合起来是“渐渐地消逝”：声音越来越弱、越来越慢，直到听不见。学过的 diminuendo，也是这个词尾。
           say: 合起来是“渐渐地消逝”：声音越来越弱、越来越慢，直到听不见。学过的渐弱，也是这个词尾。
+          focus: [渐渐地消逝]
         choose.ask:
           text: 请你选：(a) morendo 是什么意思？
           say: 请你选：(a) 是什么意思？
-        choose.right: 对了，(a) 是渐渐消失。
+          tone: ask
+        choose.right:
+          text: 对了，(a) 是渐渐消失。
+          tone: praise
         choose.hint:
           text: 再想一想：mor 是消逝，-endo 是渐渐，合起来是什么？
           say: 再想一想：前面是消逝，后面是渐渐，合起来是什么？
+          tone: hint
+          focus: [消逝, 渐渐]
         choose.demo: 我们一起来看，(a) 是渐渐消失。
       conclusions:
         lang: { parts: [{ text: -endo }, { op: '→' }, { text: 意大利语 }] }
@@ -153,7 +167,9 @@ params:
           fits: true
           lines:
             item.look: 第三个，活泼。
-            item.verdict: 活着的样子，就是活泼。对上了。
+            item.verdict:
+              text: 活着的样子，就是活泼。对上了。
+              focus: [活着的样子, 活泼]
         - id: simple
           fits: false
           lines:
@@ -166,22 +182,30 @@ params:
           say: 再看 (b)，还是先看词尾。
         lang.card:
           text: 词尾 -haft 在德语那一行。
-          say: 它的词尾 haft，在德语那一行。
+          say: '它的词尾 [de:haft]，在德语那一行。'
         lang.verdict:
           text: lebhaft 是德语。
           say: 所以它是德语。
         roots.look: 德语的术语也能拆开。
         roots.split:
           text: leb 来自 leben，意思是活着，和英语的 live 很像；-haft 的意思是“带着……的样子”。
-          say: 前面的 leb，来自德语的“活着”，和英语的 live 很像；后面的 haft，意思是“带着……的样子”。
-        roots.verdict: 合起来是“活生生的样子”，就是活泼、有生气。
+          say: '前面的 [de:leb]，来自德语的“活着”，和英语的 [en:live] 很像；后面的 [de:haft]，意思是“带着……的样子”。'
+          focus: [活着, live]
+        roots.verdict:
+          text: 合起来是“活生生的样子”，就是活泼、有生气。
+          focus: [活泼, 有生气]
         choose.ask:
           text: 请你选：(b) lebhaft 是什么意思？
           say: 请你选：(b) 是什么意思？
-        choose.right: 对了，(b) 是活泼。
+          tone: ask
+        choose.right:
+          text: 对了，(b) 是活泼。
+          tone: praise
         choose.hint:
           text: 再想一想：leb 是活着，-haft 是……的样子，合起来是什么？
           say: 再想一想：前面是活着，后面是……的样子，合起来是什么？
+          tone: hint
+          focus: [活着]
         choose.demo: 我们一起来看，(b) 是活泼。
       conclusions:
         lang: { parts: [{ text: -haft }, { op: '→' }, { text: 德语 }] }
@@ -241,23 +265,33 @@ params:
         lang.card:
           text: 它不像意大利语那样以 o、a 结尾，也没有德语的 -ig、-haft；词尾 -u 在法语那一行。
           say: 它不像意大利语那样以 o、a 结尾，也没有德语的词尾；它以 u 结尾，在法语那一行。
+          focus: [以 u 结尾, 法语]
         lang.verdict:
           text: 所以 retenu 是法语。
           say: 所以它是法语。
-        roots.look: 法语和意大利语是亲戚，很多法语术语，换几个字母就是学过的意大利语术语。
+        roots.look:
+          text: 法语和意大利语是亲戚，很多法语术语，换几个字母就是学过的意大利语术语。
+          focus: [亲戚, 换几个字母]
         roots.split:
           text: 把 retenu 拆成 re、ten、u 三段，下面对上意大利语的 ritenuto：re 对 ri，ten 一样，u 对 uto。
-          say: 把它拆成三段，下面对上一个学过的意大利语术语 ritenuto：第一段换了一个字母，中间一段一样，最后一段多了两个字母。
+          say: '把它拆成三段，下面对上一个学过的意大利语术语，[it:ritenuto]：第一段换了一个字母，中间一段一样，最后一段多了两个字母。'
+          focus: [ritenuto, 中间一段一样]
         roots.verdict:
           text: ritenuto 是“收住、放慢”，所以 retenu 也是收住、放慢。
           say: 这个意大利语术语的意思是“收住、放慢”，所以它也是收住、放慢。
+          focus: [收住、放慢]
         choose.ask:
           text: 请你选：(c) retenu 是什么意思？
           say: 请你选：(c) 是什么意思？
-        choose.right: 对了，(c) 是收住。
+          tone: ask
+        choose.right:
+          text: 对了，(c) 是收住。
+          tone: praise
         choose.hint:
           text: 再想一想：retenu 和哪个意大利语术语像？那个术语是什么意思？
           say: 再想一想：它和哪个意大利语术语像？那个术语是什么意思？
+          tone: hint
+          focus: [哪个意大利语术语]
         choose.demo: 我们一起来看，(c) 是收住。
       conclusions:
         lang: { parts: [{ text: -u }, { op: '→' }, { text: 法语 }] }

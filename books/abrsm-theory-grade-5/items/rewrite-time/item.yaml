@@ -18,8 +18,12 @@ params:
     K:C
     (3GAB cA |]
   lines:
-    read.question: 这一小节是四分之二拍，单拍子。下面有三个小节，都想把它改写成八分之六拍，也就是复拍子。
-    read.ask: 改写以后，听起来要和原来一模一样。我们要选出改写对的那一个。
+    read.question:
+      text: 这一小节是四分之二拍，单拍子。下面有三个小节，都想把它改写成八分之六拍，也就是复拍子。
+      focus: ['单拍子', '复拍子']
+    read.ask:
+      text: 改写以后，听起来要和原来一模一样。我们要选出改写对的那一个。
+      focus: ['一模一样']
   parts:
     - kind: rewrite
       tag: 改写
@@ -46,7 +50,9 @@ params:
           lines:
             item.look: 先看第一个。
             item.check: 前三个音写成了普通的八分音符，第一拍对上了。
-            item.verdict: 可是后面两个还是普通的八分音符，只有两个八分音符长，第二拍缺了一个。不对。
+            item.verdict:
+              text: 可是后面两个还是普通的八分音符，只有两个八分音符长，第二拍缺了一个。不对。
+              focus: ['还是普通的八分音符', '缺了一个']
         - id: b
           rhythm: "X:1\nL:1/8\nK:C\nGAB (2cA|"
           meter: 6/8
@@ -55,7 +61,9 @@ params:
           lines:
             item.look: 再看第二个。
             item.check: 第一拍是三个普通的八分音符，正好一个附点四分音符。
-            item.verdict: 第二拍的两个音写成了二连音：两个音占三个八分音符的时间，正好一拍。两拍都对上了。
+            item.verdict:
+              text: 第二拍的两个音写成了二连音：两个音占三个八分音符的时间，正好一拍。两拍都对上了。
+              focus: ['二连音', '两拍都对上了']
         - id: c
           rhythm: "X:1\nL:1/8\nK:C\n(3GAB (2cA|"
           meter: 6/8
@@ -64,17 +72,31 @@ params:
           lines:
             item.look: 最后看第三个。
             item.check: 后面的二连音是对的。
-            item.verdict: 可是前面三个音还带着三连音的 3。三连音只占两个八分音符的时间，第一拍少了一个。不对。
+            item.verdict:
+              text: 可是前面三个音还带着三连音的 3。三连音只占两个八分音符的时间，第一拍少了一个。不对。
+              say: 可是前面三个音，还带着三连音的三。三连音只占两个八分音符的时间，第一拍少了一个。不对。
+              focus: ['三连音的三', '少了一个']
       answer: ['b']
       lines:
         beat.read: 先看原来的这一小节。
         beat.unit: 四分之二拍的一拍是四分音符，一小节两拍。
-        target.unit: 八分之六拍的一拍是附点四分音符，也就是三个八分音符，一小节也是两拍。
-        target.match: 改写的时候，原来的一拍对上新拍子的一拍，听起来就不会变。
+        target.unit:
+          text: 八分之六拍的一拍是附点四分音符，也就是三个八分音符，一小节也是两拍。
+          focus: ['附点四分音符', '也是两拍']
+        target.match:
+          text: 改写的时候，原来的一拍对上新拍子的一拍，听起来就不会变。
+          focus: ['原来的一拍', '新拍子的一拍']
         cut.lines: 按拍切开：第一拍是三连音，三个音挤在一个四分音符里；第二拍是两个普通的八分音符。
-        choose.ask: 现在请你选：哪一个改写是对的？在它的框里打勾。
-        choose.right: 对了，是第二个。
-        choose.hint: 复拍子的一拍正好分成三份：三连音变成普通的三个八分音符，两个音要写成二连音。
+        choose.ask:
+          text: 现在请你选：哪一个改写是对的？在它的框里打勾。
+          tone: ask
+        choose.right:
+          text: 对了，是第二个。
+          tone: praise
+        choose.hint:
+          text: 复拍子的一拍正好分成三份：三连音变成普通的三个八分音符，两个音要写成二连音。
+          tone: hint
+          focus: ['分成三份', '二连音']
         choose.demo: 我们一起来看，是第二个。
       conclusions:
         beat: { parts: [{ abc: "M:2/4\nK:C\nx" }, { op: '→' }, { text: 一拍 = 四分音符 }] }

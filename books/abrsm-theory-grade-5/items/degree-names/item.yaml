@@ -58,17 +58,28 @@ params:
               - { id: F, parts: [{ text: 错 }, { term: 'FALSE' }], name: 错 }
           answer: [T]
           lines:
-            choose.ask: (a) 这句话对不对？
-            choose.right: 对了，A 就是降 B 小调的导音。
-            choose.hint: 数到第 7 级，别忘了小调的导音要升高。
+            choose.ask: { text: (a) 这句话对不对？, tone: ask }
+            choose.right: { text: 对了，A 就是降 B 小调的导音。, tone: praise }
+            choose.hint:
+              text: 数到第 7 级，别忘了小调的导音要升高。
+              tone: hint
+              focus: [别忘了, 升高]
             choose.demo: 我们一起来看：导音是 A，选“对”。
           conclusions:
             answer: { parts: [{ text: (a) }, { op: '→' }, { text: 对 }], from: [degree], final: true }
       lines:
-        card.open: 先认一认七个音级的名字：第 1 级主音，第 2 级上主音，第 3 级中音，第 4 级下属音，第 5 级属音，第 6 级下中音，第 7 级导音。
-        card.verdict: 导音是第 7 级。小调的导音要升高半音，和和声小调一样。
-        degree.look: (a) 说的是降 B 小调的导音。降 B 小调有五个降号，从主音降 B 往上数，数到第 7 级。
-        degree.verdict: 第 7 级本来是降 A，小调的导音要升高半音，就是 A。谱上的音正是 A。
+        card.open:
+          text: 先认一认七个音级的名字：第 1 级主音，第 2 级上主音，第 3 级中音，第 4 级下属音，第 5 级属音，第 6 级下中音，第 7 级导音。
+          say: 先认一认七个音级的名字：第 1 级，主音；第 2 级，上主音；第 3 级，中音；第 4 级，下属音；第 5 级，属音；第 6 级，下中音；第 7 级，导音。
+        card.verdict:
+          text: 导音是第 7 级。小调的导音要升高半音，和和声小调一样。
+          focus: [第 7 级, 升高半音]
+        degree.look:
+          text: (a) 说的是降 B 小调的导音。降 B 小调有五个降号，从主音降 B 往上数，数到第 7 级。
+          say: (a) 说的是降 B 小调的导音。降 B 小调有五个降号，从主音、降 B 往上数，数到第 7 级。
+        degree.verdict:
+          text: 第 7 级本来是降 A，小调的导音要升高半音，就是 A。谱上的音正是 A。
+          focus: [本来, 升高半音, 正是]
       conclusions:
         card: { parts: [{ text: 导音 }, { op: '→' }, { text: 第 7 级，小调要升高 }] }
         degree: { parts: [{ text: B♭ 小调的导音 }, { op: '→' }, { text: A }], from: [card] }
@@ -92,15 +103,19 @@ params:
             options: *truth
           answer: [F]
           lines:
-            choose.ask: (b) 这句话对不对？
-            choose.right: 对了，E 大调的下中音是升 C，不是 C。
-            choose.hint: E 大调的调号里有升 C。
+            choose.ask: { text: (b) 这句话对不对？, tone: ask }
+            choose.right: { text: 对了，E 大调的下中音是升 C，不是 C。, tone: praise }
+            choose.hint: { text: E 大调的调号里有升 C。, tone: hint }
             choose.demo: 我们一起来看：下中音是升 C，谱上是 C，选“错”。
           conclusions:
             answer: { parts: [{ text: (b) }, { op: '→' }, { text: 错 }], from: [degree], final: true }
       lines:
-        degree.look: (b) 说的是 E 大调的下中音，下中音是第 6 级。E 大调有四个升号，从 E 往上数六级。
-        degree.verdict: 第 6 级是升 C。谱上的音是 C，没有升号，对不上。
+        degree.look:
+          text: (b) 说的是 E 大调的下中音，下中音是第 6 级。E 大调有四个升号，从 E 往上数六级。
+          focus: [下中音, 第 6 级]
+        degree.verdict:
+          text: 第 6 级是升 C。谱上的音是 C，没有升号，对不上。
+          focus: [升 C, 没有升号, 对不上]
       conclusions:
         degree: { parts: [{ text: E 大调的下中音 }, { op: '→' }, { text: C♯ }] }
 
@@ -123,14 +138,18 @@ params:
             options: *truth
           answer: [T]
           lines:
-            choose.ask: (c) 这句话对不对？
-            choose.right: 对了，升 G 就是升 C 小调的属音。
-            choose.hint: 属音是第几级？升 C 小调的调号里有没有升 G？
+            choose.ask: { text: (c) 这句话对不对？, tone: ask }
+            choose.right: { text: 对了，升 G 就是升 C 小调的属音。, tone: praise }
+            choose.hint: { text: 属音是第几级？升 C 小调的调号里有没有升 G？, tone: hint }
             choose.demo: 我们一起来看：属音是升 G，选“对”。
           conclusions:
             answer: { parts: [{ text: (c) }, { op: '→' }, { text: 对 }], from: [degree], final: true }
       lines:
-        degree.look: (c) 说的是升 C 小调的属音，属音是第 5 级。升 C 小调有四个升号，从升 C 往上数五级。
-        degree.verdict: 第 5 级是升 G，谱上的音正是升 G。
+        degree.look:
+          text: (c) 说的是升 C 小调的属音，属音是第 5 级。升 C 小调有四个升号，从升 C 往上数五级。
+          focus: [属音, 第 5 级]
+        degree.verdict:
+          text: 第 5 级是升 G，谱上的音正是升 G。
+          focus: [升 G, 正是]
       conclusions:
         degree: { parts: [{ text: C♯ 小调的属音 }, { op: '→' }, { text: G♯ }] }

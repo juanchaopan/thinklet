@@ -36,7 +36,9 @@ params:
   cards: { shared: orchestra.cards }
   lines:
     read.question: 这道题有五句话，说的都是乐队里的乐器。每一句都要判断，是对还是错。
-    read.ask: 下面是乐队图，从上往下看舞台：指挥在最前面，最近的一排是弦乐组，往后是木管组、铜管组和打击乐器。每一排从左到右，由高到低。我们把句子说到的乐器放上去，再一句一句地对。
+    read.ask:
+      text: 下面是乐队图，从上往下看舞台：指挥在最前面，最近的一排是弦乐组，往后是木管组、铜管组和打击乐器。每一排从左到右，由高到低。我们把句子说到的乐器放上去，再一句一句地对。
+      focus: [从左到右, 由高到低]
   parts:
     - kind: fact
       tag: (a)
@@ -54,12 +56,22 @@ params:
       answer: [F]
       lines:
         place.look: 先看 (a)：圆号是木管乐器。
-        place.seat: 把圆号放上乐队图。它坐在铜管组这一排，不在木管组。
+        place.seat:
+          text: 把圆号放上乐队图。它坐在铜管组这一排，不在木管组。
+          focus: [铜管组, 不在木管组]
         check.card: 看圆号的说明卡，第一行写着它属于哪一族。
-        check.verdict: 卡上写的是铜管组。句子说它是木管乐器，对不上。
-        choose.ask: (a) 这句话对不对？
-        choose.right: 对了，圆号是铜管乐器，这句话是错的。
-        choose.hint: 看看圆号坐在哪一排。
+        check.verdict:
+          text: 卡上写的是铜管组。句子说它是木管乐器，对不上。
+          focus: [铜管组, 木管乐器]
+        choose.ask:
+          text: (a) 这句话对不对？
+          tone: ask
+        choose.right:
+          text: 对了，圆号是铜管乐器，这句话是错的。
+          tone: praise
+        choose.hint:
+          text: 看看圆号坐在哪一排。
+          tone: hint
         choose.demo: 我们一起来看：圆号坐在铜管组，选“错”。
       conclusions:
         place: { parts: [{ text: 圆号 }, { op: '→' }, { text: 铜管组 }] }
@@ -79,12 +91,23 @@ params:
       answer: [F]
       lines:
         place.look: (b)：巴松用单簧片吹。
-        place.seat: 巴松坐在木管组这一排的最右边，是木管乐器里最低的。
+        place.seat:
+          text: 巴松坐在木管组这一排的最右边，是木管乐器里最低的。
+          focus: [最右边, 最低的]
         check.card: 木管乐器有的用簧片吹。看巴松的说明卡，“怎么发声”这一行。
-        check.verdict: 卡上写的是双簧片。巴松和双簧管一样，用两片簧片吹；单簧片是单簧管用的。句子说单簧片，不对。
-        choose.ask: (b) 这句话对不对？
-        choose.right: 对了，巴松用双簧片吹，这句话是错的。
-        choose.hint: 说明卡上“怎么发声”写的是几片簧片？
+        check.verdict:
+          text: 卡上写的是双簧片。巴松和双簧管一样，用两片簧片吹；单簧片是单簧管用的。句子说单簧片，不对。
+          focus: [双簧片, 单簧片]
+        choose.ask:
+          text: (b) 这句话对不对？
+          tone: ask
+        choose.right:
+          text: 对了，巴松用双簧片吹，这句话是错的。
+          tone: praise
+        choose.hint:
+          text: 说明卡上“怎么发声”写的是几片簧片？
+          tone: hint
+          focus: [几片簧片]
         choose.demo: 我们一起来看：巴松用双簧片，选“错”。
       conclusions:
         place: { parts: [{ text: 巴松 }, { op: '→' }, { text: 木管组 }] }
@@ -106,10 +129,18 @@ params:
         place.look: (c)：中提琴的谱通常用中音谱号。
         place.seat: 中提琴坐在弦乐组，在小提琴旁边，比小提琴低一些。
         check.card: 看中提琴的说明卡，“谱号”这一行。
-        check.verdict: 卡上写着中音谱号，音很高的时候才换成高音谱号。和句子说的一样。
-        choose.ask: (c) 这句话对不对？
-        choose.right: 对了，中提琴的谱通常用中音谱号。
-        choose.hint: 说明卡上“谱号”这一行写的是什么？
+        check.verdict:
+          text: 卡上写着中音谱号，音很高的时候才换成高音谱号。和句子说的一样。
+          focus: [中音谱号, 音很高的时候]
+        choose.ask:
+          text: (c) 这句话对不对？
+          tone: ask
+        choose.right:
+          text: 对了，中提琴的谱通常用中音谱号。
+          tone: praise
+        choose.hint:
+          text: 说明卡上“谱号”这一行写的是什么？
+          tone: hint
         choose.demo: 我们一起来看：中提琴通常用中音谱号，选“对”。
       conclusions:
         place: { parts: [{ text: 中提琴 }, { op: '→' }, { text: 弦乐组 }] }
@@ -130,11 +161,22 @@ params:
       lines:
         place.look: (d)：大提琴比中提琴低。
         place.seat: 把两件乐器都放上去，它们都坐在弦乐组这一排。
-        compare.order: 弦乐组从左到右是小提琴、中提琴、大提琴、低音提琴，越往右越低。
-        compare.verdict: 大提琴坐在中提琴的右边，比中提琴低。句子说得对。
-        choose.ask: (d) 这句话对不对？
-        choose.right: 对了，大提琴比中提琴低。
-        choose.hint: 弦乐组这一排越往右越低。大提琴在中提琴的哪一边？
+        compare.order:
+          text: 弦乐组从左到右是小提琴、中提琴、大提琴、低音提琴，越往右越低。
+          focus: [越往右越低]
+        compare.verdict:
+          text: 大提琴坐在中提琴的右边，比中提琴低。句子说得对。
+          focus: [右边, 比中提琴低]
+        choose.ask:
+          text: (d) 这句话对不对？
+          tone: ask
+        choose.right:
+          text: 对了，大提琴比中提琴低。
+          tone: praise
+        choose.hint:
+          text: 弦乐组这一排越往右越低。大提琴在中提琴的哪一边？
+          tone: hint
+          focus: [越往右越低, 哪一边]
         choose.demo: 我们一起来看：大提琴在中提琴的右边，更低，选“对”。
       conclusions:
         place: { parts: [{ text: 中提琴、大提琴 }, { op: '→' }, { text: 弦乐组 }] }
@@ -155,24 +197,29 @@ params:
       lines:
         place.look:
           text: (e)：小提琴谱上的 pizz. 是用手指拨弦。
-          say: (e)：小提琴谱上写的 pizzicato，是用手指拨弦。
+          say: '(e)：小提琴谱上写的 [it:pizzicato]，是用手指拨弦。'
         place.seat: 小提琴坐在弦乐组最左边，是这一排最高的。
         check.card:
           text: 看小提琴的说明卡，pizz. 这一行。
-          say: 看小提琴的说明卡，pizzicato 这一行。
+          say: '看小提琴的说明卡，[it:pizzicato] 这一行。'
         check.verdict:
           text: pizz. 是 pizzicato 的缩写，意思是用手指拨弦；回到用弓拉，写 arco。和句子说的一样。
-          say: pizzicato 的意思是用手指拨弦；回到用弓拉，写 arco。和句子说的一样。
-        choose.ask: (e) 这句话对不对？
+          say: '[it:pizzicato] 的意思是用手指拨弦；回到用弓拉，写 [it:arco]。和句子说的一样。'
+          focus: [用手指拨弦, 用弓拉, arco]
+        choose.ask:
+          text: (e) 这句话对不对？
+          tone: ask
         choose.right:
           text: 对了，pizz. 就是用手指拨弦。
-          say: 对了，pizzicato 就是用手指拨弦。
+          say: '对了，[it:pizzicato] 就是用手指拨弦。'
+          tone: praise
         choose.hint:
           text: 说明卡上 pizz. 这一行写的是什么？
-          say: 说明卡上 pizzicato 这一行写的是什么？
+          say: '说明卡上 [it:pizzicato] 这一行写的是什么？'
+          tone: hint
         choose.demo:
           text: 我们一起来看：pizz. 是用手指拨弦，选“对”。
-          say: 我们一起来看：pizzicato 是用手指拨弦，选“对”。
+          say: '我们一起来看：[it:pizzicato] 是用手指拨弦，选“对”。'
       conclusions:
         place: { parts: [{ text: 小提琴 }, { op: '→' }, { text: 弦乐组 }] }
         check: { parts: [{ text: pizz. }, { op: '=' }, { text: 用手指拨弦 }], from: [place] }

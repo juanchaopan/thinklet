@@ -55,8 +55,13 @@ params:
           fits: false
           lines:
             item.look: 先看第一个。
-            item.check: 它是两个八分音符长一组，一共三组，这是四分之三拍的连法。
-            item.verdict: 放到八分之六拍上，中间那一组跨过了拍线，看不出第二拍从哪里开始。不对。
+            item.check:
+              text: 它是两个八分音符长一组，一共三组，这是四分之三拍的连法。
+              say: 它是两个八分音符长，一组，一共三组，这是四分之三拍的连法。
+              focus: ['一共三组', '四分之三拍']
+            item.verdict:
+              text: 放到八分之六拍上，中间那一组跨过了拍线，看不出第二拍从哪里开始。不对。
+              focus: ['跨过了拍线', '看不出']
         - id: b
           rhythm: "X:1\nL:1/16\nK:C\nc2def2g2a2b2|"
           meter: 6/8
@@ -65,7 +70,9 @@ params:
           lines:
             item.look: 再看第二个。
             item.check: 它把整小节的符尾都连在了一起。
-            item.verdict: 这一组也跨过了拍线，两拍连成一片，看不出拍子。不对。
+            item.verdict:
+              text: 这一组也跨过了拍线，两拍连成一片，看不出拍子。不对。
+              focus: ['也跨过了拍线', '连成一片']
         - id: c
           rhythm: "X:1\nL:1/16\nK:C\nc2def2 g2a2b2|"
           meter: 6/8
@@ -74,16 +81,29 @@ params:
           lines:
             item.look: 最后看第三个。
             item.check: 第一拍的四个音连成一组，第二拍的三个音连成一组。
-            item.verdict: 每一组正好一拍，没有一组跨过拍线。对了。
+            item.verdict:
+              text: 每一组正好一拍，没有一组跨过拍线。对了。
+              focus: ['正好一拍', '没有一组跨过拍线']
       answer: ['c']
       lines:
         beat.read: 先看谱上的节奏。
-        beat.unit: 八分之六拍是复拍子，一拍是附点四分音符，一小节两拍。
-        rule.open: 符尾怎么连，要看拍子：同一拍里的音连在一起，一组不跨过拍线，这样一眼就看得出每一拍从哪里开始。
+        beat.unit:
+          text: 八分之六拍是复拍子，一拍是附点四分音符，一小节两拍。
+          focus: ['附点四分音符', '两拍']
+        rule.open:
+          text: 符尾怎么连，要看拍子：同一拍里的音连在一起，一组不跨过拍线，这样一眼就看得出每一拍从哪里开始。
+          focus: ['同一拍里的音连在一起', '不跨过拍线']
         cut.lines: 按附点四分音符把一小节切成两拍，每拍三个八分音符长。
-        choose.ask: 现在请你选：哪一个组合对？在它的框里打勾。
-        choose.right: 对了，是第三个。
-        choose.hint: 看哪一个的每一组都正好在一拍里，没有跨过拍线。
+        choose.ask:
+          text: 现在请你选：哪一个组合对？在它的框里打勾。
+          tone: ask
+        choose.right:
+          text: 对了，是第三个。
+          tone: praise
+        choose.hint:
+          text: 看哪一个的每一组都正好在一拍里，没有跨过拍线。
+          tone: hint
+          focus: ['正好在一拍里', '没有跨过拍线']
         choose.demo: 我们一起来看，是第三个。
       conclusions:
         beat: { parts: [{ abc: "M:6/8\nK:C\nx" }, { op: '→' }, { text: 一拍 = 附点四分音符 }] }

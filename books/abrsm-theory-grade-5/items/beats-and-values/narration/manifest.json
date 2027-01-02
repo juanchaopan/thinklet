@@ -2,86 +2,86 @@
   "lines-read-question.mp3": {
     "path": "lines.read.question",
     "text": "这道题有两句话，(a) 和 (b)，每一句里缺一个数。",
-    "hash": "8dd557bd5a9b63f9"
+    "hash": "bd358db80a0ddb49"
   },
   "lines-read-ask.mp3": {
     "path": "lines.read.ask",
     "text": "(a) 问十六分之十二拍的一小节有几拍，(b) 问一个复附点四分音符等于几个十六分音符。两个数都能放到拍尺上量出来。先看 (a)。",
-    "hash": "0fc701a17f737524"
+    "hash": "e80a1402887d7b44"
   },
   "parts-0-lines-beat-read.mp3": {
     "path": "parts.0.lines.beat.read",
     "text": "先看 (a)。",
-    "hash": "6535a5fe3e476caf"
+    "hash": "ce43bcaa377c015b"
   },
   "parts-0-lines-beat-unit.mp3": {
     "path": "parts.0.lines.beat.unit",
     "text": "十六分之十二拍：下面的 16 说明按十六分音符来数，一小节有十二个十六分音符。",
-    "hash": "480d66b32dcd63ed"
+    "hash": "d87cc1d8ba1c5ad3"
   },
   "parts-0-lines-beat-split.mp3": {
     "path": "parts.0.lines.beat.split",
     "text": "十二能被三整除，这是复拍子：三个十六分音符合成一拍，就是一个附点八分音符。我们按它把一小节分开。",
-    "hash": "e971b6a99f2bc3f0"
+    "hash": "b3e348c5f42eefd6"
   },
   "parts-0-lines-measure-unit.mp3": {
     "path": "parts.0.lines.measure.unit",
     "text": "用附点八分音符当尺子，一拍一拍地量。",
-    "hash": "80d8dfec582be1fa"
+    "hash": "fb25b9adede87f23"
   },
   "parts-0-lines-measure-total.mp3": {
     "path": "parts.0.lines.measure.total",
     "text": "一共量了四次，所以一小节是四个附点八分音符拍。",
-    "hash": "bf0a9c09b120e1ae"
+    "hash": "315543bce2c2dca6"
   },
   "parts-0-lines-fill-ask.mp3": {
     "path": "parts.0.lines.fill.ask",
     "text": "请你在格子里写上这个数。",
-    "hash": "7038445ed80c17bc"
+    "hash": "7322d90cec30233f"
   },
   "parts-0-lines-fill-right.mp3": {
     "path": "parts.0.lines.fill.right",
     "text": "写对了，是四。",
-    "hash": "a565572e213bb3b6"
+    "hash": "160dbdbac0d7cd59"
   },
   "parts-0-lines-fill-hint.mp3": {
     "path": "parts.0.lines.fill.hint",
     "text": "数一数尺子上一共亮了几格，每一格是一个附点八分音符。",
-    "hash": "d222cb7d0c1ff553"
+    "hash": "31a5e4d18093b976"
   },
   "parts-0-lines-fill-demo.mp3": {
     "path": "parts.0.lines.fill.demo",
     "text": "是四，我来写给你看。",
-    "hash": "8a53b083cd2e605f"
+    "hash": "0ec2df44f6cf2612"
   },
   "parts-1-lines-measure-unit.mp3": {
     "path": "parts.1.lines.measure.unit",
     "text": "再看 (b)：复附点四分音符，就是带两个附点的四分音符。用十六分音符当尺子来量。",
-    "hash": "a12e803cca65dbc7"
+    "hash": "77c4225768faccad"
   },
   "parts-1-lines-measure-total.mp3": {
     "path": "parts.1.lines.measure.total",
     "text": "四分音符本身是四个十六分音符；第一个附点加上它的一半，两个；第二个附点再加上第一个附点的一半，一个。一共七个。",
-    "hash": "2ada84659f64407e"
+    "hash": "59e86f3d4a712edd"
   },
   "parts-1-lines-fill-ask.mp3": {
     "path": "parts.1.lines.fill.ask",
     "text": "把这个数写进格子里。",
-    "hash": "a6b3669156bdce7f"
+    "hash": "2f57087cae39878e"
   },
   "parts-1-lines-fill-right.mp3": {
     "path": "parts.1.lines.fill.right",
     "text": "对了，是七。",
-    "hash": "a777be47d930ae44"
+    "hash": "4cadf205e22e23b7"
   },
   "parts-1-lines-fill-hint.mp3": {
     "path": "parts.1.lines.fill.hint",
     "text": "第二个附点不是再加四分音符的一半，只加第一个附点的一半。数一数尺子上亮了几格。",
-    "hash": "84d2af7a671c9a85"
+    "hash": "d728359e96d1a385"
   },
   "parts-1-lines-fill-demo.mp3": {
     "path": "parts.1.lines.fill.demo",
     "text": "是七，我来写给你看。",
-    "hash": "a044b1104122dd59"
+    "hash": "68f8ab6ff9b477bf"
   }
 }

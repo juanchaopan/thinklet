@@ -2,376 +2,376 @@
   "lines-read-question.mp3": {
     "path": "lines.read.question",
     "text": "这道题有四小问：(a) 角的规范表示与余补角列方程，(b) 度分秒六十进制换算与连续借位减法，(c) 双角平分线无图同侧异侧分类与平角内方程组消元，(d) 单动射线匀速旋转的区间列式、验根舍伪解与旋转验算。",
-    "hash": "88a0002a7a0749d1"
+    "hash": "e189c86a4b4fa12d"
   },
   "lines-read-ask.mp3": {
     "path": "lines.read.ask",
     "text": "我们先从 (a) 入手，把角的写法规范和余补角方程一步步理清！",
-    "hash": "4a76df309fde2363"
+    "hash": "e6fa0b390ce95614"
   },
   "parts-0-actions-0-say.mp3": {
     "path": "parts.0.actions.0.say",
     "text": "记牢两个避坑规则：第一，只有顶点处仅有一个角时才能用单个顶点字母表示，多条射线共用顶点必须写三字母如角 AOC；第二，两角之和为 90 度叫互余、为 180 度叫互补，两个直角 90 度加 90 度也互补，别误以为互补一定是一锐一钝！",
-    "hash": "f5af188990b9cd19"
+    "hash": "ea17f9a3a85d151d"
   },
   "parts-0-actions-0-after.mp3": {
     "path": "parts.0.actions.0.after",
     "text": "另外，同一个锐角 α 的补角是 180 减 α，余角是 90 减 α，补角永远比余角大 90 度！",
-    "hash": "73b429fc3beb0432"
+    "hash": "87e93b4da6d46857"
   },
   "parts-0-actions-1-say.mp3": {
     "path": "parts.0.actions.1.say",
     "text": "现在来解余补角方程！第一步显式设元，设这个角为 x 度；第二步逐量表征，把它的余角写成 90 - x，补角写成 180 - x。",
-    "hash": "848eb714dfe3fcc6"
+    "hash": "2314f5a8ec0fc5e5"
   },
   "parts-0-actions-2-say.mp3": {
     "path": "parts.0.actions.2.say",
     "text": "第三步提炼等量关系：题干说补角比余角的 3 倍多 10 度，也就是补角等于 3 乘余角加 10！",
-    "hash": "b957d0eff8309387"
+    "hash": "d0c63615c919cb40"
   },
   "parts-0-actions-3-say.mp3": {
     "path": "parts.0.actions.3.say",
     "text": "第四步代入拼出方程：把 180 - x 和 90 - x 放进等号两边，得到 180 - x = 3(90 - x) + 10！",
-    "hash": "c7c7800188ca6834"
+    "hash": "355b7def7b012713"
   },
   "parts-0-actions-4-say.mp3": {
     "path": "parts.0.actions.4.say",
     "text": "先把右边的 3 乘进括号里的 90 和减 x 去括号！",
-    "hash": "75456507ea653ed3"
+    "hash": "da2852cada9b63cc"
   },
   "parts-0-actions-4-after.mp3": {
     "path": "parts.0.actions.4.after",
     "text": "展开得到 270 减 3x 再加 10。",
-    "hash": "bb27eaca6e97e722"
+    "hash": "e625e81fb5864e35"
   },
   "parts-0-actions-5-say.mp3": {
     "path": "parts.0.actions.5.say",
     "text": "把右边的 270 和加 10 先合在一起。",
-    "hash": "2953d276cf213598"
+    "hash": "d6eca363c554b07b"
   },
   "parts-0-actions-5-after.mp3": {
     "path": "parts.0.actions.5.after",
     "text": "右边整理成 280 - 3x。",
-    "hash": "0347b35ec442be6b"
+    "hash": "4fed5294f6662114"
   },
   "parts-0-actions-6-say.mp3": {
     "path": "parts.0.actions.6.say",
     "text": "移项变号：把右边的减 3x 移到左边变加 3x，左边的 180 移到右边变减 180！",
-    "hash": "2a555a175c9b0117"
+    "hash": "cace52f5481323be"
   },
   "parts-0-actions-6-after.mp3": {
     "path": "parts.0.actions.6.after",
     "text": "含未知数的全到了左边，纯数字全到了右边。",
-    "hash": "76dcb9e226cb2d9a"
+    "hash": "aafe06cdea0e5311"
   },
   "parts-0-actions-7-say.mp3": {
     "path": "parts.0.actions.7.say",
     "text": "左右两边分别合并同类项！",
-    "hash": "98318991cb71736c"
+    "hash": "6eea58917e02eb9d"
   },
   "parts-0-actions-7-after.mp3": {
     "path": "parts.0.actions.7.after",
     "text": "得到 2x 等于 100！",
-    "hash": "d7acf79901fd9437"
+    "hash": "823a66a12e23c24d"
   },
   "parts-0-actions-8-say.mp3": {
     "path": "parts.0.actions.8.say",
     "text": "两边同时除以 2，解出 x！",
-    "hash": "112467c7f373373c"
+    "hash": "a90e7bd9d5810ad9"
   },
   "parts-0-actions-8-after.mp3": {
     "path": "parts.0.actions.8.after",
     "text": "算出 x = 50 度！代回验算：余角 40 度，补角 130 度，3 × 40 + 10 = 130 度，完全吻合！",
-    "hash": "f683b3cd68730aeb"
+    "hash": "56a568d8fa48e56b"
   },
   "parts-0-lines-present.mp3": {
     "path": "parts.0.lines.present",
     "text": "来看 (a) 题！先看圆盘上从顶点 O 引出的三条射线 OA、OC、OB，顶点 O 处挤着三个角，这时千万不能偷懒简写成角 O！",
-    "hash": "51c96e049519d363"
+    "hash": "916c8bd2c063f0e3"
   },
   "parts-0-lines-choose-ask.mp3": {
     "path": "parts.0.lines.choose.ask",
     "text": "轮到你列方程试一题：已知一个角的补角正好是它余角的 4 倍，这个角是多少度？",
-    "hash": "c4dfd1b2e0d6ad7d"
+    "hash": "283cadb7700ab409"
   },
   "parts-0-lines-choose-right.mp3": {
     "path": "parts.0.lines.choose.right",
     "text": "算得真稳！180 - x = 4(90 - x)，展开得 3x = 180，算出这个角是 60 度！",
-    "hash": "8089bc4144802be7"
+    "hash": "a71e09ee9905f94a"
   },
   "parts-0-lines-choose-hint.mp3": {
     "path": "parts.0.lines.choose.hint",
     "text": "设这个角是 x 度，补角写成 180 - x，余角写成 90 - x，列出 180 - x = 4(90 - x) 解一解。",
-    "hash": "611193229eca4799"
+    "hash": "1a147f0f265432dd"
   },
   "parts-0-lines-choose-demo.mp3": {
     "path": "parts.0.lines.choose.demo",
     "text": "答案是 60 度：180 - x = 360 - 4x，移项得 3x = 180，解得 x = 60。",
-    "hash": "309678c2358f3b12"
+    "hash": "21e71cf3d51689ac"
   },
   "parts-1-actions-0-say.mp3": {
     "path": "parts.1.actions.0.say",
     "text": "整数部分 42 度直接落进度列，小数部分 0.35 度乘以 60 换算成分，看看飞过去变成几分！",
-    "hash": "0cb4f896cf2cd87f"
+    "hash": "a715e98df0d0d370"
   },
   "parts-1-actions-0-after.mp3": {
     "path": "parts.1.actions.0.after",
     "text": "0.35 × 60 = 21 分，所以 42.35 度等于 42 度 21 分！反过来把 21 分除以 60 就回到 0.35 度，大单位化小乘 60，小单位化大除 60！",
-    "hash": "c892003dff5f07de"
+    "hash": "43588d11f53dcb3f"
   },
   "parts-1-actions-1-say.mp3": {
     "path": "parts.1.actions.1.say",
     "text": "接着看度分秒竖式减法：63 度 15 分 20 秒减去 27 度 38 分 45 秒。先按度、分、秒三列对齐，从最右边的秒位开始检查！",
-    "hash": "a9eac8f84d9e923d"
+    "hash": "a5a6ac04aaeae6f8"
   },
   "parts-1-actions-2-say.mp3": {
     "path": "parts.1.actions.2.say",
     "text": "秒位上 20 秒不够减 45 秒！向相邻的分位借 1 分，跨过 60 进制桥变成 60 秒！",
-    "hash": "653e249e62fcf5b5"
+    "hash": "9629b0ff1aaa2fc3"
   },
   "parts-1-actions-2-after.mp3": {
     "path": "parts.1.actions.2.after",
     "text": "15 分变成 14 分，20 秒加上 60 秒变成 80 秒，现在秒位够减了！",
-    "hash": "1a6c27aee95b75c5"
+    "hash": "c003229c6e2d7593"
   },
   "parts-1-actions-3-say.mp3": {
     "path": "parts.1.actions.3.say",
     "text": "再检查分位：剩下的 14 分不够减 38 分！继续向度位借 1 度，化作 60 分送过来！",
-    "hash": "626d92dae5a1dbab"
+    "hash": "2d623713c60c2a48"
   },
   "parts-1-actions-3-after.mp3": {
     "path": "parts.1.actions.3.after",
     "text": "63 度退成 62 度，14 分加上 60 分变成 74 分，三列全都够减啦！",
-    "hash": "1793567c96db2cbf"
+    "hash": "b5dfa3973bd07f53"
   },
   "parts-1-actions-4-say.mp3": {
     "path": "parts.1.actions.4.say",
     "text": "现在度、分、秒三列各自对齐相减，算出最终差值！",
-    "hash": "dde85e8a9b6014b6"
+    "hash": "83faa7fd34059e6e"
   },
   "parts-1-actions-4-after.mp3": {
     "path": "parts.1.actions.4.after",
     "text": "80 - 45 = 35 秒，74 - 38 = 36 分，62 - 27 = 35 度，结果就是 35 度 36 分 35 秒！",
-    "hash": "6a527350347f0eb6"
+    "hash": "2b86603047706a26"
   },
   "parts-1-lines-present.mp3": {
     "path": "parts.1.lines.present",
     "text": "来看 (b) 题！度分秒和钟表一样采用 60 进制：1 度等于 60 分，1 分等于 60 秒。先看如何把小数度 42.35 度化成度分！",
-    "hash": "be5b1d6d7906204a"
+    "hash": "becf0b3246434852"
   },
   "parts-1-lines-choose-ask.mp3": {
     "path": "parts.1.lines.choose.ask",
     "text": "动手换算一题！把 25.4 度化成度分，结果是多少？",
-    "hash": "b5eeb446383e2bfe"
+    "hash": "790ed41641887a54"
   },
   "parts-1-lines-choose-right.mp3": {
     "path": "parts.1.lines.choose.right",
     "text": "对啦！0.4 乘 60 等于 24 分，千万别把小数点后的 4 直接写成 4 分，答案就是 25 度 24 分！",
-    "hash": "43d71c1be942093e"
+    "hash": "47efefa92b5a076c"
   },
   "parts-1-lines-choose-hint.mp3": {
     "path": "parts.1.lines.choose.hint",
     "text": "整数 25 度保留不动，把小数部分 0.4 度乘以 60 换算成分！",
-    "hash": "fc61265dea52a821"
+    "hash": "a13d24304373b9e3"
   },
   "parts-1-lines-choose-demo.mp3": {
     "path": "parts.1.lines.choose.demo",
     "text": "答案是 25 度 24 分：0.4 × 60 = 24 分。",
-    "hash": "699384d30d795e58"
+    "hash": "7223a05d3671bdab"
   },
   "parts-2-actions-0-say.mp3": {
     "path": "parts.2.actions.0.say",
     "text": "先看第一种：射线 OC1 落在角 AOB 内部，与 OA 在 OB 的同一侧，它的角平分线 ON1 也在 OB 右下方！",
-    "hash": "0e92eaa556ef0288"
+    "hash": "edcb10929aa4476e"
   },
   "parts-2-actions-0-after.mp3": {
     "path": "parts.2.actions.0.after",
     "text": "这时角 MON1 等于角 MOB 减去角 BON1，和直线上双中点的线段内情形完全对偶！",
-    "hash": "58066568098f9d62"
+    "hash": "5e052fedd9ffd093"
   },
   "parts-2-actions-1-say.mp3": {
     "path": "parts.2.actions.1.say",
     "text": "保留刚才的虚影，再把 OC2 画到角 AOB 外部，也就是 OB 的另一侧，看看角平分线 ON2 落在哪边！",
-    "hash": "4573d658b54e0501"
+    "hash": "ba25ac14d947efd1"
   },
   "parts-2-actions-1-after.mp3": {
     "path": "parts.2.actions.1.after",
     "text": "这时 OM 与 ON2 分居 OB 两侧，角 MON2 等于角 MOB 加上角 BON2！",
-    "hash": "0cc9c9cbe764362f"
+    "hash": "008d6c7e7ef46ecd"
   },
   "parts-2-actions-2-say.mp3": {
     "path": "parts.2.actions.2.say",
     "text": "用分类树把同侧半差和异侧半和分别算清！",
-    "hash": "3617b962d8d50675"
+    "hash": "58f158ba22729b4b"
   },
   "parts-2-actions-2-after.mp3": {
     "path": "parts.2.actions.2.after",
     "text": "同侧半差 50 - 18 = 32 度，异侧半和 50 + 18 = 68 度！",
-    "hash": "9c68dcfae23c4593"
+    "hash": "bb473a9a04fa5f34"
   },
   "parts-2-actions-3-say.mp3": {
     "path": "parts.2.actions.3.say",
     "text": "两种情形都满足角度范围，全部盖绿章保留！",
-    "hash": "612893741713e1bb"
+    "hash": "0f2e5b54b4339e59"
   },
   "parts-2-actions-4-say.mp3": {
     "path": "parts.2.actions.4.say",
     "text": "汇总无图双角平分线结论，接着看平角内的双设元方程组消元。",
-    "hash": "4692196b5dd01afe"
+    "hash": "47ef886192a33e7c"
   },
   "parts-2-actions-5-say.mp3": {
     "path": "parts.2.actions.5.say",
     "text": "在平角 AOB 里，设角平分线分出的角 AOD = 角 DOC = x 度，角 BOC = y 度，立刻得到平角方程 ① 2x + y = 180 和差值方程 ② y - x = 36！把 ① 减 ② 直接消掉 y！",
-    "hash": "63499655b17da0b9"
+    "hash": "f596cd94e3816d1e"
   },
   "parts-2-actions-5-after.mp3": {
     "path": "parts.2.actions.5.after",
     "text": "注意 2x 减负 x 变成 3x，右边 180 减 36 得 144，得到 3x = 144！",
-    "hash": "433da99e97d5dcbd"
+    "hash": "3da2a7a87a8c44c0"
   },
   "parts-2-actions-6-say.mp3": {
     "path": "parts.2.actions.6.say",
     "text": "两边同时除以 3，解出 x！",
-    "hash": "b75b99fca2ab9db2"
+    "hash": "060717f3264bf203"
   },
   "parts-2-actions-6-after.mp3": {
     "path": "parts.2.actions.6.after",
     "text": "算出 x = 48 度，也就是角 AOD = 48 度！",
-    "hash": "af6bc764c4c44038"
+    "hash": "55a98ef0c2de4367"
   },
   "parts-2-actions-7-say.mp3": {
     "path": "parts.2.actions.7.say",
     "text": "把 x = 48 代回 ② 式，算出角 BOC 的度数 y！",
-    "hash": "b8e411522f596126"
+    "hash": "de329444a14ac6ce"
   },
   "parts-2-actions-7-after.mp3": {
     "path": "parts.2.actions.7.after",
     "text": "y = 48 + 36 = 84 度！验算：角 AOC = 96 度，加角 BOC = 84 度刚好等于 180 度！",
-    "hash": "3c039574ecc54527"
+    "hash": "f7a6da3f6fc0698f"
   },
   "parts-2-actions-8-say.mp3": {
     "path": "parts.2.actions.8.say",
     "text": "写出方程组的最终解，平角内双设元消元干净利落！",
-    "hash": "2ae61c2712fa29d8"
+    "hash": "93b8d22bd6980482"
   },
   "parts-2-lines-present.mp3": {
     "path": "parts.2.lines.present",
     "text": "来看 (c) 题！先看无图双角平分线：圆盘上已经画好 100 度的角 AOB 和它的平分线 OM（各 50 度）。另一条射线 OC 与 OB 夹角 36 度，它可能落在 OB 的哪一侧呢？",
-    "hash": "f2a2b0d3aed323ab"
+    "hash": "ccfe04088516bfff"
   },
   "parts-2-lines-choose-ask.mp3": {
     "path": "parts.2.lines.choose.ask",
     "text": "轮到你做一道无图双角平分线：已知角 AOB 等于 80 度，角 BOC 等于 24 度，OM、ON 分别平分这两个角，角 MON 可能是哪两个度数？（多选）",
-    "hash": "d3daf68e7a3ec7c7"
+    "hash": "672b54f599290a5f"
   },
   "parts-2-lines-choose-right.mp3": {
     "path": "parts.2.lines.choose.right",
     "text": "全部答对！两个半角是 40 度和 12 度，同侧半差得 28 度，异侧半和得 52 度，一个也没漏！",
-    "hash": "66dab40faa516967"
+    "hash": "1624690823d4fdfc"
   },
   "parts-2-lines-choose-hint.mp3": {
     "path": "parts.2.lines.choose.hint",
     "text": "先算两角的一半：40 度和 12 度。OC 在角内用减法，OC 在角外用加法。",
-    "hash": "fd03e5f313ebd8f5"
+    "hash": "440870359a075027"
   },
   "parts-2-lines-choose-demo.mp3": {
     "path": "parts.2.lines.choose.demo",
     "text": "答案是 28 度和 52 度：40 - 12 = 28 度，40 + 12 = 52 度。",
-    "hash": "9ba3c81f618f3ddf"
+    "hash": "7ad845ec6cbdb3de"
   },
   "parts-3-actions-0-say.mp3": {
     "path": "parts.3.actions.0.say",
     "text": "第一步显式设元并定总范围：设旋转时间为 t 秒，OP 扫过的角度角 AOP = 10t。转满 180 度到 OB 只需 180 ÷ 10 = 18 秒，所以总范围是 0 ≤ t ≤ 18！",
-    "hash": "29ab7085a9cd8470"
+    "hash": "a01a1b0b8a1520f7"
   },
   "parts-3-actions-0-after.mp3": {
     "path": "parts.3.actions.0.after",
     "text": "OP 追上 100 度处的 OC 需 10 秒，于是整个运动被分界时刻 t = 10 秒切成两个区间！",
-    "hash": "a7a5cae29c184e55"
+    "hash": "55214d0c758ea124"
   },
   "parts-3-actions-1-say.mp3": {
     "path": "parts.3.actions.1.say",
     "text": "先看区间 ①（0 到 10 秒）：OP 还没追上 OC，夹角 POC 等于大角 100 减去 10t，令它等于 90 度！",
-    "hash": "a674c7e6e92eb3b5"
+    "hash": "eab34e7ec07d384b"
   },
   "parts-3-actions-2-say.mp3": {
     "path": "parts.3.actions.2.say",
     "text": "把 90 移到左边变减 90，把减 10t 移到右边变 10t！",
-    "hash": "bf7348b9d0f44837"
+    "hash": "dcd826a7f1796471"
   },
   "parts-3-actions-2-after.mp3": {
     "path": "parts.3.actions.2.after",
     "text": "得到 10 = 10t，立刻算出第一支的候选解 t = 1 秒！",
-    "hash": "86ff81c106e38187"
+    "hash": "fe6c8dea6e756f15"
   },
   "parts-3-actions-3-say.mp3": {
     "path": "parts.3.actions.3.say",
     "text": "再看区间 ②（10 到 18 秒）：OP 越过了 OC，夹角 POC 变成 10t 减去 100，令它等于 90 度！",
-    "hash": "759327583d56bb6c"
+    "hash": "106ca0a79a8fcd73"
   },
   "parts-3-actions-4-say.mp3": {
     "path": "parts.3.actions.4.say",
     "text": "把左边的减 100 移到右边变成加 100！",
-    "hash": "cc218d2ba4e7f777"
+    "hash": "36d703412d4fe977"
   },
   "parts-3-actions-4-after.mp3": {
     "path": "parts.3.actions.4.after",
     "text": "得到 10t = 190，算出第二支的候选解 t = 19 秒！",
-    "hash": "9bcce325ac299735"
+    "hash": "4a2efc4fd48ccd62"
   },
   "parts-3-actions-5-say.mp3": {
     "path": "parts.3.actions.5.say",
     "text": "两个方程算出 t = 1 秒和 t = 19 秒，都是正数！但它们都有效吗？必须放进各自的区间里逐一验根！",
-    "hash": "e1dc7dfbb8d21895"
+    "hash": "40a39c8fbb28f14b"
   },
   "parts-3-actions-6-say.mp3": {
     "path": "parts.3.actions.6.say",
     "text": "第一支 t = 1 秒落在 0 到 10 秒内，有效保留；第二支 t = 19 秒已经超过 18 秒，OP 早就停在 OB 处了，是超界伪解，打红叉舍去！",
-    "hash": "c73e83cf50e1fdba"
+    "hash": "58ebf0f9d67c57f7"
   },
   "parts-3-actions-6-after.mp3": {
     "path": "parts.3.actions.6.after",
     "text": "即使算出正数解，也千万别忘检查时间范围！",
-    "hash": "db7c4862b25e9f3d"
+    "hash": "75946414151bc2e9"
   },
   "parts-3-actions-7-say.mp3": {
     "path": "parts.3.actions.7.say",
     "text": "汇总验根结论：只有 t = 1 秒是真解！下面我们启动圆盘旋转动画亲眼验算！",
-    "hash": "b961fde5833b4104"
+    "hash": "ffd24fa9ad98a31a"
   },
   "parts-3-actions-8-say.mp3": {
     "path": "parts.3.actions.8.say",
     "text": "启动旋转验算：观察动射线 OP 从 0 度转到 180 度，盯紧 t = 1 秒定格与终点 OB 处的夹角！",
-    "hash": "ecefd17ece2ee810"
+    "hash": "28aecf2dd2bba24a"
   },
   "parts-3-actions-8-after.mp3": {
     "path": "parts.3.actions.8.after",
     "text": "看得清清楚楚：t = 1 秒时 OP 在 10 度处，与 100 度的 OC 正好垂直成 90 度；越过 OC 后转到终点 OB，角 BOC 只有 80 度还没到 90 度就停了，所以真的只有唯一解 t = 1 秒！",
-    "hash": "5a06c44a8df55492"
+    "hash": "d03d19da09e26eb2"
   },
   "parts-3-lines-present.mp3": {
     "path": "parts.3.lines.present",
     "text": "来看 (d) 题！平角 AOB 是 180 度，定射线 OC 固定在 100 度处。动射线 OP 从 OA 出发，以每秒 10 度逆时针转到 OB 就停下。先别急着转动，咱们用未知数 t 把两个区间的方程算出来，再转圆盘验算！",
-    "hash": "250050d8fd854b13"
+    "hash": "4228da78f770bb48"
   },
   "parts-3-lines-choose-ask.mp3": {
     "path": "parts.3.lines.choose.ask",
     "text": "轮到你来区间列式并验根！如果把定射线 OC 改在 70 度处，OP 仍从 OA 以每秒 10 度转到 OB 停止，经过几秒时角 POC 等于 50 度？（多选）",
-    "hash": "1b240d9756851533"
+    "hash": "207a8659b76ab2ce"
   },
   "parts-3-lines-choose-right.mp3": {
     "path": "parts.3.lines.choose.right",
     "text": "太稳啦！70 - 10t = 50 得 2 秒，10t - 70 = 50 得 12 秒，两个时间都稳稳落在 0 到 18 秒内，全部有效！",
-    "hash": "59acb92819ef38de"
+    "hash": "aa8dbb883dbc1ab5"
   },
   "parts-3-lines-choose-hint.mp3": {
     "path": "parts.3.lines.choose.hint",
     "text": "分界时刻是 7 秒，分别解 70 - 10t = 50 和 10t - 70 = 50，并检验两个解是否都不超过 18 秒。",
-    "hash": "706741f55081733f"
+    "hash": "31461864c777958c"
   },
   "parts-3-lines-choose-demo.mp3": {
     "path": "parts.3.lines.choose.demo",
     "text": "答案是 t = 2 秒和 t = 12 秒，两个解都落在各自的时间区间内。",
-    "hash": "fbae9554a08fa577"
+    "hash": "52d6849cf3e4e07f"
   }
 }

@@ -2,441 +2,441 @@
   "lines-read-question.mp3": {
     "path": "lines.read.question",
     "text": "这道题有四小问：(a) 解带分母的一元一次方程，(b) 巧解系数互换的方程组，(c) 用换元和回代解带括号的方程组，(d) 直接用整体对应解长得一样的方程组。",
-    "hash": "7691b8af792f0362"
+    "hash": "6c4178a03e5e800a"
   },
   "lines-read-ask.mp3": {
     "path": "lines.read.ask",
     "text": "我们从 (a) 开始，一步只做一件事，把每一步变形看清！",
-    "hash": "bff64e549829e580"
+    "hash": "71154880e7c2a4eb"
   },
   "parts-0-actions-0-say.mp3": {
     "path": "parts.0.actions.0.say",
     "text": "等式就像天平，两边每一项都必须同时乘 4——不光两个分数要乘 4，中间单独的减 2 也必须乘 4！",
-    "hash": "9a54f9fb40e072c0"
+    "hash": "df8b278f82cc87a4"
   },
   "parts-0-actions-0-after.mp3": {
     "path": "parts.0.actions.0.after",
     "text": "如果只乘分数、漏乘了减 2，天平两边就会歪掉，等式就不成立了。",
-    "hash": "ba669d053e1ecdef"
+    "hash": "f96c8bfe273f36e0"
   },
   "parts-0-actions-1-say.mp3": {
     "path": "parts.0.actions.1.say",
     "text": "先把方程左右两边的每一项都乘上 4，尤其盯紧中间单独的减 2，也要乘上 4！",
-    "hash": "ff8b650fbb59adb8"
+    "hash": "cc6fd84e2fbabe78"
   },
   "parts-0-actions-1-after.mp3": {
     "path": "parts.0.actions.1.after",
     "text": "三项都稳稳乘上了 4，中间的减 2 一点也没漏，下面把每一项分别约分化简！",
-    "hash": "7df99d5c02c50c52"
+    "hash": "abb0b528faa3eaef"
   },
   "parts-0-actions-2-say.mp3": {
     "path": "parts.0.actions.2.say",
     "text": "把每一项分别约分算出来：第一项约掉 2 变成 2(3x - 2)，减 4 乘 2 得减 8，右边约掉 4 变成 x + 3！",
-    "hash": "a62f3a5e39112547"
+    "hash": "77c5365659635943"
   },
   "parts-0-actions-2-after.mp3": {
     "path": "parts.0.actions.2.after",
     "text": "先看清去分母后的新方程：2(3x - 2) - 8 = x + 3，下面我们再一步步去括号。",
-    "hash": "a01bd2a2e3f9d1d7"
+    "hash": "0a005bb17c670571"
   },
   "parts-0-actions-3-say.mp3": {
     "path": "parts.0.actions.3.say",
     "text": "第二步去括号：用乘法分配律把外面的 2 分别乘进 3x 和减 2，其余项先原样不动。",
-    "hash": "29806aeb2b07486d"
+    "hash": "c368e145efdfbbed"
   },
   "parts-0-actions-3-after.mp3": {
     "path": "parts.0.actions.3.after",
     "text": "展开得到 6x 减 4！别忘了 2 也要乘到后面的减 2 上。",
-    "hash": "bbea20d0f77aa589"
+    "hash": "820d2d530770d493"
   },
   "parts-0-actions-4-say.mp3": {
     "path": "parts.0.actions.4.say",
     "text": "先把左边的减 4 和减 8 合在一起，右边先不动。",
-    "hash": "a5b35035161fd270"
+    "hash": "30002ceb80b5053e"
   },
   "parts-0-actions-4-after.mp3": {
     "path": "parts.0.actions.4.after",
     "text": "减 4 再减 8，合成了减 12。",
-    "hash": "593a39a414db964d"
+    "hash": "6ac5895b362555b6"
   },
   "parts-0-actions-5-say.mp3": {
     "path": "parts.0.actions.5.say",
     "text": "接下来移项，把含 x 的移到左边、单独的数移到右边，跨过等号都要变号！",
-    "hash": "b5e471a6e90bc56e"
+    "hash": "a7ededfa761933f1"
   },
   "parts-0-actions-5-after.mp3": {
     "path": "parts.0.actions.5.after",
     "text": "右边的 x 移到左边变成了减 x，左边的减 12 移到右边变成了加 12。",
-    "hash": "ebce92fcf76c4c51"
+    "hash": "9cfa4d944ea986fe"
   },
   "parts-0-actions-6-say.mp3": {
     "path": "parts.0.actions.6.say",
     "text": "先合并等号左边的 6x 减 x，右边原样不动。",
-    "hash": "ef0acad790d028bd"
+    "hash": "5669b0502558fd26"
   },
   "parts-0-actions-6-after.mp3": {
     "path": "parts.0.actions.6.after",
     "text": "6x 减 x 合并成了 5x。",
-    "hash": "3b7ce4ffd105db32"
+    "hash": "5114737b5e49a9cf"
   },
   "parts-0-actions-7-say.mp3": {
     "path": "parts.0.actions.7.say",
     "text": "再把等号右边的 3 加 12 合在一起。",
-    "hash": "9b1fdcc43fc548ca"
+    "hash": "7d28871cee361f95"
   },
   "parts-0-actions-7-after.mp3": {
     "path": "parts.0.actions.7.after",
     "text": "3 加 12 等于 15，方程整理成了 5x 等于 15。",
-    "hash": "3a955d040054be0c"
+    "hash": "5647437fa63cd02c"
   },
   "parts-0-actions-8-say.mp3": {
     "path": "parts.0.actions.8.say",
     "text": "把 x 前面的系数 5 移到等号右边作除数。",
-    "hash": "352e4ab0ad73aa43"
+    "hash": "8443589e791dafe1"
   },
   "parts-0-actions-8-after.mp3": {
     "path": "parts.0.actions.8.after",
     "text": "右边写成了五分之十五。",
-    "hash": "091e43f1add98f43"
+    "hash": "2ba8f3ada54de4f4"
   },
   "parts-0-actions-9-say.mp3": {
     "path": "parts.0.actions.9.say",
     "text": "最后把五分之十五约分算出来！",
-    "hash": "f8b16fab6ad74d92"
+    "hash": "2161f3ed97eafe9e"
   },
   "parts-0-actions-9-after.mp3": {
     "path": "parts.0.actions.9.after",
     "text": "算出 x 等于 3！代回原方程检查，左右两边都是二分之三，稳稳正确！",
-    "hash": "9297500b135d402a"
+    "hash": "853ee5fe263d98c9"
   },
   "parts-0-lines-present.mp3": {
     "path": "parts.0.lines.present",
     "text": "来看 (a) 题，要求解方程 (3x - 2)/2 - 2 = (x + 3)/4。分母分别是 2 和 4，最小公倍数是 4，想一口气去掉分母，两边该怎么乘呢？",
-    "hash": "a9c07b2167cbfe30"
+    "hash": "a1da91e403da7b9a"
   },
   "parts-0-lines-choose-ask.mp3": {
     "path": "parts.0.lines.choose.ask",
     "text": "轮到你啦！解方程 (x + 1)/2 - 1 = (x - 1)/3，小心减 1 别漏乘最小公倍数 6 哦。",
-    "hash": "66c61c21f6d3221b"
+    "hash": "69850f9bad0cdece"
   },
   "parts-0-lines-choose-right.mp3": {
     "path": "parts.0.lines.choose.right",
     "text": "太棒了！两边同乘 6 化简得 3x - 3 = 2x - 2，移项算出 x = 1，真仔细！",
-    "hash": "9633cca4146adbf1"
+    "hash": "04b35a1b2b950d4e"
   },
   "parts-0-lines-choose-hint.mp3": {
     "path": "parts.0.lines.choose.hint",
     "text": "再检查一下：左边的减 1 乘 6 会变成减 6，展开括号后再移项试试看。",
-    "hash": "2902330bfde85341"
+    "hash": "38e11a0d0c53bd54"
   },
   "parts-0-lines-choose-demo.mp3": {
     "path": "parts.0.lines.choose.demo",
     "text": "看这里：同乘 6 得 3x + 3 - 6 = 2x - 2，也就是 3x - 3 = 2x - 2，算出 x = 1。",
-    "hash": "ba77a606a44697c8"
+    "hash": "449b07f59a42c193"
   },
   "parts-1-actions-0-say.mp3": {
     "path": "parts.1.actions.0.say",
     "text": "先把 ① 和 ② 两道方程直接相加，看看会发生什么！",
-    "hash": "1f7a8fb3a70e0fa4"
+    "hash": "9dadc2f12df36756"
   },
   "parts-1-actions-0-after.mp3": {
     "path": "parts.1.actions.0.after",
     "text": "得到 50x 加 50y 等于 250，两边系数一下子整齐了！",
-    "hash": "b5d365c9a9106491"
+    "hash": "22f747c72176615b"
   },
   "parts-1-actions-1-say.mp3": {
     "path": "parts.1.actions.1.say",
     "text": "这三个数都是 50 的倍数，两边同时除以 50 化简一下！",
-    "hash": "f8ed5a650407a3a0"
+    "hash": "30d5b92f45e04433"
   },
   "parts-1-actions-1-after.mp3": {
     "path": "parts.1.actions.1.after",
     "text": "一下子变成了干干净净的 x + y = 5，又大又难算的 29 和 21 全不见了！",
-    "hash": "4532deea17cc96aa"
+    "hash": "a8b117e9af5a82f0"
   },
   "parts-1-actions-2-say.mp3": {
     "path": "parts.1.actions.2.say",
     "text": "接着把 ① 减 ②，两式相减看看！",
-    "hash": "b1cac8f7a42bdd64"
+    "hash": "53e0c2ac970f5c38"
   },
   "parts-1-actions-2-after.mp3": {
     "path": "parts.1.actions.2.after",
     "text": "得到 8x 减 8y 等于 8，全都是 8 的倍数！",
-    "hash": "0ec6810f7214cf3f"
+    "hash": "13d3c8664fab3520"
   },
   "parts-1-actions-3-say.mp3": {
     "path": "parts.1.actions.3.say",
     "text": "两边同时除以 8 化简一下！",
-    "hash": "8a1ce9c61bf4859b"
+    "hash": "23b4b2f2ea7d2f68"
   },
   "parts-1-actions-3-after.mp3": {
     "path": "parts.1.actions.3.after",
     "text": "马上得出 x - y = 1！系数互换时，先整体相加再整体相减，大数全都不见了。",
-    "hash": "17dfcd1bae5c2b4a"
+    "hash": "a07703e362a775a8"
   },
   "parts-1-actions-4-say.mp3": {
     "path": "parts.1.actions.4.say",
     "text": "看 ③ 和 ④，一个加 y、一个减 y，把它们相加就能消掉 y！",
-    "hash": "3b7c9165e5a634c8"
+    "hash": "8acf4ba95f2a0f13"
   },
   "parts-1-actions-4-after.mp3": {
     "path": "parts.1.actions.4.after",
     "text": "正 y 和负 y 抵消，得到 2x 等于 6。",
-    "hash": "29029fc737f5c255"
+    "hash": "dfcac27e98efada5"
   },
   "parts-1-actions-5-say.mp3": {
     "path": "parts.1.actions.5.say",
     "text": "两边同时除以 2，解出 x。",
-    "hash": "b447b35a52c6b602"
+    "hash": "315a7695aedc7584"
   },
   "parts-1-actions-5-after.mp3": {
     "path": "parts.1.actions.5.after",
     "text": "算出 x 等于 3。",
-    "hash": "d4f6361bfc3db1a7"
+    "hash": "4ebde80221dc6625"
   },
   "parts-1-actions-6-say.mp3": {
     "path": "parts.1.actions.6.say",
     "text": "再把 x 等于 3 代回 ③，算出 y。",
-    "hash": "93394f745d484b35"
+    "hash": "cc803491f2175d00"
   },
   "parts-1-actions-6-after.mp3": {
     "path": "parts.1.actions.6.after",
     "text": "y 等于 5 减 3，算出 y 等于 2。",
-    "hash": "3c05de36dd0e028c"
+    "hash": "07c8390f72b3a4e7"
   },
   "parts-1-actions-7-say.mp3": {
     "path": "parts.1.actions.7.say",
     "text": "把 x 等于 3、y 等于 2 代回原方程验算一下，两行都成立，我们来写出最终解！",
-    "hash": "a6f421308156dd06"
+    "hash": "33f96db721287d0c"
   },
   "parts-1-actions-7-after.mp3": {
     "path": "parts.1.actions.7.after",
     "text": "方程组的解就是 x = 3、y = 2！",
-    "hash": "b87049d519949349"
+    "hash": "94770d7bbd3121bb"
   },
   "parts-1-lines-present.mp3": {
     "path": "parts.1.lines.present",
     "text": "来看 (b) 题，要求巧解方程组 29x + 21y = 129 和 21x + 29y = 121。两行里的系数 29 和 21 正好互换，而且加起来刚好是 50！",
-    "hash": "40b275c29bfd6e46"
+    "hash": "9df6eeae2f8c4e6d"
   },
   "parts-1-lines-choose-ask.mp3": {
     "path": "parts.1.lines.choose.ask",
     "text": "用同样的方法试一题！下面这个系数互换的方程组，不用先单求 x 和 y，直接把两式相加，x 加 y 等于几？",
-    "hash": "8d3b8214f66adb71"
+    "hash": "0d6d8aaa4971ac65"
   },
   "parts-1-lines-choose-right.mp3": {
     "path": "parts.1.lines.choose.right",
     "text": "又快又准！两式相加得 30x + 30y = 150，两边同除以 30，立刻算出 x + y = 5！",
-    "hash": "22ca4e144faec1c0"
+    "hash": "9a64fcb082c812e6"
   },
   "parts-1-lines-choose-hint.mp3": {
     "path": "parts.1.lines.choose.hint",
     "text": "把两道方程直接相加：13 加 17 等于 30，右边 77 加 73 等于 150，再同除以 30 试试看！",
-    "hash": "99a0e0c55b2637cc"
+    "hash": "42075a5164e9b109"
   },
   "parts-1-lines-choose-demo.mp3": {
     "path": "parts.1.lines.choose.demo",
     "text": "答案是 5。两式相加得 30x + 30y = 150，两边同除以 30 得 x + y = 5。",
-    "hash": "2245528834a0b645"
+    "hash": "e83a59b76b381bd9"
   },
   "parts-2-actions-0-say.mp3": {
     "path": "parts.2.actions.0.say",
     "text": "先把蓝色括号 (x + 1) 整个设成 m。",
-    "hash": "7d7c5b056712e042"
+    "hash": "1b5e70edb2fd25f6"
   },
   "parts-2-actions-1-say.mp3": {
     "path": "parts.2.actions.1.say",
     "text": "再把橙色括号 (y - 2) 整个设成 n。",
-    "hash": "29e1417aabc4d029"
+    "hash": "4abb8067b48f690a"
   },
   "parts-2-actions-2-say.mp3": {
     "path": "parts.2.actions.2.say",
     "text": "把 m 和 n 换进第一道方程，看看它变成什么样！",
-    "hash": "411c0fadfd25f95f"
+    "hash": "be83bffda075dfc4"
   },
   "parts-2-actions-2-after.mp3": {
     "path": "parts.2.actions.2.after",
     "text": "立刻变成 3m 加 2n 等于 11，清爽多了！",
-    "hash": "ce4f632736044719"
+    "hash": "2fda297f1aac390c"
   },
   "parts-2-actions-3-say.mp3": {
     "path": "parts.2.actions.3.say",
     "text": "再把 m 和 n 换进第二道方程。",
-    "hash": "311d7d0a5eb286f4"
+    "hash": "ffa100631d5c3041"
   },
   "parts-2-actions-3-after.mp3": {
     "path": "parts.2.actions.3.after",
     "text": "变成 5m 减 n 等于 14！括号全消失了，新方程组比原来清爽得多，现在可以安心消元了！",
-    "hash": "0197f4be398fb115"
+    "hash": "2bb11cfae7c6ed68"
   },
   "parts-2-actions-4-say.mp3": {
     "path": "parts.2.actions.4.say",
     "text": "看 ③ 里是加 2n，④ 里是减 n，我们把 ④ 两边同乘 2，给它凑成一对！",
-    "hash": "b9b48f8e9a7b738b"
+    "hash": "03c42f1d3a33780e"
   },
   "parts-2-actions-4-after.mp3": {
     "path": "parts.2.actions.4.after",
     "text": "得到 10m 减 2n 等于 28，和 ③ 里的加 2n 正好一正一负！",
-    "hash": "2903861638755551"
+    "hash": "bf1624134748603e"
   },
   "parts-2-actions-5-say.mp3": {
     "path": "parts.2.actions.5.say",
     "text": "现在把 ③ 和 ⑤ 相加，把 n 消掉！",
-    "hash": "48841da3d02942d8"
+    "hash": "08cde7904dbfbdad"
   },
   "parts-2-actions-5-after.mp3": {
     "path": "parts.2.actions.5.after",
     "text": "正负 2n 抵消，得到 13m 等于 39。",
-    "hash": "95b01419c0ea41f0"
+    "hash": "d3a7a571ac4e952d"
   },
   "parts-2-actions-6-say.mp3": {
     "path": "parts.2.actions.6.say",
     "text": "两边同时除以 13，解出 m。",
-    "hash": "1c002468fde89e97"
+    "hash": "4c39dffc1e6b7064"
   },
   "parts-2-actions-6-after.mp3": {
     "path": "parts.2.actions.6.after",
     "text": "算出 m 等于 3！",
-    "hash": "57fe1d050c67f8f4"
+    "hash": "ba4a47e44fa40472"
   },
   "parts-2-actions-7-say.mp3": {
     "path": "parts.2.actions.7.say",
     "text": "再把 m 等于 3 代入 ④，算一算 n 是多少。",
-    "hash": "e258eda1733878ee"
+    "hash": "0a5593efd0d5532a"
   },
   "parts-2-actions-7-after.mp3": {
     "path": "parts.2.actions.7.after",
     "text": "5 乘 3 减 n 等于 14，算出 n 等于 1！先别急着收工，题目问的是 x 和 y，必须回代。",
-    "hash": "02905bbab62956c8"
+    "hash": "1fdca93771f023c8"
   },
   "parts-2-actions-8-say.mp3": {
     "path": "parts.2.actions.8.say",
     "text": "先把 m 等于 3 代回 x + 1，解出 x。",
-    "hash": "30ac13f2664ba08f"
+    "hash": "c5b9158a3fa48f06"
   },
   "parts-2-actions-8-after.mp3": {
     "path": "parts.2.actions.8.after",
     "text": "x 加 1 等于 3，算出 x 等于 2。",
-    "hash": "450e52ea351d126d"
+    "hash": "fece23ce5e488087"
   },
   "parts-2-actions-9-say.mp3": {
     "path": "parts.2.actions.9.say",
     "text": "再把 n 等于 1 代回 y - 2，解出 y。",
-    "hash": "02b83172acfddb9e"
+    "hash": "f53e4190fa99fb46"
   },
   "parts-2-actions-9-after.mp3": {
     "path": "parts.2.actions.9.after",
     "text": "y 减 2 等于 1，算出 y 等于 3！",
-    "hash": "9497b367f5fc04c8"
+    "hash": "a52b781a3eb05d6d"
   },
   "parts-2-actions-10-say.mp3": {
     "path": "parts.2.actions.10.say",
     "text": "x 和 y 都回代出来啦，我们把最终答案收拢一下！",
-    "hash": "23e2c1b41c6c7160"
+    "hash": "bfd5faea7e5a1c39"
   },
   "parts-2-actions-10-after.mp3": {
     "path": "parts.2.actions.10.after",
     "text": "解得 x = 2、y = 3！记住换元三步：设元化简、解新未知数、最后一定要回代！",
-    "hash": "48498b1c1274456a"
+    "hash": "7aa9bd8384286dc4"
   },
   "parts-2-lines-present.mp3": {
     "path": "parts.2.lines.present",
     "text": "来看 (c) 题，要求解方程组 3(x + 1) + 2(y - 2) = 11 和 5(x + 1) - (y - 2) = 14。两行里反复出现 (x + 1) 和 (y - 2)，我们给它们起个短名字来巧解！",
-    "hash": "2c91746a24d05673"
+    "hash": "14aa222a0c2a398f"
   },
   "parts-2-lines-choose-ask.mp3": {
     "path": "parts.2.lines.choose.ask",
     "text": "试一试回代这一步！假如换元已经算出 m = 4、n = 2，其中 m = x - 1、n = y + 1，那 x 和 y 是多少？",
-    "hash": "a1200b46a4e49ed8"
+    "hash": "6b095909a516c76b"
   },
   "parts-2-lines-choose-right.mp3": {
     "path": "parts.2.lines.choose.right",
     "text": "又快又稳！x - 1 = 4 得 x = 5，y + 1 = 2 得 y = 1！",
-    "hash": "8fa5019e70c11741"
+    "hash": "1aa5e49e6c262476"
   },
   "parts-2-lines-choose-hint.mp3": {
     "path": "parts.2.lines.choose.hint",
     "text": "把 m = 4 代回 x - 1 = 4，把 n = 2 代回 y + 1 = 2，分别移项算算看！",
-    "hash": "dfc4d4adc052956a"
+    "hash": "68a73c60a0b1cce4"
   },
   "parts-2-lines-choose-demo.mp3": {
     "path": "parts.2.lines.choose.demo",
     "text": "一起核对：x - 1 = 4 得 x = 5；y + 1 = 2 得 y = 1。",
-    "hash": "7cf700786dbe5081"
+    "hash": "ebea75b26cca45c3"
   },
   "parts-3-actions-0-say.mp3": {
     "path": "parts.3.actions.0.say",
     "text": "先对齐蓝色框，看看下面方程组里谁坐在上面 m 的位置！",
-    "hash": "4c98fc5ac7265ce2"
+    "hash": "dd8146bdda568211"
   },
   "parts-3-actions-0-after.mp3": {
     "path": "parts.3.actions.0.after",
     "text": "正是括号 (x + 1) 占着 m 的位置！",
-    "hash": "70b1cf6c79b507e4"
+    "hash": "96218131b99e793f"
   },
   "parts-3-actions-1-say.mp3": {
     "path": "parts.3.actions.1.say",
     "text": "再对齐橙色框，看看下面谁坐在 n 的位置！",
-    "hash": "a98eda51a52ac120"
+    "hash": "23bbf9e86579dece"
   },
   "parts-3-actions-1-after.mp3": {
     "path": "parts.3.actions.1.after",
     "text": "括号 (y - 2) 正好占着 n 的位置！外框和右边全一模一样，根本不用求前面的字母！",
-    "hash": "2d38897c31d25f7a"
+    "hash": "3a6f7aecc7dcc2cd"
   },
   "parts-3-actions-2-say.mp3": {
     "path": "parts.3.actions.2.say",
     "text": "直接让 x + 1 等于已知解里 m 的值 3，来解出 x。",
-    "hash": "eab0a440f7bee27b"
+    "hash": "3b19836ee99c037a"
   },
   "parts-3-actions-2-after.mp3": {
     "path": "parts.3.actions.2.after",
     "text": "一步算出 x 等于 2！",
-    "hash": "d8bd1d7c05b4f143"
+    "hash": "f6bd06ed244102db"
   },
   "parts-3-actions-3-say.mp3": {
     "path": "parts.3.actions.3.say",
     "text": "同样让 y - 2 等于 n 的值 2，来解出 y。",
-    "hash": "14d158f991781f59"
+    "hash": "f43e393e9b54dd3b"
   },
   "parts-3-actions-3-after.mp3": {
     "path": "parts.3.actions.3.after",
     "text": "一步算出 y 等于 4！",
-    "hash": "2e326f2f4808c359"
+    "hash": "2fb5c7ec036ef6f4"
   },
   "parts-3-actions-4-say.mp3": {
     "path": "parts.3.actions.4.say",
     "text": "两个未知数都直接算出来了，我们写出最终答案！",
-    "hash": "e528078fcc009074"
+    "hash": "82ba6b281e0cc167"
   },
   "parts-3-actions-4-after.mp3": {
     "path": "parts.3.actions.4.after",
     "text": "解得 x = 2、y = 4！外框完全一样的方程组，相同位置直接对应相等。",
-    "hash": "7396738dd3828dfd"
+    "hash": "ed559976a303d85a"
   },
   "parts-3-lines-present.mp3": {
     "path": "parts.3.lines.present",
     "text": "来看 (d) 题：已知上面这组方程的解是 m = 3、n = 2，要我们直接求下面把 m 换成 (x + 1)、n 换成 (y - 2) 后新方程组的解。上下两组外框一模一样，根本不用求前面的字母！",
-    "hash": "4ee9360207b96299"
+    "hash": "b70c5f7a2df6ab24"
   },
   "parts-3-lines-choose-ask.mp3": {
     "path": "parts.3.lines.choose.ask",
     "text": "考考你！已知解是 m = 3、n = 2，把 m 的位置换成 2x - 1，n 的位置换成 y + 3，新解是哪一组？",
-    "hash": "a03f5dad21b37956"
+    "hash": "2edfddcb05dc2537"
   },
   "parts-3-lines-choose-right.mp3": {
     "path": "parts.3.lines.choose.right",
     "text": "算得真准！2x - 1 = 3 得 x = 2，y + 3 = 2 得 y = -1，又快又稳！",
-    "hash": "168747f8ceb0af0f"
+    "hash": "dcff11747c41c4ff"
   },
   "parts-3-lines-choose-hint.mp3": {
     "path": "parts.3.lines.choose.hint",
     "text": "别着急，把 2x - 1 = 3 和 y + 3 = 2 分别移项变号算一遍，注意加 3 移过去变减 3 哦。",
-    "hash": "0913125ad86dabb5"
+    "hash": "24ecec0c091e4136"
   },
   "parts-3-lines-choose-demo.mp3": {
     "path": "parts.3.lines.choose.demo",
     "text": "一起核对：2x - 1 = 3 得 x = 2；y + 3 = 2 得 y = 2 - 3 = -1。",
-    "hash": "82a7390519b7e647"
+    "hash": "83c145ce67d21c8c"
   }
 }

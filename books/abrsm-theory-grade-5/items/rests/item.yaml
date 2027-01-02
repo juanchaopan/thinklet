@@ -55,9 +55,16 @@ params:
           lines:
             item.look: 第一小节。
             item.check: 第二拍是一个八分休止符，接着一个八分音符。
-            item.verdict: 休止符在第二拍里面，和后面的八分音符一起正好一拍，没有跨过拍线。
-            item.right: 对，写对了，打勾。
-            item.hint: 看这个休止符有没有跨过拍线。
+            item.verdict:
+              text: 休止符在第二拍里面，和后面的八分音符一起正好一拍，没有跨过拍线。
+              focus: ['正好一拍', '没有跨过拍线']
+            item.right:
+              text: 对，写对了，打勾。
+              tone: praise
+            item.hint:
+              text: 看这个休止符有没有跨过拍线。
+              tone: hint
+              focus: ['跨过拍线']
             item.demo: 这一小节写对了，打勾。
           conclusions:
             item: { parts: [{ text: 第 1 小节 }, { op: '→' }, { text: ✓ }] }
@@ -71,9 +78,15 @@ params:
           lines:
             item.look: 第二小节。
             item.check: 第一个八分音符后面，是一个四分休止符。
-            item.verdict: 这个四分休止符从第一拍的后一半开始，跨过了拍线。应该写成两个八分休止符，一拍里一个。
-            item.right: 对，写错了，打叉。
-            item.hint: 这个休止符从哪一拍开始，到哪一拍结束？
+            item.verdict:
+              text: 这个四分休止符从第一拍的后一半开始，跨过了拍线。应该写成两个八分休止符，一拍里一个。
+              focus: ['跨过了拍线', '两个八分休止符', '一拍里一个']
+            item.right:
+              text: 对，写错了，打叉。
+              tone: praise
+            item.hint:
+              text: 这个休止符从哪一拍开始，到哪一拍结束？
+              tone: hint
             item.demo: 这一小节写错了，打叉。
           conclusions:
             item: { parts: [{ text: 第 2 小节 }, { op: '→' }, { text: ✗ 跨过了拍线 }] }
@@ -86,17 +99,29 @@ params:
           demo: cross
           lines:
             item.look: 第三小节。
-            item.check: 第一拍是一个四分音符，后面两拍是一个二分休止符。
-            item.verdict: 四分之三拍里空两拍，要写两个四分休止符，不写二分休止符。
-            item.right: 对，写错了，打叉。
-            item.hint: 四分之三拍里空两拍，该写一个休止符还是两个？
+            item.check:
+              text: 第一拍是一个四分音符，后面两拍是一个二分休止符。
+              focus: ['二分休止符']
+            item.verdict:
+              text: 四分之三拍里空两拍，要写两个四分休止符，不写二分休止符。
+              focus: ['两个四分休止符', '不写二分休止符']
+            item.right:
+              text: 对，写错了，打叉。
+              tone: praise
+            item.hint:
+              text: 四分之三拍里空两拍，该写一个休止符还是两个？
+              tone: hint
+              focus: ['一个', '两个']
             item.demo: 这一小节写错了，打叉。
           conclusions:
             item: { parts: [{ text: 第 3 小节 }, { op: '→' }, { text: ✗ 要两个四分休止符 }] }
       lines:
         beat.read: 先看第一小节。
         beat.unit: 四分之三拍的一拍是四分音符，一小节三拍。
-        rule.open: 休止符要按拍来写：一拍里没满的地方补满这一拍；一个休止符不跨过拍线；四分之三拍里空两拍，要写两个四分休止符。
+        rule.open:
+          text: 休止符要按拍来写：一拍里没满的地方补满这一拍；一个休止符不跨过拍线；四分之三拍里空两拍，要写两个四分休止符。
+          say: 休止符要按拍来写：一拍里没满的地方，补满这一拍；一个休止符不跨过拍线；四分之三拍里空两拍，要写两个四分休止符。
+          focus: ['补满这一拍', '不跨过拍线', '两个四分休止符']
         cut.lines: 按四分音符把一小节切成三拍。
       conclusions:
         beat: { parts: [{ abc: "M:3/4\nK:C\nx" }, { op: '→' }, { text: 一拍 = 四分音符 }] }

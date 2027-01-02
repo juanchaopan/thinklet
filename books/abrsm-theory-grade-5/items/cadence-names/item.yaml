@@ -31,7 +31,9 @@ params:
     - { from: { bar: 4, chord: 0 }, to: { bar: 4, chord: 1 }, above: true }
   lines:
     read.question: 这道题有两段四部和声，上面一行是女高音和女低音，下面一行是男高音和男低音。(a) 是 F 大调，(b) 是 D 大调，每段最后两个和弦上面有一个括号。
-    read.ask: 题目要我们说出括号里是哪种终止式：完全终止、不完全终止，还是变格终止。办法是先认出这两个和弦是第几级，再看它们怎么接。
+    read.ask:
+      text: 题目要我们说出括号里是哪种终止式：完全终止、不完全终止，还是变格终止。办法是先认出这两个和弦是第几级，再看它们怎么接。
+      focus: [第几级, 怎么接]
   parts:
     - kind: cadence
       tag: (a)
@@ -73,6 +75,7 @@ params:
                 name.verdict:
                   text: 降 B、D、F 都在 IV 上，最大的那个点是降 B，是根音。这是 IV。
                   say: 降 B、D、F 都在四级和弦上，最大的那个点是降 B，是根音。这是四级和弦。
+                  focus: [根音, 四级和弦]
               conclusions:
                 chord: { parts: [{ text: B♭、D、F }, { op: '→' }, { text: IV }] }
             - spot: { bar: 2, chord: 1 }
@@ -103,11 +106,18 @@ params:
             cadence.verdict:
               text: IV 到 I，落在 I 上，柔和地结束了，是变格终止。
               say: 四级到一级，落在一级上，柔和地结束了，是变格终止。
-            choose.ask: 请你选：(a) 是哪种终止式？
-            choose.right: 对了，(a) 是变格终止。
+              focus: [四级到一级, 变格终止]
+            choose.ask:
+              text: 请你选：(a) 是哪种终止式？
+              tone: ask
+            choose.right:
+              text: 对了，(a) 是变格终止。
+              tone: praise
             choose.hint:
               text: 再想一想：括号里两个和弦是几级？IV 到 I 叫什么？
               say: 再想一想：括号里两个和弦是几级？四级到一级叫什么？
+              tone: hint
+              focus: [四级到一级]
             choose.demo:
               text: 我们一起来看，IV 到 I 是变格终止。
               say: 我们一起来看，四级到一级是变格终止。
@@ -117,21 +127,26 @@ params:
       lines:
         chords.open:
           text: 先看 (a)。题目说是 F 大调，我们在音级梯上排出 F 大调的 I、II、IV、V。
-          say: 先看 (a)。题目说是 F 大调，我们在音级梯上排出 F 大调的一级、二级、四级、五级和弦。
+          say: 先看 (a)。题目说是 F 大调，我们在音级梯上排出 F 大调的一级、二级、四级和五级和弦。
         chords.stand:
           text: 从第 1、2、4、5 级往上各叠两个三度：I 是 F、A、C，II 是 G、降 B、D，IV 是降 B、D、F，V 是 C、E、G。
-          say: 从第 1、2、4、5 级往上各叠两个三度：一级是 F、A、C，二级是 G、降 B、D，四级是降 B、D、F，五级是 C、E、G。
+          say: 从第 1、2、4 和 5 级往上各叠两个三度：一级是 F、A、C，二级是 G、降 B、D，四级是降 B、D、F，五级是 C、E、G。
         chords.verdict: 四根和弦柱立好了。
-        card.open: 再看终止式。一句话结尾的两个和弦叫终止式，常见的有三种。
+        card.open:
+          text: 再看终止式。一句话结尾的两个和弦叫终止式，常见的有三种。
+          focus: [结尾的两个和弦]
         card.perfect:
           text: 完全终止：V 到 I，听起来像句号，结束了。
           say: 完全终止：五级到一级，听起来像句号，结束了。
+          focus: [五级到一级, 句号]
         card.imperfect:
           text: 不完全终止：停在 V 上，像逗号，话还没说完。前面可以是 I、II 或 IV。
           say: 不完全终止：停在五级上，像逗号，话还没说完。前面可以是一级、二级或四级。
+          focus: [停在五级上, 逗号]
         card.plagal:
           text: 变格终止：IV 到 I，也结束了，但更柔和。
           say: 变格终止：四级到一级，也结束了，但更柔和。
+          focus: [四级到一级, 更柔和]
         card.verdict: 所以只要认出括号里的两个和弦，就知道是哪种终止式。
       conclusions:
         chords: { parts: [{ text: F 大调 }, { op: '→' }, { text: I、II、IV、V }] }
@@ -205,11 +220,18 @@ params:
             cadence.verdict:
               text: II 到 V，停在 V 上，话还没说完，是不完全终止。
               say: 二级到五级，停在五级上，话还没说完，是不完全终止。
-            choose.ask: 请你选：(b) 是哪种终止式？
-            choose.right: 对了，(b) 是不完全终止。
+              focus: [停在五级上, 不完全终止]
+            choose.ask:
+              text: 请你选：(b) 是哪种终止式？
+              tone: ask
+            choose.right:
+              text: 对了，(b) 是不完全终止。
+              tone: praise
             choose.hint:
               text: 再想一想：最后一个和弦是 I 还是 V？停在 V 上叫什么？
               say: 再想一想：最后一个和弦是一级还是五级？停在五级上叫什么？
+              tone: hint
+              focus: [停在五级上]
             choose.demo:
               text: 我们一起来看，停在 V 上是不完全终止。
               say: 我们一起来看，停在五级上是不完全终止。

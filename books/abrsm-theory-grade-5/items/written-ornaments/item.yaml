@@ -23,7 +23,9 @@ params:
     - { from: { bar: 2, chord: 0 }, to: { bar: 2, chord: 2 }, label: (b), above: true }
   lines:
     read.question: 这道题有两小段谱，括号里是用音符写出来的装饰音：(a) 在高音谱号、四分之三拍里，(b) 在低音谱号、四分之二拍里。
-    read.ask: 题目要我们说出括号里各是哪种装饰音。办法是先找到这组音绕着哪个音转，再画出它们怎么走，拿每种装饰音的样子去对。
+    read.ask:
+      text: 题目要我们说出括号里各是哪种装饰音。办法是先找到这组音绕着哪个音转，再画出它们怎么走，拿每种装饰音的样子去对。
+      focus: [绕着哪个音转, 怎么走]
   parts:
     - kind: ornament
       tag: (a)
@@ -82,35 +84,56 @@ params:
           shape: trill
           lines:
             item.look: 第一个，颤音。
-            item.verdict: 颤音是本音和上面一个音来回很多次，从不往下走。这里往下走到了 B。不对。
+            item.verdict:
+              text: 颤音是本音和上面一个音来回很多次，从不往下走。这里往下走到了 B。不对。
+              focus: [来回很多次, 从不往下走]
         - id: turn
           fits: true
           shape: turn
           lines:
             item.look: 第二个，回音。
-            item.verdict: 回音先到上面一个音，回到本音，再到下面一个音，又回到本音，和走向线一模一样。
+            item.verdict:
+              text: 回音先到上面一个音，回到本音，再到下面一个音，又回到本音，和走向线一模一样。
+              focus: [一模一样]
         - id: upper
           fits: false
           shape: upper
           lines:
             item.look: 第三个，上波音。
-            item.verdict: 上波音也往上走，可它从本音出发，上去一次就回来，不往下走。不对。
+            item.verdict:
+              text: 上波音也往上走，可它从本音出发，上去一次就回来，不往下走。不对。
+              focus: [上去一次就回来, 不往下走]
         - id: appoggiatura
           fits: false
           shape: appoggiatura
           lines:
             item.look: 第四个，倚音。
-            item.verdict: 倚音先在旁边的音上停一半，再落到本音。这里四个音一样长。不对。
+            item.verdict:
+              text: 倚音先在旁边的音上停一半，再落到本音。这里四个音一样长。不对。
+              focus: [停一半, 一样长]
       answer: [turn]
       lines:
         find.look: 先看 (a)。括号里有四个十六分音符：D、C、B、C。
-        find.main: 这组音从 C 离开，又回到 C，是绕着 C 转的。被装饰的这个音叫本音，(a) 的本音是 C。
+        find.main:
+          text: 这组音从 C 离开，又回到 C，是绕着 C 转的。被装饰的这个音叫本音，(a) 的本音是 C。
+          focus: [绕着 C 转, 本音]
         trace.look: 把这四个音一个一个放到走向图上：一个字母一行，音越长，条越长。
-        trace.card: 看写出来的装饰音，要看三件事：往哪边走，走几次，多出来的音占多长。
-        trace.verdict: (a) 先往上一级到 D，回到本音，再往下一级到 B，又回到本音：上下都走，走一次，四个音一样长。
-        choose.ask: 请你选：(a) 是哪种装饰音？
-        choose.right: 对了，(a) 是回音。
-        choose.hint: 再想一想：哪种装饰音先往上、再往下，绕着本音走一圈？
+        trace.card:
+          text: 看写出来的装饰音，要看三件事：往哪边走，走几次，多出来的音占多长。
+          focus: [往哪边走, 走几次, 占多长]
+        trace.verdict:
+          text: (a) 先往上一级到 D，回到本音，再往下一级到 B，又回到本音：上下都走，走一次，四个音一样长。
+          focus: [上下都走, 走一次, 一样长]
+        choose.ask:
+          text: 请你选：(a) 是哪种装饰音？
+          tone: ask
+        choose.right:
+          text: 对了，(a) 是回音。
+          tone: praise
+        choose.hint:
+          text: 再想一想：哪种装饰音先往上、再往下，绕着本音走一圈？
+          tone: hint
+          focus: [先往上, 再往下]
         choose.demo: 我们一起来看，(a) 是回音。
       conclusions:
         find: { parts: [{ text: D C B C }, { op: '→' }, { text: 本音 C }] }
@@ -155,7 +178,9 @@ params:
           shape: upper
           lines:
             item.look: 第一个，上波音。
-            item.verdict: 上波音的走法一样，可它是往上走。这里是往下走。不对。
+            item.verdict:
+              text: 上波音的走法一样，可它是往上走。这里是往下走。不对。
+              focus: [往上走, 往下走]
         - id: lower
           fits: true
           shape: lower
@@ -167,22 +192,35 @@ params:
           shape: acciaccatura
           lines:
             item.look: 第三个，短倚音。
-            item.verdict: 短倚音也一闪而过，可它从旁边的音开始，直接落到本音。这里是从本音出发的。不对。
+            item.verdict:
+              text: 短倚音也一闪而过，可它从旁边的音开始，直接落到本音。这里是从本音出发的。不对。
+              focus: [从旁边的音开始, 从本音出发]
         - id: trill
           fits: false
           shape: trill
           lines:
             item.look: 第四个，颤音。
-            item.verdict: 颤音往上走，还来回很多次。这里只往下走了一次。不对。
+            item.verdict:
+              text: 颤音往上走，还来回很多次。这里只往下走了一次。不对。
+              focus: [往上走, 只往下走了一次]
       answer: [lower]
       lines:
         find.look: 再看 (b)。括号里先是两个三十二分音符 D、C，再是一个附点八分音符 D。
         find.main: 开头是 D，结尾也是 D，所以 (b) 的本音是 D。
         trace.look: 把这三个音放到走向图上。
-        trace.verdict: 从本音往下一级到 C，马上回到本音：只往下，走一次。前两个音一闪而过，D 占了几乎全部的时值。
-        choose.ask: 请你选：(b) 是哪种装饰音？
-        choose.right: 对了，(b) 是下波音。
-        choose.hint: 再想一想：从本音往下走一次、很快回来，是哪种装饰音？
+        trace.verdict:
+          text: 从本音往下一级到 C，马上回到本音：只往下，走一次。前两个音一闪而过，D 占了几乎全部的时值。
+          focus: [只往下, 走一次, 一闪而过]
+        choose.ask:
+          text: 请你选：(b) 是哪种装饰音？
+          tone: ask
+        choose.right:
+          text: 对了，(b) 是下波音。
+          tone: praise
+        choose.hint:
+          text: 再想一想：从本音往下走一次、很快回来，是哪种装饰音？
+          tone: hint
+          focus: [往下走一次, 很快回来]
         choose.demo: 我们一起来看，(b) 是下波音。
       conclusions:
         find: { parts: [{ text: D C D }, { op: '→' }, { text: 本音 D }] }

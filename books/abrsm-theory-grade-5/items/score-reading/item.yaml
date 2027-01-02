@@ -62,7 +62,9 @@ params:
         - { field: total, label: 合起来, text: 8 + 4 = 12 个 }
   lines:
     read.question: 这道题是一段中提琴和钢琴的谱例，一共 8 小节，D 小调，四分之三拍。中提琴在最上面一行，下面两行是钢琴。
-    read.ask: 下面有五道小题，问的都是这段谱。每道小题都先在谱上找到它说的那一块：哪个声部、哪几小节、谱上的哪个字，谱例会收拢到那一块；再用学过的办法去判断。先看 7.1。
+    read.ask:
+      text: 下面有五道小题，问的都是这段谱。每道小题都先在谱上找到它说的那一块：哪个声部、哪几小节、谱上的哪个字，谱例会收拢到那一块；再用学过的办法去判断。先看 7.1。
+      focus: [先在谱上找到, 再用学过的办法]
   parts:
     - kind: rewrite
       tag: '7.1'
@@ -92,6 +94,7 @@ params:
             item.verdict:
               text: A 的第一个音是 E3，从 E3 到 E4 正好 12 个半音，低一个八度；后面的 D、C♯ 也一样。A 对。
               say: A 的第一个音是 E 3，从 E 3 到 E 4 正好 12 个半音，低一个八度；后面的 D 和升 C 也一样。A 对。
+              focus: [正好 12 个半音, 低一个八度]
           conclusions:
             item: { parts: [{ text: A }, { op: '→' }, { text: 低八度 ✓ }], from: [scan] }
         - id: B
@@ -103,6 +106,7 @@ params:
             item.verdict:
               text: 次中音谱号的第四线是中央 C，这个音在第五线上，还是 E4。音高没变，没有低八度。B 不对。
               say: 次中音谱号的第四线是中央 C，这个音在第五线上，还是 E 4。音高没变，没有低八度。B 不对。
+              focus: [第四线是中央 C, 音高没变, 没有低八度]
           conclusions:
             item: { parts: [{ text: B }, { op: '→' }, { text: 音高没变 ✗ }], from: [scan] }
         - id: C
@@ -128,18 +132,32 @@ params:
           - { id: ABC, parts: [{ text: A、B、C 都对 }], name: A、B、C 都对 }
       answer: [AC]
       lines:
-        find.look: 7.1 问的是中提琴第 2 小节，下面有 A、B、C 三种写法，哪几种是把它低一个八度的正确写法。谱例收拢到这一小节。
-        find.spot: 就是这三个音。中提琴用中音谱号。
-        scan.look: 先读出这三个音。中音谱号的中间那条线是中央 C。
+        find.look:
+          text: 7.1 问的是中提琴第 2 小节，下面有 A、B、C 三种写法，哪几种是把它低一个八度的正确写法。谱例收拢到这一小节。
+          focus: [低一个八度]
+        find.spot:
+          text: 就是这三个音。中提琴用中音谱号。
+          focus: [中音谱号]
+        scan.look:
+          text: 先读出这三个音。中音谱号的中间那条线是中央 C。
+          focus: [中间那条线, 中央 C]
         scan.mark:
           text: 第一个音在中央 C 上面，是 E4；接着是 D4，再是 C♯4。
           say: 第一个音在中央 C 上面，是 E 4；接着是 D 4，再是升 C 4。
-        scan.total: 低一个八度，就是每个音都低 12 个半音。下面一种一种地对。
-        choose.ask: 哪几种是中提琴第 2 小节低一个八度的正确写法？请你选。
-        choose.right: 对了，只有 A 和 C。
+        scan.total:
+          text: 低一个八度，就是每个音都低 12 个半音。下面一种一种地对。
+          focus: [低 12 个半音]
+        choose.ask:
+          text: 哪几种是中提琴第 2 小节低一个八度的正确写法？请你选。
+          tone: ask
+        choose.right:
+          text: 对了，只有 A 和 C。
+          tone: praise
         choose.hint:
           text: B 的第一个音还是 E4，它低八度了吗？
           say: B 的第一个音还是 E 4，它低八度了吗？
+          tone: hint
+          focus: [还是 E 4, 低八度了吗]
         choose.demo: 我们一起来看：A 和 C 都低一个八度，B 的音高没变。选“只有 A 和 C”。
       conclusions:
         find: { parts: [{ text: 中提琴第 2 小节 }] }
@@ -169,13 +187,30 @@ params:
       answer: [F]
       lines:
         find.look: 7.2 有五句话，一句一句判断对错。(a)：这首曲子要很慢地演奏。速度写在谱的开头。
-        find.spot: 开头写着 Andante con moto。
-        card.open: 看说明卡：Andante 是行走的速度，不快不慢；con moto 是带着动力。
-        card.verdict: 行走的速度，还要带着动力，一点也不慢。句子说很慢，不对。
-        choose.ask: (a) 这句话对不对？
-        choose.right: 对了，Andante con moto 不慢，这句话是错的。
-        choose.hint: Andante 是什么样的速度？
-        choose.demo: 我们一起来看：Andante 是行走的速度，不是很慢，选“错”。
+        find.spot:
+          text: 开头写着 Andante con moto。
+          say: '开头写着，[it:Andante con moto]。'
+        card.open:
+          text: 看说明卡：Andante 是行走的速度，不快不慢；con moto 是带着动力。
+          say: '看说明卡：[it:Andante] 是行走的速度，不快不慢；[it:con moto] 是带着动力。'
+          focus: [行走的速度, 带着动力]
+        card.verdict:
+          text: 行走的速度，还要带着动力，一点也不慢。句子说很慢，不对。
+          focus: [一点也不慢, 很慢]
+        choose.ask:
+          text: (a) 这句话对不对？
+          tone: ask
+        choose.right:
+          text: 对了，Andante con moto 不慢，这句话是错的。
+          say: '对了，[it:Andante con moto] 不慢，这句话是错的。'
+          tone: praise
+        choose.hint:
+          text: Andante 是什么样的速度？
+          say: '[it:Andante] 是什么样的速度？'
+          tone: hint
+        choose.demo:
+          text: 我们一起来看：Andante 是行走的速度，不是很慢，选“错”。
+          say: '我们一起来看：[it:Andante] 是行走的速度，不是很慢，选“错”。'
       conclusions:
         find: { parts: [{ text: 速度 }, { op: '→' }, { term: Andante con moto }] }
         card: { parts: [{ text: 很慢 }, { op: '≠' }, { text: 行走的速度 }], from: [find] }
@@ -209,7 +244,9 @@ params:
       answer: [T]
       lines:
         find.look: (b)：钢琴的最低音是 D。谱例收拢到钢琴的两行。
-        find.spot: 上面一行是右手，下面一行是左手。最低的音一定在左手。
+        find.spot:
+          text: 上面一行是右手，下面一行是左手。最低的音一定在左手。
+          focus: [一定在左手]
         scan.look: 左手里往下最深的，是这几个音。
         scan.mark:
           text: 一个一个标上名字：D2、G2、D2、F2。
@@ -217,9 +254,16 @@ params:
         scan.total:
           text: 最低的是 D2，在第 1 小节和第 5 小节。句子说最低音是 D，对。
           say: 最低的是 D 2，在第 1 小节和第 5 小节。句子说最低音是 D，对。
-        choose.ask: (b) 这句话对不对？
-        choose.right: 对了，钢琴的最低音是 D，这句话是对的。
-        choose.hint: 左手里最低的音叫什么？
+          focus: [最低的是 D 2]
+        choose.ask:
+          text: (b) 这句话对不对？
+          tone: ask
+        choose.right:
+          text: 对了，钢琴的最低音是 D，这句话是对的。
+          tone: praise
+        choose.hint:
+          text: 左手里最低的音叫什么？
+          tone: hint
         choose.demo: 我们一起来看：最低的音是第 1 小节和第 5 小节的 D，选“对”。
       conclusions:
         find: { parts: [{ text: 钢琴两行 }] }
@@ -245,7 +289,9 @@ params:
             look: 先看前两个音：G 往下到 E。
             degree: G、F、E，一共三格，是三度。
             keys: 再到键盘上数半音。
-            total: E 到 G 是三个半音，所以是小三度。
+            total:
+              text: E 到 G 是三个半音，所以是小三度。
+              focus: [三个半音, 小三度]
           conclusions:
             pair: { parts: [{ text: G 到 E }, { op: '→' }, { text: 小三度 }], from: [find] }
         - spot: { bar: 4, voice: Va, notes: [1, 2] }
@@ -255,7 +301,9 @@ params:
             look: 再看后两个音：E 往上到 A。
             degree: E、F、G、A，一共四格，是四度。
             keys: 到键盘上数半音。
-            total: E 到 A 是五个半音，所以是纯四度。
+            total:
+              text: E 到 A 是五个半音，所以是纯四度。
+              focus: [五个半音, 纯四度]
           conclusions:
             pair: { parts: [{ text: E 到 A }, { op: '→' }, { text: 纯四度 }], from: [find] }
       options:
@@ -267,9 +315,16 @@ params:
       lines:
         find.look: (c)：第 4 小节中提琴相邻两个音的最大音程是纯五度。谱例收拢到中提琴第 4 小节。
         find.spot: 三个音：G、E、A。相邻的有两对，一对一对地数。
-        choose.ask: (c) 这句话对不对？
-        choose.right: 对了，最大的是纯四度，不是纯五度，这句话是错的。
-        choose.hint: 两对音一个是小三度，一个是纯四度。有纯五度吗？
+        choose.ask:
+          text: (c) 这句话对不对？
+          tone: ask
+        choose.right:
+          text: 对了，最大的是纯四度，不是纯五度，这句话是错的。
+          tone: praise
+        choose.hint:
+          text: 两对音一个是小三度，一个是纯四度。有纯五度吗？
+          tone: hint
+          focus: [小三度, 纯四度, 纯五度]
         choose.demo: 我们一起来看：最大的音程是纯四度，选“错”。
       conclusions:
         find: { parts: [{ text: 中提琴第 4 小节 }, { op: '→' }, { text: G E A }] }
@@ -301,7 +356,9 @@ params:
         options: *truth
       answer: [F]
       lines:
-        find.look: (d)：这首曲子结束在 D 小调的主和弦上。看最后一小节，三行一起看。
+        find.look:
+          text: (d)：这首曲子结束在 D 小调的主和弦上。看最后一小节，三行一起看。
+          focus: [三行一起看]
         find.spot: 最后一小节，三行同时响的就是这个和弦。
         scan.look: 把每一行的音读出来。
         scan.mark:
@@ -313,14 +370,22 @@ params:
         card.open:
           text: 看说明卡：D 小调的主和弦 I 是 D、F、A；属和弦 V 是 A、C♯、E。
           say: 看说明卡：D 小调的一级主和弦是 D、F、A；五级属和弦是 A、升 C、E。
+          focus: [一级主和弦, 五级属和弦]
         card.verdict:
           text: 最后的和弦是 A、C♯、E，和主和弦对不上，它是 V 级的属和弦。句子说结束在主和弦上，不对。
           say: 最后的和弦是 A、升 C、E，和主和弦对不上，它是五级的属和弦。句子说结束在主和弦上，不对。
-        choose.ask: (d) 这句话对不对？
-        choose.right: 对了，曲子结束在属和弦上，这句话是错的。
+          focus: [五级的属和弦, 对不上]
+        choose.ask:
+          text: (d) 这句话对不对？
+          tone: ask
+        choose.right:
+          text: 对了，曲子结束在属和弦上，这句话是错的。
+          tone: praise
         choose.hint:
           text: 最后的和弦是 A、C♯、E，主和弦是哪三个音？
           say: 最后的和弦是 A、升 C、E，主和弦是哪三个音？
+          tone: hint
+          focus: [主和弦]
         choose.demo: 我们一起来看：最后的和弦是属和弦，不是主和弦，选“错”。
       conclusions:
         find: { parts: [{ text: 最后一小节 }] }
@@ -352,23 +417,28 @@ params:
         find.look: (e)：第 5 小节中提琴要用手指拨弦。谱例收拢到中提琴第 5 小节。
         find.spot:
           text: 音符上面写着 pizz.。
-          say: 音符上面写着 pizzicato。
+          say: '音符上面写着 [it:pizzicato]。'
         card.open:
           text: 看中提琴的说明卡，pizz. 这一行。
-          say: 看中提琴的说明卡，pizzicato 这一行。
+          say: '看中提琴的说明卡，[it:pizzicato] 这一行。'
         card.verdict:
           text: pizz. 是用手指拨弦；第 6 小节的 arco 是回到用弓拉。和句子说的一样。
-          say: pizzicato 是用手指拨弦；第 6 小节的 arco 是回到用弓拉。和句子说的一样。
-        choose.ask: (e) 这句话对不对？
+          say: '[it:pizzicato] 是用手指拨弦；第 6 小节的 [it:arco] 是回到用弓拉。和句子说的一样。'
+          focus: [用手指拨弦, 回到用弓拉]
+        choose.ask:
+          text: (e) 这句话对不对？
+          tone: ask
         choose.right:
           text: 对了，pizz. 就是用手指拨弦，这句话是对的。
-          say: 对了，pizzicato 就是用手指拨弦，这句话是对的。
+          say: '对了，[it:pizzicato] 就是用手指拨弦，这句话是对的。'
+          tone: praise
         choose.hint:
           text: 说明卡上 pizz. 这一行写的是什么？
-          say: 说明卡上 pizzicato 这一行写的是什么？
+          say: '说明卡上 [it:pizzicato] 这一行写的是什么？'
+          tone: hint
         choose.demo:
           text: 我们一起来看：pizz. 是用手指拨弦，选“对”。
-          say: 我们一起来看：pizzicato 是用手指拨弦，选“对”。
+          say: '我们一起来看：[it:pizzicato] 是用手指拨弦，选“对”。'
       conclusions:
         find: { parts: [{ text: 第 5 小节 }, { op: '→' }, { term: pizz. }] }
         card: { parts: [{ term: pizz. }, { op: '=' }, { text: 用手指拨弦 }], from: [find] }
@@ -395,6 +465,7 @@ params:
             item.verdict:
               text: 小提琴最低只到 G3，这一段的 E3 比它低，够不着。它和中提琴是同一族，可也不行。
               say: 小提琴最低只到 G 3，这一段的 E 3 比它低，够不着。它和中提琴是同一族，可也不行。
+              focus: [只到 G 3, 够不着, 可也不行]
           conclusions:
             item: { parts: [{ text: 小提琴 }, { op: '→' }, { text: 太低 ✗ }], from: [scan] }
         - id: flute
@@ -417,6 +488,7 @@ params:
             item.verdict:
               text: 大提琴从 C2 到 A5，E3 到 F4 整个都在里面，够得着。
               say: 大提琴从 C 2 到 A 5，E 3 到 F 4 整个都在里面，够得着。
+              focus: [整个都在里面, 够得着]
           conclusions:
             item: { parts: [{ text: 大提琴 }, { op: '→' }, { text: 够得着 ✓ }], from: [scan] }
         - id: oboe
@@ -441,8 +513,12 @@ params:
           - { id: oboe, parts: [{ text: 双簧管 }, { term: oboe }], name: 双簧管 }
       answer: [cello]
       lines:
-        find.look: 7.3 问：哪件乐器能用同样的音高，演奏中提琴第 1 到第 4 小节？谱例收拢到这四小节。
-        find.spot: 能不能演奏，看乐器够不够得着这一段最高和最低的音。
+        find.look:
+          text: 7.3 问：哪件乐器能用同样的音高，演奏中提琴第 1 到第 4 小节？谱例收拢到这四小节。
+          focus: [同样的音高]
+        find.spot:
+          text: 能不能演奏，看乐器够不够得着这一段最高和最低的音。
+          focus: [最高, 最低]
         scan.look: 一个一个找，找出最高的和最低的音。
         scan.mark:
           text: 最高的是第 1 小节的 F4，最低的是第 4 小节的 E3。
@@ -450,11 +526,18 @@ params:
         scan.total:
           text: 这一段从 E3 到 F4。乐器的音域要把它整个装下。
           say: 这一段从 E 3 到 F 4。乐器的音域要把它整个装下。
-        choose.ask: 哪件乐器能用同样的音高演奏这一段？
-        choose.right: 对了，是大提琴。
+          focus: [整个装下]
+        choose.ask:
+          text: 哪件乐器能用同样的音高演奏这一段？
+          tone: ask
+        choose.right:
+          text: 对了，是大提琴。
+          tone: praise
         choose.hint:
           text: 哪件乐器的音域能装下 E3？
           say: 哪件乐器的音域能装下 E 3？
+          tone: hint
+          focus: [装下 E 3]
         choose.demo:
           text: 我们一起来看：只有大提琴够得着 E3，选大提琴。
           say: 我们一起来看：只有大提琴够得着 E 3，选大提琴。
@@ -491,19 +574,29 @@ params:
         card.open: 7.4 问：D 小调的导音，在中提琴第 5 到第 8 小节里出现几次？先看说明卡，导音是哪个音。
         card.verdict:
           text: 导音是第七级。D 小调的第七级是 C，和声小调里升成 C♯。要数的就是 C♯。
-          say: 导音是第七级。D 小调的第七级是 C，和声小调里升成升 C。要数的就是升 C。
+          say: 导音是第七级。D 小调的第七级是 C，和声小调里升成，升 C。要数的就是升 C。
+          focus: [第七级, 升 C]
         find.look: 谱例收拢到中提琴第 5 到第 8 小节。
-        find.spot: 钢琴里的音不算，第 5 小节前面的也不算。
+        find.spot:
+          text: 钢琴里的音不算，第 5 小节前面的也不算。
+          focus: [钢琴里的音不算, 前面的也不算]
         scan.look: 一个一个找 C：第 5、第 6、第 7 小节各有一个。
         scan.mark:
           text: 第 5 小节的 C♯ 是 1，第 6 小节的 C♯ 是 2。第 7 小节的 C 前面有还原号，是 C♮，不算。
           say: 第 5 小节的升 C 是 1，第 6 小节的升 C 是 2。第 7 小节的 C 前面有还原号，是还原 C，不算。
+          focus: [还原号, 不算]
         scan.total: 一共 2 次。
-        choose.ask: 导音出现几次？请你选。
-        choose.right: 对了，2 次。
+        choose.ask:
+          text: 导音出现几次？请你选。
+          tone: ask
+        choose.right:
+          text: 对了，2 次。
+          tone: praise
         choose.hint:
           text: 只数 C♯，带还原号的 C 不算。
           say: 只数升 C，带还原号的 C 不算。
+          tone: hint
+          focus: [只数升 C, 不算]
         choose.demo:
           text: 我们一起来看：第 5 小节和第 6 小节各一个 C♯，选 2。
           say: 我们一起来看：第 5 小节和第 6 小节各一个升 C，选 2。
@@ -533,13 +626,24 @@ params:
       answer: ['5']
       lines:
         find.look: 7.5 有两个空。(a)：钢琴右手第 1 小节的节奏，在第几小节又出现？谱例收拢到右手。
-        find.spot: 第 1 小节的节奏是附点四分、八分、四分：长、短、中。
+        find.spot:
+          text: 第 1 小节的节奏是附点四分、八分、四分：长、短、中。
+          focus: [长、短、中]
         scan.look: 从第 2 小节起，一小节一小节地比。
-        scan.mark: 第 2、第 3、第 4 小节都不一样；第 5 小节又是附点四分、八分、四分。
+        scan.mark:
+          text: 第 2、第 3、第 4 小节都不一样；第 5 小节又是附点四分、八分、四分。
+          focus: [第 5 小节]
         scan.total: 所以是第 5 小节。
-        write.ask: 请你在格子里写上小节号。
-        write.right: 写对了，是第 5 小节。
-        write.hint: 哪一小节又是长、短、中？
+        write.ask:
+          text: 请你在格子里写上小节号。
+          tone: ask
+        write.right:
+          text: 写对了，是第 5 小节。
+          tone: praise
+        write.hint:
+          text: 哪一小节又是长、短、中？
+          tone: hint
+          focus: [长、短、中]
         write.demo: 是 5，我来写给你看。
       conclusions:
         find: { parts: [{ text: 第 1 小节 }, { op: '→' }, { text: 附点四分 八分 四分 }] }
@@ -562,12 +666,23 @@ params:
       answer: ['12']
       lines:
         find.look: (b)：中提琴第 8 小节的音，等于几个十六分音符？谱例收拢到这一小节。
-        find.spot: 只有一个音，是附点二分音符，占满整个小节。
+        find.spot:
+          text: 只有一个音，是附点二分音符，占满整个小节。
+          focus: [附点二分音符]
         card.open: 看说明卡：二分音符是 8 个十六分音符。
-        card.verdict: 附点再加一半，8 的一半是 4，8 加 4 是 12。
-        write.ask: 请你在格子里写上这个数。
-        write.right: 写对了，是 12。
-        write.hint: 二分音符是 8 个，附点再加它的一半。
+        card.verdict:
+          text: 附点再加一半，8 的一半是 4，8 加 4 是 12。
+          focus: [再加一半, '12']
+        write.ask:
+          text: 请你在格子里写上这个数。
+          tone: ask
+        write.right:
+          text: 写对了，是 12。
+          tone: praise
+        write.hint:
+          text: 二分音符是 8 个，附点再加它的一半。
+          tone: hint
+          focus: [再加它的一半]
         write.demo: 是 12，我来写给你看。
       conclusions:
         find: { parts: [{ text: 第 8 小节 }, { op: '→' }, { text: 附点二分音符 }] }

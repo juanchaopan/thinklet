@@ -2,346 +2,346 @@
   "lines-read-question.mp3": {
     "path": "lines.read.question",
     "text": "这道题有四小问：(a) 辨清三线概念并推导共线多点的射线与线段计数公式，(b) 用比例设 k 解全组合线段求和，(c) 解决无图双中点的多位置分类与长度筛除，(d) 拆解对折剪绳四解与折线拉直找中点。",
-    "hash": "e5786c9debeca513"
+    "hash": "79c4805ff3f972b4"
   },
   "lines-read-ask.mp3": {
     "path": "lines.read.ask",
     "text": "我们从 (a) 开始，先把直线、射线、线段与共线计数一次看透！",
-    "hash": "ad88d4805a6488e1"
+    "hash": "05578e8991670cb6"
   },
   "parts-0-actions-0-say.mp3": {
     "path": "parts.0.actions.0.say",
     "text": "第一，两点间距离指的是线段的长度，是一个数，不能把线段图形本身叫做距离；第二，只说 PA = PB 不够，P 必须落在线段 AB 上才是中点；第三，射线已经向一端无限延伸，只能说反向延长射线，不能说延长射线。",
-    "hash": "723ff2e57f9f3447"
+    "hash": "4b0295d869b408ce"
   },
   "parts-0-actions-0-after.mp3": {
     "path": "parts.0.actions.0.after",
     "text": "把这三个细节牢记在心，接下来看图里的射线：直线上每个点都可以往左、往右各射出 2 条射线，5 个点就有 2 × 5 = 10 条射线！",
-    "hash": "84817016b4917c19"
+    "hash": "a70037953683b8ba"
   },
   "parts-0-actions-1-say.mp3": {
     "path": "parts.0.actions.1.say",
     "text": "现在来数线段！为了不重不漏，我们采用擦点法：先以最左边的 A 为起点向右连，数完就把 A 擦掉，再依次从 B、C、D 向右扫出每一条线段！",
-    "hash": "c8bcc40ca4521c11"
+    "hash": "ee1b65c24a1134d6"
   },
   "parts-0-actions-1-after.mp3": {
     "path": "parts.0.actions.1.after",
     "text": "看清楚了吗？从 A 出发有 4 条，从 B 出发有 3 条，从 C 出发有 2 条，从 D 出发有 1 条！",
-    "hash": "ea622ee132e928e8"
+    "hash": "24d9d4c6cdaf8e2b"
   },
   "parts-0-actions-2-say.mp3": {
     "path": "parts.0.actions.2.say",
     "text": "把四组条数 4 + 3 + 2 + 1 加起来，也可以看成 5 个点里任选 2 个端点，每条线段被正反数了两遍再除以 2！",
-    "hash": "d55086145f918c35"
+    "hash": "2d3af935300334aa"
   },
   "parts-0-actions-2-after.mp3": {
     "path": "parts.0.actions.2.after",
     "text": "5 × 4 ÷ 2 = 10 条！推广到 n 个共线点，线段总数就是 n(n - 1) ÷ 2 条，射线总数是 2n 条！",
-    "hash": "3a5b12b903f28554"
+    "hash": "51d18d0df839995c"
   },
   "parts-0-lines-present.mp3": {
     "path": "parts.0.lines.present",
     "text": "来看 (a) 题，直线上依次排着 A、B、C、D、E 这 5 个点。数之前，先扫清三个最容易踩坑的概念！",
-    "hash": "51e591fadc17edd0"
+    "hash": "81d9f8d7320ba218"
   },
   "parts-0-lines-choose-ask.mp3": {
     "path": "parts.0.lines.choose.ask",
     "text": "轮到你啦！如果在一条直线上依次标出 6 个不同的点，以这些点为端点一共能数出多少条线段？",
-    "hash": "e422deca6c476b84"
+    "hash": "ed1cda0eaaaa4f4c"
   },
   "parts-0-lines-choose-right.mp3": {
     "path": "parts.0.lines.choose.right",
     "text": "算得又快又准！6 个点就是 5 + 4 + 3 + 2 + 1 = 15 条线段，用公式 6 × 5 ÷ 2 也正好等于 15！",
-    "hash": "bb81f8fb63d28cb2"
+    "hash": "8a64cece40b897e3"
   },
   "parts-0-lines-choose-hint.mp3": {
     "path": "parts.0.lines.choose.hint",
     "text": "可以顺着从左到右按起点累加 5 + 4 + 3 + 2 + 1，或者代入公式 n(n - 1) ÷ 2 算一算。",
-    "hash": "ff53fe3c17089c69"
+    "hash": "c4bf38edca115ffd"
   },
   "parts-0-lines-choose-demo.mp3": {
     "path": "parts.0.lines.choose.demo",
     "text": "答案是 15 条：6 个点共能连出 6 × 5 ÷ 2 = 15 条线段。",
-    "hash": "3152c719f2643b41"
+    "hash": "bc4280a8bef6c2d5"
   },
   "parts-1-actions-0-say.mp3": {
     "path": "parts.1.actions.0.say",
     "text": "第一步显式设元：遇到连比 2 比 3 比 4，设每一份长度为 k 厘米，把线段 AB 按份切开标上 2k、3k、4k！",
-    "hash": "1c738293fa470283"
+    "hash": "8985f75a6face4fa"
   },
   "parts-1-actions-0-after.mp3": {
     "path": "parts.1.actions.0.after",
     "text": "这样 AC = 2k，CD = 3k，DB = 4k，整条 AB 一共是 9k 厘米！",
-    "hash": "7a44b6a214f004f4"
+    "hash": "891fa910f5521b63"
   },
   "parts-1-actions-1-say.mp3": {
     "path": "parts.1.actions.1.say",
     "text": "别漏掉复合线段！四个点 A、C、D、B 一共能组成 4 × 3 ÷ 2 = 6 条线段，我们先扫一遍看清这 6 条都是谁。",
-    "hash": "88efa535ddf89745"
+    "hash": "0fbe662312c1cea6"
   },
   "parts-1-actions-1-after.mp3": {
     "path": "parts.1.actions.1.after",
     "text": "除了 3 条基础段 AC、CD、DB，还有两两拼成的 AD、CB，以及整条 AB，一共 6 条！",
-    "hash": "1bfc8f763cb6706a"
+    "hash": "c518b24af87887ea"
   },
   "parts-1-actions-2-say.mp3": {
     "path": "parts.1.actions.2.say",
     "text": "第二步逐量表征：用含 k 的式子把另外三条复合线段也写出来，AD = 2k + 3k = 5k，CB = 3k + 4k = 7k，AB = 9k。",
-    "hash": "eb018204f6dd383d"
+    "hash": "22b69c3364f760c9"
   },
   "parts-1-actions-2-after.mp3": {
     "path": "parts.1.actions.2.after",
     "text": "现在全部 6 条线段的长度都统一用 k 表示出来了。",
-    "hash": "136391a29477119a"
+    "hash": "44bf193723efee2d"
   },
   "parts-1-actions-3-say.mp3": {
     "path": "parts.1.actions.3.say",
     "text": "第三步提炼等量关系：题干告诉我们，这 6 条线段的长度之和等于 120 厘米。",
-    "hash": "bc8b815e6ff21f98"
+    "hash": "8ac374785f596d0e"
   },
   "parts-1-actions-3-after.mp3": {
     "path": "parts.1.actions.3.after",
     "text": "下面把 6 个含 k 的式子依次代入等号左边。",
-    "hash": "c0bfd213a79a6a23"
+    "hash": "8871ebb843bc7c8c"
   },
   "parts-1-actions-4-say.mp3": {
     "path": "parts.1.actions.4.say",
     "text": "第四步代入拼方程：得到 2k + 3k + 4k + 5k + 7k + 9k = 120！",
-    "hash": "efc868af65ebf0bd"
+    "hash": "64f29ef9997ff604"
   },
   "parts-1-actions-4-after.mp3": {
     "path": "parts.1.actions.4.after",
     "text": "方程清清楚楚立好了，下面把左边的同类项合在一起。",
-    "hash": "eafa7d08060a723a"
+    "hash": "6416ffb7e23e9cb8"
   },
   "parts-1-actions-5-say.mp3": {
     "path": "parts.1.actions.5.say",
     "text": "把系数 2 + 3 + 4 + 5 + 7 + 9 合并起来！",
-    "hash": "abdf1c5fe8b28cc1"
+    "hash": "a9822fe2853aa817"
   },
   "parts-1-actions-5-after.mp3": {
     "path": "parts.1.actions.5.after",
     "text": "2 + 3 + 4 = 9，再加 5 + 7 + 9 = 21，一共是 30k = 120！",
-    "hash": "1c8a6bc9233d92f0"
+    "hash": "f917ef399624f3ed"
   },
   "parts-1-actions-6-say.mp3": {
     "path": "parts.1.actions.6.say",
     "text": "两边同时除以 30，求出每一份 k 的长度！",
-    "hash": "80a5258f56c6d458"
+    "hash": "c0fa2e1d7bdce00b"
   },
   "parts-1-actions-6-after.mp3": {
     "path": "parts.1.actions.6.after",
     "text": "算出 k = 4 厘米！别停在这儿，题目问的是整条线段 AB，还要回代 9k！",
-    "hash": "4fe51b14ffb42040"
+    "hash": "7bcde8d8582b4e09"
   },
   "parts-1-actions-7-say.mp3": {
     "path": "parts.1.actions.7.say",
     "text": "把 k = 4 代回 AB = 9k，得出 AB = 36 厘米！",
-    "hash": "55197cb04eecde8d"
+    "hash": "a081b9ee845ff904"
   },
   "parts-1-actions-7-after.mp3": {
     "path": "parts.1.actions.7.after",
     "text": "验算一下：六条段分别是 8、12、16、20、28、36，加起来刚好 120 厘米，严丝合缝！",
-    "hash": "dcf83cc3b52e10aa"
+    "hash": "4a2cbdfd565f6a01"
   },
   "parts-1-lines-present.mp3": {
     "path": "parts.1.lines.present",
     "text": "来看 (b) 题：点 C、D 依次在线段 AB 上，三段比是 AC 比 CD 比 DB 等于 2 比 3 比 4，而且以这四个点为端点的全部线段总和是 120 厘米，求 AB 的长。",
-    "hash": "9f1596f735f7041d"
+    "hash": "a487ce703039ebc6"
   },
   "parts-1-lines-choose-ask.mp3": {
     "path": "parts.1.lines.choose.ask",
     "text": "试着用设 k 标尺解一题：点 C 在线段 AB 上，AC 比 CB 等于 2 比 5，如果 AC、CB、AB 三条线段总和是 42 厘米，AB 长多少厘米？",
-    "hash": "716097e5170e1ab6"
+    "hash": "b3784cf501a452df"
   },
   "parts-1-lines-choose-right.mp3": {
     "path": "parts.1.lines.choose.right",
     "text": "漂亮！设 AC = 2k、CB = 5k、AB = 7k，总和 14k = 42 算出 k = 3，AB = 7 × 3 = 21 厘米！",
-    "hash": "8db94ce63a812638"
+    "hash": "8ab70e1a15a27924"
   },
   "parts-1-lines-choose-hint.mp3": {
     "path": "parts.1.lines.choose.hint",
     "text": "设每一份为 k，则 AC = 2k、CB = 5k、AB = 7k，把三条线段加起来等于 42，先求出 k 再乘 7。",
-    "hash": "ae0cd1cc9d9f386a"
+    "hash": "c65fe56439c38c3d"
   },
   "parts-1-lines-choose-demo.mp3": {
     "path": "parts.1.lines.choose.demo",
     "text": "答案是 21：2k + 5k + 7k = 14k = 42，解得 k = 3，所以 AB = 7k = 21 厘米。",
-    "hash": "8ee4ed6458b90f2b"
+    "hash": "5f9327e188fedad7"
   },
   "parts-2-actions-0-say.mp3": {
     "path": "parts.2.actions.0.say",
     "text": "先看第一种位置：把点 C 从 B 往左量 6 厘米，因为 6 小于 14，它正好落在线段 AB 内部的 C1 处，中点 N1 落在 M 和 B 之间！",
-    "hash": "bc407367ecce35a1"
+    "hash": "48462318ee35f646"
   },
   "parts-2-actions-0-after.mp3": {
     "path": "parts.2.actions.0.after",
     "text": "这时 M 和 N1 在 B 的同一侧，MN1 正好等于 MB 减去 BN1，也就是两段长的一半之差！",
-    "hash": "cc735f4cd0ec9caa"
+    "hash": "a648f4d550b1fa5b"
   },
   "parts-2-actions-1-say.mp3": {
     "path": "parts.2.actions.1.say",
     "text": "留住刚才的影子，再把点 C 从 B 往右量 6 厘米，落到 AB 延长线上的 C2 处，看看中点 N2 跑到了哪里！",
-    "hash": "c241ed9aa71d495b"
+    "hash": "b76f4f6b13ba1aa4"
   },
   "parts-2-actions-1-after.mp3": {
     "path": "parts.2.actions.1.after",
     "text": "现在 M 在 B 左边，N2 在 B 右边，MN2 正好等于 MB 加上 BN2，也就是两段长的一半之和！",
-    "hash": "c341625154606498"
+    "hash": "9f094b2de347deb5"
   },
   "parts-2-actions-2-say.mp3": {
     "path": "parts.2.actions.2.say",
     "text": "咱们把直线被 A、B 切成的三个区域用分类树逐一算清并检验长度！先展开前两种位置算出数值。",
-    "hash": "6e44252f5e3b3c8d"
+    "hash": "ec8cbd72f56704d1"
   },
   "parts-2-actions-2-after.mp3": {
     "path": "parts.2.actions.2.after",
     "text": "第一种线段内得 7 减 3 等于 4 厘米；第二种延长线上得 7 加 3 等于 10 厘米。",
-    "hash": "7212558fe0669690"
+    "hash": "33ba093ff479d222"
   },
   "parts-2-actions-3-say.mp3": {
     "path": "parts.2.actions.3.say",
     "text": "等等，直线上还有第三个区域——点 A 的左侧，也就是 BA 的延长线上，C 能落到那里吗？展开检验一下！",
-    "hash": "b021e8e0c9fa9338"
+    "hash": "ea41d8567b270bb9"
   },
   "parts-2-actions-3-after.mp3": {
     "path": "parts.2.actions.3.after",
     "text": "如果 C 在 A 的左边，C 到 B 的距离必须超过整个 AB 也就是超过 14 厘米，可题里 BC 只有 6 厘米，长度矛盾，必须筛除！",
-    "hash": "03f1fe3640bd0e10"
+    "hash": "5ae04b247a1c7041"
   },
   "parts-2-actions-4-say.mp3": {
     "path": "parts.2.actions.4.say",
     "text": "给三条分支逐一盖章验根：合法的留绿章，矛盾的打红叉！",
-    "hash": "b01531c1b77c79aa"
+    "hash": "90392e34fe19196d"
   },
   "parts-2-actions-4-after.mp3": {
     "path": "parts.2.actions.4.after",
     "text": "保留 4 厘米和 10 厘米，筛除不可能的第三区！",
-    "hash": "6ff3821283136529"
+    "hash": "1721f83d9f73d804"
   },
   "parts-2-actions-5-say.mp3": {
     "path": "parts.2.actions.5.say",
     "text": "汇总结果，写下双中点无图题的完整结论。",
-    "hash": "e127343ecc3a7bf5"
+    "hash": "0486fa755def4899"
   },
   "parts-2-actions-5-after.mp3": {
     "path": "parts.2.actions.5.after",
     "text": "无图双中点记住两步：先画出同侧半差与异侧半和，再用已知长度检验是否越界。",
-    "hash": "e6d3d8b913e29cfa"
+    "hash": "4369eb5865e4041f"
   },
   "parts-2-lines-present.mp3": {
     "path": "parts.2.lines.present",
     "text": "来看 (c) 题，这是一道没有配图的直线题！先在直线上画好 AB = 14 厘米和中点 M（把 AB 分成两段 7 厘米），点 C 离 B 距离 6 厘米，它能落在直线的哪一边呢？",
-    "hash": "ffc622b575f345e9"
+    "hash": "5b702409fb19ab4f"
   },
   "parts-2-lines-choose-ask.mp3": {
     "path": "parts.2.lines.choose.ask",
     "text": "轮到你分类啦！直线上有三点 A、B、C，已知 AB = 18 厘米，BC = 8 厘米，M、N 分别是 AB、BC 的中点，线段 MN 可能是哪两个长度？（多选）",
-    "hash": "7567e05bc695d371"
+    "hash": "0141394ff064d966"
   },
   "parts-2-lines-choose-right.mp3": {
     "path": "parts.2.lines.choose.right",
     "text": "找齐啦！MB = 9、BN = 4，C 在线段内取半差 9 - 4 = 5 厘米，C 在延长线上取半和 9 + 4 = 13 厘米！",
-    "hash": "77f0aa833a5eee3e"
+    "hash": "a61062a5ad4c0ebe"
   },
   "parts-2-lines-choose-hint.mp3": {
     "path": "parts.2.lines.choose.hint",
     "text": "先算出一半长度 MB = 9 厘米和 BN = 4 厘米，点 C 可以在 B 的左边，也可以在 B 的右边，分别做减法和加法。",
-    "hash": "0297305ee8cfa885"
+    "hash": "543640c179be91f0"
   },
   "parts-2-lines-choose-demo.mp3": {
     "path": "parts.2.lines.choose.demo",
     "text": "答案是 5 厘米和 13 厘米：MB = 9，BN = 4，半差得 5，半和得 13。",
-    "hash": "244682ff492056d5"
+    "hash": "4b1360e7c9871edc"
   },
   "parts-3-actions-0-say.mp3": {
     "path": "parts.3.actions.0.say",
     "text": "一刀剪下去再绕着右边折痕展开 180 度，盯紧中间带折痕的那一段！",
-    "hash": "53a76f448572bbe2"
+    "hash": "11ccaf4f1e01cd39"
   },
   "parts-3-actions-0-after.mp3": {
     "path": "parts.3.actions.0.after",
     "text": "看清楚啦！剪断变成 3 段：开口侧得到两条单层 1k，折痕侧两层连在一起合并成 2 × 3k = 6k！",
-    "hash": "678076d2605bca73"
+    "hash": "6181dcb6eb7e6fc8"
   },
   "parts-3-actions-1-say.mp3": {
     "path": "parts.3.actions.1.say",
     "text": "题干既没说折痕在 3 份那边还是 1 份那边，也没说 12 厘米是单层还是双层合并段，正好产生 2 × 2 = 4 种情况！先看折痕在 3k 侧的两支。",
-    "hash": "12821871ec8fe985"
+    "hash": "965a9627bb4af1f1"
   },
   "parts-3-actions-1-after.mp3": {
     "path": "parts.3.actions.1.after",
     "text": "如果单层 k = 12，总长 8k = 96 厘米；如果合并段 6k = 12，则 k = 2，总长 8k = 16 厘米。",
-    "hash": "20f1dd641ae7e352"
+    "hash": "58044204eeb03107"
   },
   "parts-3-actions-2-say.mp3": {
     "path": "parts.3.actions.2.say",
     "text": "再看折痕在 1k 侧的两支：这时开口侧是两条单层 3k，折痕侧合并成 2 × 1k = 2k！",
-    "hash": "e8af194a3007280b"
+    "hash": "282f73eb3527aaed"
   },
   "parts-3-actions-2-after.mp3": {
     "path": "parts.3.actions.2.after",
     "text": "单层 3k = 12 得 k = 4，总长 32 厘米；合并段 2k = 12 得 k = 6，总长 48 厘米。",
-    "hash": "54f9eb2959ec8ad5"
+    "hash": "8d355a046b5b2b7b"
   },
   "parts-3-actions-3-say.mp3": {
     "path": "parts.3.actions.3.say",
     "text": "四种情况都满足剪成 1 比 3 且含有一段 12 厘米，全部盖上保留绿章！",
-    "hash": "fce5f98a4eaf4c04"
+    "hash": "3a92e5b74700a948"
   },
   "parts-3-actions-3-after.mp3": {
     "path": "parts.3.actions.3.after",
     "text": "原绳子一共有 4 个合法解：16、32、48、96 厘米，按折痕侧和单双层两维分类绝不会漏解！",
-    "hash": "74cd81da3c509a1b"
+    "hash": "ad348fee84b3a3f6"
   },
   "parts-3-actions-4-say.mp3": {
     "path": "parts.3.actions.4.say",
     "text": "把四个解汇总上树，接着看同一题里的折线拉直找中点。",
-    "hash": "f73b17e8bb2ae32b"
+    "hash": "0a4d9614fa7414ff"
   },
   "parts-3-actions-5-say.mp3": {
     "path": "parts.3.actions.5.say",
     "text": "看这条弯折的三段路径 A-B-C-D，三段长依次是 30 米、50 米、40 米。拐角处并不改变路径总长，我们先在草稿纸上算出总长与中点位置！",
-    "hash": "a9128be195df8a6d"
+    "hash": "764df9320dd0c9dd"
   },
   "parts-3-actions-6-say.mp3": {
     "path": "parts.3.actions.6.say",
     "text": "三段总长 30 + 50 + 40 = 120 米，一半就是 60 米！从 A 出发走过 AB 占去 30 米，还差 30 米，而 BC 长 50 米，所以中点 M 一定落在 BC 上，离 B 点 30 米！",
-    "hash": "c661f559c8d167fc"
+    "hash": "8c47d061a8bc83dc"
   },
   "parts-3-actions-7-say.mp3": {
     "path": "parts.3.actions.7.say",
     "text": "现在把折线绕着拐角点 B、C 展平拉直，亲眼验算一下中点 M 的落点！",
-    "hash": "1f929206e55341e1"
+    "hash": "9232695ab08f14a0"
   },
   "parts-3-actions-7-after.mp3": {
     "path": "parts.3.actions.7.after",
     "text": "拉直后清清楚楚：左右各 60 米，中点 M 稳稳落在 BC 段上，距 B 点 30 米！",
-    "hash": "882e032e120a62fe"
+    "hash": "cfddd6e941256f3a"
   },
   "parts-3-lines-present.mp3": {
     "path": "parts.3.lines.present",
     "text": "来看 (d) 题！先看对折剪绳：一根绳子对折一次，两层各占 4 份（总长 8 份），剪刀把对折后的绳束分成 1 份和 3 份。剪断展开后，折痕那一侧会发生什么变化呢？",
-    "hash": "c6462a8d4454347e"
+    "hash": "c5563d259aaa6ffe"
   },
   "parts-3-lines-choose-ask.mp3": {
     "path": "parts.3.lines.choose.ask",
     "text": "轮到你用拉直思维试一题！折线小路 A-B-C-D 三段分别是 25 米、45 米、30 米，拉直后中点 M 落在哪一段上、距离左端点多远？",
-    "hash": "7921d412da1e9eda"
+    "hash": "6a25faecd67b57aa"
   },
   "parts-3-lines-choose-right.mp3": {
     "path": "parts.3.lines.choose.right",
     "text": "非常准确！总长 25 + 45 + 30 = 100 米，一半是 50 米，25 小于 50 小于 70，所以 M 落在 BC 上，距 B 点 50 - 25 = 25 米！",
-    "hash": "c86920f4735d387a"
+    "hash": "2a9b275a6c621d9d"
   },
   "parts-3-lines-choose-hint.mp3": {
     "path": "parts.3.lines.choose.hint",
     "text": "先算折线总长 25 + 45 + 30，再除以 2 算出中点离 A 点的路程，和 AB = 25 米、AB + BC = 70 米比一比。",
-    "hash": "5f8fd9a26f91e038"
+    "hash": "821f59e3eb2495c3"
   },
   "parts-3-lines-choose-demo.mp3": {
     "path": "parts.3.lines.choose.demo",
     "text": "总长 100 米，一半是 50 米，减去 AB 的 25 米，所以 M 落在 BC 上，距离点 B 25 米。",
-    "hash": "ba077786fcc4cdfb"
+    "hash": "8f50ec2b55d90b7b"
   }
 }

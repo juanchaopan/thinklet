@@ -2,336 +2,336 @@
   "lines-read-question.mp3": {
     "path": "lines.read.question",
     "text": "这道综合题分成四小问：(a) 方位角罗盘转换与跨象限夹角，(b) 钟面追及与反超双解建模，(c) 双三角板共顶点叠加守恒，(d) 双射线含边界折返与联动角平分线定值。",
-    "hash": "d8da42bd6fcc7592"
+    "hash": "4f9a9d95c7ce0a74"
   },
   "lines-read-ask.mp3": {
     "path": "lines.read.ask",
     "text": "每一问我们都先理清几何结构、列式算出结果，再让动态圆盘转起来亲眼验算。先从 (a) 开始！",
-    "hash": "8e9f230f28365b25"
+    "hash": "2ab3db9b339a5965"
   },
   "parts-0-actions-0-say.mp3": {
     "path": "parts.0.actions.0.say",
     "text": "正北和正东互相垂直成 90 度，把东偏北 62 度换算成以正北为基准，只需用 90 度减去 62 度。",
-    "hash": "932a0340f7b5640c"
+    "hash": "9c74c5c4a10bca25"
   },
   "parts-0-actions-0-after.mp3": {
     "path": "parts.0.actions.0.after",
     "text": "90 度减 62 度等于 28 度，所以东偏北 62 度改写成标准方位角就是北偏东 28 度。",
-    "hash": "abd3b3199587b79f"
+    "hash": "e0f912b70d9c5f06"
   },
   "parts-0-actions-1-say.mp3": {
     "path": "parts.0.actions.1.say",
     "text": "接下来求跨象限夹角 ∠AOB：OA 在北偏东 28 度，OB 在南偏东 52 度，都在南北子午线的东侧。南北直线是 180 度平角，减去两头的偏角就是中间夹角！",
-    "hash": "16b42a68ecc8e312"
+    "hash": "c4c1a262309f335b"
   },
   "parts-0-actions-2-say.mp3": {
     "path": "parts.0.actions.2.say",
     "text": "把右边三个角合起来算一算，看看 ∠AOB 等于多少度。",
-    "hash": "46f9ea9ffb963307"
+    "hash": "44c26dcca788706b"
   },
   "parts-0-actions-2-after.mp3": {
     "path": "parts.0.actions.2.after",
     "text": "180 度减 28 度再减 52 度，刚好等于 100 度！",
-    "hash": "06aa85a440a6a0fd"
+    "hash": "16c35d171927c3ca"
   },
   "parts-0-actions-3-say.mp3": {
     "path": "parts.0.actions.3.say",
     "text": "现在把 OA 换成标准方位角北偏东 28 度，回到罗盘上看清它和南偏东 52 度从正北、正南转出的位置。",
-    "hash": "093e7cf78b6a70f3"
+    "hash": "1d6bd88dc719a0c3"
   },
   "parts-0-actions-4-say.mp3": {
     "path": "parts.0.actions.4.say",
     "text": "让两条方向线分别从正北和正南基准线扫出对应偏角，验证方向位置。",
-    "hash": "6999ba4201e21709"
+    "hash": "2b136e07d2215715"
   },
   "parts-0-actions-5-say.mp3": {
     "path": "parts.0.actions.5.say",
     "text": "最后点亮 OA 与 OB 之间的跨象限扇形，亲眼核对算出的夹角！",
-    "hash": "da784bb1ebab9ae5"
+    "hash": "0ca22bc3b6391379"
   },
   "parts-0-actions-5-after.mp3": {
     "path": "parts.0.actions.5.after",
     "text": "罗盘扇形正好显示 100 度，与我们用平角减去两头偏角算出的结果完全一致！",
-    "hash": "4687972e77c1f2ba"
+    "hash": "c9d4557bc6420763"
   },
   "parts-0-lines-present.mp3": {
     "path": "parts.0.lines.present",
     "text": "来看 (a) 题的罗盘：岛屿 A 在东偏北 62 度，灯塔 B 在南偏东 52 度。标准方位角规定以正北或正南为基准，偏角在 0 度到 90 度之间，所以我们先要统一基准线。",
-    "hash": "bcc31146f711e47a"
+    "hash": "4ff29dc3f52ea5d9"
   },
   "parts-0-lines-choose-ask.mp3": {
     "path": "parts.0.lines.choose.ask",
     "text": "现在轮到你反推方向：船 C 在西偏北方向，且与北偏东 28 度的 OA 夹角是 84 度，选出 OC 的标准方位角！",
-    "hash": "00edfb50f469ad1e"
+    "hash": "9000db272ca58a62"
   },
   "parts-0-lines-choose-right.mp3": {
     "path": "parts.0.lines.choose.right",
     "text": "完全正确！OA 在正北偏东 28 度，OC 在正北偏西，两角隔着正北线相加得 84 度，所以 OC 是北偏西 56 度！",
-    "hash": "cc7acfa93d0d9f32"
+    "hash": "4927b3c500a1205b"
   },
   "parts-0-lines-choose-hint.mp3": {
     "path": "parts.0.lines.choose.hint",
     "text": "注意标准方位角要先写北或南，再想一想：正北线正好夹在北偏东 28 度和北偏西之间，84 度减去 28 度是多少？",
-    "hash": "d2bdc05fe5b0746b"
+    "hash": "ce7d26a6effee8d1"
   },
   "parts-0-lines-choose-demo.mp3": {
     "path": "parts.0.lines.choose.demo",
     "text": "答案是北偏西 56 度：84 度减去正北以东的 28 度，剩下正北以西的 56 度，标准写法是北偏西 56 度。",
-    "hash": "fb159124a398748f"
+    "hash": "eee2735fc5793a36"
   },
   "parts-1-actions-0-say.mp3": {
     "path": "parts.1.actions.0.say",
     "text": "第一步设元并逐量表征：设从 5 时整起经过 t 分钟。以 12 点为 0 度起点，时针从 150 度出发转到 150 + 0.5t，分针从 0 度出发转到 6t。",
-    "hash": "434ed78c28a3c579"
+    "hash": "77c667e541dc35bc"
   },
   "parts-1-actions-1-say.mp3": {
     "path": "parts.1.actions.1.say",
     "text": "第二步找等量关系并代入拼方程：5 时到 6 时之间，分针会追上并反超时针。追上前时针在前，反超后分针在前，合在一起就是两针位置差的绝对值等于 40 度！",
-    "hash": "0e5f17101b0cb70d"
+    "hash": "039b01956040c74d"
   },
   "parts-1-actions-2-say.mp3": {
     "path": "parts.1.actions.2.say",
     "text": "把绝对值里面的 +0.5t 和 -6t 合并同类项，看看出现什么速度差。",
-    "hash": "f073485cc04f6ef0"
+    "hash": "48511c64d85cd8ed"
   },
   "parts-1-actions-2-after.mp3": {
     "path": "parts.1.actions.2.after",
     "text": "合并得到 |150 - 5.5t| = 40，里面的 5.5 正是分针每分钟比时针多走的 5.5 度！",
-    "hash": "82e6a2782c2ede51"
+    "hash": "ad39e57186edefca"
   },
   "parts-1-actions-3-say.mp3": {
     "path": "parts.1.actions.3.say",
     "text": "去绝对值拆成两支：第一支 150 - 5.5t = 40 对应追上前，第二支 150 - 5.5t = -40 对应反超后！",
-    "hash": "e773a87b106cf4c8"
+    "hash": "2b872115cd2b0ba9"
   },
   "parts-1-actions-4-say.mp3": {
     "path": "parts.1.actions.4.say",
     "text": "先解追上前这一支：150 - 5.5t = 40，也就是分针要追近 150 - 40 = 110 度。",
-    "hash": "6c7757f487be1ef7"
+    "hash": "d565cbcc5e5d19b2"
   },
   "parts-1-actions-5-say.mp3": {
     "path": "parts.1.actions.5.say",
     "text": "两边同时除以系数 5.5，算出追上前的时刻！",
-    "hash": "5ea8e872aa42e224"
+    "hash": "078e456f36436760"
   },
   "parts-1-actions-5-after.mp3": {
     "path": "parts.1.actions.5.after",
     "text": "110 除以 5.5 刚好是整整数 20，第一个时刻是 5 时 20 分！",
-    "hash": "636672a35551a520"
+    "hash": "8cce431811d12470"
   },
   "parts-1-actions-6-say.mp3": {
     "path": "parts.1.actions.6.say",
     "text": "再解反超后这一支：150 - 5.5t = -40，整理得 5.5t = 190，即分针要先追平 150 度再反超 40 度。",
-    "hash": "5291b85834e5839c"
+    "hash": "1b69978d25af5cd4"
   },
   "parts-1-actions-7-say.mp3": {
     "path": "parts.1.actions.7.say",
     "text": "把 5.5 写成二分之十一，两边同时除以它算出反超后的时刻。",
-    "hash": "1c547b8fe07f6201"
+    "hash": "5c656623d57c81de"
   },
   "parts-1-actions-7-after.mp3": {
     "path": "parts.1.actions.7.after",
     "text": "算出第二个时刻是 11 分之 380 分钟，也就是 5 时 34 又 11 分之 6 分！",
-    "hash": "a86331ab0c39632b"
+    "hash": "83b8344f9188ad1b"
   },
   "parts-1-actions-8-say.mp3": {
     "path": "parts.1.actions.8.say",
     "text": "现在回到钟面，放开双针从 5 时整连续走到 5 时 42 分，亲眼验算这两个 40 度定格瞬间！",
-    "hash": "e6632623b2e5e4ee"
+    "hash": "432b1fcc2f4f4c70"
   },
   "parts-1-actions-8-after.mp3": {
     "path": "parts.1.actions.8.after",
     "text": "看表盘两侧留下的双定格留影：5 时 20 分追上前刚好 40 度，5 时 34 又 11 分之 6 分反超后又刚好 40 度，分毫不差！",
-    "hash": "9ea49668c26f7d76"
+    "hash": "0c07f11b8100ddce"
   },
   "parts-1-lines-present.mp3": {
     "path": "parts.1.lines.present",
     "text": "来看 (b) 题的钟面：5 时整时，分针指在 12，时针指在 5。每大格 30 度，所以时针一开始领先 5 乘 30 等于 150 度。分针每分钟转 6 度，时针每分钟转 0.5 度，这是一个标准的圆形追及问题！",
-    "hash": "8c88d7cf0ac2d730"
+    "hash": "bbbb1c5c43f58045"
   },
   "parts-1-lines-choose-ask.mp3": {
     "path": "parts.1.lines.choose.ask",
     "text": "现在请你试算：在 5 时到 6 时之间，分针追上时针之前，经过多少分钟两针夹角恰好是 95 度？选出正确答案！",
-    "hash": "d02852e0478148de"
+    "hash": "91e42f6fa27a882c"
   },
   "parts-1-lines-choose-right.mp3": {
     "path": "parts.1.lines.choose.right",
     "text": "算得太准了！150 减 5.5t 等于 95，移项得 5.5t 等于 55，解出 t 等于 10 分钟，也就是 5 时 10 分！",
-    "hash": "b1ec4111f9bc78e5"
+    "hash": "1cdf75d443e3947c"
   },
   "parts-1-lines-choose-hint.mp3": {
     "path": "parts.1.lines.choose.hint",
     "text": "追上前时针还在前面，列式 150 - 5.5t = 95，先把 150 减 95 算出需要缩小的角度，再除以速度差 5.5！",
-    "hash": "64b88930a169edb0"
+    "hash": "d188f8e43d37416c"
   },
   "parts-1-lines-choose-demo.mp3": {
     "path": "parts.1.lines.choose.demo",
     "text": "答案是 10 分钟：分针需要追近 150 - 95 = 55 度，每分钟追近 5.5 度，55 除以 5.5 等于 10 分钟。",
-    "hash": "65ec5dfbc1974096"
+    "hash": "e5a4a8c17c049ef2"
   },
   "parts-2-actions-0-say.mp3": {
     "path": "parts.2.actions.0.say",
     "text": "先用重叠角 x 表示两侧露出来的角：∠AOC 和 ∠BOD 都是 90 度直角，各自扣掉公共角 x，左边 ∠AOB 和右边 ∠COD 竟然都是 90 度减 x！",
-    "hash": "8f4056de94ff3714"
+    "hash": "d7f5ce58a3649520"
   },
   "parts-2-actions-0-after.mp3": {
     "path": "parts.2.actions.0.after",
     "text": "无论第二块三角板怎么转，只要还有重叠，两个外侧角永远相等，这就是同角的余角相等！",
-    "hash": "bb4d55fafdde6693"
+    "hash": "a0bc8ce5e6a8c498"
   },
   "parts-2-actions-1-say.mp3": {
     "path": "parts.2.actions.1.say",
     "text": "再来看最外侧的大合角 ∠AOD：它等于左边的直角 90 度，加上右边露出的 90 度减 x，也就是 180 度减 x。把它和重叠角 x 加在一起！",
-    "hash": "fb89296cbde7c9a6"
+    "hash": "a4b5be509279aaf5"
   },
   "parts-2-actions-2-say.mp3": {
     "path": "parts.2.actions.2.say",
     "text": "把等式右边的 -x 和 +x 碰在一起抵消掉，看看还剩什么！",
-    "hash": "53f3f391d880600e"
+    "hash": "a6de59d0b4b9896c"
   },
   "parts-2-actions-2-after.mp3": {
     "path": "parts.2.actions.2.after",
     "text": "未知数 x 彻底抵消了！大合角 ∠AOD 加重叠角 ∠BOC 永远等于 180 度，和旋转位置完全无关！",
-    "hash": "53771fbeff864cb3"
+    "hash": "ce55ed0e22be9a8f"
   },
   "parts-2-actions-3-say.mp3": {
     "path": "parts.2.actions.3.say",
     "text": "回到三角板画板！我们把第二块三角板从 36 度顺滑旋转到 64 度，看看重叠角和两侧角怎么一起变。",
-    "hash": "55204808158ad9f2"
+    "hash": "2292881ec698357b"
   },
   "parts-2-actions-4-say.mp3": {
     "path": "parts.2.actions.4.say",
     "text": "点亮旋转后的重叠角与两个外侧角，一起核对数字！",
-    "hash": "2b659b39593c5c6a"
+    "hash": "ca89f651bfb20b53"
   },
   "parts-2-actions-4-after.mp3": {
     "path": "parts.2.actions.4.after",
     "text": "看！重叠角变成 26 度，两个外侧角同时变成 64 度；大合角 90 加 64 等于 154 度，154 加 26 正好还是 180 度！",
-    "hash": "90eaf8a21601d629"
+    "hash": "31589b01b2012c0b"
   },
   "parts-2-lines-present.mp3": {
     "path": "parts.2.lines.present",
     "text": "来看 (c) 题的双三角板：一块是 30、60、90 度，一块是 45、45、90 度，拼减能凑出所有 15 度的整数倍。现在两块直角顶点重合在 O，我们设中间公共重叠角 ∠BOC 等于 x。",
-    "hash": "4bb37e5589b25e5b"
+    "hash": "902f37ba124d2a0d"
   },
   "parts-2-lines-choose-ask.mp3": {
     "path": "parts.2.lines.choose.ask",
     "text": "顺着刚才推导出的互补定值，如果旋转到某一位置测得大合角 ∠AOD 等于 148 度，此时公共重叠角 ∠BOC 是多少度？",
-    "hash": "b11acc85f9fd83be"
+    "hash": "ad0f98258b91570c"
   },
   "parts-2-lines-choose-right.mp3": {
     "path": "parts.2.lines.choose.right",
     "text": "太棒了！大合角加重叠角恒等于 180 度，180 减 148 等于 32 度，一秒就能稳稳算对！",
-    "hash": "a79f0ad9c48f2576"
+    "hash": "419a200a44159c25"
   },
   "parts-2-lines-choose-hint.mp3": {
     "path": "parts.2.lines.choose.hint",
     "text": "想一想刚才消掉 x 得到的定值：∠AOD + ∠BOC = 180 度，把 148 度代进去减一下吧。",
-    "hash": "1c546bb9f140dc21"
+    "hash": "5f422ad0210fb550"
   },
   "parts-2-lines-choose-demo.mp3": {
     "path": "parts.2.lines.choose.demo",
     "text": "答案是 32 度：由 ∠AOD + ∠BOC = 180 度，得 ∠BOC = 180 度 - 148 度 = 32 度。",
-    "hash": "5a9812a00f9fc184"
+    "hash": "eff8014c89c85891"
   },
   "parts-3-actions-0-say.mp3": {
     "path": "parts.3.actions.0.say",
     "text": "第一步设旋转时间为 t 秒，找准折返分界点！OP 从 0 度转到 180 度挡板需要 180 除以 15 等于 12 秒。所以 0 到 12 秒时，OP 在 15t，OQ 在 180 - 5t。",
-    "hash": "6b2230467b8d6853"
+    "hash": "06fbd9013923313a"
   },
   "parts-3-actions-1-say.mp3": {
     "path": "parts.3.actions.1.say",
     "text": "超过 12 秒以后，OP 从 180 度掉头顺时针走，多走了 t - 12 秒，所以位置是 180 - 15(t - 12)，化简成 360 - 15t；而 OQ 还在 180 - 5t。",
-    "hash": "04e48b383e2fda18"
+    "hash": "ee19abb4e51c14ca"
   },
   "parts-3-actions-2-say.mp3": {
     "path": "parts.3.actions.2.say",
     "text": "用分类树逐段求解 ∠POQ = 40 度！先展开阶段 ① 折返前：|20t - 180| = 40，解出相遇前和相遇后两个时刻。",
-    "hash": "55ede558ab048207"
+    "hash": "56149b7b2a5fc811"
   },
   "parts-3-actions-3-say.mp3": {
     "path": "parts.3.actions.3.say",
     "text": "解得 20t = 140 或 220，也就是 t = 7 秒和 t = 11 秒，检验一下都在 0 到 12 秒内！",
-    "hash": "1ffc4e23724167e2"
+    "hash": "1362b1de468120f2"
   },
   "parts-3-actions-3-after.mp3": {
     "path": "parts.3.actions.3.after",
     "text": "折返前稳稳拿下前两个真解：7 秒和 11 秒！",
-    "hash": "cfbca2de48c429f8"
+    "hash": "0fc53d1e885bfd64"
   },
   "parts-3-actions-4-say.mp3": {
     "path": "parts.3.actions.4.say",
     "text": "别漏掉折返后！展开阶段 ②，把 OP = 360 - 15t 与 OQ = 180 - 5t 相减，得到 |180 - 10t| = 40。",
-    "hash": "78603d2c96c04fd0"
+    "hash": "5d88ae730f97e1d2"
   },
   "parts-3-actions-5-say.mp3": {
     "path": "parts.3.actions.5.say",
     "text": "解出 10t = 140 得 14 秒，10t = 220 得 22 秒；逐个对照前提范围 12 < t ≤ 18 来验根！",
-    "hash": "d431f6e9cb61df86"
+    "hash": "3a488016a62053da"
   },
   "parts-3-actions-5-after.mp3": {
     "path": "parts.3.actions.5.after",
     "text": "14 秒落在区间内，正是折返后的第 3 解！22 秒超过 18 秒红叉淘汰！",
-    "hash": "688383901218d6ae"
+    "hash": "508ea03b975c0acb"
   },
   "parts-3-actions-6-say.mp3": {
     "path": "parts.3.actions.6.say",
     "text": "把两段检验保留的真解合在一起，一共三个时刻！",
-    "hash": "2928153ddd4f785c"
+    "hash": "5cd6b373588147dd"
   },
   "parts-3-actions-7-say.mp3": {
     "path": "parts.3.actions.7.say",
     "text": "再来看双角平分线的定值不变性：OM 平分 ∠AOP，ON 平分 ∠POB，所以 ∠MON 等于 1/2 ∠AOP 加上 1/2 ∠POB。",
-    "hash": "933b756fe734b6eb"
+    "hash": "e74a84720c4103b3"
   },
   "parts-3-actions-8-say.mp3": {
     "path": "parts.3.actions.8.say",
     "text": "提取公因数 1/2，把里面的 ∠AOP 和 ∠POB 并到一起！",
-    "hash": "8a42bf9b76d7f145"
+    "hash": "626b607c464fdffa"
   },
   "parts-3-actions-8-after.mp3": {
     "path": "parts.3.actions.8.after",
     "text": "括号里两个角刚好拼成整个 ∠AOB = 180 度，所以 ∠MON 恒等于 90 度！同理，若是 1 比 k 同比例等分线，夹角也恒等于固定比例乘以 ∠AOB！",
-    "hash": "b576b71a6f8d9bc6"
+    "hash": "8e04e553555df141"
   },
   "parts-3-actions-9-say.mp3": {
     "path": "parts.3.actions.9.say",
     "text": "现在回到动态半圆量角器，装上实时联动的双角平分线 OM、ON 和它们的绿色夹角扇形！",
-    "hash": "9af54dd247fa6ea7"
+    "hash": "cb8360bbc025165d"
   },
   "parts-3-actions-10-say.mp3": {
     "path": "parts.3.actions.10.say",
     "text": "启动双射线旋转直到 16.5 秒：留意 OP 撞到 180 度边界折返、三次 40 度定格章依次亮起，以及绿色直角扇形是不是纹丝不动！",
-    "hash": "13e162909edd8427"
+    "hash": "58edb04b868babf6"
   },
   "parts-3-actions-10-after.mp3": {
     "path": "parts.3.actions.10.after",
     "text": "太震撼了！7 秒、11 秒和碰壁折返后的 14 秒全部精准落章，而两根角平分线无论怎么跟着转，∠MON 始终稳稳锁在 90 度！",
-    "hash": "c2eca0997d369a1e"
+    "hash": "8bfbfa992045eb8c"
   },
   "parts-3-lines-present.mp3": {
     "path": "parts.3.lines.present",
     "text": "最后来看压轴的 (d) 题：平角 ∠AOB 的两边是 0 度和 180 度挡板。快射线 OP 从 0 度以每秒 15 度逆时针转，碰 180 度立即折返；慢射线 OQ 从 180 度以每秒 5 度顺时针转。我们先列式分段，再看联动角平分线的奥秘！",
-    "hash": "e3646ac059f26c85"
+    "hash": "3f02552d3cb8a59d"
   },
   "parts-3-lines-choose-ask.mp3": {
     "path": "parts.3.lines.choose.ask",
     "text": "如果把平角换成定角 ∠AOB = 150 度，OM 和 ON 依然分别平分旋转过程中的 ∠AOP 和 ∠POB，那么 ∠MON 恒等于多少度？",
-    "hash": "9c55dc3c04230fc8"
+    "hash": "91f911ca81b1c460"
   },
   "parts-3-lines-choose-right.mp3": {
     "path": "parts.3.lines.choose.right",
     "text": "完美通关！不管 OP 怎么转，∠MON 永远是 ∠AOB 的一半，150 度的一半正好是 75 度！",
-    "hash": "9ed55a1f33b297e2"
+    "hash": "b8455f96730ef854"
   },
   "parts-3-lines-choose-hint.mp3": {
     "path": "parts.3.lines.choose.hint",
     "text": "回忆刚才提取公因数 1/2 得到的式子：∠MON 等于整个定角 ∠AOB 的一半，把 150 度除以 2 算一算！",
-    "hash": "341fd5de19128c25"
+    "hash": "23f4c78e7935a516"
   },
   "parts-3-lines-choose-demo.mp3": {
     "path": "parts.3.lines.choose.demo",
     "text": "答案是 75 度：∠MON 恒等于 1/2 ∠AOB，也就是 150 度除以 2 等于 75 度。",
-    "hash": "49cafae3116fb06e"
+    "hash": "d3c9eb9ad6b44673"
   }
 }

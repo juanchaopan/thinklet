@@ -20,7 +20,9 @@ params:
     "^(a)"E c | [K:Bb clef=bass]"^(b)"A,, E, | [K:C clef=treble]"^(c)"C g |]
   lines:
     read.question: 这道题有三个音程，(a)、(b)、(c)。每个音程都是两个音，下面一个，上面一个。
-    read.ask: 我们要给每个音程，从四个名称里选出对的那一个。办法分两步：先在谱上数线和间，得出是几度；再到键盘上数半音，得出是大、小、纯、增还是减。先看 (a)。
+    read.ask:
+      text: 我们要给每个音程，从四个名称里选出对的那一个。办法分两步：先在谱上数线和间，得出是几度；再到键盘上数半音，得出是大、小、纯、增还是减。先看 (a)。
+      focus: [数线和间, 数半音]
   semitones:
     entry: t
     entries:
@@ -58,7 +60,9 @@ params:
           fits: false
           lines:
             item.look: 第一个，大六度。
-            item.verdict: 是六度没错，可是大六度要九个半音，这里只有八个，不对。
+            item.verdict:
+              text: 是六度没错，可是大六度要九个半音，这里只有八个，不对。
+              focus: [九个半音, 只有八个]
         - id: m6
           fits: true
           lines:
@@ -68,7 +72,9 @@ params:
           fits: false
           lines:
             item.look: 第三个，增五度。
-            item.verdict: 增五度也是八个半音，可它是五度；E 到 C 数出来是六度，所以不对。
+            item.verdict:
+              text: 增五度也是八个半音，可它是五度；E 到 C 数出来是六度，所以不对。
+              focus: [五度, 六度]
         - id: d7
           fits: false
           lines:
@@ -76,15 +82,21 @@ params:
             item.verdict: 七度要数七格，这里只有六格，不对。
       answer: [m6]
       lines:
-        degree.look: 先看 (a)，高音谱号。下面的音是 E，上面的音是 C。数度数只看字母：从下面的音开始，线和间一格一格往上数，两头都算。
+        degree.look:
+          text: 先看 (a)，高音谱号。下面的音是 E，上面的音是 C。数度数只看字母：从下面的音开始，线和间一格一格往上数，两头都算。
+          focus: [只看字母, 两头都算]
         degree.total: E、F、G、A、B、C，一共六格，所以是六度。
         semitones.find: 光知道是六度还不够，六度有大有小。我们到键盘上找到这两个音：E 和 C。
         semitones.total: 从 E 到 C，一共八个半音。
-        quality.open: 看说明卡：六度里，大六度九个半音，小六度八个半音。
-        quality.verdict: 我们数出来是八个，所以是小六度。
-        choose.ask: 现在请你选：(a) 是什么音程？在它的框里打勾。
-        choose.right: 对了，是小六度。
-        choose.hint: 再想一想：先看是几度，再看八个半音的六度叫什么。
+        quality.open:
+          text: 看说明卡：六度里，大六度九个半音，小六度八个半音。
+          say: 看说明卡：六度里，大六度，九个半音；小六度，八个半音。
+        quality.verdict:
+          text: 我们数出来是八个，所以是小六度。
+          focus: [小六度]
+        choose.ask: { text: 现在请你选：(a) 是什么音程？在它的框里打勾。, tone: ask }
+        choose.right: { text: 对了，是小六度。, tone: praise }
+        choose.hint: { text: 再想一想：先看是几度，再看八个半音的六度叫什么。, tone: hint }
         choose.demo: 我们一起来看，是小六度。
       conclusions:
         degree: { parts: [{ text: E 到 C }, { op: '→' }, { text: 六度 }] }
@@ -114,7 +126,10 @@ params:
           fits: false
           lines:
             item.look: 第一个，纯五度。
-            item.verdict: 要是没看调号，把 E 当成还原的 E，A 到 E 是七个半音，就会选纯五度。可这里是降 E，只有六个半音，不对。
+            item.verdict:
+              text: 要是没看调号，把 E 当成还原的 E，A 到 E 是七个半音，就会选纯五度。可这里是降 E，只有六个半音，不对。
+              say: 要是没看调号，把 E 当成还原的 E；A 到 E 是七个半音，就会选纯五度。可这里是降 E，只有六个半音，不对。
+              focus: [没看调号, 降 E, 只有六个半音]
         - id: d5
           fits: true
           lines:
@@ -124,7 +139,9 @@ params:
           fits: false
           lines:
             item.look: 第三个，增四度。
-            item.verdict: 增四度也是六个半音，可是 A 到 E 数出来是五度，不是四度，不对。
+            item.verdict:
+              text: 增四度也是六个半音，可是 A 到 E 数出来是五度，不是四度，不对。
+              focus: [五度, 不是四度]
         - id: d4
           fits: false
           lines:
@@ -133,16 +150,26 @@ params:
       answer: [d5]
       lines:
         key.look: 再看 (b)，低音谱号，前面有调号：两个降号，降 B 和降 E。
-        key.note: 上面的音写在 E 的位置上，调号把它变成了降 E。下面的 A 不受影响。
+        key.note:
+          text: 上面的音写在 E 的位置上，调号把它变成了降 E。下面的 A 不受影响。
+          focus: [调号, 降 E]
         degree.look: 数度数还是只看字母：从 A 往上，线和间一格一格地数。
         degree.total: A、B、C、D、E，一共五格，是五度。
         semitones.find: 到键盘上找这两个音：A，和降 E。降 E 是一个黑键。
         semitones.total: 从 A 到降 E，一共六个半音。
-        quality.open: 看说明卡：纯五度七个半音；比纯少一个半音，就是减。
-        quality.verdict: 我们只有六个半音，比纯五度少一个，所以是减五度。
-        choose.ask: 请你选：(b) 是什么音程？
-        choose.right: 对了，是减五度。
-        choose.hint: 别忘了调号里的降 E。是几度？有几个半音？
+        quality.open:
+          text: 看说明卡：纯五度七个半音；比纯少一个半音，就是减。
+          say: 看说明卡：纯五度，七个半音；比纯少一个半音，就是减。
+          focus: [少一个半音, 减]
+        quality.verdict:
+          text: 我们只有六个半音，比纯五度少一个，所以是减五度。
+          focus: [少一个, 减五度]
+        choose.ask: { text: 请你选：(b) 是什么音程？, tone: ask }
+        choose.right: { text: 对了，是减五度。, tone: praise }
+        choose.hint:
+          text: 别忘了调号里的降 E。是几度？有几个半音？
+          tone: hint
+          focus: [降 E]
         choose.demo: 我们一起来看，是减五度。
       conclusions:
         key: { parts: [{ text: 调号 }, { op: '→' }, { text: E 是 E♭ }] }
@@ -172,7 +199,9 @@ params:
           fits: false
           lines:
             item.look: 第一个，复大五度。
-            item.verdict: 五度只有纯、增、减，没有“大五度”，所以根本没有这个音程，划掉。
+            item.verdict:
+              text: 五度只有纯、增、减，没有“大五度”，所以根本没有这个音程，划掉。
+              focus: ['没有“大五度”', 根本没有]
         - id: P11
           fits: false
           lines:
@@ -182,25 +211,37 @@ params:
           fits: true
           lines:
             item.look: 第三个，纯十二度。
-            item.verdict: 十二度，去掉八度以后七个半音，是纯的，对上了。
+            item.verdict:
+              text: 十二度，去掉八度以后七个半音，是纯的，对上了。
+              say: 十二度，去掉八度以后，七个半音，是纯的，对上了。
         - id: A12
           fits: false
           lines:
             item.look: 第四个，增十二度。
-            item.verdict: 增十二度要多一个半音，去掉八度以后是八个半音；这里只有七个，不对。
+            item.verdict:
+              text: 增十二度要多一个半音，去掉八度以后是八个半音；这里只有七个，不对。
+              focus: [八个半音, 只有七个]
       answer: [P12]
       lines:
         degree.look: 最后看 (c)，高音谱号。下面是中央 C，上面的 G 在很高的地方。还是一格一格地数。
         degree.total: 一共十二格，是十二度。
-        degree.compound: 超过八度的音程叫复音程。十二减七等于五，所以十二度就是隔了一个八度的五度，也可以叫复五度。
+        degree.compound:
+          text: 超过八度的音程叫复音程。十二减七等于五，所以十二度就是隔了一个八度的五度，也可以叫复五度。
+          focus: [复音程, 十二减七等于五]
         semitones.find: 到键盘上找这两个音：中央 C，和高处的 G。
-        semitones.octave: 隔得太远，我们先把上面的 G 往下挪一个八度，挪到中央 C 上面的 G。这样数，性质不会变。
+        semitones.octave:
+          text: 隔得太远，我们先把上面的 G 往下挪一个八度，挪到中央 C 上面的 G。这样数，性质不会变。
+          focus: [往下挪一个八度, 性质不会变]
         semitones.total: 从 C 到 G，一共七个半音。
-        quality.open: 看说明卡：五度只有纯、增、减，没有大和小。纯五度是七个半音。
-        quality.verdict: 正好七个半音，是纯五度；加回那个八度，就是纯十二度。
-        choose.ask: 请你选：(c) 是什么音程？
-        choose.right: 对了，是纯十二度。
-        choose.hint: 十二度去掉一个八度是五度。七个半音的五度叫什么？
+        quality.open:
+          text: 看说明卡：五度只有纯、增、减，没有大和小。纯五度是七个半音。
+          focus: [只有纯、增、减, 没有大和小]
+        quality.verdict:
+          text: 正好七个半音，是纯五度；加回那个八度，就是纯十二度。
+          focus: [加回那个八度, 纯十二度]
+        choose.ask: { text: 请你选：(c) 是什么音程？, tone: ask }
+        choose.right: { text: 对了，是纯十二度。, tone: praise }
+        choose.hint: { text: 十二度去掉一个八度是五度。七个半音的五度叫什么？, tone: hint }
         choose.demo: 我们一起来看，是纯十二度。
       conclusions:
         degree: { parts: [{ text: 十二度 }, { op: '=' }, { text: 复五度 }] }

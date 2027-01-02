@@ -21,7 +21,9 @@ params:
     "^(a)"B c _d e f _g a b || "^(b)"A B c d e ^f ^g a |]
   lines:
     read.question: 这道题有两条音阶，前面没有谱号，所以还不知道是什么音。
-    read.ask: 我们要给每条音阶选一个谱号，让它成为小调音阶。办法是：放上一个谱号，读出第一个音，它就是主音；再在这个小调的音级梯上看，每个音对不对得上。先看 (a)。
+    read.ask:
+      text: 我们要给每条音阶选一个谱号，让它成为小调音阶。办法是：放上一个谱号，读出第一个音，它就是主音；再在这个小调的音级梯上看，每个音对不对得上。先看 (a)。
+      focus: [主音, 音级梯]
   parts:
     - kind: clef
       tag: (a)
@@ -61,7 +63,9 @@ params:
               spot: { notes: [1] }
               lines:
                 item.look: 第一个，高音谱号。放上高音谱号，第一个音是 B。旁边是 B 小调的音级梯。
-                item.verdict: B 小调的第二个音是升 C，和主音隔一个全音；这里是 C，只隔半音。不对。
+                item.verdict:
+                  text: B 小调的第二个音是升 C，和主音隔一个全音；这里是 C，只隔半音。不对。
+                  focus: [升 C, 只隔半音]
             - id: bass
               fits: false
               staff: "X:1\nM:none\nL:1/1\nK:C clef=bass\nD, E, _F, G, A, _B, C D |]"
@@ -70,7 +74,9 @@ params:
               spot: { notes: [2] }
               lines:
                 item.look: 第二个，低音谱号。第一个音是 D。
-                item.verdict: D 小调的第三个音是 F；这里是降 F，和第二个音 E 弹的是同一个键。不对。
+                item.verdict:
+                  text: D 小调的第三个音是 F；这里是降 F，和第二个音 E 弹的是同一个键。不对。
+                  focus: [降 F, 同一个键]
             - id: alto
               fits: true
               staff: "X:1\nM:none\nL:1/1\nK:C clef=alto\nC D _E F G _A B c |]"
@@ -79,7 +85,10 @@ params:
               spot: { notes: [2, 6] }
               lines:
                 item.look: 第三个，中音谱号。第一个音是 C。
-                item.verdict: C 和声小调是 C、D、降 E、F、G、降 A、B、C，每个音都对上了，第 7 级 B 也升高了。对。
+                item.verdict:
+                  text: C 和声小调是 C、D、降 E、F、G、降 A、B、C，每个音都对上了，第 7 级 B 也升高了。对。
+                  say: C 和声小调是 C、D、降 E、F、G、降 A、B、C，每个音都对上了，第 7 级的 B 也升高了。对。
+                  focus: [每个音都对上了, 也升高了]
             - id: tenor
               fits: false
               staff: "X:1\nM:none\nL:1/1\nK:C clef=tenor\nA, B, _C D E _F G A |]"
@@ -88,17 +97,21 @@ params:
               spot: { notes: [2] }
               lines:
                 item.look: 第四个，次中音谱号。第一个音是 A。
-                item.verdict: A 小调的第三个音是 C；这里是降 C，和 B 弹的是同一个键。不对。
+                item.verdict:
+                  text: A 小调的第三个音是 C；这里是降 C，和 B 弹的是同一个键。不对。
+                  focus: [降 C, 同一个键]
           answer: [alto]
           lines:
-            choose.ask: 请你选：(a) 选哪个谱号？
-            choose.right: 对了，是中音谱号，这是 C 和声小调。
-            choose.hint: 放上谱号先读出第一个音，再看这个小调的音对不对得上。
+            choose.ask: { text: 请你选：(a) 选哪个谱号？, tone: ask }
+            choose.right: { text: 对了，是中音谱号，这是 C 和声小调。, tone: praise }
+            choose.hint: { text: 放上谱号先读出第一个音，再看这个小调的音对不对得上。, tone: hint }
             choose.demo: 我们一起来看，是中音谱号。
           conclusions:
             answer: { parts: [{ text: (a) }, { op: '→' }, { text: 中音谱号：C 和声小调 }], from: [card], final: true }
       lines:
-        card.open: 先看小调音阶的样子：从主音往上，第 3 级比主音高小三度；和声小调还要把第 7 级升高半音。
+        card.open:
+          text: 先看小调音阶的样子：从主音往上，第 3 级比主音高小三度；和声小调还要把第 7 级升高半音。
+          focus: [小三度, 第 7 级升高半音]
         card.verdict: 所以放上一个谱号，读出主音，再看每个音是不是这个小调该有的音。
       conclusions:
         card: { parts: [{ text: 读出主音 }, { op: '→' }, { text: 对着这个小调的音级梯看 }] }
@@ -128,7 +141,9 @@ params:
               spot: { notes: [2, 5, 6] }
               lines:
                 item.look: 第一个，高音谱号。第一个音是 A。
-                item.verdict: A 旋律小调上行是 A、B、C、D、E、升 F、升 G、A，第 6、7 级都升高了，每个音都对上了。对。
+                item.verdict:
+                  text: A 旋律小调上行是 A、B、C、D、E、升 F、升 G、A，第 6、7 级都升高了，每个音都对上了。对。
+                  focus: [都升高了, 每个音都对上了]
             - id: bass
               fits: false
               staff: "X:1\nM:none\nL:1/1\nK:C clef=bass\nC, D, E, F, G, ^A, ^B, C |]"
@@ -137,7 +152,9 @@ params:
               spot: { notes: [2] }
               lines:
                 item.look: 第二个，低音谱号。第一个音是 C。
-                item.verdict: C 小调的第三个音是降 E；这里是 E，比主音高了大三度，像大调。不对。
+                item.verdict:
+                  text: C 小调的第三个音是降 E；这里是 E，比主音高了大三度，像大调。不对。
+                  focus: [降 E, 大三度]
             - id: alto
               fits: false
               staff: "X:1\nM:none\nL:1/1\nK:C clef=alto\nB, C D E F ^G ^A B |]"
@@ -146,7 +163,9 @@ params:
               spot: { notes: [1] }
               lines:
                 item.look: 第三个，中音谱号。第一个音是 B。
-                item.verdict: B 小调的第二个音是升 C；这里是 C，只隔半音。不对。
+                item.verdict:
+                  text: B 小调的第二个音是升 C；这里是 C，只隔半音。不对。
+                  focus: [升 C, 只隔半音]
             - id: tenor
               fits: false
               staff: "X:1\nM:none\nL:1/1\nK:C clef=tenor\nG, A, B, C D ^E ^F G |]"
@@ -155,17 +174,21 @@ params:
               spot: { notes: [2] }
               lines:
                 item.look: 第四个，次中音谱号。第一个音是 G。
-                item.verdict: G 小调的第三个音是降 B；这里是 B，比主音高了大三度。不对。
+                item.verdict:
+                  text: G 小调的第三个音是降 B；这里是 B，比主音高了大三度。不对。
+                  focus: [降 B, 大三度]
           answer: [treble]
           lines:
-            choose.ask: 请你选：(b) 选哪个谱号？
-            choose.right: 对了，是高音谱号，这是 A 旋律小调的上行。
-            choose.hint: 先读出第一个音，再看第三个音是不是小三度，第 6、7 级是不是升高了。
+            choose.ask: { text: 请你选：(b) 选哪个谱号？, tone: ask }
+            choose.right: { text: 对了，是高音谱号，这是 A 旋律小调的上行。, tone: praise }
+            choose.hint: { text: 先读出第一个音，再看第三个音是不是小三度，第 6、7 级是不是升高了。, tone: hint }
             choose.demo: 我们一起来看，是高音谱号。
           conclusions:
             answer: { parts: [{ text: (b) }, { op: '→' }, { text: 高音谱号：A 旋律小调 }], from: [card], final: true }
       lines:
-        card.open: 这一条有两个升号挨在最后，像是旋律小调的上行：第 6、7 级都升高了。
+        card.open:
+          text: 这一条有两个升号挨在最后，像是旋律小调的上行：第 6、7 级都升高了。
+          focus: [旋律小调, 都升高了]
         card.verdict: 还是一样，放上谱号，读出主音，对着音级梯看。
       conclusions:
         card: { parts: [{ text: 旋律小调上行 }, { op: '→' }, { text: 第 6、7 级升高 }] }

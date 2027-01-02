@@ -2,301 +2,301 @@
   "lines-read-question.mp3": {
     "path": "lines.read.question",
     "text": "这道题带我们逐一攻克四类新定义与特殊函数：规则映射与连除转乘方、高斯取整与小数部分、取整夹逼求和，以及最值函数与整体换元。",
-    "hash": "183772354ecb8dfc"
+    "hash": "97220e991feab06a"
   },
   "lines-read-ask.mp3": {
     "path": "lines.read.ask",
     "text": "面对陌生符号，只要看清输入规则、转化成熟悉的不等式或方程就能迎刃而解。我们先看 (a)。",
-    "hash": "9599f0e1937b52e2"
+    "hash": "cddafd81b13658c0"
   },
   "parts-0-actions-0-say.mp3": {
     "path": "parts.0.actions.0.say",
     "text": "先算括号里的 5 ★ 3！把 a = 5、b = 3 送进规则机器，先乘 2，再减 b 加 1！",
-    "hash": "b2ade4624c9063d3"
+    "hash": "f8e69ed696a896a9"
   },
   "parts-0-actions-0-after.mp3": {
     "path": "parts.0.actions.0.after",
     "text": "5 乘 2 得 10，减 3 加 1 得到 8！所以内层 5 ★ 3 = 8。",
-    "hash": "73c82d50d9644081"
+    "hash": "c38c8e72a60b0cb9"
   },
   "parts-0-actions-1-say.mp3": {
     "path": "parts.0.actions.1.say",
     "text": "再把刚才算出的 8 当作新的 a，和 b = 4 一起送进同一台规则机器，算出外层 8 ★ 4！",
-    "hash": "66865aaeb0e3c343"
+    "hash": "eba13bd5a6cb1cd0"
   },
   "parts-0-actions-1-after.mp3": {
     "path": "parts.0.actions.1.after",
     "text": "8 乘 2 得 16，减 4 加 1 得到 13！新定义嵌套题记住：先内后外，严格对号入座。",
-    "hash": "8cb25aa93ab25e6d"
+    "hash": "6555dc75846b0259"
   },
   "parts-0-actions-2-say.mp3": {
     "path": "parts.0.actions.2.say",
     "text": "接着看连除迭代 f(n)！从最小的 n = 2 开始数：2 个 3 相除是 3 ÷ 3 = 1，再多除一个 3 呢？",
-    "hash": "2d170593bafbd892"
+    "hash": "0c85beaedb5dcf27"
   },
   "parts-0-actions-3-say.mp3": {
     "path": "parts.0.actions.3.say",
     "text": "算一算 f(3) 和 f(4)：每次多写一个除号和 3，就相当于把结果再乘一个 1/3！",
-    "hash": "87dd1fb6703a8fdd"
+    "hash": "9385dd66c7229e15"
   },
   "parts-0-actions-3-after.mp3": {
     "path": "parts.0.actions.3.after",
     "text": "看规律：前两个 3 互相除掉变成 1，后面剩下的 (n - 2) 个 3 全都落在分母里连乘！",
-    "hash": "2061d8cb7edc3d8a"
+    "hash": "b95a6650970982bb"
   },
   "parts-0-actions-4-say.mp3": {
     "path": "parts.0.actions.4.say",
     "text": "把连除写成倒数乘方通项：当 n ≥ 2 时，f(n) 等于 1 除以 3 的 (n - 2) 次方！代入 n = 5 检验一下。",
-    "hash": "edaff9671a3e2722"
+    "hash": "0a81b8720a855bda"
   },
   "parts-0-actions-4-after.mp3": {
     "path": "parts.0.actions.4.after",
     "text": "5 减 2 得 3，分母是 3 的 3 次方 27，所以 f(5) = 1/27，连除立刻变成了干净的乘方！",
-    "hash": "0e4c01539c13ffcd"
+    "hash": "8d686da864d363ca"
   },
   "parts-0-lines-present.mp3": {
     "path": "parts.0.lines.present",
     "text": "先看自定义符号的规则流程图：输入一对数 (a, b)，先把第一个数乘 2，再减去第二个数并加 1。我们按顺序代入 (5 ★ 3) ★ 4。",
-    "hash": "a45d565fde6d0564"
+    "hash": "b8cb979ea39e962d"
   },
   "parts-0-lines-choose-ask.mp3": {
     "path": "parts.0.lines.choose.ask",
     "text": "轮到你用通项来算一算！6 个 3 从左往右连除，f(6) 等于下面哪一个分数？",
-    "hash": "58d5aaaf3af5250e"
+    "hash": "bf7993d854e23d35"
   },
   "parts-0-lines-choose-right.mp3": {
     "path": "parts.0.lines.choose.right",
     "text": "算得真准！前两个 3 相除得 1，剩下 6 - 2 = 4 个 3 进分母，3 的 4 次方是 81，所以是 1/81。",
-    "hash": "0d6cff15cb2455cc"
+    "hash": "ce6774760955a43f"
   },
   "parts-0-lines-choose-hint.mp3": {
     "path": "parts.0.lines.choose.hint",
     "text": "别忘了最前面那两个 3 相除等于 1，指数是 n - 2 而不是 n 哦，再算一次 3 的 4 次方！",
-    "hash": "ddd9f32e078e83e0"
+    "hash": "3ea9e96b2f933b8f"
   },
   "parts-0-lines-choose-demo.mp3": {
     "path": "parts.0.lines.choose.demo",
     "text": "代入 n = 6，指数 6 - 2 = 4，分母 3 的 4 次方等于 81，正确答案是 B，即 1/81。",
-    "hash": "172f5da0dbf478f5"
+    "hash": "cc1f0c0f24d19f80"
   },
   "parts-1-actions-0-say.mp3": {
     "path": "parts.1.actions.0.say",
     "text": "在数轴上找到 -2.4，它夹在 -3 和 -2 之间。“不超过”就是向左找最近的整数，看看它落在哪一段左闭右开区间里！",
-    "hash": "44cab940de7e913a"
+    "hash": "1b53f08507265344"
   },
   "parts-1-actions-0-after.mp3": {
     "path": "parts.1.actions.0.after",
     "text": "区间 [-3, -2) 里所有数向左靠齐的最大整数都是 -3！所以 [-2.4] = -3，千万别误写成 -2！",
-    "hash": "fc76da71bfda132f"
+    "hash": "701e96a0f58e637f"
   },
   "parts-1-actions-1-say.mp3": {
     "path": "parts.1.actions.1.say",
     "text": "再算小数部分 {-2.4}：用原数 -2.4 减去它的整数部分 -3，注意减去负数等于加上正数！",
-    "hash": "e042dc917eb55421"
+    "hash": "1459bfda2cdc8814"
   },
   "parts-1-actions-1-after.mp3": {
     "path": "parts.1.actions.1.after",
     "text": "算出 {-2.4} = 0.6！在数轴上它就是从 -3 往右走到 -2.4 的距离，所以任何数的小数部分都大于等于 0 且小于 1。",
-    "hash": "0b273305a23ee958"
+    "hash": "9074eadb373a4814"
   },
   "parts-1-actions-2-say.mp3": {
     "path": "parts.1.actions.2.say",
     "text": "接着解取整方程 [2x - 1] = 3！把 2x - 1 看成一个整体：取整等于 3，说明它落在左闭右开区间 3 到 4 之间！",
-    "hash": "c9e4a14a65641ce9"
+    "hash": "042dd370e6cfa731"
   },
   "parts-1-actions-2-after.mp3": {
     "path": "parts.1.actions.2.after",
     "text": "这样就立刻把取整方程变成了连写不等式 3 ≤ 2x - 1 < 4！",
-    "hash": "12ffc38857de3f16"
+    "hash": "92724b03fa83372c"
   },
   "parts-1-actions-3-say.mp3": {
     "path": "parts.1.actions.3.say",
     "text": "把左、中、右三部分同时加上 1，消掉中间的 -1！",
-    "hash": "5b5192e083ab3039"
+    "hash": "2e078ddb9ed10e57"
   },
   "parts-1-actions-3-after.mp3": {
     "path": "parts.1.actions.3.after",
     "text": "三边加 1 后得到 4 ≤ 2x < 5。",
-    "hash": "0c543d7302dff5a1"
+    "hash": "62866698ae9ed365"
   },
   "parts-1-actions-4-say.mp3": {
     "path": "parts.1.actions.4.say",
     "text": "再把三部分同时除以正数 2，不等号方向保持不变，求出 x 的范围！",
-    "hash": "367a21f6e4b74537"
+    "hash": "1a4fde8e5e9535b2"
   },
   "parts-1-actions-4-after.mp3": {
     "path": "parts.1.actions.4.after",
     "text": "得到 2 ≤ x < 5/2（也就是 2.5），左闭右开！",
-    "hash": "cff008c62864e3d8"
+    "hash": "b2bc8dfe46df91ca"
   },
   "parts-1-actions-5-say.mp3": {
     "path": "parts.1.actions.5.say",
     "text": "回到数轴画出解集 [2, 2.5) 验算一下：左边 2 是实心点，右边 2.5 是空心圈！",
-    "hash": "9ffbd9098c1aa631"
+    "hash": "362e9a1155347c6a"
   },
   "parts-1-actions-5-after.mp3": {
     "path": "parts.1.actions.5.after",
     "text": "代入左端 x = 2 得 [3] = 3 成立；代入右端 x = 2.5 得 [4] = 4 不成立，空心圈和实心点严丝合缝！",
-    "hash": "943151900c3e3aff"
+    "hash": "156c3a0acbad1281"
   },
   "parts-1-lines-present.mp3": {
     "path": "parts.1.lines.present",
     "text": "这一问认识高斯取整函数 [x] 和小数部分 {x}。先在数轴上看看 -2.4 落在哪两个相邻整数之间，特别注意负数取整容易踩坑！",
-    "hash": "f342a951fca1f64b"
+    "hash": "25be4067d8d590fd"
   },
   "parts-1-lines-choose-ask.mp3": {
     "path": "parts.1.lines.choose.ask",
     "text": "轮到你解取整方程 [3x - 2] = 4！先写成左闭右开的连写不等式，再选出正确答案。",
-    "hash": "9368a8f54401176b"
+    "hash": "ad70be0e52fefb49"
   },
   "parts-1-lines-choose-right.mp3": {
     "path": "parts.1.lines.choose.right",
     "text": "完全正确！4 ≤ 3x - 2 < 5，三边加 2 得 6 ≤ 3x < 7，同除以 3 就得到 2 ≤ x < 7/3。",
-    "hash": "bb175968eb46eba1"
+    "hash": "5774b417cc6de3dc"
   },
   "parts-1-lines-choose-hint.mp3": {
     "path": "parts.1.lines.choose.hint",
     "text": "记住取整等于 4 对应左闭右开 4 ≤ 3x - 2 < 5，先三边同时加 2，再同除以 3，注意哪边带等号哦！",
-    "hash": "866868a585d66b36"
+    "hash": "d7494bf64cca9362"
   },
   "parts-1-lines-choose-demo.mp3": {
     "path": "parts.1.lines.choose.demo",
     "text": "由 4 ≤ 3x - 2 < 5 推出 6 ≤ 3x < 7，再除以 3 得 2 ≤ x < 7/3，选 A。",
-    "hash": "799008420555a2fb"
+    "hash": "55cf62aa7c88ecf4"
   },
   "parts-2-actions-0-say.mp3": {
     "path": "parts.2.actions.0.say",
     "text": "因为 a 在 0 和 1 之间，所以三个括号里的数都大于 0 且小于 2，每一项取整之后只能是 0 或者 1！",
-    "hash": "ed7be4528f73b011"
+    "hash": "598da5d0ee0e1e2b"
   },
   "parts-2-actions-0-after.mp3": {
     "path": "parts.2.actions.0.after",
     "text": "算出每一项刚好跳到 1 的分界点：分别是 a = 1/4、1/2 和 3/4！这三个点把 (0, 1) 切成了四段！",
-    "hash": "b298b90516f5b053"
+    "hash": "f69f3c1663e17acc"
   },
   "parts-2-actions-1-say.mp3": {
     "path": "parts.2.actions.1.say",
     "text": "把这三个分界点标到数轴 (0, 1) 上切开，逐段数一数每一项取 0 还是取 1，总和分别是几！",
-    "hash": "f5f5bae7806d5815"
+    "hash": "b8a542033739c74a"
   },
   "parts-2-actions-1-after.mp3": {
     "path": "parts.2.actions.1.after",
     "text": "一目了然！越往右越多一项跨过 1，三项之和依次是 0、1、2、3！只有第三段能让总和恰好等于 2！",
-    "hash": "12bb2b6d44ff53a3"
+    "hash": "d30968ccdc208db7"
   },
   "parts-2-actions-2-say.mp3": {
     "path": "parts.2.actions.2.say",
     "text": "再用不等式核对端点：要让较大的两项跨过 1、最小的一项还没到 1，就是 a + 1/2 ≥ 1 且 a + 1/4 < 1！",
-    "hash": "689a47dbfbb61d98"
+    "hash": "db8341e950514453"
   },
   "parts-2-actions-2-after.mp3": {
     "path": "parts.2.actions.2.after",
     "text": "移项一夹逼，精确锁定 1/2 ≤ a < 3/4，左闭右开！",
-    "hash": "87e22b8ada8b9208"
+    "hash": "d901caf4e46dcb3a"
   },
   "parts-2-actions-3-say.mp3": {
     "path": "parts.2.actions.3.say",
     "text": "在数轴上标出 [1/2, 3/4) 验算：左端 1/2 时三项是 0 + 1 + 1 = 2 成立，右端 3/4 时会跳成 1 + 1 + 1 = 3，必须画空心圈！",
-    "hash": "dd9578bec1bc90e9"
+    "hash": "b3c0989095f9331a"
   },
   "parts-2-lines-present.mp3": {
     "path": "parts.2.lines.present",
     "text": "这一问要把三个带分数的取整加起来等于 2。先在数轴上锁定 a 的大本营 (0, 1)，再找每一项从 0 跳到 1 的分界点！",
-    "hash": "390a90827ae03c27"
+    "hash": "9cad96b7cf2af395"
   },
   "parts-2-lines-choose-ask.mp3": {
     "path": "parts.2.lines.choose.ask",
     "text": "现在换成三项之和等于 1，也就是只有最大的那一项跨过 1，选出 a 对应的范围！",
-    "hash": "6e15ec137a0d8c52"
+    "hash": "c7a6bb24df7db856"
   },
   "parts-2-lines-choose-right.mp3": {
     "path": "parts.2.lines.choose.right",
     "text": "抓得太准了！a + 3/4 ≥ 1 且 a + 1/2 < 1，解出来就是 1/4 ≤ a < 1/2。",
-    "hash": "836d249e601ebe8d"
+    "hash": "5139d8b6353ec698"
   },
   "parts-2-lines-choose-hint.mp3": {
     "path": "parts.2.lines.choose.hint",
     "text": "和等于 1 说明最大项 a + 3/4 ≥ 1 而中间项 a + 1/2 < 1，特别留意哪一端带等号哦！",
-    "hash": "280e3e495e0ee650"
+    "hash": "5ad301ae6c21a401"
   },
   "parts-2-lines-choose-demo.mp3": {
     "path": "parts.2.lines.choose.demo",
     "text": "由 a + 3/4 ≥ 1 得 a ≥ 1/4，由 a + 1/2 < 1 得 a < 1/2，合并成 1/4 ≤ a < 1/2，选 B。",
-    "hash": "5d753f1e7b7b1bad"
+    "hash": "852478ef9cee2a5c"
   },
   "parts-3-actions-0-say.mp3": {
     "path": "parts.3.actions.0.say",
     "text": "两个数取较大值结果等于后面的 x + 3，我们按谁大谁小展开两条分支来检验！",
-    "hash": "c888dd662ad6a557"
+    "hash": "67155156f0602ada"
   },
   "parts-3-actions-1-say.mp3": {
     "path": "parts.3.actions.1.say",
     "text": "先看第一支：当 2x - 1 ≤ x + 3 时，移项得 x ≤ 4，此时较大者正好是 x + 3（相等时也成立），保留！",
-    "hash": "a648ec2009e3a677"
+    "hash": "4a7c234f4286203e"
   },
   "parts-3-actions-2-say.mp3": {
     "path": "parts.3.actions.2.say",
     "text": "再看第二支：若 2x - 1 严格大于 x + 3，较大者就是 2x - 1，不可能等于 x + 3，矛盾舍去！",
-    "hash": "c8dd9b2f14a0453b"
+    "hash": "3ef212cb0cac3619"
   },
   "parts-3-actions-2-after.mp3": {
     "path": "parts.3.actions.2.after",
     "text": "所以 max(A, B) = B 就等价于不等式 A ≤ B，解集是 x ≤ 4！",
-    "hash": "7cfa003cbcb9aa92"
+    "hash": "7ec725ff664f702b"
   },
   "parts-3-actions-3-say.mp3": {
     "path": "parts.3.actions.3.say",
     "text": "在数轴上画出 x ≤ 4：4 处画实心点向左延伸，代表 4 也能让两数相等取到 7！",
-    "hash": "0edc7fb8dbe1e93d"
+    "hash": "25da1cb774d82cfd"
   },
   "parts-3-actions-4-say.mp3": {
     "path": "parts.3.actions.4.say",
     "text": "最后看双方程关联的新定义换元！把已知方程组 ① 和待求方程组 ② 上下对齐，看看 (m - 1) 和 (n + 2) 分别占了谁的位置！",
-    "hash": "cda76fe61899c364"
+    "hash": "345330e2b43c5e7c"
   },
   "parts-3-actions-4-after.mp3": {
     "path": "parts.3.actions.4.after",
     "text": "结构完全同构！根本不用展开硬算，(m - 1) 整个对应 u，(n + 2) 整个对应 v！",
-    "hash": "ea7969efb3da63f6"
+    "hash": "3547b6a33f959d41"
   },
   "parts-3-actions-5-say.mp3": {
     "path": "parts.3.actions.5.say",
     "text": "把已知解 u = 4、v = 3 整体代回对应括号，一步算出 m 和 n！",
-    "hash": "f255929e58a99d32"
+    "hash": "4143c6d2aa6b236f"
   },
   "parts-3-actions-5-after.mp3": {
     "path": "parts.3.actions.5.after",
     "text": "由 m - 1 = 4 得 m = 5，由 n + 2 = 3 得 n = 1！",
-    "hash": "39ea48f32a8cfdc4"
+    "hash": "b099f1af9a3c351b"
   },
   "parts-3-actions-6-say.mp3": {
     "path": "parts.3.actions.6.say",
     "text": "盖章锁定关联方程组的解：m = 5，n = 1！",
-    "hash": "f0860cfa79fb271e"
+    "hash": "a38db0f79b18cbd7"
   },
   "parts-3-lines-present.mp3": {
     "path": "parts.3.lines.present",
     "text": "最后一问先攻克最值函数：max(2x - 1, x + 3) = x + 3，用分类树看看它等价于什么不等式！",
-    "hash": "bd08d3879d301c02"
+    "hash": "ff2afa0b001be8c3"
   },
   "parts-3-lines-choose-ask.mp3": {
     "path": "parts.3.lines.choose.ask",
     "text": "轮到你来转换最小值函数！min(3x - 5, x + 1) = 3x - 5，说明哪个数小于等于哪个数？选出正确解集！",
-    "hash": "0df1821b3e75fccb"
+    "hash": "91946d5b7a6c85b8"
   },
   "parts-3-lines-choose-right.mp3": {
     "path": "parts.3.lines.choose.right",
     "text": "又快又准！3x - 5 ≤ x + 1，移项得 2x ≤ 6，所以 x ≤ 3，相等时也符合，别漏等号！",
-    "hash": "31f5a03ca8a0267c"
+    "hash": "b5c81831a9a3071e"
   },
   "parts-3-lines-choose-hint.mp3": {
     "path": "parts.3.lines.choose.hint",
     "text": "较小者是 3x - 5，说明 3x - 5 ≤ x + 1，注意两数相等时最小值也是它本身，等号要保留哦！",
-    "hash": "b8e27d2e229ca9f8"
+    "hash": "7b8f4116e443169e"
   },
   "parts-3-lines-choose-demo.mp3": {
     "path": "parts.3.lines.choose.demo",
     "text": "解不等式 3x - 5 ≤ x + 1 得 2x ≤ 6，即 x ≤ 3，选 A。",
-    "hash": "599c3c7aaff3e089"
+    "hash": "a07baac6072ee35f"
   }
 }

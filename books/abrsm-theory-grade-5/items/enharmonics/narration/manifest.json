@@ -2,131 +2,131 @@
   "lines-read-question.mp3": {
     "path": "lines.read.question",
     "text": "这道题有两个音：(a) 是升 B，(b) 是重升 C。每个音后面有三个写法不同的音。",
-    "hash": "d3fac95c142af474"
+    "hash": "fafe033a7df5b397"
   },
   "lines-read-ask.mp3": {
     "path": "lines.read.ask",
     "text": "我们要选出和它等音的那一个。等音就是：在键盘上弹同一个键，可是换了一个字母来写。办法是把每个音都放到键盘上，看是不是同一个键。先看 (a)。",
-    "hash": "b700f52dad5e5e74"
+    "hash": "bf5dfbd8d7a0fde6"
   },
   "parts-0-items-0-lines-item-look.mp3": {
     "path": "parts.0.items.0.lines.item.look",
     "text": "第一个，降 C。",
-    "hash": "7ff2890e57721897"
+    "hash": "495cc0777df66b7c"
   },
   "parts-0-items-0-lines-item-verdict.mp3": {
     "path": "parts.0.items.0.lines.item.verdict",
     "text": "C 往左挪一个键，是白键 B。它和升 B 不是同一个键，不对。",
-    "hash": "0044a87a74fbb2da"
+    "hash": "dda11a78b363f6f6"
   },
   "parts-0-items-1-lines-item-look.mp3": {
     "path": "parts.0.items.1.lines.item.look",
     "text": "第二个，重降 D。",
-    "hash": "2ffc215b5db33b8c"
+    "hash": "e81b47e5c5fcd792"
   },
   "parts-0-items-1-lines-item-verdict.mp3": {
     "path": "parts.0.items.1.lines.item.verdict",
     "text": "重降号让 D 往左挪两个键：先到黑键，再到白键 C。和升 B 正好是同一个键，字母又不一样，是等音。",
-    "hash": "323d4e5594e4ead6"
+    "hash": "44b40ad78295cdb5"
   },
   "parts-0-items-2-lines-item-look.mp3": {
     "path": "parts.0.items.2.lines.item.look",
     "text": "第三个，重升 A。",
-    "hash": "78c7d3a05ded24a9"
+    "hash": "597e4f1a088aeded"
   },
   "parts-0-items-2-lines-item-verdict.mp3": {
     "path": "parts.0.items.2.lines.item.verdict",
     "text": "A 往右挪两个键，是白键 B，比升 B 低一个键，不对。",
-    "hash": "2b9c9742519a20b9"
+    "hash": "3813a2b29fe2e491"
   },
   "parts-0-lines-semitones-find.mp3": {
     "path": "parts.0.lines.semitones.find",
     "text": "先在键盘上找到 B。升号让它往右挪一个键。",
-    "hash": "9d6fe86d7c952867"
+    "hash": "65d8f6d5ddd65a6c"
   },
   "parts-0-lines-semitones-total.mp3": {
     "path": "parts.0.lines.semitones.total",
     "text": "B 往右一个半音，是白键 C。所以升 B 弹的是 C 这个键。",
-    "hash": "967e7ad1a4f60d50"
+    "hash": "d03301b9c23e6fee"
   },
   "parts-0-lines-choose-ask.mp3": {
     "path": "parts.0.lines.choose.ask",
     "text": "现在请你选：(a) 哪一个是升 B 的等音？",
-    "hash": "ff1defb37b69bafb"
+    "hash": "81e0c92abf3602d4"
   },
   "parts-0-lines-choose-right.mp3": {
     "path": "parts.0.lines.choose.right",
     "text": "对了，是重降 D。",
-    "hash": "39cfbdbd8065d569"
+    "hash": "a769b9218324d4fb"
   },
   "parts-0-lines-choose-hint.mp3": {
     "path": "parts.0.lines.choose.hint",
     "text": "升 B 弹的是哪个键？三个写法里，哪一个也弹这个键？",
-    "hash": "9dad6fe1113efdf9"
+    "hash": "05e4509943e25221"
   },
   "parts-0-lines-choose-demo.mp3": {
     "path": "parts.0.lines.choose.demo",
     "text": "我们一起来看，是重降 D。",
-    "hash": "2d7b490000a9d199"
+    "hash": "6015da03ba465c67"
   },
   "parts-1-items-0-lines-item-look.mp3": {
     "path": "parts.1.items.0.lines.item.look",
     "text": "第一个，降 D。",
-    "hash": "de0e5904006d9a8a"
+    "hash": "bc13d6054aca232f"
   },
   "parts-1-items-0-lines-item-verdict.mp3": {
     "path": "parts.1.items.0.lines.item.verdict",
     "text": "D 往左挪一个键，是黑键升 C，不是白键 D，不对。",
-    "hash": "d534887c454569e2"
+    "hash": "d62ca99a80107181"
   },
   "parts-1-items-1-lines-item-look.mp3": {
     "path": "parts.1.items.1.lines.item.look",
     "text": "第二个，重升 B。",
-    "hash": "03df5b18acf7de67"
+    "hash": "8db67731e80598fe"
   },
   "parts-1-items-1-lines-item-verdict.mp3": {
     "path": "parts.1.items.1.lines.item.verdict",
     "text": "B 往右挪两个键，越过 C，落在黑键升 C 上，也不对。",
-    "hash": "1d4bc95771cf93ca"
+    "hash": "e9208a6f8ff8564c"
   },
   "parts-1-items-2-lines-item-look.mp3": {
     "path": "parts.1.items.2.lines.item.look",
     "text": "第三个，重降 E。",
-    "hash": "2581f4d6c897201a"
+    "hash": "468e6fa5f94301ef"
   },
   "parts-1-items-2-lines-item-verdict.mp3": {
     "path": "parts.1.items.2.lines.item.verdict",
     "text": "E 往左挪两个键，先到黑键，再到白键 D。和重升 C 是同一个键，是等音。",
-    "hash": "d0ff85fa53b20d18"
+    "hash": "a3cd3fed600a4f0a"
   },
   "parts-1-lines-semitones-find.mp3": {
     "path": "parts.1.lines.semitones.find",
     "text": "再看 (b)，低音谱号上的重升 C。先在键盘上找到 C。重升号让它往右挪两个键。",
-    "hash": "0916454c0bbb45a6"
+    "hash": "0173a7f7d067d062"
   },
   "parts-1-lines-semitones-total.mp3": {
     "path": "parts.1.lines.semitones.total",
     "text": "C 往右两个半音，先到黑键，再到白键 D。所以重升 C 弹的是 D 这个键。",
-    "hash": "6f10419872bd5555"
+    "hash": "f2a556ee8de1c465"
   },
   "parts-1-lines-choose-ask.mp3": {
     "path": "parts.1.lines.choose.ask",
     "text": "请你选：(b) 哪一个是重升 C 的等音？",
-    "hash": "9fcb7455c991b364"
+    "hash": "4055fd60eacb758d"
   },
   "parts-1-lines-choose-right.mp3": {
     "path": "parts.1.lines.choose.right",
     "text": "对了，是重降 E。",
-    "hash": "bb1cffa2481d8177"
+    "hash": "f6893d91c2a9608f"
   },
   "parts-1-lines-choose-hint.mp3": {
     "path": "parts.1.lines.choose.hint",
     "text": "重升 C 弹的是哪个键？哪一个写法也弹这个键？",
-    "hash": "fc6c62aa29e87fd5"
+    "hash": "fc2b7b5618979354"
   },
   "parts-1-lines-choose-demo.mp3": {
     "path": "parts.1.lines.choose.demo",
     "text": "我们一起来看，是重降 E。",
-    "hash": "4934e4aaf0237c34"
+    "hash": "ee38de06994ad309"
   }
 }

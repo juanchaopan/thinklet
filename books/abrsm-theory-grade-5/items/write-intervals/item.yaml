@@ -19,7 +19,9 @@ params:
     "^(a)""_minor 7th"^F x | [K:D clef=bass]"^(b)""_augmented 4th"G,, x | [K:C clef=treble]"^(c)""_major 10th"_E x |]
   lines:
     read.question: 这道题给了三个音，每个音下面写着一个音程的名称。
-    read.ask: 我们要在每个给定的音上方写一个音，组成这个音程。办法和说出音程一样，只是倒过来：先数度数，找到字母；再数半音，定升降号。先看 (a)。
+    read.ask:
+      text: 我们要在每个给定的音上方写一个音，组成这个音程。办法和说出音程一样，只是倒过来：先数度数，找到字母；再数半音，定升降号。先看 (a)。
+      focus: [倒过来, 先数度数, 再数半音]
   semitones:
     entry: t
     entries:
@@ -49,13 +51,17 @@ params:
       lines:
         reach.look: (a) 给的音是升 F，要在上方写一个小七度。先数度数：从升 F 这一格开始，线和间一格一格往上数七格。
         reach.total: F、G、A、B、C、D、E，第七格是第四间，字母是 E。
-        need.open: 看说明卡：七度里，大七度十一个半音，小七度十个半音。
+        need.open:
+          text: 看说明卡：七度里，大七度十一个半音，小七度十个半音。
+          say: 看说明卡：七度里，大七度，十一个半音；小七度，十个半音。
         need.verdict: 我们要小七度，就要十个半音。
         semitones.find: 到键盘上找到升 F。
-        semitones.total: 从升 F 往上数十个半音，落在白键 E 上。E 不用加升降号。
-        write.ask: 现在请你在 (a) 的空格里写出这个音：点一下谱上的那一格。
-        write.right: 对了，升 F 到 E，是小七度。
-        write.hint: 从升 F 往上数到第七格，是哪一格？
+        semitones.total:
+          text: 从升 F 往上数十个半音，落在白键 E 上。E 不用加升降号。
+          focus: [白键 E, 不用加升降号]
+        write.ask: { text: 现在请你在 (a) 的空格里写出这个音：点一下谱上的那一格。, tone: ask }
+        write.right: { text: 对了，升 F 到 E，是小七度。, tone: praise }
+        write.hint: { text: 从升 F 往上数到第七格，是哪一格？, tone: hint }
         write.demo: 我们一起来写：第四间上的 E。
       conclusions:
         degree: { parts: [{ text: F♯ 往上 7 格 }, { op: '→' }, { text: E }] }
@@ -76,13 +82,27 @@ params:
       lines:
         reach.look: (b) 是低音谱号，有调号：两个升号，升 F 和升 C。给的音是 G，要写增四度。先往上数四格。
         reach.total: G、A、B、C，第四格是第二间，字母是 C。
-        need.open: 看说明卡：纯四度五个半音；比纯多一个半音，就是增。
+        need.open:
+          text: 看说明卡：纯四度五个半音；比纯多一个半音，就是增。
+          say: 看说明卡：纯四度，五个半音；比纯多一个半音，就是增。
+          focus: [多一个半音, 增]
         need.verdict: 增四度要六个半音。
         semitones.find: 在键盘上找到 G。
-        semitones.total: 从 G 往上数六个半音，落在黑键升 C 上。
-        write.ask: 请你在 (b) 的空格里写出这个音。想一想：要不要加升号？
-        write.right: 对了！调号里已经有升 C，写在 C 的位置上，它就是升 C，不用再加升号。
-        write.hint: 数到第四格是 C。我们要的是升 C，调号里有没有？
+        semitones.total:
+          text: 从 G 往上数六个半音，落在黑键升 C 上。
+          focus: [黑键升 C]
+        write.ask:
+          text: 请你在 (b) 的空格里写出这个音。想一想：要不要加升号？
+          tone: ask
+          focus: [要不要加升号]
+        write.right:
+          text: 对了！调号里已经有升 C，写在 C 的位置上，它就是升 C，不用再加升号。
+          tone: praise
+          focus: [调号里已经有, 不用再加升号]
+        write.hint:
+          text: 数到第四格是 C。我们要的是升 C，调号里有没有？
+          tone: hint
+          focus: [调号里有没有]
         write.demo: 我们一起来写：第二间上的 C。调号里有升 C，不用再加升号。
       conclusions:
         degree: { parts: [{ text: G 往上 4 格 }, { op: '→' }, { text: C }] }
@@ -103,15 +123,29 @@ params:
       lines:
         reach.look: (c) 给的音是降 E，要写大十度。先往上数十格。
         reach.total: E、F、G、A、B、C、D、E、F、G，第十格是 G，在谱表上面的那个间里。
-        reach.compound: 十度超过了八度，是复音程。十减七等于三，大十度就是隔了一个八度的大三度。
-        need.open: 看说明卡：三度里，大三度四个半音。
+        reach.compound:
+          text: 十度超过了八度，是复音程。十减七等于三，大十度就是隔了一个八度的大三度。
+          focus: [复音程, 十减七等于三, 大三度]
+        need.open:
+          text: 看说明卡：三度里，大三度四个半音。
+          say: 看说明卡：三度里，大三度，四个半音。
         need.verdict: 去掉那个八度，我们要四个半音。
         semitones.find: 到键盘上找到降 E。
-        semitones.octave: 上面的 G 太远，我们先在低一个八度的地方数，性质不会变。
-        semitones.total: 从降 E 往上数四个半音，落在白键 G 上，不用加升降号。
-        write.ask: 请你在 (c) 的空格里，写出高一个八度的那个 G。
-        write.right: 对了，降 E 到高处的 G，是大十度。
-        write.hint: 要往上数十格，比我们在键盘上数到的那个 G 还高一个八度。
+        semitones.octave:
+          text: 上面的 G 太远，我们先在低一个八度的地方数，性质不会变。
+          focus: [低一个八度, 性质不会变]
+        semitones.total:
+          text: 从降 E 往上数四个半音，落在白键 G 上，不用加升降号。
+          focus: [白键 G, 不用加升降号]
+        write.ask:
+          text: 请你在 (c) 的空格里，写出高一个八度的那个 G。
+          tone: ask
+          focus: [高一个八度]
+        write.right: { text: 对了，降 E 到高处的 G，是大十度。, tone: praise }
+        write.hint:
+          text: 要往上数十格，比我们在键盘上数到的那个 G 还高一个八度。
+          tone: hint
+          focus: [还高一个八度]
         write.demo: 我们一起来写：谱表上面那个间里的 G。
       conclusions:
         degree: { parts: [{ text: 十度 }, { op: '=' }, { text: 复三度，G }] }

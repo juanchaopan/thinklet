@@ -2,316 +2,316 @@
   "lines-read-question.mp3": {
     "path": "lines.read.question",
     "text": "这道题带我们突破数轴动点的四个进阶难关：定长线段盖整点、动线段碰壁折返、动点定值消元，以及变速区时间轴切段验根。",
-    "hash": "0ebde1ee25da97e6"
+    "hash": "b48c0dadd6a84139"
   },
   "lines-read-ask.mp3": {
     "path": "lines.read.ask",
     "text": "每一问我们都先看清几何特征、严谨列式推导，最后再回到动态数轴动画验算。先看 (a)。",
-    "hash": "331296f06fba67f8"
+    "hash": "70ebef137074752a"
   },
   "parts-0-actions-0-say.mp3": {
     "path": "parts.0.actions.0.say",
     "text": "先不显示计数牌，让长为 4 的线段向右慢慢平移一段，仔细盯紧它的左右两端：有时刚好踩在整点上，有时悬空在两个整点之间！",
-    "hash": "4cad563f052a28ae"
+    "hash": "cc9443df7980e185"
   },
   "parts-0-actions-0-after.mp3": {
     "path": "parts.0.actions.0.after",
     "text": "看到了吗？每向右挪动一小步，左端松开一个整点和右端新盖住一个整点并不是总在同时发生，所以覆盖个数会出现两种状态！",
-    "hash": "bc06985285cffbe1"
+    "hash": "4a430a24c8a9fbd4"
   },
   "parts-0-actions-1-say.mp3": {
     "path": "parts.0.actions.1.say",
     "text": "我们把这两种位置状态放进分类树里仔细数一数：端点踩在整点上，和端点悬空在两整点之间！",
-    "hash": "a6a7a68ae8a09cc8"
+    "hash": "56d61712ce00825f"
   },
   "parts-0-actions-2-say.mp3": {
     "path": "parts.0.actions.2.say",
     "text": "当两端点落整时，比如 [0, 4]，包含 0 到 4 一共 5 个整点，比长度 4 多 1；当两端悬空时，比如 [-1.5, 2.5]，只包含 -1、0、1、2，正好 4 个整点！",
-    "hash": "fc81085dbccdca3f"
+    "hash": "397ef804a850ab3c"
   },
   "parts-0-actions-3-say.mp3": {
     "path": "parts.0.actions.3.say",
     "text": "于是推导出整长线段的双态规律：长为整数 L 的线段，端点落整盖住 L + 1 个，端点悬空盖住 L 个！现在回数轴打开计数牌双态验算！",
-    "hash": "3fb04cbda1becdd8"
+    "hash": "80c8ae2dd7dc9516"
   },
   "parts-0-actions-4-say.mp3": {
     "path": "parts.0.actions.4.say",
     "text": "打开整点计数牌验算第一态！让线段滑到 t = 1.5 秒定格在 [-1.5, 2.5]，看看两端悬空时是不是恰好 4 个整点！",
-    "hash": "5d0bb0b69fcefef6"
+    "hash": "ddb3c1dd9ebf5da5"
   },
   "parts-0-actions-4-after.mp3": {
     "path": "parts.0.actions.4.after",
     "text": "定格在 [-1.5, 2.5]，高亮点出 -1、0、1、2 共 4 个整点，和推导完全吻合！",
-    "hash": "895f1c9471cd8dae"
+    "hash": "12fb215fdd25d315"
   },
   "parts-0-actions-5-say.mp3": {
     "path": "parts.0.actions.5.say",
     "text": "保留刚才的悬空定格，继续向右滑到 t = 3 秒定格在 [0, 4]，同屏对比两端落整时的整点个数！",
-    "hash": "fa45e83c0d1c0cac"
+    "hash": "b175f092b71a81de"
   },
   "parts-0-actions-5-after.mp3": {
     "path": "parts.0.actions.5.after",
     "text": "到了 [0, 4]，0 到 4 共亮起 5 个整点！双态对比清晰直观！",
-    "hash": "5e847adceb73480d"
+    "hash": "ae9a24a185554422"
   },
   "parts-0-lines-present.mp3": {
     "path": "parts.0.lines.present",
     "text": "先观察数轴上这条长为 4 的线段 AB，初始放在 [-3, 1]。我们马上让它向右平移，看看盖住的整点个数为什么会跳变！",
-    "hash": "8271a121d0d84239"
+    "hash": "8af1e76530c92619"
   },
   "parts-0-lines-choose-ask.mp3": {
     "path": "parts.0.lines.choose.ask",
     "text": "轮到你用刚才推出来的规律！长为 2025 的线段放在数轴上，可能盖住多少个整点？选出全部可能再确认！",
-    "hash": "ec289f507158443e"
+    "hash": "d44d7a2f213c8852"
   },
   "parts-0-lines-choose-right.mp3": {
     "path": "parts.0.lines.choose.right",
     "text": "选全了！端点悬空盖 2025 个，两端点正好落在整点上盖 2026 个。",
-    "hash": "b63c74ee8373a1ed"
+    "hash": "63f0830000123ed3"
   },
   "parts-0-lines-choose-hint.mp3": {
     "path": "parts.0.lines.choose.hint",
     "text": "记住整长 L 的线段只有两种可能：L 个或 L + 1 个，把 L = 2025 代进去看看！",
-    "hash": "fbec0fa32a807cb8"
+    "hash": "0db3a4c4da1f30a9"
   },
   "parts-0-lines-choose-demo.mp3": {
     "path": "parts.0.lines.choose.demo",
     "text": "代入 L = 2025，悬空是 2025 个，落整是 2026 个，所以选 B 和 C。",
-    "hash": "3a6d692db82c5502"
+    "hash": "8bb944642a327e2c"
   },
   "parts-1-actions-0-say.mp3": {
     "path": "parts.1.actions.0.say",
     "text": "先列式再开动！第一步设元：设经过 t 秒，线段右端 B 首次碰到右壁 7。再看看它到底要走多远！",
-    "hash": "fa6d1169fa6066c7"
+    "hash": "deeee7c37d97626b"
   },
   "parts-1-actions-0-after.mp3": {
     "path": "parts.1.actions.0.after",
     "text": "关键来了！两壁相距 12，但线段自己已经占了 2 格长，右端 B 出发时就在 -3，到右壁 7 只需走“壁距减线段长”！",
-    "hash": "b229b759ff75d15a"
+    "hash": "b2a548b67cb3e804"
   },
   "parts-1-actions-1-say.mp3": {
     "path": "parts.1.actions.1.say",
     "text": "把 12 减去线段自身长度 2，算出单程有效净行程，同时写出 t 秒内右端走过的路程是 2t！",
-    "hash": "4be33ef883e26636"
+    "hash": "665bcecaf851142e"
   },
   "parts-1-actions-1-after.mp3": {
     "path": "parts.1.actions.1.after",
     "text": "单程净行程是 10，右端走过的路程是 2t！等量关系就是“右端路程等于单程净行程”！",
-    "hash": "82cef4e82c5eb765"
+    "hash": "4172d32674da8442"
   },
   "parts-1-actions-2-say.mp3": {
     "path": "parts.1.actions.2.say",
     "text": "把两个表达式放进等号两边，拼出方程 2t = 10，准备求首次碰右壁的时刻！",
-    "hash": "6648d65bc9a03ea2"
+    "hash": "7e6daf9eea63c3d6"
   },
   "parts-1-actions-3-say.mp3": {
     "path": "parts.1.actions.3.say",
     "text": "两边同除以速度 2，算出首次碰右壁的时刻！",
-    "hash": "d0e127baa784afdc"
+    "hash": "cd55d3fa406ed0f7"
   },
   "parts-1-actions-3-after.mp3": {
     "path": "parts.1.actions.3.after",
     "text": "算出 t = 5 秒首次碰右壁！此时 AB 靠在 [5, 7]，中点 M 在 6。折返再走 1 个净行程 10，总计 5 + 5 = 10 秒回到左壁！",
-    "hash": "3ace128d266beb7a"
+    "hash": "5bd118d8dd209d28"
   },
   "parts-1-actions-4-say.mp3": {
     "path": "parts.1.actions.4.say",
     "text": "现在回到数轴开启动画验算第一段！让线段从 0 秒滑到 5 秒，看它是不是刚好在 5 秒撞上右壁 7！",
-    "hash": "5ed0527d36b09d3d"
+    "hash": "6e1383bab4453a30"
   },
   "parts-1-actions-4-after.mp3": {
     "path": "parts.1.actions.4.after",
     "text": "精准卡在 5 秒撞上右壁！右端贴在 7，中点 M 恰好停在 6！",
-    "hash": "5340977cd12b4a89"
+    "hash": "e434f4e9ef5e15d1"
   },
   "parts-1-actions-5-say.mp3": {
     "path": "parts.1.actions.5.say",
     "text": "保留右壁定格，让线段反弹继续走到第 10 秒，验算返回左壁的时刻！",
-    "hash": "a3159ad559306221"
+    "hash": "495e1e66afee053e"
   },
   "parts-1-actions-5-after.mp3": {
     "path": "parts.1.actions.5.after",
     "text": "恰好 10 秒整回到左壁 [-5, -3]，中点 M 回到 -4，准备再次向右出发！一个往返周期就是 10 秒！",
-    "hash": "f3cb97f01fbf1e4e"
+    "hash": "1219f586c8f48450"
   },
   "parts-1-lines-present.mp3": {
     "path": "parts.1.lines.present",
     "text": "这一问看动线段碰壁折返：左右两堵墙立在 -5 和 7，长为 2 的线段 AB 紧贴左壁出发向右滑。我们先不播放动画，用四步列式把折返时刻算出来！",
-    "hash": "da6f40e6065fd212"
+    "hash": "c3994265e0921b20"
   },
   "parts-1-lines-choose-ask.mp3": {
     "path": "parts.1.lines.choose.ask",
     "text": "知道了 10 秒整回到左壁 M = -4 并向右折返，算一算到第 12 秒时，中点 M 走到了哪个数上？",
-    "hash": "176056fb5fa7491a"
+    "hash": "a94c36fd688c7908"
   },
   "parts-1-lines-choose-right.mp3": {
     "path": "parts.1.lines.choose.right",
     "text": "算得太棒了！第 10 秒在左壁 M = -4，再向右走 2 秒共走 4 格，-4 + 4 = 0！",
-    "hash": "70395c59092fd3cc"
+    "hash": "8c91652212b8a2fa"
   },
   "parts-1-lines-choose-hint.mp3": {
     "path": "parts.1.lines.choose.hint",
     "text": "10 秒刚好是一个完整周期回到 M = -4，12 秒比 10 秒多出 2 秒向右走，每秒走 2 格，加到 -4 上试试！",
-    "hash": "9d22b34cabc56f99"
+    "hash": "21cbb6017bcee3a0"
   },
   "parts-1-lines-choose-demo.mp3": {
     "path": "parts.1.lines.choose.demo",
     "text": "12 - 10 = 2 秒，向右移动 2 × 2 = 4 格，M 的位置是 -4 + 4 = 0，选 B。",
-    "hash": "52f573828893b96b"
+    "hash": "0e0803c6a6f2b73d"
   },
   "parts-2-actions-0-say.mp3": {
     "path": "parts.2.actions.0.say",
     "text": "第一步设运动时间为 t 秒，把三个动点的位置逐一写出来：A 向左减 t，B 向右加 t，C 向右加 7t！",
-    "hash": "7caa1c7ea9f4b15d"
+    "hash": "fa0583e11ffc8820"
   },
   "parts-2-actions-0-after.mp3": {
     "path": "parts.2.actions.0.after",
     "text": "观察三点大小顺序：A 一直往左走，C 跑得比 B 快得多，所以任意时刻都稳稳有 A < B < C，可以直接右减左去绝对值！",
-    "hash": "a4b7394b393d96e2"
+    "hash": "99dfed4a4815719d"
   },
   "parts-2-actions-1-say.mp3": {
     "path": "parts.2.actions.1.say",
     "text": "用右边的数减去左边的数，分别表征出两段长度 AB 和 BC！",
-    "hash": "af1718fdeec22f32"
+    "hash": "ac773ae9a45ed3a3"
   },
   "parts-2-actions-1-after.mp3": {
     "path": "parts.2.actions.1.after",
     "text": "化简得到 AB = 4 + 2t，BC = 8 + 6t。现在把它们代入目标式 k·AB - BC！",
-    "hash": "3c2459796e3c043d"
+    "hash": "8f198f63dc57dc8c"
   },
   "parts-2-actions-2-say.mp3": {
     "path": "parts.2.actions.2.say",
     "text": "代入后写成 k(4 + 2t) - (8 + 6t)，准备去括号展开！",
-    "hash": "ac866095fe91a36b"
+    "hash": "7dfaa19e1ff6aaf4"
   },
   "parts-2-actions-3-say.mp3": {
     "path": "parts.2.actions.3.say",
     "text": "用分配律把外面的 k 乘进括号，同时把后一个括号里的两项变号展开！",
-    "hash": "2264224e076c17d6"
+    "hash": "70208b8c2b6f282c"
   },
   "parts-2-actions-3-after.mp3": {
     "path": "parts.2.actions.3.after",
     "text": "展开得到 4k + 2kt - 8 - 6t。",
-    "hash": "35becb373881caea"
+    "hash": "7b0f37d57669c1b8"
   },
   "parts-2-actions-4-say.mp3": {
     "path": "parts.2.actions.4.say",
     "text": "把含 t 的项合到一起提公因式，把不含 t 的常数项合到一起！",
-    "hash": "1751d699b4a6b982"
+    "hash": "d260d9d932fc090a"
   },
   "parts-2-actions-4-after.mp3": {
     "path": "parts.2.actions.4.after",
     "text": "整理成了 (2k - 6)t + (4k - 8)！要让整个式子不随 t 变化，含 t 这一项必须彻底消失，也就是 t 的系数等于 0！",
-    "hash": "7fff9c77a21cfd1a"
+    "hash": "bb056a33e55a7f6a"
   },
   "parts-2-actions-5-say.mp3": {
     "path": "parts.2.actions.5.say",
     "text": "令 t 的系数 2k - 6 等于 0，准备移项求解 k！",
-    "hash": "00a8c55e0f8fbdb6"
+    "hash": "fc3fac6a24e86e70"
   },
   "parts-2-actions-6-say.mp3": {
     "path": "parts.2.actions.6.say",
     "text": "把 -6 移到等号右边变成 6！",
-    "hash": "0b8af1bcecb1f9b5"
+    "hash": "9f4665ec16037125"
   },
   "parts-2-actions-7-say.mp3": {
     "path": "parts.2.actions.7.say",
     "text": "两边同除以 2，解出参数 k，再代回常数项 4k - 8 算出这个定值！",
-    "hash": "b43831f417a9370b"
+    "hash": "3e3ec259e2e6e0e8"
   },
   "parts-2-actions-7-after.mp3": {
     "path": "parts.2.actions.7.after",
     "text": "算出 k = 3，定值等于 4 × 3 - 8 = 4！不管 t 取几秒，3·AB - BC 永远等于 4！",
-    "hash": "c0e5ea05fba9b0aa"
+    "hash": "f3d9b10d15be90c4"
   },
   "parts-2-lines-present.mp3": {
     "path": "parts.2.lines.present",
     "text": "这一问解决动点定值问题：A、B、C 三点分别从 -3、1、9 出发，我们要找到让 k·AB - BC 永远不随时间 t 变化的常数 k 和这个定值！",
-    "hash": "2e6879c3926f4fdf"
+    "hash": "7391de894fc1a781"
   },
   "parts-2-lines-choose-ask.mp3": {
     "path": "parts.2.lines.choose.ask",
     "text": "轮到你用“令 t 的系数归零”的方法算一算：要让 m·AB - 2BC 与 t 无关，m 应该取哪个数？",
-    "hash": "fee714bc54c4462f"
+    "hash": "400f8235e9047a32"
   },
   "parts-2-lines-choose-right.mp3": {
     "path": "parts.2.lines.choose.right",
     "text": "算得飞快！t 的系数是 2m - 12，令 2m - 12 = 0，立刻解出 m = 6！",
-    "hash": "8e6068b96901b553"
+    "hash": "f0b832c9cf28a427"
   },
   "parts-2-lines-choose-hint.mp3": {
     "path": "parts.2.lines.choose.hint",
     "text": "盯住含 t 的项：m 乘 2t 得 2mt，减去 2 乘 6t 得 -12t，令 2m - 12 = 0 再算一遍！",
-    "hash": "6c27fb1997e44832"
+    "hash": "981fa21f8bc45593"
   },
   "parts-2-lines-choose-demo.mp3": {
     "path": "parts.2.lines.choose.demo",
     "text": "t 的系数 2m - 12 = 0，解得 m = 6，选 C。",
-    "hash": "fb1603cca79d9860"
+    "hash": "687a7d7fe57482ba"
   },
   "parts-3-actions-0-say.mp3": {
     "path": "parts.3.actions.0.say",
     "text": "遇到变速区，先算出两点进出 [-1, 3] 的全部关键时刻！P 从 -5 到 -1 走 4 格用 2 秒，在加速区里速度翻倍成 4，穿 4 格只用 1 秒到第 3 秒；Q 从 9 到 3 要走 6 秒！",
-    "hash": "50c8d25386975402"
+    "hash": "1cfb6defa39c2f4a"
   },
   "parts-3-actions-0-after.mp3": {
     "path": "parts.3.actions.0.after",
     "text": "把这三个节点排上时间轴，前 6 秒就被整齐切成了三段：[0, 2]、(2, 3] 和 (3, 6]，每一段内两点速度都恒定不变！",
-    "hash": "933937f626ce474c"
+    "hash": "b078e47c5464cf8d"
   },
   "parts-3-actions-1-say.mp3": {
     "path": "parts.3.actions.1.say",
     "text": "带着三段清晰的速度，在分类树里逐段写出 P(t) 和 Q(t) 并列方程 P(t) = Q(t)，算完必须回头验根看 t 落不落在本段里！",
-    "hash": "b9a0616aeadb4def"
+    "hash": "605169810fd399da"
   },
   "parts-3-actions-2-say.mp3": {
     "path": "parts.3.actions.2.say",
     "text": "先检前两段：第一段解出 14/3 秒，远超 2 秒，是伪解舍去；第二段加速时 P = 4t - 9，解出 3.6 秒，同样超出了 3 秒，伪解舍去！",
-    "hash": "47902ce5a72cfa0d"
+    "hash": "bdcf28f568c332af"
   },
   "parts-3-actions-3-say.mp3": {
     "path": "parts.3.actions.3.say",
     "text": "再看第三段 (3, 6]：P 冲出加速区后从 3 开始恢复速度 2，表达式是 2t - 3；解 2t - 3 = 9 - t 得 3t = 12，即 t = 4 秒，稳稳落在 3 到 6 之间，真解保留！",
-    "hash": "454df0e26d4d3adb"
+    "hash": "20fb8b5ed6503dcd"
   },
   "parts-3-actions-4-say.mp3": {
     "path": "parts.3.actions.4.say",
     "text": "代回验算位置：P(4) = 5，Q(4) = 5！现在切回动态数轴，让两点穿过真实加速区动画验算！",
-    "hash": "1a1710a6cd2eb39f"
+    "hash": "b1c261de73f48634"
   },
   "parts-3-actions-5-say.mp3": {
     "path": "parts.3.actions.5.say",
     "text": "开启变速区动画！仔细看 P 在第 2 秒冲进黄色加速区提速、第 3 秒冲出恢复原速，最后在第 4 秒和 Q 相遇在 5！",
-    "hash": "48692c24027cff69"
+    "hash": "eac7e10a7bbd8438"
   },
   "parts-3-actions-5-after.mp3": {
     "path": "parts.3.actions.5.after",
     "text": "三个节点全部精准命中：2 秒入区、3 秒出区、4 秒在刻度 5 严丝合缝相遇！",
-    "hash": "e01bfa5e6fa3fd11"
+    "hash": "930baaf96be9fcaa"
   },
   "parts-3-lines-present.mp3": {
     "path": "parts.3.lines.present",
     "text": "最后一问攻克变速区双动点相遇！黄色区间 [-1, 3] 会让经过的点速度翻倍成 2 倍。我们先找进出变速区的时间节点，绝不盲猜！",
-    "hash": "311e8b971720e21d"
+    "hash": "7f6053ff40eeb7aa"
   },
   "parts-3-lines-choose-ask.mp3": {
     "path": "parts.3.lines.choose.ask",
     "text": "轮到你用时间轴切段法试试：把 Q 的起点改到 6、速度还是向左每秒 1 格，算算 P 和 Q 会在第几秒相遇？",
-    "hash": "7fc26c0474f40a3b"
+    "hash": "afb2aba2de705357"
   },
   "parts-3-lines-choose-right.mp3": {
     "path": "parts.3.lines.choose.right",
     "text": "太稳了！第二段 (2, 3] 解 4t - 9 = 6 - t 得 5t = 15，t = 3 秒恰好落在段内，两点正好在 3 处相遇！",
-    "hash": "8a01c4a24a2120dd"
+    "hash": "61d80315c4038da2"
   },
   "parts-3-lines-choose-hint.mp3": {
     "path": "parts.3.lines.choose.hint",
     "text": "试着在第二段 (2, 3] 里列方程：此时 P = 4t - 9，而 Q 还没进加速区是 6 - t，解一解并验根！",
-    "hash": "2710676bcd055a32"
+    "hash": "a471db4564868b04"
   },
   "parts-3-lines-choose-demo.mp3": {
     "path": "parts.3.lines.choose.demo",
     "text": "在 (2, 3] 内解 4t - 9 = 6 - t 得 5t = 15，即 t = 3 秒，选 B。",
-    "hash": "ecf4459703928710"
+    "hash": "c8a17c5c8544ea0d"
   }
 }
