@@ -4,6 +4,7 @@ import {
   buildNarrationInstruct,
   DEFAULT_SPEECH_TONE,
   narrationHash,
+  parseNarrationSegments,
   type SpokenLine,
 } from '../narration.js';
 import { folderOf } from './files.js';
@@ -18,6 +19,7 @@ const line = (
   text,
   tone: DEFAULT_SPEECH_TONE,
   instruct: buildNarrationInstruct(),
+  segments: parseNarrationSegments(text),
   file,
   hash: narrationHash(text),
 });

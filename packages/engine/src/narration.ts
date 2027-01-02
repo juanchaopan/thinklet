@@ -29,6 +29,106 @@ export const NARRATION_MANIFEST = 'manifest.json';
 /** Default tone when a speech parameter omits `tone` (never inferred from path). */
 export const DEFAULT_SPEECH_TONE: SpeechTone = 'explain';
 
+/** Supported inline language codes for multilingual TTS segments (`[code:span]`). */
+export const NARRATION_INLINE_LANGUAGES = {
+  zh: 'Chinese',
+  en: 'English',
+  it: 'Italian',
+  de: 'German',
+  fr: 'French',
+  ja: 'Japanese',
+  ko: 'Korean',
+  es: 'Spanish',
+  pt: 'Portuguese',
+  ru: 'Russian',
+} as const;
+
+export type NarrationInlineLanguageCode = keyof typeof NARRATION_INLINE_LANGUAGES;
+
+/** One language-tagged segment passed to Qwen3-TTS synthesis. */
+export interface NarrationSegment {
+  readonly text: string;
+  readonly language: string;
+}
+
+const INLINE_LANGUAGE_SPAN_RE = /\[(zh|en|it|de|fr|ja|ko|es|pt|ru):([^\]]+)\]/g;
+const STANDALONE_LOWERCASE_LETTER_RE = /(?<![A-Za-z])([a-z])(?![A-Za-z])/g;
+const LEADING_CONTINUATION_PUNCT_RE = /^[，、；：,\s]+/;
+const SPOKEN_CONTENT_RE = /[\p{L}\p{N}]/u;
+
+function uppercaseStandaloneLetters(text: string): string {
+  return text.replace(STANDALONE_LOWERCASE_LETTER_RE, (_, letter: string) => letter.toUpperCase());
+}
+
+/**
+ * Normalizes spoken text before hashing and TTS synthesis: standalone single
+ * lowercase ASCII letters outside non-Chinese inline `[code:span]` spans are
+ * uppercased so Chinese TTS pronounces alphabet names instead of pinyin or
+ * interjections, while foreign spans preserve their original casing verbatim.
+ */
+export function normalizeSpokenForTts(spoken: string): string {
+  let result = '';
+  let lastIndex = 0;
+  for (const match of spoken.matchAll(INLINE_LANGUAGE_SPAN_RE)) {
+    const index = match.index;
+    const code = match[1] as NarrationInlineLanguageCode;
+    const span = match[2];
+    result += uppercaseStandaloneLetters(spoken.slice(lastIndex, index));
+    result += code === 'zh' ? `[zh:${uppercaseStandaloneLetters(span)}]` : match[0];
+    lastIndex = index + match[0].length;
+  }
+  result += uppercaseStandaloneLetters(spoken.slice(lastIndex));
+  return result;
+}
+
+function appendPlainSegment(
+  segments: NarrationSegment[],
+  rawChunk: string,
+  defaultLanguage: string,
+): void {
+  const normalized = uppercaseStandaloneLetters(rawChunk);
+  const cleaned = (
+    segments.length > 0 ? normalized.replace(LEADING_CONTINUATION_PUNCT_RE, '') : normalized
+  ).trim();
+  if (SPOKEN_CONTENT_RE.test(cleaned)) {
+    segments.push({ text: cleaned, language: defaultLanguage });
+  }
+}
+
+function appendTaggedSegment(
+  segments: NarrationSegment[],
+  code: NarrationInlineLanguageCode,
+  rawSpan: string,
+): void {
+  const trimmed = rawSpan.trim();
+  if (trimmed === '') return;
+  const text = code === 'zh' ? uppercaseStandaloneLetters(trimmed) : trimmed;
+  segments.push({ text, language: NARRATION_INLINE_LANGUAGES[code] });
+}
+
+/**
+ * Splits spoken text into ordered language-tagged TTS segments from inline
+ * `[code:span]` markers, normalizing standalone lowercase letters in plain
+ * and `zh:` chunks and stripping continuation punctuation after tags.
+ */
+export function parseNarrationSegments(
+  spoken: string,
+  defaultLanguage: string = NARRATION_VOICE.language,
+): NarrationSegment[] {
+  const segments: NarrationSegment[] = [];
+  let lastIndex = 0;
+  for (const match of spoken.matchAll(INLINE_LANGUAGE_SPAN_RE)) {
+    const index = match.index;
+    appendPlainSegment(segments, spoken.slice(lastIndex, index), defaultLanguage);
+    appendTaggedSegment(segments, match[1] as NarrationInlineLanguageCode, match[2]);
+    lastIndex = index + match[0].length;
+  }
+  appendPlainSegment(segments, spoken.slice(lastIndex), defaultLanguage);
+  return segments.length > 0
+    ? segments
+    : [{ text: normalizeSpokenForTts(spoken), language: defaultLanguage }];
+}
+
 /** Symmetric restrained teacher tone templates for Qwen3-TTS `instruct` (decision 0043). */
 export const NARRATION_TONE_PROMPTS: Readonly<Record<SpeechTone, string>> = {
   explain: '用自然平和、吐字清晰、语速适中的女老师讲课语气说，停顿自然，不要夸张。',
@@ -47,7 +147,7 @@ export function buildNarrationInstruct(
 ): string {
   const base = NARRATION_TONE_PROMPTS[tone];
   if (!focus || focus.length === 0) return base;
-  return `${base}${focus.map((word) => `“${word.trim()}”`).join('')}略作强调即可。`;
+  return `${base}${focus.map((word) => `“${normalizeSpokenForTts(word.trim())}”`).join('')}略作强调即可。`;
 }
 
 /** What a line is recorded with: speaker, pinned model and revision, and language. */
@@ -80,6 +180,8 @@ export interface SpokenLine {
   focus?: readonly string[];
   /** The deterministic TTS instruction prompt built from `tone` and `focus`. */
   instruct: string;
+  /** Ordered language-tagged TTS segments parsed from the spoken text. */
+  segments: readonly NarrationSegment[];
   /** The recording's file name in the narration folder. */
   file: string;
   /** The hash of what is said, the instruction prompt and the voice settings. */
@@ -101,14 +203,14 @@ export function recordingFile(path: string): string {
   return `${path.replace(/[^A-Za-z0-9]+/g, '-')}.mp3`;
 }
 
-/** The hash of a spoken text, its instruction prompt and the voice settings: 16 hex digits of SHA-256. */
+/** The hash of normalized spoken text, its instruction prompt and the voice settings: 16 hex digits of SHA-256. */
 export function narrationHash(
   spoken: string,
   instruct: string = buildNarrationInstruct(),
   voice: VoiceSettings = NARRATION_VOICE,
 ): string {
   return sha256(
-    `${voice.voice}|${voice.model}@${voice.revision}|${voice.language}|${instruct}|${spoken}`,
+    `${voice.voice}|${voice.model}@${voice.revision}|${voice.language}|${instruct}|${normalizeSpokenForTts(spoken)}`,
   ).slice(0, 16);
 }
 
@@ -116,6 +218,7 @@ function toSpokenLine(path: string, value: unknown, voice: VoiceSettings): Spoke
   const parsed = speechValueSchema.safeParse(value);
   if (!parsed.success) return null;
   const speech = typeof parsed.data === 'string' ? { text: parsed.data } : parsed.data;
+  const spoken = speech.say ?? speech.text;
   const tone = speech.tone ?? DEFAULT_SPEECH_TONE;
   const focus = speech.focus?.map((word) => word.trim());
   const instruct = buildNarrationInstruct(tone, focus);
@@ -126,8 +229,9 @@ function toSpokenLine(path: string, value: unknown, voice: VoiceSettings): Spoke
     tone,
     ...(focus === undefined ? {} : { focus }),
     instruct,
+    segments: parseNarrationSegments(spoken, voice.language),
     file: recordingFile(path),
-    hash: narrationHash(speech.say ?? speech.text, instruct, voice),
+    hash: narrationHash(spoken, instruct, voice),
   };
 }
 

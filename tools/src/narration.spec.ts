@@ -18,6 +18,7 @@ import {
   NARRATION_MANIFEST,
   NARRATION_VOICE,
   narrationHash,
+  parseNarrationSegments,
   type SpokenLine,
   type VoiceSettings,
 } from '@thinklet/engine';
@@ -299,6 +300,7 @@ describe('planNarrationFolder', () => {
       text: '欢迎来到第一节课。',
       tone: DEFAULT_SPEECH_TONE,
       instruct: defaultInstruct,
+      segments: parseNarrationSegments('欢迎来到第一节课。'),
       file: 'lines-intro.mp3',
       hash: narrationHash('欢迎来到第一节课。', defaultInstruct),
     };
@@ -307,6 +309,7 @@ describe('planNarrationFolder', () => {
       text: '总结一下今天的重点。',
       tone: DEFAULT_SPEECH_TONE,
       instruct: defaultInstruct,
+      segments: parseNarrationSegments('总结一下今天的重点。'),
       file: 'lines-summary.mp3',
       hash: narrationHash('总结一下今天的重点。', defaultInstruct),
     };
@@ -317,6 +320,7 @@ describe('planNarrationFolder', () => {
       tone: 'ask',
       focus: ['几拍'],
       instruct: askInstruct,
+      segments: parseNarrationSegments('四四拍每小节有几拍？'),
       file: 'lines-ask.mp3',
       hash: narrationHash('四四拍每小节有几拍？', askInstruct),
     };
@@ -437,17 +441,17 @@ describe('listTargetItems, narrateItem and flagged report formatting', () => {
     });
     expect(synthesizeBatch).not.toHaveBeenCalled();
 
-    // Alter `lines.finish` (with `say`, `tone`, `focus`), leave `lines.intro` intact, and add a stale MP3.
+    // Alter `lines.finish` (with `say`, `tone`, `focus`, standalone letter + inline language tag), leave `lines.intro` intact, and add a stale MP3.
     writeFileSync(join(narrationDir, 'lines-stale.mp3'), 'stale');
     const itemYamlPath = join(itemDir, 'item.yaml');
     const updatedYaml = readFileSync(itemYamlPath, 'utf8').replace(
       'finish: 数对了，这就是四四拍。',
       [
         'finish:',
-        '      text: 数对了，这就是 4/4 拍。',
-        '      say: 数对了，这就是四拍子。',
+        '      text: 数对了，这就是 4/4 拍（a 段 pizzicato）。',
+        '      say: 数对了，a 段标着 [it:pizzicato]，这就是四拍子。',
         '      tone: praise',
-        '      focus: [四拍子]',
+        '      focus: [a 段, 四拍子]',
       ].join('\n'),
     );
     writeFileSync(itemYamlPath, updatedYaml, 'utf8');
@@ -460,7 +464,7 @@ describe('listTargetItems, narrateItem and flagged report formatting', () => {
       log: () => {},
     });
 
-    const expectedInstruct = buildNarrationInstruct('praise', ['四拍子']);
+    const expectedInstruct = buildNarrationInstruct('praise', ['a 段', '四拍子']);
     expect(updated).toMatchObject({ folders: 1, kept: 1, recorded: 1, reused: 0, removed: 1 });
     expect(updated.flagged).toEqual([
       {
@@ -484,8 +488,22 @@ describe('listTargetItems, narrateItem and flagged report formatting', () => {
 
     expect(existsSync(join(narrationDir, 'lines-stale.mp3'))).toBe(false);
     expect(
-      recordedBatches[0]?.requests.map((req) => ({ text: req.text, instruct: req.instruct })),
-    ).toEqual([{ text: '数对了，这就是四拍子。', instruct: expectedInstruct }]);
+      recordedBatches[0]?.requests.map((req) => ({
+        text: req.text,
+        segments: req.segments,
+        instruct: req.instruct,
+      })),
+    ).toEqual([
+      {
+        text: '数对了，A 段标着 [it:pizzicato]，这就是四拍子。',
+        segments: [
+          { text: '数对了，A 段标着', language: 'Chinese' },
+          { text: 'pizzicato', language: 'Italian' },
+          { text: '这就是四拍子。', language: 'Chinese' },
+        ],
+        instruct: expectedInstruct,
+      },
+    ]);
     expect(recordedBatches[0]?.voice).toEqual(NARRATION_VOICE);
 
     const manifest = JSON.parse(
@@ -493,8 +511,8 @@ describe('listTargetItems, narrateItem and flagged report formatting', () => {
     ) as Record<string, { path: string; text: string; hash: string }>;
     expect(manifest['lines-finish.mp3']).toEqual({
       path: 'lines.finish',
-      text: '数对了，这就是 4/4 拍。',
-      hash: narrationHash('数对了，这就是四拍子。', expectedInstruct),
+      text: '数对了，这就是 4/4 拍（a 段 pizzicato）。',
+      hash: narrationHash('数对了，a 段标着 [it:pizzicato]，这就是四拍子。', expectedInstruct),
     });
 
     // Deleting an existing MP3 re-records only that missing file.

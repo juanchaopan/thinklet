@@ -19,10 +19,12 @@ import {
   NARRATION_MANIFEST,
   NARRATION_VOICE,
   narrationFolders,
+  normalizeSpokenForTts,
   readNarrationManifest,
   spokenLines,
   withShared,
   type NarrationManifest,
+  type NarrationSegment,
   type SpokenLine,
   type VoiceSettings,
 } from '@thinklet/engine';
@@ -52,6 +54,7 @@ export interface NarrationCliOptions {
 export interface SynthesisRequest {
   readonly id: string;
   readonly text: string;
+  readonly segments?: readonly NarrationSegment[];
   readonly instruct: string;
   readonly outputPath: string;
 }
@@ -578,7 +581,8 @@ async function synthesizeFolderLines(
   if (toRecord.length === 0) return [];
   const requests: SynthesisRequest[] = toRecord.map((line) => ({
     id: line.path,
-    text: line.say ?? line.text,
+    text: normalizeSpokenForTts(line.say ?? line.text),
+    segments: line.segments,
     instruct: line.instruct,
     outputPath: join(stageDir, line.file),
   }));
