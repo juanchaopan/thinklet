@@ -51,13 +51,42 @@ export interface NarrationSegment {
   readonly language: string;
 }
 
-const INLINE_LANGUAGE_SPAN_RE = /\[(zh|en|it|de|fr|ja|ko|es|pt|ru):([^\]]+)\]/g;
+const INLINE_LANGUAGE_SPAN_RE = new RegExp(
+  `\\[(${Object.keys(NARRATION_INLINE_LANGUAGES).join('|')}):([^\\]]+)\\]`,
+  'g',
+);
 const STANDALONE_LOWERCASE_LETTER_RE = /(?<![A-Za-z])([a-z])(?![A-Za-z])/g;
-const LEADING_CONTINUATION_PUNCT_RE = /^[，、；：,\s]+/;
+const LEADING_CONTINUATION_PUNCT_RE = /^[，、；：。！？…—·”’」』》】）)\],;:.!?\s]+/;
 const SPOKEN_CONTENT_RE = /[\p{L}\p{N}]/u;
+
+interface InlineSpan {
+  readonly text: string;
+  readonly code?: NarrationInlineLanguageCode;
+}
 
 function uppercaseStandaloneLetters(text: string): string {
   return text.replace(STANDALONE_LOWERCASE_LETTER_RE, (_, letter: string) => letter.toUpperCase());
+}
+
+function splitInlineSpans(spoken: string): InlineSpan[] {
+  const spans: InlineSpan[] = [];
+  let lastIndex = 0;
+  for (const match of spoken.matchAll(INLINE_LANGUAGE_SPAN_RE)) {
+    const index = match.index;
+    if (index > lastIndex) {
+      spans.push({ text: spoken.slice(lastIndex, index) });
+    }
+    spans.push({ text: match[2], code: match[1] as NarrationInlineLanguageCode });
+    lastIndex = index + match[0].length;
+  }
+  if (lastIndex < spoken.length) {
+    spans.push({ text: spoken.slice(lastIndex) });
+  }
+  return spans;
+}
+
+function normalizeSpanText(text: string, code?: NarrationInlineLanguageCode): string {
+  return code === undefined || code === 'zh' ? uppercaseStandaloneLetters(text) : text;
 }
 
 /**
@@ -67,43 +96,33 @@ function uppercaseStandaloneLetters(text: string): string {
  * interjections, while foreign spans preserve their original casing verbatim.
  */
 export function normalizeSpokenForTts(spoken: string): string {
-  let result = '';
-  let lastIndex = 0;
-  for (const match of spoken.matchAll(INLINE_LANGUAGE_SPAN_RE)) {
-    const index = match.index;
-    const code = match[1] as NarrationInlineLanguageCode;
-    const span = match[2];
-    result += uppercaseStandaloneLetters(spoken.slice(lastIndex, index));
-    result += code === 'zh' ? `[zh:${uppercaseStandaloneLetters(span)}]` : match[0];
-    lastIndex = index + match[0].length;
-  }
-  result += uppercaseStandaloneLetters(spoken.slice(lastIndex));
-  return result;
+  return splitInlineSpans(spoken)
+    .map(({ text, code }) => {
+      const normalized = normalizeSpanText(text, code);
+      return code === undefined ? normalized : `[${code}:${normalized}]`;
+    })
+    .join('');
 }
 
-function appendPlainSegment(
+function appendSegment(
   segments: NarrationSegment[],
-  rawChunk: string,
+  span: InlineSpan,
   defaultLanguage: string,
 ): void {
-  const normalized = uppercaseStandaloneLetters(rawChunk);
+  const normalized = normalizeSpanText(span.text, span.code);
+  if (span.code !== undefined) {
+    const trimmed = normalized.trim();
+    if (trimmed !== '') {
+      segments.push({ text: trimmed, language: NARRATION_INLINE_LANGUAGES[span.code] });
+    }
+    return;
+  }
   const cleaned = (
     segments.length > 0 ? normalized.replace(LEADING_CONTINUATION_PUNCT_RE, '') : normalized
   ).trim();
   if (SPOKEN_CONTENT_RE.test(cleaned)) {
     segments.push({ text: cleaned, language: defaultLanguage });
   }
-}
-
-function appendTaggedSegment(
-  segments: NarrationSegment[],
-  code: NarrationInlineLanguageCode,
-  rawSpan: string,
-): void {
-  const trimmed = rawSpan.trim();
-  if (trimmed === '') return;
-  const text = code === 'zh' ? uppercaseStandaloneLetters(trimmed) : trimmed;
-  segments.push({ text, language: NARRATION_INLINE_LANGUAGES[code] });
 }
 
 /**
@@ -116,14 +135,9 @@ export function parseNarrationSegments(
   defaultLanguage: string = NARRATION_VOICE.language,
 ): NarrationSegment[] {
   const segments: NarrationSegment[] = [];
-  let lastIndex = 0;
-  for (const match of spoken.matchAll(INLINE_LANGUAGE_SPAN_RE)) {
-    const index = match.index;
-    appendPlainSegment(segments, spoken.slice(lastIndex, index), defaultLanguage);
-    appendTaggedSegment(segments, match[1] as NarrationInlineLanguageCode, match[2]);
-    lastIndex = index + match[0].length;
+  for (const span of splitInlineSpans(spoken)) {
+    appendSegment(segments, span, defaultLanguage);
   }
-  appendPlainSegment(segments, spoken.slice(lastIndex), defaultLanguage);
   return segments.length > 0
     ? segments
     : [{ text: normalizeSpokenForTts(spoken), language: defaultLanguage }];

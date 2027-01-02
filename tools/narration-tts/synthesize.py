@@ -29,6 +29,7 @@ import sys
 import tempfile
 import time
 import traceback
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -54,9 +55,16 @@ SILENCE_THRESHOLD = 0.008
 TRIM_PAD_MS = 30
 SEGMENT_GAP_MS = 45
 
-_CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
-_ASCII_WORD_RE = re.compile(r"[A-Za-z]+")
-_DIGIT_RE = re.compile(r"[0-9]")
+# Syllable-like scripts (CJK ideographs, Hiragana/Katakana, Hangul syllables)
+# count 1 per character; alphabetic scripts (Latin, Cyrillic, etc.) estimate ~3
+# letters per syllable so duration QC covers all 10 Qwen3-TTS languages.
+_SYLLABLE_CHAR_RE = re.compile(
+    r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]"
+)
+_ALPHA_WORD_RE = re.compile(
+    r"[^\W\d_\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]+"
+)
+_DIGIT_RE = re.compile(r"\d")
 
 _ST_DTYPE_NAMES = {
     "F64": "float64",
@@ -200,11 +208,14 @@ def patch_safetensors_no_mmap() -> None:
 
 
 def effective_chars(text: str) -> int:
-    """Estimate spoken syllable/character count, ignoring punctuation and whitespace."""
-    cjk_count = len(_CJK_RE.findall(text))
-    ascii_count = sum(max(1, math.ceil(len(m.group(0)) / 3)) for m in _ASCII_WORD_RE.finditer(text))
-    digit_count = len(_DIGIT_RE.findall(text))
-    return max(1, cjk_count + ascii_count + digit_count)
+    """Estimate spoken syllable/character count across all 10 supported languages."""
+    normalized = unicodedata.normalize("NFC", text)
+    syllable_count = len(_SYLLABLE_CHAR_RE.findall(normalized))
+    alpha_count = sum(
+        max(1, math.ceil(len(m.group(0)) / 3)) for m in _ALPHA_WORD_RE.finditer(normalized)
+    )
+    digit_count = len(_DIGIT_RE.findall(normalized))
+    return max(1, syllable_count + alpha_count + digit_count)
 
 
 def duration_bounds(char_count: int) -> tuple[float, float]:
@@ -267,7 +278,7 @@ class _ItemState:
     """Tracks retry attempts and best candidate MP3 for one synthesis item."""
 
     item_id: str
-    text: str
+    segments: list[dict[str, str]]
     instruct: str
     output_path: Path
     chars: int
@@ -295,25 +306,18 @@ def _item_segments(item: dict[str, Any], default_language: str) -> list[dict[str
         for seg in raw_segments:
             if not isinstance(seg, dict):
                 continue
-            seg_text = str(seg.get("text", "")).strip()
-            seg_lang = str(seg.get("language", default_language)).strip() or default_language
+            raw_text = seg.get("text")
+            seg_text = raw_text.strip() if isinstance(raw_text, str) else ""
+            raw_lang = seg.get("language")
+            stripped_lang = raw_lang.strip() if isinstance(raw_lang, str) else ""
+            seg_lang = stripped_lang or default_language
             if seg_text:
                 parsed.append({"text": seg_text, "language": seg_lang})
         if parsed:
             return parsed
-    return [{"text": str(item["text"]), "language": default_language}]
-
-
-def _item_effective_chars(item: dict[str, Any], default_language: str) -> int:
-    """Estimate effective spoken characters over parsed segment texts (excluding inline tags)."""
-    segments = _item_segments(item, default_language)
-    return effective_chars("".join(seg["text"] for seg in segments))
-
-
-def _is_plain_default_item(item: dict[str, Any], default_language: str) -> bool:
-    """Return True when an item is a single segment in the worker's default language."""
-    segments = _item_segments(item, default_language)
-    return len(segments) == 1 and segments[0]["language"] == default_language
+    raw_fallback = item.get("text")
+    fallback_text = raw_fallback.strip() if isinstance(raw_fallback, str) else ""
+    return [{"text": fallback_text, "language": default_language}]
 
 
 def _max_new_tokens_for_chars(max_chars: int) -> int:
@@ -412,30 +416,21 @@ def _synthesize_chunk(
     *,
     model: Any,
     torch_mod: Any,
+    np_mod: Any,
     sf_mod: Any,
-    chunk: list[dict[str, Any]],
+    chunk: list[_ItemState],
     speaker: str,
-    language: str,
+    batch_size: int,
     bitrate: str,
     max_retries: int,
 ) -> list[dict[str, Any]]:
-    """Synthesize up to batch_size single-language items with duration QC and retries."""
-    states: list[_ItemState] = []
-    for item in chunk:
-        seg_text = _item_segments(item, language)[0]["text"]
-        states.append(
-            _ItemState(
-                item_id=str(item["id"]),
-                text=seg_text,
-                instruct=str(item["instruct"]),
-                output_path=Path(str(item["outputPath"])),
-                chars=effective_chars(seg_text),
-            )
-        )
+    """Synthesize single- or multi-segment items with strict batch_size capping and QC retries."""
+    if batch_size < 1:
+        raise ValueError("batch_size must be >= 1")
 
     with tempfile.TemporaryDirectory(prefix="thinklet-tts-") as tmp_root_str:
         tmp_root = Path(tmp_root_str)
-        pending = list(states)
+        pending = list(chunk)
 
         for attempt_idx in range(max_retries + 1):
             if not pending:
@@ -448,22 +443,64 @@ def _synthesize_chunk(
                     f"(retry {attempt_idx}/{max_retries}, seed={seed}): {retry_ids}"
                 )
 
-            max_new_tokens = _max_new_tokens_for_chars(max(st.chars for st in pending))
+            flat_segments: list[tuple[int, str, str, str]] = [
+                (item_idx, seg["text"], seg["language"], state.instruct)
+                for item_idx, state in enumerate(pending)
+                for seg in state.segments
+            ]
+            if not flat_segments:
+                raise ValueError("Chunk contains no segments to synthesize")
 
-            wavs, sample_rate = model.generate_custom_voice(
-                text=[st.text for st in pending],
-                language=[language] * len(pending),
-                speaker=[speaker] * len(pending),
-                instruct=[st.instruct for st in pending],
-                max_new_tokens=max_new_tokens,
-            )
-            torch_mod.cuda.synchronize()
+            item_wavs: list[list[Any]] = [[] for _ in pending]
+            item_sample_rate: int | None = None
+
+            for seg_start in range(0, len(flat_segments), batch_size):
+                sub_batch = flat_segments[seg_start : seg_start + batch_size]
+                sub_texts = [entry[1] for entry in sub_batch]
+                sub_langs = [entry[2] for entry in sub_batch]
+                sub_instructs = [entry[3] for entry in sub_batch]
+                max_new_tokens = _max_new_tokens_for_chars(
+                    max(effective_chars(text) for text in sub_texts)
+                )
+
+                wavs, sample_rate = model.generate_custom_voice(
+                    text=sub_texts,
+                    language=sub_langs,
+                    speaker=[speaker] * len(sub_batch),
+                    instruct=sub_instructs,
+                    max_new_tokens=max_new_tokens,
+                )
+                torch_mod.cuda.synchronize()
+
+                if len(wavs) != len(sub_batch):
+                    raise RuntimeError(
+                        f"Expected {len(sub_batch)} waveform(s) from generate_custom_voice, "
+                        f"got {len(wavs)}"
+                    )
+                if item_sample_rate is None:
+                    item_sample_rate = sample_rate
+                elif sample_rate != item_sample_rate:
+                    raise RuntimeError(
+                        f"Inconsistent sample rate across sub-batches: "
+                        f"expected {item_sample_rate}, got {sample_rate}"
+                    )
+
+                for (item_idx, _text, _lang, _instruct), wav in zip(sub_batch, wavs):
+                    item_wavs[item_idx].append(wav)
+
+            if item_sample_rate is None:
+                raise RuntimeError("No waveforms produced for chunk")
 
             next_pending: list[_ItemState] = []
-            for idx, (state, wav) in enumerate(zip(pending, wavs)):
+            for idx, (state, wavs_for_item) in enumerate(zip(pending, item_wavs)):
+                combined = (
+                    _concat_segment_wavs(np_mod, wavs_for_item, item_sample_rate)
+                    if len(state.segments) > 1
+                    else wavs_for_item[0]
+                )
                 wav_path = tmp_root / f"a{attempt_idx}_{idx}.wav"
                 mp3_path = tmp_root / f"a{attempt_idx}_{idx}.mp3"
-                sf_mod.write(str(wav_path), wav, sample_rate)
+                sf_mod.write(str(wav_path), combined, item_sample_rate)
                 duration = wav_to_mp3(wav_path, mp3_path, bitrate)
                 wav_path.unlink(missing_ok=True)
                 if not _record_attempt(state, mp3_path, duration):
@@ -471,64 +508,7 @@ def _synthesize_chunk(
 
             pending = next_pending
 
-        return [_finalize_state(state) for state in states]
-
-
-def _synthesize_multilingual_item(
-    *,
-    model: Any,
-    torch_mod: Any,
-    np_mod: Any,
-    sf_mod: Any,
-    item: dict[str, Any],
-    speaker: str,
-    default_language: str,
-    bitrate: str,
-    max_retries: int,
-) -> dict[str, Any]:
-    """Synthesize a multi-segment or non-default-language item in one batched call per attempt."""
-    segments = _item_segments(item, default_language)
-    joined_text = "".join(seg["text"] for seg in segments)
-    state = _ItemState(
-        item_id=str(item["id"]),
-        text=joined_text,
-        instruct=str(item["instruct"]),
-        output_path=Path(str(item["outputPath"])),
-        chars=effective_chars(joined_text),
-    )
-    seg_texts = [seg["text"] for seg in segments]
-    seg_langs = [seg["language"] for seg in segments]
-    max_new_tokens = _max_new_tokens_for_chars(max(effective_chars(text) for text in seg_texts))
-
-    with tempfile.TemporaryDirectory(prefix="thinklet-tts-") as tmp_root_str:
-        tmp_root = Path(tmp_root_str)
-        for attempt_idx in range(max_retries + 1):
-            if attempt_idx > 0:
-                seed = _reseed_for_retry(torch_mod, attempt_idx)
-                log(
-                    f"retrying multilingual item "
-                    f"(retry {attempt_idx}/{max_retries}, seed={seed}): {state.item_id}"
-                )
-
-            wavs, sample_rate = model.generate_custom_voice(
-                text=seg_texts,
-                language=seg_langs,
-                speaker=[speaker] * len(segments),
-                instruct=[state.instruct] * len(segments),
-                max_new_tokens=max_new_tokens,
-            )
-            torch_mod.cuda.synchronize()
-
-            combined = _concat_segment_wavs(np_mod, wavs, sample_rate)
-            wav_path = tmp_root / f"a{attempt_idx}.wav"
-            mp3_path = tmp_root / f"a{attempt_idx}.mp3"
-            sf_mod.write(str(wav_path), combined, sample_rate)
-            duration = wav_to_mp3(wav_path, mp3_path, bitrate)
-            wav_path.unlink(missing_ok=True)
-            if _record_attempt(state, mp3_path, duration):
-                break
-
-        return _finalize_state(state)
+        return [_finalize_state(state) for state in chunk]
 
 
 def _resolve_model_dir(model_id: str, revision: str) -> str:
@@ -657,51 +637,54 @@ def main(argv: list[str] | None = None) -> int:
                 if not isinstance(items, list):
                     raise ValueError("'items' must be a list")
 
-                # Separate plain default-language lines (fast length-bucketed batching)
-                # from multilingual / non-default-language lines, then restore original order.
-                plain_indices = [
-                    idx
-                    for idx, item in enumerate(items)
-                    if _is_plain_default_item(item, args.language)
-                ]
-                multilingual_indices = [
-                    idx
-                    for idx, item in enumerate(items)
-                    if not _is_plain_default_item(item, args.language)
-                ]
-                ordered_plain_indices = sorted(
-                    plain_indices,
-                    key=lambda idx: (_item_effective_chars(items[idx], args.language), idx),
-                )
-                all_results: list[dict[str, Any] | None] = [None] * len(items)
-                for start in range(0, len(ordered_plain_indices), args.batch_size):
-                    chunk_indices = ordered_plain_indices[start : start + args.batch_size]
-                    chunk = [items[idx] for idx in chunk_indices]
-                    chunk_results = _synthesize_chunk(
-                        model=model,
-                        torch_mod=torch_mod,
-                        sf_mod=sf_mod,
-                        chunk=chunk,
-                        speaker=args.speaker,
-                        language=args.language,
-                        bitrate=args.bitrate,
-                        max_retries=args.max_retries,
+                # Parse each item's segments once, splitting plain default-language lines
+                # (fast length-bucketed batching) from multilingual / non-default lines.
+                plain_entries: list[tuple[int, _ItemState]] = []
+                multilingual_entries: list[tuple[int, _ItemState]] = []
+                for idx, item in enumerate(items):
+                    segments = _item_segments(item, args.language)
+                    state = _ItemState(
+                        item_id=str(item["id"]),
+                        segments=segments,
+                        instruct=str(item["instruct"]),
+                        output_path=Path(str(item["outputPath"])),
+                        chars=effective_chars(" ".join(seg["text"] for seg in segments)),
                     )
-                    for orig_idx, result in zip(chunk_indices, chunk_results):
-                        all_results[orig_idx] = result
-                    torch_mod.cuda.empty_cache()
-                for orig_idx in multilingual_indices:
-                    all_results[orig_idx] = _synthesize_multilingual_item(
+                    if len(segments) == 1 and segments[0]["language"] == args.language:
+                        plain_entries.append((idx, state))
+                    else:
+                        multilingual_entries.append((idx, state))
+
+                plain_entries.sort(key=lambda entry: (entry[1].chars, entry[0]))
+                all_results: list[dict[str, Any] | None] = [None] * len(items)
+                for start in range(0, len(plain_entries), args.batch_size):
+                    batch = plain_entries[start : start + args.batch_size]
+                    chunk_results = _synthesize_chunk(
                         model=model,
                         torch_mod=torch_mod,
                         np_mod=np_mod,
                         sf_mod=sf_mod,
-                        item=items[orig_idx],
+                        chunk=[state for _, state in batch],
                         speaker=args.speaker,
-                        default_language=args.language,
+                        batch_size=args.batch_size,
                         bitrate=args.bitrate,
                         max_retries=args.max_retries,
                     )
+                    for (orig_idx, _), result in zip(batch, chunk_results):
+                        all_results[orig_idx] = result
+                    torch_mod.cuda.empty_cache()
+                for orig_idx, state in multilingual_entries:
+                    all_results[orig_idx] = _synthesize_chunk(
+                        model=model,
+                        torch_mod=torch_mod,
+                        np_mod=np_mod,
+                        sf_mod=sf_mod,
+                        chunk=[state],
+                        speaker=args.speaker,
+                        batch_size=args.batch_size,
+                        bitrate=args.bitrate,
+                        max_retries=args.max_retries,
+                    )[0]
                     torch_mod.cuda.empty_cache()
                 emit({"event": "result", "results": all_results})
             except Exception as exc:

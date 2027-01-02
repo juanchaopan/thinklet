@@ -113,6 +113,24 @@ describe('parseNarrationSegments', () => {
       { text: '后的 B', language: 'Chinese' },
     ]);
 
+    expect(parseNarrationSegments('第一段标着 [it:pizzicato]。第二段标着 [it:arco]。')).toEqual([
+      { text: '第一段标着', language: 'Chinese' },
+      { text: 'pizzicato', language: 'Italian' },
+      { text: '第二段标着', language: 'Chinese' },
+      { text: 'arco', language: 'Italian' },
+    ]);
+
+    expect(parseNarrationSegments('谱上写着“[it:pizzicato]”，意思是拨弦。')).toEqual([
+      { text: '谱上写着“', language: 'Chinese' },
+      { text: 'pizzicato', language: 'Italian' },
+      { text: '意思是拨弦。', language: 'Chinese' },
+    ]);
+
+    expect(parseNarrationSegments('([en:live])! 再听一遍')).toEqual([
+      { text: 'live', language: 'English' },
+      { text: '再听一遍', language: 'Chinese' },
+    ]);
+
     expect(parseNarrationSegments('……')).toEqual([{ text: '……', language: 'Chinese' }]);
   });
 });
