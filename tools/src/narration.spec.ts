@@ -204,6 +204,90 @@ describe('createQwenTtsWorker JSONL protocol', () => {
     ).rejects.toThrow(/no cuda/);
     await worker.close();
   });
+
+  it('closes cleanly without unhandled EPIPE when a worker emits an error and exits immediately', async () => {
+    const crashAfterErrorScript = [
+      'const readline = require("node:readline");',
+      'process.stdout.write(JSON.stringify({ event: "ready" }) + "\\n");',
+      'const rl = readline.createInterface({ input: process.stdin });',
+      'rl.on("line", () => {',
+      '  process.stdout.write(JSON.stringify({ event: "error", message: "CUDA out of memory" }) + "\\n", () => {',
+      '    process.exit(1);',
+      '  });',
+      '});',
+    ].join('\n');
+    const worker = createQwenTtsWorker({
+      repoRoot,
+      commandOverride: { command: process.execPath, args: ['-e', crashAfterErrorScript] },
+    });
+
+    await expect(
+      worker.synthesizeBatch([
+        {
+          id: 'lines.oom',
+          text: '测试',
+          instruct: buildNarrationInstruct(),
+          outputPath: join(tempDir, 'oom.mp3'),
+        },
+      ]),
+    ).rejects.toThrow(/CUDA out of memory/);
+
+    // Even if close() races with or runs after child exit, no unhandled EPIPE occurs.
+    await expect(worker.close()).resolves.toBeUndefined();
+  });
+
+  it('kills the worker subprocess when startup handshake prints non-JSON or an unexpected event', async () => {
+    const isProcessAlive = (pid: number): boolean => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const cases = [
+      {
+        label: 'non-json',
+        firstLine: 'not valid json',
+        expectedError: /Invalid JSONL/,
+      },
+      {
+        label: 'unexpected-event',
+        firstLine: JSON.stringify({ event: 'result', results: [] }),
+        expectedError: /Expected 'ready'/,
+      },
+    ];
+
+    for (const testCase of cases) {
+      const pidFile = join(tempDir, `${testCase.label}.pid`);
+      const hangingWorker = [
+        'const fs = require("node:fs");',
+        `fs.writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));`,
+        `process.stdout.write(${JSON.stringify(`${testCase.firstLine}\n`)});`,
+        'setInterval(() => {}, 60_000);',
+      ].join('\n');
+      const worker = createQwenTtsWorker({
+        repoRoot,
+        commandOverride: { command: process.execPath, args: ['-e', hangingWorker] },
+      });
+
+      await expect(
+        worker.synthesizeBatch([
+          {
+            id: 'lines.a',
+            text: '测试',
+            instruct: buildNarrationInstruct(),
+            outputPath: join(tempDir, `${testCase.label}.mp3`),
+          },
+        ]),
+      ).rejects.toThrow(testCase.expectedError);
+
+      const pid = Number.parseInt(readFileSync(pidFile, 'utf8'), 10);
+      expect(isProcessAlive(pid)).toBe(false);
+      await worker.close();
+    }
+  });
 });
 
 describe('planNarrationFolder', () => {
@@ -554,6 +638,34 @@ describe('listTargetItems, narrateItem and flagged report formatting', () => {
     expect(
       readdirSync(narrationDir).filter((entry) => entry.startsWith('.narrate-stage-')),
     ).toEqual([]);
+  });
+
+  it('rejects invalid speech parameters before planning and leaves existing MP3s and manifest untouched', async () => {
+    const itemDir = join(tempDir, 'books', 'abrsm-theory-grade-5', 'items', 'rhythm-intro');
+    const narrationDir = join(itemDir, 'narration');
+    const manifestBefore = readFileSync(join(narrationDir, NARRATION_MANIFEST), 'utf8');
+    const filesBefore = readdirSync(narrationDir).sort();
+    const itemYamlPath = join(itemDir, 'item.yaml');
+    const invalidYaml = readFileSync(itemYamlPath, 'utf8').replace(
+      'finish: 数对了，这就是四四拍。',
+      ['finish:', '      text: 数对了，这就是四四拍。', '      tone: shout'].join('\n'),
+    );
+    writeFileSync(itemYamlPath, invalidYaml, 'utf8');
+
+    const synthesizeBatch = vi.fn();
+    await expect(
+      narrateItem({
+        contentDir: tempDir,
+        bookId: 'abrsm-theory-grade-5',
+        itemName: 'rhythm-intro',
+        synthesizeBatch,
+        log: () => {},
+      }),
+    ).rejects.toThrow(/abrsm-theory-grade-5\/rhythm-intro[\s\S]*lines\.finish/);
+
+    expect(synthesizeBatch).not.toHaveBeenCalled();
+    expect(readdirSync(narrationDir).sort()).toEqual(filesBefore);
+    expect(readFileSync(join(narrationDir, NARRATION_MANIFEST), 'utf8')).toBe(manifestBefore);
   });
 
   it('skips practice items that have no narration folder cleanly', async () => {

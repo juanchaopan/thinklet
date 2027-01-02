@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { bookFileSchema, itemFileSchema, workflowFileSchema } from '@thinklet/contracts';
 import {
+  checkParams,
   NARRATION_MANIFEST,
   NARRATION_VOICE,
   narrationFolders,
@@ -127,6 +128,7 @@ export interface ItemNarrationSummary {
 
 interface LineQueue {
   nextLine(): Promise<string>;
+  close(): void;
 }
 
 interface WorkerSession {
@@ -179,6 +181,20 @@ export function qwenTtsWorkerCommand(options: {
   };
 }
 
+function isExpectedStdinCloseError(error: NodeJS.ErrnoException): boolean {
+  return error.code === 'EPIPE' || error.code === 'ERR_STREAM_DESTROYED';
+}
+
+function isChildAlive(child: ChildProcess): boolean {
+  return child.pid !== undefined && child.exitCode === null && child.signalCode === null;
+}
+
+function isSessionWritable(child: ChildProcess): boolean {
+  return (
+    isChildAlive(child) && child.stdin !== null && !child.stdin.destroyed && child.stdin.writable
+  );
+}
+
 function createLineQueue(child: ChildProcess): LineQueue {
   if (!child.stdout) {
     throw new Error('Qwen3-TTS worker stdout pipe is not available.');
@@ -189,19 +205,17 @@ function createLineQueue(child: ChildProcess): LineQueue {
 
   const failAll = (error: Error): void => {
     closedError ??= error;
-    while (waiters.length > 0) {
-      waiters.shift()?.reject(closedError);
-    }
+    while (waiters.length > 0) waiters.shift()?.reject(closedError);
   };
 
   const reader = createInterface({ input: child.stdout, crlfDelay: Infinity });
   reader.on('line', (line) => {
     const waiter = waiters.shift();
-    if (waiter) {
-      waiter.resolve(line);
-      return;
-    }
-    buffered.push(line);
+    if (waiter) waiter.resolve(line);
+    else buffered.push(line);
+  });
+  child.stdin?.on('error', (error: NodeJS.ErrnoException) => {
+    if (!isExpectedStdinCloseError(error)) failAll(error);
   });
   child.once('error', (error) => failAll(error));
   child.once('close', (code, signal) => {
@@ -220,6 +234,9 @@ function createLineQueue(child: ChildProcess): LineQueue {
       return new Promise<string>((resolve, reject) => {
         waiters.push({ resolve, reject });
       });
+    },
+    close() {
+      reader.close();
     },
   };
 }
@@ -247,26 +264,29 @@ function parseWorkerEvent(rawLine: string): WorkerEvent {
   throw new Error(`Unexpected event from Qwen3-TTS worker: ${rawLine}`);
 }
 
-async function startWorkerSession(spec: WorkerCommandSpec): Promise<WorkerSession> {
-  const child = spawn(spec.command, [...spec.args], { stdio: ['pipe', 'pipe', 'inherit'] });
-  const queue = createLineQueue(child);
-  const firstEvent = parseWorkerEvent(await queue.nextLine());
-  if (firstEvent.event === 'error') {
-    throw new Error(`Qwen3-TTS worker failed to start: ${firstEvent.message}`);
+function parseSynthesisResultEvent(rawLine: string): readonly SynthesisResult[] {
+  const event = parseWorkerEvent(rawLine);
+  if (event.event === 'error') {
+    throw new Error(`Qwen3-TTS synthesis failed: ${event.message}`);
   }
-  if (firstEvent.event !== 'ready') {
-    throw new Error(`Expected 'ready' from Qwen3-TTS worker, got '${firstEvent.event}'.`);
+  if (event.event !== 'result') {
+    throw new Error(`Expected 'result' from Qwen3-TTS worker, got '${event.event}'.`);
   }
-  return { child, queue };
+  return event.results;
+}
+
+function terminateChild(child: ChildProcess, queue: LineQueue): void {
+  queue.close();
+  child.stdin?.destroy();
+  child.stdout?.destroy();
+  if (isChildAlive(child)) child.kill();
 }
 
 function waitForProcessExit(child: ChildProcess): Promise<void> {
-  if (child.exitCode !== null || child.signalCode !== null) {
-    return Promise.resolve();
-  }
+  if (!isChildAlive(child)) return Promise.resolve();
   return new Promise<void>((resolve) => {
     const timer = setTimeout(() => {
-      child.kill();
+      if (isChildAlive(child)) child.kill();
       resolve();
     }, SHUTDOWN_TIMEOUT_MS);
     child.once('close', () => {
@@ -274,6 +294,39 @@ function waitForProcessExit(child: ChildProcess): Promise<void> {
       resolve();
     });
   });
+}
+
+async function startWorkerSession(spec: WorkerCommandSpec): Promise<WorkerSession> {
+  const child = spawn(spec.command, [...spec.args], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const queue = createLineQueue(child);
+  try {
+    const firstEvent = parseWorkerEvent(await queue.nextLine());
+    if (firstEvent.event === 'error') {
+      throw new Error(`Qwen3-TTS worker failed to start: ${firstEvent.message}`);
+    }
+    if (firstEvent.event !== 'ready') {
+      throw new Error(`Expected 'ready' from Qwen3-TTS worker, got '${firstEvent.event}'.`);
+    }
+    return { child, queue };
+  } catch (error) {
+    terminateChild(child, queue);
+    await waitForProcessExit(child);
+    throw error;
+  }
+}
+
+async function shutdownSession(session: WorkerSession): Promise<void> {
+  const { child, queue } = session;
+  if (isSessionWritable(child) && child.stdin) {
+    try {
+      child.stdin.write(`${JSON.stringify({ type: 'shutdown' })}\n`);
+      child.stdin.end();
+    } catch {
+      // Ignore write errors during teardown if the worker exited concurrently.
+    }
+  }
+  await waitForProcessExit(child);
+  queue.close();
 }
 
 /**
@@ -284,42 +337,46 @@ export function createQwenTtsWorker(options: QwenTtsWorkerOptions): QwenTtsWorke
   const spec = options.commandOverride ?? qwenTtsWorkerCommand(options);
   let sessionPromise: Promise<WorkerSession> | undefined;
 
+  const clearIfCurrent = (pending: Promise<WorkerSession>): void => {
+    if (sessionPromise === pending) sessionPromise = undefined;
+  };
+
   const ensureSession = (): Promise<WorkerSession> => {
-    sessionPromise ??= startWorkerSession(spec).catch((error: unknown) => {
-      sessionPromise = undefined;
-      throw error;
-    });
-    return sessionPromise;
+    if (sessionPromise !== undefined) return sessionPromise;
+    const created = startWorkerSession(spec)
+      .then((session) => {
+        const onExit = () => clearIfCurrent(created);
+        session.child.once('exit', onExit);
+        session.child.once('close', onExit);
+        if (!isChildAlive(session.child)) onExit();
+        return session;
+      })
+      .catch((error: unknown) => {
+        clearIfCurrent(created);
+        throw error;
+      });
+    sessionPromise = created;
+    return created;
   };
 
   return {
     async synthesizeBatch(requests) {
       if (requests.length === 0) return [];
-      const { child, queue } = await ensureSession();
-      if (!child.stdin || child.stdin.destroyed) {
+      const pending = ensureSession();
+      const { child, queue } = await pending;
+      if (!isSessionWritable(child) || !child.stdin) {
+        clearIfCurrent(pending);
         throw new Error('Qwen3-TTS worker stdin is closed.');
       }
       child.stdin.write(`${JSON.stringify({ type: 'synthesize', items: requests })}\n`);
-      const event = parseWorkerEvent(await queue.nextLine());
-      if (event.event === 'error') {
-        throw new Error(`Qwen3-TTS synthesis failed: ${event.message}`);
-      }
-      if (event.event !== 'result') {
-        throw new Error(`Expected 'result' from Qwen3-TTS worker, got '${event.event}'.`);
-      }
-      return event.results;
+      return parseSynthesisResultEvent(await queue.nextLine());
     },
     async close() {
       if (!sessionPromise) return;
       const pending = sessionPromise;
       sessionPromise = undefined;
       const session = await pending.catch(() => undefined);
-      if (!session) return;
-      if (session.child.stdin && !session.child.stdin.destroyed) {
-        session.child.stdin.write(`${JSON.stringify({ type: 'shutdown' })}\n`);
-        session.child.stdin.end();
-      }
-      await waitForProcessExit(session.child);
+      if (session) await shutdownSession(session);
     },
   };
 }
@@ -629,6 +686,10 @@ function loadItemNarrationPlanInputs(
     );
   }
   const params = resolved.value as Record<string, unknown>;
+  const paramProblems = checkParams(workflow.params, params);
+  if (paramProblems.length > 0) {
+    throw new Error(`Invalid parameters for ${bookId}/${itemName}: ${paramProblems.join('; ')}`);
+  }
   const folders = narrationFolders(workflow, params);
   const lines = folders.length === 0 ? [] : spokenLines(workflow.params, params, voice);
   return { itemFolder, folders, lines };

@@ -332,7 +332,7 @@ tasks:
     desc: Check the clean content/ worktree (`task content`), run the target's content-records check via gh, mirror content/ to the target's S3 bucket (upload new/changed first, then delete obsolete keys) using credentials from .env.publish.<target>, and run the target's content-import workflow via gh; pass `--mirror-only` to skip content-import during two-step hash cutovers, e.g. `task publish-content -- staging --mirror-only`
     deps: [build-packages]
     cmds:
-      - node tools/bin/publish-content.ts {{if .TARGET}}{{.TARGET}}{{else}}{{.CLI_ARGS}}{{end}}
+      - node tools/bin/publish-content.ts {{if .TARGET}}{{.TARGET}} {{end}}{{.CLI_ARGS}}
 
   delete-records:
     desc: Verify clean content/, ask for explicit confirmation, then run the target's content-records delete workflow via gh to delete children's records for items and parts removed from content/; e.g. `task delete-records -- staging`

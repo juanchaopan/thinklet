@@ -17,7 +17,6 @@ Protocol (UTF-8 JSONL on stdin/stdout; progress and diagnostics on stderr):
 from __future__ import annotations
 
 import argparse
-import contextlib
 import gc
 import json
 import math
@@ -80,7 +79,7 @@ def log(message: str) -> None:
 def emit(payload: dict[str, Any]) -> None:
     """Write one UTF-8 JSON line to the dedicated protocol stdout and flush."""
     out = _PROTOCOL_OUT if _PROTOCOL_OUT is not None else sys.stdout
-    out.write(json.dumps(payload, ensure_ascii=False) + "\n")
+    out.write(json.dumps(payload, ensure_ascii=False, allow_nan=False) + "\n")
     out.flush()
 
 
@@ -155,16 +154,21 @@ class _NoMmapSafeOpen:
 
         meta = self._header[name]
         start, end = meta["data_offsets"]
+        size = end - start
         dtype = getattr(torch, _ST_DTYPE_NAMES[meta["dtype"]])
         shape = meta["shape"]
+        if size == 0:
+            return torch.empty(shape, dtype=dtype, device=self._device)
         self._f.seek(self._data_offset + start)
-        raw = bytearray(self._f.read(end - start))
-        tensor = (
-            torch.empty(shape, dtype=dtype)
-            if len(raw) == 0
-            else torch.frombuffer(raw, dtype=dtype).reshape(shape)
-        )
-        return tensor.to(self._device) if str(self._device) != "cpu" else tensor.clone()
+        raw = bytearray(size)
+        bytes_read = self._f.readinto(raw)
+        if bytes_read != size:
+            raise EOFError(
+                f"Unexpected EOF reading tensor {name!r} from {self._filename}: "
+                f"expected {size} bytes, got {bytes_read}"
+            )
+        tensor = torch.frombuffer(raw, dtype=dtype).reshape(shape)
+        return tensor if str(self._device) == "cpu" else tensor.to(self._device)
 
     def get_slice(self, name: str) -> _NoMmapSlice:
         return _NoMmapSlice(self, name)
@@ -206,8 +210,8 @@ def duration_bounds(char_count: int) -> tuple[float, float]:
 
 
 def is_valid_duration(duration_sec: float, char_count: int) -> bool:
-    """Return True when duration is positive and within per-character bounds."""
-    if duration_sec <= 0.0:
+    """Return True when duration is finite, positive, and within per-character bounds."""
+    if not math.isfinite(duration_sec) or duration_sec <= 0.0:
         return False
     min_spc, max_spc = duration_bounds(char_count)
     spc = duration_sec / char_count
@@ -247,9 +251,10 @@ def wav_to_mp3(wav_path: Path, mp3_path: Path, bitrate: str) -> float:
         text=True,
     ).strip()
     try:
-        return float(out)
+        dur = float(out)
     except ValueError:
         return 0.0
+    return dur if math.isfinite(dur) and dur > 0.0 else 0.0
 
 
 @dataclass
@@ -263,8 +268,6 @@ class _ItemState:
     chars: int
     attempts: int = 0
     passed: bool = False
-    passed_mp3: Path | None = None
-    passed_duration: float = 0.0
     best_mp3: Path | None = None
     best_duration: float = 0.0
     best_diff: float = float("inf")
@@ -323,14 +326,13 @@ def _synthesize_chunk(
             max_chars = max(st.chars for st in pending)
             max_new_tokens = max(128, min(1024, int(max_chars * 0.85 * 12.5) + 64))
 
-            with contextlib.redirect_stdout(sys.stderr):
-                wavs, sample_rate = model.generate_custom_voice(
-                    text=[st.text for st in pending],
-                    language=[language] * len(pending),
-                    speaker=[speaker] * len(pending),
-                    instruct=[st.instruct for st in pending],
-                    max_new_tokens=max_new_tokens,
-                )
+            wavs, sample_rate = model.generate_custom_voice(
+                text=[st.text for st in pending],
+                language=[language] * len(pending),
+                speaker=[speaker] * len(pending),
+                instruct=[st.instruct for st in pending],
+                max_new_tokens=max_new_tokens,
+            )
             torch_mod.cuda.synchronize()
 
             next_pending: list[_ItemState] = []
@@ -342,20 +344,24 @@ def _synthesize_chunk(
                 duration = wav_to_mp3(wav_path, mp3_path, bitrate)
                 wav_path.unlink(missing_ok=True)
 
-                spc = duration / state.chars
                 if is_valid_duration(duration, state.chars):
-                    state.passed = True
-                    state.passed_mp3 = mp3_path
-                    state.passed_duration = duration
-                    continue
-
-                diff = abs(spc - TARGET_SPC) if duration > 0.0 else float("inf")
-                if state.best_mp3 is None or (duration > 0.0 and diff < state.best_diff):
                     if state.best_mp3 is not None:
                         state.best_mp3.unlink(missing_ok=True)
+                    state.passed = True
                     state.best_mp3 = mp3_path
                     state.best_duration = duration
-                    state.best_diff = diff
+                    continue
+
+                if duration > 0.0:
+                    diff = abs((duration / state.chars) - TARGET_SPC)
+                    if state.best_mp3 is None or diff < state.best_diff:
+                        if state.best_mp3 is not None:
+                            state.best_mp3.unlink(missing_ok=True)
+                        state.best_mp3 = mp3_path
+                        state.best_duration = duration
+                        state.best_diff = diff
+                    else:
+                        mp3_path.unlink(missing_ok=True)
                 else:
                     mp3_path.unlink(missing_ok=True)
 
@@ -365,20 +371,24 @@ def _synthesize_chunk(
 
         results: list[dict[str, Any]] = []
         for state in states:
-            chosen_mp3 = state.passed_mp3 if state.passed else state.best_mp3
-            chosen_duration = state.passed_duration if state.passed else state.best_duration
-            if chosen_mp3 is None or not chosen_mp3.exists():
-                raise RuntimeError(f"Synthesis produced no MP3 output for item {state.item_id}")
+            if (
+                state.best_mp3 is None
+                or not state.best_mp3.exists()
+                or state.best_duration <= 0.0
+            ):
+                raise RuntimeError(
+                    f"Synthesis produced no valid non-empty MP3 output for item {state.item_id}"
+                )
 
             state.output_path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(chosen_mp3), str(state.output_path))
+            shutil.move(str(state.best_mp3), str(state.output_path))
             results.append(
                 {
                     "id": state.item_id,
                     "outputPath": str(state.output_path),
-                    "durationSec": round(chosen_duration, 3),
+                    "durationSec": round(state.best_duration, 3),
                     "effectiveChars": state.chars,
-                    "secPerChar": round(chosen_duration / state.chars, 4),
+                    "secPerChar": round(state.best_duration / state.chars, 4),
                     "attempts": state.attempts,
                     "flagged": not state.passed,
                 }
@@ -390,16 +400,15 @@ def _resolve_model_dir(model_id: str, revision: str) -> str:
     """Resolve model snapshot from local cache first, downloading if absent."""
     from huggingface_hub import snapshot_download
 
-    with contextlib.redirect_stdout(sys.stderr):
-        try:
-            return snapshot_download(
-                repo_id=model_id,
-                revision=revision,
-                local_files_only=True,
-            )
-        except Exception:
-            log(f"local cache miss for {model_id}@{revision}; downloading from HuggingFace...")
-            return snapshot_download(repo_id=model_id, revision=revision)
+    try:
+        return snapshot_download(
+            repo_id=model_id,
+            revision=revision,
+            local_files_only=True,
+        )
+    except Exception:
+        log(f"local cache miss for {model_id}@{revision}; downloading from HuggingFace...")
+        return snapshot_download(repo_id=model_id, revision=revision)
 
 
 def _positive_int(raw: str) -> int:
@@ -472,14 +481,13 @@ def main(argv: list[str] | None = None) -> int:
         t0 = time.perf_counter()
         log(f"loading {args.model}@{args.revision} (speaker={args.speaker})...")
         local_dir = _resolve_model_dir(args.model, args.revision)
-        with contextlib.redirect_stdout(sys.stderr):
-            model = Qwen3TTSModel.from_pretrained(
-                local_dir,
-                device_map="cuda:0",
-                dtype=torch_mod.bfloat16,
-                attn_implementation="sdpa",
-                low_cpu_mem_usage=True,
-            )
+        model = Qwen3TTSModel.from_pretrained(
+            local_dir,
+            device_map="cuda:0",
+            dtype=torch_mod.bfloat16,
+            attn_implementation="sdpa",
+            low_cpu_mem_usage=True,
+        )
         device_name = torch_mod.cuda.get_device_name(0)
         log(f"model ready on {device_name} in {time.perf_counter() - t0:.1f}s")
         emit(

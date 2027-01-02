@@ -122,7 +122,6 @@ export interface PublishCliOptions {
 /** Resolved inputs prepared before triggering content-records or content-import workflows. */
 export interface PreparedPublishContext {
   readonly target: string;
-  readonly mirrorOnly: boolean;
   readonly contentDir: string;
   readonly itemsJson: string;
 }
@@ -308,19 +307,32 @@ export function parsePublishArgs(argv: readonly string[]): PublishCliOptions {
   return { target: validateTarget(positional[0]), mirrorOnly };
 }
 
+/** Parses a single `<target>` argument (rejecting flags such as `--mirror-only`). */
+export function parseTargetOnlyArg(argv: readonly string[]): string {
+  const positional: string[] = [];
+  for (const token of argv) {
+    if (token === '--') continue;
+    if (token.startsWith('-')) {
+      throw new Error(`Unknown option "${token}".`);
+    }
+    positional.push(token);
+  }
+  if (positional.length !== 1) {
+    throw new Error('Expected exactly one deployment target name, e.g. `staging`.');
+  }
+  return validateTarget(positional[0]);
+}
+
 /** Verifies clean `content/`, runs `task content`, and builds the `RECORDS_ITEMS` payload. */
-export function preparePublishContext(
-  repoRoot: string,
-  argv: readonly string[],
-): PreparedPublishContext {
-  const { target, mirrorOnly } = parsePublishArgs(argv);
+export function preparePublishContext(repoRoot: string, target: string): PreparedPublishContext {
+  const validTarget = validateTarget(target);
   const explicitContentDir = process.env['CONTENT_DIR'];
   const contentDir = explicitContentDir || join(repoRoot, 'content');
   assertCleanContentWorktree(contentDir);
   console.log('Running local content check (`task content`)...');
   runLocalContentCheck(repoRoot, explicitContentDir);
   const { json: itemsJson } = buildRecordsItemsPayload(contentDir);
-  return { target, mirrorOnly, contentDir, itemsJson };
+  return { target: validTarget, contentDir, itemsJson };
 }
 
 /** Walks `directory` recursively (skipping `.git` files and folders) into sorted `/`-paths. */
@@ -706,9 +718,9 @@ export interface ExecutePublishStepsOptions {
   readonly itemsJson: string;
   readonly bucket: string;
   readonly contentDir: string;
-  readonly localFiles: readonly LocalMirrorFile[];
   readonly store: MirrorStore;
   readonly runner: GhRunner;
+  readonly loadLocalFiles?: (contentDir: string) => readonly LocalMirrorFile[];
   readonly readBytes?: (fullPath: string) => Buffer;
   readonly dispatch?: (options: DispatchWorkflowOptions) => Promise<number>;
   readonly log?: (message: string) => void;
@@ -729,9 +741,9 @@ export async function executePublishSteps(
     itemsJson,
     bucket,
     contentDir,
-    localFiles,
     store,
     runner,
+    loadLocalFiles = readLocalMirrorFiles,
     readBytes,
     dispatch = dispatchAndWatchWorkflow,
     log = (message) => console.log(message),
@@ -745,6 +757,7 @@ export async function executePublishSteps(
   });
 
   log(`Mirroring ${contentDir} to bucket ${bucket} (${target})...`);
+  const localFiles = loadLocalFiles(contentDir);
   const summary = await executeBucketMirror(store, localFiles, readBytes);
   log(
     `Bucket mirror finished: ${summary.uploaded} uploaded, ${summary.skipped} unchanged, ${summary.deleted} deleted.`,

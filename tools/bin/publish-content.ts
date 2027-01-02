@@ -7,7 +7,6 @@ import {
   loadPublishCredentials,
   parsePublishArgs,
   preparePublishContext,
-  readLocalMirrorFiles,
   systemGhRunner,
 } from '../src/publish-content.ts';
 
@@ -19,15 +18,13 @@ import {
 // 5. Runs `content-import.yml` via `gh` unless `--mirror-only` was passed.
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const argv = process.argv.slice(2);
-const cliOptions = parsePublishArgs(argv);
+const { target, mirrorOnly } = parsePublishArgs(process.argv.slice(2));
 const credentials = loadPublishCredentials(
-  credentialsFilePath(repoRoot, cliOptions.target, process.env['CONTENT_PUBLISH_ENV_FILE']),
+  credentialsFilePath(repoRoot, target, process.env['CONTENT_PUBLISH_ENV_FILE']),
 );
-const { target, mirrorOnly, contentDir, itemsJson } = preparePublishContext(repoRoot, argv);
+const { contentDir, itemsJson } = preparePublishContext(repoRoot, target);
 const gh = systemGhRunner(repoRoot);
 
-const localFiles = readLocalMirrorFiles(contentDir);
 const { store, close } = createS3MirrorStore(credentials);
 try {
   await executePublishSteps({
@@ -36,7 +33,6 @@ try {
     itemsJson,
     bucket: credentials.bucket,
     contentDir,
-    localFiles,
     store,
     runner: gh,
   });

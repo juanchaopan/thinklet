@@ -34,6 +34,7 @@ let totalKept = 0;
 let totalRemoved = 0;
 const allFlagged: FlaggedRecording[] = [];
 
+let completed = false;
 try {
   for (const target of targets) {
     const summary = await narrateItem({
@@ -49,14 +50,19 @@ try {
     totalRemoved += summary.removed;
     allFlagged.push(...summary.flagged);
   }
+  completed = true;
 } finally {
-  await worker.close();
-}
-
-console.log(
-  `Narration complete across ${targets.length} item(s): ${totalRecorded} recorded, ${totalReused} reused, ${totalKept} kept, ${totalRemoved} removed.`,
-);
-if (allFlagged.length > 0) {
-  console.log('');
-  console.log(formatFlaggedReport(allFlagged));
+  try {
+    await worker.close();
+  } finally {
+    if (completed) {
+      console.log(
+        `Narration complete across ${targets.length} item(s): ${totalRecorded} recorded, ${totalReused} reused, ${totalKept} kept, ${totalRemoved} removed.`,
+      );
+    }
+    if (allFlagged.length > 0) {
+      console.warn('');
+      console.warn(formatFlaggedReport(allFlagged));
+    }
+  }
 }
