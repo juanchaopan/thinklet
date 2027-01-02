@@ -34,7 +34,7 @@
   - `focus` 为可选非空字符串数组，由上游作者或 AI 通读整道题/小问上下文后按需标注真正需要突出的语义焦点词；`packages/engine` 仅在提供 `focus` 时于模板末尾确定性追加 `“词A”“词B”略作强调即可。`，不塞入前文原句。
 - **清单与散列校验**：
   - MP3 仍放在题目文件夹的 `narration/` 里，随内容留在 `content` 分支并由内容发布镜像到对象存储（决策 0047）；`manifest.json` 保持 `{ path, text, hash }` 结构不变，前端播放器零改动，播放时继续用浏览器 `playbackRate` 变速且保持音高。
-  - `packages/engine` 的 `NARRATION_VOICE` 锁定模型（含修订哈希）、说话人、语言与提示词模板版本；`narrationHash` 将语音配置、解析后的 `instruct` 与实际朗读文本（`say ?? text`）一起做 SHA-256 取前 16 位十六进制，使改台词、改 `say`、改 `tone` 或改 `focus` 都能被 `task content` 和 `task narrate` 精确识别。
+  - `packages/engine` 的 `NARRATION_VOICE` 锁定说话人（`voice`）、模型（`model`）、修订哈希（`revision`）与默认语言（`language`）；`narrationHash` 将 `NARRATION_VOICE`、由 `tone` 与 `focus` 解析出的完整 `instruct` 以及经 `normalizeSpokenForTts` 归一化后的朗读文本（`say ?? text`）一起做 SHA-256 取前 16 位十六进制，使改台词、改 `say`、改 `tone` 或改 `focus` 都能被 `task content` 和 `task narrate` 精确识别。
 - **staging 切流衔接**：
   - 为 `task publish-content` 增加可选 `--mirror-only` 标志：依然严格执行 `content/` 干净校验、本机 `task content` 校验与云端 `content-records.yml` 检查，仅执行对象存储镜像上传而跳过旧 `main` 上的 `content-import.yml`。
   - 切换旁白引擎（导致新旧散列规则不兼容）时，合并 PR 前先执行 `task publish-content -- staging --mirror-only` 将全部新录音与新 `manifest.json` 上传到 staging 存储桶（旧前端只读取 `manifest.json` 的 `path`/`text` 与同名 `.mp3`，不受影响），随即合并 PR，由 `main` 上自动触发的 `deploy.yml` 用新代码执行 `task rebuild` 一次全绿通过并跑完冒烟测试。
