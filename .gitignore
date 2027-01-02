@@ -1,5 +1,7 @@
 # Dependencies
 node_modules/
+tools/narration-tts/.venv/
+__pycache__/
 
 # Build output and caches
 dist/

@@ -13,6 +13,7 @@ import {
   credentialsFilePath,
   dispatchAndWatchWorkflow,
   executeBucketMirror,
+  executePublishSteps,
   findNewRunId,
   importWorkflowArgs,
   listRunsArgs,
@@ -20,6 +21,8 @@ import {
   mediaTypeForKey,
   normalizeEtag,
   parseEnvFile,
+  parsePublishArgs,
+  parseTargetOnlyArg,
   planBucketMirror,
   readLocalMirrorFiles,
   recordsWorkflowArgs,
@@ -58,6 +61,36 @@ describe('target validation and credentials loading', () => {
 
     expect(credentialsFilePath(tempDir, 'staging')).toBe(join(tempDir, '.env.publish.staging'));
     expect(credentialsFilePath(tempDir, 'staging', 'custom.env')).toBe(join(tempDir, 'custom.env'));
+  });
+
+  it('parses publish CLI target and --mirror-only flag', () => {
+    expect(parsePublishArgs(['staging'])).toEqual({ target: 'staging', mirrorOnly: false });
+    expect(parsePublishArgs(['--', 'staging'])).toEqual({ target: 'staging', mirrorOnly: false });
+    expect(parsePublishArgs(['staging', '--mirror-only'])).toEqual({
+      target: 'staging',
+      mirrorOnly: true,
+    });
+    expect(parsePublishArgs(['--', '--mirror-only', 'production'])).toEqual({
+      target: 'production',
+      mirrorOnly: true,
+    });
+    expect(() => parsePublishArgs([])).toThrow(/exactly one deployment target/i);
+    expect(() => parsePublishArgs(['--mirror-only'])).toThrow(/exactly one deployment target/i);
+    expect(() => parsePublishArgs(['staging', 'production'])).toThrow(
+      /exactly one deployment target/i,
+    );
+    expect(() => parsePublishArgs(['staging', '--unknown'])).toThrow(/Unknown option/);
+    expect(() => parsePublishArgs(['../bad'])).toThrow(/target/i);
+
+    expect(parseTargetOnlyArg(['staging'])).toBe('staging');
+    expect(parseTargetOnlyArg(['--', 'production'])).toBe('production');
+    expect(() => parseTargetOnlyArg([])).toThrow(/exactly one deployment target/i);
+    expect(() => parseTargetOnlyArg(['staging', 'production'])).toThrow(
+      /exactly one deployment target/i,
+    );
+    expect(() => parseTargetOnlyArg(['staging', '--mirror-only'])).toThrow(/Unknown option/);
+    expect(() => parseTargetOnlyArg(['staging', '--unknown'])).toThrow(/Unknown option/);
+    expect(() => parseTargetOnlyArg(['../bad'])).toThrow(/target/i);
   });
 
   it('parses dotenv credential files and omits secret values from errors', () => {
@@ -490,5 +523,106 @@ describe('gh workflow commands, polling and delete confirmation', () => {
     expect(await confirmDeleteRecords('staging', () => Promise.resolve('  staging  '))).toBe(true);
     expect(await confirmDeleteRecords('staging', () => Promise.resolve('yes'))).toBe(false);
     expect(await confirmDeleteRecords('staging', () => Promise.resolve(''))).toBe(false);
+  });
+
+  it('skips content-import.yml when mirrorOnly is true while still checking records and mirroring', async () => {
+    const dispatched: string[] = [];
+    const logs: string[] = [];
+    const putKeys: string[] = [];
+    const store: MirrorStore = {
+      listObjects: () => Promise.resolve([]),
+      putObject: (key) => {
+        putKeys.push(key);
+        return Promise.resolve();
+      },
+      deleteObject: () => Promise.resolve(),
+    };
+    const runner: GhRunner = { capture: () => '[]', inherit: vi.fn() };
+    const localFiles: LocalMirrorFile[] = [
+      { key: 'books/b1/book.yaml', fullPath: '/local/book.yaml', size: 5, md5: md5Of('hello') },
+    ];
+    const loadLocalFiles = vi.fn(() => localFiles);
+    const dispatch = vi.fn((opts: { readonly workflow: string }) => {
+      dispatched.push(opts.workflow);
+      return Promise.resolve(123);
+    });
+
+    const mirrorOnlyResult = await executePublishSteps({
+      target: 'staging',
+      mirrorOnly: true,
+      itemsJson: '{"workflows":{},"books":[]}',
+      bucket: 'thinklet-staging',
+      contentDir: '/repo/content',
+      loadLocalFiles,
+      store,
+      runner,
+      readBytes: () => Buffer.from('hello'),
+      dispatch,
+      log: (message) => logs.push(message),
+    });
+
+    expect(mirrorOnlyResult).toEqual({
+      uploaded: 1,
+      skipped: 0,
+      deleted: 0,
+      importSkipped: true,
+    });
+    expect(loadLocalFiles).toHaveBeenCalledTimes(1);
+    expect(loadLocalFiles).toHaveBeenCalledWith('/repo/content');
+    expect(dispatched).toEqual([CONTENT_RECORDS_WORKFLOW]);
+    expect(putKeys).toEqual(['books/b1/book.yaml']);
+    expect(logs.some((line) => line.includes('--mirror-only'))).toBe(true);
+
+    dispatched.length = 0;
+    const fullResult = await executePublishSteps({
+      target: 'staging',
+      mirrorOnly: false,
+      itemsJson: '{"workflows":{},"books":[]}',
+      bucket: 'thinklet-staging',
+      contentDir: '/repo/content',
+      loadLocalFiles,
+      store,
+      runner,
+      readBytes: () => Buffer.from('hello'),
+      dispatch,
+      log: () => {},
+    });
+
+    expect(fullResult).toEqual({
+      uploaded: 1,
+      skipped: 0,
+      deleted: 0,
+      importSkipped: false,
+    });
+    expect(dispatched).toEqual([CONTENT_RECORDS_WORKFLOW, CONTENT_IMPORT_WORKFLOW]);
+  });
+
+  it('defers loading local mirror files until content-records.yml succeeds', async () => {
+    const loadLocalFiles = vi.fn(() => []);
+    const listObjects = vi.fn(() => Promise.resolve([]));
+    const store: MirrorStore = {
+      listObjects,
+      putObject: vi.fn(() => Promise.resolve()),
+      deleteObject: vi.fn(() => Promise.resolve()),
+    };
+    const runner: GhRunner = { capture: () => '[]', inherit: vi.fn() };
+
+    await expect(
+      executePublishSteps({
+        target: 'staging',
+        mirrorOnly: false,
+        itemsJson: '{"workflows":{},"books":[]}',
+        bucket: 'thinklet-staging',
+        contentDir: '/repo/content',
+        loadLocalFiles,
+        store,
+        runner,
+        dispatch: () => Promise.reject(new Error('records check failed')),
+        log: () => {},
+      }),
+    ).rejects.toThrow(/records check failed/);
+
+    expect(loadLocalFiles).not.toHaveBeenCalled();
+    expect(listObjects).not.toHaveBeenCalled();
   });
 });

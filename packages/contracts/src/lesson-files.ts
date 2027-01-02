@@ -49,6 +49,39 @@ export function isFolderPath(value: unknown): value is string {
 /** A path inside the folder the file that names it belongs to. */
 export const folderPathSchema = z.string().refine(isFolderPath, { error: 'outside_folder' });
 
+/** Supported teacher narration tones; omitting `tone` always defaults to `explain`. */
+export const SPEECH_TONES = ['explain', 'ask', 'praise', 'hint'] as const;
+
+/** A narration tone for a `speech` parameter. */
+export const speechToneSchema = z.enum(SPEECH_TONES);
+export type SpeechTone = z.infer<typeof speechToneSchema>;
+
+const nonEmptySpeechTextSchema = z
+  .string()
+  .refine((value) => value.trim().length > 0, { error: 'empty' });
+
+/**
+ * Structured `speech` parameter: subtitle `text`, optional spoken `say`,
+ * optional `tone` and optional non-empty unique semantic `focus` words.
+ */
+export const speechObjectSchema = z.strictObject({
+  text: nonEmptySpeechTextSchema,
+  say: nonEmptySpeechTextSchema.optional(),
+  tone: speechToneSchema.optional(),
+  focus: z
+    .array(nonEmptySpeechTextSchema)
+    .min(1)
+    .refine((items) => new Set(items.map((word) => word.trim())).size === items.length, {
+      error: 'duplicate',
+    })
+    .optional(),
+});
+export type SpeechObject = z.infer<typeof speechObjectSchema>;
+
+/** A `speech` parameter value: a non-empty subtitle string or a strict speech object. */
+export const speechValueSchema = z.union([nonEmptySpeechTextSchema, speechObjectSchema]);
+export type SpeechValue = z.infer<typeof speechValueSchema>;
+
 /** A plain value a file can compare with or hand on. */
 export type Scalar = string | number | boolean | null;
 const scalarSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);

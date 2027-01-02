@@ -10,6 +10,8 @@ thinklet 是面向孩子的做题平台，用有趣的方式带孩子学习难�
 2. **pnpm 12.21.0**：`npm install --global pnpm@12.21.0`。已经装了别的版本的 pnpm 也可以：根目录 `package.json` 的 `packageManager` 写着 `pnpm@12.21.0`，在仓库里运行 pnpm 时，它会自己切换到这个版本。
 3. **Docker**：装好 Docker（Windows 和 macOS 上是 Docker Desktop，用 Linux 容器），并让它一直运行。开发用的数据库、对象存储、Redis、模拟的登录服务和各项测试都在容器里跑。
 
+如果还要在本机录制旁白（`task narrate`），另外需要安装 `uv`、`ffmpeg`（含 `ffprobe`）并具备 NVIDIA CUDA 显卡，Python 依赖锁在 `tools/narration-tts/` 中。
+
 在 Windows 上，pnpm 自己切换版本时，偶尔只装了包、没装上它的原生可执行文件，之后运行 pnpm 会报错。解决办法：进入 pnpm 主目录（设置了 `PNPM_HOME` 时就是它，Windows 上默认是 `%LOCALAPPDATA%\pnpm`）下的 `.tools\pnpm\12.21.0\node_modules\pnpm` 目录，运行 `node install.js`，再回到仓库重新运行 pnpm。
 
 ### 安装和启动

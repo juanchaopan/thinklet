@@ -24,6 +24,7 @@ export default defineConfig(
     '**/coverage/',
     '**/.angular/',
     '**/.vercel/',
+    '**/.venv/',
     'test-results/',
     'playwright-report/',
     'blob-report/',

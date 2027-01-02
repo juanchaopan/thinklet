@@ -3,7 +3,7 @@ import { screen } from '@testing-library/angular';
 import { Toaster, type ToastTone } from '../app/shared/ui/toast';
 import { holdAnimationsAt } from './animations';
 import { pageAtTop } from './books';
-import { useFixedClock } from './clock';
+import { FIXED_NOW, useFixedClock } from './clock';
 import { nextFrames } from './pointer';
 import type { ScreenshotOptions } from './screenshots';
 
@@ -17,7 +17,7 @@ const LEAVE = 150;
 
 /** Runs the work with the page's timers on a clock that only moves when told to. */
 async function withStillTimers(work: () => void | Promise<void>): Promise<void> {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: FIXED_NOW });
   try {
     await work();
   } finally {

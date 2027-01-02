@@ -113,11 +113,22 @@ export type ContentCheckSpawn = (
   options: SpawnSyncOptions,
 ) => { readonly status: number | null };
 
+/** Parsed CLI arguments for `task publish-content`. */
+export interface PublishCliOptions {
+  readonly target: string;
+  readonly mirrorOnly: boolean;
+}
+
 /** Resolved inputs prepared before triggering content-records or content-import workflows. */
 export interface PreparedPublishContext {
   readonly target: string;
   readonly contentDir: string;
   readonly itemsJson: string;
+}
+
+/** Result of executing remote publish checks, S3 mirroring and optional content import. */
+export interface PublishExecutionSummary extends MirrorSummary {
+  readonly importSkipped: boolean;
 }
 
 /** Code-point ascending comparator so plans and payloads never depend on host locale. */
@@ -273,19 +284,55 @@ export function runLocalContentCheck(
   }
 }
 
+/** Parses `<target>` and optional `--mirror-only` for `task publish-content`. */
+export function parsePublishArgs(argv: readonly string[]): PublishCliOptions {
+  const positional: string[] = [];
+  let mirrorOnly = false;
+
+  for (const token of argv) {
+    if (token === '--') continue;
+    if (token === '--mirror-only') {
+      mirrorOnly = true;
+      continue;
+    }
+    if (token.startsWith('-')) {
+      throw new Error(`Unknown option "${token}". Supported flag: --mirror-only.`);
+    }
+    positional.push(token);
+  }
+
+  if (positional.length !== 1) {
+    throw new Error('Expected exactly one deployment target name, e.g. `staging`.');
+  }
+  return { target: validateTarget(positional[0]), mirrorOnly };
+}
+
+/** Parses a single `<target>` argument (rejecting flags such as `--mirror-only`). */
+export function parseTargetOnlyArg(argv: readonly string[]): string {
+  const positional: string[] = [];
+  for (const token of argv) {
+    if (token === '--') continue;
+    if (token.startsWith('-')) {
+      throw new Error(`Unknown option "${token}".`);
+    }
+    positional.push(token);
+  }
+  if (positional.length !== 1) {
+    throw new Error('Expected exactly one deployment target name, e.g. `staging`.');
+  }
+  return validateTarget(positional[0]);
+}
+
 /** Verifies clean `content/`, runs `task content`, and builds the `RECORDS_ITEMS` payload. */
-export function preparePublishContext(
-  repoRoot: string,
-  argv: readonly string[],
-): PreparedPublishContext {
-  const target = validateTarget(argv.find((arg) => arg !== '--'));
+export function preparePublishContext(repoRoot: string, target: string): PreparedPublishContext {
+  const validTarget = validateTarget(target);
   const explicitContentDir = process.env['CONTENT_DIR'];
   const contentDir = explicitContentDir || join(repoRoot, 'content');
   assertCleanContentWorktree(contentDir);
   console.log('Running local content check (`task content`)...');
   runLocalContentCheck(repoRoot, explicitContentDir);
   const { json: itemsJson } = buildRecordsItemsPayload(contentDir);
-  return { target, contentDir, itemsJson };
+  return { target: validTarget, contentDir, itemsJson };
 }
 
 /** Walks `directory` recursively (skipping `.git` files and folders) into sorted `/`-paths. */
@@ -662,6 +709,75 @@ export async function dispatchAndWatchWorkflow(options: DispatchWorkflowOptions)
   }
   runner.inherit(watchRunArgs(runId));
   return runId;
+}
+
+/** Options for executing the remote steps of `task publish-content`. */
+export interface ExecutePublishStepsOptions {
+  readonly target: string;
+  readonly mirrorOnly: boolean;
+  readonly itemsJson: string;
+  readonly bucket: string;
+  readonly contentDir: string;
+  readonly store: MirrorStore;
+  readonly runner: GhRunner;
+  readonly loadLocalFiles?: (contentDir: string) => readonly LocalMirrorFile[];
+  readonly readBytes?: (fullPath: string) => Buffer;
+  readonly dispatch?: (options: DispatchWorkflowOptions) => Promise<number>;
+  readonly log?: (message: string) => void;
+}
+
+/**
+ * Runs the remote publish sequence:
+ * 1. `content-records.yml` (`action=check`) via `gh`
+ * 2. Bucket mirror (upload new/changed first, delete obsolete keys after)
+ * 3. `content-import.yml` via `gh` unless `mirrorOnly` is true (two-step hash cutover).
+ */
+export async function executePublishSteps(
+  options: ExecutePublishStepsOptions,
+): Promise<PublishExecutionSummary> {
+  const {
+    target,
+    mirrorOnly,
+    itemsJson,
+    bucket,
+    contentDir,
+    store,
+    runner,
+    loadLocalFiles = readLocalMirrorFiles,
+    readBytes,
+    dispatch = dispatchAndWatchWorkflow,
+    log = (message) => console.log(message),
+  } = options;
+
+  log(`Checking child records on ${target} via ${CONTENT_RECORDS_WORKFLOW}...`);
+  await dispatch({
+    workflow: CONTENT_RECORDS_WORKFLOW,
+    dispatchArgs: recordsWorkflowArgs(target, 'check', itemsJson),
+    runner,
+  });
+
+  log(`Mirroring ${contentDir} to bucket ${bucket} (${target})...`);
+  const localFiles = loadLocalFiles(contentDir);
+  const summary = await executeBucketMirror(store, localFiles, readBytes);
+  log(
+    `Bucket mirror finished: ${summary.uploaded} uploaded, ${summary.skipped} unchanged, ${summary.deleted} deleted.`,
+  );
+
+  if (mirrorOnly) {
+    log(
+      `Mirror to ${target} completed; skipped ${CONTENT_IMPORT_WORKFLOW} because --mirror-only was specified.`,
+    );
+    return { ...summary, importSkipped: true };
+  }
+
+  log(`Importing content on ${target} via ${CONTENT_IMPORT_WORKFLOW}...`);
+  await dispatch({
+    workflow: CONTENT_IMPORT_WORKFLOW,
+    dispatchArgs: importWorkflowArgs(target),
+    runner,
+  });
+  log(`Content publish to ${target} succeeded.`);
+  return { ...summary, importSkipped: false };
 }
 
 /** Prompts the developer to confirm deleting orphaned records by typing the target name. */

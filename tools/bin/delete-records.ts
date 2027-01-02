@@ -5,6 +5,7 @@ import {
   confirmDeleteRecords,
   CONTENT_RECORDS_WORKFLOW,
   dispatchAndWatchWorkflow,
+  parseTargetOnlyArg,
   preparePublishContext,
   recordsWorkflowArgs,
   systemGhRunner,
@@ -16,7 +17,8 @@ import {
 // dispatches and watches `content-records.yml` (`action=delete`) via `gh`.
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const { target, itemsJson } = preparePublishContext(repoRoot, process.argv.slice(2));
+const targetArg = parseTargetOnlyArg(process.argv.slice(2));
+const { target, itemsJson } = preparePublishContext(repoRoot, targetArg);
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 let confirmed: boolean;

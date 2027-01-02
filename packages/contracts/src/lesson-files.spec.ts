@@ -10,6 +10,10 @@ import {
   itemFileSchema,
   paramSpecSchema,
   sequenceEntrySchema,
+  SPEECH_TONES,
+  speechObjectSchema,
+  speechToneSchema,
+  speechValueSchema,
   stepSchema,
   themeFileSchema,
   workflowFileSchema,
@@ -436,5 +440,66 @@ describe('isFolderPath', () => {
   it('rejects an empty path and what is not a string', () => {
     expect(isFolderPath('')).toBe(false);
     expect(isFolderPath(3)).toBe(false);
+  });
+});
+
+describe('speech schemas', () => {
+  it('accepts the four supported tones and rejects unknown ones', () => {
+    expect(SPEECH_TONES).toEqual(['explain', 'ask', 'praise', 'hint']);
+    for (const tone of SPEECH_TONES) {
+      expect(accepts(speechToneSchema, tone), tone).toBe(true);
+    }
+    for (const tone of ['', 'excited', 'EXPLAIN', 1, null]) {
+      expect(accepts(speechToneSchema, tone), String(tone)).toBe(false);
+    }
+  });
+
+  it('accepts non-empty strings and strict speech objects with optional say, tone and focus', () => {
+    for (const value of [
+      '一起看看这一小节。',
+      { text: '4/4 拍' },
+      { text: '4/4 拍', say: '四四拍' },
+      { text: '答对啦！', tone: 'praise' },
+      { text: '想一想，哪个更长？', tone: 'ask', focus: ['哪个', '更长'] },
+      {
+        text: '先看末两位。',
+        say: '先看末两位，二十八能被四整除。',
+        tone: 'hint',
+        focus: ['末两位'],
+      },
+      { text: '4 × 25 = 100', say: '四乘二十五等于一百', tone: 'explain', focus: ['四乘二十五'] },
+    ]) {
+      expect(accepts(speechValueSchema, value), JSON.stringify(value)).toBe(true);
+    }
+    expect(accepts(speechObjectSchema, { text: '讲解', tone: 'explain', focus: ['重点'] })).toBe(
+      true,
+    );
+  });
+
+  it('rejects empty text, empty say, invalid tone, bad focus and unknown keys', () => {
+    for (const value of [
+      '',
+      '   ',
+      123,
+      null,
+      ['文字'],
+      {},
+      { text: '' },
+      { text: ' \t\n ' },
+      { say: '缺少字幕' },
+      { text: '字幕', say: '' },
+      { text: '字幕', say: '   ' },
+      { text: '字幕', tone: 'cheer' },
+      { text: '字幕', focus: [] },
+      { text: '字幕', focus: [''] },
+      { text: '字幕', focus: ['   '] },
+      { text: '字幕', focus: ['关键', '关键'] },
+      { text: '字幕', focus: ['关键', ' 关键 '] },
+      { text: '字幕', instruct: '自由提示词' },
+      { text: '字幕', extra: true },
+    ]) {
+      expect(accepts(speechValueSchema, value), JSON.stringify(value)).toBe(false);
+    }
+    expect(accepts(speechObjectSchema, '纯字符串')).toBe(false);
   });
 });

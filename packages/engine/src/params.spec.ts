@@ -80,13 +80,48 @@ describe('checkParams', () => {
   it('checks a list element is a set of fields, and every value of a map by its `of`', () => {
     const params = { ...countParams, lines: { read: 2, ok: { text: '好' } }, groups: ['(a)'] };
     expect(checkParams(declarations, params)).toEqual([
-      'lines.read 应该是 speech',
+      'lines.read 应该是 speech（非空字符串或 { text, say?, tone?, focus? }）',
       'groups.0 应该是一组字段',
     ]);
     expect(checkParams(declarations, { ...countParams, lines: [] })).toEqual(['lines 应该是 map']);
     expect(checkParams(declarations, { ...countParams, groups: {} })).toEqual([
       'groups 应该是 list',
     ]);
+  });
+
+  it('validates speech values with the strict speech contract', () => {
+    const validLines = {
+      plain: '先读题。',
+      textOnly: { text: '只有字幕。' },
+      full: {
+        text: '4/4 拍有几拍？',
+        say: '四四拍有几拍？',
+        tone: 'ask',
+        focus: ['四四拍', '几拍'],
+      },
+      praise: { text: '答对啦！', tone: 'praise' },
+      hint: { text: '再想想。', tone: 'hint' },
+      explain: { text: '这样拆分。', tone: 'explain', focus: ['拆分'] },
+    };
+    expect(checkParams(declarations, { ...countParams, lines: validLines })).toEqual([]);
+
+    const invalidCases: ReadonlyArray<readonly [string, unknown]> = [
+      ['emptyString', ''],
+      ['blankString', '   '],
+      ['emptyText', { text: '' }],
+      ['blankText', { text: '  ' }],
+      ['emptySay', { text: '字幕', say: '   ' }],
+      ['badTone', { text: '字幕', tone: 'shout' }],
+      ['emptyFocus', { text: '字幕', focus: [] }],
+      ['blankFocus', { text: '字幕', focus: ['  '] }],
+      ['duplicateFocus', { text: '字幕', focus: ['重点', ' 重点 '] }],
+      ['extraKey', { text: '字幕', unknown: 1 }],
+    ];
+    for (const [name, bad] of invalidCases) {
+      expect(checkParams(declarations, { ...countParams, lines: { [name]: bad } }), name).toEqual([
+        `lines.${name} 应该是 speech（非空字符串或 { text, say?, tone?, focus? }）`,
+      ]);
+    }
   });
 
   it('reports a parameter the workflow does not declare', () => {

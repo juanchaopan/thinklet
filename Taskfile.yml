@@ -329,10 +329,10 @@ tasks:
       - pnpm --filter api run records {{.CLI_ARGS}}
 
   publish-content:
-    desc: Check the clean content/ worktree (`task content`), run the target's content-records check via gh, mirror content/ to the target's S3 bucket (upload new/changed first, then delete obsolete keys) using credentials from .env.publish.<target>, and run the target's content-import workflow via gh; e.g. `task publish-content -- staging`
+    desc: Check the clean content/ worktree (`task content`), run the target's content-records check via gh, mirror content/ to the target's S3 bucket (upload new/changed first, then delete obsolete keys) using credentials from .env.publish.<target>, and run the target's content-import workflow via gh; pass `--mirror-only` to skip content-import during two-step hash cutovers, e.g. `task publish-content -- staging --mirror-only`
     deps: [build-packages]
     cmds:
-      - node tools/bin/publish-content.ts {{if .TARGET}}{{.TARGET}}{{else}}{{.CLI_ARGS}}{{end}}
+      - node tools/bin/publish-content.ts {{if .TARGET}}{{.TARGET}} {{end}}{{.CLI_ARGS}}
 
   delete-records:
     desc: Verify clean content/, ask for explicit confirmation, then run the target's content-records delete workflow via gh to delete children's records for items and parts removed from content/; e.g. `task delete-records -- staging`
@@ -353,7 +353,7 @@ tasks:
       - node tools/bin/setup-logto.ts {{.CLI_ARGS}}
 
   narrate:
-    desc: Record missing or changed narration lines in content/ (or `<book>` / `<book> <item>` after `--`) with uvx edge-tts==7.3.1 (Xiaoxiao, default rate and pitch) and write each narration folder's manifest.json
+    desc: Record missing or changed narration lines in content/ (or `<book>`, `<book> <item>`, `--batch-size N` after `--`) with local GPU Qwen3-TTS (Serena, 128k MP3 with duration QC) via `uv run --project tools/narration-tts --frozen` and write each narration folder's manifest.json
     deps: [build-packages]
     cmds:
       - node tools/bin/narrate.ts {{.CLI_ARGS}}

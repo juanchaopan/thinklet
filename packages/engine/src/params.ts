@@ -1,5 +1,6 @@
 import {
   isFolderPath,
+  speechValueSchema,
   type ParamDeclarations,
   type ParamSpec,
   type ParamType,
@@ -29,14 +30,14 @@ const ACCEPTS: Readonly<Partial<Record<string, (value: unknown) => boolean>>> = 
   map: isRecord,
   folder: isFolderPath,
   file: isFolderPath,
-  speech: (value) =>
-    typeof value === 'string' || (isRecord(value) && typeof value['text'] === 'string'),
+  speech: (value) => speechValueSchema.safeParse(value).success,
 };
 
 /** What a value of a type should be, as a problem says it, where the type's name alone does not say it. */
 const WANTED: Readonly<Partial<Record<string, string>>> = {
   folder: '这道题文件夹里的一个文件夹（相对路径，不写网址）',
   file: '这道题文件夹里的一个文件（相对路径，不写网址）',
+  speech: ' speech（非空字符串或 { text, say?, tone?, focus? }）',
 };
 
 /** The spec of a value written as a bare type (a map's `of`). */
