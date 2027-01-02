@@ -133,6 +133,34 @@ describe('parseNarrationSegments', () => {
 
     expect(parseNarrationSegments('……')).toEqual([{ text: '……', language: 'Chinese' }]);
   });
+
+  it('strips trailing continuation punctuation from plain segments before a following segment while preserving sentence endings and single-segment lines', () => {
+    expect(parseNarrationSegments('开头写着，[it:Andante con moto]。')).toEqual([
+      { text: '开头写着', language: 'Chinese' },
+      { text: 'Andante con moto', language: 'Italian' },
+    ]);
+
+    expect(parseNarrationSegments('记号是：[it:pizzicato]；另一个是、[it:arco]')).toEqual([
+      { text: '记号是', language: 'Chinese' },
+      { text: 'pizzicato', language: 'Italian' },
+      { text: '另一个是', language: 'Chinese' },
+      { text: 'arco', language: 'Italian' },
+    ]);
+
+    expect(parseNarrationSegments('先听完整一句。[it:Andante con moto]')).toEqual([
+      { text: '先听完整一句。', language: 'Chinese' },
+      { text: 'Andante con moto', language: 'Italian' },
+    ]);
+
+    expect(parseNarrationSegments('单句没有标签，结尾保留逗号，')).toEqual([
+      { text: '单句没有标签，结尾保留逗号，', language: 'Chinese' },
+    ]);
+
+    expect(parseNarrationSegments('[it:endo]、[it:oso]')).toEqual([
+      { text: 'endo', language: 'Italian' },
+      { text: 'oso', language: 'Italian' },
+    ]);
+  });
 });
 
 describe('narrationHash', () => {

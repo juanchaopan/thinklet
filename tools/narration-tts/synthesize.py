@@ -344,32 +344,37 @@ def _trim_near_silence(
     return arr[start:end]
 
 
-def _concat_segment_wavs(
+def _concat_trimmed_wavs(
     np_mod: Any,
-    wavs: list[Any],
+    trimmed_wavs: list[Any],
     sample_rate: int,
     gap_ms: int = SEGMENT_GAP_MS,
 ) -> Any:
-    """Trim multi-segment waveforms and concatenate them with a short zero gap."""
-    if len(wavs) == 1:
-        return np_mod.asarray(wavs[0], dtype=np_mod.float32)
-    trimmed = [_trim_near_silence(np_mod, wav, sample_rate) for wav in wavs]
+    """Concatenate pre-trimmed segment waveforms with a short zero gap."""
+    if len(trimmed_wavs) == 1:
+        return np_mod.asarray(trimmed_wavs[0], dtype=np_mod.float32)
     gap_samples = int(round(sample_rate * gap_ms / 1000.0))
-    first = trimmed[0]
+    first = trimmed_wavs[0]
     gap_shape = (gap_samples,) if first.ndim == 1 else (gap_samples, first.shape[1])
     gap = np_mod.zeros(gap_shape, dtype=np_mod.float32)
     pieces: list[Any] = []
-    for idx, piece in enumerate(trimmed):
+    for idx, piece in enumerate(trimmed_wavs):
         if idx > 0 and gap_samples > 0:
             pieces.append(gap)
         pieces.append(piece)
     return np_mod.concatenate(pieces, axis=0)
 
 
-def _record_attempt(state: _ItemState, mp3_path: Path, duration: float) -> bool:
+def _record_attempt(
+    state: _ItemState,
+    mp3_path: Path,
+    duration: float,
+    *,
+    segments_ok: bool = True,
+) -> bool:
     """Track an attempt's MP3 candidate and return True when duration QC passes."""
     state.attempts += 1
-    if is_valid_duration(duration, state.chars):
+    if segments_ok and is_valid_duration(duration, state.chars):
         if state.best_mp3 is not None:
             state.best_mp3.unlink(missing_ok=True)
         state.passed = True
@@ -377,7 +382,7 @@ def _record_attempt(state: _ItemState, mp3_path: Path, duration: float) -> bool:
         state.best_duration = duration
         return True
 
-    if duration > 0.0:
+    if math.isfinite(duration) and duration > 0.0:
         diff = abs((duration / state.chars) - TARGET_SPC)
         if state.best_mp3 is None or diff < state.best_diff:
             if state.best_mp3 is not None:
@@ -493,17 +498,27 @@ def _synthesize_chunk(
 
             next_pending: list[_ItemState] = []
             for idx, (state, wavs_for_item) in enumerate(zip(pending, item_wavs)):
-                combined = (
-                    _concat_segment_wavs(np_mod, wavs_for_item, item_sample_rate)
-                    if len(state.segments) > 1
-                    else wavs_for_item[0]
-                )
+                if len(state.segments) > 1:
+                    trimmed_wavs = [
+                        _trim_near_silence(np_mod, wav, item_sample_rate) for wav in wavs_for_item
+                    ]
+                    segments_ok = item_sample_rate > 0 and all(
+                        is_valid_duration(
+                            trimmed.shape[0] / item_sample_rate,
+                            effective_chars(seg["text"]),
+                        )
+                        for trimmed, seg in zip(trimmed_wavs, state.segments)
+                    )
+                    combined = _concat_trimmed_wavs(np_mod, trimmed_wavs, item_sample_rate)
+                else:
+                    segments_ok = True
+                    combined = wavs_for_item[0]
                 wav_path = tmp_root / f"a{attempt_idx}_{idx}.wav"
                 mp3_path = tmp_root / f"a{attempt_idx}_{idx}.mp3"
                 sf_mod.write(str(wav_path), combined, item_sample_rate)
                 duration = wav_to_mp3(wav_path, mp3_path, bitrate)
                 wav_path.unlink(missing_ok=True)
-                if not _record_attempt(state, mp3_path, duration):
+                if not _record_attempt(state, mp3_path, duration, segments_ok=segments_ok):
                     next_pending.append(state)
 
             pending = next_pending

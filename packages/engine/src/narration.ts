@@ -57,6 +57,7 @@ const INLINE_LANGUAGE_SPAN_RE = new RegExp(
 );
 const STANDALONE_LOWERCASE_LETTER_RE = /(?<![A-Za-z])([a-z])(?![A-Za-z])/g;
 const LEADING_CONTINUATION_PUNCT_RE = /^[，、；：。！？…—·”’」』》】）)\],;:.!?\s]+/;
+const TRAILING_CONTINUATION_PUNCT_RE = /[，、；：,:;\s]+$/;
 const SPOKEN_CONTENT_RE = /[\p{L}\p{N}]/u;
 
 interface InlineSpan {
@@ -104,9 +105,14 @@ export function normalizeSpokenForTts(spoken: string): string {
     .join('');
 }
 
+function spanProducesSegment(span: InlineSpan): boolean {
+  return span.code !== undefined ? span.text.trim() !== '' : SPOKEN_CONTENT_RE.test(span.text);
+}
+
 function appendSegment(
   segments: NarrationSegment[],
   span: InlineSpan,
+  hasFollowing: boolean,
   defaultLanguage: string,
 ): void {
   const normalized = normalizeSpanText(span.text, span.code);
@@ -117,9 +123,12 @@ function appendSegment(
     }
     return;
   }
-  const cleaned = (
-    segments.length > 0 ? normalized.replace(LEADING_CONTINUATION_PUNCT_RE, '') : normalized
-  ).trim();
+  let cleaned =
+    segments.length > 0 ? normalized.replace(LEADING_CONTINUATION_PUNCT_RE, '') : normalized;
+  if (hasFollowing) {
+    cleaned = cleaned.replace(TRAILING_CONTINUATION_PUNCT_RE, '');
+  }
+  cleaned = cleaned.trim();
   if (SPOKEN_CONTENT_RE.test(cleaned)) {
     segments.push({ text: cleaned, language: defaultLanguage });
   }
@@ -128,15 +137,19 @@ function appendSegment(
 /**
  * Splits spoken text into ordered language-tagged TTS segments from inline
  * `[code:span]` markers, normalizing standalone lowercase letters in plain
- * and `zh:` chunks and stripping continuation punctuation after tags.
+ * and `zh:` chunks, stripping leading continuation punctuation after tags,
+ * and stripping trailing continuation punctuation from plain chunks followed
+ * by another spoken segment.
  */
 export function parseNarrationSegments(
   spoken: string,
   defaultLanguage: string = NARRATION_VOICE.language,
 ): NarrationSegment[] {
+  const spans = splitInlineSpans(spoken);
+  const lastSpokenIndex = spans.findLastIndex(spanProducesSegment);
   const segments: NarrationSegment[] = [];
-  for (const span of splitInlineSpans(spoken)) {
-    appendSegment(segments, span, defaultLanguage);
+  for (const [index, span] of spans.entries()) {
+    appendSegment(segments, span, index < lastSpokenIndex, defaultLanguage);
   }
   return segments.length > 0
     ? segments
